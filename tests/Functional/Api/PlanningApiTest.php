@@ -216,6 +216,29 @@ final class PlanningApiTest extends WebTestCase
         self::assertSame('2099-06-10', Json::at(self::body($client), 'release', 'day'));
     }
 
+    public function testAStepLastsHalfDaysAndCanCountForEachDesign(): void
+    {
+        $client = self::signedInClient();
+        $collectionId = self::collection($client);
+        foreach (['Clairière', 'Mousse', 'Lichen'] as $name) {
+            $client->jsonRequest('POST', '/api/designs', ['name' => $name, 'collectionId' => $collectionId]);
+        }
+
+        $client->jsonRequest('PUT', '/api/planning-settings', ['steps' => [['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true], ['label' => 'Vernis', 'days' => 1]], 'readyDaysBefore' => 3]);
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('GET', '/api/planning-settings');
+        self::assertSame([['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true], ['label' => 'Vernis', 'days' => 1, 'perDesign' => false]], Json::array(self::body($client), 'steps'));
+
+        $client->jsonRequest('POST', "/api/design-collections/$collectionId/release", ['day' => '2099-06-10', 'steps' => [['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true], ['label' => 'Vernis', 'days' => 1]]]);
+        self::assertResponseStatusCodeSame(201);
+        $client->jsonRequest('GET', '/api/planning');
+        $step = Json::at(self::body($client), 'releases', 0, 'steps', 0);
+        self::assertSame([0.5, true, 1.5, '2099-06-07', '2099-06-08'], [Json::at($step, 'days'), Json::at($step, 'perDesign'), Json::at($step, 'duration'), Json::at($step, 'start'), Json::at($step, 'end')]);
+
+        $client->jsonRequest('PUT', '/api/planning-settings', ['steps' => [['label' => 'Croquis', 'days' => 1.3]], 'readyDaysBefore' => 3]);
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testThePlanningPageRenders(): void
     {
         $client = self::signedInClient();

@@ -7,7 +7,7 @@ namespace App\Application\Planning\ReplanRelease;
 final readonly class ReplanRelease
 {
     /**
-     * @param list<array{label: string, days: int, done?: bool}> $steps
+     * @param list<array{label: string, days: int|float, perDesign?: bool, done?: bool}> $steps
      */
     public function __construct(
         public string $releaseId,

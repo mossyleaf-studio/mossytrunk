@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Planning\GetDesignRelease;
 
 use App\Application\Planning\PlanningCalendar;
-use App\Application\Planning\ReleaseView;
+use App\Application\Planning\ReleaseViews;
 use App\Domain\Design\DesignRepository;
 use App\Domain\Planning\ReleaseRepository;
 use Symfony\Component\Uid\Ulid;
@@ -16,6 +16,7 @@ final readonly class GetDesignReleaseHandler
         private DesignRepository $designs,
         private ReleaseRepository $releases,
         private PlanningCalendar $calendar,
+        private ReleaseViews $views,
     ) {
     }
 
@@ -27,7 +28,7 @@ final readonly class GetDesignReleaseHandler
         $release = $own ?? (null === $collection ? null : $this->releases->ofCollection($collection));
 
         return new DesignReleaseView(
-            null === $release ? null : ReleaseView::of($release, $this->calendar->today()),
+            null === $release ? null : $this->views->of($release, $this->calendar->today()),
             null === $own && null !== $release,
         );
     }

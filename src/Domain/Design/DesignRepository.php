@@ -21,6 +21,8 @@ interface DesignRepository
      */
     public function inCollection(Ulid $collectionId): array;
 
+    public function countInCollection(DesignCollection $collection): int;
+
     /**
      * @return list<Design>
      */

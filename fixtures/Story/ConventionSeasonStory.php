@@ -351,7 +351,7 @@ final class ConventionSeasonStory extends Story
         $cepe->tick($cepeSticker->id(), 'Contour de découpe', true);
 
         $steps = [
-            ['label' => 'Finaliser les fichiers', 'days' => 3],
+            ['label' => 'Finaliser les fichiers', 'days' => 0.5, 'perDesign' => true],
             ['label' => 'Commander l\'impression', 'days' => 10],
             ['label' => 'Contrôler et conditionner', 'days' => 2],
             ['label' => 'Photos et annonce', 'days' => 2],

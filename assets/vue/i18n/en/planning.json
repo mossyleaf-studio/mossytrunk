@@ -3,6 +3,9 @@
         "label": "Step {n} name",
         "days": "Step {n} days",
         "unit": "day | days",
+        "unitPerDesign": "day per design | days per design",
+        "perDesign": "Per design",
+        "perDesignOf": "Step {n} per design",
         "moveUp": "Move step {n} up",
         "moveDown": "Move step {n} down",
         "remove": "Remove step {n}",
@@ -28,7 +31,8 @@
         "edit": "Edit the release",
         "cancel": "Cancel the release",
         "cancelMessage": "The planning and its ticked steps will be deleted.",
-        "noSteps": "No steps to prepare."
+        "noSteps": "No steps to prepare.",
+        "perDesign": "· {total} day in all ({days} per design) | · {total} days in all ({days} per design)"
     },
     "states": {
         "done": "Done",

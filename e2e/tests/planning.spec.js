@@ -67,6 +67,45 @@ test('define the release steps in the settings: add, reorder, remove, save', asy
     await expect(card.getByRole('spinbutton', { name: "Jours de l'étape 2" })).toHaveValue('1');
 });
 
+test('a step lasts half days and can count per design, in the settings and on the collection', async ({ page, request }) => {
+    await defineTemplate(request, []);
+    await page.goto('/settings');
+    const card = page.getByRole('region', { name: 'Planning', exact: true });
+    await card.getByRole('button', { name: 'Ajouter une étape' }).click();
+    await card.getByRole('textbox', { name: "Nom de l'étape 1" }).fill('Croquis');
+    await setDays(card, 1, '0,5');
+    await card.getByRole('checkbox', { name: "Étape 1 par design" }).click();
+    await expect(card).toContainText('jour par design');
+    await card.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(page.getByTestId('toast')).toContainText('Réglages du planning enregistrés.');
+
+    await page.reload();
+    await expect(card.getByRole('spinbutton', { name: "Jours de l'étape 1" })).toHaveValue('0,5');
+    await expect(card.getByRole('checkbox', { name: "Étape 1 par design" })).toBeChecked();
+
+    const { id, name: collection } = await createCollection(request);
+    await createDesign(request, id);
+    await createDesign(request, id);
+    await createDesign(request, id);
+    const day = uniqueDay();
+    await page.goto(`/designs?collection=${id}`);
+    const shelf = page.getByRole('region', { name: collection });
+    await shelf.getByRole('button', { name: 'Planifier la sortie' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Planifier la sortie' });
+    await fillDate(dialog.getByRole('group', { name: 'Date de sortie' }), day);
+    await expect(dialog.getByRole('checkbox', { name: "Étape 1 par design" })).toBeChecked();
+    await dialog.getByRole('button', { name: 'Ajouter une étape' }).click();
+    await dialog.getByRole('textbox', { name: "Nom de l'étape 2" }).fill('Vernis');
+    await setDays(dialog, 2, '0,5');
+    await dialog.getByRole('button', { name: 'Planifier', exact: true }).click();
+    await expect(page.getByTestId('toast')).toContainText(`Sortie de « ${collection} » planifiée.`);
+
+    const step = (label) => shelf.getByRole('region', { name: 'Planning de sortie' }).getByRole('listitem').filter({ hasText: label });
+    await expect(step('Croquis')).toContainText('1,5 jour au total (0,5 par design)');
+    await expect(step('Croquis')).toContainText(span(day, 2, 1));
+    await expect(step('Vernis')).toContainText(span(day, 1, 1));
+});
+
 test('plan a collection release on an event, tick a step, move it to a date, then cancel it', async ({ page, request }) => {
     await defineTemplate(request, [{ label: 'Dessins', days: 3 }, { label: 'Impression', days: 2 }, { label: 'Photos', days: 1 }]);
     const { id, name: collection } = await createCollection(request);

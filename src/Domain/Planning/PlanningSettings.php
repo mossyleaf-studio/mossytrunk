@@ -25,7 +25,7 @@ class PlanningSettings
     #[ORM\JoinColumn(unique: true, nullable: false, onDelete: 'CASCADE')]
     private Workspace $workspace;
 
-    /** @var list<array{label: string, days: int}> */
+    /** @var list<array{label: string, days: int|float, perDesign: bool}> */
     #[ORM\Column(type: Types::JSON)]
     private array $steps = [];
 
@@ -44,11 +44,11 @@ class PlanningSettings
     }
 
     /**
-     * @param list<array{label: string, days: int}> $steps
+     * @param list<array{label: string, days: int|float, perDesign?: bool}> $steps
      */
     public function define(array $steps, int $readyDaysBefore): void
     {
-        $this->steps = array_map(static fn (array $step): array => ['label' => $step['label'], 'days' => $step['days']], StepList::clean($steps));
+        $this->steps = array_map(static fn (array $step): array => ['label' => $step['label'], 'days' => $step['days'], 'perDesign' => $step['perDesign']], StepList::clean($steps));
         $this->readyDaysBefore = ReadyMargin::days($readyDaysBefore);
     }
 
@@ -63,7 +63,7 @@ class PlanningSettings
     }
 
     /**
-     * @return list<array{label: string, days: int}>
+     * @return list<array{label: string, days: int|float, perDesign: bool}>
      */
     public function steps(): array
     {

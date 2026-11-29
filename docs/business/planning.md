@@ -1,16 +1,17 @@
 # Planning (Planning de sortie)
 
 A collection or a design gets a **release** (« sortie »): a day or an **event**, plus ordered steps (« finaliser les
-fichiers », « commander l'impression »…) that each last a number of days. The steps are dated backward from the release.
+fichiers », « commander l'impression »…) that each last a number of days, in half days (0.5, 1, 1.5…), either in all or
+**per design** (« croquis » : 0.5 day for each design of the collection). The steps are dated backward from the release.
 Everything prepared for an **event** (releases, restocks) must be ready on its **ready-by day** (« jour de préparation »):
 the event's first day minus a margin of days. See [designs.md](designs.md) for collections and designs and
 [events.md](events.md) for the event side.
 
 | Concept | Fields |
 |---|---|
-| `PlanningSettings` | One per workspace: the default ordered steps (label, days) and the default **ready-by margin** « Prêt … jours avant l'événement » (integer ≥ 0, default 3), set in Paramètres |
-| `Release` | Owner (a collection **or** a design, one release at most each), release moment (a day **or** an event), steps (label, days ≥ 1, done) |
-| `ScheduledStep` | A step with its start and end days (Paris), its state: `done`, `late`, `ongoing`, `upcoming` |
+| `PlanningSettings` | One per workspace: the default ordered steps (label, days, per design) and the default **ready-by margin** « Prêt … jours avant l'événement » (integer ≥ 0, default 3), set in Paramètres |
+| `Release` | Owner (a collection **or** a design, one release at most each), release moment (a day **or** an event), steps (label, days ≥ 0.5 in half days, per design, done) |
+| `ScheduledStep` | A step with its duration (R16), its start and end days (Paris), its state: `done`, `late`, `ongoing`, `upcoming` |
 | `Restock` | « Réassort »: a supplier, an optional note (« stickers holo »), an **event** (restocks created before events existed keep a plain day, « legacy »), a lead time in days (≥ 1), the day it was ordered and the supplier order it was placed through (both optional) |
 
 Model: `src/Domain/Planning/`; the margin override lives on `src/Domain/Event/Event.php` (`ReadyMargin`).
@@ -23,8 +24,8 @@ Model: `src/Domain/Planning/`; the margin override lives on `src/Domain/Event/Ev
 |---|---|---|---|
 | R1 | A release belongs to exactly one owner, a collection or a design, and an owner has at most one release; deleting the owner deletes its release | `Release::ofCollection()`, `ofDesign()`, `PlanCollectionReleaseHandler`, `PlanDesignReleaseHandler`, `ReleaseAlreadyPlanned` | `ReleaseTest`, `PlanningUseCasesTest` |
 | R2 | A release has exactly one moment: a day or an event; the release day of an event is its first day (`releaseDay()`), so rescheduling the event moves the whole plan | `Release::schedule()`, `releaseDay()`, `TargetDay`, `DayOrEventMissing`, `DayAndEvent` | `ReleaseTest`, `PlanningUseCasesTest`, `PlanningApiTest` |
-| R3 | Steps are chained backward: on a **plain day** the last one ends the day before it; on an **event** it ends **on the event's ready-by day** (R12); each earlier one ends the day before the next starts; days are Paris days (daylight saving changes do not shift them) | `ReleaseSchedule::endingOn()`, `Release::scheduledSteps()` | `ReleaseScheduleTest`, `ReleaseTest`, `PlanningUseCasesTest` |
-| R4 | Step labels are trimmed, non-empty and unique; a step lasts at least 1 day; steps keep their order | `StepList::clean()`, `EmptyStepLabel`, `DuplicateStepLabel`, `NonPositiveStepDuration` | `ReleaseTest`, `PlanningSettingsTest`, `PlanningApiTest` |
+| R3 | Steps are chained backward: on a **plain day** the last one ends the day before it; on an **event** it ends **on the event's ready-by day** (R12); each earlier one ends where the next starts, counted in half days: two half-day steps share a day, and a step that starts on an afternoon starts on that day (its start day is the day of its first half, its end day the day of its last); days are Paris days (daylight saving changes do not shift them) | `ReleaseSchedule::endingOn()`, `Release::scheduledSteps()` | `ReleaseScheduleTest`, `ReleaseTest`, `PlanningUseCasesTest` |
+| R4 | Step labels are trimmed, non-empty and unique; a step lasts whole or half days (`StepDurationNotInHalfDays`), at least half a day (`NonPositiveStepDuration`); steps keep their order | `StepList::clean()`, `StepDuration`, `EmptyStepLabel`, `DuplicateStepLabel`, `NonPositiveStepDuration`, `StepDurationNotInHalfDays` | `ReleaseTest`, `PlanningSettingsTest`, `PlanningApiTest` |
 | R5 | A design without its own release inherits its collection's (`inherited: true`), shown read-only on the design (its steps are ticked on the collection, the shelf or the planning); its own release wins | `GetDesignReleaseHandler`, `DesignDetailPage` | `PlanningUseCasesTest`, `PlanningApiTest`, `planning.spec.js` |
 | R6 | The workspace settings' steps only pre-fill the steps of a new release; each release then has its own steps (added, removed, resized, reordered, ticked) and later settings changes do not alter it | `DefinePlanningSettingsHandler`, `Release::replan()`, `tick()` | `PlanningSettingsTest`, `PlanningUseCasesTest` |
 | R7 | A step is `done` once ticked, else `late` when it ended before today, `ongoing` between its start and end days, `upcoming` otherwise | `ScheduledStep::stateOn()`, `StepState` | `ReleaseScheduleTest` |
@@ -38,6 +39,7 @@ Model: `src/Domain/Planning/`; the margin override lives on `src/Domain/Event/Ev
 | R13 | `GetPlanning` also gives `today` (the server's Paris day, the only clock the UI uses for relative labels) and `events`: every event **not over yet** (ongoing or upcoming, soonest first) with its dates, `readyBy` and effective `readyDaysBefore`, so the timeline draws them even with nothing planned. Releases and restocks keep their event id | `GetPlanningHandler`, `PlanningView`, `EventRepository::notOverOn()` | `PlanningUseCasesTest`, `PlanningApiTest` |
 | R14 | `GetEventPreparation` gathers an event's ready-by day, effective margin, releases (by creation) and restocks (by order-by day, ordered ones included); another workspace's event is not found | `GetEventPreparationHandler`, `ReleaseRepository::ofEvent()`, `RestockRepository::ofEvent()` | `EventPreparationTest`, `PlanningApiTest` |
 | R15 | The event page's « Préparation » section shows the ready-by day (« Prêt le 10 déc. · 3 jours avant »), the releases targeting the event, its restocks and « Préparer un réassort » with the event preset (see UI) | `EventDetailPage` | `PlanningApiTest`, `planning.spec.js` |
+| R16 | A step **per design** lasts its days once for each design of the collection (a collection without designs counts one); on a design's own release it lasts its days once. The view gives `days` (as typed), `perDesign` and `duration` (the days it takes); a design inheriting its collection's release shows the collection's durations | `ReleaseSchedule::endingOn()`, `ReleaseViews`, `DesignRepository::countInCollection()` | `ReleaseScheduleTest`, `ReleaseTest`, `PlanningUseCasesTest`, `PlanningApiTest`, `planning.spec.js` |
 
 Releases, restocks and the settings are scoped to the workspace (see [accounts.md](accounts.md)).
 
@@ -59,8 +61,8 @@ Releases, restocks and the settings are scoped to the workspace (see [accounts.m
 
 ## UI
 
-- **Paramètres › « Planning »**: the default steps (label, days, move up/down, remove, add) and « Prêt … jours avant l'événement », one save button.
-- **Collection shelf** (`/designs`): « Planifier la sortie » when the collection has no release; otherwise its timeline (release day and event, each step with dates, a state badge and a checkbox) with « Modifier » and « Annuler la sortie ». The release form picks a date or an event and starts from the settings' steps (or the current steps).
+- **Paramètres › « Planning »**: the default steps (label, days by half days, « Par design », move up/down, remove, add) and « Prêt … jours avant l'événement », one save button.
+- **Collection shelf** (`/designs`): « Planifier la sortie » when the collection has no release; otherwise its timeline (release day and event, each step with dates, a state badge and a checkbox) with « Modifier » and « Annuler la sortie ». The release form picks a date or an event and starts from the settings' steps (or the current steps), with the same step editor; a per-design step reads « · 1,5 jour au total (0,5 par design) » on the timeline.
 - **Design** (`/designs/{id}`): its own release shown like on the shelf; when inherited, « Sortie de la collection X » (linking to the collection), its timeline read-only, with « Planifier ce design à part ».
 - **Event page** (`/events/{id}`), « Préparation »: the ready-by day (« Prêt le 10 déc. · 3 jours avant »), the releases targeting the event (owner link, steps with dates and ticks), its restocks (order-by day, « Commandé », « Passer la commande », delete, and edit while the event is upcoming); a margin of 0 reads « le jour même » and « Préparer un réassort » with the event preset. The event form has an optional « Prêt … jours avant » (empty = workspace default).
 - **Planning** (`/planning`, workshop menu after Créations), top to bottom:

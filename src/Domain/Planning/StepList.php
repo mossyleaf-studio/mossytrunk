@@ -6,14 +6,13 @@ namespace App\Domain\Planning;
 
 use App\Domain\Planning\Exception\DuplicateStepLabel;
 use App\Domain\Planning\Exception\EmptyStepLabel;
-use App\Domain\Planning\Exception\NonPositiveStepDuration;
 
 final class StepList
 {
     /**
-     * @param list<array{label: string, days: int, done?: bool}> $steps
+     * @param list<array{label: string, days: int|float, perDesign?: bool, done?: bool}> $steps
      *
-     * @return list<array{label: string, days: int, done: bool}>
+     * @return list<array{label: string, days: int|float, perDesign: bool, done: bool}>
      */
     public static function clean(array $steps): array
     {
@@ -26,10 +25,7 @@ final class StepList
             if (\in_array($label, array_column($clean, 'label'), true)) {
                 throw new DuplicateStepLabel($label);
             }
-            if ($step['days'] < 1) {
-                throw new NonPositiveStepDuration($label);
-            }
-            $clean[] = ['label' => $label, 'days' => $step['days'], 'done' => $step['done'] ?? false];
+            $clean[] = ['label' => $label, 'days' => StepDuration::days($label, $step['days']), 'perDesign' => $step['perDesign'] ?? false, 'done' => $step['done'] ?? false];
         }
 
         return $clean;

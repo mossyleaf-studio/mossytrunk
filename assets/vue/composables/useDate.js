@@ -3,6 +3,12 @@ import { perLocale } from '../i18n/locale.js';
 const dateFormatter = perLocale((locale) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }));
 const dateTimeFormatter = perLocale((locale) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }));
 
+const daysFormatter = perLocale((locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }));
+
+export function formatDays(days) {
+    return daysFormatter().format(days);
+}
+
 export function formatDate(iso) {
     return iso ? dateFormatter().format(new Date(iso)) : '';
 }

@@ -11,7 +11,7 @@ for (const path of files.keys()) {
 
 const twoFormsCountingZeroAsOne = (choice, choicesLength) => {
     if (choicesLength === 3) return Math.min(choice, 2);
-    return choice <= 1 ? 0 : 1;
+    return choice < 2 ? 0 : 1;
 };
 
 export const i18n = createI18n({

@@ -55,11 +55,11 @@ final class PlanningUseCasesTest extends KernelTestCase
 
         $this->defineSettings([['label' => ' Dessins ', 'days' => 5], ['label' => 'Impression', 'days' => 3]], 5);
         $this->clear();
-        self::assertSame([[['label' => 'Dessins', 'days' => 5], ['label' => 'Impression', 'days' => 3]], 5], [$get()->steps, $get()->readyDaysBefore]);
+        self::assertSame([[['label' => 'Dessins', 'days' => 5, 'perDesign' => false], ['label' => 'Impression', 'days' => 3, 'perDesign' => false]], 5], [$get()->steps, $get()->readyDaysBefore]);
 
         $this->defineSettings([['label' => 'Photos', 'days' => 2]], 0);
         $this->clear();
-        self::assertSame([[['label' => 'Photos', 'days' => 2]], 0], [$get()->steps, $get()->readyDaysBefore]);
+        self::assertSame([[['label' => 'Photos', 'days' => 2, 'perDesign' => false]], 0], [$get()->steps, $get()->readyDaysBefore]);
     }
 
     public function testANegativeDefaultMarginIsRefused(): void
@@ -85,8 +85,8 @@ final class PlanningUseCasesTest extends KernelTestCase
         self::assertNull($release->event);
         self::assertFalse($release->past);
         self::assertSame([
-            ['label' => 'Dessins', 'days' => 5, 'done' => false, 'start' => '2026-11-12', 'end' => '2026-11-16', 'state' => 'upcoming'],
-            ['label' => 'Impression', 'days' => 3, 'done' => false, 'start' => '2026-11-17', 'end' => '2026-11-19', 'state' => 'upcoming'],
+            ['label' => 'Dessins', 'days' => 5, 'perDesign' => false, 'duration' => 5, 'done' => false, 'start' => '2026-11-12', 'end' => '2026-11-16', 'state' => 'upcoming'],
+            ['label' => 'Impression', 'days' => 3, 'perDesign' => false, 'duration' => 3, 'done' => false, 'start' => '2026-11-17', 'end' => '2026-11-19', 'state' => 'upcoming'],
         ], $release->steps);
     }
 
@@ -106,7 +106,7 @@ final class PlanningUseCasesTest extends KernelTestCase
 
         $release = $this->releases()[0];
         self::assertSame('2026-12-12', $release->day);
-        self::assertSame(['label' => 'Impression', 'days' => 3, 'done' => false, 'start' => '2026-12-07', 'end' => '2026-12-09', 'state' => 'upcoming'], $release->steps[0]);
+        self::assertSame(['label' => 'Impression', 'days' => 3, 'perDesign' => false, 'duration' => 3, 'done' => false, 'start' => '2026-12-07', 'end' => '2026-12-09', 'state' => 'upcoming'], $release->steps[0]);
     }
 
     public function testAReleaseOnAnEventEndsOnItsReadyByDayWhateverItsMargin(): void
@@ -177,8 +177,8 @@ final class PlanningUseCasesTest extends KernelTestCase
         self::assertSame('2026-12-05', $release->day);
         self::assertSame(['id' => $eventId, 'name' => 'Marché de Noël'], $release->event);
         self::assertSame([
-            ['label' => 'Photos', 'days' => 2, 'done' => true, 'start' => '2026-11-30', 'end' => '2026-12-01', 'state' => 'done'],
-            ['label' => 'Annonce', 'days' => 1, 'done' => false, 'start' => '2026-12-02', 'end' => '2026-12-02', 'state' => 'upcoming'],
+            ['label' => 'Photos', 'days' => 2, 'perDesign' => false, 'duration' => 2, 'done' => true, 'start' => '2026-11-30', 'end' => '2026-12-01', 'state' => 'done'],
+            ['label' => 'Annonce', 'days' => 1, 'perDesign' => false, 'duration' => 1, 'done' => false, 'start' => '2026-12-02', 'end' => '2026-12-02', 'state' => 'upcoming'],
         ], $release->steps);
     }
 
@@ -231,6 +231,29 @@ final class PlanningUseCasesTest extends KernelTestCase
         self::assertFalse($standalone->inherited);
     }
 
+    public function testAPerDesignStepLastsItsDaysForEachDesignOfTheCollection(): void
+    {
+        $collectionId = $this->collection('Sous-bois');
+        $fern = $this->design('Fougère', $collectionId);
+        $this->design('Mousse', $collectionId);
+        $this->design('Lichen', $collectionId);
+        $steps = [['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true], ['label' => 'Impression', 'days' => 2]];
+        $this->planCollection(new PlanCollectionRelease($collectionId, new \DateTimeImmutable('2026-11-20'), null, $steps));
+        $this->clear();
+
+        self::assertSame([
+            ['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true, 'duration' => 1.5, 'done' => false, 'start' => '2026-11-16', 'end' => '2026-11-17', 'state' => 'upcoming'],
+            ['label' => 'Impression', 'days' => 2, 'perDesign' => false, 'duration' => 2, 'done' => false, 'start' => '2026-11-18', 'end' => '2026-11-19', 'state' => 'upcoming'],
+        ], $this->releases()[0]->steps);
+        self::assertSame($this->releases()[0]->steps, self::getContainer()->get(GetDesignReleaseHandler::class)($fern)->release?->steps);
+
+        $this->planDesign(new PlanDesignRelease($fern, new \DateTimeImmutable('2026-11-20'), null, $steps));
+        $this->clear();
+
+        $own = self::getContainer()->get(GetDesignReleaseHandler::class)($fern)->release;
+        self::assertSame([0.5, '2026-11-17'], [$own?->steps[0]['duration'], $own?->steps[0]['start']]);
+    }
+
     public function testThePlanningGroupsTheStepsLeftToDo(): void
     {
         $woods = $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [
@@ -251,7 +274,7 @@ final class PlanningUseCasesTest extends KernelTestCase
         $planning = $this->planning();
 
         self::assertSame([
-            ['kind' => 'step', 'label' => 'Encrage', 'days' => 1, 'done' => false, 'start' => '2026-11-08', 'end' => '2026-11-08', 'state' => 'late', 'release' => ['id' => $fernRelease, 'day' => '2026-11-10'], 'owner' => ['kind' => 'design', 'id' => $fern, 'name' => 'Fougère']],
+            ['kind' => 'step', 'label' => 'Encrage', 'days' => 1, 'perDesign' => false, 'duration' => 1, 'done' => false, 'start' => '2026-11-08', 'end' => '2026-11-08', 'state' => 'late', 'release' => ['id' => $fernRelease, 'day' => '2026-11-10'], 'owner' => ['kind' => 'design', 'id' => $fern, 'name' => 'Fougère']],
         ], $planning->late);
         self::assertSame(['Vernis', 'Dessins', 'Impression'], array_column($planning->thisWeek, 'label'));
         self::assertSame(['step', 'step', 'step'], array_column($planning->thisWeek, 'kind'));
@@ -372,7 +395,7 @@ final class PlanningUseCasesTest extends KernelTestCase
     }
 
     /**
-     * @param list<array{label: string, days: int}> $steps
+     * @param list<array{label: string, days: int|float, perDesign?: bool}> $steps
      */
     private function defineSettings(array $steps, int $readyDaysBefore): void
     {

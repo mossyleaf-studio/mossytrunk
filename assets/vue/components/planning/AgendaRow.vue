@@ -7,7 +7,7 @@ import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { formatDate } from '../../composables/useDate.js';
+import { formatDate, formatDays } from '../../composables/useDate.js';
 import { dueOf, orderRestockUrl, ownerUrl } from '../../composables/usePlanning.js';
 import { daysBetween, useRelativeDay } from '../../composables/useRelativeDay.js';
 
@@ -25,7 +25,8 @@ const RESTOCK_TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 
 const restock = computed(() => props.item.kind === 'restock');
 const due = computed(() => dueOf(props.item));
-const dayOfStep = computed(() => (props.item.state === 'ongoing' && props.item.days > 1 ? daysBetween(props.item.start, props.today) + 1 : null));
+const span = computed(() => (restock.value ? 1 : daysBetween(props.item.start, props.item.end) + 1));
+const dayOfStep = computed(() => (props.item.state === 'ongoing' && span.value > 1 ? daysBetween(props.item.start, props.today) + 1 : null));
 </script>
 
 <template>
@@ -49,13 +50,13 @@ const dayOfStep = computed(() => (props.item.state === 'ongoing' && props.item.d
                     <a :href="ownerUrl(item.owner)">{{ item.owner.name }}</a>
                     <ArrowRight class="agenda-row__arrow" size="0.875rem" aria-hidden="true" />
                     <span>{{ item.event?.name ?? t('planning.timeline.releaseOn', { day: formatDate(item.release.day) }) }}</span>
-                    <span v-if="item.days > 1" class="agenda-row__duration">· {{ t('planning.agenda.duration', item.days) }}</span>
+                    <span v-if="item.duration > 1" class="agenda-row__duration">· {{ t('planning.agenda.duration', { n: formatDays(item.duration) }, item.duration) }}</span>
                 </template>
             </span>
         </span>
 
         <span class="agenda-row__status">
-            <span v-if="dayOfStep" class="agenda-row__progress">{{ t('planning.agenda.dayOf', { day: dayOfStep, days: item.days }) }}</span>
+            <span v-if="dayOfStep" class="agenda-row__progress">{{ t('planning.agenda.dayOf', { day: dayOfStep, days: span }) }}</span>
             <StatusBadge v-if="restock" :tone="RESTOCK_TONES[item.state]">{{ t(`planning.restock.states.${item.state}`, { day: formatDate(item.orderedOn) }) }}</StatusBadge>
             <StatusBadge v-else :tone="TONES[item.state]">{{ t(`planning.states.${item.state}`) }}</StatusBadge>
             <template v-if="restock">

@@ -7,7 +7,7 @@ namespace App\Application\Planning\GetPlanningSettings;
 final readonly class PlanningSettingsView
 {
     /**
-     * @param list<array{label: string, days: int}> $steps
+     * @param list<array{label: string, days: int|float, perDesign: bool}> $steps
      */
     public function __construct(
         public array $steps,

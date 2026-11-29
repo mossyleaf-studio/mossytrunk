@@ -20,10 +20,10 @@ final readonly class PlanningSettingsPayload
     }
 
     /**
-     * @return list<array{label: string, days: int}>
+     * @return list<array{label: string, days: float, perDesign: bool}>
      */
     public function toSteps(): array
     {
-        return array_map(static fn (array $step) => ['label' => $step['label'], 'days' => $step['days']], StepPayload::toSteps($this->steps));
+        return array_map(static fn (array $step) => ['label' => $step['label'], 'days' => $step['days'], 'perDesign' => $step['perDesign']], StepPayload::toSteps($this->steps));
     }
 }

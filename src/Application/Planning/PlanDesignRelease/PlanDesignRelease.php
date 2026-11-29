@@ -7,7 +7,7 @@ namespace App\Application\Planning\PlanDesignRelease;
 final readonly class PlanDesignRelease
 {
     /**
-     * @param list<array{label: string, days: int, done?: bool}> $steps
+     * @param list<array{label: string, days: int|float, perDesign?: bool, done?: bool}> $steps
      */
     public function __construct(
         public string $designId,

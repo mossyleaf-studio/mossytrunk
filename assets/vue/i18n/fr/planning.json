@@ -3,6 +3,9 @@
         "label": "Nom de l'étape {n}",
         "days": "Jours de l'étape {n}",
         "unit": "jour | jours",
+        "unitPerDesign": "jour par design | jours par design",
+        "perDesign": "Par design",
+        "perDesignOf": "Étape {n} par design",
         "moveUp": "Monter l'étape {n}",
         "moveDown": "Descendre l'étape {n}",
         "remove": "Retirer l'étape {n}",
@@ -28,7 +31,8 @@
         "edit": "Modifier la sortie",
         "cancel": "Annuler la sortie",
         "cancelMessage": "Le planning et ses étapes cochées seront supprimés.",
-        "noSteps": "Aucune étape à préparer."
+        "noSteps": "Aucune étape à préparer.",
+        "perDesign": "· {total} jour au total ({days} par design) | · {total} jours au total ({days} par design)"
     },
     "states": {
         "done": "Fait",

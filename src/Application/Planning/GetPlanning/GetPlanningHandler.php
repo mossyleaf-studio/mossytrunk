@@ -7,6 +7,7 @@ namespace App\Application\Planning\GetPlanning;
 use App\Application\Planning\PlanningCalendar;
 use App\Application\Planning\PlanningDay;
 use App\Application\Planning\ReleaseView;
+use App\Application\Planning\ReleaseViews;
 use App\Application\Planning\RestockView;
 use App\Domain\Event\Event;
 use App\Domain\Event\EventRepository;
@@ -31,6 +32,7 @@ final readonly class GetPlanningHandler
         private RestockRepository $restocks,
         private EventRepository $events,
         private PlanningCalendar $calendar,
+        private ReleaseViews $views,
     ) {
     }
 
@@ -38,7 +40,7 @@ final readonly class GetPlanningHandler
     {
         $day = $this->calendar->today();
         $today = $day->today;
-        $releases = array_map(static fn (Release $release): ReleaseView => ReleaseView::of($release, $day), $this->releases->all());
+        $releases = array_map(fn (Release $release): ReleaseView => $this->views->of($release, $day), $this->releases->all());
         usort($releases, static fn (ReleaseView $a, ReleaseView $b): int => $a->day <=> $b->day);
         $restocks = array_values(array_filter(
             array_map(static fn (Restock $restock): RestockView => RestockView::of($restock, $day), $this->restocks->all()),

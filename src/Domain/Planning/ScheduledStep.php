@@ -10,7 +10,9 @@ final readonly class ScheduledStep
 {
     public function __construct(
         public string $label,
-        public int $days,
+        public int|float $days,
+        public bool $perDesign,
+        public int|float $duration,
         public bool $done,
         public \DateTimeImmutable $start,
         public \DateTimeImmutable $end,

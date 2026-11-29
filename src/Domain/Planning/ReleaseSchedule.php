@@ -9,20 +9,27 @@ use App\Domain\Shared\BusinessTime;
 final class ReleaseSchedule
 {
     /**
-     * @param list<array{label: string, days: int, done: bool}> $steps
+     * @param list<array{label: string, days: int|float, perDesign: bool, done: bool}> $steps
      *
      * @return list<ScheduledStep>
      */
-    public static function endingOn(\DateTimeImmutable $lastDay, array $steps): array
+    public static function endingOn(\DateTimeImmutable $lastDay, array $steps, int $designs): array
     {
-        $end = BusinessTime::midnightOf($lastDay);
+        $last = BusinessTime::midnightOf($lastDay);
+        $halvesAfter = 0;
         $schedule = [];
         foreach (array_reverse($steps) as $step) {
-            $start = $end->modify(\sprintf('-%d days', $step['days'] - 1));
-            array_unshift($schedule, new ScheduledStep($step['label'], $step['days'], $step['done'], $start, $end));
-            $end = $start->modify('-1 day');
+            $halves = StepDuration::halves($step['days']) * ($step['perDesign'] ? max(1, $designs) : 1);
+            $start = self::dayOf($last, $halvesAfter + $halves - 1);
+            array_unshift($schedule, new ScheduledStep($step['label'], $step['days'], $step['perDesign'], $halves / 2, $step['done'], $start, self::dayOf($last, $halvesAfter)));
+            $halvesAfter += $halves;
         }
 
         return $schedule;
+    }
+
+    private static function dayOf(\DateTimeImmutable $last, int $halvesAfter): \DateTimeImmutable
+    {
+        return $last->modify(\sprintf('-%d days', intdiv($halvesAfter, 2)));
     }
 }

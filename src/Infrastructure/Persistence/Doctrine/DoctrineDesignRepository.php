@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence\Doctrine;
 
 use App\Domain\Design\Design;
+use App\Domain\Design\DesignCollection;
 use App\Domain\Design\DesignRepository;
 use App\Domain\Shared\Exception\NotFound;
 use Doctrine\ORM\EntityManagerInterface;
@@ -61,6 +62,11 @@ final readonly class DoctrineDesignRepository implements DesignRepository
             ->setParameter('collection', $collectionId, UlidType::NAME)
             ->getQuery()
             ->getResult();
+    }
+
+    public function countInCollection(DesignCollection $collection): int
+    {
+        return $this->scope->count(Design::class, ['collection' => $collection]);
     }
 
     public function all(): array

@@ -7,7 +7,7 @@ namespace App\Application\Planning\PlanCollectionRelease;
 final readonly class PlanCollectionRelease
 {
     /**
-     * @param list<array{label: string, days: int, done?: bool}> $steps
+     * @param list<array{label: string, days: int|float, perDesign?: bool, done?: bool}> $steps
      */
     public function __construct(
         public string $collectionId,
