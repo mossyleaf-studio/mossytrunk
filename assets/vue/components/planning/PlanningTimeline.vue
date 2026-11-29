@@ -57,7 +57,7 @@ onMounted(() => {
                                         role="img"
                                         tabindex="0"
                                         :aria-label="item.label"
-                                        :class="['planning-timeline__item', `planning-timeline__item--${item.shape}`, `planning-timeline__item--${item.tone}`]"
+                                        :class="['planning-timeline__item', `planning-timeline__item--${item.shape}`, `planning-timeline__item--${item.tone}`, { 'planning-timeline__item--waiting': item.waiting }]"
                                         :style="{ '--from': item.from, '--span': item.span }"
                                     >
                                         <template v-if="item.shape === 'flag'"><span class="planning-timeline__flag-text">{{ item.text }}</span><Flag size="0.875rem" aria-hidden="true" /></template>
@@ -155,6 +155,7 @@ onMounted(() => {
 .planning-timeline__item--segment.planning-timeline__item--late { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); }
 .planning-timeline__item--segment.planning-timeline__item--ongoing { border-color: var(--color-warning); background: var(--color-warning-soft); color: var(--color-warning); }
 
+.planning-timeline__item--segment.planning-timeline__item--waiting { border-style: dashed; background-image: repeating-linear-gradient(135deg, var(--color-border) 0 0.125rem, transparent 0.125rem 0.5rem); }
 .planning-timeline__item--bar { height: 0.875rem; border-radius: var(--radius-pill); background: var(--color-accent); }
 
 .planning-timeline__item--flag { display: flex; align-items: center; justify-content: center; color: var(--color-success); }

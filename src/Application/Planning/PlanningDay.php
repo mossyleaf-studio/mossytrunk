@@ -12,6 +12,7 @@ final readonly class PlanningDay
     public function __construct(
         public \DateTimeImmutable $today,
         public int $readyDaysBefore,
+        public ?int $restDay,
     ) {
     }
 

@@ -50,8 +50,8 @@ final readonly class GetPlanningHandler
         $todayDay = BusinessTime::day($today);
         $weekEnd = BusinessTime::day(BusinessTime::local($today)->modify(self::WEEK_AHEAD));
 
-        /** @var array{late: list<StepItem|RestockItem>, thisWeek: list<StepItem|RestockItem>, later: list<StepItem|RestockItem>} $groups */
-        $groups = ['late' => [], 'thisWeek' => [], 'later' => []];
+        /** @var array{late: list<StepItem|RestockItem>, thisWeek: list<StepItem|RestockItem>, later: list<StepItem|RestockItem>, waiting: list<StepItem|RestockItem>} $groups */
+        $groups = ['late' => [], 'thisWeek' => [], 'later' => [], 'waiting' => []];
         foreach ($releases as $release) {
             if ($release->past) {
                 continue;
@@ -74,7 +74,7 @@ final readonly class GetPlanningHandler
         }
         unset($items);
 
-        return new PlanningView($todayDay, $this->upcomingEvents($day), $groups['late'], $groups['thisWeek'], $groups['later'], $releases, $restocks);
+        return new PlanningView($todayDay, $this->upcomingEvents($day), $groups['late'], $groups['thisWeek'], $groups['later'], $groups['waiting'], $releases, $restocks);
     }
 
     /**
@@ -93,7 +93,7 @@ final readonly class GetPlanningHandler
     }
 
     /**
-     * @return 'late'|'thisWeek'|'later'|null
+     * @return 'late'|'thisWeek'|'later'|'waiting'|null
      */
     private static function groupOf(StepState $state, string $start, string $weekEnd): ?string
     {
@@ -101,12 +101,13 @@ final readonly class GetPlanningHandler
             StepState::Done => null,
             StepState::Late => 'late',
             StepState::Ongoing => 'thisWeek',
+            StepState::Waiting => 'waiting',
             StepState::Upcoming => $start <= $weekEnd ? 'thisWeek' : 'later',
         };
     }
 
     /**
-     * @return 'late'|'thisWeek'|'later'|null
+     * @return 'late'|'thisWeek'|'later'|'waiting'|null
      */
     private static function restockGroupOf(StepState $state, string $orderBy, string $today, string $weekEnd): ?string
     {

@@ -100,6 +100,7 @@ planning:
     empty_step_label: 'Une étape a besoin d''un nom.'
     non_positive_step_duration: 'L''étape « {step} » dure au moins une demi-journée.'
     step_duration_not_in_half_days: 'L''étape « {step} » dure un nombre entier de jours ou de demi-journées.'
+    unknown_rest_day: 'Le jour de repos {day} n''est pas un jour de la semaine.'
     release_already_planned: 'La sortie de « {name} » est déjà planifiée.'
     restock_from_another_supplier: 'Ce réassort doit être commandé chez {supplier}.'
     restock_without_event: 'Un réassort se prépare pour un événement.'

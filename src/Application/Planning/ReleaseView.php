@@ -11,9 +11,9 @@ use App\Domain\Shared\BusinessTime;
 final readonly class ReleaseView
 {
     /**
-     * @param array{kind: string, id: string, name: string}                                                                                            $owner
-     * @param array{id: string, name: string}|null                                                                                                     $event
-     * @param list<array{label: string, days: int|float, perDesign: bool, duration: int|float, done: bool, start: string, end: string, state: string}> $steps
+     * @param array{kind: string, id: string, name: string}                                                                                                           $owner
+     * @param array{id: string, name: string}|null                                                                                                                    $event
+     * @param list<array{label: string, days: int|float, perDesign: bool, waiting: bool, duration: int|float, done: bool, start: string, end: string, state: string}> $steps
      */
     public function __construct(
         public string $id,
@@ -40,12 +40,13 @@ final readonly class ReleaseView
                 'label' => $step->label,
                 'days' => $step->days,
                 'perDesign' => $step->perDesign,
+                'waiting' => $step->waiting,
                 'duration' => $step->duration,
                 'done' => $step->done,
                 'start' => BusinessTime::day($step->start),
                 'end' => BusinessTime::day($step->end),
                 'state' => $step->stateOn($today)->value,
-            ], $release->scheduledSteps($day->readyDaysBefore, $designs)),
+            ], $release->scheduledSteps($day->readyDaysBefore, $designs, $day->restDay)),
         );
     }
 

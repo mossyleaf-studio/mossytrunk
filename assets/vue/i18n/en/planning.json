@@ -10,7 +10,9 @@
         "moveDown": "Move step {n} down",
         "remove": "Remove step {n}",
         "add": "Add a step",
-        "empty": "No steps."
+        "empty": "No steps.",
+        "waiting": "Waiting",
+        "waitingOf": "Step {n} waiting"
     },
     "form": {
         "planTitle": "Plan the release",
@@ -32,13 +34,15 @@
         "cancel": "Cancel the release",
         "cancelMessage": "The planning and its ticked steps will be deleted.",
         "noSteps": "No steps to prepare.",
-        "perDesign": "· {total} day in all ({days} per design) | · {total} days in all ({days} per design)"
+        "perDesign": "· {total} day in all ({days} per design) | · {total} days in all ({days} per design)",
+        "waiting": "· waiting (production, delivery…)"
     },
     "states": {
         "done": "Done",
         "late": "Late",
         "ongoing": "Ongoing",
-        "upcoming": "Upcoming"
+        "upcoming": "Upcoming",
+        "waiting": "Waiting"
     },
     "toast": {
         "planned": "Release of “{name}” planned.",
@@ -54,7 +58,8 @@
         "groups": {
             "late": "Late",
             "thisWeek": "This week",
-            "later": "Later"
+            "later": "Later",
+            "waiting": "Waiting for"
         },
         "empty": {
             "thisWeek": "Nothing to do this week."

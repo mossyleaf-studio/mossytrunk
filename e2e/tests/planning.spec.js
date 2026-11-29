@@ -33,7 +33,7 @@ async function planRelease(request, { collectionId, designId, ...data }) {
 }
 
 async function defineTemplate(request, steps) {
-    const response = await request.put('/api/planning-settings', { data: { steps, readyDaysBefore: 3 } });
+    const response = await request.put('/api/planning-settings', { data: { steps, readyDaysBefore: 3, restDay: null } });
     expect(response.status()).toBe(204);
 }
 
@@ -42,6 +42,40 @@ async function setDays(scope, step, days) {
     await field.fill(String(days));
     await field.press('Tab');
 }
+
+test.beforeEach(async ({ request }) => {
+    await defineTemplate(request, []);
+});
+
+test('a waiting step and a rest day are set in the settings, and a started waiting step is waited for on the planning', async ({ page, request }) => {
+    await page.goto('/settings');
+    const card = page.getByRole('region', { name: 'Planning', exact: true });
+    await choose(page, card.getByRole('combobox', { name: 'Jour de repos' }), 'lundi');
+    await card.getByRole('button', { name: 'Ajouter une étape' }).click();
+    await card.getByRole('textbox', { name: "Nom de l'étape 1" }).fill('Impression');
+    await setDays(card, 1, 10);
+    await card.getByRole('checkbox', { name: 'Étape 1 en attente' }).click();
+    await card.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(page.getByTestId('toast')).toContainText('Réglages du planning enregistrés.');
+
+    await page.reload();
+    await expect(card.getByRole('combobox', { name: 'Jour de repos' })).toContainText('lundi');
+    await expect(card.getByRole('checkbox', { name: 'Étape 1 en attente' })).toBeChecked();
+
+    await defineTemplate(request, []);
+    const collection = await createCollection(request);
+    await planRelease(request, { collectionId: collection.id, day: inDays(3), steps: [{ label: 'Impression', days: 5, waiting: true }, { label: 'Photos', days: 1 }] });
+    await page.goto('/planning');
+
+    const waiting = page.getByRole('region', { name: 'En attente' });
+    const impression = waiting.getByRole('listitem').filter({ hasText: 'Impression' });
+    await expect(impression).toContainText('En attente');
+    await expect(impression).toContainText(dayIn(1));
+    await expect(page.getByRole('region', { name: 'Cette semaine' }).getByRole('listitem').filter({ hasText: 'Impression' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Cette semaine' }).getByRole('listitem').filter({ hasText: 'Photos' })).toBeVisible();
+    const lane = page.getByRole('region', { name: "Vue d'ensemble" }).getByRole('group', { name: collection.name });
+    await expect(lane.getByRole('img', { name: `Impression · ${collection.name} · ${between(-3, 1)} · En attente` })).toBeVisible();
+});
 
 test('define the release steps in the settings: add, reorder, remove, save', async ({ page, request }) => {
     await defineTemplate(request, []);

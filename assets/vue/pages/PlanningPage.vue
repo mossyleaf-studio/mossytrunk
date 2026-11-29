@@ -16,7 +16,7 @@ const { planning, load, tickItem, cancelRestock } = usePlanning();
 const toast = useToast();
 const { t } = useI18n();
 
-const agenda = computed(() => ({ late: agendaOf(planning.value, 'late'), thisWeek: agendaOf(planning.value, 'thisWeek'), later: agendaOf(planning.value, 'later') }));
+const agenda = computed(() => ({ late: agendaOf(planning.value, 'late'), thisWeek: agendaOf(planning.value, 'thisWeek'), later: agendaOf(planning.value, 'later'), waiting: agendaOf(planning.value, 'waiting') }));
 const restockOpen = ref(false);
 const editingRestock = ref(null);
 
@@ -80,6 +80,15 @@ onMounted(load);
                         @tick="onTick"
                         @edit="openRestock"
                         @cancel="onRestockCancelled"
+                    />
+                    <AgendaBlock
+                        v-if="agenda.waiting.length"
+                        id="planning-waiting"
+                        :title="t('planning.page.groups.waiting')"
+                        :items="agenda.waiting"
+                        :today="planning.today"
+                        editable
+                        @tick="onTick"
                     />
                     <AgendaBlock
                         v-if="agenda.later.length"

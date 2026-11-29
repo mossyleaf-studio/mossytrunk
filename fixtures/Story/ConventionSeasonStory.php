@@ -352,12 +352,12 @@ final class ConventionSeasonStory extends Story
 
         $steps = [
             ['label' => 'Finaliser les fichiers', 'days' => 0.5, 'perDesign' => true],
-            ['label' => 'Commander l\'impression', 'days' => 10],
+            ['label' => 'Commander l\'impression', 'days' => 10, 'waiting' => true],
             ['label' => 'Contrôler et conditionner', 'days' => 2],
             ['label' => 'Photos et annonce', 'days' => 2],
         ];
         $template = PlanningSettings::of($this->workspace);
-        $template->define($steps, PlanningSettings::DEFAULT_READY_DAYS_BEFORE);
+        $template->define($steps, PlanningSettings::DEFAULT_READY_DAYS_BEFORE, PlanningSettings::DEFAULT_REST_DAY);
         $this->persisted($template);
         $steps[0]['done'] = true;
         $this->persisted(Release::ofCollection($undergrowth, null, $upcoming, $steps));

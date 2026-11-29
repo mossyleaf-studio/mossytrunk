@@ -15,7 +15,7 @@ defineProps({
 const emit = defineEmits(['tick', 'edit', 'cancel']);
 const { t } = useI18n();
 
-const TONES = { late: 'danger', ongoing: 'warning', done: 'success', upcoming: 'neutral' };
+const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 'success', upcoming: 'neutral' };
 </script>
 
 <template>
@@ -41,7 +41,8 @@ const TONES = { late: 'danger', ongoing: 'warning', done: 'success', upcoming: '
                 <BaseCheckbox :model-value="step.done" :aria-label="step.label" :disabled="readonly" @update:model-value="emit('tick', step.label, $event)" />
                 <span class="release-timeline__label">
                     {{ step.label }}
-                    <span v-if="step.perDesign" class="release-timeline__per-design">{{ t('planning.timeline.perDesign', { total: formatDays(step.duration), days: formatDays(step.days) }, step.duration) }}</span>
+                    <span v-if="step.waiting" class="release-timeline__hint">{{ t('planning.timeline.waiting') }}</span>
+                    <span v-if="step.perDesign" class="release-timeline__hint">{{ t('planning.timeline.perDesign', { total: formatDays(step.duration), days: formatDays(step.days) }, step.duration) }}</span>
                 </span>
                 <span class="release-timeline__dates">{{ formatDateSpan(step.start, step.end) }}</span>
                 <StatusBadge :tone="TONES[step.state]">{{ t(`planning.states.${step.state}`) }}</StatusBadge>
@@ -60,7 +61,7 @@ const TONES = { late: 'danger', ongoing: 'warning', done: 'success', upcoming: '
 .release-timeline__steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .release-timeline__step { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 0.0625rem solid var(--color-border); }
 .release-timeline__step--done .release-timeline__label { color: var(--color-muted); text-decoration: line-through; }
-.release-timeline__per-design { color: var(--color-muted); font-size: var(--font-size-sm); }
+.release-timeline__hint { color: var(--color-muted); font-size: var(--font-size-sm); }
 .release-timeline__dates { color: var(--color-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
 .release-timeline__empty { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 </style>

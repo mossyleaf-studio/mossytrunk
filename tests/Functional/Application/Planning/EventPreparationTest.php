@@ -9,6 +9,8 @@ use App\Application\Design\CreateDesign\CreateDesign;
 use App\Application\Design\CreateDesign\CreateDesignHandler;
 use App\Application\Event\ScheduleEvent\ScheduleEvent;
 use App\Application\Event\ScheduleEvent\ScheduleEventHandler;
+use App\Application\Planning\DefinePlanningSettings\DefinePlanningSettings;
+use App\Application\Planning\DefinePlanningSettings\DefinePlanningSettingsHandler;
 use App\Application\Planning\GetEventPreparation\GetEventPreparationHandler;
 use App\Application\Planning\PlanCollectionRelease\PlanCollectionRelease;
 use App\Application\Planning\PlanCollectionRelease\PlanCollectionReleaseHandler;
@@ -34,6 +36,7 @@ final class EventPreparationTest extends KernelTestCase
     {
         self::actAsMemberOf();
         self::mockTime('2026-11-09 10:00');
+        self::getContainer()->get(DefinePlanningSettingsHandler::class)(new DefinePlanningSettings([], 3, null));
     }
 
     public function testAnEventPreparationGathersOnlyItsReleasesAndRestocks(): void

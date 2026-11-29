@@ -30,14 +30,19 @@ final class PlanningApiTest extends WebTestCase
         $client->jsonRequest('GET', '/api/planning-settings');
         self::assertSame([], Json::array(self::body($client), 'steps'));
         self::assertSame(3, Json::int(self::body($client), 'readyDaysBefore'));
+        self::assertSame(1, Json::int(self::body($client), 'restDay'));
 
-        $client->jsonRequest('PUT', '/api/planning-settings', ['steps' => [['label' => ' Dessins ', 'days' => 3], ['label' => 'Vernis', 'days' => 1]], 'readyDaysBefore' => 5]);
+        $client->jsonRequest('PUT', '/api/planning-settings', ['steps' => [['label' => ' Dessins ', 'days' => 3], ['label' => 'Vernis', 'days' => 1]], 'readyDaysBefore' => 5, 'restDay' => 7]);
         self::assertResponseStatusCodeSame(204);
 
         $client->jsonRequest('GET', '/api/planning-settings');
         self::assertSame('Dessins', Json::at(self::body($client), 'steps', 0, 'label'));
         self::assertSame(1, Json::at(self::body($client), 'steps', 1, 'days'));
         self::assertSame(5, Json::int(self::body($client), 'readyDaysBefore'));
+        self::assertSame(7, Json::int(self::body($client), 'restDay'));
+
+        $client->jsonRequest('PUT', '/api/planning-settings', ['steps' => [], 'readyDaysBefore' => 3, 'restDay' => 8]);
+        self::assertResponseStatusCodeSame(422);
 
         $client->jsonRequest('PUT', '/api/planning-settings', ['steps' => [], 'readyDaysBefore' => -1]);
         self::assertResponseStatusCodeSame(422);
@@ -224,12 +229,12 @@ final class PlanningApiTest extends WebTestCase
             $client->jsonRequest('POST', '/api/designs', ['name' => $name, 'collectionId' => $collectionId]);
         }
 
-        $client->jsonRequest('PUT', '/api/planning-settings', ['steps' => [['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true], ['label' => 'Vernis', 'days' => 1]], 'readyDaysBefore' => 3]);
+        $client->jsonRequest('PUT', '/api/planning-settings', ['steps' => [['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true, 'waiting' => false], ['label' => 'Vernis', 'days' => 1]], 'readyDaysBefore' => 3, 'restDay' => null]);
         self::assertResponseStatusCodeSame(204);
         $client->jsonRequest('GET', '/api/planning-settings');
-        self::assertSame([['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true], ['label' => 'Vernis', 'days' => 1, 'perDesign' => false]], Json::array(self::body($client), 'steps'));
+        self::assertSame([['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true, 'waiting' => false], ['label' => 'Vernis', 'days' => 1, 'perDesign' => false, 'waiting' => false]], Json::array(self::body($client), 'steps'));
 
-        $client->jsonRequest('POST', "/api/design-collections/$collectionId/release", ['day' => '2099-06-10', 'steps' => [['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true], ['label' => 'Vernis', 'days' => 1]]]);
+        $client->jsonRequest('POST', "/api/design-collections/$collectionId/release", ['day' => '2099-06-10', 'steps' => [['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true, 'waiting' => false], ['label' => 'Vernis', 'days' => 1]]]);
         self::assertResponseStatusCodeSame(201);
         $client->jsonRequest('GET', '/api/planning');
         $step = Json::at(self::body($client), 'releases', 0, 'steps', 0);
@@ -237,6 +242,22 @@ final class PlanningApiTest extends WebTestCase
 
         $client->jsonRequest('PUT', '/api/planning-settings', ['steps' => [['label' => 'Croquis', 'days' => 1.3]], 'readyDaysBefore' => 3]);
         self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testAWaitingStepRoundTripsAndThePlanningListsTheStepsBeingWaitedFor(): void
+    {
+        $client = self::signedInClient();
+        $collectionId = self::collection($client);
+
+        $client->jsonRequest('PUT', '/api/planning-settings', ['steps' => [['label' => 'Impression', 'days' => 10, 'waiting' => true]], 'readyDaysBefore' => 3]);
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('GET', '/api/planning-settings');
+        self::assertTrue(Json::at(self::body($client), 'steps', 0, 'waiting'));
+
+        $client->jsonRequest('POST', "/api/design-collections/$collectionId/release", ['day' => '2099-06-10', 'steps' => [['label' => 'Impression', 'days' => 10, 'waiting' => true]]]);
+        $client->jsonRequest('GET', '/api/planning');
+        self::assertTrue(Json::at(self::body($client), 'releases', 0, 'steps', 0, 'waiting'));
+        self::assertSame([], Json::array(self::body($client), 'waiting'));
     }
 
     public function testThePlanningPageRenders(): void

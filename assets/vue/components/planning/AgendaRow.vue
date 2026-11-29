@@ -20,13 +20,13 @@ const emit = defineEmits(['tick', 'edit', 'cancel']);
 const { t } = useI18n();
 const relativeDay = useRelativeDay();
 
-const TONES = { late: 'danger', ongoing: 'warning', upcoming: 'neutral' };
+const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', upcoming: 'neutral' };
 const RESTOCK_TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 
 const restock = computed(() => props.item.kind === 'restock');
 const due = computed(() => dueOf(props.item));
 const span = computed(() => (restock.value ? 1 : daysBetween(props.item.start, props.item.end) + 1));
-const dayOfStep = computed(() => (props.item.state === 'ongoing' && span.value > 1 ? daysBetween(props.item.start, props.today) + 1 : null));
+const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.state) && span.value > 1 ? daysBetween(props.item.start, props.today) + 1 : null));
 </script>
 
 <template>

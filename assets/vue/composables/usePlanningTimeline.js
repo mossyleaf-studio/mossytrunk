@@ -34,6 +34,7 @@ function place(range, from, to, item) {
 const stepItems = (range, release) => release.steps.flatMap((step) => place(range, step.start, step.end, {
     shape: 'segment',
     tone: step.state,
+    waiting: step.waiting && step.state !== 'done',
     text: step.label,
     parts: [step.label, release.owner.name, formatDateSpan(step.start, step.end), t(`planning.states.${step.state}`)],
 }));

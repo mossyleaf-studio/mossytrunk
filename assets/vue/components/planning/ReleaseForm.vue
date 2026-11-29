@@ -23,7 +23,7 @@ const { load: loadSettings } = usePlanningSettings();
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
 
 const { moment, day, eventId, payload: target } = useTarget(props.release);
-const steps = ref(props.release?.steps.map(({ label, days, perDesign, done }) => ({ label, days, perDesign, done })) ?? []);
+const steps = ref(props.release?.steps.map(({ label, days, perDesign, waiting, done }) => ({ label, days, perDesign, waiting, done })) ?? []);
 
 onMounted(async () => {
     const settings = props.release ? null : await loadSettings();

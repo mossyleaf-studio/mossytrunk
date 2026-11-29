@@ -21,7 +21,7 @@ final readonly class ReleasePayload
     }
 
     /**
-     * @return list<array{label: string, days: float, perDesign: bool, done: bool}>
+     * @return list<array{label: string, days: float, perDesign: bool, waiting: bool, done: bool}>
      */
     public function steps(): array
     {

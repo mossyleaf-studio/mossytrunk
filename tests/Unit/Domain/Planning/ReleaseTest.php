@@ -40,8 +40,8 @@ final class ReleaseTest extends TestCase
         self::assertSame('2026-07-09', $release->day()?->format('Y-m-d'));
         self::assertSame('2026-07-09 00:00', $release->releaseDay()->format('Y-m-d H:i'));
         self::assertSame([
-            ['label' => 'Dessin', 'days' => 3, 'perDesign' => false, 'done' => false],
-            ['label' => 'Impression', 'days' => 2, 'perDesign' => false, 'done' => false],
+            ['label' => 'Dessin', 'days' => 3, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            ['label' => 'Impression', 'days' => 2, 'perDesign' => false, 'waiting' => false, 'done' => false],
         ], $release->steps());
     }
 
@@ -61,7 +61,7 @@ final class ReleaseTest extends TestCase
         $event->reschedule(DateRange::fromDates(BusinessTime::at('2026-08-01'), BusinessTime::at('2026-08-02')));
 
         self::assertSame('2026-08-01', $release->releaseDay()->format('Y-m-d'));
-        self::assertSame(['2026-07-25', '2026-07-28'], array_map(static fn (ScheduledStep $step): string => $step->start->format('Y-m-d'), $release->scheduledSteps(3, 1)));
+        self::assertSame(['2026-07-25', '2026-07-28'], array_map(static fn (ScheduledStep $step): string => $step->start->format('Y-m-d'), $release->scheduledSteps(3, 1, null)));
     }
 
     public function testOnAnEventTheLastStepEndsOnItsReadyByDay(): void
@@ -69,19 +69,19 @@ final class ReleaseTest extends TestCase
         $event = self::event('2026-12-13', '2026-12-14');
         $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), null, $event, self::STEPS);
 
-        self::assertSame([['2026-12-06', '2026-12-08'], ['2026-12-09', '2026-12-10']], self::datesOf($release->scheduledSteps(3, 1)));
+        self::assertSame([['2026-12-06', '2026-12-08'], ['2026-12-09', '2026-12-10']], self::datesOf($release->scheduledSteps(3, 1, null)));
 
         $event->planReadiness(0);
 
-        self::assertSame([['2026-12-09', '2026-12-11'], ['2026-12-12', '2026-12-13']], self::datesOf($release->scheduledSteps(3, 1)));
+        self::assertSame([['2026-12-09', '2026-12-11'], ['2026-12-12', '2026-12-13']], self::datesOf($release->scheduledSteps(3, 1, null)));
     }
 
     public function testOnADayTheLastStepEndsTheDayBeforeWhateverTheMargin(): void
     {
         $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-12-13'), null, self::STEPS);
 
-        self::assertSame([['2026-12-08', '2026-12-10'], ['2026-12-11', '2026-12-12']], self::datesOf($release->scheduledSteps(3, 1)));
-        self::assertSame(self::datesOf($release->scheduledSteps(3, 1)), self::datesOf($release->scheduledSteps(10, 1)));
+        self::assertSame([['2026-12-08', '2026-12-10'], ['2026-12-11', '2026-12-12']], self::datesOf($release->scheduledSteps(3, 1, null)));
+        self::assertSame(self::datesOf($release->scheduledSteps(3, 1, null)), self::datesOf($release->scheduledSteps(10, 1, null)));
     }
 
     public function testADesignReleasesOnADay(): void
@@ -135,7 +135,7 @@ final class ReleaseTest extends TestCase
     {
         $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-07-09'), null, [['label' => '  Dessin ', 'days' => 1]]);
 
-        self::assertSame([['label' => 'Dessin', 'days' => 1, 'perDesign' => false, 'done' => false]], $release->steps());
+        self::assertSame([['label' => 'Dessin', 'days' => 1, 'perDesign' => false, 'waiting' => false, 'done' => false]], $release->steps());
     }
 
     public function testAStepNeedsALabel(): void
@@ -187,26 +187,26 @@ final class ReleaseTest extends TestCase
         $release->tick('Dessin', true);
 
         $release->replan([
-            ['label' => 'Impression', 'days' => 4, 'perDesign' => false, 'done' => true],
-            ['label' => 'Dessin', 'days' => 2, 'perDesign' => false, 'done' => false],
+            ['label' => 'Impression', 'days' => 4, 'perDesign' => false, 'waiting' => false, 'done' => true],
+            ['label' => 'Dessin', 'days' => 2, 'perDesign' => false, 'waiting' => false, 'done' => false],
             ['label' => 'Emballage', 'days' => 1],
         ]);
 
         self::assertSame([
-            ['label' => 'Impression', 'days' => 4, 'perDesign' => false, 'done' => true],
-            ['label' => 'Dessin', 'days' => 2, 'perDesign' => false, 'done' => false],
-            ['label' => 'Emballage', 'days' => 1, 'perDesign' => false, 'done' => false],
+            ['label' => 'Impression', 'days' => 4, 'perDesign' => false, 'waiting' => false, 'done' => true],
+            ['label' => 'Dessin', 'days' => 2, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            ['label' => 'Emballage', 'days' => 1, 'perDesign' => false, 'waiting' => false, 'done' => false],
         ], $release->steps());
     }
 
     public function testAPerDesignStepLastsItsDaysTimesTheCollectionDesigns(): void
     {
         $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-12-13'), null, [
-            ['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true],
+            ['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true, 'waiting' => false],
             ['label' => 'Impression', 'days' => 2],
         ]);
 
-        self::assertSame([['2026-12-09', '2026-12-10'], ['2026-12-11', '2026-12-12']], self::datesOf($release->scheduledSteps(3, 4)));
+        self::assertSame([['2026-12-09', '2026-12-10'], ['2026-12-11', '2026-12-12']], self::datesOf($release->scheduledSteps(3, 4, null)));
     }
 
     public function testAReleaseIsPastOnceItsDayIsBehindToday(): void

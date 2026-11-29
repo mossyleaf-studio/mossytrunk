@@ -10,7 +10,9 @@
         "moveDown": "Descendre l'étape {n}",
         "remove": "Retirer l'étape {n}",
         "add": "Ajouter une étape",
-        "empty": "Aucune étape."
+        "empty": "Aucune étape.",
+        "waiting": "Attente",
+        "waitingOf": "Étape {n} en attente"
     },
     "form": {
         "planTitle": "Planifier la sortie",
@@ -32,13 +34,15 @@
         "cancel": "Annuler la sortie",
         "cancelMessage": "Le planning et ses étapes cochées seront supprimés.",
         "noSteps": "Aucune étape à préparer.",
-        "perDesign": "· {total} jour au total ({days} par design) | · {total} jours au total ({days} par design)"
+        "perDesign": "· {total} jour au total ({days} par design) | · {total} jours au total ({days} par design)",
+        "waiting": "· attente (production, livraison…)"
     },
     "states": {
         "done": "Fait",
         "late": "En retard",
         "ongoing": "En cours",
-        "upcoming": "À venir"
+        "upcoming": "À venir",
+        "waiting": "En attente"
     },
     "toast": {
         "planned": "Sortie de « {name} » planifiée.",
@@ -54,7 +58,8 @@
         "groups": {
             "late": "En retard",
             "thisWeek": "Cette semaine",
-            "later": "Plus tard"
+            "later": "Plus tard",
+            "waiting": "En attente"
         },
         "empty": {
             "thisWeek": "Rien à faire cette semaine."

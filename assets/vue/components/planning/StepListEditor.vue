@@ -23,7 +23,7 @@ function move(index, offset) {
 }
 
 const remove = (index) => { steps.value = steps.value.filter((_, position) => position !== index); };
-const add = () => { steps.value = [...steps.value, { label: '', days: 1, perDesign: false }]; };
+const add = () => { steps.value = [...steps.value, { label: '', days: 1, perDesign: false, waiting: false }]; };
 </script>
 
 <template>
@@ -36,6 +36,10 @@ const add = () => { steps.value = [...steps.value, { label: '', days: 1, perDesi
                 <label class="step-list-editor__per-design">
                     <BaseCheckbox v-model="step.perDesign" :aria-label="t('planning.steps.perDesignOf', { n: index + 1 })" />
                     {{ t('planning.steps.perDesign') }}
+                </label>
+                <label class="step-list-editor__per-design">
+                    <BaseCheckbox v-model="step.waiting" :aria-label="t('planning.steps.waitingOf', { n: index + 1 })" />
+                    {{ t('planning.steps.waiting') }}
                 </label>
                 <span class="step-list-editor__actions">
                     <IconButton :icon="ArrowUp" :label="t('planning.steps.moveUp', { n: index + 1 })" :disabled="index === 0" @click="move(index, -1)" />

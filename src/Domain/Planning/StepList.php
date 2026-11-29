@@ -10,9 +10,9 @@ use App\Domain\Planning\Exception\EmptyStepLabel;
 final class StepList
 {
     /**
-     * @param list<array{label: string, days: int|float, perDesign?: bool, done?: bool}> $steps
+     * @param list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool}> $steps
      *
-     * @return list<array{label: string, days: int|float, perDesign: bool, done: bool}>
+     * @return list<array{label: string, days: int|float, perDesign: bool, waiting: bool, done: bool}>
      */
     public static function clean(array $steps): array
     {
@@ -25,7 +25,7 @@ final class StepList
             if (\in_array($label, array_column($clean, 'label'), true)) {
                 throw new DuplicateStepLabel($label);
             }
-            $clean[] = ['label' => $label, 'days' => StepDuration::days($label, $step['days']), 'perDesign' => $step['perDesign'] ?? false, 'done' => $step['done'] ?? false];
+            $clean[] = ['label' => $label, 'days' => StepDuration::days($label, $step['days']), 'perDesign' => $step['perDesign'] ?? false, 'waiting' => $step['waiting'] ?? false, 'done' => $step['done'] ?? false];
         }
 
         return $clean;

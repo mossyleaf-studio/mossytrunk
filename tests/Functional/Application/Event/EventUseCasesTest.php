@@ -66,7 +66,7 @@ final class EventUseCasesTest extends KernelTestCase
 
         self::assertSame([null, '2026-07-06'], [$getEvent($id)->readyDaysBefore, $getEvent($id)->readyBy]);
 
-        self::getContainer()->get(DefinePlanningSettingsHandler::class)(new DefinePlanningSettings([], 5));
+        self::getContainer()->get(DefinePlanningSettingsHandler::class)(new DefinePlanningSettings([], 5, null));
         self::assertSame([null, '2026-07-04'], [$getEvent($id)->readyDaysBefore, $getEvent($id)->readyBy]);
 
         $update(new UpdateEvent($id, 'Japan Expo', 'Paris', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12'), 1));

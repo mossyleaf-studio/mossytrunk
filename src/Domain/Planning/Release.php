@@ -42,12 +42,12 @@ class Release
     #[ORM\JoinColumn(nullable: true)]
     private ?Event $event = null;
 
-    /** @var list<array{label: string, days: int|float, perDesign: bool, done: bool}> */
+    /** @var list<array{label: string, days: int|float, perDesign: bool, waiting: bool, done: bool}> */
     #[ORM\Column(type: Types::JSON)]
     private array $steps = [];
 
     /**
-     * @param list<array{label: string, days: int|float, perDesign?: bool, done?: bool}> $steps
+     * @param list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool}> $steps
      */
     private function __construct(Workspace $workspace, ?DesignCollection $collection, ?Design $design, ?\DateTimeImmutable $day, ?Event $event, array $steps)
     {
@@ -60,7 +60,7 @@ class Release
     }
 
     /**
-     * @param list<array{label: string, days: int|float, perDesign?: bool, done?: bool}> $steps
+     * @param list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool}> $steps
      */
     public static function ofCollection(DesignCollection $collection, ?\DateTimeImmutable $day, ?Event $event, array $steps): self
     {
@@ -68,7 +68,7 @@ class Release
     }
 
     /**
-     * @param list<array{label: string, days: int|float, perDesign?: bool, done?: bool}> $steps
+     * @param list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool}> $steps
      */
     public static function ofDesign(Design $design, ?\DateTimeImmutable $day, ?Event $event, array $steps): self
     {
@@ -82,7 +82,7 @@ class Release
     }
 
     /**
-     * @param list<array{label: string, days: int|float, perDesign?: bool, done?: bool}> $steps
+     * @param list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool}> $steps
      */
     public function replan(array $steps): void
     {
@@ -140,7 +140,7 @@ class Release
     }
 
     /**
-     * @return list<array{label: string, days: int|float, perDesign: bool, done: bool}>
+     * @return list<array{label: string, days: int|float, perDesign: bool, waiting: bool, done: bool}>
      */
     public function steps(): array
     {
@@ -150,9 +150,9 @@ class Release
     /**
      * @return list<ScheduledStep>
      */
-    public function scheduledSteps(int $workspaceReadyDaysBefore, int $designs): array
+    public function scheduledSteps(int $workspaceReadyDaysBefore, int $designs, ?int $restDay): array
     {
-        return ReleaseSchedule::endingOn($this->lastStepDay($workspaceReadyDaysBefore), $this->steps, $designs);
+        return ReleaseSchedule::endingOn($this->lastStepDay($workspaceReadyDaysBefore), $this->steps, $designs, $restDay);
     }
 
     private function lastStepDay(int $workspaceReadyDaysBefore): \DateTimeImmutable

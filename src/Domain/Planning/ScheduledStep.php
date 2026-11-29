@@ -12,6 +12,7 @@ final readonly class ScheduledStep
         public string $label,
         public int|float $days,
         public bool $perDesign,
+        public bool $waiting,
         public int|float $duration,
         public bool $done,
         public \DateTimeImmutable $start,
@@ -26,7 +27,7 @@ final readonly class ScheduledStep
         return match (true) {
             $this->done => StepState::Done,
             BusinessTime::day($this->end) < $day => StepState::Late,
-            BusinessTime::day($this->start) <= $day => StepState::Ongoing,
+            BusinessTime::day($this->start) <= $day => $this->waiting ? StepState::Waiting : StepState::Ongoing,
             default => StepState::Upcoming,
         };
     }

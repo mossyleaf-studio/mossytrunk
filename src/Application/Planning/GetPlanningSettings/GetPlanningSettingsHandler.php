@@ -18,6 +18,10 @@ final readonly class GetPlanningSettingsHandler
     {
         $settings = $this->settings->current();
 
-        return new PlanningSettingsView($settings?->steps() ?? [], $settings?->readyDaysBefore() ?? PlanningSettings::DEFAULT_READY_DAYS_BEFORE);
+        return new PlanningSettingsView(
+            $settings?->steps() ?? [],
+            $settings?->readyDaysBefore() ?? PlanningSettings::DEFAULT_READY_DAYS_BEFORE,
+            null === $settings ? PlanningSettings::DEFAULT_REST_DAY : $settings->restDay(),
+        );
     }
 }

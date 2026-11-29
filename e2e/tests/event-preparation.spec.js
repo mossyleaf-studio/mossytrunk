@@ -30,6 +30,11 @@ async function planCollectionOn(request, event, steps) {
     return collection;
 }
 
+test.beforeEach(async ({ request }) => {
+    const response = await request.put('/api/planning-settings', { data: { steps: [], readyDaysBefore: 3, restDay: null } });
+    expect(response.status()).toBe(204);
+});
+
 test('set how many days before an event everything is ready in the settings', async ({ page }) => {
     await page.goto('/settings');
     const card = page.getByRole('region', { name: 'Planning', exact: true });

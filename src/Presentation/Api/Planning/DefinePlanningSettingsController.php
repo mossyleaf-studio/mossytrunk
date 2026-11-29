@@ -16,7 +16,7 @@ final class DefinePlanningSettingsController extends AbstractController
 {
     public function __invoke(#[MapRequestPayload] PlanningSettingsPayload $payload, DefinePlanningSettingsHandler $define): Response
     {
-        $define(new DefinePlanningSettings($payload->toSteps(), $payload->readyDaysBefore));
+        $define(new DefinePlanningSettings($payload->toSteps(), $payload->readyDaysBefore, $payload->restDay));
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
