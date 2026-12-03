@@ -17,5 +17,5 @@ counts exactly like an article (see [products.md](products.md), [stock.md](stock
 ## UI
 
 - **Produits**: tabs « Articles » / « Fournitures » (`?kind=supply`); the supplies tab has no price, margin or sales columns and its button creates a « Nouvelle fourniture ». The product form chooses the kind (Article / Fourniture) at creation and hides prices for a supply.
-- **Product page**: a supply shows its kind instead of prices, margin and sales; its movements list each order using it (« Fourniture de commande »).
+- **Product page**: a supply shows its kind instead of prices, margin and sales; its movements list each order using it (« Utilisée pour une commande »).
 - **Inventory** (`/events/{id}/stock-check`): supplies are counted like articles; the event report shows « Fournitures consommées (inventaire) ».

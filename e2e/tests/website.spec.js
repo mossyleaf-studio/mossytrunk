@@ -109,11 +109,11 @@ test('the publication says what happened to the Etsy descriptions', async ({ pag
     await connectEtsy(request, 'unreadable');
     let toast = await publishCatalogue(page);
     await expect(toast).toContainText('Catalogue publié sur Site web : 1 nouveau produit');
-    await expect(toast).toContainText("Etsy n'a pas pu être lu : le catalogue est parti sans description.");
+    await expect(toast).toContainText("Les annonces Etsy n'ont pas pu être lues : le catalogue a été envoyé sans descriptions.");
 
     await connectEtsy(request, 'keystring123');
     toast = await publishCatalogue(page);
-    await expect(toast).toContainText("Descriptions Etsy : 2 annonces lues, 0 produit décrit sur 1. Pour les autres : 1 produit qu'aucune annonce n'atteint, 2 annonces associées à aucun produit.");
+    await expect(toast).toContainText("Descriptions Etsy : 2 annonces lues, 0 produit décrit sur 1. Pour les autres : 1 produit sans annonce ni variation associée à lui seul, 2 annonces associées à aucun produit.");
 
     await page.getByRole('region', { name: 'Services connectés' }).getByRole('button', { name: 'Importer le catalogue' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Catalogue Etsy importé');

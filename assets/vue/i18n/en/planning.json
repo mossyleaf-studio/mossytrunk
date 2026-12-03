@@ -59,7 +59,7 @@
             "late": "Late",
             "thisWeek": "This week",
             "later": "Later",
-            "waiting": "Waiting for"
+            "waiting": "Waiting"
         },
         "empty": {
             "thisWeek": "Nothing to do this week."

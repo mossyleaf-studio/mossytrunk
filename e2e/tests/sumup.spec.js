@@ -15,7 +15,7 @@ test('import SumUp orders: one error for uncovered dates, no duplicates on re-im
     expect(response.status()).toBe(201);
 
     await page.goto('/orders');
-    await page.getByRole('button', { name: 'Synchroniser' }).click();
+    await page.getByRole('button', { name: 'Importer les ventes' }).click();
 
     await expect(page.getByTestId('toast')).toContainText('3 commandes importées');
     await expect(page.getByTestId('toast')).toContainText('2 produits créés');
@@ -31,7 +31,7 @@ test('import SumUp orders: one error for uncovered dates, no duplicates on re-im
     await expect(page.getByRole('row').filter({ hasText: 'TFAKE0001' })).toContainText('Carte');
     await expect(page.getByRole('row').filter({ hasText: 'TFAKE0005' })).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Synchroniser' }).click();
+    await page.getByRole('button', { name: 'Importer les ventes' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('0 commande importée, 3 déjà importées');
     await expect(page.getByRole('row').filter({ hasText: /TFAKE000[12]/ })).toHaveCount(2);
 

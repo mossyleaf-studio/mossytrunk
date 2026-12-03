@@ -15,6 +15,6 @@
     "axis": "Products from most to least profitable",
     "tip": "{rank}. {name}: {margin} margin, {share} cumulative, class {abcClass}",
     "how": {
-        "curve": "The curve adds up the margin of the products, from most to least profitable. Each dashed line marks a share of the total margin: a product's class depends on which line the curve places it under."
+        "curve": "The curve adds up the margin of the products, from most to least profitable. The two dashed lines mark the class limits: a product is class A if the margin cumulated before it is under the first line, class B if it is under the second, class C otherwise."
     }
 }

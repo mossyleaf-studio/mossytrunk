@@ -72,7 +72,7 @@
         "always": "Dès maintenant, sans fin",
         "regularPrice": "Prix normal",
         "customerSaving": "Économie client",
-        "stop": "Arrêter : la remise se termine hier",
+        "stop": "Arrêter : dernier jour de la remise fixé à hier",
         "start": "Lancer : la remise commence aujourd'hui",
         "edit": "Modifier {name}",
         "remove": "Supprimer {name}",

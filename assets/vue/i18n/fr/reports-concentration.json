@@ -15,6 +15,6 @@
     "axis": "Produits du plus rentable au moins rentable",
     "tip": "{rank}. {name} : {margin} de marge, {share} cumulés, classe {abcClass}",
     "how": {
-        "curve": "La courbe additionne la marge des produits, du plus rentable au moins rentable. Chaque ligne en pointillés marque une part de la marge totale : la classe d'un produit dépend de la ligne où la courbe le place."
+        "curve": "La courbe additionne la marge des produits, du plus rentable au moins rentable. Les deux lignes en pointillés marquent les limites des classes : un produit est en classe A si la marge cumulée avant lui est sous la première ligne, en classe B si elle est sous la seconde, en classe C sinon."
     }
 }

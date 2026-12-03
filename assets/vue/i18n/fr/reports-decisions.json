@@ -1,7 +1,7 @@
 {
     "title": "Décisions",
     "empty": "Aucune commande sur cette période : rien à juger.",
-    "past": "Cette période est terminée : les verdicts et le stock ne se lisent que sur une période qui va jusqu'à aujourd'hui.",
+    "past": "Cette période est terminée : choisissez une période qui va jusqu'à aujourd'hui pour voir les verdicts et le stock.",
     "search": "Rechercher un produit",
     "noMatch": "Aucun produit ne correspond.",
     "tiles": {
@@ -41,7 +41,7 @@
             "discontinue": "aucune unité vendue, ou il se vend peu et il est de classe C.",
             "reprice": "il se vend bien mais sa marge par unité est sous la limite de son type.",
             "watch": "il se vend peu et il est de classe B.",
-            "keep": "il se vend bien avec une marge par unité au-dessus de la limite et assez de stock, ou il se vend peu mais il est de classe A.",
+            "keep": "il se vend bien avec une marge par unité au-dessus de la limite, ou il se vend peu mais il est de classe A ; dans les deux cas, son stock suffit.",
             "too_early": "moins de {enough} commandes depuis son arrivée, ou moins de la moitié des {orders} commandes de la période : on ne juge pas encore."
         }
     }

@@ -2,7 +2,7 @@
     "choose": "Pick a product in the best sellers to see why it got its verdict, where its margin comes from and where it sold.",
     "openProduct": "Product page",
     "close": "Close the details",
-    "past": "This period is over: the verdict and the stock only read on a period that runs up to today.",
+    "past": "This period is over: pick a period that runs up to today to see its verdict and its stock.",
     "archived": "This product is archived: archived products are not analysed, only its margin is given.",
     "why": {
         "title": "Why this verdict",
@@ -19,7 +19,7 @@
             "label": "Pace",
             "figure": "{units} sold over {exposure} orders while on sale: {pace} per 100 orders",
             "none": "No order since it arrived",
-            "limit": "Limit {limit}: {percent} % of the average pace of the {type}, {average}.",
+            "limit": "Limit {limit}: {percent}% of the average pace of the {type}, {average}.",
             "noLimit": "No limit: no product of this type is judged yet.",
             "popular": "Sells well",
             "unpopular": "Sells little"
@@ -28,7 +28,7 @@
             "label": "Margin per unit",
             "figure": "{margin} per unit sold",
             "none": "Nothing sold",
-            "limit": "Limit {limit}: {percent} % of their average margin per unit, {average}.",
+            "limit": "Limit {limit}: {percent}% of their average margin per unit, {average}.",
             "noLimit": "No limit: no product of this type is judged yet.",
             "profitable": "Earns well",
             "unprofitable": "Earns little"
@@ -36,7 +36,7 @@
         "class": {
             "label": "Share of the margin",
             "figure": "{class}, rank {rank} of {count} by margin",
-            "limit": "Class A: the products that make the first {a} % of the margin, class B up to {b} %, class C the rest.",
+            "limit": "Class A: the most profitable products, which together bring {a}% of the margin; class B: the next ones, up to {b}%; class C: the rest.",
             "A": "Among those that earn the most",
             "B": "Earns moderately",
             "C": "Among those that earn the least"
@@ -47,7 +47,7 @@
             "cover": "{count} in stock, lasts {cover} orders",
             "limit": "Compared with the {orders} orders of {event}, the busiest event of the period.",
             "out": "Sold out",
-            "low": "Short stock",
+            "low": "Low stock",
             "ok": "The stock is enough"
         }
     },

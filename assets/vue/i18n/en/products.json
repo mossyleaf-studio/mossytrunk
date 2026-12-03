@@ -46,7 +46,7 @@
         "type": "Type",
         "variants": "Variants",
         "sellingPrice": "Selling price",
-        "stockCost": "Stock cost",
+        "stockCost": "Stock unit cost",
         "neverBought": "Never bought",
         "margin": "Margin",
         "onHand": "In stock",
@@ -65,7 +65,7 @@
     "filters": {
         "all": "All",
         "searchPlaceholder": "Search…",
-        "searchLabel": "Search a product",
+        "searchLabel": "Search for a product",
         "byType": "Filter by type",
         "lowStock": "{count} low-stock product | {count} low-stock products",
         "missingCost": "{count} product without buying cost | {count} products without buying cost",
@@ -100,7 +100,7 @@
         "makeVariant": "Make {name} a variant",
         "edit": "Edit {name}",
         "remove": "Delete {name}",
-        "removeMessage": "It disappears from the catalog and discounts. Past orders keep their lines.",
+        "removeMessage": "It leaves the catalogue and discount conditions on this product are removed. Past orders keep their lines. This cannot be undone.",
         "archive": "Archive {name}",
         "restore": "Unarchive {name}",
         "typeArchived": "Type archived",
@@ -114,9 +114,9 @@
         "sellingPrice": "Selling price",
         "buyingPrice": "Buying price",
         "notBoughtYet": "Not bought yet",
-        "buyingPriceHint": "Follows restocks and supplier orders.",
+        "buyingPriceHint": "Unit cost of the last restock or received supplier order.",
         "lowStockThreshold": "Low stock alert",
-        "lowStockThresholdHint": "Flagged when a variant drops to this level.",
+        "lowStockThresholdHint": "The product shows as “Low stock” when a variant drops to this level.",
         "variants": "Variants",
         "add": "Add product",
         "namePlaceholder": "E.g. Forest",
@@ -189,7 +189,7 @@
                 "description": "Joins its variants"
             }
         },
-        "wholeSummary": "“{name}” leaves the catalog; its past sales keep their price and now count for {target}.",
+        "wholeSummary": "“{name}” leaves the catalogue; its past sales keep their price and now count for {target}.",
         "noVariant": "None (single product)",
         "noTypeVariants": "This type has no variants: add them in “Product types”."
     },

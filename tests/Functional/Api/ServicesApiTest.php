@@ -127,7 +127,7 @@ final class ServicesApiTest extends WebTestCase
         $client->jsonRequest('PUT', '/api/services/website', ['fields' => ['address' => 'https://collector.example', 'token' => '']]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('“Token” must be typed again: the value kept belongs to the previous access.', Json::at(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+        self::assertSame('“Token” must be typed again: the saved value went with the previous site address.', Json::at(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
         $client->jsonRequest('GET', '/api/services');
         $website = array_values(array_filter(Json::decode((string) $client->getResponse()->getContent()), static fn (mixed $service): bool => \is_array($service) && 'website' === ($service['key'] ?? null)))[0];
         self::assertSame(['value' => 'https://shop.example', 'configured' => true, 'hint' => null], Json::at($website, 'connection', 'values', 'address'));
@@ -145,7 +145,7 @@ final class ServicesApiTest extends WebTestCase
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => $token]]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame([['[token]', 'A token holds no space and no accented character.']], array_map(
+        self::assertSame([['[token]', 'The token must not contain spaces or accented characters.']], array_map(
             static fn (mixed $violation): array => [Json::at($violation, 'propertyPath'), Json::at($violation, 'title')],
             Json::array(Json::decode((string) $client->getResponse()->getContent()), 'violations'),
         ));

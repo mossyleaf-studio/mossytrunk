@@ -1,8 +1,8 @@
 {
     "title": "Decisions",
-    "empty": "No orders over this period: nothing to judge.",
-    "past": "This period is over: verdicts and stock only read on a period that runs up to today.",
-    "search": "Search a product",
+    "empty": "No orders in this period: nothing to judge.",
+    "past": "This period is over: pick a period that runs up to today to see the verdicts and the stock.",
+    "search": "Search for a product",
     "noMatch": "No product matches.",
     "tiles": {
         "label": "Verdict",
@@ -41,7 +41,7 @@
             "discontinue": "no unit sold, or it sells little and is class C.",
             "reprice": "it sells well but its margin per unit is under its type's limit.",
             "watch": "it sells little and is class B.",
-            "keep": "it sells well with a margin per unit above the limit and enough stock, or it sells little but is class A.",
+            "keep": "it sells well with a margin per unit above the limit, or it sells little but is class A; either way, its stock is enough.",
             "too_early": "under {enough} orders since it arrived, or under half of the period's {orders} orders: not judged yet."
         }
     }

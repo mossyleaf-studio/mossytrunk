@@ -4,14 +4,14 @@
     "month": "Mois",
     "welcome": {
         "title": "Pas encore de ventes",
-        "text": "Le tableau de bord se remplit avec les commandes de vos événements : créez un événement, puis saisissez ses commandes ou importez-les depuis un service connecté.",
+        "text": "Le carnet de bord se remplit avec les commandes de vos événements : créez un événement, puis saisissez ses commandes ou importez-les depuis un service connecté.",
         "createEvent": "Créer un événement"
     },
     "checks": {
-        "withoutCost": "{count} produit n'a jamais été acheté : leur coût compte pour 0 €, le résultat est donc surestimé. | {count} produits n'ont jamais été achetés : leur coût compte pour 0 €, le résultat est donc surestimé.",
+        "withoutCost": "{count} produit n'a jamais été acheté : son coût compte pour 0 €, le résultat est donc surestimé. | {count} produits n'ont jamais été achetés : leur coût compte pour 0 €, le résultat est donc surestimé.",
         "seeWithoutCost": "Voir les produits sans coût d'achat",
         "outOfStock": "{count} produit a un stock négatif. | {count} produits ont un stock négatif.",
-        "lowOnStock": "{count} produit arrive sous leur seuil de stock bas. | {count} produits arrivent sous leur seuil de stock bas.",
+        "lowOnStock": "{count} produit a atteint son seuil de stock bas. | {count} produits ont atteint leur seuil de stock bas.",
         "seeLowOnStock": "Voir les produits à réapprovisionner"
     },
     "receipt": {

@@ -10,7 +10,7 @@
         "ordersCancelled": "{count} commande annulée | {count} commandes annulées"
     },
     "problem": {
-        "ordersWithoutEvent": "{count} commande non importée : aucun marché ne couvre leur date. Créez le marché puis relancez l'import. | {count} commandes non importées : aucun marché ne couvre leur date. Créez le marché puis relancez l'import.",
+        "ordersWithoutEvent": "{count} commande non importée : aucun marché ne couvre sa date. Créez le marché puis relancez l'import. | {count} commandes non importées : aucun marché ne couvre leur date. Créez le marché puis relancez l'import.",
         "salesWithoutItems": "{count} paiement ignoré : aucun article. | {count} paiements ignorés : aucun article.",
         "datesWithoutEvent": "Dates sans marché :",
         "createEvent": "Créer un marché",
@@ -18,7 +18,7 @@
     },
     "notice": {
         "count": "{count} article {service} à associer à vos produits. | {count} articles {service} à associer à vos produits.",
-        "text": "Les commandes qui en contiennent restent en attente : associez chaque article une fois dans Paramètres, puis synchronisez.",
+        "text": "Les commandes qui en contiennent restent en attente : associez chaque article une fois dans Paramètres, puis relancez « Importer les ventes ».",
         "link": "Associer les articles"
     },
     "linker": {

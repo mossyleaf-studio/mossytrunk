@@ -54,7 +54,7 @@ test('connect the Etsy shop, import its orders and link an unknown listing to a 
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await page.goto('/orders');
-    await page.getByRole('button', { name: 'Synchroniser' }).click();
+    await page.getByRole('button', { name: 'Importer les ventes' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('0 commande importée, 2 déjà importées');
 
     await page.getByLabel('Rechercher une commande').fill('ETSY-3100000001');

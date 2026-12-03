@@ -138,7 +138,7 @@
         "notes": "Notes",
         "add": "Ajouter le fournisseur",
         "leadTime": "Délai de commande (jours)",
-        "leadTimeHint": "Pré-remplit le délai des réassorts préparés chez ce fournisseur.",
+        "leadTimeHint": "Jours entre la commande et la réception. Pré-remplit le délai des réassorts préparés chez ce fournisseur.",
         "leadTimeOf": "Délai de commande : {n} jour | Délai de commande : {n} jours"
     },
     "supplierSelect": {
@@ -172,7 +172,7 @@
         "received": "Reçu",
         "realUnitCost": "Coût unitaire réel",
         "nothingReceived": "Rien reçu",
-        "reviewHint": "Les quantités reçues entrent en réserve au coût réel. La commande ne pourra plus être modifiée.",
+        "reviewHint": "Les quantités reçues entrent en réserve au coût réel. La commande ne pourra plus être supprimée.",
         "validate": "Valider le déballage"
     },
     "merge": {

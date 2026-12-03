@@ -2,7 +2,7 @@
     "choose": "Choisissez un produit dans le palmarès pour voir pourquoi il a son verdict, d'où vient sa marge et où il s'est vendu.",
     "openProduct": "Page du produit",
     "close": "Fermer le détail",
-    "past": "Cette période est terminée : le verdict et le stock ne se lisent que sur une période qui va jusqu'à aujourd'hui.",
+    "past": "Cette période est terminée : choisissez une période qui va jusqu'à aujourd'hui pour voir son verdict et son stock.",
     "archived": "Ce produit est archivé : les produits archivés ne sont pas analysés, seule sa marge est donnée.",
     "why": {
         "title": "Pourquoi ce verdict",
@@ -36,7 +36,7 @@
         "class": {
             "label": "Part de la marge",
             "figure": "{class}, rang {rank} sur {count} par marge",
-            "limit": "Classe A : les produits qui font les premiers {a} % de la marge, classe B jusqu'à {b} %, classe C le reste.",
+            "limit": "Classe A : les produits les plus rentables, qui apportent ensemble {a} % de la marge ; classe B : les suivants, jusqu'à {b} % ; classe C : le reste.",
             "A": "Parmi ceux qui rapportent le plus",
             "B": "Rapporte moyennement",
             "C": "Parmi ceux qui rapportent le moins"

@@ -11,7 +11,7 @@
         "withoutCost": "{count} product has never been bought: its cost counts as €0, so the result is overestimated. | {count} products have never been bought: their cost counts as €0, so the result is overestimated.",
         "seeWithoutCost": "See products without a buying cost",
         "outOfStock": "{count} product has negative stock. | {count} products have negative stock.",
-        "lowOnStock": "{count} product is below its low stock threshold. | {count} products are below their low stock threshold.",
+        "lowOnStock": "{count} product has reached its low stock threshold. | {count} products have reached their low stock threshold.",
         "seeLowOnStock": "See products to restock"
     },
     "receipt": {

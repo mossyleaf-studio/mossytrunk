@@ -18,7 +18,7 @@
     },
     "notice": {
         "count": "{count} {service} item to link to your products. | {count} {service} items to link to your products.",
-        "text": "Orders holding them keep waiting: link each item once in Settings, then sync.",
+        "text": "Orders holding them keep waiting: link each item once in Settings, then run “Import sales” again.",
         "link": "Link items"
     },
     "linker": {

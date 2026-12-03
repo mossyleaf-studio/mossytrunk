@@ -25,7 +25,7 @@
         "editTitle": "Edit supplier order",
         "updated": "Order {reference} updated.",
         "deleted": "Order {reference} deleted.",
-        "received": "Order {reference} unpacked: the reserve is up to date.",
+        "received": "Order {reference} unpacked: stock is up to date.",
         "supplier": "Supplier",
         "orderedOn": "Ordered on",
         "receivedAt": "Received on",
@@ -138,7 +138,7 @@
         "notes": "Notes",
         "add": "Add the supplier",
         "leadTime": "Order lead time (days)",
-        "leadTimeHint": "Pre-fills the lead time of the restocks prepared with this supplier.",
+        "leadTimeHint": "Days between ordering and receiving. Pre-fills the lead time of the restocks prepared with this supplier.",
         "leadTimeOf": "Order lead time: {n} day | Order lead time: {n} days"
     },
     "supplierSelect": {
@@ -172,7 +172,7 @@
         "received": "Received",
         "realUnitCost": "Actual unit cost",
         "nothingReceived": "Nothing received",
-        "reviewHint": "Received quantities enter the reserve at actual cost. The order can no longer be edited.",
+        "reviewHint": "Received quantities enter stock at actual cost. The order can no longer be deleted.",
         "validate": "Confirm the unpacking"
     },
     "merge": {

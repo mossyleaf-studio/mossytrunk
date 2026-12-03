@@ -5,7 +5,7 @@ test('switch URSSAF periodicity and download the orders of a period as CSV', asy
     await expect(page.getByRole('heading', { name: 'Déclarations URSSAF' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Chaque trimestre' }).click();
-    await expect(page.getByTestId('toast').last()).toContainText('Déclarations trimestrielles.');
+    await expect(page.getByTestId('toast').last()).toContainText('Vous déclarez désormais chaque trimestre.');
     await expect(page.getByRole('list', { name: "Périodes de l'année" }).getByRole('button')).toHaveCount(4);
 
     await page.getByRole('button', { name: 'Chaque mois' }).click();

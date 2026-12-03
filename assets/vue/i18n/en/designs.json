@@ -35,12 +35,12 @@
         "createNewProducts": "Create the new products",
         "validate": "Release from the workshop",
         "createProducts": "Create the products",
-        "validateMessage": "Products created: {products}. These adaptations can no longer change.",
+        "validateMessage": "Products to create: {products}. These adaptations can no longer change.",
         "collection": "Collection {name}",
         "declineOn": "Adapt to",
         "noGabarits": "First create templates from the Designs page.",
         "allDeclined": "Adapted to every template.",
-        "noDeclinations": "Choose the formats to adapt this design to.",
+        "noDeclinations": "Choose the templates to adapt this design to.",
         "declined": "Adapted to “{name}”.",
         "withdrawn": "Adaptation “{name}” removed.",
         "adjusted": "Adaptation “{name}” saved.",
@@ -100,7 +100,7 @@
         "adaptationItem": "adjustment",
         "add": "Add template",
         "remove": "Delete the template {name}",
-        "removeMessage": "Only possible when no design is declined on this template."
+        "removeMessage": "Only possible when no design is adapted to this template."
     },
     "workbench": {
         "progress": "Adjustments of {name}",
@@ -118,9 +118,9 @@
     },
     "index": {
         "label": "Collections",
-        "search": "Search a design, a collection, a gabarit",
+        "search": "Search for a design, collection or template",
         "all": "All designs",
-        "placeholder": "Design, collection, gabarit…",
+        "placeholder": "Design, collection, template…",
         "inProgress": "{count} in progress",
         "done": "done",
         "empty": "empty",

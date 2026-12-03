@@ -11,7 +11,7 @@ problem:
 login:
     failed: 'Connexion impossible, réessayez.'
     expired: 'Cette connexion a pris trop de temps ou a été ouverte dans un autre onglet, réessayez.'
-    denied: 'Votre compte mossyleaf n’a pas encore accès à MossyTrunk.'
+    denied: 'Votre compte mossyleaf n’a pas encore accès à MossyTrunk : demandez l’accès à la personne qui gère les comptes mossyleaf.'
 order:
     source:
         manual: 'Saisie'

@@ -10,8 +10,8 @@
     "pending": "Encore {count} période à déclarer : | Encore {count} périodes à déclarer :",
     "yearTotal": "{year} : {turnover} de chiffre d'affaires, environ {contribution} de cotisations.",
     "toast": {
-        "monthly": "Déclarations mensuelles.",
-        "quarterly": "Déclarations trimestrielles.",
+        "monthly": "Vous déclarez désormais chaque mois.",
+        "quarterly": "Vous déclarez désormais chaque trimestre.",
         "declared": "{period} marquée comme déclarée.",
         "withdrawn": "Déclaration de {periodLower} annulée."
     },
@@ -47,7 +47,7 @@
         "current": "La période n'est pas terminée : le montant peut encore évoluer.",
         "noSales": "Aucune vente : déclarez tout de même un chiffre d'affaires de 0 €.",
         "withdraw": "Annuler la déclaration",
-        "withdrawConfirm": "Annuler",
+        "withdrawConfirm": "Annuler la déclaration",
         "withdrawMessage": "La période repassera « à déclarer » dans MossyTrunk. Cela ne change rien sur urssaf.fr.",
         "declare": "Marquer comme déclarée ({count} commande) | Marquer comme déclarée ({count} commandes)",
         "payments": "Répartition par moyen de paiement",

@@ -11,7 +11,7 @@ problem:
 login:
     failed: 'Unable to sign in, please try again.'
     expired: 'This sign-in took too long or was opened in another tab, please try again.'
-    denied: 'Your mossyleaf account does not have access to MossyTrunk yet.'
+    denied: 'Your mossyleaf account does not have access to MossyTrunk yet: ask the person who manages mossyleaf accounts to give you access.'
 order:
     source:
         manual: 'Manual entry'

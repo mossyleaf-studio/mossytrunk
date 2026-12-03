@@ -39,7 +39,7 @@
         "result": "Result",
         "margin": "Margin",
         "perDay": "Per day",
-        "missingOrder": "Probably missing order ({units})"
+        "missingOrder": "Likely missing order ({units})"
     },
     "form": {
         "name": "Name",
@@ -49,7 +49,7 @@
         "dates": "Dates",
         "create": "Create event",
         "readiness": "Preparation",
-        "readinessHint": "Empty: {n} day, the workspace margin. | Empty: {n} days, the workspace margin."
+        "readinessHint": "Leave empty to keep the workspace margin: {n} day. | Leave empty to keep the workspace margin: {n} days."
     },
     "list": {
         "empty": "No events.",
@@ -92,8 +92,8 @@
         "edit": "Edit {label}",
         "remove": "Delete {label}",
         "total": "Total",
-        "sharedFrom": "Expense of",
-        "sharedBy": "shared by {count} event | shared by {count} events",
+        "sharedFrom": "Expense from",
+        "sharedBy": "shared over {count} event | shared over {count} events",
         "inAll": "in all",
         "sharedLater": "Will be shared with the next events"
     },

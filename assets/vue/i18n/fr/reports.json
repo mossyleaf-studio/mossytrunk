@@ -55,11 +55,11 @@
             "too_early": "Trop tôt"
         },
         "rules": {
-            "restock": "Il se vend bien (populaire ou classe A) et son stock est épuisé ou trop court.",
-            "discontinue": "Il n'a rien vendu, ou il est peu demandé et de classe C.",
-            "reprice": "Il se vend bien mais rapporte peu par unité : cheval de trait.",
-            "watch": "Il est peu demandé sans être de classe A.",
-            "keep": "Il se vend et son stock suffit : rien à faire.",
+            "restock": "Il se vend bien (ou il est de classe A) et son stock est épuisé ou court.",
+            "discontinue": "Il n'a rien vendu, ou il se vend peu et il est de classe C.",
+            "reprice": "Il se vend bien mais sa marge par unité est sous la limite de son type : cheval de trait.",
+            "watch": "Il se vend peu et il est de classe B.",
+            "keep": "Rien à faire : il se vend bien et rapporte bien par unité, ou il se vend peu mais il est de classe A, et son stock suffit.",
             "too_early": "Pas assez de commandes depuis son arrivée, ou moins de la moitié de celles de la période : trop tôt pour juger."
         },
         "classes": {
@@ -95,7 +95,7 @@
             "title": "Comment c'est calculé",
             "pace": "Le rythme, c'est le nombre d'unités vendues pour 100 commandes passées pendant qu'il était en vente : depuis son arrivée, ou seulement jusqu'à sa dernière vente s'il est épuisé.",
             "unitMargin": "La marge par unité, c'est ce qui est encaissé moins le coût d'achat, divisé par les unités vendues.",
-            "classes": "Les produits sont classés par marge. Classe A : ceux qui font les {a} % premiers de la marge. Classe B : jusqu'à {b} %. Classe C : tout le reste.",
+            "classes": "Les produits sont rangés de la plus forte à la plus faible marge. Classe A : les premiers, qui apportent ensemble {a} % de la marge totale. Classe B : les suivants, jusqu'à {b} %. Classe C : tous les autres.",
             "quadrants": {
                 "star": "Vedette : se vend bien et rapporte beaucoup par unité.",
                 "workhorse": "Cheval de trait : se vend bien mais rapporte peu par unité.",

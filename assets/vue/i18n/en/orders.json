@@ -4,7 +4,7 @@
     "page": {
         "title": "Orders",
         "new": "New order",
-        "sync": "Sync",
+        "sync": "Import sales",
         "placed": "Order {reference} saved.",
         "fillCosts": "Fill in buying costs",
         "costsFilled": "{count} line got its buying cost. | {count} lines got their buying cost.",
@@ -81,7 +81,7 @@
         "noMatch": "No order matches.",
         "unassigned": "{count} item to link to a product | {count} items to link to a product",
         "profit": "Real profit",
-        "profitHint": "Total cashed − buying cost − supplies − channel costs.",
+        "profitHint": "Total collected − buying cost − supplies − channel costs.",
         "unknownCost": "Unknown buying cost for {count} line | Unknown buying cost for {count} lines",
         "selectDay": "Select the orders of {day} · {place}",
         "cancelled": "Cancelled"
@@ -134,13 +134,13 @@
     "filters": {
         "searchLabel": "Search orders",
         "searchPlaceholder": "Order number, date, time…",
-        "unassigned": "{count} order with an item without product | {count} orders with items without product",
+        "unassigned": "{count} order with an item without a product | {count} orders with items without a product",
         "allChannels": "All channels",
         "channel": "Sales channel"
     },
     "supplies": {
         "title": "Supplies",
-        "empty": "No supply.",
+        "empty": "No supplies.",
         "add": "Add a supply",
         "supply": "Supply",
         "variant": "Variant",
@@ -150,9 +150,9 @@
         "added": "Supply added.",
         "addedTo": "Supply added to {count} order. | Supply added to {count} orders.",
         "removed": "“{label}” removed.",
-        "noneOnChannel": "The {channel} channel offers no supply: choose them on its page.",
+        "noneOnChannel": "The {channel} channel offers no supplies: choose them on its page.",
         "noChannel": "This order has no channel: it cannot have supplies.",
-        "severalChannels": "Choose orders of a single channel to add them a supply.",
+        "severalChannels": "Select orders from a single channel to add a supply to them.",
         "intro": "Adds the supply to {count} order of the {channel} channel, taken from stock. | Adds the supply to each of the {count} orders of the {channel} channel, taken from stock.",
         "addLine": "Another supply",
         "removeLine": "Remove supply {number}"
@@ -161,7 +161,7 @@
         "edit": "Edit the postage",
         "title": "Postage",
         "amount": "Postage",
-        "hint": "What shipping cost (stamp, label…).",
+        "hint": "What sending it cost (stamp, label…).",
         "saved": "Postage saved."
     },
     "discounts": {
@@ -179,9 +179,9 @@
         "paid": "Amount paid",
         "worth": "Products' value",
         "discount": "Added discount",
-        "discountHint": "A catalogue discount when it explains the difference, otherwise the service's discount.",
+        "discountHint": "A catalogue discount when it explains the difference, otherwise a discount named after the service (e.g. “SumUp discount”).",
         "worthLess": "The chosen products are worth less than the amount paid: add more or choose others.",
-        "alongWith": "Also split « {label} » ({amount}): one sale paid in several payments",
+        "alongWith": "Also split “{label}” ({amount}): one sale paid in several payments",
         "save": "Split",
         "saved": "Sale split between the chosen products."
     },

@@ -231,5 +231,5 @@ test('a restock needs an upcoming event and a lead time', async ({ page, request
     await leadTime.fill('');
     await leadTime.press('Tab');
     await dialog.getByRole('button', { name: 'Préparer', exact: true }).click();
-    await expect(dialog.getByRole('alert')).toContainText("Le délai de commande est d'au moins 1 jour.");
+    await expect(dialog.getByRole('alert')).toContainText("Le délai de commande doit être d'au moins 1 jour.");
 });

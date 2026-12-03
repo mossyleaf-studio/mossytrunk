@@ -10,8 +10,8 @@
     "pending": "{count} more period to declare: | {count} more periods to declare:",
     "yearTotal": "{year}: {turnover} turnover, about {contribution} in contributions.",
     "toast": {
-        "monthly": "Monthly declarations.",
-        "quarterly": "Quarterly declarations.",
+        "monthly": "You now declare every month.",
+        "quarterly": "You now declare every quarter.",
         "declared": "{period} marked as declared.",
         "withdrawn": "Declaration for {period} withdrawn."
     },

@@ -9,7 +9,7 @@
         "surplus": "Inventaire (surplus)",
         "sale": "Vente",
         "loss": "Inventaire (manquant)",
-        "supply": "Fourniture de commande"
+        "supply": "Utilisée pour une commande"
     },
     "lots": {
         "describe": "{remaining} × {cost} — {origin} du {date}",

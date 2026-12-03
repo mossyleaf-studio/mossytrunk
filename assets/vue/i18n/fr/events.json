@@ -49,7 +49,7 @@
         "dates": "Dates",
         "create": "Créer l'événement",
         "readiness": "Préparation",
-        "readinessHint": "Vide : {n} jour, la marge de l'atelier. | Vide : {n} jours, la marge de l'atelier."
+        "readinessHint": "Laissez vide pour garder la marge de l'atelier : {n} jour. | Laissez vide pour garder la marge de l'atelier : {n} jours."
     },
     "list": {
         "empty": "Aucun événement.",

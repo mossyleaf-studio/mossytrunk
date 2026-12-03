@@ -1,7 +1,7 @@
 {
     "title": "Matrix",
     "lead": "Each judged product, placed within its type by its sales pace and its margin per unit.",
-    "empty": "No orders in this period.",
+    "empty": "No orders in this period: no product to place.",
     "noneJudged": "No product can be judged yet in this period.",
     "axis": {
         "pace": "Pace, units per 100 orders",
@@ -13,7 +13,7 @@
         "lead": "Too early to judge or nothing sold: these products are not placed.",
         "units": "{n} sold | {n} sold"
     },
-    "past": "This period is over: verdicts only read on a period that runs up to today.",
+    "past": "This period is over: pick a period that runs up to today to see the verdicts.",
     "limit": "limit",
     "lines": {
         "pace": "Vertical line: pace limit {limit}, that is {percent}% of the average pace of {type} ({average}).",

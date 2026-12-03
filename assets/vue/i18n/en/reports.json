@@ -8,7 +8,7 @@
     },
     "summary": "{revenue} cashed for {units} items sold.",
     "summaryDiscounted": "None was discounted. | {count} was discounted, giving {discount} away in discounts. | {count} were discounted, giving {discount} away in discounts.",
-    "summaryEmpty": "No sale in this period.",
+    "summaryEmpty": "No sales in this period.",
     "palmares": {
         "title": "Best sellers",
         "sortBy": "Rank by",
@@ -20,7 +20,7 @@
         },
         "legendRevenue": "Cashed",
         "legendDiscount": "Given in discounts",
-        "showAll": "Show the {count} products",
+        "showAll": "Show all {count} products",
         "showLess": "Show the first 15",
         "select": "See the details of {name}",
         "units": "{count} sold | {count} sold",
@@ -33,7 +33,7 @@
             "unknownCost": "unknown buying cost",
             "onHand": "In stock"
         },
-        "search": "Search a product",
+        "search": "Search for a product",
         "noMatch": "No sold product matches."
     },
     "views": {
@@ -55,11 +55,11 @@
             "too_early": "Too early"
         },
         "rules": {
-            "restock": "It sells well (popular or class A) and its stock is out or too short.",
-            "discontinue": "It sold nothing, or it is unpopular and class C.",
-            "reprice": "It sells well but earns little per unit: a workhorse.",
-            "watch": "It is unpopular without being class A.",
-            "keep": "It sells and its stock is enough: nothing to do.",
+            "restock": "It sells well (or is class A) and its stock is out or low.",
+            "discontinue": "It sold nothing, or it sells little and is class C.",
+            "reprice": "It sells well but its margin per unit is under its type's limit: a workhorse.",
+            "watch": "It sells little and is class B.",
+            "keep": "Nothing to do: it sells well and earns well per unit, or it sells little but is class A, and its stock is enough.",
             "too_early": "Not enough orders since it arrived, or under half of the period's orders: too early to judge."
         },
         "classes": {
@@ -74,7 +74,7 @@
             "dog": "Dog"
         },
         "stock": {
-            "out": "Out of stock",
+            "out": "Sold out",
             "low": "Low stock"
         },
         "reasons": {
@@ -95,7 +95,7 @@
             "title": "How it is calculated",
             "pace": "The pace is the number of units sold per 100 orders placed while it was on sale: since it arrived, or only until its last sale when it is sold out.",
             "unitMargin": "The margin per unit is what was cashed minus the buying cost, divided by the units sold.",
-            "classes": "Products are ranked by margin. Class A: those making the first {a}% of the margin. Class B: up to {b}%. Class C: all the rest.",
+            "classes": "Products are ranked from highest to lowest margin. Class A: the first ones, which together bring {a}% of the total margin. Class B: the next ones, up to {b}%. Class C: all the others.",
             "quadrants": {
                 "star": "Star: sells well and earns a lot per unit.",
                 "workhorse": "Workhorse: sells well but earns little per unit.",

@@ -118,7 +118,7 @@ test('a channel offers supplies that are added to its orders, one by one or in b
     await expect(page.getByRole('region', { name: 'Fournitures' })).toContainText(`3 × ${sleeveName}`);
     await expect(page.getByRole('region', { name: 'Fournitures' })).toContainText(`1 × ${flyerName}`);
     await page.goto(`/products/${sleeve.id}`);
-    await expect(page.locator('.product-movements').getByRole('link', { name: 'Fourniture de commande' })).toHaveCount(2);
+    await expect(page.locator('.product-movements').getByRole('link', { name: 'Utilisée pour une commande' })).toHaveCount(2);
 
     await page.goto(`/channels/${main.id}`);
     await page.getByRole('group', { name: 'Fournitures' }).getByRole('button', { name: sleeveName }).click();

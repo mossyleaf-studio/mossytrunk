@@ -44,11 +44,11 @@ final class ReferenceFormatApiTest extends WebTestCase
 
         $client->jsonRequest('GET', '/api/references/formats/supplier_order/preview?template='.rawurlencode('CMF-{time}'));
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('"{time}" is not a tag available here.', Json::string(self::body($client), 'detail'));
+        self::assertSame('“{time}” is not a tag available here.', Json::string(self::body($client), 'detail'));
 
         $client->jsonRequest('PUT', '/api/references/formats/order', ['template' => 'CMD {number}', 'applyToExisting' => false]);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringStartsWith('" " is not allowed in a reference', Json::string(self::body($client), 'detail'));
+        self::assertStringStartsWith('“ ” is not allowed in a reference', Json::string(self::body($client), 'detail'));
     }
 
     public function testAnUnknownKindIsNotFound(): void

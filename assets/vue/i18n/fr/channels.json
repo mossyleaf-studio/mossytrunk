@@ -59,7 +59,7 @@
         "saved": "Prix de {name} enregistré.",
         "batch": "Modifier les prix affichés",
         "batchTitle": "Modifier les prix de {channel}",
-        "batchIntro": "Change le prix sur ce canal du produit affiché. | Change le prix sur ce canal des {count} produits affichés.",
+        "batchIntro": "Change le prix du produit affiché sur ce canal. | Change le prix des {count} produits affichés sur ce canal.",
         "apply": "Appliquer à {count} produit | Appliquer à {count} produits",
         "batchSaved": "{count} produit mis à jour. | {count} produits mis à jour.",
         "empty": "Aucun produit.",
