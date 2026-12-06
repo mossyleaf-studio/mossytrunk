@@ -57,12 +57,12 @@ make qa          # all of the above
 
 ## Production image
 
-The `prod` stage of the [`Dockerfile`](Dockerfile) builds a self-contained image: vendor without dev dependencies, compiled assets, migrations run at boot. GitHub Actions publishes it on every push to `main` as `docker.io/injust/mossytrunk:<short sha>` and `:latest`.
+The `prod` stage of the [`Dockerfile`](Dockerfile) builds a self-contained image: vendor without dev dependencies, compiled assets, migrations run at boot. `make release` tags origin/main and GitHub Actions publishes it for every `v*` tag as `docker.io/injust/mossytrunk:<tag>` and `:latest`.
 
 A server only needs [`deploy/`](deploy/): a Compose file running the image with PostgreSQL, and an `.env`. Setup, reverse proxy and backups: [`deploy/README.md`](deploy/README.md).
 
 ```bash
-make deploy DEPLOY_HOST=user@server DEPLOY_DIR=/path/to/mossytrunk   # run the current commit's image on the server
+make deploy DEPLOY_HOST=user@server DEPLOY_DIR=/path/to/mossytrunk   # run the release tag's image on the server
 make image                                                            # build the production image locally
 make push                                                             # build and push by hand (docker login first)
 ```

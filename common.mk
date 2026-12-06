@@ -9,7 +9,9 @@ RUN = $(DC) run $(NO_TTY) --rm
 PHP = $(EXEC) php
 CONSOLE = $(PHP) php bin/console
 
-TAG ?= $(shell git rev-parse --short=7 HEAD)
+# The release tag on HEAD (make release), else the commit. CI publishes only v* tags.
+TAG ?= $(shell git describe --tags --exact-match --match 'v*' 2>/dev/null || git rev-parse --short=7 HEAD)
+RELEASE_TAG ?= v$(shell date -u +%Y.%m.%d.%H%M)
 PLATFORM ?= linux/amd64
 REMOTE_DOCKER ?= sudo -n docker
 # Local deploy target (DEPLOY_HOST, DEPLOY_DIR, REMOTE_DOCKER), git-ignored.
@@ -47,7 +49,7 @@ OUTPUT_SYNC = $(if $(filter output-sync,$(.FEATURES)),--output-sync=target)
 BUILD = docker buildx build --platform $(PLATFORM) --target prod -t $(IMAGE):$(TAG) -t $(IMAGE):latest
 NEEDS_DEPLOY_TARGET = @test -n "$(DEPLOY_HOST)" -a -n "$(DEPLOY_DIR)" || { echo "Set DEPLOY_HOST and DEPLOY_DIR (e.g. in .deploy.env)"; exit 1; }
 
-.PHONY: up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-build ci-warmup ci-checks ci-e2e image push deploy deploy-files
+.PHONY: up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
 
 up: ## Start the dev stack (URLs at the top of the Makefile)
 	$(DC) up -d --wait $(UP_SERVICES)
@@ -163,15 +165,21 @@ ci-checks: $(CHECKS)
 image: ## Build the production image locally (IMAGE, TAG, PLATFORM)
 	$(BUILD) --load .
 
-push: qa ## Run the full suite, then build and push the production image by hand (CI does it on every push to main; run docker login first)
+push: qa ## Run the full suite, then build and push the production image by hand (CI does it for every v* tag; run docker login first)
 	$(BUILD) --push .
+
+release: ## Tag origin/main as RELEASE_TAG (vYYYY.MM.DD.HHMM) and push it: CI tests it and publishes IMAGE:<tag>, then make deploy
+	git fetch origin main
+	@test "$$(git rev-parse HEAD)" = "$$(git rev-parse origin/main)" || { echo "Check out an up-to-date main first"; exit 1; }
+	git tag $(RELEASE_TAG)
+	git push origin $(RELEASE_TAG)
 
 deploy-files: ## Copy DEPLOY_FILES (compose, env template, README) to DEPLOY_HOST:DEPLOY_DIR
 	$(NEEDS_DEPLOY_TARGET)
 	ssh $(DEPLOY_HOST) 'mkdir -p $(DEPLOY_DIR)'
 	scp $(DEPLOY_FILES) $(DEPLOY_HOST):$(DEPLOY_DIR)/
 
-deploy: ## Run IMAGE:TAG (published by CI) on DEPLOY_HOST: set TAG in its .env, pull, restart
+deploy: ## Run IMAGE:TAG (published by CI for a v* tag; TAG defaults to the one on HEAD) on DEPLOY_HOST: set TAG in its .env, pull, restart
 	$(NEEDS_DEPLOY_TARGET)
 	@curl -sf -o /dev/null https://hub.docker.com/v2/repositories/$(patsubst docker.io/%,%,$(IMAGE))/tags/$(TAG) || { echo "$(IMAGE):$(TAG) is not published: CI only publishes it once the full test suite passes (still running, or failed?)"; exit 1; }
 	scp deploy/compose.yaml $(DEPLOY_HOST):$(DEPLOY_DIR)/

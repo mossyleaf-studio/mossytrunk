@@ -89,21 +89,21 @@ server {
 
 ## Update / rollback
 
-Every push to `main` runs the full test suite (`make ci`) and, only if it passes, publishes `docker.io/injust/mossytrunk:<short sha>` and `:latest` (GitHub Actions, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)). `make deploy` refuses a commit whose image is not published, so only tested commits reach the server. The image is public: the server pulls it without `docker login`.
+`main` only takes pull requests (a ruleset refuses direct pushes, allows squash merges only and requires the CI `gate` job); a push to `main` runs the full test suite again but publishes nothing. `make release` tags up-to-date origin/main `vYYYY.MM.DD.HHMM` and pushes the tag; its run does the full test suite (`make ci`) and, only if it passes, publishes `docker.io/injust/mossytrunk:<tag>` and `:latest` (GitHub Actions, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)). `make deploy` refuses an image that is not published, so only tested releases reach the server. The image is public: the server pulls it without `docker login`.
 
-From a dev machine, once the Actions run for the commit is green:
+From a dev machine, once the Actions run for the tag is green:
 
 ```bash
 make deploy      # defaults to DEPLOY_HOST=debian@duprat.cloud DEPLOY_DIR=/mnt/mossytrunk REMOTE_DOCKER="sudo -n docker"; override them for another server
 ```
 
-It writes `IMAGE` and `TAG` (the current commit, override with `TAG=<sha>`) into the server `.env`, pulls the image and restarts the app. By hand on the server:
+It writes `IMAGE` and `TAG` (the release tag on HEAD, else the short commit; override with `TAG=<tag>`) into the server `.env`, pulls the image and restarts the app. By hand on the server:
 
 ```bash
 TAG=<tag> docker compose pull app && TAG=<tag> docker compose up -d
 ```
 
-`latest` is the most recent push; rolling back means starting a previous tag. Migrations only move forward: restore a backup before rolling back across a schema change.
+`latest` is the most recent release; rolling back means starting a previous tag. Migrations only move forward: restore a backup before rolling back across a schema change.
 
 ## Operations
 
