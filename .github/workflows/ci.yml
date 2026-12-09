@@ -1,8 +1,9 @@
 # Synced from ~/Sites/mossyleaf-studio/toolchain: edit it there, then run its ./sync.
 name: CI
 
-# main only takes pull requests: the `main` ruleset requires the `gate` job. A push to main (a merged PR) runs the
-# suite again and warms the caches; a pushed v* tag (make release) runs it and publishes IMAGE:<tag> for make deploy.
+# main only takes pull requests: the `main` ruleset requires the `gate` job, so a PR runs the whole suite, once. Every
+# commit on main passed it, so nothing runs the suite again: a push to main (a merged PR) only warms the caches that PRs
+# and tags read, and a pushed v* tag (make release) only builds and publishes IMAGE:<tag> for make deploy.
 on:
   push:
     branches: [main]
@@ -16,6 +17,7 @@ concurrency:
 
 jobs:
   checks:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -24,8 +26,6 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: ./.github/actions/dev-stack
-        with:
-          save-cache: 'true'
 
       - uses: actions/cache@v4
         with:
@@ -44,6 +44,7 @@ jobs:
         run: docker compose down --volumes
 
   e2e:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -76,6 +77,26 @@ jobs:
 
       - if: always()
         run: docker compose --profile e2e down --volumes
+
+  # A PR's caches are its own: main writes the dev image layers and the dependencies every PR reads (ci-build fills
+  # vendor and node_modules before the cache step saves them).
+  warm:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/dev-stack
+        with:
+          save-cache: 'true'
+
+      - run: make ci-build
+
+      - if: always()
+        run: docker compose down --volumes
 
   # On main it only builds, so a tag's build reads a warm cache (a tag run cannot read another tag's).
   image:
@@ -114,7 +135,7 @@ jobs:
           cache-to: type=gha,scope=prod,mode=max
 
   publish:
-    needs: [checks, e2e, image]
+    needs: [image]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
