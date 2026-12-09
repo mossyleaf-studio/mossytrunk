@@ -168,7 +168,7 @@ image: ## Build the production image locally (IMAGE, TAG, PLATFORM)
 push: qa ## Run the full suite, then build and push the production image by hand (CI does it for every v* tag; run docker login first)
 	$(BUILD) --push .
 
-release: ## Tag origin/main as RELEASE_TAG (vYYYY.MM.DD.HHMM) and push it: CI tests it and publishes IMAGE:<tag>, then make deploy
+release: ## Tag origin/main as RELEASE_TAG (vYYYY.MM.DD.HHMM) and push it: CI builds and publishes IMAGE:<tag> (the suite ran on the PR), then make deploy
 	git fetch origin main
 	@test "$$(git rev-parse HEAD)" = "$$(git rev-parse origin/main)" || { echo "Check out an up-to-date main first"; exit 1; }
 	git tag $(RELEASE_TAG)
@@ -181,7 +181,7 @@ deploy-files: ## Copy DEPLOY_FILES (compose, env template, README) to DEPLOY_HOS
 
 deploy: ## Run IMAGE:TAG (published by CI for a v* tag; TAG defaults to the one on HEAD) on DEPLOY_HOST: set TAG in its .env, pull, restart
 	$(NEEDS_DEPLOY_TARGET)
-	@curl -sf -o /dev/null https://hub.docker.com/v2/repositories/$(patsubst docker.io/%,%,$(IMAGE))/tags/$(TAG) || { echo "$(IMAGE):$(TAG) is not published: CI only publishes it once the full test suite passes (still running, or failed?)"; exit 1; }
+	@curl -sf -o /dev/null https://hub.docker.com/v2/repositories/$(patsubst docker.io/%,%,$(IMAGE))/tags/$(TAG) || { echo "$(IMAGE):$(TAG) is not published: the tag CI run builds and publishes it (still running, or failed?)"; exit 1; }
 	scp deploy/compose.yaml $(DEPLOY_HOST):$(DEPLOY_DIR)/
 	ssh $(DEPLOY_HOST) 'set -e; cd $(DEPLOY_DIR); \
 		sed -i "s|^IMAGE=.*|IMAGE=$(IMAGE)|; s|^TAG=.*|TAG=$(TAG)|" .env; \
