@@ -30,8 +30,8 @@ final class MoneyTest extends TestCase
     {
         yield '12.8 % of 100 €' => [10_000, 1_280, 1_280];
         yield 'exact result' => [1_250, 1_280, 160];
-        yield 'rounds 0.5 cent up' => [125, 1_000, 13]; // 12.5
-        yield 'rounds to nearest cent' => [1_234, 1_280, 158]; // 157.952 → 158
+        yield 'rounds 0.5 cent up' => [125, 1_000, 13];
+        yield 'rounds to nearest cent' => [1_234, 1_280, 158];
         yield 'negative amounts round away from zero' => [-125, 1_000, -13];
     }
 

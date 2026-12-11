@@ -26,7 +26,6 @@ test('create a product with variants and a suggested reference, then change its 
     await form.getByRole('button', { name: 'Ajouter le produit' }).click();
 
     await expect(page.getByTestId('toast')).toContainText(`Produit « ${displayName} » ajouté.`);
-    // The list is paginated: search to keep the row on screen whatever the number of products.
     await page.getByLabel('Rechercher un produit').fill(name);
     const row = page.getByRole('row').filter({ hasText: name });
     await expect(row).toContainText('Mousse, Fougère');
@@ -165,7 +164,7 @@ test('long lists are paginated', async ({ page, request }) => {
 
     const pagination = page.getByRole('navigation', { name: 'Pagination' });
     await expect(pagination).toContainText('1–20 sur 25');
-    await expect(page.getByRole('row')).toHaveCount(21); // header + 20
+    await expect(page.getByRole('row')).toHaveCount(21);
     await pagination.getByRole('button', { name: 'Page suivante' }).click();
     await expect(pagination).toContainText('21–25 sur 25');
     await expect(page.getByRole('row').filter({ hasText: `${type.name} Modèle 25` })).toBeVisible();

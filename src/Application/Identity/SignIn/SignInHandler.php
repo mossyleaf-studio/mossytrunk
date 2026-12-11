@@ -63,10 +63,6 @@ final readonly class SignInHandler
         return $user;
     }
 
-    /**
-     * The workspace the account was invited to (claim set in mossyleaf accounts), opened when it does not exist yet;
-     * without one, a workspace of their own named after them.
-     */
     private function workspaceToJoin(SignIn $command, string $email): Workspace
     {
         $invited = trim($command->workspace ?? '');

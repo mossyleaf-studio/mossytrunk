@@ -1,8 +1,6 @@
-# see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
 
-    # Note that the session will be started ONLY if you read or write from it.
     session:
         handler_id: Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler
 
@@ -20,9 +18,6 @@ framework:
                 headers:
                     Accept: 'application/json'
                 timeout: 20
-
-    #esi: true
-    #fragments: true
 
 when@test:
     framework:
