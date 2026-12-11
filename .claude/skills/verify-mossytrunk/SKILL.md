@@ -1,0 +1,71 @@
+---
+name: verify-mossytrunk
+description: Drive the real MossyTrunk back office (every page: orders, events, discounts, channels, designs, planning, products and stock, supplier orders, reports, accounting, settings) in a headless browser against an isolated local Docker stack, and prove a change with screenshots plus database rows. Use when a task needs to see a MossyTrunk change working, reproduce a UI bug, or walk a user path that the Playwright specs do not cover.
+---
+
+# Verify MossyTrunk
+
+MossyTrunk is a Symfony app whose pages mount Vue components (no browser router, Turbo Drive between pages). You verify it by signing in as a fixture account on the local OIDC mock and driving the UI with Playwright.
+
+Everything goes through one script, `.claude/skills/verify-mossytrunk/verify` (run it from anywhere in the repo). It pins the Docker project `verify-mossytrunk` and the ports 21010 (app), 21011 (dev assets), 21012 (OIDC mock), 21013 (Postgres) on every command, and refuses to run if the compose config would publish any other port. A run never touches Louis's own `mossytrunk` stack, its database or its ports. Do not call `docker compose` or `make` yourself for this stack: you would lose that isolation.
+
+## Launch
+
+```
+.claude/skills/verify-mossytrunk/verify up
+```
+
+First run installs PHP and JS dependencies into the worktree (`vendor/`, `node_modules/`, `e2e/node_modules/`, all gitignored) and takes a few minutes. It then starts php, database, oidc and the webpack dev server, waits until the dev assets answer, migrates, and loads the fixtures (the Foundry story `ConventionSeasonStory`, workspace "Atelier Mousse"). Ready is the line `ready: http://localhost:21010`. The browser reaches `http://localhost:21010`, and its sign-in redirects stay on 21010 and 21012.
+
+`verify reset` reloads the fixtures (a clean database in seconds). Run it before a journey that mutates data you will want again. Fixture dates are relative to today (events at -12 and +20 days) and order references carry a random suffix, so read them from the page or the database, never hard-code them.
+
+## Doctor
+
+```
+.claude/skills/verify-mossytrunk/verify doctor
+```
+
+Read-only. Checks the four containers, that `/login` redirects to the OIDC mock on port 21012 with `redirect_uri` on port 21010, that the dev assets are served on 21011 and `public/build/entrypoints.json` points to them, and that the fixtures are loaded. Run it first, and whenever a page looks unstyled or blank. If it fails, run `verify up` again.
+
+## Drive
+
+```
+.claude/skills/verify-mossytrunk/verify run <steps.mjs>
+```
+
+`run` starts a Playwright container on the project network with headless Chromium (French locale, as the specs). It signs in on the mock as `demo` (`VERIFY_ACCOUNT=autre` or `volume` for the other fixture workspaces), then imports your file, whose default export receives `{ page, shot, fillDate, choose, app }`:
+
+```js
+export default async ({ page, shot }) => {
+    await page.goto('/orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    await shot('drawer-open');
+};
+```
+
+- Write your file anywhere in the worktree (the container sees the repo at `/app`); `steps/` holds the ready-made journeys, one per feature.
+- `shot(name)` saves a viewport screenshot and prints its path. The Symfony debug toolbar is blocked so it cannot cover buttons.
+- `fillDate(group, 'YYYY-MM-DDTHH:mm')` types into a date field's segments; `choose(combobox, nameOrRegex)` opens a select and picks an option.
+- `data-test` is the test id attribute (`page.getByTestId('toast')`). Prefer roles and French labels, as `e2e/tests`.
+- A failed step saves `NN-failure.png`, prints the error and exits 1. Browser console errors and HTTP 4xx/5xx are listed at the end (`browser log: clean` means none).
+
+Every feature and how to reach it: [features/README.md](features/README.md). `steps/tour.mjs` visits every page and opens every dialog reachable from it; the other files in `steps/` are single journeys.
+
+## Evidence
+
+Everything lands in `.claude/verify-evidence/<timestamp>/` (gitignored, never deleted by `down`): screenshots plus `log.txt` (browser errors, OK or the failure stack). A proof needs the action and the result: a screenshot before and after, plus the stored row from `verify sql '<query>'` (psql on the app database, read-only use). Look at the screenshots yourself. Exercise the real UI path, not the API or the console, so that a change to a form or a rule is what you see. `/api` answers 401 without the session cookie. The fake SumUp, Etsy and website gateways only exist in the e2e stack: never configure a real connected service here.
+
+## Cleanup
+
+```
+.claude/skills/verify-mossytrunk/verify down
+```
+
+Runs `docker compose down -v` for the `verify-mossytrunk` project only (containers, network, database volume). It leaves `vendor/`, `node_modules/` and the evidence folder. Stop nothing else; never kill processes by name.
+
+## Gotchas
+
+- This is the dev stack (`APP_ENV=dev`, HMR dev server), not the e2e stack: the browser sees the Symfony profiler pages and dev-mode slowness. Use `make e2e` for the full spec suite, outside this skill.
+- `compose.verify.yaml` (next to this file) is verification scaffolding: it points `ACCOUNTS_URL` at the mock on the chosen port, installs JS dependencies with `npm ci` (the stock `npm install` rewrites `package-lock.json`) and lets the Playwright container resolve `localhost` to the host.
+- The mock sign-in form is not an app page: field `username`, button `Sign-in`. Accounts `demo`, `autre`, `volume` are the fixture workspaces; any other name creates a new account.
+- Mutating journeys change the database. After one, `verify reset` before the next.

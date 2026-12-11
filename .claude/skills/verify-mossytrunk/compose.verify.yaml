@@ -1,0 +1,9 @@
+services:
+  php:
+    environment:
+      ACCOUNTS_URL: http://localhost:${OIDC_PORT}/mossyleaf
+  playwright:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+  node:
+    command: sh -c "npm ci --no-audit --no-fund && npm run hot"

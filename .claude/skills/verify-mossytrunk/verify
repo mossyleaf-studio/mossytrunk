@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SKILL="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$SKILL/../../.." && pwd)"
+cd "$ROOT"
+
+export COMPOSE_PROJECT_NAME=verify-mossytrunk
+export HTTP_PORT="${VERIFY_HTTP_PORT:-21010}"
+export DEV_SERVER_PORT="${VERIFY_DEV_SERVER_PORT:-21011}"
+export OIDC_PORT="${VERIFY_OIDC_PORT:-21012}"
+export POSTGRES_PORT="${VERIFY_POSTGRES_PORT:-21013}"
+export COMPOSE_FILE="compose.yaml:compose.override.yaml:.claude/skills/verify-mossytrunk/compose.verify.yaml"
+export COMPOSE_PROFILES=
+EVIDENCE=".claude/verify-evidence"
+
+dc() { docker compose "$@"; }
+php() { dc exec -T php "$@"; }
+sql() { dc exec -T database psql -U app -d app -At -c "$1"; }
+
+die() { echo "verify: $*" >&2; exit 1; }
+
+guard() {
+  [ "$(dc config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')" = verify-mossytrunk ] || die "wrong compose project"
+  dc config --format json | python3 -c '
+import json, sys
+c = json.load(sys.stdin)
+allowed = {"%s" % p for p in (sys.argv[1:])}
+published = {p["published"] for s in c["services"].values() for p in s.get("ports", [])}
+bad = published - allowed
+sys.exit("ports outside the verify block: %s" % sorted(bad) if bad else 0)
+' "$HTTP_PORT" "$DEV_SERVER_PORT" "$OIDC_PORT" "$POSTGRES_PORT"
+}
+
+reset() {
+  php php bin/console doctrine:fixtures:load --no-interaction --purge-with-truncate
+}
+
+up() {
+  guard
+  [ -d vendor ] || dc run --rm --no-deps php composer install --no-interaction --no-progress
+  [ -d e2e/node_modules ] || dc run --rm --no-deps playwright npm ci --no-audit --no-fund
+  dc up -d --wait php database oidc
+  dc up -d node
+  until [ -f public/build/entrypoints.json ] && curl -sf -o /dev/null "http://localhost:$DEV_SERVER_PORT/build/entrypoints.json"; do
+    dc ps --status exited --services | grep -q node && die "node container exited: $(dc logs --tail 20 node)"
+    sleep 3
+  done
+  php php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+  reset
+  echo "ready: http://localhost:$HTTP_PORT (sign in on the mock as account demo)"
+}
+
+doctor() {
+  guard
+  echo "project: $COMPOSE_PROJECT_NAME  ports: app $HTTP_PORT, assets $DEV_SERVER_PORT, oidc $OIDC_PORT, postgres $POSTGRES_PORT"
+  dc ps --format '{{.Service}} {{.State}} {{.Health}}'
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$HTTP_PORT/login")" = 302 ] || die "app does not answer 302 on /login"
+  location="$(curl -s -o /dev/null -w '%{redirect_url}' "http://localhost:$HTTP_PORT/login")"
+  case "$location" in "http://localhost:$OIDC_PORT/mossyleaf/authorize?"*"redirect_uri=http%3A%2F%2Flocalhost%3A$HTTP_PORT%2Flogin%2Fcheck"*) echo "sign-in redirect follows the ports";; *) die "sign-in redirect is off: $location";; esac
+  curl -sf -o /dev/null "http://localhost:$DEV_SERVER_PORT/build/entrypoints.json" || die "dev assets not served on $DEV_SERVER_PORT"
+  grep -q "localhost:$DEV_SERVER_PORT" public/build/entrypoints.json || die "entrypoints.json points to another dev server"
+  [ "$(sql "select count(*) from app_user where email = 'demo@mossytrunk.local'")" = 1 ] || die "fixtures missing (run: verify up)"
+  echo "doctor ok"
+}
+
+run() {
+  guard
+  [ -f "${1:-}" ] || die "usage: verify run <steps.mjs>"
+  mkdir -p "$EVIDENCE"
+  dc run --rm --no-deps -w /app/e2e \
+    -e "VERIFY_STEPS=/app/$1" -e "VERIFY_EVIDENCE=/app/$EVIDENCE" \
+    -e "VERIFY_APP=http://localhost:$HTTP_PORT" -e "VERIFY_HOST_PORTS=$HTTP_PORT,$DEV_SERVER_PORT,$OIDC_PORT" \
+    -e "VERIFY_ACCOUNT=${VERIFY_ACCOUNT:-demo}" \
+    playwright node /app/.claude/skills/verify-mossytrunk/drive.mjs
+}
+
+down() {
+  guard
+  dc down -v --remove-orphans
+}
+
+case "${1:-}" in
+  up) up ;;
+  doctor) doctor ;;
+  run) shift; run "$@" ;;
+  reset) guard; reset ;;
+  sql) shift; sql "$*" ;;
+  down) down ;;
+  *) die "usage: verify up | doctor | reset | run <steps.mjs> | sql '<query>' | down" ;;
+esac

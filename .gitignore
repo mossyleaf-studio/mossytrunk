@@ -38,7 +38,10 @@ yarn-error.log
 /.php-cs-fixer.cache
 ###< friendsofphp/php-cs-fixer ###
 
-/.claude/worktrees/
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/verify-*/
 /e2e/shots/
 
 ###> ci ###
