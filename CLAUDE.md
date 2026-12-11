@@ -5,6 +5,13 @@ UI languages: **French and English** (see « Translations » below). URLs, code,
 
 **Business rules live in [`docs/business/`](docs/business/README.md)** — read the relevant page before touching a domain concept, and update it in the same commit when a rule changes.
 
+## App map
+
+[APP-MAP.md](APP-MAP.md) maps every page, button, menu and dialog to the file it lives in.
+
+- **Find**: when a request names a part of the UI, look it up there first (grep the word on screen, or read the section), then open the file it points to. Do not explore the codebase to find the spot.
+- **Update**: a change that adds, removes, renames or moves anything the user sees or clicks (a page, route, button, menu entry, dialog, form field, shortcut, on-screen label, translation key, or the file it lives in) updates `APP-MAP.md` in the same commit. If the map turned out wrong or was missing what you looked for, fix that too.
+
 ## Code style
 
 - **Never write comments** — no docblocks, no inline `//`/`#`, no `<!-- -->`, no `{# #}`. Clear code prevails: express intent through names, small methods and types. Only type-only PHPDoc the type system needs (generics/array shapes like `@return list<Product>`, `@implements`) is allowed.
