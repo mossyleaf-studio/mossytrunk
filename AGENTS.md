@@ -4,17 +4,10 @@ This is a Symfony project. Check `composer.json` for the exact Symfony/PHP versi
 in use, and read `symfony.lock` to see which recipes ran. Don't assume Doctrine,
 Twig, API Platform, Messenger, or Lock are installed unless one of those says so.
 
-## Ask before generating
+## Stack
 
-If the task doesn't specify, ask rather than guess:
-
-- Persistence: Doctrine ORM, Doctrine ODM, or none?
-- Interface: server-rendered (Twig), API (Serializer, maybe API Platform), or both?
-- Auth: SecurityBundle, and which authenticator?
-
-If you can't ask (no interactive channel), state the assumption you're making and
-pick the smallest option (e.g. no persistence layer) rather than scaffolding a
-full stack nobody asked for.
+Persistence, interface and sign-in are already decided: see `CLAUDE.md`. Don't
+ask about them.
 
 ## Adding features: Flex, not hand-wiring
 
@@ -63,8 +56,9 @@ Three specifics worth spelling out, because they are easy to get wrong:
 
 ## Everyday workflow
 
-- Run the app with `symfony serve -d`, and commands with `symfony console ...`
-  (or `bin/console` when the Symfony CLI isn't available).
+- Everything runs in Docker, through the `make` targets listed in `CLAUDE.md`
+  (`make up` starts the app). Run the `bin/console` commands below in the `php`
+  container: `docker compose exec php php bin/console ...`.
 - When something fails, read `var/log/dev.log` and the web profiler
   (`/_profiler`) before changing code.
 - If `maker-bundle` is installed, prefer `bin/console make:*` with every argument
@@ -82,7 +76,7 @@ Three specifics worth spelling out, because they are easy to get wrong:
 
 Install `symfony/test-pack` if it isn't already. Functional/HTTP tests extend
 `WebTestCase`; service-level tests extend `KernelTestCase`. Run
-`php bin/phpunit` (falls back to `vendor/bin/phpunit`). A feature isn't done
+`make test`. A feature isn't done
 until it has a test that exercises it the way a caller would, an HTTP request for
 a controller or a service call for a service, not just "it didn't throw."
 
