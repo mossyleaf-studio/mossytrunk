@@ -49,7 +49,7 @@ const { t } = useI18n();
     display: block;
     width: 1rem;
     height: 1rem;
-    border: 0.125rem solid #ffffff;
+    border: 0.125rem solid var(--color-on-swatch);
     border-radius: 50%;
     box-shadow: 0 0 0 0.0625rem rgb(0 0 0 / 0.35);
 }

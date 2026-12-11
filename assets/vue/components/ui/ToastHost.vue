@@ -38,7 +38,7 @@ function onOpenChange(id, open) {
     position: fixed;
     right: var(--space-4);
     bottom: var(--space-4);
-    z-index: 100;
+    z-index: var(--z-toast);
     display: flex;
     flex-direction: column;
     gap: var(--space-2);

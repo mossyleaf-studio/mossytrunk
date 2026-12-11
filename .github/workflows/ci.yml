@@ -19,7 +19,7 @@ jobs:
   checks:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     permissions:
       contents: read
     steps:
@@ -46,7 +46,7 @@ jobs:
   e2e:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
     strategy:
@@ -161,9 +161,20 @@ jobs:
     if: always()
     needs: [checks, e2e, image]
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
     steps:
       - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "$RESULTS"
           [[ " $RESULTS " != *" failure "* && " $RESULTS " != *" cancelled "* ]]
+
+      - if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --paginate --jq '.[].commit.message')
+          ! printf '%s\n' "$BODY" "$commits" | grep -iE '^co-authored-by:.*(claude|anthropic)|generated (with|by) .*claude'

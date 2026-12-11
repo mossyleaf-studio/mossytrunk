@@ -6,6 +6,7 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
 import StockCountTable from '../components/stock/StockCountTable.vue';
+import { normalize } from '../composables/useSearch.js';
 import { useEvent } from '../composables/useEvents.js';
 import { useStock } from '../composables/useStock.js';
 import { useToast } from '../composables/useToast.js';
@@ -32,9 +33,9 @@ const error = ref(null);
 const keyOf = (line) => `${line.productId}|${line.variant ?? ''}`;
 const counted = computed(() => sheet.value.filter((line) => counts[keyOf(line)] !== null && counts[keyOf(line)] !== undefined));
 const visible = computed(() => {
-    const needle = search.value.trim().toLowerCase();
+    const needle = normalize(search.value.trim());
     return sheet.value.filter((line) => (!soldOnly.value || line.supply || line.soldAtEvent > 0 || counts[keyOf(line)] != null)
-        && (needle === '' || line.label.toLowerCase().includes(needle)));
+        && (needle === '' || normalize(line.label).includes(needle)));
 });
 
 async function onSubmit() {

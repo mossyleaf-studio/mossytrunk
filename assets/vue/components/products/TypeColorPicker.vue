@@ -54,7 +54,7 @@ const colors = computed(() => availableTypeColors(types.value, color.value));
 .type-color-picker__swatch[data-state='checked'] { box-shadow: 0 0 0 0.125rem var(--color-surface), 0 0 0 0.25rem var(--color-ink); }
 .type-color-picker__swatch:focus-visible,
 .type-color-picker__swatch[data-highlighted] { outline: 0.125rem solid var(--color-accent); outline-offset: 0.25rem; }
-.type-color-picker__check { display: inline-flex; color: #ffffff; }
+.type-color-picker__check { display: inline-flex; color: var(--color-on-swatch); }
 
 @media (prefers-reduced-motion: reduce) {
     .type-color-picker__swatch { transition: none; }
