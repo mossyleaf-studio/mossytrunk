@@ -1,0 +1,163 @@
+add supplies to an order	add supplies to an order
+add supplies to an order	grant a discount
+add supplies to an order	take a supply off an order
+correct a received parcel	correct a received parcel
+correct a received parcel	count the stock
+correct a received parcel	delete an order
+correct a received parcel	import a cancellation
+correct a received parcel	import a new sale
+correct a received parcel	link a product to a line
+correct a received parcel	merge two received parcels
+correct a received parcel	place an order
+correct a received parcel	receive a parcel
+correct a received parcel	refund an order
+correct a received parcel	restock by hand
+correct a received parcel	split a line
+count the stock	correct a received parcel
+count the stock	count the stock
+count the stock	delete an order
+count the stock	import a cancellation
+count the stock	import a new sale
+count the stock	link a product to a line
+count the stock	move a product onto another
+count the stock	place an order
+count the stock	receive a parcel
+count the stock	refund an order
+count the stock	restock by hand
+count the stock	split a line
+delete a parcel not received	receive a parcel
+delete an order	add supplies to an order
+delete an order	correct a received parcel
+delete an order	count the stock
+delete an order	delete an order
+delete an order	import a cancellation
+delete an order	import a new sale
+delete an order	link a product to a line
+delete an order	merge two orders
+delete an order	move a product onto another
+delete an order	place an order
+delete an order	receive a parcel
+delete an order	refund an order
+delete an order	restock by hand
+delete an order	split a line
+grant a discount	merge two orders
+import a cancellation	correct a received parcel
+import a cancellation	count the stock
+import a cancellation	delete an order
+import a cancellation	import a cancellation
+import a cancellation	import a new sale
+import a cancellation	link a product to a line
+import a cancellation	move a product onto another
+import a cancellation	place an order
+import a cancellation	receive a parcel
+import a cancellation	refund an order
+import a cancellation	restock by hand
+import a cancellation	split a line
+import a new sale	correct a received parcel
+import a new sale	count the stock
+import a new sale	delete an order
+import a new sale	import a cancellation
+import a new sale	link a product to a line
+import a new sale	move a product onto another
+import a new sale	place an order
+import a new sale	receive a parcel
+import a new sale	refund an order
+import a new sale	restock by hand
+import a new sale	split a line
+link a product to a line	correct a received parcel
+link a product to a line	count the stock
+link a product to a line	delete an order
+link a product to a line	import a cancellation
+link a product to a line	import a new sale
+link a product to a line	link a product to a line
+link a product to a line	move a product onto another
+link a product to a line	place an order
+link a product to a line	receive a parcel
+link a product to a line	refund an order
+link a product to a line	restock by hand
+link a product to a line	split a line
+merge two orders	delete an order
+merge two orders	grant a discount
+merge two orders	merge two orders
+merge two orders	move a product onto another
+merge two orders	refund an order
+merge two received parcels	correct a received parcel
+merge two received parcels	merge two received parcels
+merge two received parcels	receive a parcel
+merge two received parcels	restock by hand
+merge two received parcels	split a line
+move a product onto another	correct a received parcel
+move a product onto another	count the stock
+move a product onto another	delete an order
+move a product onto another	import a cancellation
+move a product onto another	import a new sale
+move a product onto another	link a product to a line
+move a product onto another	merge two received parcels
+move a product onto another	move a product onto another
+move a product onto another	place an order
+move a product onto another	refund an order
+move a product onto another	split a line
+place an order	correct a received parcel
+place an order	count the stock
+place an order	delete an order
+place an order	import a cancellation
+place an order	import a new sale
+place an order	link a product to a line
+place an order	move a product onto another
+place an order	place an order
+place an order	receive a parcel
+place an order	refund an order
+place an order	restock by hand
+place an order	split a line
+place an order for a never-stocked product	place an order for a never-stocked product
+receive a parcel	correct a received parcel
+receive a parcel	count the stock
+receive a parcel	delete a parcel not received
+receive a parcel	delete an order
+receive a parcel	import a cancellation
+receive a parcel	import a new sale
+receive a parcel	link a product to a line
+receive a parcel	place an order
+receive a parcel	receive a parcel
+receive a parcel	refund an order
+receive a parcel	restock by hand
+receive a parcel	split a line
+refund an order	correct a received parcel
+refund an order	count the stock
+refund an order	delete an order
+refund an order	import a cancellation
+refund an order	import a new sale
+refund an order	link a product to a line
+refund an order	merge two orders
+refund an order	move a product onto another
+refund an order	place an order
+refund an order	receive a parcel
+refund an order	refund an order
+refund an order	restock by hand
+refund an order	split a line
+restock by hand	correct a received parcel
+restock by hand	count the stock
+restock by hand	delete an order
+restock by hand	import a cancellation
+restock by hand	import a new sale
+restock by hand	link a product to a line
+restock by hand	place an order
+restock by hand	receive a parcel
+restock by hand	refund an order
+restock by hand	restock by hand
+restock by hand	split a line
+split a line	correct a received parcel
+split a line	count the stock
+split a line	delete an order
+split a line	import a cancellation
+split a line	import a new sale
+split a line	link a product to a line
+split a line	merge two received parcels
+split a line	move a product onto another
+split a line	place an order
+split a line	receive a parcel
+split a line	refund an order
+split a line	restock by hand
+split a line	split a line
+take a supply off an order	add supplies to an order
+take a supply off an order	take a supply off an order

@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MossytrunkInvariants\Overlap;
+
+use App\Application\Discount\ConditionDefinition;
+use App\Application\Discount\CreateDiscountRule\CreateDiscountRuleHandler;
+use App\Application\Discount\DiscountRuleDefinition;
+use App\Application\Discount\TargetDefinition;
+use App\Application\Event\ScheduleEvent\ScheduleEvent;
+use App\Application\Event\ScheduleEvent\ScheduleEventHandler;
+use App\Application\Integration\ConfigureConnection\AddConnectionHandler;
+use App\Application\Integration\ConfigureConnection\ConnectionSettings;
+use App\Application\Integration\ExternalLine;
+use App\Application\Integration\ExternalSale;
+use App\Application\Integration\ImportSales\ImportSalesHandler;
+use App\Application\Order\AddOrderSupplies\AddOrderSupplies;
+use App\Application\Order\AddOrderSupplies\AddOrderSuppliesHandler;
+use App\Application\Order\PlaceOrder\PlaceOrder;
+use App\Application\Order\PlaceOrder\PlaceOrderHandler;
+use App\Application\Order\RequestedLine;
+use App\Application\Product\CreateProduct\CreateProduct;
+use App\Application\Product\CreateProduct\CreateProductHandler;
+use App\Application\Purchasing\CreateSupplier\CreateSupplier;
+use App\Application\Purchasing\CreateSupplier\CreateSupplierHandler;
+use App\Application\Purchasing\PlaceSupplierOrder\PlaceSupplierOrderHandler;
+use App\Application\Purchasing\PurchaseLine;
+use App\Application\Purchasing\ReceiveSupplierOrder\ReceiveSupplierOrderHandler;
+use App\Application\Purchasing\SupplierOrderDraft;
+use App\Application\Sales\OfferSupplies\OfferSuppliesHandler;
+use App\Application\Stock\Restock\Restock;
+use App\Application\Stock\Restock\RestockHandler;
+use App\Domain\Identity\User;
+use App\Domain\Identity\Workspace;
+use App\Domain\Order\Order;
+use App\Domain\Order\OrderRepository;
+use App\Domain\Product\ProductKind;
+use App\Domain\Purchasing\SupplierOrderRepository;
+use App\Domain\Sales\SalesChannel;
+use App\Domain\Sales\SalesChannelRepository;
+use App\Domain\Shared\Money;
+use App\Infrastructure\Connector\Website\FakeWebsiteGateway;
+use App\Infrastructure\Security\SecurityUser;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\Uid\Ulid;
+
+final class Shop
+{
+    private const string PLACED_AT = '2026-07-10 15:00';
+
+    private string $mousse;
+    private string $neverStocked;
+    private string $sleeve;
+    private string $target;
+    private string $event;
+    private string $discount;
+    private string $supplier;
+    private string $firstOrder;
+    private string $secondOrder;
+    private string $suppliedOrder;
+    private string $supplyLine;
+    private string $unknownOrder;
+    private string $unknownLine;
+    private string $orderedParcel;
+    private string $parcelLine;
+    private string $receivedParcel;
+    private string $otherReceivedParcel;
+
+    public static function open(Request $request): self
+    {
+        $shop = new self();
+        $c = $request->services();
+        $em = $c->get(EntityManagerInterface::class);
+        $workspace = Workspace::create('Atelier');
+        $user = User::join('account', 'louis@mossytrunk.test', $workspace);
+        $em->persist($workspace);
+        $em->persist($user);
+        $em->persist(SalesChannel::main($workspace, 'Marchés'));
+        $em->flush();
+        $request->user = SecurityUser::fromUser($user);
+        $request->fresh();
+        $c = $request->services();
+
+        $create = $c->get(CreateProductHandler::class);
+        $shop->mousse = (string) $create(new CreateProduct('Mousse', 400, reference: 'WEB-MOUSSE'));
+        $shop->neverStocked = (string) $create(new CreateProduct('Neuf', 700, reference: 'WEB-NEUF'));
+        $shop->target = (string) $create(new CreateProduct('Lichen', 400, reference: 'WEB-LICHEN'));
+        $shop->sleeve = (string) $create(new CreateProduct('Pochette', 0, kind: ProductKind::Supply));
+        $restock = $c->get(RestockHandler::class);
+        $restock(new Restock($shop->mousse, null, 10, 1_000));
+        $restock(new Restock($shop->target, null, 3, 450));
+        $restock(new Restock($shop->sleeve, null, 50, 250));
+        $shop->event = (string) $c->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
+        $c->get(OfferSuppliesHandler::class)((string) $c->get(SalesChannelRepository::class)->main()->id(), [$shop->sleeve]);
+        $shop->discount = (string) $c->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('Ami', [new ConditionDefinition(1, [new TargetDefinition(TargetDefinition::PRODUCT, $shop->mousse)])], 'amountOff', 100, manual: true));
+        $shop->supplier = (string) $c->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie'))->id();
+
+        $shop->firstOrder = $shop->placed($c, 2);
+        $shop->secondOrder = $shop->placed($c, 3);
+        $shop->suppliedOrder = $shop->placed($c, 1);
+        $c->get(AddOrderSuppliesHandler::class)(new AddOrderSupplies([$shop->suppliedOrder], [new RequestedLine($shop->sleeve, null, 2)]));
+        $shop->supplyLine = (string) $shop->order($c, $shop->suppliedOrder)->supplies()[0]->id();
+
+        $shop->orderedParcel = $shop->parcel($c, 5, 600);
+        $shop->parcelLine = (string) $c->get(SupplierOrderRepository::class)->get(Ulid::fromString($shop->orderedParcel))->lines()[0]->id();
+        $shop->receivedParcel = $shop->parcel($c, 4, 480);
+        $shop->otherReceivedParcel = $shop->parcel($c, 2, 260);
+        foreach ([[$shop->receivedParcel, 4], [$shop->otherReceivedParcel, 2]] as [$parcel, $received]) {
+            $line = (string) $c->get(SupplierOrderRepository::class)->get(Ulid::fromString($parcel))->lines()[0]->id();
+            $c->get(ReceiveSupplierOrderHandler::class)($parcel, [$line => $received]);
+        }
+
+        $c->get(AddConnectionHandler::class)(new ConnectionSettings('website', ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']));
+        $shop->import($c, [$shop->sale('W-1'), $shop->unknownSale('W-2')]);
+        foreach ($c->get(EntityManagerInterface::class)->getRepository(Order::class)->findAll() as $order) {
+            if ($order->unidentifiedLines() > 0) {
+                $shop->unknownOrder = (string) $order->id();
+                $shop->unknownLine = (string) $order->lines()[0]->id();
+            }
+        }
+
+        return $shop;
+    }
+
+    /**
+     * @return array<string, array{string, string, array<mixed>|null, list<ExternalSale>}>
+     */
+    public function calls(): array
+    {
+        $order = fn (string $product, int $quantity): array => ['placedAt' => '2026-07-10T15:00', 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => $quantity]]];
+        $sold = [$this->sale('W-1'), $this->unknownSale('W-2')];
+
+        return array_map(static fn (array $call): array => [$call[0], $call[1], $call[2] ?? null, $call[3] ?? $sold], [
+            'place an order' => ['POST', '/api/orders', $order($this->mousse, 2)],
+            'place an order for a never-stocked product' => ['POST', '/api/orders', $order($this->neverStocked, 1)],
+            'refund an order' => ['POST', "/api/orders/{$this->firstOrder}/refund"],
+            'delete an order' => ['DELETE', "/api/orders/{$this->firstOrder}"],
+            'merge two orders' => ['POST', "/api/orders/{$this->firstOrder}/merge", ['orderId' => $this->secondOrder]],
+            'grant a discount' => ['POST', "/api/orders/{$this->firstOrder}/discounts", ['ruleId' => $this->discount]],
+            'add supplies to an order' => ['POST', '/api/orders/supplies', ['orderIds' => [$this->firstOrder], 'supplies' => [['supplyId' => $this->sleeve, 'variant' => null, 'quantity' => 3]]]],
+            'take a supply off an order' => ['DELETE', "/api/orders/{$this->suppliedOrder}/supplies/{$this->supplyLine}"],
+            'link a product to a line' => ['PUT', "/api/orders/{$this->unknownOrder}/lines/{$this->unknownLine}/product", ['productId' => $this->mousse]],
+            'split a line' => ['POST', "/api/orders/{$this->unknownOrder}/lines/{$this->unknownLine}/split", ['lines' => [['productId' => $this->mousse, 'variant' => null, 'quantity' => 4]]]],
+            'restock by hand' => ['POST', '/api/stock/restock', ['productId' => $this->mousse, 'variant' => null, 'quantity' => 6, 'totalPaid' => 900]],
+            'receive a parcel' => ['POST', "/api/supplier-orders/{$this->orderedParcel}/reception", ['lines' => [['lineId' => $this->parcelLine, 'received' => 5]]]],
+            'correct a received parcel' => ['PUT', "/api/supplier-orders/{$this->receivedParcel}", ['supplierId' => $this->supplier, 'orderedOn' => '2026-06-01', 'receivedOn' => '2026-06-05', 'currency' => 'EUR', 'lines' => [['productId' => $this->mousse, 'variant' => null, 'quantity' => 4, 'totalPrice' => 520, 'received' => 3]]]],
+            'merge two received parcels' => ['POST', "/api/supplier-orders/{$this->receivedParcel}/merge", ['orderId' => $this->otherReceivedParcel]],
+            'delete a parcel not received' => ['DELETE', "/api/supplier-orders/{$this->orderedParcel}"],
+            'count the stock' => ['POST', "/api/events/{$this->event}/stock-checks", ['items' => [['productId' => $this->mousse, 'variant' => null, 'counted' => 6]]]],
+            'import a new sale' => ['POST', '/api/services/website/import', null, [...$sold, $this->sale('W-3')]],
+            'import a cancellation' => ['POST', '/api/services/website/import', null, [$this->sale('W-1', cancelled: true), $this->unknownSale('W-2')]],
+            'move a product onto another' => ['POST', "/api/products/{$this->mousse}/move-variant", ['targetProductId' => $this->target]],
+        ]);
+    }
+
+    private function placed(ContainerInterface $c, int $quantity): string
+    {
+        return (string) $c->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable(self::PLACED_AT), [new RequestedLine($this->mousse, null, $quantity)]))->id();
+    }
+
+    private function parcel(ContainerInterface $c, int $quantity, int $price): string
+    {
+        return (string) $c->get(PlaceSupplierOrderHandler::class)(new SupplierOrderDraft($this->supplier, new \DateTimeImmutable('2026-06-01'), [new PurchaseLine($this->mousse, null, $quantity, $price)]));
+    }
+
+    private function order(ContainerInterface $c, string $id): Order
+    {
+        return $c->get(OrderRepository::class)->get(Ulid::fromString($id));
+    }
+
+    /**
+     * @param list<ExternalSale> $sales
+     */
+    private function import(ContainerInterface $c, array $sales): void
+    {
+        $c->get(FakeWebsiteGateway::class)->willReturn($sales);
+        $c->get(ImportSalesHandler::class)('website');
+    }
+
+    private function sale(string $id, bool $cancelled = false): ExternalSale
+    {
+        return new ExternalSale($id, $id, new \DateTimeImmutable('2026-07-20 10:00'), [new ExternalLine('WEB-MOUSSE', 'Mousse', Money::cents(400), 1, sku: 'WEB-MOUSSE')], Money::cents(400), Money::zero(), fee: Money::zero(), cancelledAt: $cancelled ? new \DateTimeImmutable('2026-07-21 10:00') : null);
+    }
+
+    private function unknownSale(string $id): ExternalSale
+    {
+        return new ExternalSale($id, $id, new \DateTimeImmutable('2026-07-20 11:00'), [new ExternalLine('typed', '', Money::cents(1_500), 1)], Money::cents(1_500), Money::zero(), fee: Money::zero());
+    }
+}
