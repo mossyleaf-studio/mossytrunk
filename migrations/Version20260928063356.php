@@ -7,9 +7,6 @@ namespace DoctrineMigrations;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
-/**
- * Auto-generated Migration: Please modify to your needs!
- */
 final class Version20260928063356 extends AbstractMigration
 {
     public function getDescription(): string
@@ -19,7 +16,6 @@ final class Version20260928063356 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        // this up() migration is auto-generated, please modify it to your needs
         $this->addSql('CREATE TABLE "order" (id UUID NOT NULL, reference VARCHAR(64) NOT NULL, placed_at TIMESTAMP(0) WITH TIME ZONE NOT NULL, applied_discounts JSON NOT NULL, source VARCHAR(16) NOT NULL, sum_up_transaction_code VARCHAR(64) DEFAULT NULL, event_id UUID NOT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_F5299398AEA34913 ON "order" (reference)');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_F5299398BABA2D84 ON "order" (sum_up_transaction_code)');
@@ -33,7 +29,6 @@ final class Version20260928063356 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
-        // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('ALTER TABLE "order" DROP CONSTRAINT FK_F529939871F7E88B');
         $this->addSql('ALTER TABLE order_line DROP CONSTRAINT FK_9CE58EE18D9F6D38');
         $this->addSql('DROP TABLE "order"');

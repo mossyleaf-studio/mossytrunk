@@ -15,7 +15,6 @@ test('events list shows each event turnover and result', async ({ page, request 
     const item = page.getByRole('listitem').filter({ hasText: event.name });
     await expect(item).toContainText('Dépenses engagées');
     await expect(item).toContainText('100,00');
-    // CA 150 − coût 50 − dépenses 100 − URSSAF 19,20 = −19,20
     await expect(page.getByTestId(`event-result-${event.id}`)).toHaveText(/[−-]19,20/);
 });
 

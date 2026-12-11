@@ -1,7 +1,3 @@
-# Shared Symfony tooling of the Mossyleaf apps.
-# Synced from ~/Sites/mossyleaf-studio/toolchain: edit it there, then run its ./sync.
-# The project Makefile sets IMAGE, DEPLOY_HOST, DEPLOY_DIR and any hook below, then includes this file.
-
 DC = docker compose
 NO_TTY = $(if $(CI),-T)
 EXEC = $(DC) exec $(NO_TTY)
@@ -9,31 +5,22 @@ RUN = $(DC) run $(NO_TTY) --rm
 PHP = $(EXEC) php
 CONSOLE = $(PHP) php bin/console
 
-# The release tag on HEAD (make release), else the commit. CI publishes only v* tags.
 TAG ?= $(shell git describe --tags --exact-match --match 'v*' 2>/dev/null || git rev-parse --short=7 HEAD)
 RELEASE_TAG ?= v$(shell date -u +%Y.%m.%d.%H%M)
 PLATFORM ?= linux/amd64
 REMOTE_DOCKER ?= sudo -n docker
-# Local deploy target (DEPLOY_HOST, DEPLOY_DIR, REMOTE_DOCKER), git-ignored.
 -include .deploy.env
 DEPLOY_FILES ?= deploy/compose.yaml deploy/.env.dist deploy/README.md
 
-# Hooks: services each stack starts, and what the gate runs.
 UP_SERVICES ?= php database node oidc
 CI_SERVICES ?= php database oidc
 CHECKS ?= cs phpstan deptrac audit crap test-js
-# Checks that need the CPU to themselves (wall-clock budgets): they run after CHECKS, not beside them.
 CHECKS_AFTER ?=
 PHPUNIT = php bin/phpunit
 PHPUNIT_ARGS ?=
-# crap: every src method keeps a CRAP score at or below CRAP_MAX (PHPUnit coverage needs pcov in the dev image).
-# pcov ships disabled in the dev image (enabled, it slows all PHP 2x) and crap turns it on for its run.
-# It skips #[Group('timing')] tests: coverage slows code 2-4x, so wall-clock budgets run without it (make test).
 CRAP_MAX ?= 10
 CRAP_REPORT = var/coverage/crap4j.xml
 
-# e2e: E2E_ENV adds `docker compose exec` flags to its console commands, E2E_RESET runs before the database
-# is rebuilt, E2E_SEED after it, E2E_LANES > 1 copies the e2e database for parallel Playwright workers.
 E2E_ASSETS_DIR ?= build-e2e
 E2E_SERVICES ?= php-e2e
 E2E_ENV ?=

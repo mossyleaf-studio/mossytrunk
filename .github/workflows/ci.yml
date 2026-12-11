@@ -1,9 +1,5 @@
-# Synced from ~/Sites/mossyleaf-studio/toolchain: edit it there, then run its ./sync.
 name: CI
 
-# main only takes pull requests: the `main` ruleset requires the `gate` job, so a PR runs the whole suite, once. Every
-# commit on main passed it, so nothing runs the suite again: a push to main (a merged PR) only warms the caches that PRs
-# and tags read, and a pushed v* tag (make release) only builds and publishes IMAGE:<tag> for make deploy.
 on:
   push:
     branches: [main]
@@ -156,7 +152,6 @@ jobs:
           TAG: ${{ needs.image.outputs.tag }}
           DIGEST: ${{ needs.image.outputs.digest }}
 
-  # The one required check: jobs skipped on purpose pass, a failed or cancelled one fails.
   gate:
     if: always()
     needs: [checks, e2e, image]

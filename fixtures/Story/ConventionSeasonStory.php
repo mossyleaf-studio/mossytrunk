@@ -101,8 +101,8 @@ final class ConventionSeasonStory extends Story
             $this->product('TSH-LICHEN', 'Lichen', 2_500, 1_100, ['S', 'M', 'L', 'XL'], $type('T-shirt', 'TSH')),
             $this->product('TOT-BAG', 'Mousse', 1_500, 600, ['Naturel', 'Noir'], $type('Tote bag', 'TOT')),
             $this->product('PIN-ESCARGOT', 'Escargot', 800, 250, type: $type('Pin\'s', 'PIN')),
-            $this->product('ZIN-SOUS-BOIS', 'Sous-bois', 1_000, 0, type: $type('Zine', 'ZIN')), // buying price unknown on purpose
-            $this->product('ORI-CLAIRIERE', '« Clairière »', 12_000, 0, type: $type('Aquarelle originale', 'AQU')), // unique product
+            $this->product('ZIN-SOUS-BOIS', 'Sous-bois', 1_000, 0, type: $type('Zine', 'ZIN')),
+            $this->product('ORI-CLAIRIERE', '« Clairière »', 12_000, 0, type: $type('Aquarelle originale', 'AQU')),
         ];
         $catalogue = [...$stickers, ...$prints, ...$others];
         $bestseller = $this->product('STI-BRUYERE', 'Bruyère', 400, 60, type: $sticker);
