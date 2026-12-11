@@ -1,0 +1,268 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MossytrunkInvariants\History;
+
+use App\Domain\Discount\AppliedDiscount;
+use App\Domain\Discount\CoveredUnits;
+use App\Domain\Discount\DiscountAction;
+use App\Domain\Discount\DiscountRule;
+use App\Domain\Identity\Workspace;
+use App\Domain\Order\Order;
+use App\Domain\Order\OrderedItem;
+use App\Domain\Order\OrderLine;
+use App\Domain\Order\OrderSupply;
+use App\Domain\Product\Product;
+use App\Domain\Product\ProductType;
+use App\Domain\Product\SellableItem;
+use App\Domain\Sales\ChannelCostKind;
+use App\Domain\Sales\SalesChannel;
+use App\Domain\Shared\Exception\DomainException;
+use App\Domain\Shared\Money;
+use App\Domain\Stock\LotRevision;
+use Symfony\Component\Uid\Ulid;
+
+final class Till
+{
+    private const int ROUNDING_TOLERANCE_CENTS = 2;
+
+    /** @var array<string, Product> */
+    private array $products;
+
+    /** @var list<DiscountRule> */
+    private array $manual;
+
+    private Ulid $automaticRule;
+    private Workspace $workspace;
+    private SalesChannel $channel;
+    private \DateTimeImmutable $now;
+
+    /** @var array<int, Order> */
+    private array $orders = [];
+
+    public function __construct()
+    {
+        $this->workspace = Workspace::create('Atelier');
+        $type = ProductType::create($this->workspace, 'Divers', 'DIV');
+        $this->products = [
+            'sticker' => Product::create($this->workspace, 'STK', 'Sticker', Money::cents(399), $type),
+            'print' => Product::create($this->workspace, 'PRT', 'Print', Money::cents(1_000), $type),
+            'shirt' => Product::create($this->workspace, 'TSH', 'T-shirt', Money::cents(2_550), $type),
+            'sleeve' => Product::supply($this->workspace, 'SLV', 'Pochette', $type),
+        ];
+        $this->channel = SalesChannel::open($this->workspace, 'Boutique');
+        $this->channel->offerSupplies([$this->products['sleeve']]);
+        $this->channel->addCost('Commission', ChannelCostKind::Percent, 650);
+        $this->manual = [
+            DiscountRule::create($this->workspace, 'Fidélité', [], DiscountAction::percentOff(1_000), null, true),
+            DiscountRule::create($this->workspace, 'Prix ami', [], DiscountAction::fixedPrice(Money::cents(800)), null, true),
+            DiscountRule::create($this->workspace, 'Cadeau', [], DiscountAction::percentOff(10_000), null, true),
+        ];
+        $this->automaticRule = new Ulid();
+        $this->now = new \DateTimeImmutable('2026-09-01 10:00');
+    }
+
+    /**
+     * @param list<array<mixed>> $steps
+     */
+    public function problemAfter(array $steps, bool $overDiscounted): ?string
+    {
+        foreach ($steps as $step) {
+            try {
+                $problem = $this->apply($step);
+            } catch (DomainException) {
+                $problem = null;
+            }
+            foreach ($this->orders as $number => $order) {
+                $problem ??= $overDiscounted ? $this->overDiscounted($number, $order) : $this->wrongFigure($number, $order);
+            }
+            if (null !== $problem) {
+                return $problem;
+            }
+        }
+
+        return null;
+    }
+
+    private function wrongFigure(int $number, Order $order): ?string
+    {
+        $subtotal = Money::sum(array_map(static fn (OrderLine $line): Money => $line->unitPrice()->multiply($line->quantity()), $order->lines()));
+        $discount = AppliedDiscount::total($order->appliedDiscounts());
+        $figures = [
+            'subtotal' => [$order->subtotal(), $subtotal],
+            'discounts' => [$order->discountTotal(), $discount],
+            'total' => [$order->total(), $subtotal->subtract($discount)->add($order->shipping())],
+            'cost of goods' => [$order->costOfGoods(), Money::sum(array_map(static fn (OrderLine $line): Money => $line->cost(), $order->lines()))],
+            'supplies cost' => [$order->suppliesCost(), Money::sum(array_map(static fn (OrderSupply $supply): Money => $supply->cost(), $order->supplies()))],
+            'channel costs' => [$order->channelCosts(), Money::sum(array_map(static fn ($charge): Money => $charge->amount, $order->channelCharges()))->add($order->postage())],
+            'discounts shared between the lines' => [Money::sum(array_map(static fn (OrderLine $line): Money => $line->discount(), $order->lines())), $discount],
+        ];
+        foreach ($figures as $name => [$recorded, $real]) {
+            if (!$recorded->equals($real)) {
+                return "order {$number}: {$name} recorded as {$recorded->amount()} cents, {$real->amount()} by adding its lines up";
+            }
+        }
+
+        return $discount->greaterThan($subtotal->add(Money::cents(self::ROUNDING_TOLERANCE_CENTS))) ? "order {$number}: {$discount->amount()} cents of discounts on {$subtotal->amount()} cents of goods" : null;
+    }
+
+    private function overDiscounted(int $number, Order $order): ?string
+    {
+        foreach ($order->lines() as $line) {
+            if ($line->discount()->greaterThan($line->total())) {
+                return "order {$number}: {$line->label()} sold for {$line->total()->amount()} cents carries {$line->discount()->amount()} cents of discounts";
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<mixed> $step
+     */
+    private function apply(array $step): ?string
+    {
+        $order = $this->orders[$step[1]] ?? null;
+        if ('place' === $step[0]) {
+            return $this->place(...\array_slice($step, 1));
+        }
+        if ('import' === $step[0]) {
+            return $this->import(...\array_slice($step, 1));
+        }
+        if (null === $order) {
+            return null;
+        }
+        $before = $order->total();
+
+        return match ($step[0]) {
+            'grant' => $this->quietly(fn () => $order->grantDiscount($this->manual[$step[2]])),
+            'withdraw' => $this->quietly(fn () => $order->withdrawDiscount($this->manual[$step[2]]->id())),
+            'identify' => $this->identify($order, $step[2], $step[3]),
+            'split' => $this->split($order, $step[2], $step[3]),
+            'merge' => $this->merge($step[1], $step[2]),
+            'move sales' => $this->kept($before, $order, 'moving a product', fn () => $order->moveSales($this->products[$step[2]]->id(), null, $this->item($step[3]), Money::cents(120), $step[4] ? 'Remise' : null)),
+            'use supply' => $this->kept($before, $order, 'adding a supply', fn () => $order->useSupply($this->products['sleeve']->sellable(null), $step[2], Money::cents(17 * $step[2]))),
+            'take supply off' => $this->kept($before, $order, 'taking a supply off', fn () => [] === $order->supplies() ?: $order->returnSupply($order->supplies()[0]->id())),
+            'stamp' => $this->kept($before, $order, 'stamping', fn () => $order->stamp(Money::cents($step[2]))),
+            'correct a lot' => $this->kept($before, $order, 'correcting a parcel', fn () => $order->followLot($this->products[$step[2]]->id(), null, new LotRevision(Money::cents(1_000), 10, Money::cents($step[3]), 10))),
+            'fill costs' => $this->kept($before, $order, 'filling costs', fn () => $order->fillMissingCosts($this->products[$step[2]]->id(), null, Money::cents($step[3]))),
+            'cover discounts' => $this->kept($before, $order, 'covering discounts', fn () => $order->coverDiscounts([$this->automatic(Money::cents(1), $step[2])])),
+            'charge' => $this->kept($before, $order, 'charging the channel costs', fn () => $order->chargeChannelCosts()),
+            'refund' => $this->kept($before, $order, 'refunding', fn () => $order->refund($this->now)),
+        };
+    }
+
+    private function quietly(callable $change): null
+    {
+        $change();
+
+        return null;
+    }
+
+    private function kept(Money $before, Order $order, string $what, callable $change): ?string
+    {
+        $change();
+
+        return $order->total()->equals($before) ? null : "{$what} changed the total from {$before->amount()} to {$order->total()->amount()} cents";
+    }
+
+    /**
+     * @param array<string, int> $quantities
+     */
+    private function place(int $number, array $quantities, ?string $covered, int $saved): null
+    {
+        if (isset($this->orders[$number])) {
+            return null;
+        }
+        $discounts = null === $covered || !isset($quantities[$covered]) ? [] : [$this->automatic(Money::cents(min($saved, $this->products[$covered]->sellingPrice()->multiply($quantities[$covered])->amount())), $covered, $quantities[$covered])];
+        $this->orders[$number] = Order::placeOn("CMD-{$number}", $this->channel, $this->now, $this->items($quantities), $discounts);
+
+        return null;
+    }
+
+    /**
+     * @param array<string, int> $quantities
+     */
+    private function import(int $number, array $quantities, int $unknown, int $charged, int $shipping): ?string
+    {
+        if (isset($this->orders[$number])) {
+            return null;
+        }
+        $items = [...$this->items($quantities), new OrderedItem(SellableItem::unknown('Divers', Money::cents($unknown)), 1)];
+        $worth = Money::sum(array_map(static fn (OrderedItem $ordered): Money => $ordered->item->sellingPrice->multiply($ordered->quantity), $items))->amount();
+        $charged = min($charged, $worth);
+        $this->orders[$number] = Order::imported("CMD-{$number}", $this->workspace, 'website', "W-{$number}", "W-{$number}", null, $this->now, $items, Money::cents($charged), Money::cents($shipping), null, [], 'Remise', $this->channel);
+
+        return $this->orders[$number]->total()->amount() === $charged + $shipping ? null : "imported for {$this->orders[$number]->total()->amount()} cents, ".($charged + $shipping).' charged';
+    }
+
+    private function identify(Order $order, string $name, int $cost): ?string
+    {
+        $unknown = $this->unknownLine($order);
+
+        return null === $unknown ? null : $this->kept($order->total(), $order, 'linking a line', fn () => $order->identifyLine($unknown->id(), $this->item($name)->at($unknown->unitPrice()), Money::cents($cost)));
+    }
+
+    /**
+     * @param array<string, int> $quantities
+     */
+    private function split(Order $order, array $quantities, bool $byRule): ?string
+    {
+        $unknown = $this->unknownLine($order);
+        if (null === $unknown) {
+            return null;
+        }
+        $before = $order->total();
+        $items = $this->items($quantities);
+        $worth = Money::sum(array_map(static fn (OrderedItem $ordered): Money => $ordered->item->sellingPrice->multiply($ordered->quantity), $items));
+        $covered = array_key_first($quantities);
+        $explained = $worth->subtract($unknown->total())->add(Money::cents(1));
+        $byRule = $byRule && !$explained->greaterThan($this->products[$covered]->sellingPrice()->multiply($quantities[$covered]));
+        $rule = $byRule ? [$this->automatic($explained, $covered, $quantities[$covered])] : [];
+        $order->splitLine($unknown->id(), $items, $rule, 'Remise');
+
+        return abs($order->total()->subtract($before)->amount()) <= ($byRule ? self::ROUNDING_TOLERANCE_CENTS : 0) ? null : "splitting a line changed the total from {$before->amount()} to {$order->total()->amount()} cents";
+    }
+
+    private function merge(int $number, int $other): ?string
+    {
+        $kept = $this->orders[$number];
+        $absorbed = $this->orders[$other] ?? null;
+        if (null === $absorbed || !$kept->canAbsorb($absorbed)) {
+            return null;
+        }
+        $both = static fn (): array => [$kept->total()->add($absorbed->total())->amount(), $kept->costOfGoods()->add($absorbed->costOfGoods())->amount(), $kept->suppliesCost()->add($absorbed->suppliesCost())->amount(), $kept->itemCount() + $absorbed->itemCount()];
+        $before = $both();
+        $kept->absorb($absorbed);
+        unset($this->orders[$other]);
+        $after = [$kept->total()->amount(), $kept->costOfGoods()->amount(), $kept->suppliesCost()->amount(), $kept->itemCount()];
+
+        return $before === $after ? null : 'merging changed [total, cost of goods, supplies, units] from '.json_encode($before).' to '.json_encode($after);
+    }
+
+    private function unknownLine(Order $order): ?OrderLine
+    {
+        return array_find($order->lines(), static fn (OrderLine $line): bool => $line->sellsUnknownProduct());
+    }
+
+    private function automatic(Money $amount, string $covered, int $units = 1): AppliedDiscount
+    {
+        return new AppliedDiscount('3 stickers', $amount, $this->automaticRule, null, [new CoveredUnits($this->products[$covered]->id(), null, $units)]);
+    }
+
+    private function item(string $name): SellableItem
+    {
+        return $this->products[$name]->sellable(null);
+    }
+
+    /**
+     * @param array<string, int> $quantities
+     *
+     * @return list<OrderedItem>
+     */
+    private function items(array $quantities): array
+    {
+        return array_map(fn (string $name, int $quantity): OrderedItem => new OrderedItem($this->item($name), $quantity)->costing(Money::cents(0 === $quantity % 2 ? 0 : 100 * $quantity)), array_keys($quantities), array_values($quantities));
+    }
+}
