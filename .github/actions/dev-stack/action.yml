@@ -1,4 +1,3 @@
-# Synced from ~/Sites/mossyleaf-studio/toolchain: edit it there, then run its ./sync.
 name: Dev stack
 description: Build the dev image from the cache, restore vendor and node_modules, and pull the service images in the background
 inputs:

@@ -26,7 +26,7 @@ Business rules, with where they are modelled and which tests cover them: [`docs/
 
 ## Stack
 
-Symfony 8.1 · PHP 8.5 on FrankenPHP · Doctrine ORM 3 · PostgreSQL 18 · Vue 3 mounted by Symfony UX, Turbo Drive, Reka UI · PHPUnit 13 · Playwright · PHPStan level 10 · Deptrac. Everything runs in Docker.
+Symfony · PHP on FrankenPHP · Doctrine ORM · PostgreSQL · Vue mounted by Symfony UX, Turbo Drive, Reka UI · PHPUnit · Playwright · PHPStan level 10 · Deptrac. Everything runs in Docker.
 
 The backend follows an onion architecture (`Domain` → `Application` → `Infrastructure` / `Presentation`), enforced by Deptrac. Conventions are described in [`CLAUDE.md`](CLAUDE.md).
 

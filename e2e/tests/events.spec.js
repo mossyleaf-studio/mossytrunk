@@ -158,14 +158,12 @@ test('event report details expenses, orders, URSSAF and the result', async ({ pa
         /Résultat\s*=\s*−10,48/,
     ]);
 
-    // CA 160 − coût 50 − dépenses 100 − URSSAF 20,48 = −10,48
     await expect(report.getByTestId('event-result')).toHaveText(/−10,48|-10,48/);
 
     const recap = report.getByTestId('order-recap');
     await recap.getByText(mystery.type.name, { exact: true }).click();
     await expect(recap.locator('.order-recap__row', { hasText: mystery.name }).getByRole('img', { name: "Coût d'achat inconnu (0 €)" })).toBeVisible();
 
-    // The article list can be hidden, and the choice is remembered.
     await report.getByLabel('Afficher le détail des articles').uncheck();
     await expect(recap).toHaveCount(0);
     await page.reload();
@@ -174,7 +172,7 @@ test('event report details expenses, orders, URSSAF and the result', async ({ pa
 
     await report.getByRole('link', { name: 'Voir les commandes' }).click();
     await expect(page.getByRole('combobox', { name: 'Événement' })).toHaveText(event.name);
-    await expect(page.getByRole('row')).toHaveCount(4); // header + day + 2 orders
+    await expect(page.getByRole('row')).toHaveCount(4);
 });
 
 test('order recap groups sales by type, product and variant', async ({ page, request }) => {

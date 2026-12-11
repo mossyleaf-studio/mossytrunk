@@ -20,7 +20,6 @@ test('place an order with automatic bundle discount while seeing the list', asyn
     const form = page.getByRole('dialog', { name: 'Nouvelle commande' }).locator('form');
     await fillDate(form.getByRole('group', { name: 'Date', exact: true }), `${event.startDate}T14:30`);
 
-    // The variant is required for products that have variants.
     await choose(page, form.getByRole('combobox', { name: 'Produit' }), `${tshirt.name} — 20,00 €`);
     await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await expect(form.getByRole('alert')).toContainText('Choisissez une variante');
@@ -44,7 +43,6 @@ test('place an order with automatic bundle discount while seeing the list', asyn
     await expect(toast).toContainText(/Commande CMD-\d{8}-\w{6} enregistrée\./);
     const reference = (await toast.textContent()).match(/CMD-\d{8}-\w{6}/)[0];
 
-    // The list refreshed without reloading the page, and the form is ready for the next order.
     const row = page.getByRole('row').filter({ hasText: reference });
     await expect(row).toContainText('30,00');
     await expect(page.getByRole('row').filter({ hasText: event.name }).getByRole('link', { name: event.name })).toBeVisible();

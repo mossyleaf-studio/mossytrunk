@@ -39,7 +39,7 @@ final class EventTest extends TestCase
 
     public function testTimingRelativeToToday(): void
     {
-        $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period()); // 9 → 12 July 2026
+        $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
         $paris = new \DateTimeZone('Europe/Paris');
 
         self::assertSame(EventTiming::Upcoming, $event->timingOn(new \DateTimeImmutable('2026-07-08 23:59', $paris)));
