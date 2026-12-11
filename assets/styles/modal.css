@@ -1,7 +1,7 @@
 .modal {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: var(--z-modal);
     display: flex;
     background: var(--color-backdrop);
 }
@@ -61,5 +61,5 @@
 @keyframes modal-rise-out { to { transform: translateY(0.5rem) scale(0.98); } }
 @keyframes modal-slide-in { from { transform: translateX(1.5rem); } }
 @keyframes modal-slide-out { to { transform: translateX(1.5rem); } }
-.modal--alert { z-index: 80; padding-top: 20vh; }
+.modal--alert { z-index: var(--z-alert); padding-top: 20vh; }
 .modal--alert .modal__panel { gap: var(--space-3); width: min(25rem, 100%); padding: var(--space-5); }

@@ -1,0 +1,23 @@
+{
+    "roots": [
+        "assets",
+        "templates",
+        "src",
+        "tests"
+    ],
+    "comments": {
+        ".js": 0,
+        ".vue": 0,
+        ".css": 0,
+        ".php": 0
+    },
+    "ignore": [
+        "assets/controllers/csrf_protection_controller.js",
+        "assets/stimulus_bootstrap.js"
+    ],
+    "allow": {
+        "icons": [
+            "assets/vue/components/reports/AbcConcentration.vue"
+        ]
+    }
+}

@@ -1,5 +1,6 @@
 import { computed, ref, watch } from 'vue';
 import { queryFlag, queryList, queryText } from './useQueryState.js';
+import { normalize } from './useSearch.js';
 
 const MISSING_COST_PARAM = 'purchase-price';
 const STOCK_PARAM = 'stock';
@@ -35,13 +36,13 @@ export function useProductFilters(allProducts, types, activeTypes) {
     const hasSelectedVariant = (product) => variants.value.length === 0 || product.variants.some((variant) => variants.value.includes(variant));
 
     const filtered = computed(() => {
-        const needle = search.value.trim().toLowerCase();
+        const needle = normalize(search.value.trim());
         return products.value.filter((product) => {
             if (typeId.value && product.typeId !== typeId.value) return false;
             if (!hasSelectedVariant(product)) return false;
             if (missingCost.value && product.buyingPrice !== 0) return false;
             if (lowStock.value && !product.lowStock) return false;
-            return needle === '' || `${product.displayName} ${product.reference}`.toLowerCase().includes(needle);
+            return needle === '' || normalize(`${product.displayName} ${product.reference}`).includes(needle);
         });
     });
 

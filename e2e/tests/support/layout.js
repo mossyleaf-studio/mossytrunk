@@ -1,0 +1,51 @@
+import { expect } from '@playwright/test';
+
+export const SIZES = {
+    phone: { width: 390, height: 844 },
+    tablet: { width: 820, height: 1180 },
+    desktop: { width: 1440, height: 900 },
+};
+
+const findFaults = () => {
+    const root = document.documentElement;
+    const faults = [];
+    const name = (element) => `${element.tagName.toLowerCase()}.${[...element.classList].join('.')}`;
+    const ancestors = function* (element) {
+        for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) yield parent;
+    };
+    const visible = (element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+
+    if (root.scrollWidth > root.clientWidth + 1) faults.push(`the page is ${root.scrollWidth - root.clientWidth}px wider than the screen`);
+
+    for (const element of document.querySelectorAll('button, a[href], input, select, textarea, h1, h2')) {
+        const box = element.getBoundingClientRect();
+        if (box.width < 2 || box.height < 2 || box.right < 0 || box.bottom < 0 || !visible(element)) continue;
+        let left = 0;
+        let right = root.clientWidth;
+        let scrolls = false;
+        for (const parent of ancestors(element)) {
+            const { overflowX } = getComputedStyle(parent);
+            if (overflowX === 'visible') continue;
+            if (overflowX === 'auto' || overflowX === 'scroll') {
+                scrolls = true;
+                break;
+            }
+            const frame = parent.getBoundingClientRect();
+            if (frame.width < 2) scrolls = true;
+            left = Math.max(left, frame.left);
+            right = Math.min(right, frame.right);
+        }
+        if (!scrolls && (box.right > right + 1 || box.left < left - 1)) faults.push(`${name(element)} is cut off (${Math.round(box.left)}-${Math.round(box.right)} in ${Math.round(left)}-${Math.round(right)})`);
+    }
+    return faults;
+};
+
+export async function expectCleanLayout(page, path) {
+    await page.goto(path);
+    await expect(page).toHaveURL((url) => url.pathname === path);
+    await page.waitForLoadState('networkidle');
+    for (const [size, viewport] of Object.entries(SIZES)) {
+        await page.setViewportSize(viewport);
+        await expect.poll(() => page.evaluate(findFaults), { message: `${path} at ${size} size`, timeout: 5000 }).toEqual([]);
+    }
+}

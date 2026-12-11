@@ -16,7 +16,7 @@ import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigge
 
 <style>
 .chart-tip {
-    z-index: 70;
+    z-index: var(--z-tooltip);
     display: flex;
     flex-direction: column;
     gap: 0.125rem;

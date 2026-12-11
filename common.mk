@@ -49,7 +49,7 @@ OUTPUT_SYNC = $(if $(filter output-sync,$(.FEATURES)),--output-sync=target)
 BUILD = docker buildx build --platform $(PLATFORM) --target prod -t $(IMAGE):$(TAG) -t $(IMAGE):latest
 NEEDS_DEPLOY_TARGET = @test -n "$(DEPLOY_HOST)" -a -n "$(DEPLOY_DIR)" || { echo "Set DEPLOY_HOST and DEPLOY_DIR (e.g. in .deploy.env)"; exit 1; }
 
-.PHONY: up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
+.PHONY: rules up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
 
 up: ## Start the dev stack (URLs at the top of the Makefile)
 	$(DC) up -d --wait $(UP_SERVICES)
@@ -103,6 +103,9 @@ test-js: ## Vitest (pure JS modules)
 
 deptrac: ## Check onion layer dependencies
 	$(PHP) vendor/bin/deptrac analyse --no-progress
+
+rules: ## House rules (rules.json holds the exceptions)
+	python3 bin/rules.py
 
 cs: ## Coding standard check
 	$(EXEC) -e PHP_CS_FIXER_IGNORE_ENV=1 php vendor/bin/php-cs-fixer fix --dry-run --diff
@@ -159,7 +162,7 @@ ci-warmup: ci-up ## Start the dev stack and warm its cache (PHPStan reads the de
 ci-e2e: ## Playwright on the production build (PLAYWRIGHT_ARGS to pick projects or a shard)
 	$(MAKE) e2e-run E2E_ASSETS_DIR=build
 
-ci-checks: $(CHECKS)
+ci-checks: rules $(CHECKS)
 	$(if $(CHECKS_AFTER),$(MAKE) $(CHECKS_AFTER))
 
 image: ## Build the production image locally (IMAGE, TAG, PLATFORM)

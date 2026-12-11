@@ -200,7 +200,7 @@ onMounted(() => {
 
 <style>
 .planning-timeline__tooltip {
-    z-index: 70;
+    z-index: var(--z-tooltip);
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
