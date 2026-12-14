@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Api\Accounting;
 
 use App\Application\Accounting\ChoosePeriodicity\ChoosePeriodicityHandler;
-use App\Domain\Accounting\DeclarationPeriodicity;
+use App\Domain\Shared\DeclarationPeriodicity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
