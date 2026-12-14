@@ -92,9 +92,6 @@ deptrac:
       - 'App\Domain\Design\DesignCollection'
     'App\Domain\Discount\TypeTarget':
       - 'App\Domain\Design\DesignCollection'
-    # Identity → Accounting: workspace stores DeclarationPeriodicity
-    'App\Domain\Identity\Workspace':
-      - 'App\Domain\Accounting\DeclarationPeriodicity'
   ruleset:
     Domain.Shared: ~
     Domain.Identity: [Domain.Shared]

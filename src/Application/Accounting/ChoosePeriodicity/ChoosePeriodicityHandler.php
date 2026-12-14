@@ -6,8 +6,8 @@ namespace App\Application\Accounting\ChoosePeriodicity;
 
 use App\Application\Transaction;
 use App\Application\WorkspaceContext;
-use App\Domain\Accounting\DeclarationPeriodicity;
 use App\Domain\Identity\WorkspaceRepository;
+use App\Domain\Shared\DeclarationPeriodicity;
 
 final readonly class ChoosePeriodicityHandler
 {
