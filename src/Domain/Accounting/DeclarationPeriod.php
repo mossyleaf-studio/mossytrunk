@@ -7,6 +7,7 @@ namespace App\Domain\Accounting;
 use App\Domain\Accounting\Exception\UnknownDeclarationPeriod;
 use App\Domain\Shared\BusinessTime;
 use App\Domain\Shared\DateRange;
+use App\Domain\Shared\DeclarationPeriodicity;
 
 final readonly class DeclarationPeriod
 {

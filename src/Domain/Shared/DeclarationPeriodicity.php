@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Accounting;
+namespace App\Domain\Shared;
 
 enum DeclarationPeriodicity: string
 {

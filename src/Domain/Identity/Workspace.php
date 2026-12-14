@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity;
 
-use App\Domain\Accounting\DeclarationPeriodicity;
 use App\Domain\Identity\Exception\EmptyWorkspaceName;
+use App\Domain\Shared\DeclarationPeriodicity;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
