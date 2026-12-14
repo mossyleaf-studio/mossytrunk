@@ -50,7 +50,7 @@ final readonly class MoveVariantHandler
         }
         $this->stock->move($source, $variant, $target, $targetVariant);
         foreach ($this->externalItems->linkedTo($source->id()) as $item) {
-            $item->relink($source->id(), $variant, $to);
+            $item->relink($source->id(), $variant, $target->id(), $to->variant);
         }
         $this->retire($source, $variant, $target, $targetVariant);
 

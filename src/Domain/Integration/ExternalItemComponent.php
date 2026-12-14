@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Integration;
 
-use App\Domain\Integration\Exception\NonPositiveLinkedQuantity;
-use App\Domain\Product\SellableItem;
 use App\Domain\Product\VariantLabel;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -33,15 +31,12 @@ class ExternalItemComponent
     #[ORM\Column]
     private int $quantity;
 
-    public function __construct(ExternalItem $item, Ulid $productId, SellableItem $sellable, int $quantity)
+    public function __construct(ExternalItem $item, Ulid $productId, ?string $variant, int $quantity)
     {
-        if ($quantity < 1) {
-            throw new NonPositiveLinkedQuantity($sellable->label());
-        }
         $this->id = new Ulid();
         $this->item = $item;
         $this->productId = $productId;
-        $this->variant = $sellable->variant;
+        $this->variant = $variant;
         $this->quantity = $quantity;
     }
 

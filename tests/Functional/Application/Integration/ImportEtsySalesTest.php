@@ -20,11 +20,15 @@ use App\Application\Order\GetOrder\GetOrderHandler;
 use App\Application\Order\ListOrders\ListOrdersHandler;
 use App\Application\Order\RequestedLine;
 use App\Application\Product\CreateProductType\CreateProductTypeHandler;
+use App\Application\Product\MoveVariant\MoveVariant;
+use App\Application\Product\MoveVariant\MoveVariantHandler;
 use App\Application\Stock\GetProductStock\GetProductStockHandler;
+use App\Domain\Integration\Exception\NonPositiveLinkedQuantity;
 use App\Domain\Integration\ServiceConnectionRepository;
 use App\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
+use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\ExternalSales;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -128,6 +132,35 @@ final class ImportEtsySalesTest extends KernelTestCase
         self::assertSame([3_400, 900, 250, 2_750], [$order->subtotal, $order->discountTotal, $order->shipping, $order->total]);
         self::assertSame(-5, self::getContainer()->get(GetProductStockHandler::class)($this->sticker)[0]->onHand);
         self::assertSame([['A4', -1]], array_values(array_map(static fn ($stock): array => [$stock->variant, $stock->onHand], array_filter(self::getContainer()->get(GetProductStockHandler::class)($this->print), static fn ($stock): bool => 0 !== $stock->onHand))));
+    }
+
+    public function testLinkingStoresTheCatalogueSpellingOfTheVariantAndRefusesAQuantityBelowOne(): void
+    {
+        $this->authorize();
+        $this->import();
+        $item = self::getContainer()->get(ListExternalItemsHandler::class)('etsy')[0];
+        $link = self::getContainer()->get(LinkExternalItemHandler::class);
+
+        $link('etsy', $item->id, [new RequestedLine($this->print, 'a4', 1)]);
+        $linked = array_find(self::getContainer()->get(ListExternalItemsHandler::class)('etsy'), static fn ($seen): bool => $seen->id === $item->id);
+        self::assertSame([['A4', 1]], array_map(static fn (array $component): array => [$component['variant'], $component['quantity']], $linked->components ?? []));
+
+        DomainExceptions::assertThrown(new NonPositiveLinkedQuantity('Print Forêt — A4'), fn () => $link('etsy', $item->id, [new RequestedLine($this->print, 'a4', 0)]));
+    }
+
+    public function testMovingAVariantMovesOnlyItsComponentOfABundle(): void
+    {
+        $this->authorize();
+        $this->import();
+        $item = self::getContainer()->get(ListExternalItemsHandler::class)('etsy')[0];
+        self::getContainer()->get(LinkExternalItemHandler::class)('etsy', $item->id, [new RequestedLine($this->print, 'A4', 1), new RequestedLine($this->sticker, null, 2)]);
+        $poster = self::createProduct('Poster', 2_000, 0, ['A4']);
+
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->print, 'A4', $poster, null, 'a4'));
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $moved = array_find(self::getContainer()->get(ListExternalItemsHandler::class)('etsy'), static fn ($seen): bool => $seen->id === $item->id);
+        self::assertEqualsCanonicalizing([[$poster, 'A4', 1], [$this->sticker, null, 2]], array_map(static fn (array $component): array => [$component['productId'], $component['variant'], $component['quantity']], $moved->components ?? []));
     }
 
     public function testACancelledReceiptIsImportedCancelledAndOneCancelledLaterIsCancelledOnTheNextImport(): void

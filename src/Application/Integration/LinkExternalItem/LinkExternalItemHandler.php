@@ -30,7 +30,12 @@ final readonly class LinkExternalItemHandler
             throw new NotFound('external_item', $itemId);
         }
 
-        $item->linkAll(array_map(fn (RequestedLine $line): array => [$this->products->get(Ulid::fromString($line->productId))->sellable($line->variant), $line->quantity], $lines));
+        $item->linkAll(array_map(function (RequestedLine $line): array {
+            $product = $this->products->get(Ulid::fromString($line->productId));
+            $sellable = $product->sellable($line->variant);
+
+            return [$product->id(), $sellable->variant, $line->quantity, $sellable->label()];
+        }, $lines));
         $this->transaction->commit();
     }
 }
