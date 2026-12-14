@@ -113,6 +113,19 @@ final class OrderRecostTest extends TestCase
         self::assertSame($figures, [$order->costOfGoods()->amount(), $order->profit()->amount(), $order->total()->amount()]);
     }
 
+    public function testARefundedOrderKeepsItsSupplyCosts(): void
+    {
+        $order = $this->orderUsing([['S', 2, 40]]);
+        $order->refund(new \DateTimeImmutable('2026-07-11'));
+        $figures = [$order->suppliesCost()->amount(), $order->profit()->amount(), $order->total()->amount()];
+
+        self::assertSame(0, $order->recost($this->sleeve->id(), 'S', $this->revision->newCostOf(...)));
+
+        self::assertSame([40], $this->supplyCosts($order));
+        self::assertSame($figures, [$order->suppliesCost()->amount(), $order->profit()->amount(), $order->total()->amount()]);
+        self::assertSame(40, $order->suppliesCost()->amount());
+    }
+
     private function orderOfTwoLines(int $firstCost, int $secondCost): Order
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
