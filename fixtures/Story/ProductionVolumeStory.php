@@ -348,7 +348,9 @@ final class ProductionVolumeStory extends Story
         for ($i = 0; $i < 38; ++$i) {
             $collection = $collections[$i % 3];
             if ($i < 20) {
-                $design = $this->persisted(Design::fromProduct($this->workspace, $catalogue[$i], $gabarits[$i % 2], $collection, new \DateTimeImmutable('-50 days')));
+                $product = $catalogue[$i];
+                $design = $this->persisted(Design::start($this->workspace, $product->name(), $collection));
+                $design->adopt($gabarits[$i % 2], $product->id(), $product->name(), $product->sellingPrice(), $product->variants(), new \DateTimeImmutable('-50 days'));
                 $design->decline($gabarits[3]);
                 continue;
             }

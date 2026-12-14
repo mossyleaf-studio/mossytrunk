@@ -7,7 +7,6 @@ namespace App\Domain\Design;
 use App\Domain\Design\Exception\DeclinationAlreadyProduced;
 use App\Domain\Design\Exception\EmptyDesignName;
 use App\Domain\Design\Exception\UnknownAdaptation;
-use App\Domain\Product\Product;
 use App\Domain\Product\VariantLabel;
 use App\Domain\Shared\Exception\NegativeAmount;
 use App\Domain\Shared\Money;
@@ -67,11 +66,14 @@ class Declination
         $this->adjust($design->name(), $gabarit->sellingPrice(), $gabarit->variants());
     }
 
-    public function adopt(Product $product): void
+    /**
+     * @param list<string> $variants
+     */
+    public function adopt(Ulid $productId, string $productName, Money $sellingPrice, array $variants): void
     {
-        $this->adjust($product->name(), $product->sellingPrice(), $product->variants());
+        $this->adjust($productName, $sellingPrice, $variants);
         $this->doneAdaptations = $this->adaptations;
-        $this->productId = $product->id();
+        $this->productId = $productId;
     }
 
     public function isProduced(): bool

@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Domain\Design;
 use App\Domain\Design\Design;
 use App\Domain\Design\DesignStatus;
 use App\Domain\Design\Exception\AdaptationsPending;
+use App\Domain\Design\Exception\AlreadyDeclined;
 use App\Domain\Design\Exception\InvalidDesign;
 use App\Domain\Design\Gabarit;
 use App\Domain\Product\Product;
@@ -129,7 +130,8 @@ final class DesignTest extends TestCase
     {
         $product = Product::create(TestWorkspace::get(), 'STI-FORET', 'Forêt', Money::cents(450), $this->glossy->type(), ['5 cm']);
 
-        $design = Design::fromProduct(TestWorkspace::get(), $product, $this->glossy, null, new \DateTimeImmutable());
+        $design = Design::start(TestWorkspace::get(), $product->name());
+        $design->adopt($this->glossy, $product->id(), $product->name(), $product->sellingPrice(), $product->variants(), new \DateTimeImmutable());
 
         self::assertSame('Forêt', $design->name());
         self::assertSame(DesignStatus::Validated, $design->status());
@@ -139,6 +141,35 @@ final class DesignTest extends TestCase
         self::assertSame(450, $declination->sellingPrice()->amount());
         self::assertSame([], $declination->pendingAdaptations());
         self::assertTrue($design->hasProducts());
+    }
+
+    public function testAdoptingOnAGabaritAlreadyDeclinedIsRefused(): void
+    {
+        $design = Design::start(TestWorkspace::get(), 'Forêt');
+        $design->decline($this->glossy);
+
+        try {
+            $design->adopt($this->glossy, new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], new \DateTimeImmutable());
+            self::fail('Expected AlreadyDeclined.');
+        } catch (AlreadyDeclined) {
+            self::assertCount(1, $design->declinations());
+        }
+    }
+
+    public function testAdoptingIntoADesignWithAPendingDeclinationKeepsItInProgress(): void
+    {
+        $design = Design::start(TestWorkspace::get(), 'Forêt');
+        $design->decline($this->print);
+        $productId = new Ulid();
+
+        $declination = $design->adopt($this->glossy, $productId, 'Forêt', Money::cents(450), ['5 CM'], new \DateTimeImmutable());
+
+        self::assertSame(DesignStatus::InProgress, $design->status());
+        self::assertTrue($design->isCurrent());
+        self::assertSame(['5 cm'], $declination->variants());
+        self::assertSame([], $declination->pendingAdaptations());
+        self::assertTrue($declination->isProduced());
+        self::assertEquals($productId, $declination->productId());
     }
 
     public function testTwoDeclinationsCannotMakeTheSameProduct(): void

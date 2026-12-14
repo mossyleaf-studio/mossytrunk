@@ -11,7 +11,6 @@ use App\Domain\Design\Exception\EmptyDesignName;
 use App\Domain\Design\Exception\NothingToValidate;
 use App\Domain\Design\Exception\SameProductTwice;
 use App\Domain\Identity\Workspace;
-use App\Domain\Product\Product;
 use App\Domain\Product\ProductType;
 use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
@@ -98,14 +97,6 @@ class Design
         $this->current = $current && !$this->isValidated();
     }
 
-    public static function fromProduct(Workspace $workspace, Product $product, Gabarit $gabarit, ?DesignCollection $collection, \DateTimeImmutable $at): self
-    {
-        $design = new self($workspace, $product->name(), $collection, null);
-        $design->adopt($product, $gabarit, $at);
-
-        return $design;
-    }
-
     public function decline(Gabarit $gabarit): Declination
     {
         $this->assertNotDeclinedOn($gabarit);
@@ -118,12 +109,15 @@ class Design
         return $declination;
     }
 
-    public function adopt(Product $product, Gabarit $gabarit, \DateTimeImmutable $at): Declination
+    /**
+     * @param list<string> $variants
+     */
+    public function adopt(Gabarit $gabarit, Ulid $productId, string $productName, Money $sellingPrice, array $variants, \DateTimeImmutable $at): Declination
     {
         $this->assertNotDeclinedOn($gabarit);
 
         $declination = new Declination($this, $gabarit);
-        $declination->adopt($product);
+        $declination->adopt($productId, $productName, $sellingPrice, $variants);
         $this->declinations->add($declination);
         if ([] === $this->pendingDeclinations()) {
             $this->markValidated($at);

@@ -363,7 +363,7 @@ final class ConventionSeasonStory extends Story
         $this->persisted(Release::ofCollection($undergrowth, null, $upcoming, $steps));
 
         $this->persisted(Design::start($this->workspace, 'Héron', null, 'Idée de la brocante de Lyon.'))->workOn(false);
-        $this->persisted(Design::fromProduct($this->workspace, $moss, $glossy, $undergrowth, new \DateTimeImmutable('-30 days')));
+        $this->persisted(Design::start($this->workspace, $moss->name(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $moss->variants(), new \DateTimeImmutable('-30 days'));
     }
 
     /**

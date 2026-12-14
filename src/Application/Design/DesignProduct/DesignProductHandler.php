@@ -29,13 +29,11 @@ final readonly class DesignProductHandler
 
     public function __invoke(string $productId, string $gabaritId, ?string $collectionId = null): Ulid
     {
-        $design = Design::fromProduct(
-            $this->workspace->current(),
-            $this->products->get($productId),
-            $this->gabarits->get(Ulid::fromString($gabaritId)),
-            null === $collectionId ? null : $this->collections->get(Ulid::fromString($collectionId)),
-            $this->clock->now(),
-        );
+        $product = $this->products->get($productId);
+        $gabarit = $this->gabarits->get(Ulid::fromString($gabaritId));
+        $collection = null === $collectionId ? null : $this->collections->get(Ulid::fromString($collectionId));
+        $design = Design::start($this->workspace->current(), $product->name(), $collection);
+        $design->adopt($gabarit, $product->id(), $product->name(), $product->sellingPrice(), $product->variants(), $this->clock->now());
         $this->designs->add($design);
         $this->transaction->commit();
 
