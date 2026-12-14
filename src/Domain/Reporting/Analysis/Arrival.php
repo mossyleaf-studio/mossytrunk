@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Reporting\Analysis;
 
-use App\Domain\Product\Product;
+use App\Domain\Reporting\ReportedProduct;
+use App\Domain\Reporting\ReportedStock;
 use App\Domain\Shared\BusinessTime;
-use App\Domain\Stock\StockItem;
-use App\Domain\Stock\StockLot;
 
 final readonly class Arrival
 {
@@ -15,15 +14,13 @@ final readonly class Arrival
     {
     }
 
-    /**
-     * @param list<StockItem> $stock
-     */
-    public static function of(Product $product, array $stock, ?string $firstSale): ?self
+    public static function of(ReportedProduct $product, ?string $firstSale): ?self
     {
-        if ($product->isSupply() || $product->isArchived()) {
+        if ($product->isSupply || $product->isArchived) {
             return null;
         }
-        $days = array_map(static fn (StockLot $lot): string => BusinessTime::day($lot->receivedAt()), array_merge(...array_map(static fn (StockItem $item): array => $item->lots(), $stock)));
+        $received = array_filter(array_map(static fn (ReportedStock $stock): ?\DateTimeImmutable => $stock->firstReceivedAt, $product->stock));
+        $days = array_values(array_map(BusinessTime::day(...), $received));
         if (null !== $firstSale) {
             $days[] = $firstSale;
         }

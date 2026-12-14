@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Stock;
 
 use App\Domain\Product\Product;
+use App\Domain\Reporting\ReportedProduct;
+use App\Domain\Reporting\ReportedStock;
 use App\Domain\Reporting\StockPotential;
 use App\Domain\Shared\Money;
 use App\Domain\Stock\StockItem;
@@ -47,7 +49,24 @@ final readonly class ProductStock
             array_any($items, static fn (StockItemView $item): bool => $item->low),
             array_any($items, static fn (StockItemView $item): bool => $item->negative),
             0 === $units || $value->isZero() ? $product->buyingPrice() : $value->prorate(1, $units),
-            StockPotential::of($product, $stockItems),
+            StockPotential::of(self::reported($product, $stockItems)),
+        );
+    }
+
+    /**
+     * @param list<StockItem> $stockItems
+     */
+    private static function reported(Product $product, array $stockItems): ReportedProduct
+    {
+        return new ReportedProduct(
+            $product->id(),
+            $product->displayName(),
+            $product->type()->id(),
+            $product->type()->name(),
+            $product->sellingPrice(),
+            $product->isSupply(),
+            $product->isArchived(),
+            array_map(static fn (StockItem $item): ReportedStock => new ReportedStock($product->sells($item->variant()), $item->onHand(), $item->remainingValue(), ($item->lots()[0] ?? null)?->receivedAt()), $stockItems),
         );
     }
 }

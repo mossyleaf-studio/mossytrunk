@@ -65,10 +65,10 @@ final class ExternalItemResolver
             $item ??= $this->created($name, $variant, $line);
         }
         $seen = $this->remember($remembered, $name, $variant, $line);
-        if (null === $item) {
+        if (null === $item?->productId) {
             return null;
         }
-        $seen->link($item);
+        $seen->link($item->productId, $item->variant);
 
         return [new OrderedItem($item, $line->quantity)];
     }

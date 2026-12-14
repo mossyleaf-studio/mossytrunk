@@ -441,7 +441,7 @@ class Product implements Referenced
 
     public function sells(?string $variant): bool
     {
-        return null === $variant ? !$this->hasVariants() : $this->hasVariant($variant);
+        return VariantLabel::offers($this->variants, $variant);
     }
 
     public function hasVariant(string $variant): bool

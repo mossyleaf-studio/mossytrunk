@@ -31,6 +31,14 @@ final class VariantLabel
     /**
      * @param list<string> $labels
      */
+    public static function offers(array $labels, ?string $variant): bool
+    {
+        return null === $variant ? [] === $labels : null !== self::find($labels, $variant);
+    }
+
+    /**
+     * @param list<string> $labels
+     */
     public static function find(array $labels, string $label): ?string
     {
         return array_find($labels, static fn (string $existing): bool => self::same($existing, $label));

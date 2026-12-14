@@ -10,6 +10,7 @@ use App\Domain\Integration\ExternalItem;
 use App\Domain\Integration\ExternalItemComponent;
 use App\Domain\Product\Product;
 use App\Domain\Shared\Money;
+use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -29,7 +30,7 @@ final class ExternalItemTest extends TestCase
         self::assertFalse($item->isLinked());
 
         $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), ['Noir', 'Vert']);
-        $item->link($tote->sellable('Noir'));
+        $item->link($tote->id(), 'Noir');
 
         self::assertTrue($item->isLinked());
         self::assertTrue($item->isSingle());
@@ -43,7 +44,7 @@ final class ExternalItemTest extends TestCase
         $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), ['Noir', 'Vert']);
         $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get());
 
-        $item->linkAll([[$tote->sellable('Vert'), 1], [$sticker->sellable(null), 3]]);
+        $item->linkAll([[$tote->id(), 'Vert', 1, 'Tote — Vert'], [$sticker->id(), null, 3, 'Sticker']]);
 
         self::assertFalse($item->isSingle());
         self::assertEquals([[$tote->id(), 'Vert', 1], [$sticker->id(), null, 3]], self::components($item));
@@ -61,7 +62,21 @@ final class ExternalItemTest extends TestCase
         }
 
         $this->expectException(NonPositiveLinkedQuantity::class);
-        $item->linkAll([[$sticker->sellable(null), 0]]);
+        $item->linkAll([[$sticker->id(), null, 0, 'Sticker']]);
+    }
+
+    public function testARefusedLinkKeepsTheLinksTheItemHad(): void
+    {
+        $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
+        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get());
+        $item->linkAll([[$sticker->id(), null, 2, 'Sticker']]);
+        $before = self::components($item);
+
+        DomainExceptions::assertThrown(new NonPositiveLinkedQuantity('Mug — Noir'), static fn () => $item->linkAll([[$sticker->id(), null, 1, 'Sticker'], [$sticker->id(), null, 0, 'Mug — Noir']]));
+        self::assertEquals($before, self::components($item));
+
+        DomainExceptions::assertThrown(new EmptyItemLink(), static fn () => $item->linkAll([]));
+        self::assertEquals($before, self::components($item));
     }
 
     public function testMovingAVariantRelinksOnlyItsComponent(): void
@@ -70,10 +85,10 @@ final class ExternalItemTest extends TestCase
         $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), ['Noir', 'Vert']);
         $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get());
         $bag = Product::create(TestWorkspace::get(), 'BAG', 'Sac', Money::cents(2_000), TestProductType::get());
-        $item->linkAll([[$tote->sellable('Vert'), 1], [$sticker->sellable(null), 2]]);
+        $item->linkAll([[$tote->id(), 'Vert', 1, 'Tote — Vert'], [$sticker->id(), null, 2, 'Sticker']]);
 
-        $item->relink($tote->id(), 'Noir', $bag->sellable(null));
-        $item->relink($tote->id(), 'vert', $bag->sellable(null));
+        $item->relink($tote->id(), 'Noir', $bag->id(), null);
+        $item->relink($tote->id(), 'vert', $bag->id(), null);
 
         self::assertEquals([[$sticker->id(), null, 2], [$bag->id(), null, 1]], self::components($item));
     }

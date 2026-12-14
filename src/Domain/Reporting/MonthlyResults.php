@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Reporting;
 
-use App\Domain\Event\Event;
-use App\Domain\Event\ExpenseShares;
 use App\Domain\Shared\BusinessTime;
 use App\Domain\Shared\Money;
 
@@ -20,19 +18,18 @@ final readonly class MonthlyResults
 
     /**
      * @param array<string, SalesTotals> $salesByMonth
-     * @param list<Event>                $events
-     * @param array<string, Money>       $consumedSuppliesByEvent
+     * @param list<EventAmounts>         $events
      */
-    public static function of(array $salesByMonth, array $events, ExpenseShares $shares, array $consumedSuppliesByEvent = []): self
+    public static function of(array $salesByMonth, array $events): self
     {
         $expensesByMonth = [];
         $consumedByMonth = [];
         $donationsByMonth = [];
         foreach ($events as $event) {
-            $month = BusinessTime::month($event->period()->start());
-            $expensesByMonth[$month] = ($expensesByMonth[$month] ?? Money::zero())->add($shares->totalOf($event));
-            $consumedByMonth[$month] = ($consumedByMonth[$month] ?? Money::zero())->add($consumedSuppliesByEvent[(string) $event->id()] ?? Money::zero());
-            $donationsByMonth[$month] = ($donationsByMonth[$month] ?? Money::zero())->add($event->donationsTotal());
+            $month = BusinessTime::month($event->start);
+            $expensesByMonth[$month] = ($expensesByMonth[$month] ?? Money::zero())->add($event->expenses);
+            $consumedByMonth[$month] = ($consumedByMonth[$month] ?? Money::zero())->add($event->consumedSupplies);
+            $donationsByMonth[$month] = ($donationsByMonth[$month] ?? Money::zero())->add($event->donations);
         }
 
         $months = [];

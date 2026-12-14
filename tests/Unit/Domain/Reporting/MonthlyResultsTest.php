@@ -4,28 +4,24 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Reporting;
 
-use App\Domain\Event\Event;
-use App\Domain\Event\ExpenseShares;
+use App\Domain\Reporting\EventAmounts;
 use App\Domain\Reporting\MonthlyResults;
 use App\Domain\Reporting\SalesTotals;
-use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;
-use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
 final class MonthlyResultsTest extends TestCase
 {
     public function testSalesCountInTheirMonthAndExpensesInTheEventStartMonth(): void
     {
-        $event = Event::schedule(TestWorkspace::get(), 'Salon', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-04-30'), new \DateTimeImmutable('2026-05-01')));
-        $event->addExpense('Stand', Money::cents(5_000));
-        $december = Event::schedule(TestWorkspace::get(), 'Marché', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2025-12-31'), new \DateTimeImmutable('2025-12-31')));
+        $event = new EventAmounts(new \DateTimeImmutable('2026-04-30'), Money::cents(5_000), Money::zero(), Money::zero());
+        $december = new EventAmounts(new \DateTimeImmutable('2025-12-31'), Money::zero(), Money::zero(), Money::zero());
 
         $results = MonthlyResults::of([
             '2026-04' => self::sales(1, 2_000, 400),
             '2026-05' => self::sales(1, 1_000, 200),
             '2025-12' => self::sales(1, 1_000, 200),
-        ], [$event, $december], ExpenseShares::among([$event, $december]));
+        ], [$event, $december]);
 
         $april = $results->month(2026, 4);
         self::assertSame(1, $april->orderCount);
