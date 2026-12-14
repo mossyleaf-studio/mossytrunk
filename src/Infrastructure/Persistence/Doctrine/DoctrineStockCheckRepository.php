@@ -39,7 +39,7 @@ final readonly class DoctrineStockCheckRepository implements StockCheckRepositor
     public function ofEvent(Ulid $eventId): array
     {
         return $this->checks()
-            ->andWhere('e.id = :event')
+            ->andWhere('c.eventId = :event')
             ->setParameter('event', $eventId, UlidType::NAME)
             ->getQuery()
             ->getResult();
@@ -72,8 +72,7 @@ final readonly class DoctrineStockCheckRepository implements StockCheckRepositor
 
     private function checks(): QueryBuilder
     {
-        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('c', 'l', 'e')->from(StockCheck::class, 'c'), 'c')
-            ->join('c.event', 'e')
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('c', 'l')->from(StockCheck::class, 'c'), 'c')
             ->leftJoin('c.lines', 'l')
             ->orderBy('c.checkedAt', 'DESC');
     }

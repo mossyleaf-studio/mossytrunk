@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Stock;
 
-use App\Domain\Event\Event;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\OrderLine;
@@ -16,6 +15,7 @@ use App\Domain\Stock\StockCheck;
 use App\Domain\Stock\StockCheckRepository;
 use App\Domain\Stock\StockItem;
 use App\Domain\Stock\StockRepository;
+use Symfony\Component\Uid\Ulid;
 
 final readonly class StockKeeper
 {
@@ -32,9 +32,9 @@ final readonly class StockKeeper
      *
      * @return list<OrderedItem>
      */
-    public function withdraw(?Event $event, array $items, ?array $checks = null): array
+    public function withdraw(?Ulid $eventId, array $items, ?array $checks = null): array
     {
-        $checks ??= $this->checksAt($event);
+        $checks ??= $this->checksAt($eventId);
 
         return array_map(function (OrderedItem $ordered) use ($checks): OrderedItem {
             $item = $ordered->item;
@@ -63,9 +63,9 @@ final readonly class StockKeeper
     /**
      * @return list<StockCheck>
      */
-    public function checksAt(?Event $event): array
+    public function checksAt(?Ulid $eventId): array
     {
-        return null === $event ? [] : $this->checks->ofEvent($event->id());
+        return null === $eventId ? [] : $this->checks->ofEvent($eventId);
     }
 
     public function takeBack(Order $order, \DateTimeImmutable $returnedAt): void

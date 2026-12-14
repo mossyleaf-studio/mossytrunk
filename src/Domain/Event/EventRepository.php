@@ -13,6 +13,13 @@ interface EventRepository
 
     public function get(Ulid $id): Event;
 
+    /**
+     * @param list<Ulid> $ids
+     *
+     * @return array<string, Event>
+     */
+    public function findByIds(array $ids): array;
+
     public function findCovering(\DateTimeImmutable $moment): ?Event;
 
     public function findOverlapping(DateRange $period, ?Ulid $except = null): ?Event;

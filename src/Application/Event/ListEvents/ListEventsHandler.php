@@ -33,7 +33,7 @@ final readonly class ListEventsHandler
 
         $unexplained = [];
         foreach ($this->checks->withUnexplainedUnits() as $check) {
-            $key = (string) $check->event()->id();
+            $key = (string) $check->eventId();
             $unexplained[$key] = ($unexplained[$key] ?? 0) + $check->unexplainedUnits();
         }
 

@@ -39,7 +39,7 @@ final readonly class PlaceOrderHandler
             default => $this->events->findCovering($command->placedAt) ?? throw new NoEventOnOrderDate($command->placedAt),
         };
 
-        $items = $this->stock->withdraw($event, $this->pricing->items($command->lines, $command->placedAt, $channel));
+        $items = $this->stock->withdraw($event?->id(), $this->pricing->items($command->lines, $command->placedAt, $channel));
         $reference = $this->references->next(ReferenceKind::Order, ReferenceSubject::at($command->placedAt));
         $discounts = $this->pricing->discounts($items, $command->placedAt, null, $command->discountRuleIds);
         $order = null === $event
