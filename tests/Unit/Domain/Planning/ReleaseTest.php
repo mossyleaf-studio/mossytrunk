@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Planning;
 
-use App\Domain\Design\Design;
-use App\Domain\Design\DesignCollection;
 use App\Domain\Event\Event;
+use App\Domain\Planning\EventDays;
 use App\Domain\Planning\Exception\DayAndEvent;
 use App\Domain\Planning\Exception\DayOrEventMissing;
 use App\Domain\Planning\Exception\DuplicateStepLabel;
@@ -19,6 +18,7 @@ use App\Domain\Shared\BusinessTime;
 use App\Domain\Shared\DateRange;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class ReleaseTest extends TestCase
 {
@@ -29,16 +29,16 @@ final class ReleaseTest extends TestCase
 
     public function testACollectionReleasesOnADay(): void
     {
-        $collection = DesignCollection::start(TestWorkspace::get(), 'Forêt');
+        $collectionId = new Ulid();
 
-        $release = Release::ofCollection($collection, BusinessTime::at('2026-07-09 14:00'), null, self::STEPS);
+        $release = Release::ofCollection(TestWorkspace::get(), $collectionId, BusinessTime::at('2026-07-09 14:00'), null, self::STEPS);
 
-        self::assertSame($collection, $release->collection());
-        self::assertNull($release->design());
-        self::assertNull($release->event());
+        self::assertSame($collectionId, $release->collectionId());
+        self::assertNull($release->designId());
+        self::assertNull($release->eventId());
         self::assertSame(TestWorkspace::get(), $release->workspace());
         self::assertSame('2026-07-09', $release->day()?->format('Y-m-d'));
-        self::assertSame('2026-07-09 00:00', $release->releaseDay()->format('Y-m-d H:i'));
+        self::assertSame('2026-07-09 00:00', $release->releaseDay(null)->format('Y-m-d H:i'));
         self::assertSame([
             ['label' => 'Dessin', 'days' => 3, 'perDesign' => false, 'waiting' => false, 'done' => false],
             ['label' => 'Impression', 'days' => 2, 'perDesign' => false, 'waiting' => false, 'done' => false],
@@ -47,84 +47,92 @@ final class ReleaseTest extends TestCase
 
     public function testADesignReleasesAtAnEventAndFollowsItsReschedule(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Renard');
+        $designId = new Ulid();
         $event = self::event('2026-07-09', '2026-07-12');
 
-        $release = Release::ofDesign($design, null, $event, self::STEPS);
+        $release = Release::ofDesign(TestWorkspace::get(), $designId, null, $event->id(), self::STEPS);
 
-        self::assertSame($design, $release->design());
-        self::assertNull($release->collection());
-        self::assertSame($event, $release->event());
+        self::assertSame($designId, $release->designId());
+        self::assertNull($release->collectionId());
+        self::assertSame($event->id(), $release->eventId());
         self::assertNull($release->day());
-        self::assertSame('2026-07-09', $release->releaseDay()->format('Y-m-d'));
+        self::assertSame('2026-07-09', $release->releaseDay(self::daysOf($event))->format('Y-m-d'));
 
         $event->reschedule(DateRange::fromDates(BusinessTime::at('2026-08-01'), BusinessTime::at('2026-08-02')));
 
-        self::assertSame('2026-08-01', $release->releaseDay()->format('Y-m-d'));
-        self::assertSame(['2026-07-25', '2026-07-28'], array_map(static fn (ScheduledStep $step): string => $step->start->format('Y-m-d'), $release->scheduledSteps(3, 1, null)));
+        self::assertSame('2026-08-01', $release->releaseDay(self::daysOf($event))->format('Y-m-d'));
+        self::assertSame(['2026-07-25', '2026-07-28'], array_map(static fn (ScheduledStep $step): string => $step->start->format('Y-m-d'), $release->scheduledSteps(self::daysOf($event), 1, null)));
     }
 
     public function testOnAnEventTheLastStepEndsOnItsReadyByDay(): void
     {
         $event = self::event('2026-12-13', '2026-12-14');
-        $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), null, $event, self::STEPS);
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), null, $event->id(), self::STEPS);
 
-        self::assertSame([['2026-12-06', '2026-12-08'], ['2026-12-09', '2026-12-10']], self::datesOf($release->scheduledSteps(3, 1, null)));
+        self::assertSame([['2026-12-06', '2026-12-08'], ['2026-12-09', '2026-12-10']], self::datesOf($release->scheduledSteps(self::daysOf($event), 1, null)));
 
         $event->planReadiness(0);
 
-        self::assertSame([['2026-12-09', '2026-12-11'], ['2026-12-12', '2026-12-13']], self::datesOf($release->scheduledSteps(3, 1, null)));
+        self::assertSame([['2026-12-09', '2026-12-11'], ['2026-12-12', '2026-12-13']], self::datesOf($release->scheduledSteps(self::daysOf($event), 1, null)));
     }
 
     public function testOnADayTheLastStepEndsTheDayBeforeWhateverTheMargin(): void
     {
-        $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-12-13'), null, self::STEPS);
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-12-13'), null, self::STEPS);
 
-        self::assertSame([['2026-12-08', '2026-12-10'], ['2026-12-11', '2026-12-12']], self::datesOf($release->scheduledSteps(3, 1, null)));
-        self::assertSame(self::datesOf($release->scheduledSteps(3, 1, null)), self::datesOf($release->scheduledSteps(10, 1, null)));
+        self::assertSame([['2026-12-08', '2026-12-10'], ['2026-12-11', '2026-12-12']], self::datesOf($release->scheduledSteps(null, 1, null)));
     }
 
     public function testADesignReleasesOnADay(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Renard');
+        $designId = new Ulid();
 
-        $release = Release::ofDesign($design, BusinessTime::at('2026-07-09 14:00'), null, self::STEPS);
+        $release = Release::ofDesign(TestWorkspace::get(), $designId, BusinessTime::at('2026-07-09 14:00'), null, self::STEPS);
 
-        self::assertSame($design, $release->design());
-        self::assertNull($release->collection());
-        self::assertNull($release->event());
-        self::assertSame('2026-07-09 00:00', $release->releaseDay()->format('Y-m-d H:i'));
+        self::assertSame($designId, $release->designId());
+        self::assertNull($release->collectionId());
+        self::assertNull($release->eventId());
+        self::assertSame('2026-07-09 00:00', $release->releaseDay(null)->format('Y-m-d H:i'));
+    }
+
+    public function testAReleaseOnAnEventCannotTellItsDayWithoutTheEventDays(): void
+    {
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), null, new Ulid(), self::STEPS);
+
+        $this->expectException(DayOrEventMissing::class);
+
+        $release->releaseDay(null);
     }
 
     public function testAReleaseNeedsADayOrAnEvent(): void
     {
         $this->expectException(DayOrEventMissing::class);
 
-        Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), null, null, self::STEPS);
+        Release::ofCollection(TestWorkspace::get(), new Ulid(), null, null, self::STEPS);
     }
 
     public function testAReleaseCannotHaveBothADayAndAnEvent(): void
     {
         $this->expectException(DayAndEvent::class);
 
-        Release::ofDesign(Design::start(TestWorkspace::get(), 'Renard'), BusinessTime::at('2026-07-09'), self::event('2026-07-09', '2026-07-12'), self::STEPS);
+        Release::ofDesign(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), new Ulid(), self::STEPS);
     }
 
     public function testRescheduleMovesFromADayToAnEvent(): void
     {
-        $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-07-09'), null, self::STEPS);
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, self::STEPS);
         $event = self::event('2026-09-05', '2026-09-06');
 
-        $release->schedule(null, $event);
+        $release->schedule(null, $event->id());
 
         self::assertNull($release->day());
-        self::assertSame($event, $release->event());
-        self::assertSame('2026-09-05', $release->releaseDay()->format('Y-m-d'));
+        self::assertSame($event->id(), $release->eventId());
+        self::assertSame('2026-09-05', $release->releaseDay(self::daysOf($event))->format('Y-m-d'));
     }
 
     public function testRescheduleStillNeedsADayOrAnEvent(): void
     {
-        $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-07-09'), null, self::STEPS);
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, self::STEPS);
 
         $this->expectException(DayOrEventMissing::class);
 
@@ -133,7 +141,7 @@ final class ReleaseTest extends TestCase
 
     public function testStepLabelsAreTrimmed(): void
     {
-        $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-07-09'), null, [['label' => '  Dessin ', 'days' => 1]]);
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, [['label' => '  Dessin ', 'days' => 1]]);
 
         self::assertSame([['label' => 'Dessin', 'days' => 1, 'perDesign' => false, 'waiting' => false, 'done' => false]], $release->steps());
     }
@@ -142,26 +150,26 @@ final class ReleaseTest extends TestCase
     {
         $this->expectException(EmptyStepLabel::class);
 
-        Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-07-09'), null, [['label' => '  ', 'days' => 1]]);
+        Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, [['label' => '  ', 'days' => 1]]);
     }
 
     public function testStepLabelsAreUnique(): void
     {
         $this->expectExceptionObject(new DuplicateStepLabel('Dessin'));
 
-        Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-07-09'), null, [['label' => 'Dessin', 'days' => 1], ['label' => ' Dessin', 'days' => 2]]);
+        Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, [['label' => 'Dessin', 'days' => 1], ['label' => ' Dessin', 'days' => 2]]);
     }
 
     public function testAStepLastsAtLeastOneDay(): void
     {
         $this->expectExceptionObject(new NonPositiveStepDuration('Dessin'));
 
-        Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-07-09'), null, [['label' => 'Dessin', 'days' => 0]]);
+        Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, [['label' => 'Dessin', 'days' => 0]]);
     }
 
     public function testTickingAStepMarksItDoneThenUndone(): void
     {
-        $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-07-09'), null, self::STEPS);
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, self::STEPS);
 
         $release->tick('Impression', true);
 
@@ -174,7 +182,7 @@ final class ReleaseTest extends TestCase
 
     public function testTickingAnUnknownStepFails(): void
     {
-        $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-07-09'), null, self::STEPS);
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, self::STEPS);
 
         $this->expectExceptionObject(new UnknownStep('Vernissage'));
 
@@ -183,7 +191,7 @@ final class ReleaseTest extends TestCase
 
     public function testReplanKeepsTheGivenDoneFlags(): void
     {
-        $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-07-09'), null, self::STEPS);
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, self::STEPS);
         $release->tick('Dessin', true);
 
         $release->replan([
@@ -201,21 +209,21 @@ final class ReleaseTest extends TestCase
 
     public function testAPerDesignStepLastsItsDaysTimesTheCollectionDesigns(): void
     {
-        $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-12-13'), null, [
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-12-13'), null, [
             ['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true, 'waiting' => false],
             ['label' => 'Impression', 'days' => 2],
         ]);
 
-        self::assertSame([['2026-12-09', '2026-12-10'], ['2026-12-11', '2026-12-12']], self::datesOf($release->scheduledSteps(3, 4, null)));
+        self::assertSame([['2026-12-09', '2026-12-10'], ['2026-12-11', '2026-12-12']], self::datesOf($release->scheduledSteps(null, 4, null)));
     }
 
     public function testAReleaseIsPastOnceItsDayIsBehindToday(): void
     {
-        $release = Release::ofCollection(DesignCollection::start(TestWorkspace::get(), 'Forêt'), BusinessTime::at('2026-07-09'), null, self::STEPS);
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, self::STEPS);
 
-        self::assertFalse($release->isPastOn(BusinessTime::at('2026-07-08 23:00')));
-        self::assertFalse($release->isPastOn(BusinessTime::at('2026-07-09 22:00')));
-        self::assertTrue($release->isPastOn(BusinessTime::at('2026-07-10 00:30')));
+        self::assertFalse($release->isPastOn(BusinessTime::at('2026-07-08 23:00'), null));
+        self::assertFalse($release->isPastOn(BusinessTime::at('2026-07-09 22:00'), null));
+        self::assertTrue($release->isPastOn(BusinessTime::at('2026-07-10 00:30'), null));
     }
 
     /**
@@ -226,6 +234,11 @@ final class ReleaseTest extends TestCase
     private static function datesOf(array $steps): array
     {
         return array_map(static fn (ScheduledStep $step): array => [BusinessTime::day($step->start), BusinessTime::day($step->end)], $steps);
+    }
+
+    private static function daysOf(Event $event): EventDays
+    {
+        return new EventDays($event->period()->start(), $event->readyBy(3));
     }
 
     private static function event(string $start, string $end): Event

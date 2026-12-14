@@ -24,6 +24,7 @@ use App\Domain\Integration\UnknownItems;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\PaymentMethod;
+use App\Domain\Planning\PlacedOrder;
 use App\Domain\Planning\PlanningSettings;
 use App\Domain\Planning\Release;
 use App\Domain\Planning\Restock;
@@ -360,7 +361,7 @@ final class ConventionSeasonStory extends Story
         $template->define($steps, PlanningSettings::DEFAULT_READY_DAYS_BEFORE, PlanningSettings::DEFAULT_REST_DAY);
         $this->persisted($template);
         $steps[0]['done'] = true;
-        $this->persisted(Release::ofCollection($undergrowth, null, $upcoming, $steps));
+        $this->persisted(Release::ofCollection($this->workspace, $undergrowth->id(), null, $upcoming->id(), $steps));
 
         $this->persisted(Design::start($this->workspace, 'Héron', null, 'Idée de la brocante de Lyon.'))->workOn(false);
         $this->persisted(Design::start($this->workspace, $moss->name(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $moss->variants(), new \DateTimeImmutable('-30 days'));
@@ -412,9 +413,9 @@ final class ConventionSeasonStory extends Story
         }
         $this->entityManager->persist($received);
 
-        $this->persisted(Restock::plan($printer, 'Tirages A3 Forêt', $upcoming, 10));
-        $ordered = Restock::plan($printer, 'Tirages A4 Rivière', $upcoming, 10);
-        $ordered->orderedThrough($received);
+        $this->persisted(Restock::plan($this->workspace, $printer->id(), 'Tirages A3 Forêt', $upcoming->id(), 10));
+        $ordered = Restock::plan($this->workspace, $printer->id(), 'Tirages A4 Rivière', $upcoming->id(), 10);
+        $ordered->orderedThrough(new PlacedOrder($received->id(), $printer->id(), $received->orderedOn()), $printer->name());
         $this->persisted($ordered);
 
         $this->entityManager->persist(SupplierOrder::place(self::reference('CMF', new \DateTimeImmutable('-3 days')), $textile, new \DateTimeImmutable('-3 days'), array_map(

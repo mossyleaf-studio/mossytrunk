@@ -12,6 +12,13 @@ interface SupplierRepository
 
     public function get(Ulid $id): Supplier;
 
+    /**
+     * @param list<Ulid> $ids
+     *
+     * @return array<string, Supplier>
+     */
+    public function findByIds(array $ids): array;
+
     public function findByName(string $name): ?Supplier;
 
     /**

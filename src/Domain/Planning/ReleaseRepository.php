@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Planning;
 
-use App\Domain\Design\Design;
-use App\Domain\Design\DesignCollection;
-use App\Domain\Event\Event;
 use Symfony\Component\Uid\Ulid;
 
 interface ReleaseRepository
@@ -17,9 +14,9 @@ interface ReleaseRepository
 
     public function get(Ulid $id): Release;
 
-    public function ofCollection(DesignCollection $collection): ?Release;
+    public function ofCollection(Ulid $collectionId): ?Release;
 
-    public function ofDesign(Design $design): ?Release;
+    public function ofDesign(Ulid $designId): ?Release;
 
     /**
      * @return list<Release>
@@ -29,5 +26,5 @@ interface ReleaseRepository
     /**
      * @return list<Release>
      */
-    public function ofEvent(Event $event): array;
+    public function ofEvent(Ulid $eventId): array;
 }

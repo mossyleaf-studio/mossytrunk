@@ -34,6 +34,11 @@ final readonly class DoctrineDesignCollectionRepository implements DesignCollect
         return $this->scope->get(DesignCollection::class, $id, 'collection');
     }
 
+    public function findByIds(array $ids): array
+    {
+        return $this->scope->findByIds(DesignCollection::class, $ids);
+    }
+
     public function all(): array
     {
         return $this->scope->findBy(DesignCollection::class, orderBy: ['name' => 'ASC']);

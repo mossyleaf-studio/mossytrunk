@@ -32,6 +32,11 @@ final readonly class DoctrineSupplierOrderRepository implements SupplierOrderRep
         return $this->scope->get(SupplierOrder::class, $id, 'supplier_order');
     }
 
+    public function findByIds(array $ids): array
+    {
+        return $this->scope->findByIds(SupplierOrder::class, $ids);
+    }
+
     public function all(): array
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 's', 'l')->from(SupplierOrder::class, 'o'), 'o')
