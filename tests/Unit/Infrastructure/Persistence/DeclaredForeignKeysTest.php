@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Infrastructure\Persistence;
 
 use App\Infrastructure\Persistence\Doctrine\DeclaredForeignKeys;
+use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint\ReferentialAction;
+use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Schema;
+use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Event\GenerateSchemaEventArgs;
@@ -16,7 +19,7 @@ final class DeclaredForeignKeysTest extends TestCase
 {
     public function testDeclaresTheForeignKeyWithItsNameAndOnDelete(): void
     {
-        $schema = $this->schemaWith('orders', 'sales_channel');
+        $schema = $this->schemaWith($this->table('orders'), $this->table('sales_channel'));
 
         $schema = $this->declared($schema, [['orders', 'channel_id', 'sales_channel', 'SET NULL', 'fk_orders_channel', 'idx_orders_channel']]);
 
@@ -30,7 +33,7 @@ final class DeclaredForeignKeysTest extends TestCase
 
     public function testWithoutOnDeleteTheForeignKeyHasNoAction(): void
     {
-        $schema = $this->schemaWith('orders', 'sales_channel');
+        $schema = $this->schemaWith($this->table('orders'), $this->table('sales_channel'));
 
         $schema = $this->declared($schema, [['orders', 'channel_id', 'sales_channel', null, 'fk_orders_channel', 'idx_orders_channel']]);
 
@@ -39,8 +42,7 @@ final class DeclaredForeignKeysTest extends TestCase
 
     public function testKeepsAnIndexThatAlreadyExists(): void
     {
-        $schema = $this->schemaWith('orders', 'sales_channel');
-        $schema->getTable('orders')->addIndex(['channel_id'], 'idx_orders_channel');
+        $schema = $this->schemaWith($this->table('orders', indexed: true), $this->table('sales_channel'));
 
         $schema = $this->declared($schema, [['orders', 'channel_id', 'sales_channel', 'CASCADE', 'fk_orders_channel', 'idx_orders_channel']]);
 
@@ -49,7 +51,7 @@ final class DeclaredForeignKeysTest extends TestCase
 
     public function testSkipsATableAbsentFromTheSchema(): void
     {
-        $schema = $this->schemaWith('orders');
+        $schema = $this->schemaWith($this->table('orders'));
 
         $schema = $this->declared($schema, [
             ['orders', 'channel_id', 'sales_channel', 'SET NULL', 'fk_orders_channel', 'idx_orders_channel'],
@@ -60,16 +62,29 @@ final class DeclaredForeignKeysTest extends TestCase
         self::assertFalse($schema->hasTable('missing'));
     }
 
-    private function schemaWith(string ...$tables): Schema
+    private function schemaWith(Table ...$tables): Schema
     {
-        $schema = new Schema();
-        foreach ($tables as $name) {
-            $table = $schema->createTable($name);
-            $table->addColumn('id', Types::STRING);
-            $table->addColumn('channel_id', Types::STRING, ['notnull' => false]);
+        $schema = Schema::editor();
+        foreach ($tables as $table) {
+            $schema->addTable($table);
         }
 
-        return $schema;
+        return $schema->create();
+    }
+
+    /** @param non-empty-string $name */
+    private function table(string $name, bool $indexed = false): Table
+    {
+        $table = Table::editor()
+            ->setUnquotedName($name)
+            ->addColumn(Column::editor()->setUnquotedName('id')->setTypeName(Types::STRING)->create())
+            ->addColumn(Column::editor()->setUnquotedName('channel_id')->setTypeName(Types::STRING)->setNotNull(false)->create());
+
+        if ($indexed) {
+            $table->addIndex(new Index('idx_orders_channel', ['channel_id']));
+        }
+
+        return $table->create();
     }
 
     /** @param list<array{non-empty-string, non-empty-string, non-empty-string, ?string, string, string}> $foreignKeys */
