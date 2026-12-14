@@ -6,7 +6,7 @@ namespace App\Domain\Integration;
 
 use App\Domain\Identity\Workspace;
 use App\Domain\Integration\Exception\EmptyItemLink;
-use App\Domain\Product\SellableItem;
+use App\Domain\Integration\Exception\NonPositiveLinkedQuantity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -79,44 +79,41 @@ class ExternalItem
         $this->seenAt = $seenAt;
     }
 
-    public function link(SellableItem $item): void
+    public function link(Ulid $productId, ?string $variant): void
     {
         $this->unlink();
-        if (null !== $item->productId) {
-            $this->components->add(new ExternalItemComponent($this, $item->productId, $item, 1));
-        }
+        $this->components->add(new ExternalItemComponent($this, $productId, $variant, 1));
     }
 
     /**
-     * @param list<array{SellableItem, int}> $components
+     * @param list<array{Ulid, ?string, int, string}> $components product, variant, quantity, label
      */
     public function linkAll(array $components): void
     {
-        $known = [];
-        foreach ($components as [$item, $quantity]) {
-            if (null !== $item->productId) {
-                $known[] = new ExternalItemComponent($this, $item->productId, $item, $quantity);
-            }
-        }
-        if ([] === $known) {
+        if ([] === $components) {
             throw new EmptyItemLink();
+        }
+        foreach ($components as [, , $quantity, $label]) {
+            if ($quantity < 1) {
+                throw new NonPositiveLinkedQuantity($label);
+            }
         }
 
         $this->unlink();
-        foreach ($known as $component) {
-            $this->components->add($component);
+        foreach ($components as [$productId, $variant, $quantity]) {
+            $this->components->add(new ExternalItemComponent($this, $productId, $variant, $quantity));
         }
     }
 
-    public function relink(Ulid $productId, ?string $variant, SellableItem $to): void
+    public function relink(Ulid $productId, ?string $variant, Ulid $toProductId, ?string $toVariant): void
     {
         $moved = $this->components->findFirst(static fn (int $key, ExternalItemComponent $component): bool => $component->isOf($productId, $variant));
-        if (null === $moved || null === $to->productId) {
+        if (null === $moved) {
             return;
         }
 
         $this->components->removeElement($moved);
-        $this->components->add(new ExternalItemComponent($this, $to->productId, $to, $moved->quantity()));
+        $this->components->add(new ExternalItemComponent($this, $toProductId, $toVariant, $moved->quantity()));
     }
 
     public function unlink(): void
