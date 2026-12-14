@@ -1,11 +1,71 @@
+# Synced from ~/Sites/mossyleaf-studio/toolchain: edit it there, then run its ./sync.
+# Bounded context layers with hermetic boundaries.
+# Existing cross-context dependencies are baselined (skip_violations) —
+# no new violations are allowed.
 deptrac:
   paths:
     - ./src
   layers:
-    - name: Domain
+    - name: Domain.Shared
       collectors:
         - type: directory
-          value: src/Domain/.*
+          value: src/Domain/Shared/.*
+    - name: Domain.Identity
+      collectors:
+        - type: directory
+          value: src/Domain/Identity/.*
+    - name: Domain.Reference
+      collectors:
+        - type: directory
+          value: src/Domain/Reference/.*
+    - name: Domain.Accounting
+      collectors:
+        - type: directory
+          value: src/Domain/Accounting/.*
+    - name: Domain.Design
+      collectors:
+        - type: directory
+          value: src/Domain/Design/.*
+    - name: Domain.Discount
+      collectors:
+        - type: directory
+          value: src/Domain/Discount/.*
+    - name: Domain.Event
+      collectors:
+        - type: directory
+          value: src/Domain/Event/.*
+    - name: Domain.Integration
+      collectors:
+        - type: directory
+          value: src/Domain/Integration/.*
+    - name: Domain.Order
+      collectors:
+        - type: directory
+          value: src/Domain/Order/.*
+    - name: Domain.Planning
+      collectors:
+        - type: directory
+          value: src/Domain/Planning/.*
+    - name: Domain.Product
+      collectors:
+        - type: directory
+          value: src/Domain/Product/.*
+    - name: Domain.Purchasing
+      collectors:
+        - type: directory
+          value: src/Domain/Purchasing/.*
+    - name: Domain.Sales
+      collectors:
+        - type: directory
+          value: src/Domain/Sales/.*
+    - name: Domain.Stock
+      collectors:
+        - type: directory
+          value: src/Domain/Stock/.*
+    - name: Domain.Reporting
+      collectors:
+        - type: directory
+          value: src/Domain/Reporting/.*
     - name: Application
       collectors:
         - type: directory
@@ -18,8 +78,97 @@ deptrac:
       collectors:
         - type: directory
           value: src/Presentation/.*
+  skip_violations:
+    # Discount → Design: discount targets reference DesignCollection
+    'App\Domain\Discount\ConditionTarget':
+      - 'App\Domain\Design\DesignCollection'
+    'App\Domain\Discount\DiscountCondition':
+      - 'App\Domain\Design\DesignCollection'
+    'App\Domain\Discount\DiscountRule':
+      - 'App\Domain\Design\DesignCollection'
+    'App\Domain\Discount\ProductTarget':
+      - 'App\Domain\Design\DesignCollection'
+    'App\Domain\Discount\TargetSpec':
+      - 'App\Domain\Design\DesignCollection'
+    'App\Domain\Discount\TypeTarget':
+      - 'App\Domain\Design\DesignCollection'
+    # Identity → Accounting: workspace stores DeclarationPeriodicity
+    'App\Domain\Identity\Workspace':
+      - 'App\Domain\Accounting\DeclarationPeriodicity'
+    # Reporting → Product/Stock/Event: entity hydration via Doctrine proxies
+    'App\Domain\Reporting\Analysis\Arrival':
+      - 'App\Domain\Product\Product'
+      - 'App\Domain\Stock\StockItem'
+      - 'App\Domain\Stock\StockLot'
+    'App\Domain\Reporting\MonthlyResults':
+      - 'App\Domain\Event\Event'
+      - 'App\Domain\Event\ExpenseShares'
+    'App\Domain\Reporting\StockPotential':
+      - 'App\Domain\Product\Product'
+      - 'App\Domain\Stock\StockItem'
   ruleset:
-    Domain: ~
-    Application: [Domain]
-    Infrastructure: [Domain, Application]
-    Presentation: [Application, Domain]
+    Domain.Shared: ~
+    Domain.Identity: [Domain.Shared]
+    Domain.Reference: [Domain.Shared, Domain.Identity]
+    Domain.Accounting: [Domain.Shared, Domain.Identity]
+    Domain.Event: [Domain.Shared, Domain.Identity]
+    Domain.Product: [Domain.Shared, Domain.Identity, Domain.Reference, Domain.Sales]
+    Domain.Sales: [Domain.Shared, Domain.Identity, Domain.Product]
+    Domain.Design: [Domain.Shared, Domain.Identity, Domain.Product]
+    Domain.Discount: [Domain.Shared, Domain.Identity, Domain.Product]
+    Domain.Order: [Domain.Shared, Domain.Identity, Domain.Reference, Domain.Event, Domain.Product, Domain.Sales, Domain.Discount, Domain.Stock]
+    Domain.Planning: [Domain.Shared, Domain.Identity, Domain.Event, Domain.Design, Domain.Purchasing]
+    Domain.Purchasing: [Domain.Shared, Domain.Identity, Domain.Reference, Domain.Product]
+    Domain.Stock: [Domain.Shared, Domain.Identity, Domain.Product, Domain.Event]
+    Domain.Integration: [Domain.Shared, Domain.Identity, Domain.Product]
+    Domain.Reporting: [Domain.Shared, Domain.Identity]
+    Application:
+      - Domain.Shared
+      - Domain.Identity
+      - Domain.Reference
+      - Domain.Accounting
+      - Domain.Design
+      - Domain.Discount
+      - Domain.Event
+      - Domain.Integration
+      - Domain.Order
+      - Domain.Planning
+      - Domain.Product
+      - Domain.Purchasing
+      - Domain.Sales
+      - Domain.Stock
+      - Domain.Reporting
+    Infrastructure:
+      - Domain.Shared
+      - Domain.Identity
+      - Domain.Reference
+      - Domain.Accounting
+      - Domain.Design
+      - Domain.Discount
+      - Domain.Event
+      - Domain.Integration
+      - Domain.Order
+      - Domain.Planning
+      - Domain.Product
+      - Domain.Purchasing
+      - Domain.Sales
+      - Domain.Stock
+      - Domain.Reporting
+      - Application
+    Presentation:
+      - Application
+      - Domain.Shared
+      - Domain.Identity
+      - Domain.Reference
+      - Domain.Accounting
+      - Domain.Design
+      - Domain.Discount
+      - Domain.Event
+      - Domain.Integration
+      - Domain.Order
+      - Domain.Planning
+      - Domain.Product
+      - Domain.Purchasing
+      - Domain.Sales
+      - Domain.Stock
+      - Domain.Reporting
