@@ -5,19 +5,18 @@ declare(strict_types=1);
 namespace App\Application\Reporting\ProductsReport;
 
 use App\Application\Reporting\ProductSalesLedger;
+use App\Application\Reporting\ReportedProducts;
 use App\Application\Reporting\ReportPeriod;
 use App\Application\Reporting\SoldFigures;
-use App\Domain\Product\Product;
-use App\Domain\Product\ProductRepository;
 use App\Domain\Reporting\ProductSales;
-use App\Domain\Stock\StockRepository;
+use App\Domain\Reporting\ReportedProduct;
+use App\Domain\Reporting\ReportedStock;
 
 final readonly class GetProductsReportHandler
 {
     public function __construct(
         private ProductSalesLedger $sales,
-        private ProductRepository $products,
-        private StockRepository $stock,
+        private ReportedProducts $products,
         private ReportPeriod $periods,
     ) {
     }
@@ -31,19 +30,13 @@ final readonly class GetProductsReportHandler
             $sold[(string) $product->productId] = $product;
         }
 
-        $onHand = [];
-        foreach ($this->stock->all() as $item) {
-            $key = (string) $item->product()->id();
-            $onHand[$key] = ($onHand[$key] ?? 0) + $item->onHand();
-        }
-
         $rows = [];
         foreach ($this->products->articles() as $product) {
-            $key = (string) $product->id();
+            $key = (string) $product->id;
             if (!isset($sold[$key])) {
                 continue;
             }
-            $rows[] = self::row($product, $sold[$key], $onHand[$key] ?? 0);
+            $rows[] = self::row($product, $sold[$key]);
         }
         usort($rows, static fn (array $a, array $b): int => [$b['revenue'], $a['name']] <=> [$a['revenue'], $b['name']]);
 
@@ -65,15 +58,15 @@ final readonly class GetProductsReportHandler
     /**
      * @return array{id: string, name: string, typeId: string, typeName: string, units: int, fullPriceUnits: int, discountedUnits: int, gross: int, discountedGross: int, discount: int, revenue: int, cost: int, margin: int, unknownCost: bool, onHand: int}
      */
-    private static function row(Product $product, ProductSales $sold, int $onHand): array
+    private static function row(ReportedProduct $product, ProductSales $sold): array
     {
         return [
-            'id' => (string) $product->id(),
-            'name' => $product->displayName(),
-            'typeId' => (string) $product->type()->id(),
-            'typeName' => $product->type()->name(),
+            'id' => (string) $product->id,
+            'name' => $product->name,
+            'typeId' => (string) $product->typeId,
+            'typeName' => $product->typeName,
             ...SoldFigures::of($sold),
-            'onHand' => $onHand,
+            'onHand' => array_sum(array_map(static fn (ReportedStock $stock): int => $stock->onHand, $product->stock)),
         ];
     }
 }

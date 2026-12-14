@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Application\Reporting\ProductsAnalysis;
 
 use App\Application\Reporting\ProductSalesLedger;
+use App\Application\Reporting\ReportedProducts;
 use App\Application\Reporting\ReportPeriod;
 use App\Application\Reporting\SalesCalendar;
 use App\Application\Reporting\SoldFigures;
-use App\Domain\Product\ProductRepository;
 use App\Domain\Reporting\Analysis\Arrival;
 use App\Domain\Reporting\Analysis\Exposure;
 use App\Domain\Reporting\Analysis\MarginClass;
@@ -22,7 +22,6 @@ use App\Domain\Reporting\ProductSales;
 use App\Domain\Reporting\StockPotential;
 use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;
-use App\Domain\Stock\StockRepository;
 use Psr\Clock\ClockInterface;
 
 final readonly class GetProductsAnalysisHandler
@@ -30,8 +29,7 @@ final readonly class GetProductsAnalysisHandler
     public function __construct(
         private ProductSalesLedger $sales,
         private SalesCalendar $calendar,
-        private ProductRepository $products,
-        private StockRepository $stock,
+        private ReportedProducts $products,
         private ReportPeriod $periods,
         private ClockInterface $clock,
     ) {
@@ -47,7 +45,7 @@ final readonly class GetProductsAnalysisHandler
         $benchmarks = self::benchmarks($analysed);
 
         $rows = [];
-        foreach (MarginClass::ranking(array_map(static fn (AnalysedProduct $product): array => ['name' => $product->product->displayName(), 'margin' => $product->margin()], $analysed)) as $key => $rank) {
+        foreach (MarginClass::ranking(array_map(static fn (AnalysedProduct $product): array => ['name' => $product->product->name, 'margin' => $product->margin()], $analysed)) as $key => $rank) {
             $rows[] = self::row($analysed[$key], $rank, $benchmarks[$analysed[$key]->typeKey()], $calendar, $units, $current);
         }
         $busiest = $calendar->busiestEvent();
@@ -83,17 +81,16 @@ final readonly class GetProductsAnalysisHandler
     private function analysed(DateRange $range, bool $current, OrderCalendar $calendar, UnitsByEvent $units): array
     {
         $sold = $this->soldWithin($range);
-        $stock = $this->stock->byProduct();
 
         $analysed = [];
         foreach ($this->products->articles() as $product) {
-            $key = (string) $product->id();
-            $arrival = Arrival::of($product, $stock[$key] ?? [], $units->firstSale($product->id()));
+            $key = (string) $product->id;
+            $arrival = Arrival::of($product, $units->firstSale($product->id));
             if (null === $arrival || !$arrival->isBy($range->end()->format('Y-m-d'))) {
                 continue;
             }
-            $onHand = StockPotential::of($product, $stock[$key] ?? [])->units;
-            $soldOutAfter = $current && 0 === $onHand ? $units->lastSale($product->id()) ?? self::dayBefore($range) : null;
+            $onHand = StockPotential::of($product)->units;
+            $soldOutAfter = $current && 0 === $onHand ? $units->lastSale($product->id) ?? self::dayBefore($range) : null;
             $analysed[$key] = new AnalysedProduct($product, Exposure::of($calendar, $arrival->day, $sold[$key]->quantity ?? 0, $soldOutAfter), $sold[$key] ?? null, $onHand);
         }
 
@@ -149,10 +146,10 @@ final readonly class GetProductsAnalysisHandler
         $reason = null === $stock ? null : Reason::of($exposure, $rank['class'], $quadrant, $stock);
 
         return [
-            'id' => (string) $product->id(),
-            'name' => $product->displayName(),
+            'id' => (string) $product->id,
+            'name' => $product->name,
             'typeId' => $analysed->typeKey(),
-            'typeName' => $product->type()->name(),
+            'typeName' => $product->typeName,
             ...SoldFigures::of($analysed->sold),
             'unitMargin' => TypeBenchmark::unitMargin($analysed->margin(), $exposure->units)?->amount(),
             'availableSince' => $exposure->arrival,
@@ -165,8 +162,8 @@ final readonly class GetProductsAnalysisHandler
             'onHand' => $analysed->onHand,
             'coverOrders' => $cover,
             'stock' => $stock?->value,
-            'byEvent' => $units->row($product->id(), $calendar->events(), $exposure),
-            'offEvent' => $units->offEvent($product->id()),
+            'byEvent' => $units->row($product->id, $calendar->events(), $exposure),
+            'offEvent' => $units->offEvent($product->id),
             'reason' => $reason?->value,
             'verdict' => $reason?->verdict()->value,
         ];
@@ -191,7 +188,7 @@ final readonly class GetProductsAnalysisHandler
         $types = [];
         foreach ($analysed as $product) {
             $benchmark = $benchmarks[$product->typeKey()];
-            $types[$product->typeKey()] = ['id' => $product->typeKey(), 'name' => $product->product->type()->name(), 'judged' => $benchmark->judged, 'averagePace' => $benchmark->averagePace(), 'popularFrom' => $benchmark->popularFrom(), 'averageUnitMargin' => $benchmark->averageUnitMargin()?->amount(), 'unitMarginFrom' => $benchmark->unitMarginFrom()?->amount()];
+            $types[$product->typeKey()] = ['id' => $product->typeKey(), 'name' => $product->product->typeName, 'judged' => $benchmark->judged, 'averagePace' => $benchmark->averagePace(), 'popularFrom' => $benchmark->popularFrom(), 'averageUnitMargin' => $benchmark->averageUnitMargin()?->amount(), 'unitMarginFrom' => $benchmark->unitMarginFrom()?->amount()];
         }
 
         return array_values($types);
