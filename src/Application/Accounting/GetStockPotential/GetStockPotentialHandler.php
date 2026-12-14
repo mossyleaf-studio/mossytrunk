@@ -4,25 +4,21 @@ declare(strict_types=1);
 
 namespace App\Application\Accounting\GetStockPotential;
 
-use App\Domain\Product\ProductRepository;
+use App\Application\Reporting\ReportedProducts;
 use App\Domain\Reporting\StockPotential;
-use App\Domain\Stock\StockRepository;
 
 final readonly class GetStockPotentialHandler
 {
     public function __construct(
-        private ProductRepository $products,
-        private StockRepository $stock,
+        private ReportedProducts $products,
     ) {
     }
 
     public function __invoke(): StockPotential
     {
-        $stockByProduct = $this->stock->byProduct();
-
         $potential = StockPotential::none();
         foreach ($this->products->articles() as $product) {
-            $potential = $potential->add(StockPotential::of($product, $stockByProduct[(string) $product->id()] ?? []));
+            $potential = $potential->add(StockPotential::of($product));
         }
 
         return $potential;

@@ -13,6 +13,7 @@ use App\Domain\Event\EventRepository;
 use App\Domain\Event\ExpenseShares;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductRepository;
+use App\Domain\Reporting\EventAmounts;
 use App\Domain\Reporting\MonthlyResults;
 use App\Domain\Reporting\ProductSales;
 use App\Domain\Reporting\SalesByProduct;
@@ -43,7 +44,7 @@ final readonly class GetDashboardHandler
         $events = $this->events->all();
         $consumed = $this->consumedSupplies->byEvent();
         $shares = ExpenseShares::among($events);
-        $results = MonthlyResults::of($this->sales->totalsByMonth(), $events, $shares, $consumed);
+        $results = MonthlyResults::of($this->sales->totalsByMonth(), array_map(static fn (Event $event): EventAmounts => new EventAmounts($event->period()->start(), $shares->totalOf($event), $consumed[(string) $event->id()] ?? Money::zero(), $event->donationsTotal()), $events));
         $year ??= DateRange::yearOf($this->clock->now());
 
         $months = [];

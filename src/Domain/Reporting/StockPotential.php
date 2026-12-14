@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Reporting;
 
-use App\Domain\Product\Product;
 use App\Domain\Shared\Money;
-use App\Domain\Stock\StockItem;
 
 final readonly class StockPotential
 {
@@ -22,19 +20,16 @@ final readonly class StockPotential
         return new self(0, Money::zero(), Money::zero());
     }
 
-    /**
-     * @param list<StockItem> $stockItems
-     */
-    public static function of(Product $product, array $stockItems): self
+    public static function of(ReportedProduct $product): self
     {
-        if ($product->isSupply()) {
+        if ($product->isSupply) {
             return self::none();
         }
 
         $potential = self::none();
-        foreach ($stockItems as $item) {
-            if ($item->onHand() > 0 && $product->sells($item->variant())) {
-                $potential = $potential->add(new self($item->onHand(), $product->sellingPrice()->multiply($item->onHand()), $item->remainingValue()));
+        foreach ($product->stock as $stock) {
+            if ($stock->offered && $stock->onHand > 0) {
+                $potential = $potential->add(new self($stock->onHand, $product->sellingPrice->multiply($stock->onHand), $stock->remainingValue));
             }
         }
 

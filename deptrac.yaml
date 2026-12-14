@@ -95,17 +95,6 @@ deptrac:
     # Identity → Accounting: workspace stores DeclarationPeriodicity
     'App\Domain\Identity\Workspace':
       - 'App\Domain\Accounting\DeclarationPeriodicity'
-    # Reporting → Product/Stock/Event: entity hydration via Doctrine proxies
-    'App\Domain\Reporting\Analysis\Arrival':
-      - 'App\Domain\Product\Product'
-      - 'App\Domain\Stock\StockItem'
-      - 'App\Domain\Stock\StockLot'
-    'App\Domain\Reporting\MonthlyResults':
-      - 'App\Domain\Event\Event'
-      - 'App\Domain\Event\ExpenseShares'
-    'App\Domain\Reporting\StockPotential':
-      - 'App\Domain\Product\Product'
-      - 'App\Domain\Stock\StockItem'
   ruleset:
     Domain.Shared: ~
     Domain.Identity: [Domain.Shared]
@@ -121,7 +110,7 @@ deptrac:
     Domain.Purchasing: [Domain.Shared, Domain.Identity, Domain.Reference, Domain.Product]
     Domain.Stock: [Domain.Shared, Domain.Identity, Domain.Product, Domain.Event]
     Domain.Integration: [Domain.Shared, Domain.Identity, Domain.Product]
-    Domain.Reporting: [Domain.Shared, Domain.Identity]
+    Domain.Reporting: [Domain.Shared]
     Application:
       - Domain.Shared
       - Domain.Identity
