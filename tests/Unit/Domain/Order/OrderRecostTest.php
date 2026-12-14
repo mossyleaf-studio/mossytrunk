@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Domain\Order;
+
+use App\Domain\Event\Event;
+use App\Domain\Order\Order;
+use App\Domain\Order\OrderedItem;
+use App\Domain\Order\OrderSupply;
+use App\Domain\Order\PaymentMethod;
+use App\Domain\Product\Product;
+use App\Domain\Product\SellableItem;
+use App\Domain\Sales\ChannelKind;
+use App\Domain\Sales\SalesChannel;
+use App\Domain\Shared\DateRange;
+use App\Domain\Shared\Money;
+use App\Domain\Stock\LotRevision;
+use App\Tests\Support\TestProductType;
+use App\Tests\Support\TestWorkspace;
+use PHPUnit\Framework\TestCase;
+
+final class OrderRecostTest extends TestCase
+{
+    private SalesChannel $channel;
+    private Product $sticker;
+    private Product $sleeve;
+    private LotRevision $revision;
+
+    protected function setUp(): void
+    {
+        $this->channel = SalesChannel::open(TestWorkspace::get(), 'Boutique', ChannelKind::Direct);
+        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get());
+        $this->sleeve = Product::supply(TestWorkspace::get(), 'SLV', 'Pochette', TestProductType::get(), ['S', 'M']);
+        $this->channel->offerSupplies([$this->sleeve]);
+        $this->revision = new LotRevision(Money::cents(2_000), 100, Money::cents(1_000), 30);
+    }
+
+    public function testEachLineOfTheSameProductGetsTheCostOfItsOwnQuantity(): void
+    {
+        $order = $this->orderOfTwoLines(40, 20);
+        $total = $order->total();
+
+        self::assertSame(2, $order->recost($this->sticker->id(), null, $this->revision->newCostOf(...)));
+
+        self::assertSame([67, 33], $this->lineCosts($order));
+        self::assertSame(100, $order->costOfGoods()->amount());
+        self::assertTrue($total->equals($order->total()));
+    }
+
+    public function testALineWhoseCostDidNotComeFromTheLotKeepsIt(): void
+    {
+        $order = $this->orderOfTwoLines(40, 50);
+        $profit = $order->profit();
+
+        self::assertSame(1, $order->recost($this->sticker->id(), null, $this->revision->newCostOf(...)));
+
+        self::assertSame([67, 50], $this->lineCosts($order));
+        self::assertSame(117, $order->costOfGoods()->amount());
+        self::assertSame($profit->amount() - 27, $order->profit()->amount());
+    }
+
+    public function testAnotherVariantAndAnotherProductKeepTheirCostEvenWhenItMatchesTheLot(): void
+    {
+        $tshirt = Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), ['S', 'M']);
+        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(500), TestProductType::get());
+        $order = Order::placeOn('CMD-1', $this->channel, new \DateTimeImmutable('2026-07-10'), [
+            (new OrderedItem($tshirt->sellable('S'), 2))->costing(Money::cents(40)),
+            (new OrderedItem($tshirt->sellable('M'), 2))->costing(Money::cents(40)),
+            (new OrderedItem($print->sellable(null), 2))->costing(Money::cents(40)),
+        ], []);
+
+        self::assertSame(1, $order->recost($tshirt->id(), 'S', $this->revision->newCostOf(...)));
+
+        self::assertSame([67, 40, 40], $this->lineCosts($order));
+        self::assertSame(147, $order->costOfGoods()->amount());
+    }
+
+    public function testEachSupplyGetsTheCostOfItsOwnQuantityAndOnlyTheRevisedVariantChanges(): void
+    {
+        $order = $this->orderUsing([['S', 2, 40], ['M', 2, 40]]);
+        $profit = $order->profit();
+
+        self::assertSame(1, $order->recost($this->sleeve->id(), 'S', $this->revision->newCostOf(...)));
+
+        self::assertSame([67, 40], $this->supplyCosts($order));
+        self::assertSame(107, $order->suppliesCost()->amount());
+        self::assertSame($profit->amount() - 27, $order->profit()->amount());
+    }
+
+    public function testTheSuppliesOfSeveralOrdersFollowOnlyWhenTheirCostCameFromTheLot(): void
+    {
+        $two = $this->orderUsing([['S', 2, 40]]);
+        $one = $this->orderUsing([['S', 1, 20]]);
+        $foreign = $this->orderUsing([['S', 1, 50]]);
+
+        $changed = array_map(fn (Order $order): int => $order->recost($this->sleeve->id(), 'S', $this->revision->newCostOf(...)), [$two, $one, $foreign]);
+
+        self::assertSame([1, 1, 0], $changed);
+        self::assertSame([[67], [33], [50]], [$this->supplyCosts($two), $this->supplyCosts($one), $this->supplyCosts($foreign)]);
+        self::assertSame([67, 33, 50], [$two->suppliesCost()->amount(), $one->suppliesCost()->amount(), $foreign->suppliesCost()->amount()]);
+    }
+
+    public function testARefundedOrderKeepsEveryCostAndFigure(): void
+    {
+        $order = $this->orderOfTwoLines(40, 20);
+        $order->refund(new \DateTimeImmutable('2026-07-11'));
+        $figures = [$order->costOfGoods()->amount(), $order->profit()->amount(), $order->total()->amount()];
+
+        self::assertSame(0, $order->recost($this->sticker->id(), null, $this->revision->newCostOf(...)));
+
+        self::assertSame([40, 20], $this->lineCosts($order));
+        self::assertSame($figures, [$order->costOfGoods()->amount(), $order->profit()->amount(), $order->total()->amount()]);
+    }
+
+    public function testARefundedOrderKeepsItsSupplyCosts(): void
+    {
+        $order = $this->orderUsing([['S', 2, 40]]);
+        $order->refund(new \DateTimeImmutable('2026-07-11'));
+        $figures = [$order->suppliesCost()->amount(), $order->profit()->amount(), $order->total()->amount()];
+
+        self::assertSame(0, $order->recost($this->sleeve->id(), 'S', $this->revision->newCostOf(...)));
+
+        self::assertSame([40], $this->supplyCosts($order));
+        self::assertSame($figures, [$order->suppliesCost()->amount(), $order->profit()->amount(), $order->total()->amount()]);
+        self::assertSame(40, $order->suppliesCost()->amount());
+    }
+
+    private function orderOfTwoLines(int $firstCost, int $secondCost): Order
+    {
+        $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
+        $order = Order::imported('CMD-1', TestWorkspace::get(), 'sumup', 'TX1', 'TX1', $event, new \DateTimeImmutable('2026-07-10 15:00'), [
+            new OrderedItem(SellableItem::unknown('Unknown', Money::cents(1_100)), 1),
+        ], Money::cents(1_100), Money::zero(), PaymentMethod::Cash, [], 'Remise SumUp');
+        $order->splitLine($order->lines()[0]->id(), [
+            (new OrderedItem($this->sticker->sellable(null), 2))->costing(Money::cents($firstCost)),
+            (new OrderedItem($this->sticker->sellable(null)->at(Money::cents(300)), 1))->costing(Money::cents($secondCost)),
+        ], [], 'Remise SumUp');
+
+        return $order;
+    }
+
+    /**
+     * @param list<array{string, int, int}> $supplies
+     */
+    private function orderUsing(array $supplies): Order
+    {
+        $order = Order::placeOn('CMD-1', $this->channel, new \DateTimeImmutable('2026-07-10'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        foreach ($supplies as [$variant, $quantity, $cost]) {
+            $order->useSupply($this->sleeve->sellable($variant), $quantity, Money::cents($cost));
+        }
+
+        return $order;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function lineCosts(Order $order): array
+    {
+        return array_map(static fn ($line): int => $line->cost()->amount(), $order->lines());
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function supplyCosts(Order $order): array
+    {
+        return array_map(static fn (OrderSupply $supply): int => $supply->cost()->amount(), $order->supplies());
+    }
+}

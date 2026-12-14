@@ -40,4 +40,13 @@ final class LotRevisionTest extends TestCase
     {
         self::assertFalse(new LotRevision(Money::cents(1_000), 10, Money::cents(2_000), 20)->changesUnitCost());
     }
+
+    public function testTheNewCostIsProratedWhenTheUnitsCameFromTheLotAndNullOtherwise(): void
+    {
+        $revision = new LotRevision(Money::cents(2_000), 100, Money::cents(1_000), 30);
+
+        self::assertSame(67, $revision->newCostOf(2, Money::cents(40))?->amount());
+        self::assertNull($revision->newCostOf(2, Money::cents(50)));
+        self::assertNull($revision->newCostOf(2, Money::zero()));
+    }
 }

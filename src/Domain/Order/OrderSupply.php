@@ -7,7 +7,6 @@ namespace App\Domain\Order;
 use App\Domain\Order\Exception\InvalidOrderQuantity;
 use App\Domain\Product\SellableItem;
 use App\Domain\Shared\Money;
-use App\Domain\Stock\LotRevision;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -70,12 +69,16 @@ class OrderSupply
         $this->cost = $this->cost->add($cost);
     }
 
-    public function followLot(LotRevision $revision): bool
+    /**
+     * @param callable(int, Money): ?Money $newCost
+     */
+    public function recost(callable $newCost): bool
     {
-        if (!$revision->drewFrom($this->quantity, $this->cost)) {
+        $recosted = $newCost($this->quantity, $this->cost);
+        if (null === $recosted) {
             return false;
         }
-        $this->cost = $revision->costOf($this->quantity);
+        $this->cost = $recosted;
 
         return true;
     }

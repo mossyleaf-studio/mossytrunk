@@ -31,7 +31,6 @@ use App\Domain\Shared\Exception\NegativeAmount;
 use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\OptionalText;
-use App\Domain\Stock\LotRevision;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -483,21 +482,24 @@ class Order implements Referenced
         return $filled;
     }
 
-    public function followLot(Ulid $productId, ?string $variant, LotRevision $revision): int
+    /**
+     * @param callable(int, Money): ?Money $newCost
+     */
+    public function recost(Ulid $productId, ?string $variant, callable $newCost): int
     {
         if ($this->isRefunded()) {
             return 0;
         }
-        $followed = 0;
+        $recosted = 0;
         foreach ($this->lines() as $line) {
-            $followed += (int) ($line->isFor($productId, $variant) && $line->followLot($revision));
+            $recosted += (int) ($line->isFor($productId, $variant) && $line->recost($newCost));
         }
         foreach ($this->supplies() as $supply) {
-            $followed += (int) ($supply->uses($productId, $variant) && $supply->followLot($revision));
+            $recosted += (int) ($supply->uses($productId, $variant) && $supply->recost($newCost));
         }
         $this->recordSales();
 
-        return $followed;
+        return $recosted;
     }
 
     public function unknownCostLines(): int
