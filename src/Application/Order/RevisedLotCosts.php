@@ -22,6 +22,6 @@ final readonly class RevisedLotCosts
         foreach ([...$this->orders->selling($productId), ...$this->orders->using($productId)] as $order) {
             $orders[spl_object_id($order)] = $order;
         }
-        array_map(static fn (Order $order): int => $order->followLot($productId, $item->variant(), $revision), $orders);
+        array_map(static fn (Order $order): int => $order->recost($productId, $item->variant(), $revision->newCostOf(...)), $orders);
     }
 }

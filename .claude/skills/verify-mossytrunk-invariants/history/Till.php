@@ -145,7 +145,7 @@ final class Till
             'use supply' => $this->kept($before, $order, 'adding a supply', fn () => $order->useSupply($this->products['sleeve']->sellable(null), $step[2], Money::cents(17 * $step[2]))),
             'take supply off' => $this->kept($before, $order, 'taking a supply off', fn () => [] === $order->supplies() ?: $order->returnSupply($order->supplies()[0]->id())),
             'stamp' => $this->kept($before, $order, 'stamping', fn () => $order->stamp(Money::cents($step[2]))),
-            'correct a lot' => $this->kept($before, $order, 'correcting a parcel', fn () => $order->followLot($this->products[$step[2]]->id(), null, new LotRevision(Money::cents(1_000), 10, Money::cents($step[3]), 10))),
+            'correct a lot' => $this->kept($before, $order, 'correcting a parcel', fn () => $order->recost($this->products[$step[2]]->id(), null, (new LotRevision(Money::cents(1_000), 10, Money::cents($step[3]), 10))->newCostOf(...))),
             'fill costs' => $this->kept($before, $order, 'filling costs', fn () => $order->fillMissingCosts($this->products[$step[2]]->id(), null, Money::cents($step[3]))),
             'cover discounts' => $this->kept($before, $order, 'covering discounts', fn () => $order->coverDiscounts([$this->automatic(Money::cents(1), $step[2])])),
             'charge' => $this->kept($before, $order, 'charging the channel costs', fn () => $order->chargeChannelCosts()),

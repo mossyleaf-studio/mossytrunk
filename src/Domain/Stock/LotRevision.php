@@ -33,4 +33,9 @@ final readonly class LotRevision
     {
         return $this->total->prorate($units, $this->quantity);
     }
+
+    public function newCostOf(int $units, Money $cost): ?Money
+    {
+        return $this->drewFrom($units, $cost) ? $this->costOf($units) : null;
+    }
 }
