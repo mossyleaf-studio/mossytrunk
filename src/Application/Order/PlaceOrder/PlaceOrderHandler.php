@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Order\PlaceOrder;
 
 use App\Application\Order\OrderPricing;
+use App\Application\Order\OrderCharges;
 use App\Application\Reference\ReferenceGenerator;
 use App\Application\Stock\StockKeeper;
 use App\Application\Transaction;
@@ -15,6 +16,7 @@ use App\Domain\Order\OrderRepository;
 use App\Domain\Reference\ReferenceKind;
 use App\Domain\Reference\ReferenceSubject;
 use App\Domain\Sales\SalesChannelRepository;
+use App\Domain\Sales\Exception\MarketOrderWithoutEvent;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class PlaceOrderHandler
@@ -27,6 +29,7 @@ final readonly class PlaceOrderHandler
         private ReferenceGenerator $references,
         private Transaction $transaction,
         private SalesChannelRepository $channels,
+        private OrderCharges $charges,
     ) {
     }
 
@@ -38,14 +41,18 @@ final readonly class PlaceOrderHandler
             $channel->acceptsOrderWithoutEvent() => null,
             default => $this->events->findCovering($command->placedAt) ?? throw new NoEventOnOrderDate($command->placedAt),
         };
+        if (null === $event && !$channel->acceptsOrderWithoutEvent()) {
+            throw new MarketOrderWithoutEvent($channel->name());
+        }
 
         $items = $this->stock->withdraw($event?->id(), $this->pricing->items($command->lines, $command->placedAt, $channel));
         $reference = $this->references->next(ReferenceKind::Order, ReferenceSubject::at($command->placedAt));
         $discounts = $this->pricing->discounts($items, $command->placedAt, null, $command->discountRuleIds);
         $order = null === $event
-            ? Order::placeOn($reference, $channel, $command->placedAt, $items, $discounts)
-            : Order::place($reference, $event, $command->placedAt, $items, $discounts, $channel);
+            ? Order::placeOn($reference, $channel->id(), $channel->workspace(), $command->placedAt, $items, $discounts)
+            : Order::place($reference, $event, $command->placedAt, $items, $discounts, $channel->id());
         $order->annotate($command->note);
+        $this->charges->charge($order);
 
         $this->orders->add($order);
         $this->transaction->commit();

@@ -101,7 +101,7 @@ final class OrderSuppliesTest extends KernelTestCase
         $stand = $container->get(SalesChannelRepository::class)->get($container->get(CreateChannelHandler::class)('Stand', ChannelKind::Market, null));
         $event = $container->get(EventRepository::class)->get(Ulid::fromString($this->event));
         $item = $container->get(ProductRepository::class)->get(Ulid::fromString($this->sticker))->sellableOn(null, null);
-        $elsewhere = Order::place('EXT-1', $event, new \DateTimeImmutable('2030-03-14 15:00'), [new OrderedItem($item, 1)], [], $stand);
+        $elsewhere = Order::place('EXT-1', $event, new \DateTimeImmutable('2030-03-14 15:00'), [new OrderedItem($item, 1)], [], $stand->id());
         $container->get(OrderRepository::class)->add($elsewhere);
         $container->get(EntityManagerInterface::class)->flush();
 

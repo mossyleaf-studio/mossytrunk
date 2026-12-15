@@ -64,7 +64,7 @@ final class OrderRecostTest extends TestCase
     {
         $tshirt = Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), ['S', 'M']);
         $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(500), TestProductType::get());
-        $order = Order::placeOn('CMD-1', $this->channel, new \DateTimeImmutable('2026-07-10'), [
+        $order = Order::placeOn('CMD-1', $this->channel->id(), $this->channel->workspace(), new \DateTimeImmutable('2026-07-10'), [
             (new OrderedItem($tshirt->sellable('S'), 2))->costing(Money::cents(40)),
             (new OrderedItem($tshirt->sellable('M'), 2))->costing(Money::cents(40)),
             (new OrderedItem($print->sellable(null), 2))->costing(Money::cents(40)),
@@ -145,7 +145,7 @@ final class OrderRecostTest extends TestCase
      */
     private function orderUsing(array $supplies): Order
     {
-        $order = Order::placeOn('CMD-1', $this->channel, new \DateTimeImmutable('2026-07-10'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $order = Order::placeOn('CMD-1', $this->channel->id(), $this->channel->workspace(), new \DateTimeImmutable('2026-07-10'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
         foreach ($supplies as [$variant, $quantity, $cost]) {
             $order->useSupply($this->sleeve->sellable($variant), $quantity, Money::cents($cost));
         }

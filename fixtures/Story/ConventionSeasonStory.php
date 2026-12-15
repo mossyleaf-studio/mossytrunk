@@ -272,7 +272,7 @@ final class ConventionSeasonStory extends Story
                 PaymentMethod::Card,
                 [],
                 'Remise Etsy',
-                $shop,
+                $shop->id(),
             ));
             $this->packInto($order, $product->hasVariants() ? 'Grande' : 'Petite', true);
             $order->stamp(Money::cents($product->hasVariants() ? 232 : 139));
@@ -317,7 +317,7 @@ final class ConventionSeasonStory extends Story
                 PaymentMethod::Card,
                 [],
                 'Remise Site web',
-                $shop,
+                $shop->id(),
             ));
             $order->settleSaleFee('website', $saleId, Money::zero());
             if (null !== $cancelledDaysAgo) {
@@ -447,7 +447,7 @@ final class ConventionSeasonStory extends Story
             $placedAt = $event->period()->start()->setTime(10 + $i % 8, 7 * $i % 60);
             $item = $product->sellable(null);
             $items = [(new OrderedItem($item, $quantity))->costing($this->stockOf($product, null)->withdraw($quantity, $item->buyingPrice))];
-            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event, $placedAt, $items, [], $this->market));
+            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event, $placedAt, $items, [], $this->market->id()));
             $this->packInto($order, 'Petite', false);
         }
     }
@@ -495,7 +495,7 @@ final class ConventionSeasonStory extends Story
             }
 
             $basket = array_values(array_filter(array_map(static fn (OrderedItem $ordered): ?BasketLine => BasketLine::of($ordered->item, $ordered->quantity), $items)));
-            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event, $placedAt, $items, $this->discountCalculator->calculate($basket, $rules, $placedAt), $this->market));
+            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event, $placedAt, $items, $this->discountCalculator->calculate($basket, $rules, $placedAt), $this->market->id()));
             $printed = array_filter($items, static fn (OrderedItem $ordered): bool => \in_array($ordered->item->variant, ['A5', 'A4', 'A3'], true));
             $this->packInto($order, [] === $printed ? 'Petite' : 'Grande', false);
         }

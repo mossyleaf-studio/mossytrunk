@@ -8,18 +8,22 @@ use App\Application\Integration\Connectors;
 use App\Application\Translator;
 use App\Domain\Order\Order;
 use App\Domain\Sales\OrderCharge;
+use App\Domain\Sales\SalesChannelRepository;
 
 final readonly class OrderCharges
 {
     public function __construct(
         private Connectors $connectors,
         private Translator $translator,
+        private SalesChannelRepository $channels,
     ) {
     }
 
     public function charge(Order $order): void
     {
-        $order->chargeChannelCosts($this->reportedFees($order));
+        $channel = null === $order->channelId() ? null : $this->channels->get($order->channelId());
+        $charges = null === $channel ? [] : $channel->chargesOn($order->total());
+        $order->chargeChannelCosts([...$charges, ...$this->reportedFees($order)]);
     }
 
     /**
