@@ -1,7 +1,9 @@
 {
+    "name": "mossytrunk",
     "devDependencies": {
         "@babel/core": "^8.0.0",
         "@babel/preset-env": "^8.0.0",
+        "@eslint/js": "^10.0.1",
         "@fontsource-variable/inter": "^5.3.0",
         "@fontsource/patua-one": "^5.3.0",
         "@hotwired/stimulus": "^3.0.0",
@@ -12,8 +14,12 @@
         "@symfony/webpack-encore": "^7.0.0",
         "babel-plugin-polyfill-corejs3": "^1.0.0",
         "core-js": "^3.49.0",
+        "eslint": "^10.17.0",
+        "eslint-plugin-vue": "^10.13.0",
+        "globals": "^17.15.0",
         "string-replace-loader": "^3.3.0",
         "vue": "^3.0",
+        "vue-eslint-parser": "^10.5.1",
         "vue-loader": "^17.4.2",
         "webpack": "^5.82",
         "webpack-cli": "^7.0.0",
@@ -26,7 +32,8 @@
         "hot": "encore dev-server --hot --host 0.0.0.0 --port 8081 --public http://localhost:${DEV_SERVER_PORT:-8081}",
         "dev": "encore dev",
         "watch": "encore dev --watch",
-        "build": "encore production --progress"
+        "build": "encore production --progress",
+        "lint": "eslint assets webpack.config.js"
     },
     "type": "module",
     "dependencies": {

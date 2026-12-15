@@ -6,14 +6,17 @@ import EmptyState from '../ui/EmptyState.vue';
 import QuantityGap from '../ui/QuantityGap.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 
-defineProps({
+const props = defineProps({
     lines: { type: Array, required: true },
     counts: { type: Object, required: true },
     keyOf: { type: Function, required: true },
 });
+const emit = defineEmits(['update-count']);
 const { t } = useI18n();
 
 const difference = (line, count) => (count === null || count === undefined ? null : count - line.onHand);
+const countOf = (line) => props.counts[props.keyOf(line)];
+const updateCount = (line, value) => emit('update-count', props.keyOf(line), value);
 </script>
 
 <template>
@@ -34,7 +37,7 @@ const difference = (line, count) => (count === null || count === undefined ? nul
                 <td class="data-table__cell--number">{{ line.soldAtEvent || '—' }}</td>
                 <td class="data-table__cell--number">{{ line.onHand }}</td>
                 <td class="stock-count-table__count">
-                    <BaseNumberField v-model="counts[keyOf(line)]" :min="0" class="stock-count-table__input" :label="t('stock.count.countedOf', { label: line.label })" />
+                    <BaseNumberField :model-value="countOf(line)" :min="0" class="stock-count-table__input" :label="t('stock.count.countedOf', { label: line.label })" @update:model-value="updateCount(line, $event)" />
                 </td>
                 <td class="data-table__cell--number">
                     <template v-if="difference(line, counts[keyOf(line)]) === null">—</template>

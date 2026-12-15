@@ -19,5 +19,10 @@
         "icons": [
             "assets/vue/components/reports/AbcConcentration.vue"
         ]
+    },
+    "fileLimits": {
+        "src/Domain/Order/Order.php": 862,
+        "src/Domain/Product/Product.php": 509,
+        "src/Application/Integration/ImportSales/ExternalItemResolver.php": 264
     }
 }

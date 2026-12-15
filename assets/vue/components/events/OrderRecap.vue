@@ -26,7 +26,9 @@ const visible = ref(readVisible());
 watch(visible, (value) => {
     try {
         window.localStorage.setItem(STORAGE_KEY, String(value));
-    } catch {}
+    } catch {
+        return undefined;
+    }
 });
 </script>
 

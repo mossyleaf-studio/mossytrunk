@@ -31,7 +31,7 @@ jobs:
           commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --paginate --jq '.[].commit.message')
           ! printf '%s\n' "$BODY" "$commits" | grep -iE '^co-authored-by:.*(claude|anthropic)|generated (with|by) .*claude'
 
-      - run: make rules
+      - run: make rules-test rules
 
   checks:
     needs: [preflight]

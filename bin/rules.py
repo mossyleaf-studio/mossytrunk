@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from pathlib import Path
 
 STYLED = (".css", ".scss", ".vue", ".svelte")
 MARKUP = (".vue", ".svelte", ".twig", ".html")
@@ -99,6 +100,76 @@ def rule_rows(path, text, config):
         if re.search(r"(title|name)::after\s*\{[^}]*inset:\s*0", text):
             continue
         yield text.count("\n", 0, tag.start()) + 1, "make the whole row clickable, not only its title"
+
+
+def rule_native_controls(path, text, config=None):
+    if not path.endswith(".vue"):
+        return
+    if re.search(r"<select\b", text, re.I):
+        yield text.count("\n", 0, text.lower().find("<select")) + 1, "use BaseSelect or BaseCombobox, not a native select"
+    for match in re.finditer(r"<input\b[^>]*\btype\s*=\s*[\"']?(checkbox|radio|date|number)\b", text, re.I):
+        yield text.count("\n", 0, match.start()) + 1, "use a Reka-based Base component, not a native specialized input"
+
+
+def rule_phpstan_suppressions(path, text, config=None):
+    if not path.endswith(".php"):
+        return
+    for match in re.finditer(r"@phpstan-ignore(?:-next-line)?|phpstan-ignore", text):
+        yield text.count("\n", 0, match.start()) + 1, "remove the PHPStan suppression and fix the type error"
+
+
+def rule_json_decode(path, text, config=None):
+    if not path.endswith(".php"):
+        return
+    if not path.startswith("src/"):
+        return
+    if not path.startswith(("src/Infrastructure/", "src/Presentation/")):
+        for match in re.finditer(r"\bjson_decode\s*\(", text):
+            yield text.count("\n", 0, match.start()) + 1, "decode JSON in infrastructure or presentation, not domain/application"
+
+
+def flatten_keys(value, prefix=""):
+    if not isinstance(value, dict):
+        return {prefix} if prefix else set()
+    keys = set()
+    for name, child in value.items():
+        key = f"{prefix}.{name}" if prefix else name
+        if isinstance(child, dict):
+            keys.update(flatten_keys(child, key))
+        else:
+            keys.add(key)
+    return keys
+
+
+def rule_translation_keys(root):
+    root = Path(root)
+    base = root / "assets/vue/i18n"
+    languages = ("en", "fr")
+    for namespace in sorted({path.name for language in languages for path in (base / language).glob("*.json")}):
+        payloads = {}
+        for language in languages:
+            path = base / language / namespace
+            if not path.is_file():
+                yield str(path), 1, f"{namespace} is missing in {language}"
+                continue
+            payloads[language] = flatten_keys(json.loads(path.read_text(encoding="utf-8")))
+        if set(payloads) != set(languages):
+            continue
+        for language in languages:
+            other = "fr" if language == "en" else "en"
+            for key in sorted(payloads[language] - payloads[other]):
+                yield f"assets/vue/i18n/{other}/{namespace}", 1, f"{key} is missing in {other}"
+
+
+def rule_file_limits(root, limits):
+    root = Path(root)
+    for path, limit in limits.items():
+        target = root / path
+        if not target.is_file():
+            continue
+        lines = len(target.read_text(encoding="utf-8").splitlines())
+        if lines > limit:
+            yield path, 1, f"{lines} lines, responsibility ratchet allows at most {limit}"
 
 
 PER_FILE = {
@@ -216,11 +287,17 @@ def check(root):
         for path, text in files:
             if not matches(path, allowed):
                 found += [(path, number, rule, why) for number, why in scan(path, text, config)]
+    for path, text in files:
+        found += [(path, number, "native-controls", why) for number, why in rule_native_controls(path, text, config)]
+        found += [(path, number, "phpstan-suppression", why) for number, why in rule_phpstan_suppressions(path, text, config)]
+        found += [(path, number, "json-decode", why) for number, why in rule_json_decode(path, text, config)]
     found += [(path, number, "banned", why) for path, number, why in rule_banned(files, config)]
     found += [(path, number, "comments", why) for path, number, why in rule_comments(files, config)]
     found += [(path, number, "ci", why) for path, number, why in rule_ci(root)]
     found += [(path, number, "crates", why) for path, number, why in rule_crates(root, files)]
     found += [(path, number, "map", why) for path, number, why in rule_map(root, files, config)]
+    found += [(path, number, "translations", why) for path, number, why in rule_translation_keys(root)]
+    found += [(path, number, "file-limit", why) for path, number, why in rule_file_limits(root, config.get("fileLimits", {}))]
     return found
 
 
