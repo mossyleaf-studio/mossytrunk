@@ -31,6 +31,7 @@ const saving = ref(false);
 const error = ref(null);
 
 const keyOf = (line) => `${line.productId}|${line.variant ?? ''}`;
+const updateCount = (key, value) => { counts[key] = value; };
 const counted = computed(() => sheet.value.filter((line) => counts[keyOf(line)] !== null && counts[keyOf(line)] !== undefined));
 const visible = computed(() => {
     const needle = normalize(search.value.trim());
@@ -75,7 +76,7 @@ onMounted(async () => {
                 <label class="stock-check-page__sold-only"><BaseSwitch v-model="soldOnly" /> {{ t('stock.check.soldOnly') }}</label>
                 <span class="stock-check-page__count">{{ t('stock.check.counted', counted.length) }}</span>
             </div>
-            <StockCountTable :lines="visible" :counts="counts" :key-of="keyOf" />
+            <StockCountTable :lines="visible" :counts="counts" :key-of="keyOf" @update-count="updateCount" />
         </BaseCard>
     </AppLayout>
 </template>

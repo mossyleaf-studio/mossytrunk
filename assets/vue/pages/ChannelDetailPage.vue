@@ -48,7 +48,6 @@ function openPrice(product) {
 }
 
 const main = computed(() => mainChannelOf(salesChannels.channels.value));
-const linkedService = computed(() => services.services.value.find((service) => service.key === channel.value?.service && service.connection) ?? null);
 const shownProducts = computed(() => {
     const needle = normalize(search.value.trim());
     return activeArticles.value.filter((product) => needle === '' || normalize(`${product.displayName} ${product.reference}`).includes(needle));
