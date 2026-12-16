@@ -6,13 +6,13 @@ namespace App\Application\Integration\ImportSales;
 
 use App\Application\Integration\ExternalSale;
 use App\Application\Order\OrderCharges;
+use App\Domain\Order\ImportedOrders;
 use App\Domain\Order\Order;
-use App\Domain\Order\OrderRepository;
 
 final readonly class SaleFees
 {
     public function __construct(
-        private OrderRepository $orders,
+        private ImportedOrders $orders,
         private OrderCharges $charges,
     ) {
     }

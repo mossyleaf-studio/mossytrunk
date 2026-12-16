@@ -6,7 +6,7 @@ namespace App\Application\Integration\ImportSales;
 
 use App\Application\Integration\AddedConnection;
 use App\Application\Integration\Connectors;
-use App\Domain\Order\OrderRepository;
+use App\Domain\Order\ImportedOrders;
 
 final readonly class ServiceSales
 {
@@ -14,7 +14,7 @@ final readonly class ServiceSales
         private Connectors $connectors,
         private AddedConnection $addedConnections,
         private SalesReader $sales,
-        private OrderRepository $orders,
+        private ImportedOrders $orders,
         private SaleFees $saleFees,
         private SaleCancellations $cancellations,
     ) {

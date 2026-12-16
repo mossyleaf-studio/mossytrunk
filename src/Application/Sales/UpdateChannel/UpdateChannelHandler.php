@@ -6,7 +6,7 @@ namespace App\Application\Sales\UpdateChannel;
 
 use App\Application\Sales\ChannelAvailability;
 use App\Application\Transaction;
-use App\Domain\Order\OrderRepository;
+use App\Domain\Order\OrderCounts;
 use App\Domain\Sales\ChannelKind;
 use App\Domain\Sales\Exception\ChannelHasOrdersWithoutEvent;
 use App\Domain\Sales\SalesChannel;
@@ -19,7 +19,7 @@ final readonly class UpdateChannelHandler
     public function __construct(
         private SalesChannelRepository $channels,
         private ChannelAvailability $availability,
-        private OrderRepository $orders,
+        private OrderCounts $orders,
         private Transaction $transaction,
     ) {
     }
