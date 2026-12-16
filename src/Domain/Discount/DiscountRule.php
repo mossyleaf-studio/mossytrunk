@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Discount;
 
-use App\Domain\Design\DesignCollection;
 use App\Domain\Discount\Exception\DiscountExpired;
 use App\Domain\Discount\Exception\DiscountNotRunning;
 use App\Domain\Discount\Exception\DiscountNotValidOn;
@@ -16,8 +15,6 @@ use App\Domain\Discount\Exception\OnlyEligibleCollection;
 use App\Domain\Discount\Exception\OnlyEligibleProduct;
 use App\Domain\Discount\Exception\OnlyEligibleType;
 use App\Domain\Identity\Workspace;
-use App\Domain\Product\Product;
-use App\Domain\Product\ProductType;
 use App\Domain\Product\VariantLabel;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -90,9 +87,9 @@ class DiscountRule
         $built = [];
         foreach ($conditions as $spec) {
             $condition = new DiscountCondition($this, $spec->quantity, $spec->targets);
-            foreach ($condition->targets() as $target) {
-                if (array_any($built, static fn (DiscountCondition $other): bool => $other->has($target->subject(), $target->variant(), $target->collection()))) {
-                    throw new DuplicateConditionTarget($target->name());
+            foreach ($spec->targets as $target) {
+                if (array_any($built, static fn (DiscountCondition $other): bool => $other->has($target->kind, $target->id, $target->variant, $target->collectionId))) {
+                    throw new DuplicateConditionTarget($target->label());
                 }
             }
             $built[] = $condition;
@@ -108,47 +105,50 @@ class DiscountRule
         }
     }
 
-    public function replaceProduct(Product $replaced, ?string $movedVariant, Product $by, ?string $targetVariant): void
+    /**
+     * @param list<string> $byVariants
+     */
+    public function replaceProduct(Ulid $replaced, string $replacedName, ?string $movedVariant, Ulid $by, ?string $byVariant, array $byVariants): void
     {
         if ($this->manual) {
             return;
         }
         foreach ($this->conditions() as $condition) {
             foreach ($condition->targetsOn($replaced) as $source) {
-                $this->move($condition, $source, $movedVariant, $by, $targetVariant);
+                $this->move($condition, $source, $movedVariant, $by, $byVariant, $byVariants);
             }
             if ($condition->isEmpty()) {
                 $this->conditions->removeElement($condition);
             }
         }
         if ($this->conditions->isEmpty()) {
-            throw new OnlyEligibleProduct($this->name, $replaced->displayName());
+            throw new OnlyEligibleProduct($this->name, $replacedName);
         }
     }
 
-    public function withdrawProduct(Product $product): void
+    public function withdrawProduct(Ulid $productId, string $productName): void
     {
-        if (!$this->manual && $this->onlyTargets($product)) {
-            throw new OnlyEligibleProduct($this->name, $product->displayName());
+        if (!$this->manual && $this->onlyTargets(TargetKind::Product, $productId)) {
+            throw new OnlyEligibleProduct($this->name, $productName);
         }
-        $this->withdraw($product);
+        $this->withdraw(TargetKind::Product, $productId);
     }
 
-    public function withdrawType(ProductType $type): void
+    public function withdrawType(Ulid $typeId, string $typeName): void
     {
-        if (!$this->manual && $this->onlyTargets($type)) {
-            throw new OnlyEligibleType($this->name, $type->name());
+        if (!$this->manual && $this->onlyTargets(TargetKind::Type, $typeId)) {
+            throw new OnlyEligibleType($this->name, $typeName);
         }
-        $this->withdraw($type);
+        $this->withdraw(TargetKind::Type, $typeId);
     }
 
-    public function withdrawCollection(DesignCollection $collection): void
+    public function withdrawCollection(Ulid $collectionId, string $collectionName): void
     {
-        if (!$this->manual && $this->conditions->forAll(static fn (int $key, DiscountCondition $condition): bool => $condition->onlyTargetsCollection($collection))) {
-            throw new OnlyEligibleCollection($this->name, $collection->name());
+        if (!$this->manual && $this->conditions->forAll(static fn (int $key, DiscountCondition $condition): bool => $condition->onlyTargetsCollection($collectionId))) {
+            throw new OnlyEligibleCollection($this->name, $collectionName);
         }
         foreach ($this->conditions() as $condition) {
-            $condition->withdrawCollection($collection);
+            $condition->withdrawCollection($collectionId);
             if ($condition->isEmpty()) {
                 $this->conditions->removeElement($condition);
             }
@@ -160,16 +160,22 @@ class DiscountRule
         return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->filtersByCollection());
     }
 
-    public function renameVariant(ProductType $type, string $from, string $to): void
+    /**
+     * @param list<Ulid> $productIds
+     */
+    public function renameVariant(Ulid $typeId, array $productIds, string $from, string $to): void
     {
         foreach ($this->conditions as $condition) {
-            $condition->renameVariant($type, $from, $to);
+            $condition->renameVariant($typeId, $productIds, $from, $to);
         }
     }
 
-    public function usesVariant(ProductType $type, string $variant): bool
+    /**
+     * @param list<Ulid> $productIds
+     */
+    public function usesVariant(Ulid $typeId, array $productIds, string $variant): bool
     {
-        return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->usesVariant($type, $variant));
+        return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->usesVariant($typeId, $productIds, $variant));
     }
 
     public function startOn(\DateTimeImmutable $today): void
@@ -266,9 +272,12 @@ class DiscountRule
         return $this->workspace;
     }
 
-    private function move(DiscountCondition $condition, ProductTarget $source, ?string $movedVariant, Product $by, ?string $targetVariant): void
+    /**
+     * @param list<string> $byVariants
+     */
+    private function move(DiscountCondition $condition, ProductTarget $source, ?string $movedVariant, Ulid $by, ?string $byVariant, array $byVariants): void
     {
-        $variant = null === $source->variant() || VariantLabel::same($source->variant(), $movedVariant) ? $targetVariant : $by->variantNamed($source->variant());
+        $variant = null === $source->variant() || VariantLabel::same($source->variant(), $movedVariant) ? $byVariant : VariantLabel::find($byVariants, $source->variant());
         if (null !== $source->variant() && null === $variant) {
             $condition->drop($source);
 
@@ -287,20 +296,20 @@ class DiscountRule
         }
     }
 
-    private function conditionOn(Product|ProductType $subject, ?string $variant): ?DiscountCondition
+    private function conditionOn(Ulid $productId, ?string $variant): ?DiscountCondition
     {
-        return $this->conditions->findFirst(static fn (int $key, DiscountCondition $condition): bool => $condition->has($subject, $variant));
+        return $this->conditions->findFirst(static fn (int $key, DiscountCondition $condition): bool => $condition->has(TargetKind::Product, $productId, $variant));
     }
 
-    private function onlyTargets(Product|ProductType $subject): bool
+    private function onlyTargets(TargetKind $kind, Ulid $id): bool
     {
-        return $this->conditions->forAll(static fn (int $key, DiscountCondition $condition): bool => $condition->onlyTargets($subject));
+        return $this->conditions->forAll(static fn (int $key, DiscountCondition $condition): bool => $condition->onlyTargets($kind, $id));
     }
 
-    private function withdraw(Product|ProductType $subject): void
+    private function withdraw(TargetKind $kind, Ulid $id): void
     {
         foreach ($this->conditions() as $condition) {
-            $condition->withdraw($subject);
+            $condition->withdraw($kind, $id);
             if ($condition->isEmpty()) {
                 $this->conditions->removeElement($condition);
             }

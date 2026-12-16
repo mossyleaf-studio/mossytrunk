@@ -9,6 +9,7 @@ use App\Application\Design\CreateGabarit\CreateGabarit;
 use App\Application\Design\CreateGabarit\CreateGabaritHandler;
 use App\Application\Design\DeleteCollection\DeleteCollectionHandler;
 use App\Application\Design\DesignProduct\DesignProductHandler;
+use App\Application\Design\UpdateCollection\UpdateCollectionHandler;
 use App\Application\Discount\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Application\Discount\DeleteDiscountRule\DeleteDiscountRuleHandler;
 use App\Application\Discount\DiscountRuleDefinition;
@@ -23,6 +24,9 @@ use App\Application\Order\PreviewOrder\PreviewOrderHandler;
 use App\Application\Order\RequestedLine;
 use App\Application\Product\CreateProduct\CreateProductHandler;
 use App\Application\Product\CreateProductType\CreateProductTypeHandler;
+use App\Application\Product\UpdateProduct\UpdateProduct;
+use App\Application\Product\UpdateProduct\UpdateProductHandler;
+use App\Application\Product\UpdateProductType\UpdateProductTypeHandler;
 use App\Domain\Discount\Exception\OnlyEligibleCollection;
 use App\Domain\Product\Exception\UnknownTypeVariant;
 use App\Domain\Shared\Exception\NotFound;
@@ -192,5 +196,39 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
             new OnlyEligibleCollection('1 sticker Eevee : −1 €', 'Eevee'),
             static fn () => self::getContainer()->get(DeleteCollectionHandler::class)($eeveeCollection),
         );
+    }
+
+    public function testListedTargetsShowTheNamesTheyHaveNow(): void
+    {
+        $stickers = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
+        $collection = (string) self::getContainer()->get(CreateCollectionHandler::class)('Eevee', null);
+        $mug = self::createProduct('Mug', 500);
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition(
+            'Lot',
+            [DiscountRules::product($mug, 1), DiscountRules::anyOf(1, DiscountRules::typeTarget($stickers, collectionId: $collection))],
+            'amountOff',
+            100,
+        ));
+
+        self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($mug, 'Tasse', 500, []));
+        self::getContainer()->get(UpdateProductTypeHandler::class)($stickers, 'Autocollant', '#2f7f7a');
+        self::getContainer()->get(UpdateCollectionHandler::class)($collection, 'Pikachu', null);
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $targets = array_merge(...array_column(self::getContainer()->get(ListDiscountRulesHandler::class)()[0]->conditions, 'targets'));
+        self::assertSame(['Tasse', 'Autocollant · Pikachu'], array_column($targets, 'name'));
+        self::assertSame([null, 'Pikachu'], array_column($targets, 'collectionName'));
+    }
+
+    public function testAManualRuleIsSavedWithNoConditionEvenOnAnUnknownVariant(): void
+    {
+        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print', variants: ['A4'])->id();
+
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('Cadeau', [DiscountRules::type($print, 1, 'A3')], 'percentOff', 1_000, manual: true));
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $rule = self::getContainer()->get(ListDiscountRulesHandler::class)()[0];
+        self::assertTrue($rule->manual);
+        self::assertSame([], $rule->conditions);
     }
 }

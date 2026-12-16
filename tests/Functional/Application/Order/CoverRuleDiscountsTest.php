@@ -11,6 +11,7 @@ use App\Application\Order\CoverRuleDiscounts\CoverRuleDiscountsHandler;
 use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Event\EventRepository;
 use App\Domain\Identity\User;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\OrderRepository;
@@ -47,7 +48,8 @@ final class CoverRuleDiscountsTest extends KernelTestCase
         $this->ruleId = $rule;
 
         $products = self::getContainer()->get(ProductRepository::class);
-        $order = Order::place('CMD-1', self::getContainer()->get(EventRepository::class)->get($eventId), BusinessTime::at('2026-11-21 15:00'), [
+        $event = self::getContainer()->get(EventRepository::class)->get($eventId);
+        $order = Order::place('CMD-1', $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), BusinessTime::at('2026-11-21 15:00'), [
             new OrderedItem($products->get($print)->sellable(null), 1),
             new OrderedItem($products->get($sticker)->sellable(null), 3),
         ], [new AppliedDiscount('3 Stickers', Money::cents(100), $rule)]);

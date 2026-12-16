@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\Order;
 
 use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Event\Event;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Exception\EmptyOrder;
 use App\Domain\Order\Exception\LineAlreadyIdentified;
 use App\Domain\Order\Exception\RefundedOrderLocked;
@@ -106,7 +107,7 @@ final class OrderSplitLineTest extends TestCase
      */
     private function typedAmount(int $amount, array $others = [], ?int $charged = null): Order
     {
-        return Order::imported('CMD-1', TestWorkspace::get(), 'sumup', 'TX1', 'TX1', $this->event, new \DateTimeImmutable('2026-07-10 15:00'), [
+        return Order::imported('CMD-1', TestWorkspace::get(), 'sumup', 'TX1', 'TX1', new EventReference($this->event->id(), $this->event->name(), $this->event->period()), new \DateTimeImmutable('2026-07-10 15:00'), [
             ...$others,
             new OrderedItem(SellableItem::unknown('Unknown', Money::cents($amount)), 1),
         ], Money::cents($charged ?? $amount), Money::zero(), PaymentMethod::Cash, [], 'Remise SumUp');

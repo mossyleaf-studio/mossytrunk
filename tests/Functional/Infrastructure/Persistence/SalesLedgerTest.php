@@ -12,6 +12,7 @@ use App\Application\Reporting\SalesLedger;
 use App\Application\WorkspaceContext;
 use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Event\Event;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\PaymentMethod;
@@ -49,17 +50,18 @@ final class SalesLedgerTest extends KernelTestCase
         $print = $products->get($this->print);
         $sticker = $products->get($this->sticker);
 
+        $ref = new EventReference($this->event->id(), $this->event->name(), $this->event->period());
+        $entityManager->persist($this->event);
         $orders = [
-            Order::place('CMD-1', $this->event, self::paris('2026-04-30 18:00'), [new OrderedItem($print->sellable('A4'), 2), (new OrderedItem($sticker->sellable(null), 1))->costing(Money::zero())], [new AppliedDiscount('Lot', Money::cents(340))]),
-            Order::place('CMD-2', $this->event, new \DateTimeImmutable('2026-04-30T22:30:00+00:00'), [new OrderedItem($print->sellable('A3'), 1)], []),
-            Order::place('CMD-3', $this->event, self::paris('2026-05-01 10:00'), [new OrderedItem(SellableItem::unknown('Badge', Money::cents(500)), 1)], []),
-            Order::place('CMD-4', $this->event, self::paris('2026-05-01 11:00'), [new OrderedItem($print->sellable('A4'), 5)], []),
+            Order::place('CMD-1', $this->event->workspace(), $ref, self::paris('2026-04-30 18:00'), [new OrderedItem($print->sellable('A4'), 2), (new OrderedItem($sticker->sellable(null), 1))->costing(Money::zero())], [new AppliedDiscount('Lot', Money::cents(340))]),
+            Order::place('CMD-2', $this->event->workspace(), $ref, new \DateTimeImmutable('2026-04-30T22:30:00+00:00'), [new OrderedItem($print->sellable('A3'), 1)], []),
+            Order::place('CMD-3', $this->event->workspace(), $ref, self::paris('2026-05-01 10:00'), [new OrderedItem(SellableItem::unknown('Badge', Money::cents(500)), 1)], []),
+            Order::place('CMD-4', $this->event->workspace(), $ref, self::paris('2026-05-01 11:00'), [new OrderedItem($print->sellable('A4'), 5)], []),
         ];
         $orders[3]->refund(self::paris('2026-05-02 09:00'));
         foreach ($orders as $order) {
             $entityManager->persist($order);
         }
-        $entityManager->persist($this->event);
         $entityManager->flush();
         $entityManager->clear();
     }

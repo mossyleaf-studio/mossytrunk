@@ -51,6 +51,72 @@ final class QueryCountTest extends WebTestCase
         self::assertSame($before, $after);
     }
 
+    public function testProductPageAndOrdersCsvDoNotQueryOncePerEvent(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'quantity' => 10, 'totalPaid' => 1_000]);
+        $urls = ["/api/products/$product", '/api/accounting/orders.csv?from=2026-07-01&to=2026-07-31'];
+
+        $this->sellAtNewEvents($client, $product, 1, 0);
+        $before = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
+
+        $this->sellAtNewEvents($client, $product, 3, 1);
+        $after = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
+
+        self::assertSame(array_combine($urls, $before), array_combine($urls, $after));
+    }
+
+    private function sellAtNewEvents(KernelBrowser $client, string $product, int $count, int $alreadySold): void
+    {
+        for ($i = 0; $i < $count; ++$i) {
+            $day = $alreadySold + $i + 1;
+            $client->jsonRequest('POST', '/api/events', ['name' => "Event $day", 'location' => 'Lille', 'startDate' => \sprintf('2026-07-%02d', $day), 'endDate' => \sprintf('2026-07-%02d', $day)]);
+            $client->jsonRequest('POST', '/api/orders', ['placedAt' => \sprintf('2026-07-%02dT12:00', $day), 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]);
+            self::assertResponseStatusCodeSame(201);
+        }
+    }
+
+    public function testDiscountRulesDoNotQueryOncePerRule(): void
+    {
+        $client = self::signedInClient();
+        $type = ProductTypesApi::create($client, 'Print', ['A4']);
+        $collection = $this->post($client, '/api/design-collections', ['name' => 'Eevee']);
+        $products = array_map(fn (int $i): string => $this->post($client, '/api/products', ['name' => "Print $i", 'sellingPrice' => 1_500, 'variants' => ['A4'], 'typeId' => $type]), [1, 2, 3, 4]);
+
+        $this->post($client, '/api/discount-rules', $this->rule('Lot 0', [['kind' => 'product', 'id' => $products[0]], ['kind' => 'type', 'id' => $type, 'collectionId' => $collection]]));
+        $before = $this->queriesOf($client, '/api/discount-rules');
+
+        foreach ([1, 2, 3] as $i) {
+            $this->post($client, '/api/discount-rules', $this->rule("Lot $i", [['kind' => 'product', 'id' => $products[$i]], ['kind' => 'type', 'id' => $type, 'variant' => 'A4']]));
+        }
+        $after = $this->queriesOf($client, '/api/discount-rules');
+
+        self::assertSame($before, $after);
+    }
+
+    /**
+     * @param list<array<string, string>> $targets
+     *
+     * @return array<string, mixed>
+     */
+    private function rule(string $name, array $targets): array
+    {
+        return ['name' => $name, 'conditions' => [['quantity' => 1, 'targets' => $targets]], 'action' => ['kind' => 'amountOff', 'value' => 100]];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function post(KernelBrowser $client, string $url, array $payload): string
+    {
+        $client->jsonRequest('POST', $url, $payload);
+        self::assertResponseStatusCodeSame(201);
+
+        return Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+    }
+
     private function loseOneAtNewEvents(KernelBrowser $client, string $product, int $count, int $alreadyLost): void
     {
         for ($i = 0; $i < $count; ++$i) {

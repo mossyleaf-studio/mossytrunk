@@ -23,6 +23,7 @@ use App\Application\Sales\OfferSupplies\OfferSuppliesHandler;
 use App\Application\Stock\Restock\Restock;
 use App\Application\Stock\Restock\RestockHandler;
 use App\Domain\Event\EventRepository;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Exception\OrdersOnSeveralChannels;
 use App\Domain\Order\Exception\SupplyNotOnChannel;
 use App\Domain\Order\Order;
@@ -101,7 +102,7 @@ final class OrderSuppliesTest extends KernelTestCase
         $stand = $container->get(SalesChannelRepository::class)->get($container->get(CreateChannelHandler::class)('Stand', ChannelKind::Market, null));
         $event = $container->get(EventRepository::class)->get(Ulid::fromString($this->event));
         $item = $container->get(ProductRepository::class)->get(Ulid::fromString($this->sticker))->sellableOn(null, null);
-        $elsewhere = Order::place('EXT-1', $event, new \DateTimeImmutable('2030-03-14 15:00'), [new OrderedItem($item, 1)], [], $stand->id());
+        $elsewhere = Order::place('EXT-1', $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2030-03-14 15:00'), [new OrderedItem($item, 1)], [], $stand->id());
         $container->get(OrderRepository::class)->add($elsewhere);
         $container->get(EntityManagerInterface::class)->flush();
 

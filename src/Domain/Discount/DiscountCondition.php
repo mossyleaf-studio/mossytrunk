@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Discount;
 
-use App\Domain\Design\DesignCollection;
 use App\Domain\Discount\Exception\ConditionQuantityTooSmall;
 use App\Domain\Discount\Exception\ConditionWithoutTarget;
 use App\Domain\Discount\Exception\DuplicateConditionTarget;
-use App\Domain\Product\Product;
-use App\Domain\Product\ProductType;
 use App\Domain\Product\VariantLabel;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -53,11 +50,10 @@ class DiscountCondition
         $this->quantity = $quantity;
         $this->targets = new ArrayCollection();
         foreach ($targets as $spec) {
-            $target = ConditionTarget::of($this, $spec);
-            if ($this->has($target->subject(), $target->variant(), $target->collection())) {
-                throw new DuplicateConditionTarget($target->name());
+            if ($this->has($spec->kind, $spec->id, $spec->variant, $spec->collectionId)) {
+                throw new DuplicateConditionTarget($spec->label());
             }
-            $this->targets->add($target);
+            $this->targets->add(ConditionTarget::of($this, $spec));
         }
     }
 
@@ -66,25 +62,25 @@ class DiscountCondition
         return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->matches($productId, $typeId, $variant, $collectionId));
     }
 
-    public function has(Product|ProductType $subject, ?string $variant, ?DesignCollection $collection = null): bool
+    public function has(TargetKind $kind, Ulid $id, ?string $variant, ?Ulid $collectionId = null): bool
     {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->is($subject, $variant, $collection));
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->is($kind, $id, $variant, $collectionId));
     }
 
     public function filtersByCollection(): bool
     {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => null !== $target->collection());
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => null !== $target->collectionId());
     }
 
-    public function onlyTargetsCollection(DesignCollection $collection): bool
+    public function onlyTargetsCollection(Ulid $collectionId): bool
     {
-        return array_all($this->targets(), static fn (ConditionTarget $target): bool => $target->isIn($collection));
+        return array_all($this->targets(), static fn (ConditionTarget $target): bool => $target->isIn($collectionId));
     }
 
-    public function withdrawCollection(DesignCollection $collection): void
+    public function withdrawCollection(Ulid $collectionId): void
     {
         foreach ($this->targets() as $target) {
-            if ($target->isIn($collection)) {
+            if ($target->isIn($collectionId)) {
                 $this->targets->removeElement($target);
             }
         }
@@ -106,20 +102,20 @@ class DiscountCondition
     /**
      * @return list<ProductTarget>
      */
-    public function targetsOn(Product $product): array
+    public function targetsOn(Ulid $productId): array
     {
-        return array_values(array_filter($this->targets(), static fn (ConditionTarget $target): bool => $target instanceof ProductTarget && $target->subject() === $product));
+        return array_values(array_filter($this->targets(), static fn (ConditionTarget $target): bool => $target instanceof ProductTarget && $target->subjectId()->equals($productId)));
     }
 
-    public function onlyTargets(Product|ProductType $subject): bool
+    public function onlyTargets(TargetKind $kind, Ulid $id): bool
     {
-        return array_all($this->targets(), static fn (ConditionTarget $target): bool => $target->subject() === $subject);
+        return array_all($this->targets(), static fn (ConditionTarget $target): bool => $kind->value === $target->kind() && $target->subjectId()->equals($id));
     }
 
-    public function withdraw(Product|ProductType $subject): void
+    public function withdraw(TargetKind $kind, Ulid $id): void
     {
         foreach ($this->targets() as $target) {
-            if ($target->subject() === $subject) {
+            if ($kind->value === $target->kind() && $target->subjectId()->equals($id)) {
                 $this->targets->removeElement($target);
             }
         }
@@ -135,23 +131,29 @@ class DiscountCondition
         return $this->targets->isEmpty();
     }
 
-    public function renameVariant(ProductType $type, string $from, string $to): void
+    /**
+     * @param list<Ulid> $productIds
+     */
+    public function renameVariant(Ulid $typeId, array $productIds, string $from, string $to): void
     {
         foreach ($this->targets as $target) {
-            if ($target->concerns($type)) {
+            if ($target->concerns($typeId, $productIds)) {
                 $target->renameVariant($from, $to);
             }
         }
     }
 
-    public function usesVariant(ProductType $type, string $variant): bool
+    /**
+     * @param list<Ulid> $productIds
+     */
+    public function usesVariant(Ulid $typeId, array $productIds, string $variant): bool
     {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->concerns($type) && VariantLabel::same($target->variant(), $variant));
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->concerns($typeId, $productIds) && VariantLabel::same($target->variant(), $variant));
     }
 
-    public function name(): string
+    public function name(TargetNames $names): string
     {
-        return implode(' / ', array_map(static fn (ConditionTarget $target): string => $target->name(), $this->targets()));
+        return implode(' / ', array_map(static fn (ConditionTarget $target): string => $target->name($names), $this->targets()));
     }
 
     public function quantity(): int

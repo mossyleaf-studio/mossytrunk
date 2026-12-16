@@ -10,6 +10,7 @@ use App\Application\Order\RevisedLotCosts;
 use App\Application\Stock\StockKeeper;
 use App\Domain\Event\Event;
 use App\Domain\Identity\Workspace;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\OrderRepository;
@@ -321,7 +322,7 @@ final class Shelf
         $at = null === $event ? null : $this->events[$event]->period()->start();
         $this->orders[$number] = null === $event
             ? Order::imported("CMD-{$number}", $this->channel->workspace(), 'website', "W-{$number}", "W-{$number}", null, $this->now, $items, Money::cents(1_000_000), Money::zero(), null, [], 'Remise')
-            : Order::place("CMD-{$number}", $this->events[$event], new \DateTimeImmutable('Lyon' === $event ? '2026-07-10 12:00' : '2026-08-10 12:00'), $items, [], $this->channel->id());
+            : Order::place("CMD-{$number}", $this->events[$event]->workspace(), new EventReference($this->events[$event]->id(), $this->events[$event]->name(), $this->events[$event]->period()), new \DateTimeImmutable('Lyon' === $event ? '2026-07-10 12:00' : '2026-08-10 12:00'), $items, [], $this->channel->id());
         if ($explained > 0) {
             $this->countedSince[$number] = true;
         }
@@ -347,9 +348,9 @@ final class Shelf
         if (null === $order || $order->isRefunded() || null === $order->channelId()) {
             return;
         }
-        $event = array_search($order->event(), $this->events, true);
+        $event = array_search((string) $order->eventId(), array_map(static fn (Event $event): string => (string) $event->id(), $this->events), true);
         $before = $this->unexplained($event, 'sleeve');
-        foreach ($this->keeper->withdraw($order->event()?->id(), [new OrderedItem($this->products['sleeve']->sellable(null), $quantity)]) as $used) {
+        foreach ($this->keeper->withdraw($order->eventId(), [new OrderedItem($this->products['sleeve']->sellable(null), $quantity)]) as $used) {
             $order->useSupply($used->item, $used->quantity, $used->cost());
         }
         $explained = $before - $this->unexplained($event, 'sleeve');

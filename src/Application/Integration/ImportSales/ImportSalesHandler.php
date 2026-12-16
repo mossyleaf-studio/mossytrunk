@@ -20,6 +20,7 @@ use App\Domain\Event\Event;
 use App\Domain\Event\EventRepository;
 use App\Domain\Integration\SalesContext;
 use App\Domain\Integration\ServiceConnection;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\OrderRepository;
@@ -158,7 +159,7 @@ final readonly class ImportSalesHandler
             $import->service,
             $sale->id,
             $sale->reference,
-            $event,
+            null === $event ? null : new EventReference($event->id(), $event->name(), $event->period()),
             $sale->placedAt,
             $items,
             $sale->charged,

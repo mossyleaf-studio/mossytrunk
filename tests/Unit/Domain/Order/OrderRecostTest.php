@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Domain\Order;
 
 use App\Domain\Event\Event;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\OrderSupply;
@@ -129,7 +130,7 @@ final class OrderRecostTest extends TestCase
     private function orderOfTwoLines(int $firstCost, int $secondCost): Order
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        $order = Order::imported('CMD-1', TestWorkspace::get(), 'sumup', 'TX1', 'TX1', $event, new \DateTimeImmutable('2026-07-10 15:00'), [
+        $order = Order::imported('CMD-1', TestWorkspace::get(), 'sumup', 'TX1', 'TX1', new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2026-07-10 15:00'), [
             new OrderedItem(SellableItem::unknown('Unknown', Money::cents(1_100)), 1),
         ], Money::cents(1_100), Money::zero(), PaymentMethod::Cash, [], 'Remise SumUp');
         $order->splitLine($order->lines()[0]->id(), [

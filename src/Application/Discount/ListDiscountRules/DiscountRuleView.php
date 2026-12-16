@@ -7,6 +7,7 @@ namespace App\Application\Discount\ListDiscountRules;
 use App\Domain\Discount\ConditionTarget;
 use App\Domain\Discount\DiscountCondition;
 use App\Domain\Discount\DiscountRule;
+use App\Domain\Discount\TargetNames;
 
 final readonly class DiscountRuleView
 {
@@ -26,7 +27,7 @@ final readonly class DiscountRuleView
     ) {
     }
 
-    public static function fromRule(DiscountRule $rule, \DateTimeImmutable $today): self
+    public static function fromRule(DiscountRule $rule, \DateTimeImmutable $today, TargetNames $names): self
     {
         return new self(
             (string) $rule->id(),
@@ -37,10 +38,10 @@ final readonly class DiscountRuleView
                 'targets' => array_map(static fn (ConditionTarget $target): array => [
                     'kind' => $target->kind(),
                     'id' => (string) $target->subjectId(),
-                    'name' => $target->name(),
+                    'name' => $target->name($names),
                     'variant' => $target->variant(),
-                    'collectionId' => null === $target->collection() ? null : (string) $target->collection()->id(),
-                    'collectionName' => $target->collection()?->name(),
+                    'collectionId' => null === $target->collectionId() ? null : (string) $target->collectionId(),
+                    'collectionName' => null === $target->collectionId() ? null : $names->of($target->collectionId()),
                 ], $condition->targets()),
             ], $rule->conditions()),
             ['kind' => $rule->action()->kind()->value, 'value' => $rule->action()->value()],

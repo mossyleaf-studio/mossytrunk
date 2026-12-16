@@ -27,7 +27,7 @@ final readonly class IdentifyOrderLineHandler
         $line = $order->lineToIdentify(Ulid::fromString($command->lineId));
         $item = $this->products->get(Ulid::fromString($command->productId))->sellable($command->variant)->at($line->unitPrice());
 
-        $withdrawn = $this->stock->withdraw($order->event()?->id(), [new OrderedItem($item, $line->quantity())]);
+        $withdrawn = $this->stock->withdraw($order->eventId(), [new OrderedItem($item, $line->quantity())]);
 
         $order->identifyLine($line->id(), $item, $withdrawn[0]->cost());
         $this->transaction->commit();

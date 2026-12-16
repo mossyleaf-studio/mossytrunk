@@ -35,7 +35,7 @@ final readonly class AddOrderSuppliesHandler
 
         foreach ($orders as $order) {
             $channel = null === $order->channelId() ? null : $this->channels->get($order->channelId());
-            foreach ($this->stock->withdraw($order->event()?->id(), $supplies) as $used) {
+            foreach ($this->stock->withdraw($order->eventId(), $supplies) as $used) {
                 $productId = $used->item->productId;
                 if (null === $channel || null === $productId || !$channel->offers($productId)) {
                     throw new SupplyNotOnChannel($used->item->label(), $order->reference());

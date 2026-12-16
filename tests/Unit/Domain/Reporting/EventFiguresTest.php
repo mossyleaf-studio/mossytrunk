@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Domain\Reporting;
 use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Event\Event;
 use App\Domain\Event\ExpenseShares;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Product\Product;
@@ -40,6 +41,7 @@ final class EventFiguresTest extends TestCase
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
         $event->addExpense('Stand', Money::cents(15_000));
         $event->addExpense('Train', Money::cents(5_000));
+        $ref = new EventReference($event->id(), $event->name(), $event->period());
 
         $sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get()), 100);
         $tshirt = Costs::bought(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), ['S', 'M']), 800);
@@ -47,9 +49,9 @@ final class EventFiguresTest extends TestCase
         $at = new \DateTimeImmutable('2026-07-10 14:00', new \DateTimeZone('Europe/Paris'));
 
         $orders = [
-            Order::place('CMD-1', $event, $at, [new OrderedItem($sticker->sellable(null), 3), new OrderedItem($tshirt->sellable('M'), 1)], [new AppliedDiscount('3 pour 10', Money::cents(200))]),
-            Order::place('CMD-1', $event, $at, [new OrderedItem($tshirt->sellable('M'), 2), new OrderedItem($print->sellable(null), 1)], []),
-            Order::place('CMD-1', $event, $at, [new OrderedItem($tshirt->sellable('S'), 1)], []),
+            Order::place('CMD-1', TestWorkspace::get(), $ref, $at, [new OrderedItem($sticker->sellable(null), 3), new OrderedItem($tshirt->sellable('M'), 1)], [new AppliedDiscount('3 pour 10', Money::cents(200))]),
+            Order::place('CMD-1', TestWorkspace::get(), $ref, $at, [new OrderedItem($tshirt->sellable('M'), 2), new OrderedItem($print->sellable(null), 1)], []),
+            Order::place('CMD-1', TestWorkspace::get(), $ref, $at, [new OrderedItem($tshirt->sellable('S'), 1)], []),
         ];
         $result = SalesFigures::of(RecordedSales::totals($orders), ExpenseShares::among([$event])->totalOf($event));
 

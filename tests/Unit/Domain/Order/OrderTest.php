@@ -6,7 +6,7 @@ namespace App\Tests\Unit\Domain\Order;
 
 use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Discount\CoveredUnits;
-use App\Domain\Event\Event;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Exception\InvalidOrder;
 use App\Domain\Order\Exception\OrderAlreadyRefunded;
 use App\Domain\Order\Exception\OrdersNotMergeable;
@@ -31,20 +31,20 @@ use Symfony\Component\Uid\Ulid;
 
 final class OrderTest extends TestCase
 {
-    private Event $event;
+    private EventReference $event;
     private Product $sticker;
     private Product $tshirt;
 
     protected function setUp(): void
     {
-        $this->event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
+        $this->event = new EventReference(new Ulid(), 'Japan Expo', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
         $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get()), 80);
         $this->tshirt = Costs::bought(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), ['S', 'M']), 900);
     }
 
     public function testTotalsAndCostOfGoods(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
         ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200))]);
@@ -64,7 +64,7 @@ final class OrderTest extends TestCase
         $order = Order::placeOn('CMD-1', $gifts->id(), $gifts->workspace(), self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
         $order->annotate('  Cadeau pour Léa ');
 
-        self::assertSame([null, $gifts->id(), Order::MANUAL, 400, 'Cadeau pour Léa'], [$order->event(), $order->channelId(), $order->source(), $order->total()->amount(), $order->note()]);
+        self::assertSame([null, $gifts->id(), Order::MANUAL, 400, 'Cadeau pour Léa'], [$order->eventId(), $order->channelId(), $order->source(), $order->total()->amount(), $order->note()]);
 
         $order->annotate('');
         self::assertNull($order->note());
@@ -72,7 +72,7 @@ final class OrderTest extends TestCase
 
     public function testEachLineRecordsItsShareOfTheDiscountsInProportionToItsAmount(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
         ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200))]);
@@ -82,7 +82,7 @@ final class OrderTest extends TestCase
 
     public function testARuleDiscountIsSharedOnlyBetweenTheLinesItCoversAndTheOthersBetweenAllLines(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
         ], [
@@ -96,7 +96,7 @@ final class OrderTest extends TestCase
 
     public function testACoveredDiscountIsSharedByTheCoveredUnitsOfEachLine(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [
             new OrderedItem($this->tshirt->sellable('M'), 3),
             new OrderedItem($this->tshirt->sellable('S'), 1),
             new OrderedItem($this->sticker->sellable(null), 1),
@@ -107,7 +107,7 @@ final class OrderTest extends TestCase
 
     public function testADiscountCoveringNoLineLeftIsSharedBetweenAllLines(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
         ], [new AppliedDiscount('Ancienne remise', Money::cents(200), new Ulid(), covers: [new CoveredUnits(new Ulid(), null, 1)])]);
@@ -118,7 +118,7 @@ final class OrderTest extends TestCase
     public function testMovedSalesKeepTheDiscountsThatCoveredThem(): void
     {
         $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get());
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
         ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 3)])]);
@@ -132,7 +132,7 @@ final class OrderTest extends TestCase
     public function testRuleDiscountsRecordedWithoutTheirUnitsAreCoveredAfterwards(): void
     {
         $rule = new Ulid();
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
         ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), $rule), new AppliedDiscount('Geste', Money::cents(320))]);
@@ -159,7 +159,7 @@ final class OrderTest extends TestCase
 
     public function testCostsFromStockAreKeptAndMergedPerLine(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [
             (new OrderedItem($this->sticker->sellable(null), 2))->costing(Money::cents(150)),
             (new OrderedItem($this->sticker->sellable(null), 1))->costing(Money::cents(100)),
         ], []);
@@ -172,7 +172,7 @@ final class OrderTest extends TestCase
     {
         $order = Order::imported('CMD-1', TestWorkspace::get(), 'etsy', '310', 'ETSY-310', null, self::at('2026-10-02 09:00'), [new OrderedItem($this->sticker->sellable(null)->at(Money::cents(450)), 2)], Money::cents(800), Money::cents(290), PaymentMethod::Card, [], 'Remise Etsy');
 
-        self::assertNull($order->event());
+        self::assertNull($order->eventId());
         self::assertSame('etsy', $order->source());
         self::assertSame([['310', 'ETSY-310']], array_map(static fn (ImportedSale $sale): array => [$sale->externalId(), $sale->reference()], $order->importedSales()));
         self::assertSame('CMD-1', $order->reference());
@@ -186,7 +186,7 @@ final class OrderTest extends TestCase
         $markets = SalesChannel::main(TestWorkspace::get(), 'Marchés');
         $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', ChannelKind::Online, 'etsy');
 
-        self::assertSame($markets->id(), Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), $items, [], $markets->id())->channelId());
+        self::assertSame($markets->id(), Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), $items, [], $markets->id())->channelId());
         self::assertSame($etsy->id(), Order::imported('CMD-2', TestWorkspace::get(), 'etsy', '311', 'ETSY-311', null, self::at('2026-10-02 09:00'), $items, Money::cents(400), Money::zero(), PaymentMethod::Card, [], 'Remise Etsy', $etsy->id())->channelId());
 
         self::assertSame($markets->id(), Order::imported('CMD-3', TestWorkspace::get(), 'etsy', '312', 'ETSY-312', null, self::at('2026-10-02 09:00'), $items, Money::cents(400), Money::zero(), PaymentMethod::Card, [], 'Remise Etsy', $markets->id())->channelId());
@@ -194,7 +194,7 @@ final class OrderTest extends TestCase
 
     public function testSameProductVariantTupleIsMerged(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [
             new OrderedItem($this->tshirt->sellable('M'), 1),
             new OrderedItem($this->tshirt->sellable('S'), 1),
             new OrderedItem($this->tshirt->sellable('M'), 2),
@@ -207,7 +207,7 @@ final class OrderTest extends TestCase
 
     public function testPricesAreSnapshots(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
 
         $this->sticker->reprice(Money::cents(500));
         $this->sticker->bought(Money::cents(100));
@@ -220,12 +220,19 @@ final class OrderTest extends TestCase
     {
         $this->expectException(InvalidOrder::class);
 
-        Order::place('CMD-1', $this->event, self::at('2026-07-13 10:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-13 10:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+    }
+
+    public function testFirstDayOfEventIsIncluded(): void
+    {
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-09 00:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+
+        self::assertSame(400, $order->total()->amount());
     }
 
     public function testLastDayOfEventIsIncluded(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-12 23:59'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-12 23:59'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
 
         self::assertSame(400, $order->total()->amount());
     }
@@ -234,21 +241,21 @@ final class OrderTest extends TestCase
     {
         $this->expectException(InvalidOrder::class);
 
-        Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [], []);
+        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [], []);
     }
 
     public function testQuantityMustBePositive(): void
     {
         $this->expectException(InvalidOrder::class);
 
-        Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 0)], []);
+        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 0)], []);
     }
 
     public function testDiscountsCannotExceedSubtotal(): void
     {
         $this->expectException(InvalidOrder::class);
 
-        Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], [new AppliedDiscount('Trop', Money::cents(500))]);
+        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], [new AppliedDiscount('Trop', Money::cents(500))]);
     }
 
     public function testAnImportedOrderKeepsItsExternalIdAndTheGapAsTheServiceDiscount(): void
@@ -334,25 +341,50 @@ final class OrderTest extends TestCase
 
     public function testAManualOrderHasNoReportedFeesAndAFeeIsNeverNegative(): void
     {
-        self::assertNull(Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], [])->saleFees());
+        self::assertNull(Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], [])->saleFees());
         DomainExceptions::assertThrown(new NegativeAmount('payment_fee'), fn () => $this->imported('TX1', 1, 400)->settleSaleFee('sumup', 'TX1', Money::cents(-1)));
     }
 
     public function testOrdersOfDifferentEventsOrSourcesAreNotMerged(): void
     {
-        $other = Event::schedule(TestWorkspace::get(), 'Salon', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-08-01'), new \DateTimeImmutable('2026-08-01')));
-        $manual = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $other = new EventReference(new Ulid(), 'Salon', DateRange::fromDates(new \DateTimeImmutable('2026-08-01'), new \DateTimeImmutable('2026-08-01')));
+        $manual = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
 
         DomainExceptions::assertThrown(new OrdersNotMergeable('different_source'), fn () => $this->imported('TX1', 1, 400)->absorb($manual));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => Order::place('CMD-1', $other, self::at('2026-08-01 10:00'), [new OrderedItem($this->sticker->sellable(null), 1)], [])->absorb($manual));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => Order::place('CMD-1', TestWorkspace::get(), $other, self::at('2026-08-01 10:00'), [new OrderedItem($this->sticker->sellable(null), 1)], [])->absorb($manual));
         DomainExceptions::assertThrown(new OrdersNotMergeable('same_order'), static fn () => $manual->absorb($manual));
+    }
+
+    public function testOrdersOfTheSameEventIdMergeEvenWhenBuiltFromDifferentReferences(): void
+    {
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $again = new EventReference($this->event->id, 'Japan Expo', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
+        $other = Order::place('CMD-2', TestWorkspace::get(), $again, self::at('2026-07-10 15:05'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+
+        self::assertTrue($order->canAbsorb($other));
+    }
+
+    public function testOrdersWithoutAnEventMergeTogether(): void
+    {
+        $order = $this->withoutEvent('CMD-1', '2026-10-02 09:00');
+
+        self::assertTrue($order->canAbsorb($this->withoutEvent('CMD-2', '2026-10-02 09:05')));
+    }
+
+    public function testAnOrderWithAnEventAndOneWithoutAreNeverMergeable(): void
+    {
+        $withEvent = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $withoutEvent = $this->withoutEvent('CMD-2', '2026-07-10 15:05');
+
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => $withEvent->absorb($withoutEvent));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => $withoutEvent->absorb($withEvent));
     }
 
     public function testAnOrderCanAbsorbAnotherUnrefundedOrderOfItsEventAndSource(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
-        $sameEvent = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:05'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
-        $refunded = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:10'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $sameEvent = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:05'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $refunded = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:10'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
         $refunded->refund(self::at('2026-07-20 10:00'));
 
         self::assertTrue($order->canAbsorb($sameEvent));
@@ -363,7 +395,7 @@ final class OrderTest extends TestCase
 
     public function testAnOrderIsTickedOffOnceCheckedAndCanBeUnticked(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
         self::assertNull($order->checkedAt());
 
         $order->check(self::at('2026-07-13 09:00'));
@@ -407,6 +439,11 @@ final class OrderTest extends TestCase
         return Order::imported('CMD-1', TestWorkspace::get(), 'sumup', $code, $code, $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), $stickers)], Money::cents($charged), Money::zero(), null, $rules, 'Remise SumUp');
     }
 
+    private function withoutEvent(string $reference, string $localTime): Order
+    {
+        return Order::placeOn($reference, new Ulid(), TestWorkspace::get(), self::at($localTime), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+    }
+
     private static function at(string $localTime): \DateTimeImmutable
     {
         return new \DateTimeImmutable($localTime, new \DateTimeZone('Europe/Paris'));
@@ -415,7 +452,7 @@ final class OrderTest extends TestCase
     public function testMovedSalesKeepTheirPricesAndMergeWithTheSameItemAtTheSamePrices(): void
     {
         $tee = Costs::bought(Product::create(TestWorkspace::get(), 'TEE', 'Tee', Money::cents(2_000), TestProductType::get(), ['M']), 900);
-        $order = Order::place('CMD-1', $this->event, new \DateTimeImmutable('2026-07-10 12:00'), [
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), [
             new OrderedItem($this->tshirt->sellable('M'), 1),
             new OrderedItem($tee->sellable('M'), 2),
             new OrderedItem($this->tshirt->sellable('S'), 1),
@@ -432,9 +469,9 @@ final class OrderTest extends TestCase
 
     public function testMovedSalesAtAnotherPriceStayOnTheirOwnLine(): void
     {
-        $order = Order::place('CMD-1', $this->event, new \DateTimeImmutable('2026-07-10 12:00'), [new OrderedItem($this->sticker->sellable(null), 2)], []);
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), [new OrderedItem($this->sticker->sellable(null), 2)], []);
         $cheaper = Costs::bought(Product::create(TestWorkspace::get(), 'MUG', 'Mug', Money::cents(300), TestProductType::get()), 80);
-        $order2 = Order::place('CMD-1', $this->event, new \DateTimeImmutable('2026-07-10 12:00'), [new OrderedItem($cheaper->sellable(null), 1), new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $order2 = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), [new OrderedItem($cheaper->sellable(null), 1), new OrderedItem($this->sticker->sellable(null), 1)], []);
 
         $order->moveSales($this->sticker->id(), null, $cheaper->sellable(null));
         $order2->moveSales($this->sticker->id(), null, $cheaper->sellable(null));
@@ -459,7 +496,7 @@ final class OrderTest extends TestCase
 
     public function testAmountsWithoutProductStayOnTheirOwnLines(): void
     {
-        $order = Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), [
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [
             new OrderedItem(SellableItem::unknown('Produit inconnu', Money::cents(1_000)), 1),
             new OrderedItem(SellableItem::unknown('Produit inconnu', Money::cents(200)), 1),
         ], []);
