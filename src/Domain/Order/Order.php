@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domain\Order;
 
 use App\Domain\Discount\AppliedDiscount;
-use App\Domain\Discount\DiscountRule;
 use App\Domain\Identity\Workspace;
 use App\Domain\Order\Exception\DiscountAlreadyGranted;
 use App\Domain\Order\Exception\DiscountExceedsSubtotal;
@@ -737,15 +736,18 @@ class Order implements Referenced
         return array_map(AppliedDiscount::fromArray(...), $this->appliedDiscounts);
     }
 
-    public function grantDiscount(DiscountRule $rule): void
+    /**
+     * @param callable(\DateTimeImmutable): AppliedDiscount $grantOn
+     */
+    public function grantDiscount(callable $grantOn): void
     {
         if ($this->isRefunded()) {
             throw new RefundedOrderLocked($this->reference);
         }
-        $granted = $rule->grantOn($this->placedAt);
+        $granted = $grantOn($this->placedAt);
         $discounts = $this->appliedDiscounts();
-        if (array_any($discounts, static fn (AppliedDiscount $discount): bool => $discount->isManual() && $rule->id()->equals($discount->ruleId))) {
-            throw new DiscountAlreadyGranted($rule->name(), $this->reference);
+        if (array_any($discounts, static fn (AppliedDiscount $discount): bool => $discount->isManual() && null !== $granted->ruleId && $granted->ruleId->equals($discount->ruleId))) {
+            throw new DiscountAlreadyGranted($granted->label, $this->reference);
         }
 
         $this->settleDiscounts([...$discounts, $granted]);

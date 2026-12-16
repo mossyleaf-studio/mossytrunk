@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Application\Integration\ImportSales;
+
+use App\Application\Integration\ConfigureConnection\AddConnectionHandler;
+use App\Application\Integration\ExternalLine;
+use App\Application\Integration\ImportSales\ExternalItemCreator;
+use App\Application\Integration\ImportSales\ExternalItemLinkLookup;
+use App\Application\Integration\ImportSales\ExternalItemMatcher;
+use App\Application\Integration\ImportSales\ExternalItemMemory;
+use App\Application\Integration\ImportSales\ExternalItemResolution;
+use App\Application\Integration\ImportSales\ExternalItemResolutionContext;
+use App\Application\Integration\ImportSales\ExternalItemVariantResolver;
+use App\Application\Integration\ImportSales\ImportedCatalogue;
+use App\Application\Integration\LinePrices;
+use App\Application\Product\UpdateProduct\UpdateProduct;
+use App\Application\Product\UpdateProduct\UpdateProductHandler;
+use App\Application\Sales\CreateChannel\CreateChannelHandler;
+use App\Domain\Identity\Workspace;
+use App\Domain\Integration\ExternalItem;
+use App\Domain\Integration\ExternalItemRepository;
+use App\Domain\Integration\ServiceConnectionRepository;
+use App\Domain\Product\Product;
+use App\Domain\Product\ProductRepository;
+use App\Domain\Sales\ChannelKind;
+use App\Domain\Shared\Money;
+use App\Tests\Support\ActsAsUser;
+use App\Tests\Support\CreatesProducts;
+use App\Tests\Support\ExternalSales;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Ulid;
+
+final class ExternalItemCollaboratorsTest extends KernelTestCase
+{
+    use ActsAsUser;
+    use CreatesProducts;
+
+    private ImportedCatalogue $catalogue;
+
+    private Workspace $workspace;
+
+    protected function setUp(): void
+    {
+        self::actAsMemberOf();
+        $this->catalogue = self::getContainer()->get(ExternalItemResolution::class)->catalogue();
+        $this->connect();
+        $this->workspace = self::getContainer()->get(ServiceConnectionRepository::class)->get('sumup')->workspace();
+    }
+
+    public function testTheMatcherPrefersTheSkuToTheName(): void
+    {
+        $badge = self::createProduct('Badge', 300, reference: 'BDG');
+        self::createProduct('Aimant', 500);
+
+        $item = $this->matcher()->match($this->context(), 'Aimant', null, $this->line('Aimant', 500, sku: 'BDG'));
+
+        self::assertSame($badge, (string) $item?->productId);
+    }
+
+    public function testTheMatcherReadsAVariantFromTheSku(): void
+    {
+        $badge = self::createProduct('Badge', 300, variants: ['Bleu', 'Rouge'], reference: 'BDG');
+
+        $item = $this->matcher()->match($this->context(), 'Whatever', null, $this->line('Whatever', 300, sku: 'BDG-Rouge'));
+
+        self::assertSame([$badge, 'Rouge'], [(string) $item?->productId, $item?->variant]);
+    }
+
+    public function testTheMatcherFindsAProductByNameAndAVariantWrittenInTheName(): void
+    {
+        $badge = self::createProduct('Badge', 300, variants: ['Bleu', 'Rouge']);
+
+        $byVariant = $this->matcher()->match($this->context(), 'Badge', 'Bleu', $this->line('Badge', 300, 'Bleu'));
+        $byName = $this->matcher()->match($this->context(), 'Badge - Rouge', null, $this->line('Badge - Rouge', 300));
+
+        self::assertSame([$badge, 'Bleu', $badge, 'Rouge'], [(string) $byVariant?->productId, $byVariant?->variant, (string) $byName?->productId, $byName?->variant]);
+    }
+
+    public function testTheMatcherLeavesAnUnknownNameOrAnAmbiguousProductUnmatched(): void
+    {
+        self::createProduct('Badge', 300, variants: ['Bleu', 'Rouge']);
+
+        self::assertNull($this->matcher()->match($this->context(), 'Inconnu', null, $this->line('Inconnu', 100)));
+        self::assertNull($this->matcher()->match($this->context(), 'Badge', null, $this->line('Badge', 300)));
+    }
+
+    public function testTheVariantResolverPicksTheOnlyVariantAndRefusesWhenSeveralRemain(): void
+    {
+        $single = self::createProduct('Carnet', 800, variants: ['A5']);
+        self::createProduct('Badge', 300, variants: ['Bleu', 'Rouge']);
+        $variants = new ExternalItemVariantResolver();
+
+        $one = $variants->withoutVariant($this->context(), $this->product($single), $this->line('Carnet', 800));
+        $several = $variants->withoutVariant($this->context(), $this->catalogue->named('Badge') ?? self::fail(), $this->line('Badge', 300));
+
+        self::assertSame('A5', $one?->variant);
+        self::assertNull($several);
+    }
+
+    public function testTheVariantResolverRefusesAVariantTheProductDoesNotHave(): void
+    {
+        $badge = $this->product(self::createProduct('Badge', 300, variants: ['Bleu']));
+
+        self::assertNull((new ExternalItemVariantResolver())->forProduct($this->context(), $badge, 'Vert', $this->line('Badge', 300, 'Vert')));
+    }
+
+    public function testTheVariantResolverPricesAtTheHigherOfTheCatalogueAndLinePricesOrAtTheListedLinePrice(): void
+    {
+        $badge = $this->product(self::createProduct('Badge', 300));
+        $variants = new ExternalItemVariantResolver();
+
+        $discounted = $variants->sold($this->context(), $badge, null, $this->line('Badge', 250));
+        $higher = $variants->sold($this->context(), $badge, null, $this->line('Badge', 350));
+        $listed = $variants->sold($this->context(linePrices: LinePrices::Listed), $badge, null, $this->line('Badge', 250));
+
+        self::assertSame([300, 350, 250], [$discounted?->sellingPrice->amount(), $higher?->sellingPrice->amount(), $listed?->sellingPrice->amount()]);
+    }
+
+    public function testTheVariantResolverUsesTheChannelPrice(): void
+    {
+        $channel = self::getContainer()->get(CreateChannelHandler::class)('Stand', ChannelKind::Market, 'sumup');
+        $badge = self::createProduct('Badge', 300);
+        self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($badge, 'Badge', 300, [], channelPrices: [(string) $channel => 250]));
+
+        $item = (new ExternalItemVariantResolver())->listed($this->context(channelId: $channel), $this->product($badge), null, null);
+
+        self::assertSame(250, $item?->sellingPrice->amount());
+    }
+
+    public function testTheCreatorCreatesTheMissingProductAndVariantButNeverDuplicatesAKnownProduct(): void
+    {
+        self::createProduct('Badge', 300);
+        $creator = new ExternalItemCreator(new ExternalItemVariantResolver());
+        $context = $this->context();
+
+        $created = $creator->create($context, 'Aimant', null, $this->line('Aimant', 500));
+        $withVariant = $creator->create($context, 'Magnet', 'Vert', $this->line('Magnet', 400, 'Vert'));
+        $known = $creator->create($context, 'Badge', null, $this->line('Badge', 300));
+
+        self::assertSame([500, 'Vert', null, 2], [$created?->sellingPrice->amount(), $withVariant?->variant, $known, $this->catalogue->createdCount()]);
+    }
+
+    public function testTheLinkLookupFollowsASingleLinkAndAnAbsentOneIsNotResolved(): void
+    {
+        $badge = self::createProduct('Badge', 300, variants: ['Bleu']);
+        $lookup = new ExternalItemLinkLookup(new ExternalItemVariantResolver());
+        $context = $this->context();
+
+        $items = $lookup->resolve($context, $this->rememberedLinkedTo($badge, 'Bleu'), $this->line('Etsy Badge', 300));
+
+        self::assertNotNull($items);
+        self::assertSame([$badge, 'Bleu', 2], [(string) $items[0]->item->productId, $items[0]->item->variant, $items[0]->quantity]);
+        self::assertNull($lookup->resolve($context, null, $this->line('Etsy Badge', 300)));
+        self::assertNull($lookup->resolve($context, ExternalItem::seen($this->workspace, 'sumup', 'x', 'X', null, new \DateTimeImmutable()), $this->line('X', 100)));
+    }
+
+    public function testTheMemoryRemembersASeenItemOnceAndCountsTheOnesStillToLink(): void
+    {
+        $memory = new ExternalItemMemory(self::getContainer()->get(ExternalItemRepository::class), self::getContainer()->get(ServiceConnectionRepository::class)->get('sumup'));
+        $line = $this->line('Mousse', 400);
+        $now = new \DateTimeImmutable('2030-01-01');
+
+        self::assertNull($memory->find($line->externalRef, null));
+        $first = $memory->remember(null, 'Mousse', null, $line, $now);
+        $again = $memory->remember($memory->find($line->externalRef, null), 'Mousse v2', null, $line, $now->modify('+1 day'));
+
+        self::assertSame([$first, 'Mousse v2', 1], [$again, $again->label(), $memory->itemsToLink()]);
+        $first->link(new Ulid(), null);
+        self::assertSame(0, $memory->itemsToLink());
+    }
+
+    private function matcher(): ExternalItemMatcher
+    {
+        return new ExternalItemMatcher(new ExternalItemVariantResolver());
+    }
+
+    private function context(LinePrices $linePrices = LinePrices::MayBeDiscounted, ?Ulid $channelId = null): ExternalItemResolutionContext
+    {
+        return new ExternalItemResolutionContext($this->catalogue, $linePrices, $channelId, null);
+    }
+
+    private function line(string $name, int $price, ?string $variant = null, ?string $sku = null): ExternalLine
+    {
+        return new ExternalLine(mb_strtolower($name), $name, Money::cents($price), 2, $variant, sku: $sku);
+    }
+
+    private function product(string $id): Product
+    {
+        return self::getContainer()->get(ProductRepository::class)->get(new Ulid($id));
+    }
+
+    private function connect(): void
+    {
+        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']);
+    }
+
+    private function rememberedLinkedTo(string $productId, ?string $variant): ExternalItem
+    {
+        $item = ExternalItem::seen($this->workspace, 'sumup', 'etsy badge', 'Etsy Badge', null, new \DateTimeImmutable());
+        $item->link(new Ulid($productId), $variant);
+
+        return $item;
+    }
+}
