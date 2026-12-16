@@ -28,7 +28,7 @@ final readonly class DeleteCollectionHandler
             $design->leaveCollection();
         }
         foreach ($this->discountRules->all() as $rule) {
-            $rule->withdrawCollection($collection);
+            $rule->withdrawCollection($collection->id(), $collection->name());
         }
         $this->collections->remove($collection);
         $this->transaction->commit();

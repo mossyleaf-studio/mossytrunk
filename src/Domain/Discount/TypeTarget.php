@@ -4,55 +4,46 @@ declare(strict_types=1);
 
 namespace App\Domain\Discount;
 
-use App\Domain\Design\DesignCollection;
-use App\Domain\Product\Exception\UnknownTypeVariant;
-use App\Domain\Product\ProductType;
-use App\Domain\Product\VariantLabel;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
 
 #[ORM\Entity]
 class TypeTarget extends ConditionTarget
 {
-    #[ORM\ManyToOne(targetEntity: ProductType::class)]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
-    private ProductType $type;
+    #[ORM\Column(type: UlidType::NAME)]
+    private Ulid $typeId;
 
-    public function __construct(DiscountCondition $condition, ProductType $type, ?string $variant = null, ?DesignCollection $collection = null)
+    public function __construct(DiscountCondition $condition, Ulid $typeId, ?string $variant = null, ?Ulid $collectionId = null)
     {
         parent::__construct($condition);
-        $this->type = $type;
-        $this->collection = $collection;
-        $this->variant = null === $variant ? null : (VariantLabel::find($type->variants(), $variant) ?? throw new UnknownTypeVariant($type->name(), $variant));
+        $this->typeId = $typeId;
+        $this->collectionId = $collectionId;
+        $this->variant = $variant;
     }
 
-    public function subject(): ProductType
+    public function subjectId(): Ulid
     {
-        return $this->type;
+        return $this->typeId;
     }
 
-    public function concerns(ProductType $type): bool
+    public function concerns(Ulid $typeId, array $productIds): bool
     {
-        return $this->type === $type;
+        return $this->typeId->equals($typeId);
     }
 
     public function kind(): string
     {
-        return 'type';
+        return TargetKind::Type->value;
     }
 
     protected function matchesSubject(Ulid $productId, Ulid $typeId): bool
     {
-        return $this->type->id()->equals($typeId);
+        return $this->typeId->equals($typeId);
     }
 
     protected function specificityOfSubject(): int
     {
         return 0;
-    }
-
-    protected function nameOfSubject(): string
-    {
-        return $this->type->name();
     }
 }

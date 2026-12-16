@@ -34,6 +34,7 @@ final readonly class RenameTypeVariantHandler
         $to = VariantLabel::clean($to);
 
         $products = $this->products->ofType($type);
+        $productIds = array_map(static fn (Product $product): Ulid => $product->id(), $products);
         foreach ($products as $product) {
             $product->renameVariant($current, $to);
         }
@@ -44,10 +45,10 @@ final readonly class RenameTypeVariantHandler
             $design->renameVariant($type, $current, $to);
         }
         foreach ($this->discountRules->all() as $rule) {
-            $rule->renameVariant($type, $current, $to);
+            $rule->renameVariant($type->id(), $productIds, $current, $to);
         }
 
-        $this->relabelling->relabel(array_map(static fn (Product $product): Ulid => $product->id(), $products), $current, $to);
+        $this->relabelling->relabel($productIds, $current, $to);
         $this->transaction->commit();
     }
 }

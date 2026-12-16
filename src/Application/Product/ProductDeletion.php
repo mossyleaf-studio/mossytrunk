@@ -21,7 +21,7 @@ final readonly class ProductDeletion
         $rules = $this->discountRules->all();
         foreach ($products as $product) {
             foreach ($rules as $rule) {
-                $rule->withdrawProduct($product);
+                $rule->withdrawProduct($product->id(), $product->displayName());
             }
             $this->products->remove($product);
         }

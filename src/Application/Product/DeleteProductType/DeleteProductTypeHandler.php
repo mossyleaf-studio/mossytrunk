@@ -34,7 +34,7 @@ final readonly class DeleteProductTypeHandler
         }
 
         foreach ($this->discountRules->all() as $rule) {
-            $rule->withdrawType($type);
+            $rule->withdrawType($type->id(), $type->name());
         }
         $this->types->remove($type);
         $this->transaction->commit();
