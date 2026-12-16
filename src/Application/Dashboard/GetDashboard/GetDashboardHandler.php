@@ -4,22 +4,19 @@ declare(strict_types=1);
 
 namespace App\Application\Dashboard\GetDashboard;
 
+use App\Application\Event\EventResults;
 use App\Application\Reporting\CatalogueAlerts;
 use App\Application\Reporting\ProductSalesLedger;
 use App\Application\Reporting\ProductTypeNames;
 use App\Application\Reporting\SalesLedger;
-use App\Application\Stock\ConsumedSupplies;
 use App\Domain\Event\Event;
 use App\Domain\Event\EventRepository;
-use App\Domain\Event\ExpenseShares;
 use App\Domain\Reporting\EventAmounts;
 use App\Domain\Reporting\MonthlyResults;
 use App\Domain\Reporting\ProductSales;
 use App\Domain\Reporting\SalesByProduct;
 use App\Domain\Reporting\SalesFigures;
-use App\Domain\Reporting\SalesTotals;
 use App\Domain\Shared\DateRange;
-use App\Domain\Shared\Money;
 use Psr\Clock\ClockInterface;
 
 final readonly class GetDashboardHandler
@@ -32,7 +29,7 @@ final readonly class GetDashboardHandler
         private EventRepository $events,
         private ProductTypeNames $typeNames,
         private CatalogueAlerts $alerts,
-        private ConsumedSupplies $consumedSupplies,
+        private EventResults $eventResults,
         private ClockInterface $clock,
     ) {
     }
@@ -40,9 +37,8 @@ final readonly class GetDashboardHandler
     public function __invoke(?int $year = null): DashboardView
     {
         $events = $this->events->all();
-        $consumed = $this->consumedSupplies->byEvent();
-        $shares = ExpenseShares::among($events);
-        $results = MonthlyResults::of($this->sales->totalsByMonth(), array_map(static fn (Event $event): EventAmounts => new EventAmounts($event->period()->start(), $shares->totalOf($event), $consumed[(string) $event->id()] ?? Money::zero(), $event->donationsTotal()), $events));
+        $figures = $this->eventResults->byEvent();
+        $results = MonthlyResults::of($this->sales->totalsByMonth(), array_map(static fn (Event $event): EventAmounts => new EventAmounts($event->period()->start(), $figures[(string) $event->id()]->expenses, $figures[(string) $event->id()]->consumedSupplies, $figures[(string) $event->id()]->donations), $events));
         $year ??= DateRange::yearOf($this->clock->now());
 
         $months = [];
@@ -60,7 +56,7 @@ final readonly class GetDashboardHandler
             $months,
             $results->year($year)->toArray(),
             array_map(static fn (int $y): array => ['year' => $y] + $results->year($y)->toArray(), $results->years()),
-            $this->eventsOf($year, $events, $shares, $consumed),
+            $this->eventsOf($year, $events, $figures),
             array_map(static fn (ProductSales $product): array => [
                 'id' => (string) $product->productId,
                 'name' => $product->productName,
@@ -76,21 +72,19 @@ final readonly class GetDashboardHandler
     }
 
     /**
-     * @param list<Event>          $events
-     * @param array<string, Money> $consumed
+     * @param list<Event>                 $events
+     * @param array<string, SalesFigures> $figures
      *
      * @return list<array{id: string, name: string, startDate: string, turnover: int, result: int}>
      */
-    private function eventsOf(int $year, array $events, ExpenseShares $shares, array $consumed): array
+    private function eventsOf(int $year, array $events, array $figures): array
     {
-        $sales = $this->sales->totalsByEvent();
-
         $rows = [];
         foreach ($events as $event) {
             if (!$event->startsIn($year)) {
                 continue;
             }
-            $result = SalesFigures::of($sales[(string) $event->id()] ?? SalesTotals::zero(), $shares->totalOf($event), $consumed[(string) $event->id()] ?? null, $event->donationsTotal());
+            $result = $figures[(string) $event->id()];
             $rows[] = [
                 'id' => (string) $event->id(),
                 'name' => $event->name(),
