@@ -6,12 +6,8 @@ namespace App\Application\Accounting\ExportOrders;
 
 use App\Application\Csv;
 use App\Application\Integration\Connectors;
-use App\Application\Order\OrderEvents;
 use App\Application\Translator;
 use App\Domain\Accounting\Exception\DeclarationPeriodEndsBeforeStart;
-use App\Domain\Order\ImportedSale;
-use App\Domain\Order\OrderLine;
-use App\Domain\Order\OrderRepository;
 use App\Domain\Order\PaymentMethod;
 use App\Domain\Shared\BusinessTime;
 use App\Domain\Shared\DateRange;
@@ -22,10 +18,9 @@ final readonly class ExportOrdersHandler
     private const array COLUMNS = ['reference', 'externalReferences', 'date', 'time', 'source', 'event', 'payment', 'items', 'detail', 'subtotal', 'discounts', 'shipping', 'total', 'cost', 'supplies', 'channelCosts', 'margin'];
 
     public function __construct(
-        private OrderRepository $orders,
+        private OrdersExport $orders,
         private Connectors $connectors,
         private Translator $translator,
-        private OrderEvents $events,
     ) {
     }
 
@@ -37,30 +32,29 @@ final readonly class ExportOrdersHandler
             throw new DeclarationPeriodEndsBeforeStart();
         }
 
-        $orders = array_reverse($this->orders->salesWithin(DateRange::fromDates($start, $end)));
+        $orders = $this->orders->within(DateRange::fromDates($start, $end));
 
-        $eventNames = $this->events->names($orders);
         $rows = [array_map(fn (string $column): string => $this->translator->trans('export.orders.column.'.$column), self::COLUMNS)];
         foreach ($orders as $order) {
-            $placedAt = BusinessTime::local($order->placedAt());
+            $placedAt = BusinessTime::local($order->placedAt);
             $rows[] = [
-                $order->reference(),
-                implode(', ', array_map(static fn (ImportedSale $sale): string => $sale->reference(), $order->importedSales())),
+                $order->reference,
+                $order->externalReferences,
                 $placedAt->format('d/m/Y'),
                 $placedAt->format('H:i'),
-                $this->connectors->labelOf($order->source()),
-                $eventNames[(string) $order->eventId()] ?? '',
-                $this->payment($order->paymentMethod()),
-                (string) $order->itemCount(),
-                implode(', ', array_map(static fn (OrderLine $line): string => \sprintf('%d × %s', $line->quantity(), $line->label()), $order->lines())),
-                self::amount($order->subtotal()),
-                self::amount($order->discountTotal()),
-                self::amount($order->shipping()),
-                self::amount($order->total()),
-                self::amount($order->costOfGoods()),
-                self::amount($order->suppliesCost()),
-                self::amount($order->channelCosts()),
-                self::amount($order->profit()),
+                $this->connectors->labelOf($order->source),
+                $order->eventName ?? '',
+                $this->payment($order->paymentMethod),
+                (string) $order->items,
+                $order->detail,
+                self::amount($order->subtotal),
+                self::amount($order->discounts),
+                self::amount($order->shipping),
+                self::amount($order->total),
+                self::amount($order->cost),
+                self::amount($order->supplies),
+                self::amount($order->channelCosts),
+                self::amount($order->margin),
             ];
         }
 

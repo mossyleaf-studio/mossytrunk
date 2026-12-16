@@ -21,6 +21,13 @@ interface StockRepository
     public function ofProduct(Ulid $productId): array;
 
     /**
+     * @param list<Ulid> $productIds
+     *
+     * @return array<string, list<StockItem>>
+     */
+    public function ofProducts(array $productIds): array;
+
+    /**
      * @return list<StockItem>
      */
     public function receivedFrom(Ulid $supplierOrderId): array;
