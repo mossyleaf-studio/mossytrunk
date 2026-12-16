@@ -18,8 +18,9 @@ final readonly class ProductPayload
         #[Assert\NotBlank(message: 'name.required')]
         #[Assert\Length(max: 255)]
         public string $name = '',
+        #[Assert\NotNull(message: 'sellingPrice.required')]
         #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
-        public int $sellingPrice = 0,
+        public ?int $sellingPrice = null,
         #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])]
         #[Assert\Unique(message: 'variant.duplicate')]
         public array $variants = [],

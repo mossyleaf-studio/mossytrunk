@@ -37,7 +37,7 @@ function edit(change = null) {
 
 function onSubmit() {
     return run(async () => {
-        await props.save(editing.value === NEW ? null : editing.value, { price: form.price ?? -1, since: form.since });
+        await props.save(editing.value === NEW ? null : editing.value, { price: form.price, since: form.since });
         editing.value = null;
     });
 }

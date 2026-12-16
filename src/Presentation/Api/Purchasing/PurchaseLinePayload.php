@@ -16,8 +16,9 @@ final readonly class PurchaseLinePayload
         public ?string $variant = null,
         #[Assert\Positive(message: 'quantity.atLeastOne')]
         public int $quantity = 1,
+        #[Assert\NotNull(message: 'pricePaid.required')]
         #[Assert\PositiveOrZero(message: 'pricePaid.negative')]
-        public int $totalPrice = 0,
+        public ?int $totalPrice = null,
         #[Assert\PositiveOrZero(message: 'supplierOrder.received.negative')]
         public ?int $received = null,
     ) {
@@ -25,6 +26,6 @@ final readonly class PurchaseLinePayload
 
     public function toLine(): PurchaseLine
     {
-        return new PurchaseLine($this->productId, $this->variant, $this->quantity, $this->totalPrice, $this->received);
+        return new PurchaseLine($this->productId, $this->variant, $this->quantity, (int) $this->totalPrice, $this->received);
     }
 }

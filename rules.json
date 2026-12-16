@@ -32,16 +32,6 @@
             "assets/vue/pages/ProductsPage.vue",
             "assets/vue/pages/StockCheckPage.vue"
         ],
-        "sentinel": [
-            "assets/vue/components/channels/ChannelCostForm.vue",
-            "assets/vue/components/channels/ChannelPriceForm.vue",
-            "assets/vue/components/designs/DeclinationCard.vue",
-            "assets/vue/components/designs/GabaritManager.vue",
-            "assets/vue/components/products/PriceHistory.vue",
-            "assets/vue/components/products/ProductForm.vue",
-            "assets/vue/components/products/RestockForm.vue",
-            "assets/vue/composables/supplierOrderPayload.js"
-        ],
         "remote-message": [
             "src/Infrastructure/Connector/Etsy/EtsyApiGateway.php",
             "src/Infrastructure/Connector/SumUp/SumUpApiGateway.php"

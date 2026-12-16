@@ -39,7 +39,7 @@ const typePrefix = computed(() => (props.declination.gabarit.prefixesNames ? pro
 const typeColor = computed(() => types.value.find((type) => type.id === props.declination.gabarit.typeId)?.color ?? null);
 const displayName = computed(() => (form.productName.trim() ? [typePrefix.value, form.productName.trim()].filter(Boolean).join(' ') : ''));
 
-const onSubmit = () => run(() => props.submit({ ...form, sellingPrice: form.sellingPrice ?? -1 }));
+const onSubmit = () => run(() => props.submit({ ...form }));
 </script>
 
 <template>

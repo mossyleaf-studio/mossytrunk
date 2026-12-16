@@ -97,7 +97,7 @@ final class OrderApiTest extends WebTestCase
         $this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
         $type = ProductTypesApi::create($client);
         $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => $type])['id'];
-        $sleeve = Json::string($this->post($client, '/api/products', ['name' => 'Pochette', 'typeId' => $type, 'kind' => 'supply']), 'id');
+        $sleeve = Json::string($this->post($client, '/api/products', ['name' => 'Pochette', 'sellingPrice' => 0, 'typeId' => $type, 'kind' => 'supply']), 'id');
         $order = Json::string($this->post($client, '/api/orders', ['placedAt' => '2026-07-10T15:30', 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]), 'id');
         $client->jsonRequest('GET', '/api/sales-channels');
         $main = Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id');

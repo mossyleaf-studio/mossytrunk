@@ -73,10 +73,10 @@ test('a channel offers supplies that are added to its orders, one by one or in b
     const main = (await (await request.get('/api/sales-channels')).json()).find((channel) => channel.main);
     const type = await createType(request, unique('Emballage'), { prefixesNames: false });
     const sleeveName = unique('Pochette');
-    const sleeve = await (await request.post('/api/products', { data: { name: sleeveName, typeId: type.id, kind: 'supply' } })).json();
+    const sleeve = await (await request.post('/api/products', { data: { name: sleeveName, typeId: type.id, sellingPrice: 0, kind: 'supply' } })).json();
     await restock(request, sleeve, { quantity: 50, totalPaid: 500 });
     const flyerName = unique('Flyer');
-    const flyer = await (await request.post('/api/products', { data: { name: flyerName, typeId: type.id, kind: 'supply' } })).json();
+    const flyer = await (await request.post('/api/products', { data: { name: flyerName, typeId: type.id, sellingPrice: 0, kind: 'supply' } })).json();
     await restock(request, flyer, { quantity: 50, totalPaid: 100 });
     const event = await createEvent(request);
     const sticker = await createProduct(request, { name: unique('Sticker') });

@@ -19,7 +19,7 @@ final class StockApiTest extends WebTestCase
         $client = self::signedInClient();
         $type = ProductTypesApi::create($client);
         $sticker = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => $type]);
-        $sleeve = self::created($client, '/api/products', ['name' => 'Pochette', 'typeId' => $type, 'kind' => 'supply']);
+        $sleeve = self::created($client, '/api/products', ['name' => 'Pochette', 'sellingPrice' => 0, 'typeId' => $type, 'kind' => 'supply']);
         $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $sticker, 'quantity' => 10, 'totalPaid' => 1_000]);
         $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $sleeve, 'quantity' => 100, 'totalPaid' => 500]);
 

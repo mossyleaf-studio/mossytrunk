@@ -16,13 +16,14 @@ final readonly class RestockPayload
         public ?string $variant = null,
         #[Assert\Positive(message: 'quantity.atLeastOne')]
         public int $quantity = 1,
+        #[Assert\NotNull(message: 'pricePaid.required')]
         #[Assert\PositiveOrZero(message: 'pricePaid.negative')]
-        public int $totalPaid = 0,
+        public ?int $totalPaid = null,
     ) {
     }
 
     public function toCommand(): Restock
     {
-        return new Restock($this->productId, $this->variant, $this->quantity, $this->totalPaid);
+        return new Restock($this->productId, $this->variant, $this->quantity, (int) $this->totalPaid);
     }
 }

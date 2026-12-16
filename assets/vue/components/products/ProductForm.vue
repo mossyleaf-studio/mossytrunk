@@ -82,7 +82,7 @@ function onSubmit() {
             name: form.name,
             reference: form.reference.trim() === '' && !isEditing.value ? null : form.reference,
             kind: form.kind,
-            sellingPrice: supply.value ? 0 : form.sellingPrice ?? -1,
+            sellingPrice: supply.value ? 0 : form.sellingPrice,
             variants: form.variants,
             lowStockThreshold: form.lowStockThreshold ?? 0,
             channelPrices: supply.value ? [] : otherChannels.value.map((channel) => ({ channelId: channel.id, price: form.channelPrices[channel.id] ?? null })),
