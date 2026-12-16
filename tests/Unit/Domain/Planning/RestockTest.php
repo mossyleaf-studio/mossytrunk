@@ -46,7 +46,6 @@ final class RestockTest extends TestCase
         self::assertSame(TestWorkspace::get(), $restock->workspace());
         self::assertSame('stickers holo', $restock->note());
         self::assertSame($event->id(), $restock->eventId());
-        self::assertNull($restock->day());
         self::assertSame(10, $restock->leadDays());
         self::assertSame('2026-07-12 00:00', $restock->targetDay($days)->format('Y-m-d H:i'));
         self::assertSame('2026-07-09 00:00', $restock->readyBy($days)->format('Y-m-d H:i'));
@@ -91,17 +90,6 @@ final class RestockTest extends TestCase
         Restock::plan(TestWorkspace::get(), $this->printer->id(), null, $this->event->id(), 0);
     }
 
-    public function testALegacyRestockOnADayKeepsThatDayAsItsTarget(): void
-    {
-        $restock = self::onLegacyDay($this->restock(), '2026-07-09');
-
-        self::assertNull($restock->eventId());
-        self::assertSame('2026-07-09', $restock->day()?->format('Y-m-d'));
-        self::assertSame('2026-07-09 00:00', $restock->targetDay(null)->format('Y-m-d H:i'));
-        self::assertSame('2026-07-09 00:00', $restock->readyBy(null)->format('Y-m-d H:i'));
-        self::assertSame('2026-06-29 00:00', $restock->orderBy(null)->format('Y-m-d H:i'));
-    }
-
     public function testReviseChangesEverything(): void
     {
         $restock = Restock::plan(TestWorkspace::get(), $this->printer->id(), 'stickers', $this->event->id(), 10);
@@ -115,19 +103,6 @@ final class RestockTest extends TestCase
         self::assertSame($event->id(), $restock->eventId());
         self::assertSame(20, $restock->leadDays());
         self::assertSame('2026-08-16', BusinessTime::day($restock->orderBy(self::daysOf($event))));
-    }
-
-    public function testRevisingALegacyRestockMovesItOntoAnEvent(): void
-    {
-        $restock = self::onLegacyDay($this->restock(), '2026-07-09');
-        $event = self::event('2026-09-08', '2026-09-09');
-
-        $restock->revise($this->printer->id(), null, $event->id(), 10, 'Imprimerie du Lac');
-
-        self::assertNull($restock->day());
-        self::assertSame($event->id(), $restock->eventId());
-        self::assertSame('2026-09-08', BusinessTime::day($restock->targetDay(self::daysOf($event))));
-        self::assertSame('2026-08-26', BusinessTime::day($restock->orderBy(self::daysOf($event))));
     }
 
     public function testReviseKeepsTheRules(): void
@@ -255,14 +230,6 @@ final class RestockTest extends TestCase
         self::assertTrue($restock->isPastOn(BusinessTime::at('2026-07-13 00:30'), self::daysOf($this->event)));
     }
 
-    public function testALegacyRestockIsPastOnceItsDayIsBehindToday(): void
-    {
-        $restock = self::onLegacyDay($this->restock(), '2026-07-09');
-
-        self::assertFalse($restock->isPastOn(BusinessTime::at('2026-07-09 22:00'), null));
-        self::assertTrue($restock->isPastOn(BusinessTime::at('2026-07-10 00:30'), null));
-    }
-
     public function testItsStateFollowsTheOrderByDay(): void
     {
         $restock = $this->restock();
@@ -280,14 +247,6 @@ final class RestockTest extends TestCase
     private function restock(?string $note = null): Restock
     {
         return Restock::plan(TestWorkspace::get(), $this->printer->id(), $note, $this->event->id(), 10);
-    }
-
-    private static function onLegacyDay(Restock $restock, string $day): Restock
-    {
-        (new \ReflectionProperty(Restock::class, 'eventId'))->setValue($restock, null);
-        (new \ReflectionProperty(Restock::class, 'day'))->setValue($restock, BusinessTime::at($day));
-
-        return $restock;
     }
 
     private function order(Supplier $supplier, string $orderedOn): PlacedOrder

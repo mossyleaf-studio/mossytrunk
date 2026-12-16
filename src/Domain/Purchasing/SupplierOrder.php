@@ -7,7 +7,6 @@ namespace App\Domain\Purchasing;
 use App\Domain\Identity\Workspace;
 use App\Domain\Purchasing\Exception\DiscountExceedsLines;
 use App\Domain\Purchasing\Exception\EmptySupplierOrder;
-use App\Domain\Purchasing\Exception\NonPositiveExchangeRate;
 use App\Domain\Purchasing\Exception\OrderedTwice;
 use App\Domain\Purchasing\Exception\ReceivedQuantityMissing;
 use App\Domain\Purchasing\Exception\SupplierOrderAlreadyReceived;
@@ -32,7 +31,6 @@ use Symfony\Component\Uid\Ulid;
 class SupplierOrder implements Referenced
 {
     public const int SUPPLIER_REFERENCE_MAX_LENGTH = 100;
-    public const int EURO_RATE = 1_000_000;
 
     #[ORM\Id]
     #[ORM\Column(type: UlidType::NAME, unique: true)]
@@ -61,11 +59,8 @@ class SupplierOrder implements Referenced
     #[ORM\Embedded(class: Money::class, columnPrefix: 'delivery_fees_')]
     private Money $deliveryFees;
 
-    #[ORM\Column(length: 3, enumType: Currency::class, options: ['default' => 'EUR'])]
-    private Currency $currency = Currency::Euro;
-
-    #[ORM\Column(options: ['default' => self::EURO_RATE])]
-    private int $exchangeRateMicros = self::EURO_RATE;
+    #[ORM\Embedded(class: ExchangeRate::class, columnPrefix: false)]
+    private ExchangeRate $exchangeRate;
 
     #[ORM\Column(length: 16, enumType: SupplierOrderStatus::class)]
     private SupplierOrderStatus $status = SupplierOrderStatus::Ordered;
@@ -87,6 +82,7 @@ class SupplierOrder implements Referenced
         $this->workspace = $supplier->workspace();
         $this->reference = $reference;
         $this->lines = new ArrayCollection();
+        $this->exchangeRate = ExchangeRate::euro();
         $this->revise($supplier, $orderedOn, $items, $discount, $deliveryFees);
     }
 
@@ -154,7 +150,7 @@ class SupplierOrder implements Referenced
             $other === $this || $other->id->equals($this->id) => 'same_order',
             !$other->supplier->id()->equals($this->supplier->id()) => 'different_supplier',
             $other->status !== $this->status => 'different_status',
-            $other->currency !== $this->currency || $other->exchangeRateMicros !== $this->exchangeRateMicros => 'different_currency',
+            !$other->exchangeRate->equals($this->exchangeRate) => 'different_currency',
             default => null,
         };
     }
@@ -198,32 +194,19 @@ class SupplierOrder implements Referenced
         return SupplierOrderStatus::Received === $this->status;
     }
 
-    public function priceIn(Currency $currency, int $exchangeRateMicros = self::EURO_RATE): void
+    public function priceIn(ExchangeRate $exchangeRate): void
     {
-        if (Currency::Euro === $currency) {
-            $exchangeRateMicros = self::EURO_RATE;
-        }
-        if ($exchangeRateMicros < 1) {
-            throw new NonPositiveExchangeRate();
-        }
-
-        $this->currency = $currency;
-        $this->exchangeRateMicros = $exchangeRateMicros;
+        $this->exchangeRate = $exchangeRate;
     }
 
     public function inEuros(Money $amount): Money
     {
-        return $amount->prorate($this->exchangeRateMicros, self::EURO_RATE);
+        return $this->exchangeRate->inEuros($amount);
     }
 
-    public function currency(): Currency
+    public function exchangeRate(): ExchangeRate
     {
-        return $this->currency;
-    }
-
-    public function exchangeRateMicros(): int
-    {
-        return $this->exchangeRateMicros;
+        return $this->exchangeRate;
     }
 
     public function referToSupplierOrder(?string $supplierReference): void

@@ -69,7 +69,7 @@ class StockItem
             throw new NegativeAmount('paid_price');
         }
 
-        $lot = new StockLot($this, $quantity, max(0, $quantity + min($this->onHand, 0)), $totalCost, $receivedAt, $origin, $sourceId);
+        $lot = StockLot::received($this, $quantity, max(0, $quantity + min($this->onHand, 0)), $totalCost, $receivedAt, $origin, $sourceId);
         $this->lots->add($lot);
         $this->onHand += $quantity;
         if ($lot->isPurchase()) {
@@ -139,7 +139,7 @@ class StockItem
     public function absorb(self $other): void
     {
         foreach ($other->lots() as $lot) {
-            $this->lots->add(new StockLot($this, $lot->quantity(), $lot->remaining(), $lot->totalCost(), $lot->receivedAt(), $lot->origin(), $lot->sourceId()));
+            $this->lots->add($lot->copyFor($this));
         }
         $this->onHand += $other->onHand;
         $this->lastUnitCostCents ??= $other->lastUnitCostCents;
@@ -164,7 +164,7 @@ class StockItem
         $this->onHand += $delta;
         $lot = null;
         if ($quantity > 0) {
-            $lot = new StockLot($this, $quantity, max(0, min($quantity, $previous->remaining() + $delta)), $totalCost, $receivedAt, LotOrigin::SupplierOrder, $supplierOrderId);
+            $lot = StockLot::restated($this, $quantity, max(0, min($quantity, $previous->remaining() + $delta)), $totalCost, $receivedAt, $supplierOrderId);
             $this->lots->add($lot);
         }
         $this->rebalanceLots();
@@ -184,15 +184,7 @@ class StockItem
         if (null !== $kept) {
             $this->lots->removeElement($kept);
         }
-        $this->lots->add(new StockLot(
-            $this,
-            $moved->quantity() + ($kept?->quantity() ?? 0),
-            $moved->remaining() + ($kept?->remaining() ?? 0),
-            $moved->totalCost()->add($kept?->totalCost() ?? Money::zero()),
-            null === $kept ? $moved->receivedAt() : min($moved->receivedAt(), $kept->receivedAt()),
-            LotOrigin::SupplierOrder,
-            $toSupplierOrderId,
-        ));
+        $this->lots->add(StockLot::mergedFrom($this, $moved, $kept, $toSupplierOrderId));
     }
 
     public function firstPurchaseUnitCost(): ?Money

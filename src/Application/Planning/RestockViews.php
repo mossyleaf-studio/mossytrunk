@@ -26,7 +26,7 @@ final readonly class RestockViews
      */
     public function of(array $restocks, PlanningDay $day): array
     {
-        $events = $this->events->findByIds(Related::ids(array_map(static fn (Restock $restock): ?Ulid => $restock->eventId(), $restocks)));
+        $events = $this->events->findByIds(Related::ids(array_map(static fn (Restock $restock): Ulid => $restock->eventId(), $restocks)));
         $suppliers = $this->suppliers->findByIds(Related::ids(array_map(static fn (Restock $restock): Ulid => $restock->supplierId(), $restocks)));
         $orders = $this->supplierOrders->findByIds(Related::ids(array_map(static fn (Restock $restock): ?Ulid => $restock->supplierOrderId(), $restocks)));
 
@@ -34,7 +34,7 @@ final readonly class RestockViews
             $restock,
             $day,
             Related::in($suppliers, $restock->supplierId(), 'supplier'),
-            Related::maybe($events, $restock->eventId(), 'event'),
+            Related::in($events, $restock->eventId(), 'event'),
             null === $restock->supplierOrderId() ? null : ($orders[(string) $restock->supplierOrderId()] ?? null),
         ), $restocks);
     }

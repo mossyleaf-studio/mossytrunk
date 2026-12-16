@@ -7,6 +7,7 @@ namespace App\Application\Integration\LinkExternalItem;
 use App\Application\Order\RequestedLine;
 use App\Application\Transaction;
 use App\Domain\Integration\ExternalItemRepository;
+use App\Domain\Integration\LinkedComponent;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Shared\Exception\NotFound;
 use Symfony\Component\Uid\Ulid;
@@ -30,11 +31,11 @@ final readonly class LinkExternalItemHandler
             throw new NotFound('external_item', $itemId);
         }
 
-        $item->linkAll(array_map(function (RequestedLine $line): array {
+        $item->linkAll(array_map(function (RequestedLine $line): LinkedComponent {
             $product = $this->products->get(Ulid::fromString($line->productId));
             $sellable = $product->sellable($line->variant);
 
-            return [$product->id(), $sellable->variant, $line->quantity, $sellable->label()];
+            return new LinkedComponent($product->id(), $sellable->variant, $line->quantity, $sellable->label());
         }, $lines));
         $this->transaction->commit();
     }

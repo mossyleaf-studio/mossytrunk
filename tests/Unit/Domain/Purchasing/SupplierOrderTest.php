@@ -9,6 +9,7 @@ use App\Domain\Purchasing\Currency;
 use App\Domain\Purchasing\Exception\InvalidPurchase;
 use App\Domain\Purchasing\Exception\NonPositiveLeadTime;
 use App\Domain\Purchasing\Exception\SupplierOrdersNotMergeable;
+use App\Domain\Purchasing\ExchangeRate;
 use App\Domain\Purchasing\PurchasedItem;
 use App\Domain\Purchasing\Supplier;
 use App\Domain\Purchasing\SupplierOrder;
@@ -293,14 +294,14 @@ final class SupplierOrderTest extends TestCase
         }, 'different_status'];
         yield 'another currency' => [static function (self $test, SupplierOrder $order): SupplierOrder {
             $other = $test->order();
-            $other->priceIn(Currency::Dollar, 900_000);
+            $other->priceIn(ExchangeRate::of(Currency::Dollar, 900_000));
 
             return $other;
         }, 'different_currency'];
         yield 'another exchange rate' => [static function (self $test, SupplierOrder $order): SupplierOrder {
-            $order->priceIn(Currency::Dollar, 900_000);
+            $order->priceIn(ExchangeRate::of(Currency::Dollar, 900_000));
             $other = $test->order();
-            $other->priceIn(Currency::Dollar, 950_000);
+            $other->priceIn(ExchangeRate::of(Currency::Dollar, 950_000));
 
             return $other;
         }, 'different_currency'];
