@@ -10,7 +10,7 @@ use App\Application\Design\CreateGabarit\CreateGabaritHandler;
 use App\Application\Design\DesignProduct\DesignProductHandler;
 use App\Application\Integration\ConfigureConnection\AddConnectionHandler;
 use App\Application\Integration\Exception\EmptyCatalogue;
-use App\Application\Integration\Exception\ServiceNotPublishingCatalogue;
+use App\Application\Integration\Exception\ServiceLacksCapability;
 use App\Application\Integration\ImportSales\ImportSalesHandler;
 use App\Application\Integration\PublishCatalogue\PublishCatalogueHandler;
 use App\Application\Integration\PublishCatalogue\PublishedCatalogue;
@@ -189,7 +189,7 @@ final class PublishCatalogueTest extends KernelTestCase
 
     public function testOnlyAServiceThatPublishesCataloguesCanBeAsked(): void
     {
-        DomainExceptions::assertThrown(new ServiceNotPublishingCatalogue('SumUp'), static fn (): PublishedCatalogue => self::getContainer()->get(PublishCatalogueHandler::class)('sumup'));
+        DomainExceptions::assertThrown(new ServiceLacksCapability('SumUp', 'catalogue_publishing'), static fn (): PublishedCatalogue => self::getContainer()->get(PublishCatalogueHandler::class)('sumup'));
     }
 
     private function publish(): PublishedCatalogue

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Integration\ExportCatalogue;
 
+use App\Application\Integration\CatalogueExporting;
 use App\Application\Integration\CatalogueItem;
 use App\Application\Integration\Connectors;
 use App\Application\Translator;
@@ -26,7 +27,7 @@ final readonly class ExportCatalogueHandler
 
     public function __invoke(string $service): CatalogueFile
     {
-        $connector = $this->connectors->exporting($service);
+        $connector = $this->connectors->capable($service, CatalogueExporting::class);
         $channel = $this->channels->linkedTo($service);
         $items = array_map(
             static fn (Product $product): CatalogueItem => new CatalogueItem($product->displayName(), $product->type()->name(), $product->reference(), $product->priceOn($channel?->id()), $product->activeVariants()),
