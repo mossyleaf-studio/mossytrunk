@@ -27,7 +27,7 @@ const shownPrice = computed(() => (follow.value ? props.product.sellingPrice : p
 
 async function onSubmit() {
     await run(async () => {
-        await props.submit(follow.value ? null : price.value ?? -1);
+        await props.submit(follow.value ? null : price.value, !follow.value);
         emit('saved', props.product.displayName);
     });
 }

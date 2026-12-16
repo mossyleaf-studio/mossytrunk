@@ -31,7 +31,7 @@ function onSubmit() {
             productId: props.product.id,
             variant: form.variant || null,
             quantity: form.quantity ?? 0,
-            totalPaid: form.totalPaid ?? -1,
+            totalPaid: form.totalPaid,
         });
         emit('saved', { quantity: form.quantity, variant: form.variant || null });
     });

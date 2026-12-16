@@ -14,6 +14,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 final readonly class SumUpApiGateway implements SumUpGateway
 {
     private const int PAGE_SIZE = 100;
+    private const string HOST = 'api.sumup.com';
 
     public function __construct(
         #[Target('sumup.client')]
@@ -47,8 +48,8 @@ final readonly class SumUpApiGateway implements SumUpGateway
 
                 $query = self::nextPageQuery($page);
             }
-        } catch (ExceptionInterface $exception) {
-            throw new ServiceUnreachable('SumUp', $exception->getMessage());
+        } catch (ExceptionInterface) {
+            throw new ServiceUnreachable('SumUp', self::HOST);
         }
     }
 

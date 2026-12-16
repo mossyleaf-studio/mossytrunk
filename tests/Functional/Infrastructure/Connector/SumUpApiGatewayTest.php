@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Infrastructure\Connector;
 
 use App\Application\Integration\Exception\ServiceUnavailable;
+use App\Application\Integration\Exception\ServiceUnreachable;
 use App\Infrastructure\Connector\SumUp\SumUpApiGateway;
 use App\Infrastructure\Connector\SumUp\SumUpCredentials;
 use App\Infrastructure\Connector\SumUp\SumUpPayloadMapper;
@@ -107,5 +108,23 @@ final class SumUpApiGatewayTest extends TestCase
 
         $this->expectException(ServiceUnavailable::class);
         iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('bad', 'MCODE'), null));
+    }
+
+    public function testTheReasonGivenToTheUserRepeatsNeitherTheUrlNorTheAnswer(): void
+    {
+        $failures = [
+            new MockResponse('{"message":"invalid token"}', ['http_code' => 401]),
+            new MockResponse('', ['error' => 'connection reset on https://api.sumup.com/v2.1/merchants/MCODE/transactions/history']),
+        ];
+
+        foreach ($failures as $failure) {
+            $client = new MockHttpClient($failure, 'https://api.sumup.com');
+            try {
+                iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('bad', 'MCODE'), null));
+                self::fail('SumUp should be unreachable.');
+            } catch (ServiceUnreachable $exception) {
+                self::assertSame(['service' => 'SumUp', 'reason' => 'api.sumup.com'], $exception->parameters());
+            }
+        }
     }
 }

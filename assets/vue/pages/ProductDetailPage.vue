@@ -199,7 +199,7 @@ onMounted(() => Promise.all([load().then(loadDesignChoices), loadTypes(), loadCh
                 :product="product"
                 :channel="pricingChannel"
                 :main="mainChannel"
-                :submit="(price) => setPrice(productId, pricingChannel.id, price)"
+                :submit="(price, custom) => setPrice(productId, pricingChannel.id, price, custom)"
                 @saved="onChannelPriceSaved"
                 @cancel="channelPriceOpen = false"
             />

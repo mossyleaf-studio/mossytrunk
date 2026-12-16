@@ -19,20 +19,6 @@
         "icons": [
             "assets/vue/components/reports/AbcConcentration.vue"
         ],
-        "sentinel": [
-            "assets/vue/components/channels/ChannelCostForm.vue",
-            "assets/vue/components/channels/ChannelPriceForm.vue",
-            "assets/vue/components/designs/DeclinationCard.vue",
-            "assets/vue/components/designs/GabaritManager.vue",
-            "assets/vue/components/products/PriceHistory.vue",
-            "assets/vue/components/products/ProductForm.vue",
-            "assets/vue/components/products/RestockForm.vue",
-            "assets/vue/composables/supplierOrderPayload.js"
-        ],
-        "remote-message": [
-            "src/Infrastructure/Connector/Etsy/EtsyApiGateway.php",
-            "src/Infrastructure/Connector/SumUp/SumUpApiGateway.php"
-        ],
         "commit-outside-handler": [
             "src/Application/Integration/ConnectionSession.php",
             "src/Application/Integration/ImportCatalogue/CatalogueLinker.php",
@@ -81,7 +67,7 @@
             "App\\Domain\\Discount\\DiscountRule": 40,
             "App\\Domain\\Stock\\StockItem": 61,
             "App\\Domain\\Design\\Design": 48,
-            "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 45,
+            "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
             "App\\Domain\\Product\\ProductType": 43
         }
     }

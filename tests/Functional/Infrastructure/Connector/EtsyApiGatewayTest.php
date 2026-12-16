@@ -103,6 +103,27 @@ final class EtsyApiGatewayTest extends TestCase
         iterator_to_array($gateway->describedListings(new EtsyApp('key', 'secret'), 'token', '42'), false);
     }
 
+    public function testTheReasonGivenToTheUserRepeatsNeitherTheUrlNorTheAnswer(): void
+    {
+        $app = new EtsyApp('key', 'secret');
+        $calls = [
+            'client error' => [new MockResponse('{"error":"bad listing"}', ['http_code' => 400]), 'api.etsy.com HTTP 400', static fn (EtsyApiGateway $gateway): mixed => $gateway->receipt($app, 'token', '42', '1')],
+            'server error' => [new MockResponse('{"error":"boom"}', ['http_code' => 503]), 'api.etsy.com', static fn (EtsyApiGateway $gateway): mixed => $gateway->receipt($app, 'token', '42', '1')],
+            'transport error' => [new MockResponse('', ['error' => 'reset on https://api.etsy.com/v3/application/shops/42']), 'api.etsy.com', static fn (EtsyApiGateway $gateway): mixed => $gateway->receipt($app, 'token', '42', '1')],
+            'token refused' => [new MockResponse('{"error":"invalid_grant"}', ['http_code' => 400]), 'api.etsy.com', static fn (EtsyApiGateway $gateway): mixed => $gateway->refresh($app, 'old')],
+        ];
+
+        foreach ($calls as $name => [$response, $reason, $call]) {
+            $gateway = new EtsyApiGateway(new MockHttpClient($response, 'https://api.etsy.com'), new MockClock());
+            try {
+                $call($gateway);
+                self::fail($name.' should make Etsy unreachable.');
+            } catch (ServiceUnreachable $exception) {
+                self::assertSame(['service' => 'Etsy', 'reason' => $reason], $exception->parameters(), $name);
+            }
+        }
+    }
+
     public function testAReceiptWithoutPaymentHasNoPayment(): void
     {
         $responses = [
