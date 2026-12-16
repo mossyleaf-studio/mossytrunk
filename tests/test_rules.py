@@ -271,6 +271,17 @@ class LocalRulesTest(unittest.TestCase):
         unless = {"restricted": [{**entry, "unless": r"\bcleanup\("}]}
         self.assertEqual([], self.repo("restricted", [("src/Order/Domain/Order.php", "exit(1);\ncleanup();\n")], unless))
 
+    def test_a_sort_comparing_one_key_must_break_ties(self):
+        entry = {"paths": ["src/*/Domain/*"], "pattern": r"\bu[a]?sort\([^\n<?|]* <=> (?!\[)[^\n<?|]*\n", "allow": ["src/Purchasing/Domain/SupplierOrder.php"], "reason": "break ties on the id"}
+        config = {"restricted": [entry]}
+        single = "usort($a, static fn (X $a, X $b): int => $a->since() <=> $b->since());\n"
+        broken = "usort($a, static fn (X $a, X $b): int => [$a->since(), (string) $a->id()] <=> [$b->since(), (string) $b->id()]);\n"
+        self.assertEqual(1, len(self.repo("restricted", [("src/Product/Domain/ProductPrices.php", single)], config)))
+        self.assertEqual(1, len(self.repo("restricted", [("src/Product/Domain/A.php", "uasort($a, static fn ($a, $b): int => $b['n'] <=> $a['n']);\n")], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Product/Domain/ProductPrices.php", broken)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Stock/Domain/S.php", "usort($l, static fn ($a, $b): int => $a->before($b) ? -1 : 1);\n")], config))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", single)], config))
+
     def test_restricted_patterns_can_work_per_method(self):
         entry = {"paths": ["src/*"], "pattern": r"->findOneBy\(", "unless": r"->persist\(", "perMethod": True, "reason": "look up then persist"}
         config = {"restricted": [entry]}
