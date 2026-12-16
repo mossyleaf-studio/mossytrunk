@@ -41,6 +41,7 @@ event:
     unknown_expense: 'Expense not found ({id}).'
     unknown_donation: 'Donation not found ({id}).'
     sharing_ends_before_event: 'Sharing cannot end before the event starts.'
+    rescheduling_strands_expense: 'Rescheduling is refused: the expense “{label}” is shared until a day before the new first day. Revise the expense first.'
     too_few_sharing_events: 'Share the expense over at least 2 events.'
     negative_ready_margin: 'The days of preparation before the event cannot be negative.'
 identity:
