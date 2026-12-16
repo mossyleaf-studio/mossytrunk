@@ -6,7 +6,6 @@ namespace App\Tests\Functional\Application\Reporting;
 
 use App\Application\Product\CreateProductType\CreateProductTypeHandler;
 use App\Application\Reporting\ProductsAnalysis\GetProductsAnalysisHandler;
-use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Event\Event;
 use App\Domain\Order\EventReference;
 use App\Domain\Order\Order;
@@ -14,6 +13,7 @@ use App\Domain\Order\OrderedItem;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Sales\SalesChannel;
+use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\BusinessTime;
 use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;

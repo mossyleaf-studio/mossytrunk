@@ -54,6 +54,10 @@ Production: `Dockerfile` stages `base` → `vendor`/`assets` → `prod` (the las
 | `Presentation/` | `Api/` JSON controllers + request DTOs, `Web/` Twig shells | Application, Domain |
 
 Enforced by `deptrac.yaml`. Rules:
+- **Bounded contexts** (`Domain/<Context>/`) own their entities. Another context is referenced by a ULID or by an immutable value of the shared kernel, never by its entity, except the Product dependencies below. `deptrac.yaml` has no `skip_violations`: a new cross-context import is a violation, fixed by moving the value to the kernel or passing an id.
+- **Shared kernel** `Domain/Shared`: `Money`, `OptionalText`, `DateRange`, `BusinessTime`, `CostAllocation`, `DeclarationPeriodicity`, and the values several contexts exchange: `SellableItem`, `VariantLabel` (with `EmptyVariant`), `AppliedDiscount`, `CoveredUnits`, `DiscountAction`, `DiscountActionKind` (with `InvalidPercentage`), `OrderCharge`. It depends on nothing.
+- **Allowed Domain dependencies** (each context also depends on `Shared`): Identity none; Reference, Accounting, Event, Discount, Integration, Purchasing: Identity (Reference for Purchasing); Product: Identity, Reference; Order: Identity, Reference; Sales, Design, Stock: Identity, Product; Planning: Identity, Purchasing; Reporting: Shared only.
+- **Remaining entity dependencies on Product**: `Design` → `ProductType` (a gabarit and a design are declined for a product type), `Sales` → `Product` (a channel prices products), `Stock` → `Product` (stock items hold a product's units). `Planning` → `Purchasing\LeadTime` is a value, not an entity.
 - Doctrine mapping = **attributes on Domain entities** (accepted trade-off: no separate persistence models).
 - A reference to another bounded context is a plain ULID column, never a Doctrine relation; its database foreign key (name, `onDelete`, index) is declared as one row in `Infrastructure\Persistence\Doctrine\DeclaredForeignKeys`, so schema diffs stay empty and the constraint stays in PostgreSQL.
 - Entities change state only through intention-revealing methods (`reprice()`, `addExpense()`…). Named constructors (`Product::create()`), private constructor if useful.

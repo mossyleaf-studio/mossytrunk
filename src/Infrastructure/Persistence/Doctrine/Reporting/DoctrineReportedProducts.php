@@ -7,10 +7,10 @@ namespace App\Infrastructure\Persistence\Doctrine\Reporting;
 use App\Application\Reporting\ReportedProducts;
 use App\Application\WorkspaceContext;
 use App\Domain\Product\ProductKind;
-use App\Domain\Product\VariantLabel;
 use App\Domain\Reporting\ReportedProduct;
 use App\Domain\Reporting\ReportedStock;
 use App\Domain\Shared\Money;
+use App\Domain\Shared\VariantLabel;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Uid\Ulid;
 

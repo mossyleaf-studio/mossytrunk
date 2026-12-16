@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Domain\Product;
 
 use App\Domain\Product\Exception\DuplicateTypeVariant;
-use App\Domain\Product\Exception\EmptyVariant;
 use App\Domain\Product\Exception\InvalidProduct;
 use App\Domain\Product\Exception\UnknownTypeVariant;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductType;
+use App\Domain\Shared\Exception\EmptyVariant;
 use App\Domain\Shared\Money;
 use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestWorkspace;

@@ -14,7 +14,7 @@ A condition can offer **several targets**: « 3 prints Mossy ou Évoli : −2 �
 | `startsOn` / `endsOn` | Optional validity period, whole days (Europe/Paris), both bounds included. Empty = no limit on that side |
 | status | Derived from the dates only: « En cours » (today within the period, or no dates), « À venir », « Expirée » |
 
-Model: `src/Domain/Discount/DiscountRule.php`, `DiscountCondition.php` (quantity + targets), `ConditionTarget.php` (`ProductTarget`, `TypeTarget`: plain product, type and collection ids), `TargetSpec.php` and `TargetNames.php` (what a rule is defined with, and the live names its lists read: names are never stored), `DiscountAction.php`, `ValidityPeriod.php`, `DiscountCalculator.php`, `AppliedDiscount.php`, `BasketLine.php`.
+Model: `src/Domain/Discount/DiscountRule.php`, `DiscountCondition.php` (quantity + targets), `ConditionTarget.php` (`ProductTarget`, `TypeTarget`: plain product, type and collection ids), `TargetSpec.php` and `TargetNames.php` (what a rule is defined with, and the live names its lists read: names are never stored), `ValidityPeriod.php`, `DiscountCalculator.php`, `BasketLine.php` (the `AppliedDiscount`, `CoveredUnits`, `DiscountAction` and `DiscountActionKind` values live in `src/Domain/Shared/`).
 
 ## Rules
 

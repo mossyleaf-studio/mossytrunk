@@ -9,8 +9,8 @@ use App\Application\Integration\LinePrices;
 use App\Domain\Integration\ServiceConnection;
 use App\Domain\Integration\UnknownItems;
 use App\Domain\Order\OrderedItem;
-use App\Domain\Product\SellableItem;
 use App\Domain\Shared\OptionalText;
+use App\Domain\Shared\SellableItem;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class ExternalItemResolver

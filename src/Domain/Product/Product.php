@@ -20,10 +20,13 @@ use App\Domain\Product\Exception\VariantChoiceMissing;
 use App\Domain\Product\Exception\VariantRequired;
 use App\Domain\Reference\Referenced;
 use App\Domain\Reference\ReferenceSubject;
+use App\Domain\Shared\Exception\EmptyVariant;
 use App\Domain\Shared\Exception\NegativeAmount;
 use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\OptionalText;
+use App\Domain\Shared\SellableItem;
+use App\Domain\Shared\VariantLabel;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -235,16 +238,7 @@ class Product implements Referenced
 
     public function priceAt(\DateTimeImmutable $moment): Money
     {
-        $history = $this->priceHistory();
-        $price = [] === $history ? $this->sellingPrice : $history[0]->price();
-        foreach ($history as $change) {
-            if ($change->since() > $moment) {
-                break;
-            }
-            $price = $change->price();
-        }
-
-        return $price;
+        return PriceHistoryLookup::at($this->priceHistory(), $moment, $this->sellingPrice);
     }
 
     /**
@@ -410,7 +404,7 @@ class Product implements Referenced
             foreach ($variants as $variant) {
                 $this->addVariant($variant);
             }
-        } catch (InvalidProduct $exception) {
+        } catch (InvalidProduct|EmptyVariant $exception) {
             $this->variants = $previous;
 
             throw $exception;

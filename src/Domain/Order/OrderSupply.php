@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Order;
 
 use App\Domain\Order\Exception\InvalidOrderQuantity;
-use App\Domain\Product\SellableItem;
 use App\Domain\Shared\Money;
+use App\Domain\Shared\SellableItem;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;

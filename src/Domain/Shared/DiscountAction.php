@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Discount;
+namespace App\Domain\Shared;
 
-use App\Domain\Discount\Exception\InvalidPercentage;
+use App\Domain\Shared\Exception\InvalidPercentage;
 use App\Domain\Shared\Exception\NonPositiveAmount;
-use App\Domain\Shared\Money;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Embeddable]

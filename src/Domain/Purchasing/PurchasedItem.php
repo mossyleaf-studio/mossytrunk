@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Purchasing;
 
-use App\Domain\Product\SellableItem;
 use App\Domain\Purchasing\Exception\UnknownProductPurchased;
 use App\Domain\Shared\Money;
+use App\Domain\Shared\SellableItem;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class PurchasedItem

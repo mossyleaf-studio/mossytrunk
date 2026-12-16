@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Order;
 
-use App\Domain\Discount\AppliedDiscount;
-use App\Domain\Discount\CoveredUnits;
+use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\CostAllocation;
+use App\Domain\Shared\CoveredUnits;
 use App\Domain\Shared\Money;
 
 final class DiscountShares

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Order;
 
-use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Order\OrderDiscounts;
+use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\Money;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;

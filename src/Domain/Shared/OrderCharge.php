@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Sales;
-
-use App\Domain\Shared\Money;
+namespace App\Domain\Shared;
 
 final readonly class OrderCharge
 {

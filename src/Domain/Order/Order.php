@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Order;
 
-use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Identity\Workspace;
 use App\Domain\Order\Exception\DiscountAlreadyGranted;
 use App\Domain\Order\Exception\DiscountExceedsSubtotal;
@@ -16,14 +15,15 @@ use App\Domain\Order\Exception\OrderOutsideEvent;
 use App\Domain\Order\Exception\OrdersNotMergeable;
 use App\Domain\Order\Exception\RefundedOrderLocked;
 use App\Domain\Order\Exception\SupplyNotOnChannel;
-use App\Domain\Product\SellableItem;
 use App\Domain\Reference\Referenced;
 use App\Domain\Reference\ReferenceSubject;
-use App\Domain\Sales\OrderCharge;
+use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\Exception\NegativeAmount;
 use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\OptionalText;
+use App\Domain\Shared\OrderCharge;
+use App\Domain\Shared\SellableItem;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;

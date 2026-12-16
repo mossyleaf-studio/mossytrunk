@@ -1,7 +1,3 @@
-# Synced from ~/Sites/mossyleaf-studio/toolchain: edit it there, then run its ./sync.
-# Bounded context layers with hermetic boundaries.
-# Existing cross-context dependencies are baselined (skip_violations) —
-# no new violations are allowed.
 deptrac:
   paths:
     - ./src
@@ -87,12 +83,12 @@ deptrac:
     Domain.Product: [Domain.Shared, Domain.Identity, Domain.Reference]
     Domain.Sales: [Domain.Shared, Domain.Identity, Domain.Product]
     Domain.Design: [Domain.Shared, Domain.Identity, Domain.Product]
-    Domain.Discount: [Domain.Shared, Domain.Identity, Domain.Product]
-    Domain.Order: [Domain.Shared, Domain.Identity, Domain.Reference, Domain.Product, Domain.Sales, Domain.Discount]
+    Domain.Discount: [Domain.Shared, Domain.Identity]
+    Domain.Order: [Domain.Shared, Domain.Identity, Domain.Reference]
     Domain.Planning: [Domain.Shared, Domain.Identity, Domain.Purchasing]
-    Domain.Purchasing: [Domain.Shared, Domain.Identity, Domain.Reference, Domain.Product]
+    Domain.Purchasing: [Domain.Shared, Domain.Identity, Domain.Reference]
     Domain.Stock: [Domain.Shared, Domain.Identity, Domain.Product]
-    Domain.Integration: [Domain.Shared, Domain.Identity, Domain.Product]
+    Domain.Integration: [Domain.Shared, Domain.Identity]
     Domain.Reporting: [Domain.Shared]
     Application:
       - Domain.Shared

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Integration\ImportSales;
 
 use App\Application\Integration\ExternalLine;
-use App\Domain\Product\SellableItem;
+use App\Domain\Shared\SellableItem;
 
 final readonly class ExternalItemCreator
 {

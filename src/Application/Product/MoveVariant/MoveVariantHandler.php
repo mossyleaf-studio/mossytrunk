@@ -14,8 +14,8 @@ use App\Domain\Product\Exception\SoldWithoutVariant;
 use App\Domain\Product\Exception\VariantMovedOntoItself;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductRepository;
-use App\Domain\Product\SellableItem;
 use App\Domain\Shared\OptionalText;
+use App\Domain\Shared\SellableItem;
 use App\Domain\Stock\StockRepository;
 use Symfony\Component\Uid\Ulid;
 
