@@ -20,7 +20,7 @@ final readonly class ExternalItemMatcher
             return $bySku;
         }
 
-        $product = $context->catalogue->named($name, $line->category) ?? $context->catalogue->namedWithoutType($name);
+        $product = $context->catalogue->index->find($name, $line->category);
         if (null !== $variant) {
             return $this->variants->matchWithVariant($context, $product, $name, $variant, $line);
         }
@@ -29,7 +29,7 @@ final readonly class ExternalItemMatcher
         }
 
         foreach (self::splitVariant($name) as [$productName, $candidate]) {
-            $named = $context->catalogue->named($productName, $line->category);
+            $named = $context->catalogue->index->named($productName, $line->category);
             $known = $named?->variantNamed($candidate);
             if (null !== $named && null !== $known) {
                 return $this->variants->sold($context, $named, $known, $line);
@@ -41,12 +41,12 @@ final readonly class ExternalItemMatcher
 
     private function bySku(ExternalItemResolutionContext $context, string $sku, ?string $variant, ExternalLine $line): ?SellableItem
     {
-        $byReference = $context->catalogue->withReference($sku);
+        $byReference = $context->catalogue->index->withReference($sku);
         if (null !== $byReference) {
             return $this->variants->forProduct($context, $byReference, $variant, $line);
         }
 
-        $byVariant = $context->catalogue->withVariantSku($sku);
+        $byVariant = $context->catalogue->index->withVariantSku($sku);
 
         return null === $byVariant ? null : $this->variants->sold($context, $byVariant[0], $byVariant[1], $line);
     }

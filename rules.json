@@ -78,14 +78,13 @@
     "fileLimits": {
         "assets/vue/components/discounts/DiscountRuleForm.vue": 335,
         "assets/vue/components/purchasing/SupplierOrderForm.vue": 361,
-        "assets/vue/composables/useConnectedServicesSettings.js": 189,
         "assets/vue/layouts/AppLayout.vue": 275,
         "assets/vue/pages/DesignsPage.vue": 313,
         "src/Application/Integration/ImportSales/ExternalItemResolver.php": 70,
         "src/Domain/Design/Design.php": 302,
         "src/Domain/Discount/DiscountRule.php": 246,
         "src/Domain/Order/Order.php": 787,
-        "src/Domain/Product/Product.php": 502,
+        "src/Domain/Product/Product.php": 435,
         "src/Domain/Purchasing/SupplierOrder.php": 373,
         "src/Domain/Stock/StockItem.php": 325
     },
@@ -93,9 +92,6 @@
         "variant": 71
     },
     "paramLimits": {
-        "src/Application/Integration/ImportSales/ExternalItemResolution.php::__construct": 12,
-        "src/Application/Integration/ImportSales/ExternalItemResolver.php::__construct": 10,
-        "src/Application/Integration/ImportSales/ImportSalesHandler.php::__construct": 15,
         "src/Application/Integration/PublishCatalogue/PublishCatalogueHandler.php::__construct": 8,
         "src/Application/Order/PlaceOrder/PlaceOrderHandler.php::__construct": 8,
         "src/Application/Product/MoveVariant/MoveVariantHandler.php::__construct": 9,
@@ -107,7 +103,7 @@
         "max": 40,
         "ratchet": {
             "App\\Domain\\Order\\Order": 139,
-            "App\\Domain\\Product\\Product": 87,
+            "App\\Domain\\Product\\Product": 68,
             "App\\Domain\\Purchasing\\SupplierOrder": 71,
             "App\\Domain\\Discount\\DiscountRule": 40,
             "App\\Domain\\Stock\\StockItem": 61,

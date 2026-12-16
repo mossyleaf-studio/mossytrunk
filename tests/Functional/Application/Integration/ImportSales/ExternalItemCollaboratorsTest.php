@@ -10,10 +10,10 @@ use App\Application\Integration\ImportSales\ExternalItemCreator;
 use App\Application\Integration\ImportSales\ExternalItemLinkLookup;
 use App\Application\Integration\ImportSales\ExternalItemMatcher;
 use App\Application\Integration\ImportSales\ExternalItemMemory;
-use App\Application\Integration\ImportSales\ExternalItemResolution;
 use App\Application\Integration\ImportSales\ExternalItemResolutionContext;
 use App\Application\Integration\ImportSales\ExternalItemVariantResolver;
 use App\Application\Integration\ImportSales\ImportedCatalogue;
+use App\Application\Integration\ImportSales\ImportedCatalogues;
 use App\Application\Integration\LinePrices;
 use App\Application\Product\UpdateProduct\UpdateProduct;
 use App\Application\Product\UpdateProduct\UpdateProductHandler;
@@ -44,7 +44,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
     protected function setUp(): void
     {
         self::actAsMemberOf();
-        $this->catalogue = self::getContainer()->get(ExternalItemResolution::class)->catalogue();
+        $this->catalogue = self::getContainer()->get(ImportedCatalogues::class)->create();
         $this->connect();
         $this->workspace = self::getContainer()->get(ServiceConnectionRepository::class)->get('sumup')->workspace();
     }
@@ -93,7 +93,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
         $variants = new ExternalItemVariantResolver();
 
         $one = $variants->withoutVariant($this->context(), $this->product($single), $this->line('Carnet', 800));
-        $several = $variants->withoutVariant($this->context(), $this->catalogue->named('Badge') ?? self::fail(), $this->line('Badge', 300));
+        $several = $variants->withoutVariant($this->context(), $this->catalogue->index->named('Badge') ?? self::fail(), $this->line('Badge', 300));
 
         self::assertSame('A5', $one?->variant);
         self::assertNull($several);
@@ -139,7 +139,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
         $withVariant = $creator->create($context, 'Magnet', 'Vert', $this->line('Magnet', 400, 'Vert'));
         $known = $creator->create($context, 'Badge', null, $this->line('Badge', 300));
 
-        self::assertSame([500, 'Vert', null, 2], [$created?->sellingPrice->amount(), $withVariant?->variant, $known, $this->catalogue->createdCount()]);
+        self::assertSame([500, 'Vert', null, 2], [$created?->sellingPrice->amount(), $withVariant?->variant, $known, $this->catalogue->growth->createdCount()]);
     }
 
     public function testTheLinkLookupFollowsASingleLinkAndAnAbsentOneIsNotResolved(): void
@@ -158,13 +158,13 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
 
     public function testTheMemoryRemembersASeenItemOnceAndCountsTheOnesStillToLink(): void
     {
-        $memory = new ExternalItemMemory(self::getContainer()->get(ExternalItemRepository::class), self::getContainer()->get(ServiceConnectionRepository::class)->get('sumup'));
-        $line = $this->line('Mousse', 400);
         $now = new \DateTimeImmutable('2030-01-01');
+        $line = $this->line('Mousse', 400);
+        $memory = new ExternalItemMemory(self::getContainer()->get(ExternalItemRepository::class), self::getContainer()->get(ServiceConnectionRepository::class)->get('sumup'), $now);
 
         self::assertNull($memory->find($line->externalRef, null));
-        $first = $memory->remember(null, 'Mousse', null, $line, $now);
-        $again = $memory->remember($memory->find($line->externalRef, null), 'Mousse v2', null, $line, $now->modify('+1 day'));
+        $first = $memory->remember(null, 'Mousse', null, $line);
+        $again = $memory->remember($memory->find($line->externalRef, null), 'Mousse v2', null, $line);
 
         self::assertSame([$first, 'Mousse v2', 1], [$again, $again->label(), $memory->itemsToLink()]);
         $first->link(new Ulid(), null);

@@ -41,13 +41,13 @@ export function useSupplierOrders() {
     };
 }
 
-function equally(amount, parts) {
+export function equally(amount, parts) {
     const base = Math.floor(amount / parts);
     const left = amount - base * parts;
     return Array.from({ length: parts }, (_, index) => base + (index < left ? 1 : 0));
 }
 
-function proportionally(amount, weights) {
+export function proportionally(amount, weights) {
     const total = weights.reduce((sum, weight) => sum + weight, 0);
     if (total === 0) return equally(amount, weights.length);
     const shares = weights.map((weight) => Math.floor((amount * weight) / total));

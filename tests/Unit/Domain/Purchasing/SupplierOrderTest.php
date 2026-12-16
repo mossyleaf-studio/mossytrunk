@@ -15,8 +15,10 @@ use App\Domain\Purchasing\SupplierOrder;
 use App\Domain\Purchasing\SupplierOrderLine;
 use App\Domain\Purchasing\SupplierOrderStatus;
 use App\Domain\Shared\Money;
+use App\Tests\Support\Json;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
+use App\Tests\Unit\Domain\Shared\CostAllocationTest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -98,6 +100,39 @@ final class SupplierOrderTest extends TestCase
         ), deliveryFees: Money::cents(500));
 
         self::assertSame([1_100, 1_100, 1_100, 1_100, 1_100], array_map(static fn (SupplierOrderLine $line): int => $line->landedCost()->amount(), $order->lines()));
+    }
+
+    /**
+     * @return iterable<string, array{list<int>, int, int, list<int>}>
+     */
+    public static function landedCases(): iterable
+    {
+        foreach (CostAllocationTest::fixture('landedCosts') as $index => $case) {
+            yield (string) $index => [
+                CostAllocationTest::ints($case, 'prices'),
+                Json::int($case, 'discount'),
+                Json::int($case, 'deliveryFees'),
+                CostAllocationTest::ints($case, 'expected'),
+            ];
+        }
+    }
+
+    /**
+     * @param list<int> $prices
+     * @param list<int> $expected
+     */
+    #[DataProvider('landedCases')]
+    public function testLandedCostsMatchTheSharedFixture(array $prices, int $discount, int $deliveryFees, array $expected): void
+    {
+        $items = [];
+        foreach ($prices as $position => $price) {
+            $product = Product::create(TestWorkspace::get(), "P$position", "Produit $position", Money::cents(100), TestProductType::get());
+            $items[] = new PurchasedItem($product->sellable(null), 1, Money::cents($price));
+        }
+
+        $order = SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), $items, Money::cents($discount), Money::cents($deliveryFees));
+
+        self::assertSame($expected, array_map(static fn (SupplierOrderLine $line): int => $line->landedCost()->amount(), $order->lines()));
     }
 
     public function testGlobalDiscountCannotExceedTheLines(): void

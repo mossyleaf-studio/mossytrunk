@@ -87,7 +87,7 @@ async function sync() {
     syncing.value = true;
     try {
         for (const importer of readyImporters.value) {
-            await importer.run(toast.success);
+            await importer.run();
         }
         await Promise.all([load(), loadProducts(), services.load()]);
     } finally {
