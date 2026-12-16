@@ -303,6 +303,13 @@ class LocalRulesTest(unittest.TestCase):
         unless = {"restricted": [{**entry, "unless": r"\bcleanup\("}]}
         self.assertEqual([], self.repo("restricted", [("src/Order/Domain/Order.php", "exit(1);\ncleanup();\n")], unless))
 
+    def test_intdiv_is_refused_outside_the_allowed_files(self):
+        entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"] if "intdiv" in entry["pattern"])
+        config = {"restricted": [entry]}
+        code = "return intdiv($a, $b);\n"
+        self.assertEqual(1, len(self.repo("restricted", [("src/Order/Domain/DiscountShares.php", code)], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Shared/Domain/CostAllocation.php", code)], config))
+
     def test_a_sort_comparing_one_key_must_break_ties(self):
         entry = {"paths": ["src/*/Domain/*"], "pattern": r"\bu[a]?sort\([^\n<?|]* <=> (?!\[)[^\n<?|]*\n", "allow": ["src/Purchasing/Domain/SupplierOrder.php"], "reason": "break ties on the id"}
         config = {"restricted": [entry]}
