@@ -136,7 +136,7 @@ final class Till
         $before = $order->total();
 
         return match ($step[0]) {
-            'grant' => $this->quietly(fn () => $order->grantDiscount($this->manual[$step[2]])),
+            'grant' => $this->quietly(fn () => $order->grantDiscount($this->manual[$step[2]]->grantOn(...))),
             'withdraw' => $this->quietly(fn () => $order->withdrawDiscount($this->manual[$step[2]]->id())),
             'identify' => $this->identify($order, $step[2], $step[3]),
             'split' => $this->split($order, $step[2], $step[3]),

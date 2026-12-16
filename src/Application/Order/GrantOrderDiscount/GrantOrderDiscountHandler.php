@@ -23,7 +23,7 @@ final readonly class GrantOrderDiscountHandler
     public function __invoke(string $orderId, string $ruleId): void
     {
         $order = $this->orders->get(Ulid::fromString($orderId));
-        $order->grantDiscount($this->rules->get(Ulid::fromString($ruleId)));
+        $order->grantDiscount($this->rules->get(Ulid::fromString($ruleId))->grantOn(...));
         $this->charges->charge($order);
         $this->transaction->commit();
     }
