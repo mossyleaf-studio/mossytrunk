@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Persistence\Doctrine;
 
-use App\Domain\Design\Design;
-use App\Domain\Design\DesignCollection;
-use App\Domain\Event\Event;
 use App\Domain\Planning\Release;
 use App\Domain\Planning\ReleaseRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -37,14 +34,14 @@ final readonly class DoctrineReleaseRepository implements ReleaseRepository
         return $this->scope->get(Release::class, $id, 'release');
     }
 
-    public function ofCollection(DesignCollection $collection): ?Release
+    public function ofCollection(Ulid $collectionId): ?Release
     {
-        return $this->scope->findOneBy(Release::class, ['collection' => $collection]);
+        return $this->scope->findOneBy(Release::class, ['collectionId' => $collectionId]);
     }
 
-    public function ofDesign(Design $design): ?Release
+    public function ofDesign(Ulid $designId): ?Release
     {
-        return $this->scope->findOneBy(Release::class, ['design' => $design]);
+        return $this->scope->findOneBy(Release::class, ['designId' => $designId]);
     }
 
     public function all(): array
@@ -52,16 +49,13 @@ final readonly class DoctrineReleaseRepository implements ReleaseRepository
         return $this->query()->getQuery()->getResult();
     }
 
-    public function ofEvent(Event $event): array
+    public function ofEvent(Ulid $eventId): array
     {
-        return $this->query()->andWhere('r.event = :event')->setParameter('event', $event->id(), UlidType::NAME)->orderBy('r.id')->getQuery()->getResult();
+        return $this->query()->andWhere('r.eventId = :event')->setParameter('event', $eventId, UlidType::NAME)->orderBy('r.id')->getQuery()->getResult();
     }
 
     private function query(): QueryBuilder
     {
-        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('r', 'c', 'd', 'e')->from(Release::class, 'r'), 'r')
-            ->leftJoin('r.collection', 'c')
-            ->leftJoin('r.design', 'd')
-            ->leftJoin('r.event', 'e');
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('r')->from(Release::class, 'r'), 'r');
     }
 }

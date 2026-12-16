@@ -16,6 +16,12 @@ use Doctrine\ORM\Tools\ToolEvents;
 final class DeclaredForeignKeys
 {
     public const array FOREIGN_KEYS = [
+        ['release_plan', 'collection_id', 'design_collection', 'CASCADE', 'FK_90ADEB6A514956FD', 'UNIQ_90ADEB6A514956FD'],
+        ['release_plan', 'design_id', 'design', 'CASCADE', 'FK_90ADEB6AE41DC9B2', 'UNIQ_90ADEB6AE41DC9B2'],
+        ['release_plan', 'event_id', 'event', null, 'FK_90ADEB6A71F7E88B', 'IDX_90ADEB6A71F7E88B'],
+        ['restock', 'supplier_id', 'supplier', null, 'FK_33B621E82ADD6D8C', 'IDX_33B621E82ADD6D8C'],
+        ['restock', 'event_id', 'event', null, 'FK_33B621E871F7E88B', 'IDX_33B621E871F7E88B'],
+        ['restock', 'supplier_order_id', 'supplier_order', 'SET NULL', 'FK_33B621E81605B9', 'IDX_33B621E81605B9'],
         ['order', 'channel_id', 'sales_channel', 'SET NULL', 'FK_F529939872F5A1AA', 'IDX_F529939872F5A1AA'],
         ['product_channel_price', 'channel_id', 'sales_channel', 'CASCADE', 'FK_A70436B372F5A1AA', 'IDX_A70436B372F5A1AA'],
         ['stock_check', 'event_id', 'event', 'CASCADE', 'FK_A09EB0E271F7E88B', 'IDX_A09EB0E271F7E88B'],

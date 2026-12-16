@@ -27,6 +27,11 @@ final readonly class DoctrineSupplierRepository implements SupplierRepository
         return $this->scope->get(Supplier::class, $id, 'supplier');
     }
 
+    public function findByIds(array $ids): array
+    {
+        return $this->scope->findByIds(Supplier::class, $ids);
+    }
+
     public function findByName(string $name): ?Supplier
     {
         return $this->scope->namedIgnoringCase(Supplier::class, $name);

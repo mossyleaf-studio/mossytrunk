@@ -9,6 +9,9 @@ use App\Application\Design\CreateDesign\CreateDesign;
 use App\Application\Design\CreateDesign\CreateDesignHandler;
 use App\Application\Design\DeleteCollection\DeleteCollectionHandler;
 use App\Application\Design\DeleteDesign\DeleteDesignHandler;
+use App\Application\Design\UpdateCollection\UpdateCollectionHandler;
+use App\Application\Design\UpdateDesign\UpdateDesign;
+use App\Application\Design\UpdateDesign\UpdateDesignHandler;
 use App\Application\Event\ScheduleEvent\ScheduleEvent;
 use App\Application\Event\ScheduleEvent\ScheduleEventHandler;
 use App\Application\Event\UpdateEvent\UpdateEvent;
@@ -24,10 +27,16 @@ use App\Application\Planning\PlanCollectionRelease\PlanCollectionRelease;
 use App\Application\Planning\PlanCollectionRelease\PlanCollectionReleaseHandler;
 use App\Application\Planning\PlanDesignRelease\PlanDesignRelease;
 use App\Application\Planning\PlanDesignRelease\PlanDesignReleaseHandler;
+use App\Application\Planning\PlanRestock\PlanRestock;
+use App\Application\Planning\PlanRestock\PlanRestockHandler;
 use App\Application\Planning\ReleaseView;
 use App\Application\Planning\ReplanRelease\ReplanRelease;
 use App\Application\Planning\ReplanRelease\ReplanReleaseHandler;
 use App\Application\Planning\TickReleaseStep\TickReleaseStepHandler;
+use App\Application\Purchasing\CreateSupplier\CreateSupplier;
+use App\Application\Purchasing\CreateSupplier\CreateSupplierHandler;
+use App\Application\Purchasing\UpdateSupplier\UpdateSupplier;
+use App\Application\Purchasing\UpdateSupplier\UpdateSupplierHandler;
 use App\Domain\Event\Exception\NegativeReadyMargin;
 use App\Domain\Planning\Exception\DayAndEvent;
 use App\Domain\Planning\Exception\ReleaseAlreadyPlanned;
@@ -108,6 +117,31 @@ final class PlanningUseCasesTest extends KernelTestCase
         $release = $this->releases()[0];
         self::assertSame('2026-12-12', $release->day);
         self::assertSame(['label' => 'Impression', 'days' => 3, 'perDesign' => false, 'waiting' => false, 'duration' => 3, 'done' => false, 'start' => '2026-12-07', 'end' => '2026-12-09', 'state' => 'upcoming'], $release->steps[0]);
+    }
+
+    public function testThePlanningShowsTheNewNamesOnceTheOtherContextsAreRenamed(): void
+    {
+        $eventId = $this->event();
+        $supplierId = (string) self::getContainer()->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie du Lac'))->id();
+        $collectionId = $this->collection('Sous-bois');
+        $designId = $this->design('Héron');
+        $this->planCollection(new PlanCollectionRelease($collectionId, null, $eventId, [['label' => 'Impression', 'days' => 3]]));
+        $this->planDesign(new PlanDesignRelease($designId, null, $eventId, [['label' => 'Photos', 'days' => 1]]));
+        self::getContainer()->get(PlanRestockHandler::class)(new PlanRestock($supplierId, null, $eventId, 5));
+        $this->clear();
+
+        self::getContainer()->get(UpdateEventHandler::class)(new UpdateEvent($eventId, 'Salon d\'hiver', 'Lyon', new \DateTimeImmutable('2026-12-05'), new \DateTimeImmutable('2026-12-06')));
+        self::getContainer()->get(UpdateSupplierHandler::class)(new UpdateSupplier($supplierId, 'Imprimerie du Rhône'));
+        self::getContainer()->get(UpdateCollectionHandler::class)($collectionId, 'Forêt', null);
+        self::getContainer()->get(UpdateDesignHandler::class)(new UpdateDesign($designId, 'Renard'));
+        $this->clear();
+
+        $planning = $this->planning();
+        $owners = array_map(static fn (ReleaseView $release): array => [$release->owner['name'], $release->event['name'] ?? null], $planning->releases);
+        sort($owners);
+        self::assertSame([['Forêt', 'Salon d\'hiver'], ['Renard', 'Salon d\'hiver']], $owners);
+        self::assertSame('Imprimerie du Rhône', $planning->restocks[0]->supplier['name']);
+        self::assertSame('Salon d\'hiver', $planning->restocks[0]->event['name'] ?? null);
     }
 
     public function testAReleaseOnAnEventEndsOnItsReadyByDayWhateverItsMargin(): void

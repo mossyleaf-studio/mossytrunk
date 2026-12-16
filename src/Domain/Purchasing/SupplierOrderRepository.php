@@ -15,6 +15,13 @@ interface SupplierOrderRepository
     public function get(Ulid $id): SupplierOrder;
 
     /**
+     * @param list<Ulid> $ids
+     *
+     * @return array<string, SupplierOrder>
+     */
+    public function findByIds(array $ids): array;
+
+    /**
      * @return list<SupplierOrder>
      */
     public function all(): array;

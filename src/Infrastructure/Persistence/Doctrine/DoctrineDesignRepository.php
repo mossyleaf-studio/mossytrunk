@@ -42,6 +42,11 @@ final readonly class DoctrineDesignRepository implements DesignRepository
         return $result instanceof Design ? $result : throw new NotFound('design', (string) $id);
     }
 
+    public function findByIds(array $ids): array
+    {
+        return $this->scope->findByIds(Design::class, $ids);
+    }
+
     public function findByProduct(Ulid $productId): ?Design
     {
         $design = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('d')->from(Design::class, 'd'), 'd')

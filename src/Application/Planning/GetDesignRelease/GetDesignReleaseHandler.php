@@ -23,12 +23,12 @@ final readonly class GetDesignReleaseHandler
     public function __invoke(string $designId): DesignReleaseView
     {
         $design = $this->designs->get(Ulid::fromString($designId));
-        $own = $this->releases->ofDesign($design);
+        $own = $this->releases->ofDesign($design->id());
         $collection = $design->collection();
-        $release = $own ?? (null === $collection ? null : $this->releases->ofCollection($collection));
+        $release = $own ?? (null === $collection ? null : $this->releases->ofCollection($collection->id()));
 
         return new DesignReleaseView(
-            null === $release ? null : $this->views->of($release, $this->calendar->today()),
+            null === $release ? null : $this->views->of([$release], $this->calendar->today())[0],
             null === $own && null !== $release,
         );
     }

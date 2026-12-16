@@ -25,10 +25,10 @@ final readonly class PlanCollectionReleaseHandler
     public function __invoke(PlanCollectionRelease $command): Ulid
     {
         $collection = $this->collections->get(Ulid::fromString($command->collectionId));
-        if (null !== $this->releases->ofCollection($collection)) {
+        if (null !== $this->releases->ofCollection($collection->id())) {
             throw new ReleaseAlreadyPlanned($collection->name());
         }
 
-        return $this->planning->keep(Release::ofCollection($collection, $command->day, $this->targetEvent->of($command->eventId), $command->steps));
+        return $this->planning->keep(Release::ofCollection($collection->workspace(), $collection->id(), $command->day, $this->targetEvent->of($command->eventId)?->id(), $command->steps));
     }
 }
