@@ -317,6 +317,16 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("restricted", [("src/Stock/Domain/S.php", "usort($l, static fn ($a, $b): int => $a->before($b) ? -1 : 1);\n")], config))
         self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", single)], config))
 
+    def test_a_domain_value_is_never_cut_silently(self):
+        entry = {"paths": ["src/*/Domain/*"], "pattern": r"\b(mb_)?substr\(", "allow": ["src/Integration/Domain/ExternalItem.php"], "reason": "refuse or keep whole"}
+        config = {"restricted": [entry]}
+        cut = "$this->label = mb_substr($label, 0, 255);\n"
+        self.assertEqual(1, len(self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", cut)], config)))
+        self.assertEqual(1, len(self.repo("restricted", [("src/Product/Domain/Abbreviation.php", "return substr($a, 0, 3);\n")], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", "mb_strlen($joined) > 100;\n")], config))
+        self.assertEqual([], self.repo("restricted", [("src/Integration/Domain/ExternalItem.php", cut)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Integration/Application/Cut.php", cut)], config))
+
     def test_restricted_patterns_can_work_per_method(self):
         entry = {"paths": ["src/*"], "pattern": r"->findOneBy\(", "unless": r"->persist\(", "perMethod": True, "reason": "look up then persist"}
         config = {"restricted": [entry]}

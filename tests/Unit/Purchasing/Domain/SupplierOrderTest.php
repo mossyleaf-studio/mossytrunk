@@ -233,7 +233,7 @@ final class SupplierOrderTest extends TestCase
         $order->referToSupplierOrder(str_repeat('X', 101));
     }
 
-    public function testAbsorbingAnOrderJoinsTheSupplierReferencesThatFit(): void
+    public function testAbsorbingAnOrderJoinsTheSupplierReferences(): void
     {
         $order = $this->order();
         $order->absorb($this->referredOrder(null));
@@ -247,9 +247,31 @@ final class SupplierOrderTest extends TestCase
 
         $order->absorb($this->referredOrder('CMD-2'));
         self::assertSame('CMD-1, CMD-2', $order->supplierReference());
+    }
 
-        $order->absorb($this->referredOrder(str_repeat('X', 95)));
-        self::assertSame('CMD-1, CMD-2', $order->supplierReference());
+    public function testAbsorbingAnOrderWhoseJoinedReferencesAreTooLongChangesNothing(): void
+    {
+        $order = $this->referredOrder('CMD-1');
+        $lines = \count($order->lines());
+
+        try {
+            $order->absorb($this->referredOrder(str_repeat('X', 95)));
+            self::fail('The orders were merged.');
+        } catch (SupplierOrdersNotMergeable $exception) {
+            self::assertSame(['reason' => 'supplier_reference_too_long'], $exception->parameters());
+        }
+
+        self::assertSame('CMD-1', $order->supplierReference());
+        self::assertCount($lines, $order->lines());
+    }
+
+    public function testAbsorbingAnOrderJoiningReferencesUpToTheLimitIsAllowed(): void
+    {
+        $order = $this->referredOrder('CMD-1');
+
+        $order->absorb($this->referredOrder(str_repeat('X', 100 - \strlen('CMD-1, '))));
+
+        self::assertSame(100, mb_strlen((string) $order->supplierReference()));
     }
 
     public function testAbsorbingAnOrderKeepsTheEarliestDatesAndAddsLinesDiscountsAndFees(): void
@@ -305,6 +327,11 @@ final class SupplierOrderTest extends TestCase
 
             return $other;
         }, 'different_currency'];
+        yield 'references too long once joined' => [static function (self $test, SupplierOrder $order): SupplierOrder {
+            $order->referToSupplierOrder('CMD-1');
+
+            return $test->referredOrder(str_repeat('X', 95));
+        }, 'supplier_reference_too_long'];
     }
 
     /**
