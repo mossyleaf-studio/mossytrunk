@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Application\Product;
 
 use App\Application\Integration\Connectors;
+use App\Domain\Event\EventRepository;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderRepository;
 use App\Domain\Product\Product;
 use App\Domain\Stock\LotOrigin;
+use App\Domain\Stock\StockCheck;
 use App\Domain\Stock\StockCheckRepository;
 use App\Domain\Stock\StockItem;
 use App\Domain\Stock\StockLot;
@@ -19,6 +21,7 @@ final readonly class ProductMovements
     public function __construct(
         private OrderRepository $orders,
         private StockCheckRepository $checks,
+        private EventRepository $events,
         private Connectors $connectors,
     ) {
     }
@@ -122,7 +125,9 @@ final readonly class ProductMovements
     private function lossMovements(Ulid $productId): array
     {
         $movements = [];
-        foreach ($this->checks->counting($productId) as $check) {
+        $checks = $this->checks->counting($productId);
+        $events = $this->events->findByIds(array_map(static fn (StockCheck $check): Ulid => $check->eventId(), $checks));
+        foreach ($checks as $check) {
             foreach ($check->lines() as $line) {
                 if ($line->productId()->equals($productId) && $line->missing() > 0) {
                     $movements[] = [
@@ -131,8 +136,8 @@ final readonly class ProductMovements
                         'variant' => $line->variant(),
                         'quantity' => -$line->missing(),
                         'cost' => $line->lossCost()->amount(),
-                        'link' => '/events/'.$check->event()->id(),
-                        'label' => $check->event()->name(),
+                        'link' => '/events/'.$check->eventId(),
+                        'label' => $events[(string) $check->eventId()]->name(),
                     ];
                 }
             }

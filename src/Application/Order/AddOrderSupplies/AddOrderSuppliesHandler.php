@@ -31,7 +31,7 @@ final readonly class AddOrderSuppliesHandler
         $supplies = array_map(fn (RequestedLine $line): OrderedItem => new OrderedItem($this->products->get(Ulid::fromString($line->productId))->sellable($line->variant), $line->quantity), $command->supplies);
 
         foreach ($orders as $order) {
-            foreach ($this->stock->withdraw($order->event(), $supplies) as $used) {
+            foreach ($this->stock->withdraw($order->event()?->id(), $supplies) as $used) {
                 $order->useSupply($used->item, $used->quantity, $used->cost());
             }
         }

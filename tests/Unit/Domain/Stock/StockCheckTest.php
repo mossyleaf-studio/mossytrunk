@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Stock;
 
-use App\Domain\Event\Event;
 use App\Domain\Product\Product;
-use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;
 use App\Domain\Stock\Exception\InvalidStock;
 use App\Domain\Stock\LotOrigin;
@@ -17,16 +15,17 @@ use App\Tests\Support\Costs;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class StockCheckTest extends TestCase
 {
-    private Event $event;
+    private Ulid $eventId;
     private Product $sticker;
     private StockItem $stock;
 
     protected function setUp(): void
     {
-        $this->event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
+        $this->eventId = new Ulid();
         $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get()), 100);
         $this->stock = StockItem::open($this->sticker, null);
         $this->stock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
@@ -87,7 +86,7 @@ final class StockCheckTest extends TestCase
         $flyers = StockItem::open($flyer, null);
         $flyers->receive(100, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
 
-        $check = StockCheck::take($this->event, new \DateTimeImmutable('2026-07-13'), [new StockCount($flyers, 60, Money::zero()), new StockCount($this->stock, 9, $this->sticker->buyingPrice())]);
+        $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [new StockCount($flyers, 60, Money::zero()), new StockCount($this->stock, 9, $this->sticker->buyingPrice())]);
 
         self::assertSame(1, $check->unexplainedUnits());
         self::assertSame([40, 400], [$check->lines()[0]->consumed(), $check->consumedSupplies()->amount()]);
@@ -103,7 +102,7 @@ final class StockCheckTest extends TestCase
     {
         $this->expectException(InvalidStock::class);
 
-        StockCheck::take($this->event, new \DateTimeImmutable('2026-07-13'), [
+        StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [
             new StockCount($this->stock, 7, Money::zero()),
             new StockCount($this->stock, 6, Money::zero()),
         ]);
@@ -113,11 +112,11 @@ final class StockCheckTest extends TestCase
     {
         $this->expectException(InvalidStock::class);
 
-        StockCheck::take($this->event, new \DateTimeImmutable('2026-07-13'), []);
+        StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), []);
     }
 
     private function check(int $counted): StockCheck
     {
-        return StockCheck::take($this->event, new \DateTimeImmutable('2026-07-13'), [new StockCount($this->stock, $counted, $this->sticker->buyingPrice())]);
+        return StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [new StockCount($this->stock, $counted, $this->sticker->buyingPrice())]);
     }
 }

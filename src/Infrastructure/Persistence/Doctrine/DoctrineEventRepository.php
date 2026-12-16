@@ -8,6 +8,7 @@ use App\Domain\Event\Event;
 use App\Domain\Event\EventRepository;
 use App\Domain\Shared\BusinessTime;
 use App\Domain\Shared\DateRange;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -29,6 +30,26 @@ final readonly class DoctrineEventRepository implements EventRepository
     public function get(Ulid $id): Event
     {
         return $this->scope->get(Event::class, $id, 'event');
+    }
+
+    public function findByIds(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $events = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('e')->from(Event::class, 'e'), 'e')
+            ->andWhere('e.id IN (:ids)')
+            ->setParameter('ids', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $ids), ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
+
+        $byId = [];
+        foreach ($events as $event) {
+            $byId[(string) $event->id()] = $event;
+        }
+
+        return $byId;
     }
 
     public function findCovering(\DateTimeImmutable $moment): ?Event

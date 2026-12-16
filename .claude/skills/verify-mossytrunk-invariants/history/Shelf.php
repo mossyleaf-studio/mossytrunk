@@ -106,7 +106,7 @@ final class Shelf
         });
         $stock->method('receivedFrom')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->stock, static fn (StockItem $item): bool => null !== $item->lotFrom($id))));
         $checks = $stub(StockCheckRepository::class);
-        $checks->method('ofEvent')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->checks, static fn (StockCheck $check): bool => $check->event()->id()->equals($id))));
+        $checks->method('ofEvent')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->checks, static fn (StockCheck $check): bool => $check->eventId()->equals($id))));
         $orders = $stub(OrderRepository::class);
         $orders->method('selling')->willReturnCallback(fn (): array => array_values($this->orders));
         $orders->method('using')->willReturnCallback(fn (): array => array_values($this->orders));
@@ -315,7 +315,7 @@ final class Shelf
             return;
         }
         $before = $this->unexplained($event, $name);
-        $items = $this->keeper->withdraw(null === $event ? null : $this->events[$event], [new OrderedItem($this->products[$product]->sellable($variant), $quantity)]);
+        $items = $this->keeper->withdraw(null === $event ? null : $this->events[$event]->id(), [new OrderedItem($this->products[$product]->sellable($variant), $quantity)]);
         $explained = $before - $this->unexplained($event, $name);
         $this->book($name, $explained - $quantity);
         $at = null === $event ? null : $this->events[$event]->period()->start();
@@ -332,7 +332,7 @@ final class Shelf
         $units = 0;
         foreach ($this->checks as $check) {
             foreach ($check->lines() as $line) {
-                if (null !== $event && $check->event() === $this->events[$event] && $line->isFor($this->item($name)->product()->id(), $this->item($name)->variant())) {
+                if (null !== $event && $check->eventId()->equals($this->events[$event]->id()) && $line->isFor($this->item($name)->product()->id(), $this->item($name)->variant())) {
                     $units += $line->unexplained();
                 }
             }
@@ -349,7 +349,7 @@ final class Shelf
         }
         $event = array_search($order->event(), $this->events, true);
         $before = $this->unexplained($event, 'sleeve');
-        foreach ($this->keeper->withdraw($order->event(), [new OrderedItem($this->products['sleeve']->sellable(null), $quantity)]) as $used) {
+        foreach ($this->keeper->withdraw($order->event()?->id(), [new OrderedItem($this->products['sleeve']->sellable(null), $quantity)]) as $used) {
             $order->useSupply($used->item, $used->quantity, $used->cost());
         }
         $explained = $before - $this->unexplained($event, 'sleeve');
@@ -409,7 +409,7 @@ final class Shelf
         if (!$this->isOffered($name)) {
             return;
         }
-        $this->checks[] = StockCheck::take($this->events[$event], $this->now, [new StockCount($this->item($name), $counted, Money::cents(50))]);
+        $this->checks[] = StockCheck::take($this->events[$event]->workspace(), $this->events[$event]->id(), $this->now, [new StockCount($this->item($name), $counted, Money::cents(50))]);
         $this->expected[$name] = $counted;
         foreach ($this->orders as $number => $order) {
             $this->countedSince[$number] = true;

@@ -22,7 +22,7 @@ final readonly class ConsumedSupplies
     {
         $consumed = [];
         foreach ($this->checks->consumingSupplies() as $check) {
-            $event = (string) $check->event()->id();
+            $event = (string) $check->eventId();
             $consumed[$event] = ($consumed[$event] ?? Money::zero())->add($check->consumedSupplies());
         }
 

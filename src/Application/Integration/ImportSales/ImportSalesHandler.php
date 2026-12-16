@@ -151,7 +151,7 @@ final readonly class ImportSalesHandler
      */
     private function place(ExternalSale $sale, ?Event $event, array $items, SalesImport $import): void
     {
-        $items = $this->stock->withdraw($event, $items, $import->checksAt($event));
+        $items = $this->stock->withdraw($event?->id(), $items, $import->checksAt($event));
         $order = Order::imported(
             $this->references->next(ReferenceKind::Order, ReferenceSubject::at($sale->placedAt)),
             $import->connection->workspace(),
