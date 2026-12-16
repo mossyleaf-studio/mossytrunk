@@ -12,9 +12,14 @@ use App\Application\Accounting\GetUrssafOverview\GetUrssafOverviewHandler;
 use App\Application\Accounting\WithdrawDeclaration\WithdrawDeclarationHandler;
 use App\Application\Event\ScheduleEvent\ScheduleEvent;
 use App\Application\Event\ScheduleEvent\ScheduleEventHandler;
+use App\Application\Event\UpdateEvent\UpdateEvent;
+use App\Application\Event\UpdateEvent\UpdateEventHandler;
 use App\Application\Order\PlaceOrder\PlaceOrder;
 use App\Application\Order\PlaceOrder\PlaceOrderHandler;
 use App\Application\Order\RequestedLine;
+use App\Application\Product\SetChannelPrice\SetChannelPriceHandler;
+use App\Application\Sales\CreateChannel\CreateChannelHandler;
+use App\Domain\Sales\ChannelKind;
 use App\Domain\Shared\DeclarationPeriodicity;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -25,12 +30,13 @@ final class AccountingUseCasesTest extends KernelTestCase
 {
     use ActsAsUser;
     use CreatesProducts;
+    private string $eventId;
     private string $sticker;
 
     protected function setUp(): void
     {
         self::actAsMemberOf();
-        self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Japan Expo', 'Villepinte', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
+        $this->eventId = (string) self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Japan Expo', 'Villepinte', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
         self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon de printemps', 'Lyon', new \DateTimeImmutable('2026-05-02'), new \DateTimeImmutable('2026-05-03')));
         $this->sticker = self::createProduct('Sticker', 400, 100);
     }
@@ -94,6 +100,28 @@ final class AccountingUseCasesTest extends KernelTestCase
         $lines = explode("\r\n", trim($csv->content));
         self::assertStringStartsWith("\u{FEFF}Référence;Réf. externes;Date;Heure;Source;Événement", $lines[0]);
         self::assertMatchesRegularExpression('/^CMD-20260710-\w{6};;10\/07\/2026;15:00;Saisie;Japan Expo;;3;3 × Sticker;12,00;0,00;0,00;12,00;3,00;0,00;0,00;9,00$/', $lines[1]);
+    }
+
+    public function testTheCsvShowsTheEventsCurrentName(): void
+    {
+        $this->place('2026-07-10 15:00', 1);
+        self::getContainer()->get(UpdateEventHandler::class)(new UpdateEvent($this->eventId, 'Japan Expo 2026', 'Villepinte', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $lines = explode("\r\n", trim(self::getContainer()->get(ExportOrdersHandler::class)('2026-07-01', '2026-07-31')->content));
+
+        self::assertStringContainsString(';Japan Expo 2026;;', $lines[1]);
+    }
+
+    public function testASaleWithoutAnEventHasAnEmptyEventCell(): void
+    {
+        $gifts = (string) self::getContainer()->get(CreateChannelHandler::class)('Cadeaux', ChannelKind::Direct, null);
+        self::getContainer()->get(SetChannelPriceHandler::class)($this->sticker, $gifts, 0);
+        self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), [new RequestedLine($this->sticker, null, 1)], [], null, $gifts));
+
+        $lines = explode("\r\n", trim(self::getContainer()->get(ExportOrdersHandler::class)('2026-07-01', '2026-07-31')->content));
+
+        self::assertMatchesRegularExpression('/^CMD-[^;]*;;10\/07\/2026;15:00;[^;]+;;;/', $lines[1]);
     }
 
     public function testCsvExportFollowsTheLanguage(): void

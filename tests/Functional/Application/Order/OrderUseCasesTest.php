@@ -12,6 +12,7 @@ use App\Application\Event\UpdateEvent\UpdateEventHandler;
 use App\Application\Order\AnnotateOrder\AnnotateOrderHandler;
 use App\Application\Order\DeleteOrder\DeleteOrderHandler;
 use App\Application\Order\GetOrder\GetOrderHandler;
+use App\Application\Order\ListMergeCandidates\ListMergeCandidatesHandler;
 use App\Application\Order\ListOrders\ListOrdersHandler;
 use App\Application\Order\PlaceOrder\PlaceOrder;
 use App\Application\Order\PlaceOrder\PlaceOrderHandler;
@@ -69,6 +70,18 @@ final class OrderUseCasesTest extends KernelTestCase
         self::assertSame('2026-07-10T15:30:00+02:00', $view->placedAt);
     }
 
+    public function testAnOrderAndItsMergeCandidatesShowTheEventsCurrentName(): void
+    {
+        $order = $this->place('2026-07-10 15:30', [new RequestedLine($this->sticker, null, 1)]);
+        $other = $this->place('2026-07-10 15:35', [new RequestedLine($this->sticker, null, 1)]);
+        self::getContainer()->get(UpdateEventHandler::class)(new UpdateEvent($this->eventId, 'Japan Expo 2026', 'Villepinte', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        self::assertSame('Japan Expo 2026', self::getContainer()->get(GetOrderHandler::class)((string) $order->id())->event['name'] ?? null);
+        $candidates = self::getContainer()->get(ListMergeCandidatesHandler::class)((string) $order->id());
+        self::assertSame([(string) $other->id(), 'Japan Expo 2026'], [$candidates[0]->id, $candidates[0]->eventName]);
+    }
+
     public function testOrderOutsideAnyEventIsRejected(): void
     {
         try {
@@ -100,7 +113,7 @@ final class OrderUseCasesTest extends KernelTestCase
     public function testAnOrderOnAMarketChannelGoesToTheChosenEventWhichMustCoverItsDate(): void
     {
         $order = self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(BusinessTime::at('2026-07-11 10:00'), [new RequestedLine($this->sticker, null, 1)], [], null, null, $this->eventId));
-        self::assertSame($this->eventId, (string) $order->event()?->id());
+        self::assertSame($this->eventId, (string) $order->eventId());
 
         $this->expectException(InvalidOrder::class);
         self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(BusinessTime::at('2026-07-13 10:00'), [new RequestedLine($this->sticker, null, 1)], [], null, null, $this->eventId));

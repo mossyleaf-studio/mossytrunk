@@ -21,6 +21,7 @@ use App\Domain\Integration\ExternalItem;
 use App\Domain\Integration\SalesContext;
 use App\Domain\Integration\ServiceConnection;
 use App\Domain\Integration\UnknownItems;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\PaymentMethod;
@@ -450,7 +451,7 @@ final class ConventionSeasonStory extends Story
             $placedAt = $event->period()->start()->setTime(10 + $i % 8, 7 * $i % 60);
             $item = $product->sellable(null);
             $items = [(new OrderedItem($item, $quantity))->costing($this->stockOf($product, null)->withdraw($quantity, $item->buyingPrice))];
-            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event, $placedAt, $items, [], $this->market->id()));
+            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), $placedAt, $items, [], $this->market->id()));
             $this->packInto($order, 'Petite', false);
         }
     }
@@ -498,7 +499,7 @@ final class ConventionSeasonStory extends Story
             }
 
             $basket = array_values(array_filter(array_map(static fn (OrderedItem $ordered): ?BasketLine => BasketLine::of($ordered->item, $ordered->quantity), $items)));
-            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event, $placedAt, $items, $this->discountCalculator->calculate($basket, $rules, $placedAt), $this->market->id()));
+            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), $placedAt, $items, $this->discountCalculator->calculate($basket, $rules, $placedAt), $this->market->id()));
             $printed = array_filter($items, static fn (OrderedItem $ordered): bool => \in_array($ordered->item->variant, ['A5', 'A4', 'A3'], true));
             $this->packInto($order, [] === $printed ? 'Petite' : 'Grande', false);
         }

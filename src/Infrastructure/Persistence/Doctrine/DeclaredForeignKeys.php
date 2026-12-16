@@ -17,6 +17,7 @@ final class DeclaredForeignKeys
 {
     public const array FOREIGN_KEYS = [
         ['order', 'channel_id', 'sales_channel', 'SET NULL', 'FK_F529939872F5A1AA', 'IDX_F529939872F5A1AA'],
+        ['order', 'event_id', 'event', null, 'FK_F529939871F7E88B', 'IDX_F529939871F7E88B'],
         ['stock_check', 'event_id', 'event', 'CASCADE', 'FK_A09EB0E271F7E88B', 'IDX_A09EB0E271F7E88B'],
     ];
 

@@ -15,6 +15,7 @@ use App\Domain\Integration\ExternalItem;
 use App\Domain\Integration\SalesContext;
 use App\Domain\Integration\ServiceConnection;
 use App\Domain\Integration\UnknownItems;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\PaymentMethod;
@@ -288,7 +289,7 @@ final class ProductionVolumeStory extends Story
         }
         $charged = array_reduce($items, static fn (Money $total, OrderedItem $ordered): Money => $total->add($ordered->item->sellingPrice->multiply($ordered->quantity)), Money::zero());
         $transaction = (string) new Ulid();
-        $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, 'sumup', $transaction, 'TX'.substr($transaction, -10), $event, $placedAt, $items, $charged, Money::zero(), PaymentMethod::Card, [], 'Remise', (null === $event ? $shop : $market)->id()));
+        $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, 'sumup', $transaction, 'TX'.substr($transaction, -10), null === $event ? null : new EventReference($event->id(), $event->name(), $event->period()), $placedAt, $items, $charged, Money::zero(), PaymentMethod::Card, [], 'Remise', (null === $event ? $shop : $market)->id()));
         $order->settleSaleFee('sumup', $transaction, $charged->percentage(175));
         if (null === $event) {
             return;

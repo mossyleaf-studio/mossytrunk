@@ -6,7 +6,6 @@ namespace App\Domain\Order;
 
 use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Discount\DiscountRule;
-use App\Domain\Event\Event;
 use App\Domain\Identity\Workspace;
 use App\Domain\Order\Exception\DiscountAlreadyGranted;
 use App\Domain\Order\Exception\DiscountExceedsSubtotal;
@@ -57,9 +56,8 @@ class Order implements Referenced
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Workspace $workspace;
 
-    #[ORM\ManyToOne(targetEntity: Event::class)]
-    #[ORM\JoinColumn(nullable: true)]
-    private ?Event $event;
+    #[ORM\Column(type: UlidType::NAME, nullable: true)]
+    private ?Ulid $eventId;
 
     #[ORM\Column(type: UlidType::NAME, nullable: true)]
     private ?Ulid $channelId = null;
@@ -136,10 +134,10 @@ class Order implements Referenced
      * @param list<OrderedItem>     $items
      * @param list<AppliedDiscount> $discounts
      */
-    private function __construct(string $reference, Workspace $workspace, ?Event $event, \DateTimeImmutable $placedAt, array $items, array $discounts, string $source, ?Ulid $channelId)
+    private function __construct(string $reference, Workspace $workspace, ?EventReference $event, \DateTimeImmutable $placedAt, array $items, array $discounts, string $source, ?Ulid $channelId)
     {
         if (null !== $event && !$event->covers($placedAt)) {
-            throw new OrderOutsideEvent($event->name(), $placedAt);
+            throw new OrderOutsideEvent($event->name, $placedAt);
         }
         if ([] === $items) {
             throw new EmptyOrder();
@@ -147,7 +145,7 @@ class Order implements Referenced
 
         $this->id = new Ulid();
         $this->reference = $reference;
-        $this->event = $event;
+        $this->eventId = $event?->id;
         $this->channelId = $channelId;
         $this->workspace = $workspace;
         $this->shipping = Money::zero();
@@ -171,9 +169,9 @@ class Order implements Referenced
      * @param list<OrderedItem>     $items
      * @param list<AppliedDiscount> $discounts
      */
-    public static function place(string $reference, Event $event, \DateTimeImmutable $placedAt, array $items, array $discounts, ?Ulid $channelId = null): self
+    public static function place(string $reference, Workspace $workspace, EventReference $event, \DateTimeImmutable $placedAt, array $items, array $discounts, ?Ulid $channelId = null): self
     {
-        return new self($reference, $event->workspace(), $event, $placedAt, $items, $discounts, self::MANUAL, $channelId);
+        return new self($reference, $workspace, $event, $placedAt, $items, $discounts, self::MANUAL, $channelId);
     }
 
     /**
@@ -199,7 +197,7 @@ class Order implements Referenced
      * @param list<OrderedItem>     $items
      * @param list<AppliedDiscount> $ruleDiscounts
      */
-    public static function imported(string $reference, Workspace $workspace, string $source, string $externalId, string $saleReference, ?Event $event, \DateTimeImmutable $placedAt, array $items, Money $charged, Money $shipping, ?PaymentMethod $paymentMethod, array $ruleDiscounts, string $discountLabel, ?Ulid $channelId = null): self
+    public static function imported(string $reference, Workspace $workspace, string $source, string $externalId, string $saleReference, ?EventReference $event, \DateTimeImmutable $placedAt, array $items, Money $charged, Money $shipping, ?PaymentMethod $paymentMethod, array $ruleDiscounts, string $discountLabel, ?Ulid $channelId = null): self
     {
         if ($shipping->isNegative()) {
             throw new NegativeShippingCost();
@@ -269,9 +267,9 @@ class Order implements Referenced
         return $this->channelId;
     }
 
-    public function event(): ?Event
+    public function eventId(): ?Ulid
     {
-        return $this->event;
+        return $this->eventId;
     }
 
     public function placedAt(): \DateTimeImmutable
@@ -847,7 +845,7 @@ class Order implements Referenced
         return match (true) {
             $other === $this => 'same_order',
             $this->isRefunded() || $other->isRefunded() => 'refunded',
-            $other->event !== $this->event => 'different_event',
+            !($this->eventId?->equals($other->eventId) ?? null === $other->eventId) => 'different_event',
             $other->source !== $this->source => 'different_source',
             default => null,
         };

@@ -6,6 +6,7 @@ namespace App\Application\Accounting\ExportOrders;
 
 use App\Application\Csv;
 use App\Application\Integration\Connectors;
+use App\Application\Order\OrderEvents;
 use App\Application\Translator;
 use App\Domain\Accounting\Exception\DeclarationPeriodEndsBeforeStart;
 use App\Domain\Order\ImportedSale;
@@ -24,6 +25,7 @@ final readonly class ExportOrdersHandler
         private OrderRepository $orders,
         private Connectors $connectors,
         private Translator $translator,
+        private OrderEvents $events,
     ) {
     }
 
@@ -37,6 +39,7 @@ final readonly class ExportOrdersHandler
 
         $orders = array_reverse($this->orders->salesWithin(DateRange::fromDates($start, $end)));
 
+        $eventNames = $this->events->names($orders);
         $rows = [array_map(fn (string $column): string => $this->translator->trans('export.orders.column.'.$column), self::COLUMNS)];
         foreach ($orders as $order) {
             $placedAt = BusinessTime::local($order->placedAt());
@@ -46,7 +49,7 @@ final readonly class ExportOrdersHandler
                 $placedAt->format('d/m/Y'),
                 $placedAt->format('H:i'),
                 $this->connectors->labelOf($order->source()),
-                $order->event()?->name() ?? '',
+                $eventNames[(string) $order->eventId()] ?? '',
                 $this->payment($order->paymentMethod()),
                 (string) $order->itemCount(),
                 implode(', ', array_map(static fn (OrderLine $line): string => \sprintf('%d × %s', $line->quantity(), $line->label()), $order->lines())),

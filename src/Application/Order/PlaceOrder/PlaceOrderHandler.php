@@ -10,6 +10,7 @@ use App\Application\Reference\ReferenceGenerator;
 use App\Application\Stock\StockKeeper;
 use App\Application\Transaction;
 use App\Domain\Event\EventRepository;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Exception\NoEventOnOrderDate;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderRepository;
@@ -46,7 +47,7 @@ final readonly class PlaceOrderHandler
         $discounts = $this->pricing->discounts($items, $command->placedAt, null, $command->discountRuleIds);
         $order = null === $event
             ? Order::placeOn($reference, $channel->id(), $channel->workspace(), $command->placedAt, $items, $discounts)
-            : Order::place($reference, $event, $command->placedAt, $items, $discounts, $channel->id());
+            : Order::place($reference, $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), $command->placedAt, $items, $discounts, $channel->id());
         $order->annotate($command->note);
         $this->charges->charge($order);
 

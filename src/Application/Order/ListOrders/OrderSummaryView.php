@@ -38,14 +38,14 @@ final readonly class OrderSummaryView
     ) {
     }
 
-    public static function fromOrder(Order $order, string $sourceLabel, ?string $channelName = null): self
+    public static function fromOrder(Order $order, string $sourceLabel, ?string $channelName = null, ?string $eventName = null): self
     {
         return new self(
             (string) $order->id(),
             $order->reference(),
             BusinessTime::atom($order->placedAt()),
-            null === $order->event() ? null : (string) $order->event()->id(),
-            $order->event()?->name(),
+            null === $order->eventId() ? null : (string) $order->eventId(),
+            $eventName,
             $order->itemCount(),
             $order->subtotal()->amount(),
             $order->discountTotal()->amount(),
