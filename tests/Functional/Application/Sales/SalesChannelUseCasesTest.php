@@ -198,12 +198,13 @@ final class SalesChannelUseCasesTest extends KernelTestCase
 
     public function testAnUnknownOrForeignChannelCannotPriceAProduct(): void
     {
-        $etsy = $this->channel('Etsy');
-        $id = self::createProduct('Forêt', 1_500);
         self::actAsMemberOf('Autre atelier');
+        $foreign = $this->channel('Etsy');
+        self::actAsMemberOf();
+        $id = self::createProduct('Forêt', 1_500);
         $handler = self::getContainer()->get(SetChannelPriceHandler::class);
 
-        foreach ([$etsy, (string) new Ulid()] as $channel) {
+        foreach ([$foreign, (string) new Ulid()] as $channel) {
             try {
                 $handler($id, $channel, 1_800);
                 self::fail('The channel must be refused.');
@@ -211,7 +212,6 @@ final class SalesChannelUseCasesTest extends KernelTestCase
             }
         }
 
-        self::actAsMemberOf();
         self::assertSame([], $this->view('Forêt')->channelPrices);
     }
 
