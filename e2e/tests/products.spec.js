@@ -302,3 +302,20 @@ test('a supply is stocked like a product but never priced nor sold', async ({ pa
     await page.getByLabel('Rechercher un produit').fill(name);
     await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0);
 });
+
+test('a refused archive shows the reason in an error toast and keeps the product', async ({ page, request }) => {
+    const product = await createProduct(request);
+    const reason = 'Ce produit ne peut pas être archivé.';
+    await page.route(`**/api/products/${product.id}/archive`, (route) => route.fulfill({
+        status: 422,
+        contentType: 'application/json',
+        body: JSON.stringify({ detail: reason }),
+    }));
+
+    await page.goto('/products');
+    await page.getByLabel('Rechercher un produit').fill(product.name);
+    await page.getByRole('button', { name: `Archiver ${product.displayName}` }).click();
+
+    await expect(page.getByTestId('toast')).toContainText(reason);
+    await expect(page.getByRole('row').filter({ hasText: product.name })).toBeVisible();
+});

@@ -11,12 +11,14 @@ import { useDiscountRules } from '../composables/useDiscountRules.js';
 import { useProducts } from '../composables/useProducts.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { takeQuery } from '../composables/useQueryState.js';
+import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 
 const { rules, currentRules, pastRules, load, create, update, setActive, remove } = useDiscountRules();
 const { articles: products, load: loadProducts } = useProducts();
 const { types, load: loadTypes } = useProductTypes();
 const toast = useToast();
+const { run } = useMutation({ reload: () => load() });
 const { t } = useI18n();
 const modalOpen = ref(false);
 const editing = ref(null);
@@ -41,14 +43,11 @@ async function onSaved(name) {
 }
 
 async function onToggle(rule, running) {
-    await toast.attempt(() => setActive(rule.id, running), t(running ? 'discounts.page.started' : 'discounts.page.stopped', { name: rule.name }));
-    await load();
+    await run(() => setActive(rule.id, running), t(running ? 'discounts.page.started' : 'discounts.page.stopped', { name: rule.name }));
 }
 
 async function onRemove(rule) {
-    await remove(rule.id);
-    toast.success(t('discounts.page.removed', { name: rule.name }));
-    await load();
+    await run(() => remove(rule.id), t('discounts.page.removed', { name: rule.name }));
 }
 
 const requestedRuleId = takeQuery('rule');

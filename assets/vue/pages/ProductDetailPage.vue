@@ -27,6 +27,7 @@ import { useProductTypes } from '../composables/useProductTypes.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../composables/useChannelPrices.js';
 import { useStock } from '../composables/useStock.js';
+import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 
 const props = defineProps({
@@ -40,6 +41,7 @@ const { board, load: loadBoard } = useDesignBoard();
 const { load: loadTypes } = useProductTypes();
 const { channels, load: loadChannels, setPrice } = useSalesChannels();
 const toast = useToast();
+const { run } = useMutation({ reload: () => load() });
 const { t } = useI18n();
 
 const detail = ref(null);
@@ -84,14 +86,13 @@ async function onRestocked({ quantity }) {
     await load();
 }
 
-async function onPriceSaved(changeId, payload) {
-    await savePrice(props.productId, changeId, payload);
+async function onPriceSaved() {
     toast.success(t('products.toast.priceSaved'));
     await load();
 }
 
 async function onPriceForgotten(changeId) {
-    if (await toast.attempt(() => forgetPrice(props.productId, changeId), t('products.toast.priceForgotten'))) await load();
+    await run(() => forgetPrice(props.productId, changeId), t('products.toast.priceForgotten'));
 }
 
 function onDesigned(designId) {
@@ -172,7 +173,7 @@ onMounted(() => Promise.all([load().then(loadDesignChoices), loadTypes(), loadCh
                 </div>
                 <aside class="product-page__side">
                     <BaseCard v-if="!supply" :title="mainPriceLabel">
-                        <PriceHistory :history="detail.priceHistory" :save="onPriceSaved" :forget="onPriceForgotten" />
+                        <PriceHistory :history="detail.priceHistory" :save="(changeId, payload) => savePrice(productId, changeId, payload)" :forget="onPriceForgotten" @saved="onPriceSaved" />
                     </BaseCard>
                     <BaseCard v-if="!supply" :title="t('products.detail.design')">
                         <ProductDesign

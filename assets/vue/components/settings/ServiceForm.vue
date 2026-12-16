@@ -10,7 +10,7 @@ import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import ServiceOptions from './ServiceOptions.vue';
 import { SALES_CONTEXTS, UNKNOWN_ITEMS } from '../../composables/useServices.js';
-import { useToast } from '../../composables/useToast.js';
+import { useMutation } from '../../composables/useMutation.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 
 const { t } = useI18n();
@@ -21,7 +21,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['saved', 'cancel']);
 
-const toast = useToast();
+const mutation = useMutation();
 const connection = props.service.connection;
 const fields = reactive(Object.fromEntries(props.service.fields.map((field) => [field.name, field.secret ? '' : (connection?.values[field.name]?.value ?? '')])));
 const options = reactive({
@@ -41,8 +41,7 @@ function hint(field) {
 }
 
 async function copyCallback() {
-    await navigator.clipboard.writeText(callbackUrl.value);
-    toast.success(t('settings.form.callbackCopied'));
+    await mutation.run(() => navigator.clipboard.writeText(callbackUrl.value), t('settings.form.callbackCopied'));
 }
 
 async function onSubmit() {

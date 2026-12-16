@@ -2,7 +2,9 @@ import { registerVueControllerComponents } from '@symfony/ux-vue';
 import '@hotwired/turbo';
 import './stimulus_bootstrap.js';
 import './progress-bar.js';
-import './vue/i18n/index.js';
+import { t } from './vue/i18n/index.js';
+import { ApiError } from './vue/composables/http.js';
+import { useToast } from './vue/composables/useToast.js';
 import '@fontsource/patua-one/400.css';
 import '@fontsource-variable/inter/wght.css';
 import './styles/tokens.css';
@@ -12,3 +14,13 @@ import './styles/modal.css';
 const pages = import.meta.webpackContext('./vue/pages', { recursive: true, regExp: /\.vue$/, mode: 'lazy', prefetch: true });
 registerVueControllerComponents(pages);
 
+
+const report = (error) => {
+    console.error(error);
+    useToast().error(error instanceof ApiError ? error.message : t('common.error'));
+};
+
+document.addEventListener('vue:before-mount', (event) => {
+    event.detail.app.config.errorHandler = report;
+});
+window.addEventListener('unhandledrejection', (event) => report(event.reason));

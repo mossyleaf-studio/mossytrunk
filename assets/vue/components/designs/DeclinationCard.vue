@@ -20,7 +20,7 @@ const props = defineProps({
     locked: { type: Boolean, default: false },
     submit: { type: Function, required: true },
 });
-const emit = defineEmits(['tick', 'withdraw']);
+const emit = defineEmits(['tick', 'withdraw', 'saved']);
 const { t } = useI18n();
 const { types, variantsOf } = useProductTypes();
 
@@ -39,7 +39,9 @@ const typePrefix = computed(() => (props.declination.gabarit.prefixesNames ? pro
 const typeColor = computed(() => types.value.find((type) => type.id === props.declination.gabarit.typeId)?.color ?? null);
 const displayName = computed(() => (form.productName.trim() ? [typePrefix.value, form.productName.trim()].filter(Boolean).join(' ') : ''));
 
-const onSubmit = () => run(() => props.submit({ ...form, sellingPrice: form.sellingPrice ?? -1 }));
+async function onSubmit() {
+    if (await run(() => props.submit({ ...form, sellingPrice: form.sellingPrice ?? -1 }))) emit('saved');
+}
 </script>
 
 <template>

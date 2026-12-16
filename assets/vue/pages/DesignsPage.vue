@@ -23,6 +23,7 @@ import { useDesignBoard, useGabarits } from '../composables/useDesigns.js';
 import { releaseOf, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { visit } from '../composables/useNavigation.js';
+import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 
 const { board, load, createDesign, saveCollection, removeCollection, workOnCollection, validateCollection } = useDesignBoard();
@@ -31,6 +32,7 @@ const { load: loadTypes } = useProductTypes();
 const { planning, load: loadPlanning } = usePlanning();
 const releases = useReleaseActions({ reload: loadPlanning });
 const toast = useToast();
+const { run } = useMutation({ reload: () => load() });
 const { t } = useI18n();
 
 const designOpen = ref(false);
@@ -74,22 +76,15 @@ async function onCollectionSaved(name) {
 }
 
 async function onRemoveCollection(collection) {
-    await removeCollection(collection.id);
-    toast.success(t('designs.page.collectionRemoved', { name: collection.name }));
-    await load();
+    await run(() => removeCollection(collection.id), t('designs.page.collectionRemoved', { name: collection.name }));
 }
 
 async function onBenchToggled(collection, current) {
-    await workOnCollection(collection.id, current);
-    await load();
+    await run(() => workOnCollection(collection.id, current));
 }
 
 async function onValidateCollection(collection) {
-    const validated = await toast.attempt(async () => {
-        const { productsCreated } = await validateCollection(collection.id);
-        toast.success(t('designs.page.collectionValidated', { name: collection.name, count: productsCreated }, productsCreated));
-    });
-    if (validated) await load();
+    await run(() => validateCollection(collection.id), ({ productsCreated }) => t('designs.page.collectionValidated', { name: collection.name, count: productsCreated }, productsCreated));
 }
 
 async function onGabaritRemoved(name) {

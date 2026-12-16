@@ -12,11 +12,13 @@ import OrdersExport from '../components/accounting/OrdersExport.vue';
 import PeriodLedger from '../components/accounting/PeriodLedger.vue';
 import StockPotential from '../components/stock/StockPotential.vue';
 import { periodLabel, useAccounting } from '../composables/useAccounting.js';
+import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 
 const { t } = useI18n();
 const { overview, potential, load, loadPotential, setPeriodicity, declare, withdraw, exportUrl } = useAccounting();
 const toast = useToast();
+const { run } = useMutation({ reload: () => reload() });
 
 const selectedKey = ref(null);
 const saving = ref(false);
@@ -38,10 +40,7 @@ async function onYear(year) {
 
 async function onPeriodicity(periodicity) {
     if (periodicity === overview.value.periodicity) return;
-    await setPeriodicity(periodicity);
-    selectedKey.value = null;
-    toast.success(periodicity === 'monthly' ? t('accounting.toast.monthly') : t('accounting.toast.quarterly'));
-    await reload();
+    if (await run(() => setPeriodicity(periodicity), periodicity === 'monthly' ? t('accounting.toast.monthly') : t('accounting.toast.quarterly'))) selectedKey.value = null;
 }
 
 async function onDeclare(period) {
@@ -54,9 +53,7 @@ async function onDeclare(period) {
 }
 
 async function onWithdraw(period) {
-    await withdraw(period.key);
-    toast.success(t('accounting.toast.withdrawn', { period: periodLabel(period), periodLower: periodLabel(period).toLowerCase() }));
-    await reload();
+    await run(() => withdraw(period.key), t('accounting.toast.withdrawn', { period: periodLabel(period), periodLower: periodLabel(period).toLowerCase() }));
 }
 
 onMounted(() => Promise.all([load(), loadPotential()]));
