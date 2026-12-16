@@ -14,7 +14,7 @@ final class OrderFiguresTest extends TestCase
 {
     private const array CHANGES_IN_THE_HISTORIES = ['place', 'placeOn', 'imported', 'refund', 'absorb', 'chargeChannelCosts', 'stamp', 'fillMissingCosts', 'recost', 'useSupply', 'returnSupply', 'moveSales', 'coverDiscounts', 'identifyLine', 'splitLine', 'grantDiscount', 'withdrawDiscount'];
     private const array CHANGES_NO_FIGURE = ['annotate', 'changeReference', 'settleSaleFee', 'cancel', 'check', 'uncheck'];
-    private const array READS = ['note', 'subtotal', 'discountTotal', 'total', 'shipping', 'costOfGoods', 'id', 'reference', 'referenceSubject', 'channel', 'event', 'placedAt', 'source', 'importedSales', 'saleFees', 'isCancelled', 'isRefunded', 'refundedAt', 'checkedAt', 'canAbsorb', 'channelCharges', 'postage', 'channelCosts', 'profit', 'unknownCostLines', 'unidentifiedLines', 'supplies', 'suppliesCost', 'paymentMethod', 'lines', 'lineToIdentify', 'itemCount', 'appliedDiscounts', 'workspace'];
+    private const array READS = ['note', 'subtotal', 'discountTotal', 'total', 'shipping', 'costOfGoods', 'id', 'reference', 'referenceSubject', 'channelId', 'event', 'placedAt', 'source', 'importedSales', 'saleFees', 'isCancelled', 'isRefunded', 'refundedAt', 'checkedAt', 'canAbsorb', 'channelCharges', 'postage', 'channelCosts', 'profit', 'unknownCostLines', 'unidentifiedLines', 'supplies', 'suppliesCost', 'paymentMethod', 'lines', 'lineToIdentify', 'itemCount', 'appliedDiscounts', 'workspace'];
 
     public function testAnOrderAlwaysRecordsWhatItsLinesAddUpTo(): void
     {

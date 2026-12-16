@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Order\PlaceOrder;
 
+use App\Application\Order\OrderCharges;
 use App\Application\Order\OrderPricing;
 use App\Application\Reference\ReferenceGenerator;
 use App\Application\Stock\StockKeeper;
@@ -27,6 +28,7 @@ final readonly class PlaceOrderHandler
         private ReferenceGenerator $references,
         private Transaction $transaction,
         private SalesChannelRepository $channels,
+        private OrderCharges $charges,
     ) {
     }
 
@@ -43,9 +45,10 @@ final readonly class PlaceOrderHandler
         $reference = $this->references->next(ReferenceKind::Order, ReferenceSubject::at($command->placedAt));
         $discounts = $this->pricing->discounts($items, $command->placedAt, null, $command->discountRuleIds);
         $order = null === $event
-            ? Order::placeOn($reference, $channel, $command->placedAt, $items, $discounts)
-            : Order::place($reference, $event, $command->placedAt, $items, $discounts, $channel);
+            ? Order::placeOn($reference, $channel->id(), $channel->workspace(), $command->placedAt, $items, $discounts)
+            : Order::place($reference, $event, $command->placedAt, $items, $discounts, $channel->id());
         $order->annotate($command->note);
+        $this->charges->charge($order);
 
         $this->orders->add($order);
         $this->transaction->commit();
