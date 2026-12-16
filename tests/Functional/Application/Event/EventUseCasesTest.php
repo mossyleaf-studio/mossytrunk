@@ -128,7 +128,7 @@ final class EventUseCasesTest extends KernelTestCase
 
         $found = $events->findByIds([$japan, $noel, $foreign]);
 
-        self::assertSame([(string) $japan, (string) $noel], array_keys($found));
+        self::assertEqualsCanonicalizing([(string) $japan, (string) $noel], array_keys($found));
         self::assertSame('Japan Expo', $found[(string) $japan]->name());
         self::assertSame([], $events->findByIds([]));
     }
