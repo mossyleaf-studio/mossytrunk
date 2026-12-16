@@ -46,8 +46,8 @@
         "src/Domain/Discount/DiscountRule.php": 246,
         "src/Domain/Order/Order.php": 720,
         "src/Domain/Product/Product.php": 435,
-        "src/Domain/Purchasing/SupplierOrder.php": 373,
-        "src/Domain/Stock/StockItem.php": 320
+        "src/Domain/Purchasing/SupplierOrder.php": 356,
+        "src/Domain/Stock/StockItem.php": 312
     },
     "bareStrings": {
         "variant": 57
@@ -63,9 +63,9 @@
         "ratchet": {
             "App\\Domain\\Order\\Order": 118,
             "App\\Domain\\Product\\Product": 68,
-            "App\\Domain\\Purchasing\\SupplierOrder": 71,
+            "App\\Domain\\Purchasing\\SupplierOrder": 67,
             "App\\Domain\\Discount\\DiscountRule": 40,
-            "App\\Domain\\Stock\\StockItem": 59,
+            "App\\Domain\\Stock\\StockItem": 58,
             "App\\Domain\\Design\\Design": 48,
             "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
             "App\\Domain\\Product\\ProductType": 43

@@ -12,9 +12,12 @@ use App\Application\Planning\RestockView;
 use App\Application\Planning\RestockViews;
 use App\Domain\Event\Event;
 use App\Domain\Event\EventRepository;
+use App\Domain\Planning\Agenda;
+use App\Domain\Planning\AgendaEntry;
+use App\Domain\Planning\AgendaRestock;
+use App\Domain\Planning\AgendaStep;
 use App\Domain\Planning\ReleaseRepository;
 use App\Domain\Planning\RestockRepository;
-use App\Domain\Planning\StepState;
 use App\Domain\Shared\BusinessTime;
 
 /**
@@ -24,8 +27,6 @@ use App\Domain\Shared\BusinessTime;
  */
 final readonly class GetPlanningHandler
 {
-    private const string WEEK_AHEAD = '+6 days';
-
     public function __construct(
         private ReleaseRepository $releases,
         private RestockRepository $restocks,
@@ -47,34 +48,53 @@ final readonly class GetPlanningHandler
             static fn (RestockView $restock): bool => !$restock->past,
         ));
         usort($restocks, static fn (RestockView $a, RestockView $b): int => [$a->orderBy, $a->day] <=> [$b->orderBy, $b->day]);
-        $todayDay = BusinessTime::day($today);
-        $weekEnd = BusinessTime::day(BusinessTime::local($today)->modify(self::WEEK_AHEAD));
+        $agenda = Agenda::of(
+            array_merge([], ...array_map(static fn (ReleaseView $release): array => $release->agenda(), $releases)),
+            array_map(static fn (RestockView $restock) => $restock->agenda(), $restocks),
+            $today,
+        );
+        $byRelease = array_column(array_map(static fn (ReleaseView $release): array => [$release->id, $release], $releases), 1, 0);
+        $byRestock = array_column(array_map(static fn (RestockView $restock): array => [$restock->id, $restock], $restocks), 1, 0);
 
-        /** @var array{late: list<StepItem|RestockItem>, thisWeek: list<StepItem|RestockItem>, later: list<StepItem|RestockItem>, waiting: list<StepItem|RestockItem>} $groups */
-        $groups = ['late' => [], 'thisWeek' => [], 'later' => [], 'waiting' => []];
-        foreach ($releases as $release) {
-            if ($release->past) {
-                continue;
-            }
-            foreach ($release->steps as $step) {
-                $group = self::groupOf(StepState::from($step['state']), $step['start'], $weekEnd);
-                if (null !== $group) {
-                    $groups[$group][] = ['kind' => 'step'] + $step + ['release' => ['id' => $release->id, 'day' => $release->day], 'owner' => $release->owner];
-                }
-            }
-        }
-        foreach ($restocks as $restock) {
-            $group = self::restockGroupOf(StepState::from($restock->state), $restock->orderBy, $todayDay, $weekEnd);
-            if (null !== $group) {
-                $groups[$group][] = $restock->item();
-            }
-        }
-        foreach ($groups as &$items) {
-            usort($items, static fn (array $a, array $b): int => self::sortKey($a) <=> self::sortKey($b));
-        }
-        unset($items);
+        return new PlanningView(
+            BusinessTime::day($today),
+            $this->upcomingEvents($day),
+            self::itemsOf($agenda->late, $byRelease, $byRestock, $today),
+            self::itemsOf($agenda->thisWeek, $byRelease, $byRestock, $today),
+            self::itemsOf($agenda->later, $byRelease, $byRestock, $today),
+            self::itemsOf($agenda->waiting, $byRelease, $byRestock, $today),
+            $releases,
+            $restocks,
+        );
+    }
 
-        return new PlanningView($todayDay, $this->upcomingEvents($day), $groups['late'], $groups['thisWeek'], $groups['later'], $groups['waiting'], $releases, $restocks);
+    /**
+     * @param list<AgendaEntry>          $entries
+     * @param array<string, ReleaseView> $byRelease
+     * @param array<string, RestockView> $byRestock
+     *
+     * @return list<StepItem|RestockItem>
+     */
+    private static function itemsOf(array $entries, array $byRelease, array $byRestock, \DateTimeImmutable $today): array
+    {
+        $items = [];
+        foreach ($entries as $entry) {
+            $items[] = match (true) {
+                $entry instanceof AgendaStep => self::stepItem($entry, $byRelease[(string) $entry->releaseId], $today),
+                $entry instanceof AgendaRestock => $byRestock[(string) $entry->restockId]->item(),
+                default => throw new \LogicException(),
+            };
+        }
+
+        return $items;
+    }
+
+    /**
+     * @return StepItem
+     */
+    private static function stepItem(AgendaStep $entry, ReleaseView $release, \DateTimeImmutable $today): array
+    {
+        return ['kind' => 'step'] + ReleaseView::stepOf($entry->step, $today) + ['release' => ['id' => $release->id, 'day' => $release->day], 'owner' => $release->owner];
     }
 
     /**
@@ -90,41 +110,5 @@ final readonly class GetPlanningHandler
             'readyBy' => $day->readyByOf($event),
             'readyDaysBefore' => $day->readyDaysBeforeOf($event),
         ], $this->events->notOverOn($day->today));
-    }
-
-    /**
-     * @return 'late'|'thisWeek'|'later'|'waiting'|null
-     */
-    private static function groupOf(StepState $state, string $start, string $weekEnd): ?string
-    {
-        return match ($state) {
-            StepState::Done => null,
-            StepState::Late => 'late',
-            StepState::Ongoing => 'thisWeek',
-            StepState::Waiting => 'waiting',
-            StepState::Upcoming => $start <= $weekEnd ? 'thisWeek' : 'later',
-        };
-    }
-
-    /**
-     * @return 'late'|'thisWeek'|'later'|'waiting'|null
-     */
-    private static function restockGroupOf(StepState $state, string $orderBy, string $today, string $weekEnd): ?string
-    {
-        return match (true) {
-            StepState::Done !== $state => self::groupOf($state, $orderBy, $weekEnd),
-            $orderBy < $today => null,
-            default => self::groupOf(StepState::Upcoming, $orderBy, $weekEnd),
-        };
-    }
-
-    /**
-     * @param StepItem|RestockItem $item
-     *
-     * @return array{string, string}
-     */
-    private static function sortKey(array $item): array
-    {
-        return 'step' === $item['kind'] ? [$item['start'], $item['end']] : [$item['orderBy'], $item['orderBy']];
     }
 }

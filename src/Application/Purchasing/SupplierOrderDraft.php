@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Purchasing;
 
 use App\Domain\Purchasing\Currency;
-use App\Domain\Purchasing\SupplierOrder;
+use App\Domain\Purchasing\ExchangeRate;
 
 final readonly class SupplierOrderDraft
 {
@@ -21,7 +21,7 @@ final readonly class SupplierOrderDraft
         public ?string $supplierReference = null,
         public ?\DateTimeImmutable $receivedOn = null,
         public Currency $currency = Currency::Euro,
-        public int $exchangeRateMicros = SupplierOrder::EURO_RATE,
+        public int $exchangeRateMicros = ExchangeRate::PAR,
     ) {
     }
 }

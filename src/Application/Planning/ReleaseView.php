@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Planning;
 
 use App\Domain\Event\Event;
+use App\Domain\Planning\AgendaStep;
 use App\Domain\Planning\Release;
 use App\Domain\Planning\ScheduledStep;
 use App\Domain\Shared\BusinessTime;
@@ -15,6 +16,7 @@ final readonly class ReleaseView
      * @param array{kind: string, id: string, name: string}                                                                                                           $owner
      * @param array{id: string, name: string}|null                                                                                                                    $event
      * @param list<array{label: string, days: int|float, perDesign: bool, waiting: bool, duration: int|float, done: bool, start: string, end: string, state: string}> $steps
+     * @param list<AgendaStep>                                                                                                                                        $agenda
      */
     public function __construct(
         public string $id,
@@ -23,7 +25,34 @@ final readonly class ReleaseView
         public ?array $event,
         public bool $past,
         public array $steps,
+        private array $agenda = [],
     ) {
+    }
+
+    /**
+     * @return list<AgendaStep>
+     */
+    public function agenda(): array
+    {
+        return $this->agenda;
+    }
+
+    /**
+     * @return array{label: string, days: int|float, perDesign: bool, waiting: bool, duration: int|float, done: bool, start: string, end: string, state: string}
+     */
+    public static function stepOf(ScheduledStep $step, \DateTimeImmutable $today): array
+    {
+        return [
+            'label' => $step->label,
+            'days' => $step->days,
+            'perDesign' => $step->perDesign,
+            'waiting' => $step->waiting,
+            'duration' => $step->duration,
+            'done' => $step->done,
+            'start' => BusinessTime::day($step->start),
+            'end' => BusinessTime::day($step->end),
+            'state' => $step->stateOn($today)->value,
+        ];
     }
 
     /**
@@ -34,23 +63,17 @@ final readonly class ReleaseView
         $today = $day->today;
         $days = null === $event ? null : $day->daysOf($event);
 
+        $past = $release->isPastOn($today, $days);
+        $scheduled = $release->scheduledSteps($days, $designs, $day->restDay);
+
         return new self(
             (string) $release->id(),
             $owner,
             BusinessTime::day($release->releaseDay($days)),
             null === $event ? null : ['id' => (string) $event->id(), 'name' => $event->name()],
-            $release->isPastOn($today, $days),
-            array_map(static fn (ScheduledStep $step): array => [
-                'label' => $step->label,
-                'days' => $step->days,
-                'perDesign' => $step->perDesign,
-                'waiting' => $step->waiting,
-                'duration' => $step->duration,
-                'done' => $step->done,
-                'start' => BusinessTime::day($step->start),
-                'end' => BusinessTime::day($step->end),
-                'state' => $step->stateOn($today)->value,
-            ], $release->scheduledSteps($days, $designs, $day->restDay)),
+            $past,
+            array_map(static fn (ScheduledStep $step): array => self::stepOf($step, $today), $scheduled),
+            $past ? [] : array_map(static fn (ScheduledStep $step): AgendaStep => AgendaStep::on($release->id(), $step, $today), $scheduled),
         );
     }
 }

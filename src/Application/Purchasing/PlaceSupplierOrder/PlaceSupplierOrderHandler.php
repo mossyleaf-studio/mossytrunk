@@ -8,6 +8,7 @@ use App\Application\Purchasing\PurchasedItems;
 use App\Application\Purchasing\SupplierOrderDraft;
 use App\Application\Reference\ReferenceGenerator;
 use App\Application\Transaction;
+use App\Domain\Purchasing\ExchangeRate;
 use App\Domain\Purchasing\SupplierOrder;
 use App\Domain\Purchasing\SupplierOrderRepository;
 use App\Domain\Purchasing\SupplierRepository;
@@ -31,7 +32,7 @@ final readonly class PlaceSupplierOrderHandler
     {
         $order = SupplierOrder::place($this->references->next(ReferenceKind::SupplierOrder, ReferenceSubject::at($draft->orderedOn)), $this->suppliers->get(Ulid::fromString($draft->supplierId)), $draft->orderedOn, $this->items->of($draft->lines), Money::cents($draft->discountCents), Money::cents($draft->deliveryFeesCents));
         $order->referToSupplierOrder($draft->supplierReference);
-        $order->priceIn($draft->currency, $draft->exchangeRateMicros);
+        $order->priceIn(ExchangeRate::of($draft->currency, $draft->exchangeRateMicros));
         $this->orders->add($order);
         $this->transaction->commit();
 

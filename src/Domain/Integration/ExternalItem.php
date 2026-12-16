@@ -86,22 +86,22 @@ class ExternalItem
     }
 
     /**
-     * @param list<array{Ulid, ?string, int, string}> $components product, variant, quantity, label
+     * @param list<LinkedComponent> $components
      */
     public function linkAll(array $components): void
     {
         if ([] === $components) {
             throw new EmptyItemLink();
         }
-        foreach ($components as [, , $quantity, $label]) {
-            if ($quantity < 1) {
-                throw new NonPositiveLinkedQuantity($label);
+        foreach ($components as $component) {
+            if ($component->quantity < 1) {
+                throw new NonPositiveLinkedQuantity($component->label);
             }
         }
 
         $this->unlink();
-        foreach ($components as [$productId, $variant, $quantity]) {
-            $this->components->add(new ExternalItemComponent($this, $productId, $variant, $quantity));
+        foreach ($components as $component) {
+            $this->components->add(new ExternalItemComponent($this, $component->item->productId, $component->item->variant, $component->quantity));
         }
     }
 

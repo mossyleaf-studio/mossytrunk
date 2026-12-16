@@ -9,6 +9,7 @@ use App\Application\Purchasing\PurchasedItems;
 use App\Application\Purchasing\SupplierOrderDraft;
 use App\Application\Purchasing\SupplierOrderStock;
 use App\Application\Transaction;
+use App\Domain\Purchasing\ExchangeRate;
 use App\Domain\Purchasing\SupplierOrderRepository;
 use App\Domain\Purchasing\SupplierRepository;
 use App\Domain\Shared\Money;
@@ -37,7 +38,7 @@ final readonly class ReviseSupplierOrderHandler
             Money::cents($draft->deliveryFeesCents),
         );
         $order->referToSupplierOrder($draft->supplierReference);
-        $order->priceIn($draft->currency, $draft->exchangeRateMicros);
+        $order->priceIn(ExchangeRate::of($draft->currency, $draft->exchangeRateMicros));
         if (null !== $draft->receivedOn) {
             $order->redateReception($draft->receivedOn);
         }

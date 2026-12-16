@@ -40,7 +40,7 @@ class StockLot
     #[ORM\Column(type: UlidType::NAME, nullable: true)]
     private ?Ulid $sourceId;
 
-    public function __construct(StockItem $item, int $quantity, int $remaining, Money $totalCost, \DateTimeImmutable $receivedAt, LotOrigin $origin, ?Ulid $sourceId)
+    private function __construct(StockItem $item, int $quantity, int $remaining, Money $totalCost, \DateTimeImmutable $receivedAt, LotOrigin $origin, ?Ulid $sourceId)
     {
         $this->id = new Ulid();
         $this->item = $item;
@@ -50,6 +50,34 @@ class StockLot
         $this->receivedAt = $receivedAt;
         $this->origin = $origin;
         $this->sourceId = $sourceId;
+    }
+
+    public static function received(StockItem $item, int $quantity, int $remaining, Money $totalCost, \DateTimeImmutable $receivedAt, LotOrigin $origin, ?Ulid $sourceId): self
+    {
+        return new self($item, $quantity, $remaining, $totalCost, $receivedAt, $origin, $sourceId);
+    }
+
+    public static function restated(StockItem $item, int $quantity, int $remaining, Money $totalCost, \DateTimeImmutable $receivedAt, Ulid $supplierOrderId): self
+    {
+        return new self($item, $quantity, $remaining, $totalCost, $receivedAt, LotOrigin::SupplierOrder, $supplierOrderId);
+    }
+
+    public static function mergedFrom(StockItem $item, self $moved, ?self $kept, Ulid $supplierOrderId): self
+    {
+        return new self(
+            $item,
+            $moved->quantity + ($kept?->quantity() ?? 0),
+            $moved->remaining + ($kept?->remaining() ?? 0),
+            $moved->totalCost->add($kept?->totalCost() ?? Money::zero()),
+            null === $kept ? $moved->receivedAt : min($moved->receivedAt, $kept->receivedAt),
+            LotOrigin::SupplierOrder,
+            $supplierOrderId,
+        );
+    }
+
+    public function copyFor(StockItem $item): self
+    {
+        return new self($item, $this->quantity, $this->remaining, $this->totalCost, $this->receivedAt, $this->origin, $this->sourceId);
     }
 
     public function take(int $wanted): LotConsumption

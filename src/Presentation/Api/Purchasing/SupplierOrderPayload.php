@@ -7,7 +7,7 @@ namespace App\Presentation\Api\Purchasing;
 use App\Application\Purchasing\PurchaseLine;
 use App\Application\Purchasing\SupplierOrderDraft;
 use App\Domain\Purchasing\Currency;
-use App\Domain\Purchasing\SupplierOrder;
+use App\Domain\Purchasing\ExchangeRate;
 use App\Domain\Shared\BusinessTime;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -66,7 +66,7 @@ final readonly class SupplierOrderPayload
             $this->supplierReference,
             null === $this->receivedOn || '' === $this->receivedOn ? null : BusinessTime::at($this->receivedOn.' 12:00'),
             Currency::from($this->currency),
-            (int) round($this->exchangeRate * SupplierOrder::EURO_RATE),
+            (int) round($this->exchangeRate * ExchangeRate::PAR),
         );
     }
 }

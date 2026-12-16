@@ -32,11 +32,8 @@ class Restock
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $note = null;
 
-    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
-    private ?\DateTimeImmutable $day = null;
-
-    #[ORM\Column(type: UlidType::NAME, nullable: true)]
-    private ?Ulid $eventId = null;
+    #[ORM\Column(type: UlidType::NAME)]
+    private Ulid $eventId;
 
     #[ORM\Column]
     private int $leadDays;
@@ -59,12 +56,13 @@ class Restock
         return new self($workspace, $supplierId, $note, $eventId, $leadDays);
     }
 
-    public function revise(Ulid $supplierId, ?string $note, Ulid $eventId, int $leadDays, string $currentSupplierName): void
+    public function acceptsSupplier(Ulid $supplierId): bool
     {
-        if (null !== $this->supplierOrderId && !$this->supplierId->equals($supplierId)) {
-            throw new RestockFromAnotherSupplier($currentSupplierName);
-        }
+        return null === $this->supplierOrderId || $this->supplierId->equals($supplierId);
+    }
 
+    public function revise(Ulid $supplierId, ?string $note, Ulid $eventId, int $leadDays): void
+    {
         $this->apply($supplierId, $note, $eventId, $leadDays);
     }
 
@@ -122,12 +120,7 @@ class Restock
         return $this->note;
     }
 
-    public function day(): ?\DateTimeImmutable
-    {
-        return $this->day;
-    }
-
-    public function eventId(): ?Ulid
+    public function eventId(): Ulid
     {
         return $this->eventId;
     }
@@ -152,27 +145,27 @@ class Restock
         return null !== $this->orderedOn;
     }
 
-    public function targetDay(?EventDays $days): \DateTimeImmutable
+    public function targetDay(EventDays $days): \DateTimeImmutable
     {
-        return TargetDay::of($this->day, $days);
+        return BusinessTime::midnightOf($days->start);
     }
 
-    public function readyBy(?EventDays $days): \DateTimeImmutable
+    public function readyBy(EventDays $days): \DateTimeImmutable
     {
-        return $days->readyBy ?? $this->targetDay($days);
+        return $days->readyBy;
     }
 
-    public function orderBy(?EventDays $days): \DateTimeImmutable
+    public function orderBy(EventDays $days): \DateTimeImmutable
     {
         return $this->readyBy($days)->modify(\sprintf('-%d days', $this->leadDays));
     }
 
-    public function isPastOn(\DateTimeImmutable $today, ?EventDays $days): bool
+    public function isPastOn(\DateTimeImmutable $today, EventDays $days): bool
     {
         return BusinessTime::day($this->targetDay($days)) < BusinessTime::day($today);
     }
 
-    public function stateOn(\DateTimeImmutable $today, ?EventDays $days): StepState
+    public function stateOn(\DateTimeImmutable $today, EventDays $days): StepState
     {
         return match (true) {
             $this->isOrdered() => StepState::Done,
@@ -181,9 +174,13 @@ class Restock
         };
     }
 
+    public function onAgenda(\DateTimeImmutable $today, EventDays $days): AgendaRestock
+    {
+        return new AgendaRestock($this->id, $this->stateOn($today, $days), $this->orderBy($days));
+    }
+
     private function apply(Ulid $supplierId, ?string $note, Ulid $eventId, int $leadDays): void
     {
-        $this->day = null;
         $this->eventId = $eventId;
         $this->leadDays = LeadTime::days($leadDays);
         $this->supplierId = $supplierId;

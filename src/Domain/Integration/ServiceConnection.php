@@ -40,14 +40,8 @@ class ServiceConnection
     #[ORM\Column(length: 16, enumType: UnknownItems::class)]
     private UnknownItems $unknownItems;
 
-    #[ORM\Column(length: 64, nullable: true)]
-    private ?string $accountId = null;
-
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $accountName = null;
-
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
-    private ?\DateTimeImmutable $tokenExpiresAt = null;
+    #[ORM\Embedded(class: Authorization::class, columnPrefix: false)]
+    private Authorization $authorization;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $waitingSince = null;
@@ -68,6 +62,7 @@ class ServiceConnection
         $this->workspace = $workspace;
         $this->service = $service;
         $this->createdAt = $now;
+        $this->authorization = Authorization::none();
         $this->configure($settings);
         $this->choose($salesContext, $unknownItems);
     }
@@ -111,14 +106,12 @@ class ServiceConnection
 
     public function authorize(string $accountId, string $accountName, \DateTimeImmutable $tokenExpiresAt): void
     {
-        $this->accountId = $accountId;
-        $this->accountName = mb_substr($accountName, 0, 255);
-        $this->tokenExpiresAt = $tokenExpiresAt;
+        $this->authorization = Authorization::of($accountId, $accountName, $tokenExpiresAt);
     }
 
     public function renewToken(\DateTimeImmutable $tokenExpiresAt): void
     {
-        $this->tokenExpiresAt = $tokenExpiresAt;
+        $this->authorization = $this->authorization->renewedUntil($tokenExpiresAt);
     }
 
     public function waitFrom(?\DateTimeImmutable $waitingSince): void
@@ -128,14 +121,12 @@ class ServiceConnection
 
     public function revoke(): void
     {
-        $this->accountId = null;
-        $this->accountName = null;
-        $this->tokenExpiresAt = null;
+        $this->authorization = Authorization::none();
     }
 
     public function isAuthorized(): bool
     {
-        return null !== $this->accountId;
+        return $this->authorization->isGranted();
     }
 
     public function id(): Ulid
@@ -178,17 +169,17 @@ class ServiceConnection
 
     public function accountId(): ?string
     {
-        return $this->accountId;
+        return $this->authorization->accountId();
     }
 
     public function accountName(): ?string
     {
-        return $this->accountName;
+        return $this->authorization->accountName();
     }
 
     public function tokenExpiresAt(): ?\DateTimeImmutable
     {
-        return $this->tokenExpiresAt;
+        return $this->authorization->tokenExpiresAt();
     }
 
     public function waitingSince(): ?\DateTimeImmutable

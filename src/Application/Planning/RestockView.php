@@ -6,6 +6,7 @@ namespace App\Application\Planning;
 
 use App\Application\Planning\GetPlanning\PlanningView;
 use App\Domain\Event\Event;
+use App\Domain\Planning\AgendaRestock;
 use App\Domain\Planning\Restock;
 use App\Domain\Purchasing\Supplier;
 use App\Domain\Purchasing\SupplierOrder;
@@ -18,7 +19,7 @@ final readonly class RestockView
 {
     /**
      * @param array{id: string, name: string}           $supplier
-     * @param array{id: string, name: string}|null      $event
+     * @param array{id: string, name: string}           $event
      * @param array{id: string, reference: string}|null $supplierOrder
      */
     public function __construct(
@@ -26,7 +27,7 @@ final readonly class RestockView
         public array $supplier,
         public ?string $note,
         public string $day,
-        public ?array $event,
+        public array $event,
         public string $readyBy,
         public int $leadDays,
         public string $orderBy,
@@ -35,12 +36,18 @@ final readonly class RestockView
         public ?array $supplierOrder,
         public string $state,
         public bool $past,
+        private AgendaRestock $agenda,
     ) {
     }
 
-    public static function of(Restock $restock, PlanningDay $day, Supplier $supplier, ?Event $event, ?SupplierOrder $order): self
+    public function agenda(): AgendaRestock
     {
-        $days = null === $event ? null : $day->daysOf($event);
+        return $this->agenda;
+    }
+
+    public static function of(Restock $restock, PlanningDay $day, Supplier $supplier, Event $event, ?SupplierOrder $order): self
+    {
+        $days = $day->daysOf($event);
         $orderedOn = $restock->orderedOn();
 
         return new self(
@@ -48,7 +55,7 @@ final readonly class RestockView
             ['id' => (string) $supplier->id(), 'name' => $supplier->name()],
             $restock->note(),
             BusinessTime::day($restock->targetDay($days)),
-            null === $event ? null : ['id' => (string) $event->id(), 'name' => $event->name()],
+            ['id' => (string) $event->id(), 'name' => $event->name()],
             BusinessTime::day($restock->readyBy($days)),
             $restock->leadDays(),
             BusinessTime::day($restock->orderBy($days)),
@@ -57,6 +64,7 @@ final readonly class RestockView
             null === $order ? null : ['id' => (string) $order->id(), 'reference' => $order->reference()],
             $restock->stateOn($day->today, $days)->value,
             $restock->isPastOn($day->today, $days),
+            $restock->onAgenda($day->today, $days),
         );
     }
 

@@ -36,10 +36,8 @@ use App\Domain\Purchasing\Exception\NonPositiveLeadTime;
 use App\Domain\Shared\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
-use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
-use Symfony\Component\Uid\Ulid;
 
 final class RestockUseCasesTest extends KernelTestCase
 {
@@ -135,25 +133,6 @@ final class RestockUseCasesTest extends KernelTestCase
         self::assertNull($restock->note);
         self::assertSame(['id' => $eventId, 'name' => 'Salon d\'hiver'], $restock->event);
         self::assertSame([3, '2027-01-09', '2027-01-06', '2027-01-03'], [$restock->leadDays, $restock->day, $restock->readyBy, $restock->orderBy]);
-    }
-
-    public function testARestockPlannedOnADayBeforeEventsStillShowsUntilItIsMovedOntoAnEvent(): void
-    {
-        $restockId = $this->plan(new PlanRestock($this->supplierId, 'ancien', $this->event(), 5));
-        $this->onPlainDay($restockId, '2026-11-20');
-        $this->clear();
-
-        $restock = $this->restocks()[0];
-        self::assertNull($restock->event);
-        self::assertSame(['2026-11-20', '2026-11-20', '2026-11-15'], [$restock->day, $restock->readyBy, $restock->orderBy]);
-
-        $eventId = $this->event('Salon d\'hiver', '2027-01-09');
-        $this->revise(new ReviseRestock($restockId, $this->supplierId, 'ancien', $eventId, 5));
-        $this->clear();
-
-        $restock = $this->restocks()[0];
-        self::assertSame(['id' => $eventId, 'name' => 'Salon d\'hiver'], $restock->event);
-        self::assertSame(['2027-01-09', '2027-01-06'], [$restock->day, $restock->readyBy]);
     }
 
     public function testARestockIsCancelled(): void
@@ -398,11 +377,6 @@ final class RestockUseCasesTest extends KernelTestCase
     private function event(string $name = 'Marché de Noël', string $start = '2026-12-05', ?string $end = null): string
     {
         return (string) self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent($name, 'Lyon', new \DateTimeImmutable($start), new \DateTimeImmutable($end ?? $start)));
-    }
-
-    private function onPlainDay(string $restockId, string $day): void
-    {
-        self::getContainer()->get(Connection::class)->executeStatement('UPDATE restock SET day = ?, event_id = NULL WHERE id = ?', [$day, Ulid::fromString($restockId)->toRfc4122()]);
     }
 
     private function revise(ReviseRestock $command): void
