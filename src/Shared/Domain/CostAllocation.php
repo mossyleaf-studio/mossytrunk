@@ -22,8 +22,8 @@ final class CostAllocation
         $remainders = [];
         foreach ($weights as $index => $weight) {
             $exact = $amount->amount() * $weight->amount();
-            $shares[$index] = intdiv($exact, $total);
-            $remainders[$index] = $exact % $total;
+            $shares[$index] = self::floorDiv($exact, $total);
+            $remainders[$index] = $exact - $shares[$index] * $total;
         }
         arsort($remainders);
         $left = $amount->amount() - array_sum($shares);
@@ -47,9 +47,14 @@ final class CostAllocation
             return [];
         }
 
-        $base = intdiv($amount->amount(), $parts);
+        $base = self::floorDiv($amount->amount(), $parts);
         $left = $amount->amount() - $base * $parts;
 
         return array_map(static fn (int $index): Money => Money::cents($base + ($index < $left ? 1 : 0)), range(0, $parts - 1));
+    }
+
+    private static function floorDiv(int $dividend, int $divisor): int
+    {
+        return intdiv($dividend - ((($dividend % $divisor) + $divisor) % $divisor), $divisor);
     }
 }
