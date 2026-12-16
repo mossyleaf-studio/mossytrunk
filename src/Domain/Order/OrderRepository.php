@@ -25,11 +25,6 @@ interface OrderRepository
     /**
      * @return list<Order>
      */
-    public function salesWithin(DateRange $period): array;
-
-    /**
-     * @return list<Order>
-     */
     public function mergeCandidatesOf(Order $order): array;
 
     /**

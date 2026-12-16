@@ -113,7 +113,26 @@ final readonly class StockKeeper
 
     public function followVariants(Product $product): void
     {
-        foreach ($this->stock->ofProduct($product->id()) as $item) {
+        $this->follow($product, $this->stock->ofProduct($product->id()));
+    }
+
+    /**
+     * @param list<Product> $products
+     */
+    public function followVariantsOf(array $products): void
+    {
+        $items = $this->stock->ofProducts(array_map(static fn (Product $product): Ulid => $product->id(), $products));
+        foreach ($products as $product) {
+            $this->follow($product, $items[(string) $product->id()] ?? []);
+        }
+    }
+
+    /**
+     * @param list<StockItem> $items
+     */
+    private function follow(Product $product, array $items): void
+    {
+        foreach ($items as $item) {
             if ($product->sells($item->variant())) {
                 continue;
             }

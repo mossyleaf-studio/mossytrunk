@@ -15,9 +15,11 @@ use App\Application\Stock\Restock\RestockHandler;
 use App\Domain\Product\Exception\PriceDatedInTheFuture;
 use App\Domain\Product\Exception\VariantChoiceMissing;
 use App\Domain\Shared\Exception\InvalidMoney;
+use App\Domain\Shared\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class BatchUpdateProductsTest extends KernelTestCase
 {
@@ -40,6 +42,16 @@ final class BatchUpdateProductsTest extends KernelTestCase
 
         self::assertSame(2, $updated);
         self::assertSame(['Forêt' => 1_500, 'Sticker Fougère' => 500, 'Sticker Mousse' => 500], $this->prices());
+    }
+
+    public function testADuplicatedIdCountsOnceAndAnUnknownIdFails(): void
+    {
+        $mousse = $this->product('Mousse', 400);
+
+        self::assertSame(1, $this->batch(new BatchUpdateProducts([$mousse, $mousse], sellingPriceCents: 500)));
+
+        $this->expectException(NotFound::class);
+        $this->batch(new BatchUpdateProducts([$mousse, (string) new Ulid()], sellingPriceCents: 600));
     }
 
     public function testSetTheLowStockAlertOfSeveralProducts(): void

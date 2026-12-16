@@ -37,6 +37,23 @@ final readonly class DoctrineProductRepository implements ProductRepository
         return $this->find($id) ?? throw new NotFound('product', (string) $id);
     }
 
+    public function getMany(array $ids): array
+    {
+        $products = [] === $ids ? [] : $this->allQuery()
+            ->andWhere('p.id IN (:ids)')
+            ->setParameter('ids', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $ids), ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
+        $this->withPriceHistory($products);
+
+        $found = [];
+        foreach ($products as $product) {
+            $found[(string) $product->id()] = $product;
+        }
+
+        return array_map(static fn (Ulid $id): Product => $found[(string) $id] ?? throw new NotFound('product', (string) $id), $ids);
+    }
+
     public function find(Ulid $id): ?Product
     {
         $product = $this->entityManager->find(Product::class, $id);
@@ -83,16 +100,7 @@ final readonly class DoctrineProductRepository implements ProductRepository
     public function catalogue(): array
     {
         $products = $this->all();
-        if ([] !== $products) {
-            $this->entityManager->createQueryBuilder()
-                ->select('p', 'h')
-                ->from(Product::class, 'p')
-                ->leftJoin('p.priceHistory', 'h')
-                ->where('p.id IN (:ids)')
-                ->setParameter('ids', array_map(static fn (Product $product): string => $product->id()->toRfc4122(), $products))
-                ->getQuery()
-                ->getResult();
-        }
+        $this->withPriceHistory($products);
 
         return $products;
     }
@@ -104,6 +112,23 @@ final readonly class DoctrineProductRepository implements ProductRepository
             ->setParameter('article', ProductKind::Article->value)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * @param list<Product> $products
+     */
+    private function withPriceHistory(array $products): void
+    {
+        if ([] !== $products) {
+            $this->entityManager->createQueryBuilder()
+                ->select('p', 'h')
+                ->from(Product::class, 'p')
+                ->leftJoin('p.priceHistory', 'h')
+                ->where('p.id IN (:ids)')
+                ->setParameter('ids', array_map(static fn (Product $product): string => $product->id()->toRfc4122(), $products))
+                ->getQuery()
+                ->getResult();
+        }
     }
 
     private function allQuery(): QueryBuilder

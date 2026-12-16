@@ -13,6 +13,8 @@ use App\Application\Order\PlaceOrder\PlaceOrder;
 use App\Application\Order\PlaceOrder\PlaceOrderHandler;
 use App\Application\Order\RequestedLine;
 use App\Application\Product\CreateProductType\CreateProductTypeHandler;
+use App\Application\Stock\Restock\Restock;
+use App\Application\Stock\Restock\RestockHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -76,6 +78,25 @@ final class GetDashboardTest extends KernelTestCase
         self::assertSame(['Print Forêt', 'Sticker'], array_column($dashboard->products, 'name'));
         self::assertSame([['name' => 'Print', 'quantity' => 2, 'sales' => 3_000], ['name' => 'Miscellaneous', 'quantity' => 1, 'sales' => 400]], $dashboard->types);
         self::assertSame(1, $dashboard->productsWithoutCost);
+    }
+
+    public function testStockAlertsCountEveryVariantSlotAndSeparateNegativeStock(): void
+    {
+        $container = self::getContainer();
+        $restock = $container->get(RestockHandler::class);
+        self::createProduct('Sans stock', 400);
+        $oneVariantEmpty = self::createProduct('Variantes', 400, 100, ['S', 'M'], (string) $container->get(CreateProductTypeHandler::class)('Print')->id());
+        $restock(new Restock($oneVariantEmpty, 'S', 50, 5_000));
+        $healthy = self::createProduct('Plein', 400, 100);
+        $restock(new Restock($healthy, null, 50, 5_000));
+        $sold = self::createProduct('Vendu', 400, 100);
+        $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2027-03-06'), new \DateTimeImmutable('2027-03-06')));
+        $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2027-03-06 12:00'), [new RequestedLine($sold, null, 2)]));
+        $container->get('doctrine')->getManager()->clear();
+
+        $dashboard = $container->get(GetDashboardHandler::class)(2027);
+
+        self::assertSame([2, 1, 1], [$dashboard->productsLowOnStock, $dashboard->productsOutOfStock, $dashboard->productsWithoutCost]);
     }
 
     public function testYearWithoutDataIsStillSelectable(): void
