@@ -38,6 +38,7 @@ Model: `src/Reference/Domain/` — `ReferenceFormat` (per workspace and kind: te
 | R6 | The service's own references kept with imported sales (SumUp transaction code, `ETSY-<receipt id>`) never change | `ImportedSale` | — |
 | R7 | A product reference typed at creation or edition is kept as typed (P2); the format only drives the suggestion | `CreateProductHandler`, `UpdateProductHandler` | `ProductUseCasesTest` |
 | R8 | A new workspace starts with the standard format of every kind, so its first creations never race to set one up (a workspace created before gets it at its first use) | `CreateUserHandler`, `DoctrineReferenceFormatRepository::of()` | `AccountUseCasesTest` |
+| R9 | Two orders created at the same moment never get the same reference: the writes of a workspace run one at a time (the request, or the write phase of an import, holds the workspace's advisory lock until it commits), so the second one sees the number the first one took | `RequestWorkspaceLock`, `DoctrineAtomicChange`, `WorkspaceLock` | `WorkspaceLockTest`, `check.sh overlap` |
 
 ## Use cases & API
 

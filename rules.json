@@ -112,6 +112,38 @@
             "reason": "the request and console listeners own the transaction; a use case that must commit in steps goes through AtomicChange"
         },
         {
+            "pattern": "pg_advisory|LockMode::|FOR UPDATE",
+            "paths": [
+                "src/*"
+            ],
+            "allow": [
+                "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php"
+            ],
+            "reason": "writes of a workspace are serialized by WorkspaceLock, taken by the request listener and by AtomicChange: a handler never takes a lock of its own",
+            "allowReasons": {
+                "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php": "the one place that takes the workspace's advisory lock"
+            }
+        },
+        {
+            "pattern": "function __invoke\\(",
+            "paths": [
+                "src/Integration/Application/ImportSales/ImportSalesHandler.php",
+                "src/Integration/Application/ReadCatalogue/ReadCatalogueHandler.php",
+                "src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php",
+                "src/Integration/Application/PublishReferences/PublishReferencesHandler.php"
+            ],
+            "unless": "->apply\\(",
+            "allow": [
+                "src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php",
+                "src/Integration/Application/PublishReferences/PublishReferencesHandler.php"
+            ],
+            "reason": "a route that skips the request transaction writes through AtomicChange::apply(), which takes the workspace lock for its write phase, never across its remote calls",
+            "allowReasons": {
+                "src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php": "writes nothing: it only reads and sends to the service (a renewed token is saved by ServiceCredentials through AtomicChange)",
+                "src/Integration/Application/PublishReferences/PublishReferencesHandler.php": "writes nothing: it only reads and sends to the service (a renewed token is saved by ServiceCredentials through AtomicChange)"
+            }
+        },
+        {
             "paths": [
                 "src/*/Domain/*"
             ],

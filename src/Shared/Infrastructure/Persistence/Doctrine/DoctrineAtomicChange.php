@@ -9,12 +9,18 @@ use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class DoctrineAtomicChange implements AtomicChange
 {
-    public function __construct(private EntityManagerInterface $entityManager)
-    {
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private WorkspaceLock $lock,
+    ) {
     }
 
     public function apply(callable $change): mixed
     {
-        return $this->entityManager->wrapInTransaction($change);
+        return $this->entityManager->wrapInTransaction(function () use ($change): mixed {
+            $this->lock->take();
+
+            return $change();
+        });
     }
 }
