@@ -188,6 +188,18 @@ def rule_file_size(root, files, config):
             yield "rules.json", 1, "%s is gone: remove its fileLimits entry" % path
 
 
+def rule_merge_keys(root, files, config):
+    for path, keys in config.get("mergeKeys", {}).items():
+        text = dict(files).get(path)
+        match = re.search(r"function mergeObstacleWith\(.*?\n    }\n", text or "", re.S)
+        if match is None:
+            yield "rules.json", 1, "%s has no mergeObstacleWith: fix or remove its mergeKeys entry" % path
+            continue
+        for key in keys:
+            if not re.search(r"->%s\b" % key, match.group(0)):
+                yield path, line_of(text, match.start()), "mergeObstacleWith ignores `%s`: say whether orders that differ on it may merge" % key
+
+
 def within(path, globs):
     return any(fnmatch.fnmatch(path, glob) for glob in globs)
 
@@ -255,6 +267,7 @@ PER_REPO = {
     "port-size": rule_port_size,
     "file-size": rule_file_size,
     "bare-strings": rule_bare_strings,
+    "merge-keys": rule_merge_keys,
     "single-writer": rule_single_writer,
     "only-callers": rule_only_callers,
     "restricted": rule_restricted,

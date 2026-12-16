@@ -39,9 +39,11 @@ final class OrderTest extends TestCase
     private EventReference $event;
     private Product $sticker;
     private Product $tshirt;
+    private Ulid $channel;
 
     protected function setUp(): void
     {
+        $this->channel = new Ulid();
         $this->event = new EventReference(new Ulid(), 'Japan Expo', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
         $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()), 80);
         $this->tshirt = Costs::bought(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['S', 'M']), 900);
@@ -385,6 +387,19 @@ final class OrderTest extends TestCase
         DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => $withoutEvent->absorb($withEvent, new NoChannelCharges()));
     }
 
+    public function testOrdersOfDifferentChannelsAreNotMerged(): void
+    {
+        $first = $this->withoutEvent('CMD-1', '2026-10-02 09:00', new Ulid());
+        $second = $this->withoutEvent('CMD-2', '2026-10-02 09:05', new Ulid());
+        $unassigned = Order::place('CMD-3', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        $onChannel = Order::place('CMD-4', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), new Ulid(), new NoChannelCharges());
+
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => $first->absorb($second, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => $second->absorb($first, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => $unassigned->absorb($onChannel, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => $onChannel->absorb($unassigned, new NoChannelCharges()));
+    }
+
     public function testAnOrderCanAbsorbAnotherUnrefundedOrderOfItsEventAndSource(): void
     {
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
@@ -444,9 +459,9 @@ final class OrderTest extends TestCase
         return Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($this->sticker->sellable(null), $stickers)], new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents($charged), Money::zero(), null, null, $rules, 'Remise SumUp'), new NoChannelCharges());
     }
 
-    private function withoutEvent(string $reference, string $localTime): Order
+    private function withoutEvent(string $reference, string $localTime, ?Ulid $channel = null): Order
     {
-        return Order::placeOn($reference, new Ulid(), TestWorkspace::get(), self::at($localTime), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), new NoChannelCharges());
+        return Order::placeOn($reference, $channel ?? $this->channel, TestWorkspace::get(), self::at($localTime), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), new NoChannelCharges());
     }
 
     private static function at(string $localTime): \DateTimeImmutable
