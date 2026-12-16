@@ -11,7 +11,7 @@ use Symfony\Component\Uid\Ulid;
 
 final readonly class DoctrineVariantRelabelling implements VariantRelabelling
 {
-    private const array TABLES = ['stock_item', 'order_line', 'supplier_order_line', 'stock_check_line', 'external_item_component'];
+    public const array TABLES = ['stock_item', 'order_line', 'supplier_order_line', 'stock_check_line', 'external_item_component', 'order_supply'];
 
     private const string COVERED_VARIANT = "c->>'productId' IN (:coveredProducts) AND LOWER(c->>'variant') = LOWER(:from)";
 
