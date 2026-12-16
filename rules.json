@@ -80,7 +80,7 @@
         "assets/vue/components/purchasing/SupplierOrderForm.vue": 361,
         "assets/vue/layouts/AppLayout.vue": 275,
         "assets/vue/pages/DesignsPage.vue": 313,
-        "src/Application/Integration/ImportSales/ExternalItemResolver.php": 70,
+        "src/Application/Integration/ImportSales/ExternalItemResolver.php": 65,
         "src/Domain/Design/Design.php": 302,
         "src/Domain/Discount/DiscountRule.php": 246,
         "src/Domain/Order/Order.php": 787,
