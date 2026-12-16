@@ -37,12 +37,16 @@ export function useDraftLines() {
     return { lines, add, setQuantity, remove, requested };
 }
 
-export function useOrderDraft() {
+export function useOrderDraft(defaultChannelId = () => '') {
     const api = useApi();
     const placedAt = ref(nowForInput());
     const { lines, add, setQuantity, remove, requested } = useDraftLines();
     const discountRuleIds = ref([]);
-    const channelId = ref('');
+    const chosenChannelId = ref('');
+    const channelId = computed({
+        get: () => chosenChannelId.value || defaultChannelId(),
+        set: (value) => { chosenChannelId.value = value; },
+    });
     const eventId = ref('');
     const note = ref('');
 

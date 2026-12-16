@@ -1,11 +1,11 @@
-import { computed, ref, toValue } from 'vue';
+import { computed, toRef, toValue } from 'vue';
 import { perLocale } from '../i18n/locale.js';
 
 const collator = perLocale((locale) => new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }));
 
 export function useSort(items, columns, initialKey, initialDirection = 'descending') {
-    const key = ref(initialKey);
-    const direction = ref(initialDirection);
+    const key = toRef(initialKey);
+    const direction = toRef(initialDirection);
 
     const sorted = computed(() => {
         const value = toValue(columns)[key.value];

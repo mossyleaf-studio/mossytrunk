@@ -10,6 +10,7 @@ import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
+import { CURRENCY, currencySymbol } from '../../composables/useMoney.js';
 import { ADJUSTMENT_UNITS, CHANNEL_PRICE_MODES, UNCHANGED, mainChannelOf, previewChannelPrice, priceOn } from '../../composables/useChannelPrices.js';
 
 const props = defineProps({
@@ -37,7 +38,7 @@ const active = computed(() => change.value.target !== UNCHANGED);
 const derived = computed(() => change.value.mode === CHANNEL_PRICE_MODES.derived);
 const adjustmentFormat = computed(() => (change.value.unit === ADJUSTMENT_UNITS.percent
     ? { style: 'unit', unit: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 2 }
-    : { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero' }));
+    : { style: 'currency', currency: CURRENCY, signDisplay: 'exceptZero' }));
 const previews = computed(() => props.products.slice(0, 3).map((product) => ({
     id: product.id,
     name: product.displayName,
@@ -78,7 +79,7 @@ watch(() => change.value.target, (targetId) => {
                         />
                         <ChoiceGroup v-model="change.unit" class="segmented" :aria-label="t('products.channelPrice.unit')">
                             <ToggleGroupItem :value="ADJUSTMENT_UNITS.percent" class="segmented__item">%</ToggleGroupItem>
-                            <ToggleGroupItem :value="ADJUSTMENT_UNITS.cents" class="segmented__item">€</ToggleGroupItem>
+                            <ToggleGroupItem :value="ADJUSTMENT_UNITS.cents" class="segmented__item">{{ currencySymbol() }}</ToggleGroupItem>
                         </ChoiceGroup>
                     </div>
                 </FormField>

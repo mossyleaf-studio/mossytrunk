@@ -95,7 +95,7 @@ const emit = defineEmits(['choose']);
 .service-tag:not(:disabled):hover,
 .service-tag:not(:disabled):focus-visible {
     transform: rotate(-2.5deg);
-    filter: drop-shadow(0 0 0.0625rem var(--color-accent)) drop-shadow(0 0.375rem 0.5rem rgb(17 17 17 / 8%));
+    filter: drop-shadow(0 0 0.0625rem var(--color-accent)) drop-shadow(0 0.375rem 0.5rem var(--color-shadow));
 }
 
 .service-tag:focus-visible { outline-offset: 0.25rem; border-radius: 0.125rem; }
