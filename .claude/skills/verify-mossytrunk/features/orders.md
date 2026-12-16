@@ -29,7 +29,7 @@ Sales recorded as orders, usually attached to a market or fair. Each order recor
 ## How to get to it (user POV)
 
 - Menu "Commandes"; the drawer from "Nouvelle commande"; a reference link opens the detail; an event page's "Voir les commandes" goes to `/orders?event=<id>`.
-- Detail buttons exist only in the states that allow them: "Rembourser" not on an already refunded order; "Fusionner avec…" needs another order of the same event and source; supply actions need a canal offering supplies.
+- Detail buttons exist only in the states that allow them: "Rembourser" not on an already refunded order; "Fusionner avec…" needs another order of the same event, source and channel; supply actions need a canal offering supplies.
 - "Importer les ventes" needs a connected service (Paramètres); the link notice needs unlinked service items.
 
 ## Driving it with verify

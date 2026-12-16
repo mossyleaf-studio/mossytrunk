@@ -50,8 +50,9 @@ final class OrderChannelChargesTest extends TestCase
         yield 'place on a channel' => [static fn (self $test, ChannelChargePolicy $charges): Order => Order::placeOn('CMD-1', new Ulid(), TestWorkspace::get(), new \DateTimeImmutable('2026-07-10 15:00'), $test->basket(), $charges)];
         yield 'import' => [static fn (self $test, ChannelChargePolicy $charges): Order => $test->imported($charges)];
         yield 'merge' => [static function (self $test, ChannelChargePolicy $charges): Order {
-            $order = $test->plain();
-            $order->absorb($test->plain(), $charges);
+            $channel = new Ulid();
+            $order = $test->plain($channel);
+            $order->absorb($test->plain($channel), $charges);
 
             return $order;
         }];
@@ -113,9 +114,9 @@ final class OrderChannelChargesTest extends TestCase
         return new Basket([new OrderedItem($this->sticker()->sellable(null), 3)]);
     }
 
-    public function plain(): Order
+    public function plain(?Ulid $channel = null): Order
     {
-        return Order::placeOn('CMD-1', new Ulid(), TestWorkspace::get(), new \DateTimeImmutable('2026-07-10 15:00'), $this->basket(), new NoChannelCharges());
+        return Order::placeOn('CMD-1', $channel ?? new Ulid(), TestWorkspace::get(), new \DateTimeImmutable('2026-07-10 15:00'), $this->basket(), new NoChannelCharges());
     }
 
     public function imported(ChannelChargePolicy $charges): Order
