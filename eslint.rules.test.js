@@ -51,3 +51,28 @@ describe('money rounding guard', { timeout: 60000 }, () => {
         expect(messages).toHaveLength(0);
     });
 });
+
+describe('raw network guard', { timeout: 60000 }, () => {
+    const lintNetwork = async (code, filePath) => {
+        const [result] = await new ESLint().lintText(code, { filePath });
+        return result.messages.filter((message) => message.ruleId === 'no-restricted-globals');
+    };
+
+    it.each(['fetch("/a")', 'new XMLHttpRequest()'])('refuses %s in a page', async (expression) => {
+        const messages = await lintNetwork(`export const f = () => ${expression};\n`, 'assets/vue/pages/Some.js');
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('accepts a request through useApi', async () => {
+        const messages = await lintNetwork('export const f = (api) => api.get("/a");\n', 'assets/vue/pages/Some.js');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('lets http.js send requests', async () => {
+        const messages = await lintNetwork('export const f = () => fetch("/a");\n', 'assets/vue/composables/http.js');
+
+        expect(messages).toHaveLength(0);
+    });
+});

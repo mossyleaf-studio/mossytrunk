@@ -23,6 +23,10 @@ const nonMoneyRounding = {
     'assets/vue/pages/OrderCheckPage.vue': 'progress percentage',
 };
 
+const rawNetwork = {
+    'assets/vue/composables/http.js': 'the one place requests are sent, with error wrapping and a timeout',
+};
+
 export default [
     {
         ignores: ['node_modules/**', 'vendor/**', 'public/**', 'var/**'],
@@ -58,6 +62,10 @@ export default [
             'vue/html-closing-bracket-spacing': 'off',
             'vue/attributes-order': 'off',
             'no-restricted-syntax': ['error', staleAnswerGuard],
+            'no-restricted-globals': [
+                'error',
+                ...['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: 'Send requests through useApi (composables/http.js adds error wrapping and a timeout).' })),
+            ],
         },
     },
     {
@@ -65,6 +73,7 @@ export default [
         rules: { 'no-restricted-properties': ['error', ...moneyRoundingGuard] },
     },
     ...Object.keys(nonMoneyRounding).map((file) => ({ files: [file], rules: { 'no-restricted-properties': 'off' } })),
+    ...Object.keys(rawNetwork).map((file) => ({ files: [file], rules: { 'no-restricted-globals': 'off' } })),
     {
         files: ['assets/vue/composables/responseCache.js', 'assets/vue/components/orders/MergeOrderForm.vue'],
         rules: { 'no-restricted-syntax': 'off' },
