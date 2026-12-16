@@ -26,6 +26,7 @@ use App\Domain\Purchasing\SupplierOrder;
 use App\Domain\Purchasing\SupplierOrderLine;
 use App\Domain\Sales\SalesChannel;
 use App\Domain\Shared\DateRange;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Stock\LotOrigin;
 use App\Domain\Stock\StockCheck;
@@ -78,15 +79,15 @@ final class Shelf
 
     public function __construct(callable $stub)
     {
-        $workspace = Workspace::create('Atelier');
+        $workspace = Workspace::create('Atelier', new \DateTimeImmutable('2026-06-01 10:00'));
         $type = ProductType::create($workspace, 'Divers', 'DIV');
         $this->products = [
-            'sticker' => Product::create($workspace, 'STK', 'Sticker', Money::cents(400), $type),
-            'shirt' => Product::create($workspace, 'TSH', 'T-shirt', Money::cents(2_000), $type, ['S', 'M']),
-            'print' => Product::create($workspace, 'PRT', 'Print', Money::cents(1_000), $type),
-            'sleeve' => Product::supply($workspace, 'SLV', 'Pochette', $type),
+            'sticker' => Product::create($workspace, 'STK', 'Sticker', Money::cents(400), $type, new \DateTimeImmutable('2026-06-01 10:00')),
+            'shirt' => Product::create($workspace, 'TSH', 'T-shirt', Money::cents(2_000), $type, new \DateTimeImmutable('2026-06-01 10:00'), ['S', 'M']),
+            'print' => Product::create($workspace, 'PRT', 'Print', Money::cents(1_000), $type, new \DateTimeImmutable('2026-06-01 10:00')),
+            'sleeve' => Product::supply($workspace, 'SLV', 'Pochette', $type, new \DateTimeImmutable('2026-06-01 10:00')),
         ];
-        $this->channel = SalesChannel::main($workspace, 'Marchés');
+        $this->channel = SalesChannel::main($workspace, 'Marchés', new \DateTimeImmutable('2026-06-01 10:00'));
         $this->channel->offerSupplies([$this->products['sleeve']]);
         $this->events = [
             'Lyon' => Event::schedule($workspace, 'Lyon', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12'))),
@@ -336,7 +337,7 @@ final class Shelf
         $units = 0;
         foreach ($this->checks as $check) {
             foreach ($check->lines() as $line) {
-                if (null !== $event && $check->eventId()->equals($this->events[$event]->id()) && $line->isFor($this->item($name)->product()->id(), $this->item($name)->variant())) {
+                if (null !== $event && $check->eventId()->equals($this->events[$event]->id()) && $line->isFor(new ItemKey($this->item($name)->product()->id(), $this->item($name)->variant()))) {
                     $units += $line->unexplained();
                 }
             }
@@ -430,7 +431,7 @@ final class Shelf
         $this->productMoved = true;
         $this->keeper->move($this->products[$source], $variant, $this->products[$target], $targetVariant);
         foreach ($this->orders as $order) {
-            $order->moveSales($this->products[$source]->id(), $variant, $this->products[$target]->sellable($targetVariant));
+            $order->moveSales(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
         }
         $this->products[$source]->removeVariant($variant);
         $this->book($to, $this->expected[$from] ?? 0);

@@ -73,11 +73,11 @@ final class Shop
         $shop = new self();
         $c = $request->services();
         $em = $c->get(EntityManagerInterface::class);
-        $workspace = Workspace::create('Atelier');
-        $user = User::join('account', 'louis@mossytrunk.test', $workspace);
+        $workspace = Workspace::create('Atelier', new \DateTimeImmutable('2026-06-01 10:00'));
+        $user = User::join('account', 'louis@mossytrunk.test', $workspace, new \DateTimeImmutable('2026-06-01 10:00'));
         $em->persist($workspace);
         $em->persist($user);
-        $em->persist(SalesChannel::main($workspace, 'Marchés'));
+        $em->persist(SalesChannel::main($workspace, 'Marchés', new \DateTimeImmutable('2026-06-01 10:00')));
         $em->flush();
         $request->user = SecurityUser::fromUser($user);
         $request->fresh();

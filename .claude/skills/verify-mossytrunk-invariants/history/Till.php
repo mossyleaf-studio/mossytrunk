@@ -22,6 +22,7 @@ use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\CoveredUnits;
 use App\Domain\Shared\DiscountAction;
 use App\Domain\Shared\Exception\DomainException;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\SellableItem;
 use App\Domain\Stock\LotRevision;
@@ -47,15 +48,15 @@ final class Till
 
     public function __construct()
     {
-        $this->workspace = Workspace::create('Atelier');
+        $this->workspace = Workspace::create('Atelier', new \DateTimeImmutable('2026-06-01 10:00'));
         $type = ProductType::create($this->workspace, 'Divers', 'DIV');
         $this->products = [
-            'sticker' => Product::create($this->workspace, 'STK', 'Sticker', Money::cents(399), $type),
-            'print' => Product::create($this->workspace, 'PRT', 'Print', Money::cents(1_000), $type),
-            'shirt' => Product::create($this->workspace, 'TSH', 'T-shirt', Money::cents(2_550), $type),
-            'sleeve' => Product::supply($this->workspace, 'SLV', 'Pochette', $type),
+            'sticker' => Product::create($this->workspace, 'STK', 'Sticker', Money::cents(399), $type, new \DateTimeImmutable('2026-06-01 10:00')),
+            'print' => Product::create($this->workspace, 'PRT', 'Print', Money::cents(1_000), $type, new \DateTimeImmutable('2026-06-01 10:00')),
+            'shirt' => Product::create($this->workspace, 'TSH', 'T-shirt', Money::cents(2_550), $type, new \DateTimeImmutable('2026-06-01 10:00')),
+            'sleeve' => Product::supply($this->workspace, 'SLV', 'Pochette', $type, new \DateTimeImmutable('2026-06-01 10:00')),
         ];
-        $this->channel = SalesChannel::open($this->workspace, 'Boutique');
+        $this->channel = SalesChannel::open($this->workspace, 'Boutique', new \DateTimeImmutable('2026-06-01 10:00'));
         $this->channel->offerSupplies([$this->products['sleeve']]);
         $this->channel->addCost('Commission', ChannelCostKind::Percent, 650);
         $this->manual = [
@@ -149,8 +150,8 @@ final class Till
             'use supply' => $this->kept($before, $order, 'adding a supply', fn () => $order->useSupply($this->products['sleeve']->sellable(null), $step[2], Money::cents(17 * $step[2]))),
             'take supply off' => $this->kept($before, $order, 'taking a supply off', fn () => [] === $order->supplies() ?: $order->returnSupply($order->supplies()[0]->id())),
             'stamp' => $this->kept($before, $order, 'stamping', fn () => $order->stamp(Money::cents($step[2]))),
-            'correct a lot' => $this->kept($before, $order, 'correcting a parcel', fn () => $order->recost($this->products[$step[2]]->id(), null, (new LotRevision(Money::cents(1_000), 10, Money::cents($step[3]), 10))->newCostOf(...))),
-            'fill costs' => $this->kept($before, $order, 'filling costs', fn () => $order->fillMissingCosts($this->products[$step[2]]->id(), null, Money::cents($step[3]))),
+            'correct a lot' => $this->kept($before, $order, 'correcting a parcel', fn () => $order->recost(new ItemKey($this->products[$step[2]]->id(), null), (new LotRevision(Money::cents(1_000), 10, Money::cents($step[3]), 10))->newCostOf(...))),
+            'fill costs' => $this->kept($before, $order, 'filling costs', fn () => $order->fillMissingCosts(new ItemKey($this->products[$step[2]]->id(), null), Money::cents($step[3]))),
             'cover discounts' => $this->kept($before, $order, 'covering discounts', fn () => $order->coverDiscounts([$this->automatic(Money::cents(1), $step[2])])),
             'charge' => $this->kept($before, $order, 'charging the channel costs', fn () => $order->chargeChannelCosts($this->charges())),
             'refund' => $this->kept($before, $order, 'refunding', fn () => $order->refund($this->now)),
@@ -161,11 +162,11 @@ final class Till
     {
         $productId = $this->products[$from]->id();
         $target = $this->item($to);
-        $order->fillMissingCosts($productId, null, Money::cents(120));
+        $order->fillMissingCosts(new ItemKey($productId, null), Money::cents(120));
         if ($raised) {
-            $order->raisePricesTo($productId, null, $target->sellingPrice, 'Remise');
+            $order->raisePricesTo(new ItemKey($productId, null), $target->sellingPrice, 'Remise');
         }
-        $order->moveSales($productId, null, $target);
+        $order->moveSales(new ItemKey($productId, null), $target);
     }
 
     private function charges(): ChannelChargePolicy
