@@ -9,6 +9,7 @@ use App\Domain\Reporting\ReportedProduct;
 use App\Domain\Reporting\ReportedStock;
 use App\Domain\Reporting\StockPotential;
 use App\Domain\Shared\Money;
+use App\Domain\Shared\VariantLabel;
 use App\Domain\Stock\StockItem;
 
 final readonly class ProductStock
@@ -35,7 +36,7 @@ final readonly class ProductStock
         $value = Money::zero();
         $units = 0;
         foreach ($product->hasVariants() ? $product->variants() : [null] as $variant) {
-            $stockItem = array_find($stockItems, static fn (StockItem $item): bool => $item->variant() === $variant);
+            $stockItem = array_find($stockItems, static fn (StockItem $item): bool => VariantLabel::same($item->variant(), $variant));
             $items[] = StockItemView::of($variant, $stockItem, $product->lowStockThreshold());
             if (null !== $stockItem && $stockItem->onHand() > 0) {
                 $value = $value->add($stockItem->remainingValue());

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence\Doctrine;
 
 use App\Domain\Product\Product;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Stock\LotOrigin;
 use App\Domain\Stock\StockItem;
 use App\Domain\Stock\StockLot;
@@ -41,8 +42,9 @@ final readonly class DoctrineStockRepository implements StockRepository
 
     public function find(Ulid $productId, ?string $variant): ?StockItem
     {
+        $wanted = new ItemKey($productId, $variant);
         foreach ($this->entityManager->getUnitOfWork()->getIdentityMap()[StockItem::class] ?? [] as $known) {
-            if ($known instanceof StockItem && $known->isFor($productId, $variant)) {
+            if ($known instanceof StockItem && new ItemKey($known->product()->id(), $known->variant())->equals($wanted)) {
                 return $known;
             }
         }

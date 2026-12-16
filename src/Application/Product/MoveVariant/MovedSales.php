@@ -10,6 +10,7 @@ use App\Application\Integration\LinePrices;
 use App\Domain\Order\Order;
 use App\Domain\Product\Product;
 use App\Domain\Sales\SalesChannelRepository;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use Symfony\Component\Uid\Ulid;
 
@@ -26,14 +27,15 @@ final readonly class MovedSales
     {
         $channel = null === $order->channelId() ? null : $this->channels->get($order->channelId());
         $to = $target->sellableOn($channel?->id(), $targetVariant, $order->placedAt());
+        $from = new ItemKey($productId, $variant);
         if (null !== $unitCost) {
-            $order->fillMissingCosts($productId, $variant, $unitCost);
+            $order->fillMissingCosts($from, $unitCost);
         }
         $label = $this->raisedPricesDiscount($order);
         if (null !== $label) {
-            $order->raisePricesTo($productId, $variant, $to->sellingPrice, $label);
+            $order->raisePricesTo($from, $to->sellingPrice, $label);
         }
-        $order->moveSales($productId, $variant, $to);
+        $order->moveSales($from, $to);
     }
 
     private function raisedPricesDiscount(Order $order): ?string

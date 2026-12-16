@@ -18,16 +18,6 @@
     "allow": {
         "icons": [
             "assets/vue/components/reports/AbcConcentration.vue"
-        ],
-        "variant-equality": [
-            "src/Application/Integration/PublishCatalogue/PublishCatalogueHandler.php",
-            "src/Application/Stock/ProductStock.php",
-            "src/Domain/Order/OrderLine.php",
-            "src/Domain/Order/OrderSupply.php",
-            "src/Domain/Purchasing/SupplierOrderLine.php",
-            "src/Domain/Shared/CoveredUnits.php",
-            "src/Domain/Stock/StockCheckLine.php",
-            "src/Domain/Stock/StockItem.php"
         ]
     },
     "fileLimits": {
@@ -36,13 +26,13 @@
         "src/Application/Integration/ImportSales/ExternalItemResolver.php": 65,
         "src/Domain/Design/Design.php": 302,
         "src/Domain/Discount/DiscountRule.php": 246,
-        "src/Domain/Order/Order.php": 721,
+        "src/Domain/Order/Order.php": 720,
         "src/Domain/Product/Product.php": 435,
         "src/Domain/Purchasing/SupplierOrder.php": 373,
-        "src/Domain/Stock/StockItem.php": 325
+        "src/Domain/Stock/StockItem.php": 320
     },
     "bareStrings": {
-        "variant": 71
+        "variant": 57
     },
     "paramLimits": {
         "src/Application/Integration/PublishCatalogue/PublishCatalogueHandler.php::__construct": 8,
@@ -53,11 +43,11 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Domain\\Order\\Order": 120,
+            "App\\Domain\\Order\\Order": 118,
             "App\\Domain\\Product\\Product": 68,
             "App\\Domain\\Purchasing\\SupplierOrder": 71,
             "App\\Domain\\Discount\\DiscountRule": 40,
-            "App\\Domain\\Stock\\StockItem": 61,
+            "App\\Domain\\Stock\\StockItem": 59,
             "App\\Domain\\Design\\Design": 48,
             "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
             "App\\Domain\\Product\\ProductType": 43

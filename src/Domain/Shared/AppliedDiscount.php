@@ -49,9 +49,9 @@ final readonly class AppliedDiscount
         return $this;
     }
 
-    public function withSalesMoved(Ulid $productId, ?string $variant, Ulid $toProductId, ?string $toVariant): self
+    public function withSalesMoved(ItemKey $from, ItemKey $to): self
     {
-        $covers = array_map(static fn (CoveredUnits $cover): CoveredUnits => $cover->covers($productId, $variant) ? $cover->movedTo($toProductId, $toVariant) : $cover, $this->covers);
+        $covers = array_map(static fn (CoveredUnits $cover): CoveredUnits => $cover->isFor($from) ? $cover->movedTo($to) : $cover, $this->covers);
 
         return new self($this->label, $this->amount, $this->ruleId, $this->manualAction, $covers);
     }

@@ -19,6 +19,7 @@ use App\Domain\Product\ProductRepository;
 use App\Domain\Product\Sku;
 use App\Domain\Sales\SalesChannel;
 use App\Domain\Sales\SalesChannelRepository;
+use App\Domain\Shared\VariantLabel;
 use App\Domain\Stock\StockItem;
 use App\Domain\Stock\StockRepository;
 
@@ -97,7 +98,7 @@ final readonly class PublishCatalogueHandler
      */
     private static function available(array $stock, ?string $variant): int
     {
-        $item = array_find($stock, static fn (StockItem $item): bool => $item->variant() === $variant);
+        $item = array_find($stock, static fn (StockItem $item): bool => VariantLabel::same($item->variant(), $variant));
 
         return max(0, $item?->onHand() ?? 0);
     }

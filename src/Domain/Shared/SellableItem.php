@@ -28,6 +28,11 @@ final readonly class SellableItem
         return null !== $this->productId;
     }
 
+    public function key(): ?ItemKey
+    {
+        return null === $this->productId ? null : new ItemKey($this->productId, $this->variant);
+    }
+
     public function at(Money $sellingPrice): self
     {
         return new self($this->productId, $this->variant, $this->productName, $sellingPrice, $this->buyingPrice, $this->typeId);

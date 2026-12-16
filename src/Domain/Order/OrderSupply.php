@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Order;
 
 use App\Domain\Order\Exception\InvalidOrderQuantity;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\SellableItem;
 use Doctrine\ORM\Mapping as ORM;
@@ -54,9 +55,9 @@ class OrderSupply
         $this->cost = $cost;
     }
 
-    public function uses(Ulid $productId, ?string $variant): bool
+    public function isFor(ItemKey $key): bool
     {
-        return $this->productId->equals($productId) && $this->variant === $variant;
+        return new ItemKey($this->productId, $this->variant)->equals($key);
     }
 
     public function add(int $quantity, Money $cost): void
