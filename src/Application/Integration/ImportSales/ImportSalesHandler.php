@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Integration\ImportSales;
 
 use App\Application\Integration\AddedConnection;
-use App\Application\Integration\ConnectionSession;
 use App\Application\Integration\Connectors;
 use App\Application\Integration\ExternalSale;
-use App\Application\Integration\SalesConnector;
 use App\Application\Order\OrderCharges;
 use App\Application\Order\OrderPricing;
 use App\Application\Reference\ReferenceGenerator;
@@ -34,7 +32,6 @@ final readonly class ImportSalesHandler
         private OrderCharges $charges,
         private Connectors $connectors,
         private AddedConnection $addedConnections,
-        private ConnectionSession $session,
         private ExternalItemResolution $resolution,
         private EventRepository $events,
         private OrderRepository $orders,
@@ -46,7 +43,7 @@ final readonly class ImportSalesHandler
         private OrderChannel $orderChannel,
         private SaleFees $saleFees,
         private SaleCancellations $cancellations,
-        private ImportWindow $window,
+        private SalesReader $sales,
     ) {
     }
 
@@ -56,7 +53,7 @@ final readonly class ImportSalesHandler
         $description = $connector->describe();
         $connection = $this->addedConnections->of($connector);
 
-        $sales = $this->salesOf($connector, $connection, $this->window->since($connection));
+        $sales = $this->sales->recent($connector, $connection);
         $alreadyImported = array_flip($this->orders->importedExternalIds($service, array_map(strval(...), array_keys($sales))));
         $feesUpdated = $this->saleFees->settleImported($service, $sales);
         $cancelled = $this->cancellations->cancelImported($service, $sales);
@@ -87,20 +84,6 @@ final readonly class ImportSalesHandler
             $feesUpdated,
             $cancelled,
         );
-    }
-
-    /**
-     * @return array<string, ExternalSale>
-     */
-    private function salesOf(SalesConnector $connector, ServiceConnection $connection, ?\DateTimeImmutable $since): array
-    {
-        $sales = [];
-        foreach ($connector->sales($this->session->credentials($connection), $since) as $sale) {
-            $sales[$sale->id] ??= $sale;
-        }
-        uasort($sales, static fn (ExternalSale $a, ExternalSale $b): int => $a->placedAt <=> $b->placedAt);
-
-        return $sales;
     }
 
     private function start(string $service, ServiceConnection $connection, ExternalItemResolver $resolver, string $label): SalesImport

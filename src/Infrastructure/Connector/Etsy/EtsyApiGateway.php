@@ -66,7 +66,7 @@ final readonly class EtsyApiGateway implements EtsyGateway
 
     public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): iterable
     {
-        $receipts = iterator_to_array($this->pages($app, $accessToken, \sprintf('/v3/application/shops/%s/receipts', rawurlencode($shopId)), ['was_paid' => 'true'] + (null === $since ? [] : ['min_created' => $since->getTimestamp()])), false);
+        $receipts = iterator_to_array($this->pages($app, $accessToken, \sprintf('/v3/application/shops/%s/receipts', rawurlencode($shopId)), array_filter(['was_paid' => 'true', 'min_created' => $since?->getTimestamp()], static fn (int|string|null $value): bool => null !== $value)), false);
         if ([] === $receipts) {
             return [];
         }
