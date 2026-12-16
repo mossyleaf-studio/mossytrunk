@@ -27,20 +27,18 @@ final readonly class ProductPrices
     ) {
     }
 
+    public function first(Money $price, \DateTimeImmutable $at): Money
+    {
+        $this->assertValid($price);
+
+        return $this->open($price, $at);
+    }
+
     public function reprice(Money $price, \DateTimeImmutable $at): Money
     {
-        if ($price->isNegative()) {
-            throw new NegativeAmount('selling_price');
-        }
-        $this->assertSold($price);
+        $this->assertValid($price);
 
-        if (!$this->history->isEmpty() && $this->current->equals($price)) {
-            return $this->current;
-        }
-
-        $this->history->add(new SellingPriceChange($this->product, $price, $at));
-
-        return $price;
+        return $this->current->equals($price) ? $this->current : $this->open($price, $at);
     }
 
     public function setOn(Ulid $channelId, Money $price): void
@@ -142,12 +140,24 @@ final readonly class ProductPrices
         return false === $latest ? $this->current : $latest->price();
     }
 
-    private function assertPast(Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now): void
+    private function assertValid(Money $price): void
     {
         if ($price->isNegative()) {
             throw new NegativeAmount('selling_price');
         }
         $this->assertSold($price);
+    }
+
+    private function open(Money $price, \DateTimeImmutable $at): Money
+    {
+        $this->history->add(new SellingPriceChange($this->product, $price, $at));
+
+        return $price;
+    }
+
+    private function assertPast(Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now): void
+    {
+        $this->assertValid($price);
         if ($since > $now) {
             throw new PriceDatedInTheFuture();
         }

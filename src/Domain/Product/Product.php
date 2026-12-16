@@ -102,7 +102,7 @@ class Product implements Referenced
         $this->rename($name);
         $this->type = $type;
         $this->sellingPrice = Money::zero();
-        $this->reprice($sellingPrice);
+        $this->sellingPrice = $this->prices()->first($sellingPrice, new \DateTimeImmutable());
         $this->buyingPrice = Money::zero();
         foreach ($variants as $variant) {
             $this->addVariant($variant);

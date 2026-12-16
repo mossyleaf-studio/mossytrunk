@@ -23,12 +23,20 @@ final class ProductPricesTest extends TestCase
 {
     private const string NOW = '2026-06-10 12:00:00';
 
-    public function testTheFirstPriceOpensTheHistoryAndAnEqualOneChangesNothing(): void
+    public function testTheFirstPriceOpensTheHistory(): void
     {
         $prices = $this->prices(Money::zero());
 
-        self::assertSame(1_500, $prices->reprice(Money::cents(1_500), new \DateTimeImmutable())->amount());
+        self::assertSame(1_500, $prices->first(Money::cents(1_500), new \DateTimeImmutable())->amount());
         self::assertSame([1_500], $this->amounts($prices));
+    }
+
+    public function testAFreeFirstPriceStillOpensTheHistory(): void
+    {
+        $prices = $this->prices(Money::zero());
+
+        self::assertTrue($prices->first(Money::zero(), new \DateTimeImmutable())->isZero());
+        self::assertSame([0], $this->amounts($prices));
     }
 
     public function testRepricingToTheCurrentPriceAddsNoChange(): void
