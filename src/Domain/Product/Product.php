@@ -238,16 +238,7 @@ class Product implements Referenced
 
     public function priceAt(\DateTimeImmutable $moment): Money
     {
-        $history = $this->priceHistory();
-        $price = [] === $history ? $this->sellingPrice : $history[0]->price();
-        foreach ($history as $change) {
-            if ($change->since() > $moment) {
-                break;
-            }
-            $price = $change->price();
-        }
-
-        return $price;
+        return PriceHistoryLookup::at($this->priceHistory(), $moment, $this->sellingPrice);
     }
 
     /**
