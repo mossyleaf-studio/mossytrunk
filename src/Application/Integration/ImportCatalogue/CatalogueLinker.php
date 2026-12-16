@@ -6,6 +6,7 @@ namespace App\Application\Integration\ImportCatalogue;
 
 use App\Application\Integration\ExternalLine;
 use App\Application\Integration\ImportSales\ExternalItemResolution;
+use App\Application\Integration\ImportSales\ImportedCatalogues;
 use App\Application\Integration\ServiceDescription;
 use App\Application\Transaction;
 use App\Domain\Integration\ServiceConnection;
@@ -14,6 +15,7 @@ final readonly class CatalogueLinker
 {
     public function __construct(
         private ExternalItemResolution $resolution,
+        private ImportedCatalogues $catalogues,
         private Transaction $transaction,
     ) {
     }
@@ -23,7 +25,7 @@ final readonly class CatalogueLinker
      */
     public function link(ServiceConnection $connection, ServiceDescription $description, iterable $lines): CatalogueImportReport
     {
-        $catalogue = $this->resolution->catalogue();
+        $catalogue = $this->catalogues->create();
         $resolver = $this->resolution->resolver($catalogue, $connection, $description->linePrices);
         $read = $linked = 0;
         foreach ($lines as $line) {
@@ -35,6 +37,6 @@ final readonly class CatalogueLinker
 
         $this->transaction->commit();
 
-        return new CatalogueImportReport($description->key, $description->label, $read, $linked, $catalogue->createdCount(), $resolver->itemsToLink());
+        return new CatalogueImportReport($description->key, $description->label, $read, $linked, $catalogue->growth->createdCount(), $resolver->itemsToLink());
     }
 }

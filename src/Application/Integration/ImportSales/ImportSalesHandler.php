@@ -4,68 +4,36 @@ declare(strict_types=1);
 
 namespace App\Application\Integration\ImportSales;
 
-use App\Application\Integration\AddedConnection;
-use App\Application\Integration\Connectors;
 use App\Application\Integration\ExternalSale;
-use App\Application\Order\OrderCharges;
-use App\Application\Order\OrderPricing;
-use App\Application\Reference\ReferenceGenerator;
-use App\Application\Sales\OrderChannel;
-use App\Application\Stock\StockKeeper;
 use App\Application\Transaction;
-use App\Application\Translator;
-use App\Domain\Event\Event;
-use App\Domain\Event\EventRepository;
-use App\Domain\Integration\SalesContext;
-use App\Domain\Integration\ServiceConnection;
-use App\Domain\Order\EventReference;
-use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
-use App\Domain\Order\OrderRepository;
-use App\Domain\Reference\ReferenceKind;
-use App\Domain\Reference\ReferenceSubject;
 use App\Domain\Shared\BusinessTime;
 
 final readonly class ImportSalesHandler
 {
     public function __construct(
-        private OrderCharges $charges,
-        private Connectors $connectors,
-        private AddedConnection $addedConnections,
+        private ServiceSales $serviceSales,
         private ExternalItemResolution $resolution,
-        private EventRepository $events,
-        private OrderRepository $orders,
-        private OrderPricing $pricing,
-        private StockKeeper $stock,
-        private ReferenceGenerator $references,
+        private ImportedCatalogues $catalogues,
+        private SalesImports $imports,
+        private ImportedOrderPlacement $placement,
         private Transaction $transaction,
-        private Translator $translator,
-        private OrderChannel $orderChannel,
-        private SaleFees $saleFees,
-        private SaleCancellations $cancellations,
-        private SalesReader $sales,
     ) {
     }
 
     public function __invoke(string $service): ImportReport
     {
-        $connector = $this->connectors->get($service);
-        $description = $connector->describe();
-        $connection = $this->addedConnections->of($connector);
+        $fetched = $this->serviceSales->of($service);
+        $description = $fetched->description;
 
-        $sales = $this->sales->recent($connector, $connection);
-        $alreadyImported = array_flip($this->orders->importedExternalIds($service, array_map(strval(...), array_keys($sales))));
-        $feesUpdated = $this->saleFees->settleImported($service, $sales);
-        $cancelled = $this->cancellations->cancelImported($service, $sales);
-
-        $catalogue = $this->resolution->catalogue();
-        $import = $this->start($service, $connection, $this->resolution->resolver($catalogue, $connection, $description->linePrices), $description->label);
+        $catalogue = $this->catalogues->create();
+        $import = $this->imports->start($fetched, $this->resolution->resolver($catalogue, $fetched->connection, $description->linePrices));
         $outcomes = [];
-        foreach (array_diff_key($sales, $alreadyImported) as $id => $sale) {
+        foreach ($fetched->toImport as $id => $sale) {
             $outcomes[$id] = $this->importSale($sale, $import);
         }
 
-        $connection->waitFrom(self::oldestWaiting($sales, $outcomes));
+        $fetched->connection->waitFrom(self::oldestWaiting($fetched->sales, $outcomes));
 
         $this->transaction->commit();
 
@@ -73,27 +41,17 @@ final readonly class ImportSalesHandler
             $service,
             $description->label,
             self::countOf(SaleOutcome::Imported, $outcomes),
-            \count($alreadyImported),
-            $catalogue->createdCount(),
-            $catalogue->typesCreatedCount(),
+            $fetched->alreadyImported,
+            $catalogue->growth->createdCount(),
+            $catalogue->growth->typesCreatedCount(),
             self::countOf(SaleOutcome::WithoutEvent, $outcomes),
-            self::datesWithoutEvent($sales, $outcomes),
+            self::datesWithoutEvent($fetched->sales, $outcomes),
             self::countOf(SaleOutcome::WaitingForItems, $outcomes),
             $import->resolver->itemsToLink(),
             self::countOf(SaleOutcome::WithoutItems, $outcomes),
-            $feesUpdated,
-            $cancelled,
+            $fetched->feesUpdated,
+            $fetched->cancelled,
         );
-    }
-
-    private function start(string $service, ServiceConnection $connection, ExternalItemResolver $resolver, string $label): SalesImport
-    {
-        $atEvent = SalesContext::AtEvent === $connection->salesContext();
-        $rules = $atEvent ? $this->pricing->rules() : null;
-        $linked = $this->orderChannel->of($service, null);
-        $needsEvent = $atEvent || (null !== $linked && !$linked->acceptsOrderWithoutEvent());
-
-        return new SalesImport($service, $connection, $resolver, $needsEvent, $rules, $this->translator->trans('import.discount', ['service' => $label]), $this->events, $this->orderChannel, $this->stock);
     }
 
     private function importSale(ExternalSale $sale, SalesImport $import): SaleOutcome
@@ -109,7 +67,7 @@ final readonly class ImportSalesHandler
         if (null === $items) {
             return SaleOutcome::WaitingForItems;
         }
-        $this->place($sale, $event, $items, $import);
+        $this->placement->place($sale, $event, $items, $import);
 
         return SaleOutcome::Imported;
     }
@@ -131,38 +89,6 @@ final readonly class ImportSalesHandler
         }
 
         return $resolved ? $items : null;
-    }
-
-    /**
-     * @param list<OrderedItem> $items
-     */
-    private function place(ExternalSale $sale, ?Event $event, array $items, SalesImport $import): void
-    {
-        $items = $this->stock->withdraw($event?->id(), $items, $import->checksAt($event));
-        $order = Order::imported(
-            $this->references->next(ReferenceKind::Order, ReferenceSubject::at($sale->placedAt)),
-            $import->connection->workspace(),
-            $import->service,
-            $sale->id,
-            $sale->reference,
-            null === $event ? null : new EventReference($event->id(), $event->name(), $event->period()),
-            $sale->placedAt,
-            $items,
-            $sale->charged,
-            $sale->shipping,
-            $sale->paymentMethod,
-            null === $import->rules ? [] : $this->pricing->discounts($items, $sale->placedAt, $import->rules),
-            $import->discountLabel,
-            $import->channelAt($event)?->id(),
-        );
-        if (null !== $sale->fee) {
-            $order->settleSaleFee($import->service, $sale->id, $sale->fee);
-        }
-        $this->charges->charge($order);
-        $this->orders->add($order);
-        if (null !== $sale->cancelledAt) {
-            $this->cancellations->cancel($order, $sale->cancelledAt);
-        }
     }
 
     /**

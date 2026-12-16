@@ -24,7 +24,7 @@ final readonly class ExternalItemLinkLookup
         }
         if ($remembered->isSingle()) {
             $component = $remembered->components()[0];
-            $product = $context->catalogue->withId($component->productId());
+            $product = $context->catalogue->index->withId($component->productId());
             $item = null === $product ? null : $this->variants->sold($context, $product, $component->variant(), $line);
 
             return null === $item ? null : [new OrderedItem($item, $line->quantity)];
@@ -32,7 +32,7 @@ final readonly class ExternalItemLinkLookup
 
         $items = [];
         foreach ($remembered->components() as $component) {
-            $product = $context->catalogue->withId($component->productId());
+            $product = $context->catalogue->index->withId($component->productId());
             $item = null === $product ? null : $this->variants->listed($context, $product, $component->variant(), $context->soldAt);
             if (null === $item) {
                 return null;

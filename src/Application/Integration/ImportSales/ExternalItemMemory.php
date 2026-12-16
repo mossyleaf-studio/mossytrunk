@@ -14,7 +14,7 @@ final class ExternalItemMemory
     /** @var array<string, ExternalItem> */
     private array $remembered = [];
 
-    public function __construct(private readonly ExternalItemRepository $items, private readonly ServiceConnection $connection)
+    public function __construct(private readonly ExternalItemRepository $items, private readonly ServiceConnection $connection, private readonly \DateTimeImmutable $now)
     {
         foreach ($this->items->ofService($this->connection->service()) as $item) {
             $this->remembered[$item->itemKey()] = $item;
@@ -26,19 +26,24 @@ final class ExternalItemMemory
         return $this->remembered[ExternalItem::keyOf($externalRef, $variant)] ?? null;
     }
 
-    public function remember(?ExternalItem $remembered, string $name, ?string $variant, ExternalLine $line, \DateTimeImmutable $now): ExternalItem
+    public function remember(?ExternalItem $remembered, string $name, ?string $variant, ExternalLine $line): ExternalItem
     {
         if (null !== $remembered) {
-            $remembered->seenAgain($name, $now);
+            $this->seenAgain($remembered, $name);
 
             return $remembered;
         }
 
-        $item = ExternalItem::seen($this->connection->workspace(), $this->connection->service(), $line->externalRef, $name, $variant, $now);
+        $item = ExternalItem::seen($this->connection->workspace(), $this->connection->service(), $line->externalRef, $name, $variant, $this->now);
         $this->items->add($item);
         $this->remembered[$item->itemKey()] = $item;
 
         return $item;
+    }
+
+    public function seenAgain(ExternalItem $item, string $name): void
+    {
+        $item->seenAgain($name, $this->now);
     }
 
     public function itemsToLink(): int

@@ -10,7 +10,7 @@ use App\Application\Integration\DescriptionReading;
 use App\Application\Integration\Exception\ServiceNotConfigured;
 use App\Application\Integration\Exception\ServiceNotConnected;
 use App\Application\Integration\Exception\ServiceUnavailable;
-use App\Application\Integration\ImportSales\ExternalItemResolution;
+use App\Application\Integration\ImportSales\ImportedCatalogues;
 use App\Application\Integration\StockedProduct;
 use App\Domain\Integration\ExternalItemRepository;
 use App\Domain\Integration\ServiceConnection;
@@ -24,7 +24,7 @@ final readonly class ProductDescriptions
         private ServiceConnectionRepository $connections,
         private ConnectionSession $session,
         private ExternalItemRepository $items,
-        private ExternalItemResolution $resolution,
+        private ImportedCatalogues $catalogues,
         private LoggerInterface $logger,
     ) {
     }
@@ -58,6 +58,6 @@ final readonly class ProductDescriptions
             return ListingTexts::unread();
         }
 
-        return ListingTexts::read($listings, new ListingProducts($this->items->ofService($connection->service()), $this->resolution->catalogue()));
+        return ListingTexts::read($listings, new ListingProducts($this->items->ofService($connection->service()), $this->catalogues->create()->index));
     }
 }

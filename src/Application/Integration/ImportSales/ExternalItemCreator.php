@@ -15,14 +15,14 @@ final readonly class ExternalItemCreator
 
     public function create(ExternalItemResolutionContext $context, string $name, ?string $variant, ExternalLine $line): ?SellableItem
     {
-        $product = $context->catalogue->named($name, $line->category) ?? $context->catalogue->namedWithoutType($name);
+        $product = $context->catalogue->index->find($name, $line->category);
         if (null === $variant) {
             return null === $product
-                ? $this->variants->sold($context, $context->catalogue->createFor($name, $line->category, $line->unitPrice), null, $line)
+                ? $this->variants->sold($context, $context->catalogue->growth->createFor($name, $line->category, $line->unitPrice), null, $line)
                 : null;
         }
 
-        $product ??= $context->catalogue->createFor($name, $line->category, $line->unitPrice);
+        $product ??= $context->catalogue->growth->createFor($name, $line->category, $line->unitPrice);
         $product->addVariant($variant);
 
         return $this->variants->sold($context, $product, $variant, $line);
