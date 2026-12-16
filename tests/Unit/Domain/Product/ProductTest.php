@@ -14,6 +14,7 @@ use App\Domain\Shared\Exception\EmptyVariant;
 use App\Domain\Shared\Exception\InvalidMoney;
 use App\Domain\Shared\Money;
 use App\Tests\Support\Costs;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -22,7 +23,7 @@ final class ProductTest extends TestCase
 {
     public function testBuyingPriceDefaultsToZero(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
         self::assertTrue($product->buyingPrice()->isZero());
         self::assertSame(400, $product->sellingPrice()->amount());
@@ -31,17 +32,17 @@ final class ProductTest extends TestCase
 
     public function testNameAndReferenceAreTrimmedAndRequired(): void
     {
-        $product = Product::create(TestWorkspace::get(), '  STK-01 ', ' Sticker ', Money::cents(400), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), '  STK-01 ', ' Sticker ', Money::cents(400), TestProductType::get(), TestMoment::get());
         self::assertSame('STK-01', $product->reference());
         self::assertSame('Sticker', $product->name());
 
         $this->expectException(InvalidProduct::class);
-        Product::create(TestWorkspace::get(), 'STK-01', '   ', Money::cents(400), TestProductType::get());
+        Product::create(TestWorkspace::get(), 'STK-01', '   ', Money::cents(400), TestProductType::get(), TestMoment::get());
     }
 
     public function testReferenceCanBeChanged(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
         $product->changeReference(' STK-MOUSSE ');
 
@@ -50,7 +51,7 @@ final class ProductTest extends TestCase
 
     public function testChangedReferenceIsRequiredAndShort(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
         try {
             $product->changeReference('  ');
@@ -66,20 +67,20 @@ final class ProductTest extends TestCase
     {
         $this->expectException(InvalidProduct::class);
 
-        Product::create(TestWorkspace::get(), '', 'Sticker', Money::cents(400), TestProductType::get());
+        Product::create(TestWorkspace::get(), '', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
     }
 
     public function testPricesCannotBeNegative(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
         $this->expectException(InvalidMoney::class);
-        $product->reprice(Money::cents(-1));
+        $product->reprice(Money::cents(-1), TestMoment::get());
     }
 
     public function testVariantsAreUniqueAndNotEmpty(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'TS-01', 'T-shirt', Money::cents(2_000), variants: ['S', 'M'], type: TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'TS-01', 'T-shirt', Money::cents(2_000), variants: ['S', 'M'], type: TestProductType::get(), now: TestMoment::get());
 
         try {
             $product->addVariant('M');
@@ -93,7 +94,7 @@ final class ProductTest extends TestCase
 
     public function testReplaceVariantsIsAtomic(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'TS-01', 'T-shirt', Money::cents(2_000), variants: ['S', 'M'], type: TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'TS-01', 'T-shirt', Money::cents(2_000), variants: ['S', 'M'], type: TestProductType::get(), now: TestMoment::get());
 
         try {
             $product->replaceVariants(['L', 'L']);
@@ -109,7 +110,7 @@ final class ProductTest extends TestCase
 
     public function testProductWithVariantsRequiresOneOfThem(): void
     {
-        $product = Costs::bought(Product::create(TestWorkspace::get(), 'TS-01', 'T-shirt', Money::cents(2_000), TestProductType::get(), ['Mousse', 'Fougère']), 800);
+        $product = Costs::bought(Product::create(TestWorkspace::get(), 'TS-01', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['Mousse', 'Fougère']), 800);
 
         $item = $product->sellable('Mousse');
         self::assertTrue($product->id()->equals($item->productId));
@@ -124,7 +125,7 @@ final class ProductTest extends TestCase
 
     public function testUnknownVariantIsRejected(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'TS-01', 'T-shirt', Money::cents(2_000), variants: ['Mousse'], type: TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'TS-01', 'T-shirt', Money::cents(2_000), variants: ['Mousse'], type: TestProductType::get(), now: TestMoment::get());
 
         $this->expectException(InvalidProduct::class);
         $product->sellable('Lichen');
@@ -132,7 +133,7 @@ final class ProductTest extends TestCase
 
     public function testUniqueProductAcceptsNoVariant(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'ART-01', 'Original painting', Money::cents(15_000), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'ART-01', 'Original painting', Money::cents(15_000), TestProductType::get(), TestMoment::get());
 
         self::assertNull($product->sellable(null)->variant);
         self::assertNull($product->sellable('  ')->variant);
@@ -144,17 +145,17 @@ final class ProductTest extends TestCase
 
     public function testSellingPriceChangesAreKeptInTheHistory(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
-        $product->reprice(Money::cents(400));
-        $product->reprice(Money::cents(450));
+        $product->reprice(Money::cents(400), TestMoment::get());
+        $product->reprice(Money::cents(450), TestMoment::get());
 
         self::assertSame([400, 450], array_map(static fn ($change): int => $change->price()->amount(), $product->priceHistory()));
     }
 
     public function testBuyingPriceStartsUnknownAndFollowsPurchases(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
         self::assertTrue($product->buyingPrice()->isZero());
 
         $product->bought(Money::cents(90));
@@ -164,8 +165,8 @@ final class ProductTest extends TestCase
 
     public function testPastPricesCanBeRecordedAndTheLatestIsTheSellingPrice(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(500), TestProductType::get());
         $now = new \DateTimeImmutable('2026-09-29 12:00');
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(500), TestProductType::get(), $now);
 
         $product->recordPrice(Money::cents(400), new \DateTimeImmutable('2026-07-01'), $now);
 
@@ -173,10 +174,21 @@ final class ProductTest extends TestCase
         self::assertSame([400, 500], array_map(static fn ($change): int => $change->price()->amount(), $product->priceHistory()));
     }
 
+    public function testPricesAreStampedWithTheMomentGiven(): void
+    {
+        $created = new \DateTimeImmutable('2026-03-01 09:00');
+        $repriced = new \DateTimeImmutable('2026-04-02 10:00');
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(500), TestProductType::get(), $created);
+
+        $product->reprice(Money::cents(600), $repriced);
+
+        self::assertEquals([$created, $repriced], array_map(static fn ($change): \DateTimeImmutable => $change->since(), $product->priceHistory()));
+    }
+
     public function testThePriceAtAMomentIsTheLatestEntryNotAfterIt(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(500), TestProductType::get());
-        $now = new \DateTimeImmutable('+1 hour');
+        $now = new \DateTimeImmutable('2026-10-01 12:00');
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(500), TestProductType::get(), $now);
         $product->recordPrice(Money::cents(300), new \DateTimeImmutable('2026-07-08'), $now);
         $product->recordPrice(Money::cents(400), new \DateTimeImmutable('2026-09-24'), $now);
 
@@ -189,7 +201,7 @@ final class ProductTest extends TestCase
 
     public function testAmendingTheLatestPriceCorrectsTheSellingPriceWithoutANewEntry(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(9_999), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(9_999), TestProductType::get(), TestMoment::get());
         $now = new \DateTimeImmutable('2026-09-29 12:00');
         $current = $product->priceHistory()[0];
 
@@ -202,8 +214,8 @@ final class ProductTest extends TestCase
 
     public function testForgettingTheLatestPriceFallsBackToThePreviousOne(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get());
-        $product->reprice(Money::cents(9_999));
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $product->reprice(Money::cents(9_999), TestMoment::get());
 
         $product->forgetPrice($product->priceHistory()[1]->id());
 
@@ -214,7 +226,7 @@ final class ProductTest extends TestCase
 
     public function testAPriceCannotBeDatedInTheFuture(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
         $this->expectException(InvalidProduct::class);
 
@@ -225,7 +237,7 @@ final class ProductTest extends TestCase
     {
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
         $print->defineVariants(['A4']);
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, ['a4']);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), ['a4']);
 
         $product->addVariant(' A3 ');
 
@@ -235,7 +247,7 @@ final class ProductTest extends TestCase
 
     public function testVariantsAreUniqueCaseInsensitively(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), ProductType::create(TestWorkspace::get(), 'Print', 'PRI'), ['A4']);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), ProductType::create(TestWorkspace::get(), 'Print', 'PRI'), TestMoment::get(), ['A4']);
 
         $this->expectExceptionObject(new DuplicateVariant('a4'));
         $product->addVariant(' a4 ');
@@ -243,7 +255,7 @@ final class ProductTest extends TestCase
 
     public function testVariantsAreFoundAndSoldCaseInsensitively(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), ProductType::create(TestWorkspace::get(), 'Print', 'PRI'), ['A4']);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), ProductType::create(TestWorkspace::get(), 'Print', 'PRI'), TestMoment::get(), ['A4']);
 
         self::assertTrue($product->hasVariant(' a4 '));
         self::assertSame('A4', $product->variantNamed('a4'));
@@ -256,7 +268,7 @@ final class ProductTest extends TestCase
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
         $poster = ProductType::create(TestWorkspace::get(), 'Affiche', 'AFF');
         $poster->defineVariants(['A3']);
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, ['A4', 'A3']);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), ['A4', 'A3']);
 
         $product->classify($poster);
 
@@ -268,7 +280,7 @@ final class ProductTest extends TestCase
 
     public function testRenamingAVariantKeepsItsPlace(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), ProductType::create(TestWorkspace::get(), 'Print', 'PRI'), ['A4', 'A3']);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), ProductType::create(TestWorkspace::get(), 'Print', 'PRI'), TestMoment::get(), ['A4', 'A3']);
 
         $product->renameVariant('a4', 'A4 portrait');
 
@@ -278,14 +290,14 @@ final class ProductTest extends TestCase
     public function testTheSoldItemCarriesTheProductType(): void
     {
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get());
 
         self::assertTrue($print->id()->equals($product->sellable(null)->typeId));
     }
 
     public function testAProductIsArchivedAndRestored(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
         $product->archive(new \DateTimeImmutable('2026-09-30'));
         self::assertTrue($product->isArchived());
@@ -299,16 +311,16 @@ final class ProductTest extends TestCase
     {
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
         $print->defineVariants(['A5', 'A4']);
-        Product::create(TestWorkspace::get(), 'PRI-LAC', 'Lac', Money::cents(1_500), $print, ['A4'])->assertVariantChosen();
+        Product::create(TestWorkspace::get(), 'PRI-LAC', 'Lac', Money::cents(1_500), $print, TestMoment::get(), ['A4'])->assertVariantChosen();
 
         $this->expectException(VariantChoiceMissing::class);
-        Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print)->assertVariantChosen();
+        Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get())->assertVariantChosen();
     }
 
     public function testArchivedVariantsAreNotActive(): void
     {
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, ['A5', 'A4']);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), ['A5', 'A4']);
 
         $print->archiveVariants(['A5']);
 

@@ -18,6 +18,7 @@ use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;
 use App\Tests\Support\Costs;
 use App\Tests\Support\RecordedSales;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -39,13 +40,13 @@ final class EventFiguresTest extends TestCase
     public function testTheEventResultSubtractsCostOfGoodsExpensesAndUrssafFromTheTurnover(): void
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        $event->addExpense('Stand', Money::cents(15_000));
-        $event->addExpense('Train', Money::cents(5_000));
+        $event->addExpense('Stand', Money::cents(15_000), TestMoment::get());
+        $event->addExpense('Train', Money::cents(5_000), TestMoment::get());
         $ref = new EventReference($event->id(), $event->name(), $event->period());
 
-        $sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get()), 100);
-        $tshirt = Costs::bought(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), ['S', 'M']), 800);
-        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(1_500), TestProductType::get());
+        $sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()), 100);
+        $tshirt = Costs::bought(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['S', 'M']), 800);
+        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(1_500), TestProductType::get(), TestMoment::get());
         $at = new \DateTimeImmutable('2026-07-10 14:00', new \DateTimeZone('Europe/Paris'));
 
         $orders = [
@@ -68,7 +69,7 @@ final class EventFiguresTest extends TestCase
     public function testEventWithoutOrdersOnlyHasExpenses(): void
     {
         $event = Event::schedule(TestWorkspace::get(), 'Marché', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-12-05'), new \DateTimeImmutable('2026-12-05')));
-        $event->addExpense('Stand', Money::cents(4_000));
+        $event->addExpense('Stand', Money::cents(4_000), TestMoment::get());
 
         $result = SalesFigures::of(SalesTotals::zero(), ExpenseShares::among([$event])->totalOf($event));
 

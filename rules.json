@@ -19,28 +19,6 @@
         "icons": [
             "assets/vue/components/reports/AbcConcentration.vue"
         ],
-        "sentinel": [
-            "assets/vue/components/channels/ChannelCostForm.vue",
-            "assets/vue/components/channels/ChannelPriceForm.vue",
-            "assets/vue/components/designs/DeclinationCard.vue",
-            "assets/vue/components/designs/GabaritManager.vue",
-            "assets/vue/components/products/PriceHistory.vue",
-            "assets/vue/components/products/ProductForm.vue",
-            "assets/vue/components/products/RestockForm.vue",
-            "assets/vue/composables/supplierOrderPayload.js"
-        ],
-        "domain-clock": [
-            "src/Domain/Design/Declination.php",
-            "src/Domain/Design/Design.php",
-            "src/Domain/Event/Donation.php",
-            "src/Domain/Event/Expense.php",
-            "src/Domain/Identity/User.php",
-            "src/Domain/Identity/Workspace.php",
-            "src/Domain/Identity/WorkspaceSecret.php",
-            "src/Domain/Integration/ServiceConnection.php",
-            "src/Domain/Product/Product.php",
-            "src/Domain/Sales/SalesChannel.php"
-        ],
         "variant-equality": [
             "src/Application/Integration/PublishCatalogue/PublishCatalogueHandler.php",
             "src/Application/Stock/ProductStock.php",

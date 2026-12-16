@@ -16,8 +16,9 @@ final readonly class DeclinationPayload
         #[Assert\NotBlank(message: 'product.name.required')]
         #[Assert\Length(max: 255)]
         public string $productName = '',
+        #[Assert\NotNull(message: 'sellingPrice.required')]
         #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
-        public int $sellingPrice = 0,
+        public ?int $sellingPrice = null,
         #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])]
         #[Assert\Unique(message: 'variant.duplicate')]
         public array $variants = [],
@@ -26,6 +27,6 @@ final readonly class DeclinationPayload
 
     public function toCommand(string $designId, string $declinationId): AdjustDeclination
     {
-        return new AdjustDeclination($designId, $declinationId, $this->productName, $this->sellingPrice, $this->variants);
+        return new AdjustDeclination($designId, $declinationId, $this->productName, (int) $this->sellingPrice, $this->variants);
     }
 }

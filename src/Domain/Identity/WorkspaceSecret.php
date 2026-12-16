@@ -30,23 +30,23 @@ class WorkspaceSecret
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $updatedAt;
 
-    private function __construct(Workspace $workspace, SecretName $name, string $ciphertext)
+    private function __construct(Workspace $workspace, SecretName $name, string $ciphertext, \DateTimeImmutable $now)
     {
         $this->id = new Ulid();
         $this->workspace = $workspace;
         $this->name = $name->value;
-        $this->replace($ciphertext);
+        $this->replace($ciphertext, $now);
     }
 
-    public static function store(Workspace $workspace, SecretName $name, string $ciphertext): self
+    public static function store(Workspace $workspace, SecretName $name, string $ciphertext, \DateTimeImmutable $now): self
     {
-        return new self($workspace, $name, $ciphertext);
+        return new self($workspace, $name, $ciphertext, $now);
     }
 
-    public function replace(string $ciphertext): void
+    public function replace(string $ciphertext, \DateTimeImmutable $now): void
     {
         $this->ciphertext = $ciphertext;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = $now;
     }
 
     public function name(): SecretName

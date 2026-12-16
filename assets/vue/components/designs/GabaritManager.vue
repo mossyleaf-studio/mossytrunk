@@ -54,7 +54,7 @@ async function onRemove(gabarit) {
 
 function onSubmit() {
     return run(async () => {
-        await props.save(editingId.value, { ...form, typeId: form.typeId || null, sellingPrice: form.sellingPrice ?? -1 });
+        await props.save(editingId.value, { ...form, typeId: form.typeId || null, sellingPrice: form.sellingPrice });
         emit('saved', form.name);
         edit(null);
     });

@@ -32,7 +32,7 @@ class Donation
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(Event $event, ?string $label, Money $amount)
+    public function __construct(Event $event, ?string $label, Money $amount, \DateTimeImmutable $now)
     {
         if (!$amount->isPositive()) {
             throw new NonPositiveAmount('donation_amount');
@@ -41,7 +41,7 @@ class Donation
         $this->event = $event;
         $this->label = OptionalText::of($label);
         $this->amount = $amount;
-        $this->createdAt = new \DateTimeImmutable();
+        $this->createdAt = $now;
     }
 
     public function id(): Ulid

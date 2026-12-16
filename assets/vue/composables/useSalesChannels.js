@@ -15,7 +15,7 @@ export function useSalesChannels() {
     const update = (id, payload) => api.put(`${CHANNELS_URL}/${id}`, payload);
     const remove = (id) => api.del(`${CHANNELS_URL}/${id}`);
     const loadOne = (id, target) => api.load(`${CHANNELS_URL}/${id}`, target);
-    const setPrice = (productId, channelId, price) => api.put(`/api/products/${productId}/channel-prices/${channelId}`, { price });
+    const setPrice = (productId, channelId, price, custom) => api.put(`/api/products/${productId}/channel-prices/${channelId}`, { price, custom });
 
     const offerSupplies = (id, supplyIds) => api.put(`${CHANNELS_URL}/${id}/supplies`, { supplyIds });
 

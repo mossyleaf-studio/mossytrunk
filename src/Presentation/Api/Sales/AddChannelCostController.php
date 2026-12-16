@@ -17,6 +17,6 @@ final class AddChannelCostController extends AbstractController
 {
     public function __invoke(string $id, #[MapRequestPayload] ChannelCostPayload $payload, AddChannelCostHandler $addCost): JsonResponse
     {
-        return $this->json(['id' => (string) $addCost($id, $payload->label, $payload->kind(), $payload->amount)], Response::HTTP_CREATED);
+        return $this->json(['id' => (string) $addCost($id, $payload->label, $payload->kind(), (int) $payload->amount)], Response::HTTP_CREATED);
     }
 }

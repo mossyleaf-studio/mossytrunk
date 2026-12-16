@@ -21,6 +21,7 @@ use App\Domain\Stock\LotOrigin;
 use App\Domain\Stock\StockItem;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
+use App\Tests\Support\TestMoment;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -77,7 +78,7 @@ final class ProductsAnalysisTest extends KernelTestCase
         $this->sell('2026-07-09', $expo, 100, ['mousse' => 30, 'print' => 5, 'holo' => 16, 'lichen' => 12, 'fougere' => 6]);
         $this->sell('2026-07-10', $expo, 60, []);
         $this->sell('2026-09-26', $market, 40, ['mousse' => 8, 'print' => 1, 'holo' => 4, 'fougere' => 2, 'nouveau' => 5]);
-        $shop = SalesChannel::open($workspace, 'Boutique');
+        $shop = SalesChannel::open($workspace, 'Boutique', TestMoment::get());
         $entityManager->persist($shop);
         $this->sell('2026-10-05', $shop, 4, ['mousse' => 2], [new AppliedDiscount('Fidélité', Money::cents(60))]);
         $entityManager->flush();

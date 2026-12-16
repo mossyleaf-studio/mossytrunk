@@ -9,9 +9,14 @@ use App\Application\Integration\LinePrices;
 use App\Domain\Product\Exception\InvalidProduct;
 use App\Domain\Product\Product;
 use App\Domain\Shared\SellableItem;
+use Psr\Clock\ClockInterface;
 
 final readonly class ExternalItemVariantResolver
 {
+    public function __construct(private ClockInterface $clock)
+    {
+    }
+
     public function matchWithVariant(ExternalItemResolutionContext $context, ?Product $product, string $name, string $variant, ExternalLine $line): ?SellableItem
     {
         $known = $product?->variantNamed($variant);
@@ -60,7 +65,7 @@ final readonly class ExternalItemVariantResolver
     {
         $created = $context->catalogue->growth->wasCreated($product);
         if ($created && $line->unitPrice->greaterThan($product->sellingPrice())) {
-            $product->reprice($line->unitPrice);
+            $product->reprice($line->unitPrice, $this->clock->now());
         }
 
         $item = $this->listed($context, $product, $variant, $created ? null : $context->soldAt);

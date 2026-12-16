@@ -9,12 +9,14 @@ use App\Domain\Identity\SecretName;
 use App\Domain\Identity\Workspace;
 use App\Domain\Identity\WorkspaceSecret;
 use App\Domain\Identity\WorkspaceSecretRepository;
+use Psr\Clock\ClockInterface;
 
 final readonly class WorkspaceSecrets
 {
     public function __construct(
         private WorkspaceSecretRepository $secrets,
         private SecretCipher $cipher,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -35,9 +37,9 @@ final readonly class WorkspaceSecrets
         $ciphertext = $this->cipher->encrypt($plaintext);
         $secret = $this->secrets->find($workspace, $name);
         if (null === $secret) {
-            $this->secrets->add(WorkspaceSecret::store($workspace, $name, $ciphertext));
+            $this->secrets->add(WorkspaceSecret::store($workspace, $name, $ciphertext, $this->clock->now()));
         } else {
-            $secret->replace($ciphertext);
+            $secret->replace($ciphertext, $this->clock->now());
         }
     }
 

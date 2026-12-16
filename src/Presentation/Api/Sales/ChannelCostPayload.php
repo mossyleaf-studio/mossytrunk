@@ -15,8 +15,9 @@ final readonly class ChannelCostPayload
         public string $label = '',
         #[Assert\Choice(callback: [self::class, 'kinds'], message: 'channelCost.kind.invalid')]
         public string $kind = 'fixed',
+        #[Assert\NotNull(message: 'channelCost.amount.required')]
         #[Assert\PositiveOrZero(message: 'channelCost.amount.negative')]
-        public int $amount = 0,
+        public ?int $amount = null,
     ) {
     }
 

@@ -40,7 +40,7 @@ const typeColor = computed(() => types.value.find((type) => type.id === props.de
 const displayName = computed(() => (form.productName.trim() ? [typePrefix.value, form.productName.trim()].filter(Boolean).join(' ') : ''));
 
 async function onSubmit() {
-    if (await run(() => props.submit({ ...form, sellingPrice: form.sellingPrice ?? -1 }))) emit('saved');
+    if (await run(() => props.submit({ ...form }))) emit('saved');
 }
 </script>
 

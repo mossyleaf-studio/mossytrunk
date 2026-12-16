@@ -56,12 +56,12 @@ class Declination
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(Design $design, Gabarit $gabarit)
+    public function __construct(Design $design, Gabarit $gabarit, \DateTimeImmutable $now)
     {
         $this->id = new Ulid();
         $this->design = $design;
         $this->gabarit = $gabarit;
-        $this->createdAt = new \DateTimeImmutable();
+        $this->createdAt = $now;
         $this->adaptations = $gabarit->adaptations();
         $this->adjust($design->name(), $gabarit->sellingPrice(), $gabarit->variants());
     }

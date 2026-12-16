@@ -12,6 +12,7 @@ use App\Domain\Product\ProductType;
 use App\Domain\Shared\Exception\EmptyVariant;
 use App\Domain\Shared\Money;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -104,7 +105,7 @@ final class ProductTypeTest extends TestCase
     public function testTypedProductIsDisplayedAsTypeThenName(): void
     {
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $product = Product::create(TestWorkspace::get(), 'PRI-FORET', 'Forêt', Money::cents(1_500), variants: ['A4'], type: $print);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FORET', 'Forêt', Money::cents(1_500), variants: ['A4'], type: $print, now: TestMoment::get());
 
         self::assertSame('Print Forêt', $product->displayName());
         self::assertSame('Print Forêt', $product->sellable('A4')->productName);
@@ -235,7 +236,7 @@ final class ProductTypeTest extends TestCase
     public function testATypeIsArchivedWithItsProductsAndRestored(): void
     {
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get());
 
         $print->archive(new \DateTimeImmutable('2026-09-30'));
         self::assertTrue($print->isArchived());

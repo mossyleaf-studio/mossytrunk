@@ -40,7 +40,7 @@ own price on a channel, kept by the channel's id; its foreign key is declared in
 | product prices | `POST /api/products`, `PUT /api/products/{id}` take `channelPrices: [{channelId, price}]` (`null` = follow the selling price); `GET /api/products` returns `channelPrices: {channelId: cents}` (own prices only) |
 | `AddChannelCost`, `ReviseChannelCost`, `RemoveChannelCost` | `POST /api/sales-channels/{id}/costs`, `PUT\|DELETE /api/sales-channels/{id}/costs/{costId}` `{label, kind: fixed\|percent, amount}` (cents or basis points); channel views carry `costs: [{id, label, kind, amount}]` |
 | `OfferSupplies` | `PUT /api/sales-channels/{id}/supplies` `{supplyIds[]}`; channel views carry `supplies: [{id, name, variants}]` |
-| `SetChannelPrice` | `PUT /api/products/{id}/channel-prices/{channelId}` `{price}` (`null` = follow the selling price) |
+| `SetChannelPrice` | `PUT /api/products/{id}/channel-prices/{channelId}` `{price, custom?}` (`price: null` without `custom` = follow the selling price; `custom: true` needs a price, otherwise « required ») |
 | batch | `POST /api/products/batch` takes `channelPrice: {channelId, mode: fixed\|derived\|selling_price, price?, sourceChannelId?, adjustment, adjustmentUnit: cents\|percent}` |
 
 ## UI
