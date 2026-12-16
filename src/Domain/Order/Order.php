@@ -300,20 +300,7 @@ class Order implements Referenced
 
     public function saleFees(): ?Money
     {
-        if ($this->importedSales->isEmpty()) {
-            return null;
-        }
-
-        $total = Money::zero();
-        foreach ($this->importedSales as $sale) {
-            $fee = $sale->fee();
-            if (null === $fee) {
-                return null;
-            }
-            $total = $total->add($fee);
-        }
-
-        return $total;
+        return SaleFees::total($this->importedSales);
     }
 
     public function refund(\DateTimeImmutable $refundedAt): void
