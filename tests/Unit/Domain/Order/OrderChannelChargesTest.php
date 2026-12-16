@@ -18,6 +18,7 @@ use App\Domain\Shared\DiscountAction;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\OrderCharge;
 use App\Domain\Shared\SellableItem;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -104,7 +105,7 @@ final class OrderChannelChargesTest extends TestCase
 
     public function sticker(): Product
     {
-        return Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get());
+        return Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
     }
 
     public function basket(): Basket

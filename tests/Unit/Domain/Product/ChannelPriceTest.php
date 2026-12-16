@@ -8,6 +8,7 @@ use App\Domain\Product\Product;
 use App\Domain\Sales\SalesChannel;
 use App\Domain\Shared\Exception\InvalidMoney;
 use App\Domain\Shared\Money;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -18,15 +19,15 @@ final class ChannelPriceTest extends TestCase
     public function testAChannelFollowsTheSellingPriceUntilItGetsItsOwn(): void
     {
         $product = $this->product();
-        $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', service: 'etsy')->id();
+        $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get(), service: 'etsy')->id();
 
         self::assertSame(1_500, $product->priceOn($etsy)->amount());
 
-        $product->setPriceOn($etsy, Money::cents(1_800));
-        $product->reprice(Money::cents(1_600));
+        $product->setPriceOn($etsy, Money::cents(1_800), TestMoment::get());
+        $product->reprice(Money::cents(1_600), TestMoment::get());
         self::assertSame([1_800, 1_600, 1_600], [$product->priceOn($etsy)->amount(), $product->priceOn(null)->amount(), $product->sellingPrice()->amount()]);
 
-        $product->setPriceOn($etsy, Money::cents(1_900));
+        $product->setPriceOn($etsy, Money::cents(1_900), TestMoment::get());
         self::assertCount(1, $product->channelPrices());
         self::assertSame(1_900, $product->priceOn($etsy)->amount());
 
@@ -38,8 +39,8 @@ final class ChannelPriceTest extends TestCase
     public function testTheChannelPriceIsTheListedPriceOfItsSales(): void
     {
         $product = $this->product(['A4']);
-        $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy')->id();
-        $product->setPriceOn($etsy, Money::cents(2_000));
+        $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get())->id();
+        $product->setPriceOn($etsy, Money::cents(2_000), TestMoment::get());
 
         $item = $product->sellableOn($etsy, 'a4');
 
@@ -50,9 +51,9 @@ final class ChannelPriceTest extends TestCase
     public function testTheMainChannelPriceIsTheSellingPrice(): void
     {
         $product = $this->product();
-        $markets = SalesChannel::main(TestWorkspace::get(), 'Marchés');
+        $markets = SalesChannel::main(TestWorkspace::get(), 'Marchés', TestMoment::get());
 
-        $product->setPriceOn(null, Money::cents(1_700));
+        $product->setPriceOn(null, Money::cents(1_700), TestMoment::get());
 
         self::assertSame([1_700, 1_700], [$product->sellingPrice()->amount(), $product->priceOn($markets->id())->amount()]);
         self::assertSame([], $product->channelPrices());
@@ -63,7 +64,7 @@ final class ChannelPriceTest extends TestCase
         $product = $this->product();
         $etsy = new Ulid();
 
-        $product->setPriceOn($etsy, Money::cents(1_800));
+        $product->setPriceOn($etsy, Money::cents(1_800), TestMoment::get());
 
         self::assertSame([1_800, 1_500], [$product->priceOn($etsy)->amount(), $product->priceOn(new Ulid())->amount()]);
     }
@@ -72,7 +73,7 @@ final class ChannelPriceTest extends TestCase
     {
         $this->expectException(InvalidMoney::class);
 
-        $this->product()->setPriceOn(SalesChannel::open(TestWorkspace::get(), 'Etsy')->id(), Money::cents(-1));
+        $this->product()->setPriceOn(SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get())->id(), Money::cents(-1), TestMoment::get());
     }
 
     /**
@@ -80,6 +81,6 @@ final class ChannelPriceTest extends TestCase
      */
     private function product(array $variants = []): Product
     {
-        return Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestProductType::get(), $variants);
+        return Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestProductType::get(), TestMoment::get(), $variants);
     }
 }

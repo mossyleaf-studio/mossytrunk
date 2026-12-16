@@ -58,7 +58,7 @@ class ServiceConnection
     /**
      * @param array<string, string> $settings
      */
-    private function __construct(Workspace $workspace, string $service, array $settings, SalesContext $salesContext, UnknownItems $unknownItems)
+    private function __construct(Workspace $workspace, string $service, array $settings, SalesContext $salesContext, UnknownItems $unknownItems, \DateTimeImmutable $now)
     {
         if (1 !== preg_match(self::SERVICE_PATTERN, $service) || 'manual' === $service) {
             throw new UnknownService($service);
@@ -67,7 +67,7 @@ class ServiceConnection
         $this->id = new Ulid();
         $this->workspace = $workspace;
         $this->service = $service;
-        $this->createdAt = new \DateTimeImmutable();
+        $this->createdAt = $now;
         $this->configure($settings);
         $this->choose($salesContext, $unknownItems);
     }
@@ -75,9 +75,9 @@ class ServiceConnection
     /**
      * @param array<string, string> $settings
      */
-    public static function create(Workspace $workspace, string $service, array $settings, SalesContext $salesContext, UnknownItems $unknownItems): self
+    public static function create(Workspace $workspace, string $service, array $settings, SalesContext $salesContext, UnknownItems $unknownItems, \DateTimeImmutable $now): self
     {
-        return new self($workspace, $service, $settings, $salesContext, $unknownItems);
+        return new self($workspace, $service, $settings, $salesContext, $unknownItems, $now);
     }
 
     /**

@@ -77,7 +77,7 @@ final class ProductionVolumeStory extends Story
         $this->workspace = WorkspaceFactory::createOne(['name' => 'Atelier Volume']);
         UserFactory::createOne(['accountId' => 'volume', 'email' => 'volume@mossytrunk.local', 'workspace' => $this->workspace]);
         $market = $this->entityManager->getRepository(SalesChannel::class)->findOneBy(['workspace' => $this->workspace, 'main' => true]) ?? throw new \LogicException('The workspace has no main channel.');
-        $shop = $this->persisted(SalesChannel::open($this->workspace, 'Boutique en ligne'));
+        $shop = $this->persisted(SalesChannel::open($this->workspace, 'Boutique en ligne', new \DateTimeImmutable()));
 
         $types = [];
         $catalogue = [];
@@ -91,16 +91,16 @@ final class ProductionVolumeStory extends Story
         array_multisort(array_map(static fn (Product $product): float => faker()->randomFloat(6), $ranked), $ranked);
 
         $packaging = ProductTypeFactory::createOne(['workspace' => $this->workspace, 'name' => 'Emballage', 'code' => 'EMB', 'color' => ProductType::paletteColor(6)]);
-        $this->sleeve = $this->persisted(Product::supply($this->workspace, 'EMB-POCHETTE', 'Pochette', $packaging, ['Petite', 'Grande']));
+        $this->sleeve = $this->persisted(Product::supply($this->workspace, 'EMB-POCHETTE', 'Pochette', $packaging, new \DateTimeImmutable(), ['Petite', 'Grande']));
         $this->sleeve->bought(Money::cents(5));
-        $this->persisted(Product::supply($this->workspace, 'EMB-CARTON', 'Carton', $packaging))->bought(Money::cents(80));
+        $this->persisted(Product::supply($this->workspace, 'EMB-CARTON', 'Carton', $packaging, new \DateTimeImmutable()))->bought(Money::cents(80));
         foreach ($this->sleeve->variants() as $variant) {
             $this->stockOf($this->sleeve, $variant)->receive(1_000, Money::cents(5_000), LotOrigin::Purchase, new \DateTimeImmutable('-120 days'));
         }
         $market->offerSupplies([$this->sleeve]);
 
         $this->rules($types);
-        $this->entityManager->persist(ServiceConnection::create($this->workspace, 'sumup', ['api_key' => 'sup_volume'], SalesContext::AtEvent, UnknownItems::LinkByHand));
+        $this->entityManager->persist(ServiceConnection::create($this->workspace, 'sumup', ['api_key' => 'sup_volume'], SalesContext::AtEvent, UnknownItems::LinkByHand, new \DateTimeImmutable()));
 
         $events = [
             EventFactory::new()->withExpenses(['Stand' => 18_000, 'Train' => 9_400])
@@ -351,14 +351,14 @@ final class ProductionVolumeStory extends Story
             $collection = $collections[$i % 3];
             if ($i < 20) {
                 $product = $catalogue[$i];
-                $design = $this->persisted(Design::start($this->workspace, $product->name(), $collection));
+                $design = $this->persisted(Design::start($this->workspace, $product->name(), new \DateTimeImmutable(), $collection));
                 $design->adopt($gabarits[$i % 2], $product->id(), $product->name(), $product->sellingPrice(), $gabarits[$i % 2]->type()->offerVariants($product->variants()), new \DateTimeImmutable('-50 days'));
-                $design->decline($gabarits[3]);
+                $design->decline($gabarits[3], new \DateTimeImmutable());
                 continue;
             }
-            $design = $this->persisted(Design::start($this->workspace, ucfirst(faker()->unique()->word()), $collection));
-            $design->decline($gabarits[2]);
-            $design->decline($gabarits[4]);
+            $design = $this->persisted(Design::start($this->workspace, ucfirst(faker()->unique()->word()), new \DateTimeImmutable(), $collection));
+            $design->decline($gabarits[2], new \DateTimeImmutable());
+            $design->decline($gabarits[4], new \DateTimeImmutable());
         }
     }
 

@@ -23,6 +23,7 @@ use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\SellableItem;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -37,8 +38,8 @@ final class OrderSplitLineTest extends TestCase
     protected function setUp(): void
     {
         $this->event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        $this->print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(400), TestProductType::get());
-        $this->keychain = Product::create(TestWorkspace::get(), 'KEY', 'Keychain', Money::cents(1_000), TestProductType::get());
+        $this->print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $this->keychain = Product::create(TestWorkspace::get(), 'KEY', 'Keychain', Money::cents(1_000), TestProductType::get(), TestMoment::get());
     }
 
     public function testAnAmountTypedOnTheTerminalIsSplitIntoProductsAndTheServiceDiscountKeepsWhatWasPaid(): void
@@ -84,7 +85,7 @@ final class OrderSplitLineTest extends TestCase
 
     public function testAmountsTypedForOneBasketAreSplitTogether(): void
     {
-        $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(300), TestProductType::get());
+        $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(300), TestProductType::get(), TestMoment::get());
         $order = $this->typedAmount(400, [new OrderedItem(SellableItem::unknown('Unknown', Money::cents(400)), 1)], 800);
         [$first, $second] = array_map(static fn (OrderLine $line): Ulid => $line->id(), $order->lines());
 

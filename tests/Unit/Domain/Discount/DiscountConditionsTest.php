@@ -12,6 +12,7 @@ use App\Domain\Discount\TargetKind;
 use App\Domain\Product\Product;
 use App\Domain\Shared\DiscountAction;
 use App\Domain\Shared\Money;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -25,8 +26,8 @@ final class DiscountConditionsTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get());
-        $this->holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(600), TestProductType::get());
+        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $this->holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(600), TestProductType::get(), TestMoment::get());
         $this->rule = DiscountRule::create(TestWorkspace::get(), 'Remise', [DiscountTargets::on(1, $this->sticker)], DiscountAction::fixedPrice(Money::cents(1_000)));
     }
 

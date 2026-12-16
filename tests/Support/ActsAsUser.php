@@ -19,11 +19,11 @@ trait ActsAsUser
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $workspace = $entityManager->getRepository(Workspace::class)->findOneBy(['name' => $workspaceName]);
         if (null === $workspace) {
-            $workspace = Workspace::create($workspaceName);
-            $entityManager->persist(SalesChannel::main($workspace, 'Marchés'));
+            $workspace = Workspace::create($workspaceName, TestMoment::get());
+            $entityManager->persist(SalesChannel::main($workspace, 'Marchés', TestMoment::get()));
         }
         $id = strtolower((string) new Ulid());
-        $user = User::join($id, $email ?? \sprintf('%s@mossytrunk.test', $id), $workspace);
+        $user = User::join($id, $email ?? \sprintf('%s@mossytrunk.test', $id), $workspace, TestMoment::get());
         $entityManager->persist($workspace);
         $entityManager->persist($user);
         $entityManager->flush();

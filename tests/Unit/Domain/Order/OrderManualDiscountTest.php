@@ -25,6 +25,7 @@ use App\Domain\Shared\DiscountAction;
 use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -37,7 +38,7 @@ final class OrderManualDiscountTest extends TestCase
     protected function setUp(): void
     {
         $this->event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get());
+        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
     }
 
     public function testAGiftTakesWhatTheAutomaticDiscountsLeftToPay(): void

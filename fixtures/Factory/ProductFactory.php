@@ -28,6 +28,7 @@ final class ProductFactory extends PersistentObjectFactory
             'name' => ucfirst(self::faker()->word().' '.self::faker()->word()),
             'sellingPrice' => Money::cents(100 * self::faker()->numberBetween(4, 25)),
             'variants' => [],
+            'now' => new \DateTimeImmutable(),
         ];
     }
 

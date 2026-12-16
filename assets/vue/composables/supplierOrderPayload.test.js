@@ -35,9 +35,9 @@ describe('toPayload', () => {
         expect(payload.lines[0].received).toBe(2);
     });
 
-    it('sends -1 for a received line left blank', () => {
+    it('sends null for a received line left blank', () => {
         const blank = form({ lines: [{ productId: 'p1', variant: null, quantity: null, totalPrice: null, received: null }] });
-        expect(toPayload(blank, { received: true, discount: 0 }).lines[0]).toEqual({ productId: 'p1', variant: null, quantity: 0, totalPrice: 0, received: -1 });
+        expect(toPayload(blank, { received: true, discount: 0 }).lines[0]).toEqual({ productId: 'p1', variant: null, quantity: 0, totalPrice: 0, received: null });
     });
 
     it('sends the exchange rate in dollars and an empty reference as null', () => {

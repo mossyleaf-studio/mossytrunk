@@ -18,6 +18,7 @@ use App\Domain\Purchasing\SupplierOrder;
 use App\Domain\Shared\BusinessTime;
 use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -301,7 +302,7 @@ final class RestockTest extends TestCase
      */
     private function items(): array
     {
-        $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get());
+        $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
         return [new PurchasedItem($sticker->sellable(null), 100, Money::cents(2_000))];
     }

@@ -27,8 +27,9 @@ final readonly class BatchUpdateProductsHandler
     public function __invoke(BatchUpdateProducts $command): int
     {
         $type = $command->changeType ? $this->types->of($command->typeId) : null;
-        $selling = SellingRepricing::since($command->priceSinceDay, $this->clock->now());
-        $repricing = null === $command->channelPrice ? null : ChannelRepricing::of($command->channelPrice, $this->channels, $selling);
+        $now = $this->clock->now();
+        $selling = SellingRepricing::since($command->priceSinceDay, $now);
+        $repricing = null === $command->channelPrice ? null : ChannelRepricing::of($command->channelPrice, $this->channels, $selling, $now);
 
         $patch = new ProductBatchPatch($command, $type, $selling, $repricing);
         $products = $this->products->getMany(array_map(Ulid::fromString(...), array_values(array_unique($command->productIds))));

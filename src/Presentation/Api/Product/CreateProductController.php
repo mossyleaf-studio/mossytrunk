@@ -19,7 +19,7 @@ final class CreateProductController extends AbstractController
     {
         $id = $createProduct(new CreateProduct(
             $payload->name,
-            $payload->sellingPrice,
+            (int) $payload->sellingPrice,
             $payload->variants,
             $payload->typeId,
             $payload->lowStockThreshold,

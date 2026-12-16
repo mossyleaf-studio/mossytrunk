@@ -10,6 +10,7 @@ use App\Domain\Purchasing\Currency;
 use App\Domain\Purchasing\SupplierOrder;
 use App\Domain\Shared\BusinessTime;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 final readonly class SupplierOrderPayload
 {
@@ -39,6 +40,19 @@ final readonly class SupplierOrderPayload
         #[Assert\Positive(message: 'supplierOrder.exchangeRate.positive')]
         public float $exchangeRate = 1.0,
     ) {
+    }
+
+    #[Assert\Callback]
+    public function requireReceivedQuantities(ExecutionContextInterface $context): void
+    {
+        if (null === $this->receivedOn || '' === $this->receivedOn) {
+            return;
+        }
+        foreach ($this->lines as $index => $line) {
+            if (null === $line->received) {
+                $context->buildViolation('supplierOrder.received.required')->atPath(sprintf('lines[%d].received', $index))->addViolation();
+            }
+        }
     }
 
     public function toDraft(): SupplierOrderDraft

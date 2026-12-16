@@ -17,6 +17,7 @@ use App\Domain\Stock\LotOrigin;
 use App\Domain\Stock\StockItem;
 use App\Domain\Stock\StockRepository;
 use App\Tests\Support\ActsAsUser;
+use App\Tests\Support\TestMoment;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -42,10 +43,10 @@ final class ReportedProductsTest extends KernelTestCase
         $archivedType = ProductType::create($this->workspace, 'Badge', 'BAD');
         $archivedType->prefixNames(false);
         $archivedType->archive(new \DateTimeImmutable('2026-01-01'));
-        $archivedItself = Product::create($this->workspace, 'AFF-2', 'Brume', Money::cents(1_200), $plain);
+        $archivedItself = Product::create($this->workspace, 'AFF-2', 'Brume', Money::cents(1_200), $plain, TestMoment::get());
         $archivedItself->archive(new \DateTimeImmutable('2026-01-01'));
-        $supply = Product::supply($this->workspace, 'POC', 'Pochette', $plain);
-        $this->persist($prefixed, $plain, $archivedType, $archivedItself, $supply, Product::create($this->workspace, 'ZIN-1', 'Forêt', Money::cents(900), $prefixed), Product::create($this->workspace, 'AFF-1', 'Aurore', Money::cents(1_500), $plain), Product::create($this->workspace, 'BAD-1', 'Pin', Money::cents(400), $archivedType));
+        $supply = Product::supply($this->workspace, 'POC', 'Pochette', $plain, TestMoment::get());
+        $this->persist($prefixed, $plain, $archivedType, $archivedItself, $supply, Product::create($this->workspace, 'ZIN-1', 'Forêt', Money::cents(900), $prefixed, TestMoment::get()), Product::create($this->workspace, 'AFF-1', 'Aurore', Money::cents(1_500), $plain, TestMoment::get()), Product::create($this->workspace, 'BAD-1', 'Pin', Money::cents(400), $archivedType, TestMoment::get()));
 
         $articles = self::getContainer()->get(ReportedProducts::class)->articles();
 
@@ -61,11 +62,11 @@ final class ReportedProductsTest extends KernelTestCase
     {
         $type = ProductType::create($this->workspace, 'Affiche', 'AFF');
         $type->prefixNames(false);
-        $print = Product::create($this->workspace, 'AFF-1', 'Forêt', Money::cents(1_500), $type, ['A5', 'A4']);
-        $sticker = Product::create($this->workspace, 'AFF-2', 'Mousse', Money::cents(300), $type);
-        $tote = Product::create($this->workspace, 'AFF-3', 'Tote', Money::cents(1_500), $type, ['Noir']);
-        $empty = Product::create($this->workspace, 'AFF-4', 'Vide', Money::cents(500), $type);
-        $large = Product::create($this->workspace, 'AFF-5', 'Grand lot', Money::cents(100), $type);
+        $print = Product::create($this->workspace, 'AFF-1', 'Forêt', Money::cents(1_500), $type, TestMoment::get(), ['A5', 'A4']);
+        $sticker = Product::create($this->workspace, 'AFF-2', 'Mousse', Money::cents(300), $type, TestMoment::get());
+        $tote = Product::create($this->workspace, 'AFF-3', 'Tote', Money::cents(1_500), $type, TestMoment::get(), ['Noir']);
+        $empty = Product::create($this->workspace, 'AFF-4', 'Vide', Money::cents(500), $type, TestMoment::get());
+        $large = Product::create($this->workspace, 'AFF-5', 'Grand lot', Money::cents(100), $type, TestMoment::get());
 
         $partly = StockItem::open($print, 'A5');
         $partly->receive(3, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
@@ -114,7 +115,7 @@ final class ReportedProductsTest extends KernelTestCase
     public function testAnotherWorkspaceSeesNothingOfThisOne(): void
     {
         $type = ProductType::create($this->workspace, 'Affiche', 'AFF');
-        $product = Product::create($this->workspace, 'AFF-1', 'Forêt', Money::cents(1_500), $type);
+        $product = Product::create($this->workspace, 'AFF-1', 'Forêt', Money::cents(1_500), $type, TestMoment::get());
         $stock = StockItem::open($product, null);
         $stock->receive(4, Money::cents(1_200), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
         $this->persist($type, $product, $stock);

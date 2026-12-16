@@ -230,7 +230,7 @@ final class ConventionSeasonStory extends Story
      */
     private function supply(string $reference, string $name, int $buying, array $variants, ProductType $type): Product
     {
-        $supply = $this->persisted(Product::supply($this->workspace, $reference, $name, $type, $variants));
+        $supply = $this->persisted(Product::supply($this->workspace, $reference, $name, $type, new \DateTimeImmutable(), $variants));
         $supply->bought(Money::cents($buying));
 
         return $supply;
@@ -253,12 +253,12 @@ final class ConventionSeasonStory extends Story
      */
     private function etsy(array $stickers, Product $forest): void
     {
-        $shop = $this->persisted(SalesChannel::open($this->workspace, 'Boutique Etsy', service: 'etsy'));
+        $shop = $this->persisted(SalesChannel::open($this->workspace, 'Boutique Etsy', new \DateTimeImmutable(), service: 'etsy'));
         $shop->addCost('Frais de transaction', ChannelCostKind::Fixed, 20);
         $shop->addCost('Commission Etsy', ChannelCostKind::Percent, 650);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(100)->applyTo($product->sellingPrice()));
+            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(100)->applyTo($product->sellingPrice()), new \DateTimeImmutable());
         }
         foreach ([[-40, $stickers[0], 3, 0, 350], [-25, $forest, 1, 150, 490], [-6, $stickers[3], 2, 0, 350]] as [$daysAgo, $product, $quantity, $discount, $shipping]) {
             $variant = $product->hasVariants() ? 'A4' : null;
@@ -269,7 +269,7 @@ final class ConventionSeasonStory extends Story
             $this->packInto($order, $product->hasVariants() ? 'Grande' : 'Petite', true);
             $order->stamp(Money::cents($product->hasVariants() ? 232 : 139));
         }
-        $this->entityManager->persist(ServiceConnection::create($this->workspace, 'etsy', ['keystring' => 'mossydemo'], SalesContext::Online, UnknownItems::LinkByHand));
+        $this->entityManager->persist(ServiceConnection::create($this->workspace, 'etsy', ['keystring' => 'mossydemo'], SalesContext::Online, UnknownItems::LinkByHand, new \DateTimeImmutable()));
         $this->entityManager->persist(ExternalItem::seen($this->workspace, 'etsy', '1500000042', 'Tote bag brodé mousse forestière — coton bio', 'Noir', new \DateTimeImmutable('-6 days')));
     }
 
@@ -278,11 +278,11 @@ final class ConventionSeasonStory extends Story
      */
     private function website(array $stickers, Product $forest): void
     {
-        $shop = $this->persisted(SalesChannel::open($this->workspace, 'Site web', service: 'website'));
+        $shop = $this->persisted(SalesChannel::open($this->workspace, 'Site web', new \DateTimeImmutable(), service: 'website'));
         $shop->addCost('Frais de paiement SumUp', ChannelCostKind::Percent, 250);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(50)->applyTo($product->sellingPrice()));
+            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(50)->applyTo($product->sellingPrice()), new \DateTimeImmutable());
         }
         $sales = [
             [-30, null, 'ML-4F7W-2KHD', $stickers[1], 4, 0, 250],
@@ -306,7 +306,7 @@ final class ConventionSeasonStory extends Story
             $this->packInto($order, $product->hasVariants() ? 'Grande' : 'Petite', true);
             $order->stamp(Money::cents($product->hasVariants() ? 232 : 139));
         }
-        $connection = $this->persisted(ServiceConnection::create($this->workspace, 'website', ['address' => 'http://host.docker.internal:8094'], SalesContext::Online, UnknownItems::LinkByHand));
+        $connection = $this->persisted(ServiceConnection::create($this->workspace, 'website', ['address' => 'http://host.docker.internal:8094'], SalesContext::Online, UnknownItems::LinkByHand, new \DateTimeImmutable()));
         $this->connectionSecrets->keep($connection, 'token', 'dev-mossytrunk-token-0123456789abcdef');
     }
 
@@ -317,12 +317,12 @@ final class ConventionSeasonStory extends Story
         $this->gabarit('Sticker mat', $sticker, 450, [], ['Détourage', 'Contour de découpe', 'Contraste renforcé']);
 
         $undergrowth = $this->persisted(DesignCollection::start($this->workspace, 'Sous-bois', 'Collection d\'automne : champignons, lichens, fougères.'));
-        $lichen = $this->persisted(Design::start($this->workspace, 'Lichen', $undergrowth, 'Palette vert-de-gris, texture papier.'));
-        $lichenPrint = $lichen->decline($square);
+        $lichen = $this->persisted(Design::start($this->workspace, 'Lichen', new \DateTimeImmutable(), $undergrowth, 'Palette vert-de-gris, texture papier.'));
+        $lichenPrint = $lichen->decline($square, new \DateTimeImmutable());
         $lichen->tick($lichenPrint->id(), 'Recadrage carré', true);
-        $lichen->decline($glossy);
-        $cepe = $this->persisted(Design::start($this->workspace, 'Cèpe', $undergrowth));
-        $cepeSticker = $cepe->decline($glossy);
+        $lichen->decline($glossy, new \DateTimeImmutable());
+        $cepe = $this->persisted(Design::start($this->workspace, 'Cèpe', new \DateTimeImmutable(), $undergrowth));
+        $cepeSticker = $cepe->decline($glossy, new \DateTimeImmutable());
         $cepe->tick($cepeSticker->id(), 'Détourage', true);
         $cepe->tick($cepeSticker->id(), 'Contour de découpe', true);
 
@@ -338,8 +338,8 @@ final class ConventionSeasonStory extends Story
         $steps[0]['done'] = true;
         $this->persisted(Release::ofCollection($this->workspace, $undergrowth->id(), null, $upcoming->id(), $steps));
 
-        $this->persisted(Design::start($this->workspace, 'Héron', null, 'Idée de la brocante de Lyon.'))->workOn(false);
-        $this->persisted(Design::start($this->workspace, $moss->name(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $glossy->type()->offerVariants($moss->variants()), new \DateTimeImmutable('-30 days'));
+        $this->persisted(Design::start($this->workspace, 'Héron', new \DateTimeImmutable(), null, 'Idée de la brocante de Lyon.'))->workOn(false);
+        $this->persisted(Design::start($this->workspace, $moss->name(), new \DateTimeImmutable(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $glossy->type()->offerVariants($moss->variants()), new \DateTimeImmutable('-30 days'));
     }
 
     /**

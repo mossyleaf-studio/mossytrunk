@@ -29,8 +29,8 @@ const form = reactive({
 const { saving, errors, run } = useFormSubmit();
 const percentFormat = { style: 'unit', unit: 'percent', maximumFractionDigits: 2 };
 const amount = computed(() => (form.kind === COST_KINDS.percent
-    ? (Number.isFinite(form.percent) ? Math.round(form.percent * 100) : -1)
-    : form.cents ?? -1));
+    ? (Number.isFinite(form.percent) ? Math.round(form.percent * 100) : null)
+    : form.cents));
 
 async function onSubmit() {
     await run(async () => {

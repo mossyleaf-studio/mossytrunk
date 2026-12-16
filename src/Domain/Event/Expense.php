@@ -39,11 +39,11 @@ class Expense
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $sharedUntil = null;
 
-    public function __construct(Event $event, string $label, Money $amount, ExpenseSpread $spread)
+    public function __construct(Event $event, string $label, Money $amount, ExpenseSpread $spread, \DateTimeImmutable $now)
     {
         $this->id = new Ulid();
         $this->event = $event;
-        $this->createdAt = new \DateTimeImmutable();
+        $this->createdAt = $now;
         $this->revise($label, $amount, $spread);
     }
 
