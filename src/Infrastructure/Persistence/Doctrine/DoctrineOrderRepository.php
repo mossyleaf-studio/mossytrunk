@@ -171,8 +171,14 @@ final readonly class DoctrineOrderRepository implements OrderRepository
     public function withRuleDiscounts(): array
     {
         $ids = $this->entityManager->getConnection()->fetchFirstColumn(
-            'SELECT id FROM "order" WHERE workspace_id = :workspace AND applied_discounts::text LIKE :rule ORDER BY id',
-            ['workspace' => $this->scope->workspace()->id()->toRfc4122(), 'rule' => '%"ruleId":"%'],
+            <<<'SQL'
+                SELECT id
+                FROM "order"
+                WHERE workspace_id = :workspace
+                    AND jsonb_path_exists(applied_discounts::jsonb, '$[*] ? (@.ruleId.type() == "string")')
+                ORDER BY id
+                SQL,
+            ['workspace' => $this->scope->workspace()->id()->toRfc4122()],
         );
 
         return [] === $ids ? [] : $this->getMany(array_map(static fn (mixed $id): Ulid => Ulid::fromString(\is_string($id) ? $id : ''), $ids));

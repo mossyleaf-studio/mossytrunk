@@ -34,6 +34,7 @@ final class CoverRuleDiscountsTest extends KernelTestCase
 
     private User $member;
     private Ulid $orderId;
+    private Ulid $ruleId;
 
     protected function setUp(): void
     {
@@ -44,6 +45,7 @@ final class CoverRuleDiscountsTest extends KernelTestCase
         $print = Ulid::fromString(self::createProduct('Print Fox', 500, 51));
         $sticker = Ulid::fromString(self::createProduct('Sticker Fox', 300, 18));
         $rule = self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('3 Stickers', 800, DiscountRules::product((string) $sticker, 3)));
+        $this->ruleId = $rule;
 
         $products = self::getContainer()->get(ProductRepository::class);
         $event = self::getContainer()->get(EventRepository::class)->get($eventId);
@@ -74,6 +76,38 @@ final class CoverRuleDiscountsTest extends KernelTestCase
         self::assertStringContainsString('1', $tester->getDisplay());
         self::actAs($this->member);
         self::assertSame([0, 100], $this->lineDiscounts());
+    }
+
+    public function testRuleDiscountLookupHandlesJsonWhitespaceAndScopesOrdersToTheWorkspace(): void
+    {
+        self::actAsMemberOf('Autre atelier');
+        $otherEventId = self::getContainer()->get(ScheduleEventHandler::class)(
+            new ScheduleEvent('Autre salon', 'Lyon', new \DateTimeImmutable('2026-11-21'), new \DateTimeImmutable('2026-11-22')),
+        );
+        $otherProduct = Ulid::fromString(self::createProduct('Autre impression', 500, 51));
+        $otherEvent = self::getContainer()->get(EventRepository::class)->get($otherEventId);
+        $otherOrder = Order::place('CMD-OTHER', $otherEvent->workspace(), new EventReference($otherEvent->id(), $otherEvent->name(), $otherEvent->period()), BusinessTime::at('2026-11-21 15:00'), [
+            new OrderedItem(self::getContainer()->get(ProductRepository::class)->get($otherProduct)->sellable(null), 1),
+        ], [new AppliedDiscount('Remise', Money::cents(100), $this->ruleId)]);
+        self::getContainer()->get(OrderRepository::class)->add($otherOrder);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        self::actAs($this->member);
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement(
+            'UPDATE "order" SET applied_discounts = :discounts WHERE id = :id',
+            [
+                'discounts' => json_encode([
+                    ['label' => 'Remise', 'amount' => 50, 'ruleId' => (string) $this->ruleId],
+                    ['label' => 'Remise bis', 'amount' => 50, 'ruleId' => (string) $this->ruleId],
+                ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR),
+                'id' => $this->orderId->toRfc4122(),
+            ],
+        );
+
+        self::assertSame(
+            [(string) $this->orderId],
+            array_map(static fn (Order $order): string => (string) $order->id(), self::getContainer()->get(OrderRepository::class)->withRuleDiscounts()),
+        );
     }
 
     /**
