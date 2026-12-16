@@ -288,6 +288,21 @@ final class ImportSumUpSalesTest extends KernelTestCase
         self::assertSame([['label' => 'SumUp fees', 'amount' => 19]], self::getContainer()->get(GetOrderHandler::class)(self::ordersBySale()['TX-A']->id)->charges);
     }
 
+    public function testAnImportWithNothingNewCallsSumUpOnce(): void
+    {
+        $this->scheduleEvent('Hiver', '2030-01-01', '2030-01-01');
+        self::createProduct('Badge', 1_000, 50);
+        $gateway = self::getContainer()->get(FakeSumUpGateway::class);
+        $gateway->willReturn([ExternalSales::sumUp('TX-A', new \DateTimeImmutable('2030-01-01T12:00:00Z'), Money::cents(1_000), [ExternalSales::line('Badge', Money::cents(1_000), 1)])]);
+        $this->import();
+        $callsBefore = $gateway->calls();
+
+        $report = $this->import();
+
+        self::assertSame([0, 1], [$report->ordersImported, $report->ordersAlreadyImported]);
+        self::assertLessThanOrEqual(1, $gateway->calls() - $callsBefore);
+    }
+
     public function testASaleLeftWaitingMoreThanTheWindowBeforeTheNewestImportedOneIsImportedOnceItsEventExists(): void
     {
         $this->scheduleEvent('Avril', '2030-04-13', '2030-04-13');

@@ -16,11 +16,15 @@ use App\Application\Discount\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Application\Discount\ListDiscountRules\ListDiscountRulesHandler;
 use App\Application\Event\ScheduleEvent\ScheduleEvent;
 use App\Application\Event\ScheduleEvent\ScheduleEventHandler;
+use App\Application\Order\AddOrderSupplies\AddOrderSupplies;
+use App\Application\Order\AddOrderSupplies\AddOrderSuppliesHandler;
 use App\Application\Order\GetOrder\GetOrderHandler;
 use App\Application\Order\PlaceOrder\PlaceOrder;
 use App\Application\Order\PlaceOrder\PlaceOrderHandler;
 use App\Application\Order\RecomputeOrderCharges\RecomputeOrderChargesHandler;
 use App\Application\Order\RequestedLine;
+use App\Application\Product\CreateProduct\CreateProduct;
+use App\Application\Product\CreateProduct\CreateProductHandler;
 use App\Application\Product\CreateProductType\CreateProductTypeHandler;
 use App\Application\Product\ListProducts\ListProductsHandler;
 use App\Application\Product\ListProductTypes\ListProductTypesHandler;
@@ -32,11 +36,14 @@ use App\Application\Purchasing\GetSupplierOrder\GetSupplierOrderHandler;
 use App\Application\Purchasing\PlaceSupplierOrder\PlaceSupplierOrderHandler;
 use App\Application\Purchasing\PurchaseLine;
 use App\Application\Purchasing\SupplierOrderDraft;
+use App\Application\Sales\OfferSupplies\OfferSuppliesHandler;
 use App\Application\Stock\GetProductStock\GetProductStockHandler;
 use App\Application\Stock\Restock\Restock;
 use App\Application\Stock\Restock\RestockHandler;
 use App\Domain\Product\Exception\DuplicateTypeVariant;
 use App\Domain\Product\Exception\VariantInUse;
+use App\Domain\Product\ProductKind;
+use App\Domain\Sales\SalesChannelRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
@@ -105,6 +112,22 @@ final class TypeVariantsTest extends KernelTestCase
         self::assertSame(['A4' => 2], self::stock($shirt));
         self::assertSame(['Print Forêt — Grand'], array_column(self::getContainer()->get(GetOrderHandler::class)($order)->lines, 'label'));
         self::assertSame(['Grand'], array_column(self::getContainer()->get(GetSupplierOrderHandler::class)($supplierOrder)->lines, 'variant'));
+    }
+
+    public function testRenamingAVariantRenamesTheSuppliesUsedByOrders(): void
+    {
+        $container = self::getContainer();
+        $sleeve = (string) $container->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, ['A4', 'A3'], $this->print, kind: ProductKind::Supply));
+        $container->get(RestockHandler::class)(new Restock($sleeve, 'A4', 10, 50));
+        $container->get(OfferSuppliesHandler::class)((string) $container->get(SalesChannelRepository::class)->main()->id(), [$sleeve]);
+        $sticker = self::createProduct('Sticker', 400);
+        $order = (string) $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 12:00'), [new RequestedLine($sticker, null, 1)]))->id();
+        $container->get(AddOrderSuppliesHandler::class)(new AddOrderSupplies([$order], [new RequestedLine($sleeve, 'A4', 2)]));
+
+        $container->get(RenameTypeVariantHandler::class)($this->print, 'a4', 'Grand');
+
+        $variants = $container->get(EntityManagerInterface::class)->getConnection()->fetchFirstColumn('SELECT variant FROM order_supply WHERE order_id = :order', ['order' => Ulid::fromString($order)->toRfc4122()]);
+        self::assertSame(['Grand'], $variants);
     }
 
     public function testARenamedVariantKeepsSellingWithItsDiscount(): void
