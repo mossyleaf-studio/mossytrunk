@@ -72,6 +72,23 @@ final class ProductPricesTest extends TestCase
         self::assertSame(1_000, $prices->forget($change->id())->amount());
     }
 
+    public function testPricesRecordedInTheSameSecondKeepTheirRecordingOrderAfterAReload(): void
+    {
+        $prices = $this->prices(Money::cents(1_000), history: [[1_000, '2026-01-01']]);
+        $prices->record(Money::cents(1_200), $this->at('2026-03-01 10:00:00'), $this->at(self::NOW));
+        $prices->record(Money::cents(1_400), $this->at('2026-03-01 10:00:00'), $this->at(self::NOW));
+
+        $reloaded = new ProductPrices(
+            Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestProductType::get(), TestMoment::get()),
+            new ArrayCollection(array_reverse($prices->history())),
+            new ArrayCollection(),
+            Money::cents(1_400),
+        );
+
+        self::assertSame([1_000, 1_200, 1_400], $this->amounts($reloaded));
+        self::assertSame(1_400, $reloaded->forget($reloaded->history()[0]->id())->amount());
+    }
+
     public function testTheLastChangeIsKept(): void
     {
         $prices = $this->prices(Money::cents(1_000), history: [[1_000, '2026-01-01']]);

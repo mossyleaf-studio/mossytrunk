@@ -89,7 +89,7 @@ final readonly class ProductPrices
     public function history(): array
     {
         $history = array_values($this->history->toArray());
-        usort($history, static fn (SellingPriceChange $a, SellingPriceChange $b): int => $a->since() <=> $b->since());
+        usort($history, static fn (SellingPriceChange $a, SellingPriceChange $b): int => [$a->since(), (string) $a->id()] <=> [$b->since(), (string) $b->id()]);
 
         return $history;
     }
