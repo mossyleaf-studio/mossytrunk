@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { toPayload } from './supplierOrderPayload.js';
+
+const form = (overrides = {}) => ({
+    supplierId: 's1',
+    orderedOn: '2026-01-02',
+    receivedOn: '2026-01-09',
+    supplierReference: '  REF-1 ',
+    lines: [{ productId: 'p1', variant: 'M', label: 'Shirt', quantity: 3, totalPrice: 900, received: 2 }],
+    discount: 0,
+    deliveryFees: null,
+    currency: 'EUR',
+    exchangeRate: 0.9,
+    ...overrides,
+});
+
+describe('toPayload', () => {
+    it('maps an ordered form, dropping received data', () => {
+        expect(toPayload(form(), { received: false, discount: 50 })).toEqual({
+            supplierId: 's1',
+            orderedOn: '2026-01-02',
+            receivedOn: null,
+            supplierReference: 'REF-1',
+            lines: [{ productId: 'p1', variant: 'M', quantity: 3, totalPrice: 900, received: null }],
+            discount: 50,
+            deliveryFees: 0,
+            currency: 'EUR',
+            exchangeRate: 1,
+        });
+    });
+
+    it('keeps received quantities and date on a received order', () => {
+        const payload = toPayload(form(), { received: true, discount: 0 });
+        expect(payload.receivedOn).toBe('2026-01-09');
+        expect(payload.lines[0].received).toBe(2);
+    });
+
+    it('sends -1 for a received line left blank', () => {
+        const blank = form({ lines: [{ productId: 'p1', variant: null, quantity: null, totalPrice: null, received: null }] });
+        expect(toPayload(blank, { received: true, discount: 0 }).lines[0]).toEqual({ productId: 'p1', variant: null, quantity: 0, totalPrice: 0, received: -1 });
+    });
+
+    it('sends the exchange rate in dollars and an empty reference as null', () => {
+        const payload = toPayload(form({ currency: 'USD', supplierReference: ' ' }), { received: false, discount: 0 });
+        expect(payload.exchangeRate).toBe(0.9);
+        expect(payload.supplierReference).toBeNull();
+    });
+});
