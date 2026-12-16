@@ -18,6 +18,8 @@ use App\Application\Design\DesignView;
 use App\Application\Design\GetDesign\GetDesignHandler;
 use App\Application\Design\ListDesigns\ListDesignsHandler;
 use App\Application\Design\TickAdaptation\TickAdaptationHandler;
+use App\Application\Design\UpdateGabarit\UpdateGabarit;
+use App\Application\Design\UpdateGabarit\UpdateGabaritHandler;
 use App\Application\Design\ValidateCollection\ValidateCollectionHandler;
 use App\Application\Design\ValidateDesign\ValidateDesignHandler;
 use App\Application\Design\WorkOnCollection\WorkOnCollectionHandler;
@@ -27,10 +29,13 @@ use App\Application\Product\GetProduct\GetProductHandler;
 use App\Application\Product\ListProducts\ListProductsHandler;
 use App\Application\Product\ListProducts\ProductView;
 use App\Domain\Design\Exception\InvalidDesign;
+use App\Domain\Design\GabaritRepository;
+use App\Domain\Product\ProductTypeRepository;
 use App\Domain\Shared\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class DesignUseCasesTest extends KernelTestCase
 {
@@ -170,6 +175,22 @@ final class DesignUseCasesTest extends KernelTestCase
         self::assertSame([$collectionId, 'Sous-bois'], $collections['Héron']);
         self::assertSame([$collectionId, 'Sous-bois'], $collections['Aigrette']);
         self::assertSame([null, null], $collections['Loutre']);
+    }
+
+    public function testTheVariantsOfGabaritsAndDeclinationsAreOfferedOnTheirType(): void
+    {
+        $gabarit = self::getContainer()->get(GabaritRepository::class)->get(Ulid::fromString($this->sticker));
+        $type = $gabarit->type();
+        $designId = $this->design('Forêt');
+        $declination = $this->view($designId)->declinations[1]['id'];
+
+        self::getContainer()->get(AdjustDeclinationHandler::class)(new AdjustDeclination($designId, $declination, 'Forêt', 450, ['8 CM', '12 cm']));
+        $this->clear();
+        self::assertSame(['5 cm', '8 cm', '12 cm'], self::getContainer()->get(ProductTypeRepository::class)->get($type->id())->variants());
+
+        self::getContainer()->get(UpdateGabaritHandler::class)(new UpdateGabarit($this->sticker, 'Sticker brillant', (string) $type->id(), 400, ['5 cm', '20 cm']));
+        $this->clear();
+        self::assertSame(['5 cm', '8 cm', '12 cm', '20 cm'], self::getContainer()->get(ProductTypeRepository::class)->get($type->id())->variants());
     }
 
     public function testDesignsBelongToTheWorkspace(): void

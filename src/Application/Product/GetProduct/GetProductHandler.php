@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Application\Product\GetProduct;
 
+use App\Application\Design\ProductDesigns;
 use App\Application\Product\ListProducts\ProductView;
 use App\Application\Product\ProductMovements;
 use App\Application\Reporting\ProductSalesLedger;
 use App\Application\Stock\ProductStock;
-use App\Domain\Design\DesignRepository;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Product\SellingPriceChange;
 use App\Domain\Shared\BusinessTime;
@@ -23,7 +23,7 @@ final readonly class GetProductHandler
         private ProductRepository $products,
         private ProductSalesLedger $sales,
         private StockRepository $stock,
-        private DesignRepository $designs,
+        private ProductDesigns $designs,
         private ClockInterface $clock,
         private ProductMovements $movements,
     ) {
@@ -34,10 +34,10 @@ final readonly class GetProductHandler
         $product = $this->products->get(Ulid::fromString($productId));
         $year = DateRange::yearOf($this->clock->now());
         $stockItems = $this->stock->ofProduct($product->id());
-        $design = $this->designs->findByProduct($product->id());
+        $design = $this->designs->of($product->id());
 
         return new ProductDetailView(
-            ProductView::fromProduct($product, $year, $this->sales->ofProduct($product->id(), DateRange::year($year)), ProductStock::of($product, $stockItems), $design?->collection()),
+            ProductView::fromProduct($product, $year, $this->sales->ofProduct($product->id(), DateRange::year($year)), ProductStock::of($product, $stockItems), $design?->collection),
             $this->sales->ofProduct($product->id())->quantity ?? 0,
             $this->movements->of($product, $stockItems),
             array_reverse(array_map(static fn (SellingPriceChange $change): array => [
@@ -46,7 +46,7 @@ final readonly class GetProductHandler
                 'since' => $change->since()->format(\DateTimeInterface::ATOM),
                 'sinceDay' => BusinessTime::day($change->since()),
             ], $product->priceHistory())),
-            null === $design ? null : ['id' => (string) $design->id(), 'name' => $design->name()],
+            null === $design ? null : ['id' => $design->id, 'name' => $design->name],
         );
     }
 }

@@ -103,7 +103,7 @@ class Declination
 
         $this->productName = $productName;
         $this->sellingPrice = $sellingPrice;
-        $this->variants = $this->gabarit->type()->offerVariants($variants);
+        $this->variants = $variants;
     }
 
     public function tick(string $adaptation, bool $done): void

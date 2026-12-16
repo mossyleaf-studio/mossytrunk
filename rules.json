@@ -27,7 +27,7 @@
             "assets/vue/components/products/PriceHistory.vue",
             "assets/vue/components/products/ProductForm.vue",
             "assets/vue/components/products/RestockForm.vue",
-            "assets/vue/components/purchasing/SupplierOrderForm.vue"
+            "assets/vue/composables/supplierOrderPayload.js"
         ],
         "remote-message": [
             "src/Infrastructure/Connector/Etsy/EtsyApiGateway.php",
@@ -63,8 +63,6 @@
         ]
     },
     "fileLimits": {
-        "assets/vue/components/discounts/DiscountRuleForm.vue": 335,
-        "assets/vue/components/purchasing/SupplierOrderForm.vue": 361,
         "assets/vue/layouts/AppLayout.vue": 275,
         "assets/vue/pages/DesignsPage.vue": 308,
         "src/Application/Integration/ImportSales/ExternalItemResolver.php": 65,

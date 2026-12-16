@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Api\Integration;
 
+use App\Application\Integration\CataloguePublishing;
 use App\Application\Integration\Connectors;
 use App\Application\Integration\ImportSales\ImportSalesHandler;
 use App\Application\Integration\PublishCatalogue\PublishCatalogueHandler;
@@ -20,7 +21,7 @@ final class PublishCatalogueController extends AbstractController
     public function __invoke(string $service, Connectors $connectors, ImportSalesHandler $import, PublishCatalogueHandler $publish): JsonResponse
     {
         set_time_limit(self::TIME_LIMIT_SECONDS);
-        $connectors->cataloguePublishing($service);
+        $connectors->capable($service, CataloguePublishing::class);
         $sales = $import($service);
 
         return $this->json(['sales' => $sales, 'catalogue' => $publish($service)]);

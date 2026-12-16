@@ -8,6 +8,7 @@ use App\Application\Integration\AddedConnection;
 use App\Application\Integration\ConnectionSession;
 use App\Application\Integration\Connectors;
 use App\Application\Integration\ItemReference;
+use App\Application\Integration\ReferencePublishing;
 use App\Domain\Integration\ExternalItemRepository;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductRepository;
@@ -27,7 +28,7 @@ final readonly class PublishReferencesHandler
 
     public function __invoke(string $service): PublishedReferences
     {
-        $connector = $this->connectors->publishing($service);
+        $connector = $this->connectors->capable($service, ReferencePublishing::class);
         $description = $connector->describe();
         $connection = $this->addedConnections->of($connector);
 

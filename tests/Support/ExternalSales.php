@@ -25,12 +25,27 @@ final class ExternalSales
 
     /**
      * @param list<ExternalLine> $lines
+     *
+     * @return array<string, mixed>
      */
-    public static function etsy(string $receiptId, \DateTimeImmutable $placedAt, array $lines, int $discount = 0, int $shipping = 0, ?\DateTimeImmutable $cancelledAt = null): ExternalSale
+    public static function etsy(string $receiptId, \DateTimeImmutable $placedAt, array $lines, int $discount = 0, int $shipping = 0, ?\DateTimeImmutable $cancelledAt = null): array
     {
-        $listed = Money::sum(array_map(static fn (ExternalLine $line): Money => $line->unitPrice->multiply($line->quantity), $lines));
-
-        return new ExternalSale($receiptId, 'ETSY-'.$receiptId, $placedAt, $lines, $listed->subtract(Money::cents($discount)), Money::cents($shipping), PaymentMethod::Card, cancelledAt: $cancelledAt);
+        return [
+            'receipt_id' => $receiptId,
+            'status' => null === $cancelledAt ? 'Completed' : 'Canceled',
+            'create_timestamp' => $placedAt->getTimestamp(),
+            'update_timestamp' => ($cancelledAt ?? $placedAt)->getTimestamp(),
+            'discount_amt' => ['amount' => $discount, 'divisor' => 100],
+            'total_shipping_cost' => ['amount' => $shipping, 'divisor' => 100],
+            'transactions' => array_map(static fn (ExternalLine $line): array => [
+                'listing_id' => $line->externalRef,
+                'title' => $line->name,
+                'price' => ['amount' => $line->unitPrice->amount(), 'divisor' => 100],
+                'quantity' => $line->quantity,
+                'sku' => $line->sku,
+                'variations' => null === $line->variant ? [] : [['formatted_value' => $line->variant]],
+            ], $lines),
+        ];
     }
 
     /**

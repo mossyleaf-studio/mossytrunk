@@ -6,7 +6,6 @@ namespace App\Infrastructure\Connector\Etsy;
 
 use App\Application\Integration\Exception\ServiceUnavailable;
 use App\Application\Integration\Exception\ServiceUnreachable;
-use App\Application\Integration\ExternalSale;
 use App\Application\Integration\Tokens;
 use App\Infrastructure\Http\Json;
 use Psr\Clock\ClockInterface;
@@ -16,7 +15,7 @@ final class FakeEtsyGateway implements EtsyGateway
 {
     public const string UNREADABLE_KEYSTRING = 'unreadable';
 
-    /** @var list<ExternalSale>|null */
+    /** @var list<array<string, mixed>>|null */
     private ?array $receipts = null;
 
     /** @var array<string, array<string, mixed>>|null */
@@ -32,7 +31,6 @@ final class FakeEtsyGateway implements EtsyGateway
     private int $receiptsServed = 0;
 
     public function __construct(
-        private readonly EtsyPayloadMapper $mapper,
         private readonly ClockInterface $clock,
         #[Autowire('%kernel.project_dir%/tests/Fixtures/etsy/receipts.json')]
         private readonly string $fixture,
@@ -68,7 +66,7 @@ final class FakeEtsyGateway implements EtsyGateway
     }
 
     /**
-     * @param list<ExternalSale> $receipts
+     * @param list<array<string, mixed>> $receipts
      */
     public function willReturn(array $receipts): void
     {
@@ -105,29 +103,29 @@ final class FakeEtsyGateway implements EtsyGateway
         return $this->receiptsServed;
     }
 
-    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): iterable
+    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): EtsyReceipts
     {
         $this->receiptsSince = $since;
-        $sales = array_values(array_filter($this->allReceipts(), static fn (ExternalSale $sale): bool => null === $since || $sale->placedAt >= $since));
-        $this->receiptsServed = \count($sales);
+        $served = $this->served();
+        $receipts = array_values(array_filter($served->receipts, static fn (array $receipt): bool => null === $since || (int) Json::number($receipt['create_timestamp'] ?? $receipt['created_timestamp'] ?? 0) >= $since->getTimestamp()));
+        $this->receiptsServed = \count($receipts);
 
-        return $sales;
+        return new EtsyReceipts($receipts, $served->entries, $served->payments);
     }
 
-    /**
-     * @return list<ExternalSale>
-     */
-    private function allReceipts(): array
+    private function served(): EtsyReceipts
     {
         if (null !== $this->receipts) {
-            return $this->receipts;
+            return new EtsyReceipts($this->receipts);
         }
 
-        $receipts = Json::objects(Json::object(json_decode((string) file_get_contents($this->fixture), true, flags: \JSON_THROW_ON_ERROR))['results'] ?? []);
         $ledger = Json::object(json_decode((string) file_get_contents($this->ledgerFixture), true, flags: \JSON_THROW_ON_ERROR));
-        $fees = new EtsyFees($receipts, Json::objects($ledger['entries'] ?? []), Json::objects($ledger['payments'] ?? []));
 
-        return array_map(fn (array $receipt): ExternalSale => $this->mapper->sale($receipt, $fees->of(Json::string($receipt['receipt_id'] ?? ''))), $receipts);
+        return new EtsyReceipts(
+            Json::objects(Json::object(json_decode((string) file_get_contents($this->fixture), true, flags: \JSON_THROW_ON_ERROR))['results'] ?? []),
+            Json::objects($ledger['entries'] ?? []),
+            Json::objects($ledger['payments'] ?? []),
+        );
     }
 
     public function activeListings(EtsyApp $app, string $accessToken, string $shopId): iterable

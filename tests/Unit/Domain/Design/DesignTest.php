@@ -26,7 +26,8 @@ final class DesignTest extends TestCase
     protected function setUp(): void
     {
         $this->print = Gabarit::create(TestWorkspace::get(), 'Tirage 15×15', ProductType::create(TestWorkspace::get(), 'Print', 'PRI'), Money::cents(1_200), [], ['Recadrage carré', 'Fond perdu 3 mm']);
-        $this->glossy = Gabarit::create(TestWorkspace::get(), 'Sticker brillant', ProductType::create(TestWorkspace::get(), 'Sticker', 'STI'), Money::cents(400), ['5 cm', '8 cm'], ['Détourage']);
+        $sticker = ProductType::create(TestWorkspace::get(), 'Sticker', 'STI');
+        $this->glossy = Gabarit::create(TestWorkspace::get(), 'Sticker brillant', $sticker, Money::cents(400), $sticker->offerVariants(['5 cm', '8 cm']), ['Détourage']);
     }
 
     public function testADeclinationStartsFromItsGabarit(): void
@@ -162,7 +163,7 @@ final class DesignTest extends TestCase
         $design->decline($this->print);
         $productId = new Ulid();
 
-        $declination = $design->adopt($this->glossy, $productId, 'Forêt', Money::cents(450), ['5 CM'], new \DateTimeImmutable());
+        $declination = $design->adopt($this->glossy, $productId, 'Forêt', Money::cents(450), $this->glossy->type()->offerVariants(['5 CM']), new \DateTimeImmutable());
 
         self::assertSame(DesignStatus::InProgress, $design->status());
         self::assertTrue($design->isCurrent());
@@ -197,7 +198,7 @@ final class DesignTest extends TestCase
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
         $print->defineVariants(['A4']);
 
-        $gabarit = Gabarit::create(TestWorkspace::get(), 'Tirage', $print, Money::cents(1_500), ['a4', ' A3 ', 'A3']);
+        $gabarit = Gabarit::create(TestWorkspace::get(), 'Tirage', $print, Money::cents(1_500), $print->offerVariants(['a4', ' A3 ', 'A3']));
 
         self::assertSame(['A4', 'A3'], $gabarit->variants());
         self::assertSame(['A4', 'A3'], $print->variants());
@@ -210,7 +211,7 @@ final class DesignTest extends TestCase
         $design = Design::start(TestWorkspace::get(), 'Forêt');
         $declination = $design->decline($this->glossy);
 
-        $design->adjust($declination->id(), 'Forêt', Money::cents(400), ['8 CM', '10 cm']);
+        $design->adjust($declination->id(), 'Forêt', Money::cents(400), $this->glossy->type()->offerVariants(['8 CM', '10 cm']));
 
         self::assertSame(['8 cm', '10 cm'], $declination->variants());
         self::assertSame(['5 cm', '8 cm', '10 cm'], $this->glossy->type()->variants());

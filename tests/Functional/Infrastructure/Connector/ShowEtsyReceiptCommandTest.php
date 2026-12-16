@@ -9,7 +9,6 @@ use App\Application\Integration\ConfigureConnection\AddConnectionHandler;
 use App\Application\Integration\ConnectionSession;
 use App\Domain\Identity\WorkspaceRepository;
 use App\Infrastructure\Connector\Etsy\EtsyApiGateway;
-use App\Infrastructure\Connector\Etsy\EtsyPayloadMapper;
 use App\Infrastructure\Connector\Etsy\ShowEtsyReceiptCommand;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\ExternalSales;
@@ -79,7 +78,7 @@ final class ShowEtsyReceiptCommandTest extends KernelTestCase
             self::getContainer()->get(WorkspaceRepository::class),
             self::getContainer()->get(EntityManagerInterface::class),
             self::getContainer()->get(ConnectionSession::class),
-            new EtsyApiGateway($client, new EtsyPayloadMapper(), $clock),
+            new EtsyApiGateway($client, $clock),
         );
     }
 }

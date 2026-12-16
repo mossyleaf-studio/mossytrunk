@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Integration\PublishCatalogue;
 
 use App\Application\Integration\AddedConnection;
+use App\Application\Integration\CataloguePublishing;
 use App\Application\Integration\ConnectionSession;
 use App\Application\Integration\Connectors;
 use App\Application\Integration\Exception\EmptyCatalogue;
@@ -37,7 +38,7 @@ final readonly class PublishCatalogueHandler
 
     public function __invoke(string $service): PublishedCatalogue
     {
-        $connector = $this->connectors->cataloguePublishing($service);
+        $connector = $this->connectors->capable($service, CataloguePublishing::class);
         $label = $connector->describe()->label;
         $credentials = $this->session->credentials($this->addedConnections->of($connector));
 

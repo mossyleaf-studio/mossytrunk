@@ -6,6 +6,9 @@ namespace App\Infrastructure\Persistence\Doctrine;
 
 use App\Domain\Discount\DiscountRule;
 use App\Domain\Discount\DiscountRuleRepository;
+use App\Domain\Discount\ProductTarget;
+use App\Domain\Discount\TypeTarget;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -37,6 +40,37 @@ final readonly class DoctrineDiscountRuleRepository implements DiscountRuleRepos
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('r', 'c', 't')->from(DiscountRule::class, 'r'), 'r')
             ->leftJoin('r.conditions', 'c')
             ->leftJoin('c.targets', 't')
+            ->orderBy('r.name', 'ASC')
+            ->addOrderBy('c.id', 'ASC')
+            ->addOrderBy('t.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function targeting(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $onProducts = $this->entityManager->createQueryBuilder()
+            ->select('IDENTITY(pc.rule)')
+            ->from(ProductTarget::class, 'p')
+            ->join('p.condition', 'pc')
+            ->where('p.productId IN (:ids)')
+            ->getDQL();
+        $onTypes = $this->entityManager->createQueryBuilder()
+            ->select('IDENTITY(tc.rule)')
+            ->from(TypeTarget::class, 't2')
+            ->join('t2.condition', 'tc')
+            ->where('t2.typeId IN (:ids) OR t2.collectionId IN (:ids)')
+            ->getDQL();
+
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('r', 'c', 't')->from(DiscountRule::class, 'r'), 'r')
+            ->leftJoin('r.conditions', 'c')
+            ->leftJoin('c.targets', 't')
+            ->andWhere(\sprintf('(r.id IN (%s) OR r.id IN (%s))', $onProducts, $onTypes))
+            ->setParameter('ids', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $ids), ArrayParameterType::STRING)
             ->orderBy('r.name', 'ASC')
             ->addOrderBy('c.id', 'ASC')
             ->addOrderBy('t.id', 'ASC')

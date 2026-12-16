@@ -1,0 +1,53 @@
+import { describe, expect, it, vi } from 'vitest';
+import { reactive } from 'vue';
+
+vi.mock('./useApi.js', () => ({ useApi: () => ({}) }));
+
+const { BY_PAID, useSupplierOrderPricing } = await import('./useSupplierOrderPricing.js');
+
+const formWith = (overrides = {}) => reactive({
+    lines: [{ quantity: 2, totalPrice: 1000 }, { quantity: 1, totalPrice: 3000 }],
+    discount: 0,
+    deliveryFees: 0,
+    currency: 'EUR',
+    exchangeRate: 1,
+    ...overrides,
+});
+
+describe('useSupplierOrderPricing', () => {
+    it('sums lines, fees and discount into the total', () => {
+        const pricing = useSupplierOrderPricing(formWith({ discount: 400, deliveryFees: 200 }));
+        expect(pricing.subtotal.value).toBe(4000);
+        expect(pricing.discount.value).toBe(400);
+        expect(pricing.total.value).toBe(3800);
+    });
+
+    it('deduces the discount from the amount paid', () => {
+        const pricing = useSupplierOrderPricing(formWith({ deliveryFees: 200 }));
+        pricing.adjustBy.value = BY_PAID;
+        pricing.paid.value = 3700;
+        expect(pricing.discount.value).toBe(500);
+        expect(pricing.total.value).toBe(3700);
+        expect(pricing.paidTooHigh.value).toBe(false);
+    });
+
+    it('flags a paid amount above the order and never goes negative', () => {
+        const pricing = useSupplierOrderPricing(formWith());
+        pricing.adjustBy.value = BY_PAID;
+        pricing.paid.value = 5000;
+        expect(pricing.paidTooHigh.value).toBe(true);
+        expect(pricing.discount.value).toBe(0);
+    });
+
+    it('spreads discount and fees into unit costs, converted from dollars', () => {
+        const pricing = useSupplierOrderPricing(formWith({ discount: 400, deliveryFees: 200, currency: 'USD', exchangeRate: 0.5 }));
+        expect(pricing.dollars.value).toBe(true);
+        expect(pricing.unitCosts.value).toEqual([250, 1400]);
+        expect(pricing.inEuros(1000)).toBe(500);
+    });
+
+    it('gives a zero unit cost to a line without quantity', () => {
+        const pricing = useSupplierOrderPricing(formWith({ lines: [{ quantity: 0, totalPrice: 1000 }] }));
+        expect(pricing.unitCosts.value).toEqual([0]);
+    });
+});

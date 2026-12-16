@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Integration\CompleteAuthorization;
 
 use App\Application\Integration\AddedConnection;
+use App\Application\Integration\AuthorizingConnector;
 use App\Application\Integration\ConnectionSession;
 use App\Application\Integration\Connectors;
 use App\Application\Transaction;
@@ -21,7 +22,7 @@ final readonly class CompleteAuthorizationHandler
 
     public function __invoke(string $service, string $code, string $codeVerifier, string $redirectUri): string
     {
-        $connector = $this->connectors->authorizing($service);
+        $connector = $this->connectors->capable($service, AuthorizingConnector::class);
         $connection = $this->addedConnections->of($connector);
 
         $authorization = $connector->authorize($this->session->configured($connection), $code, $codeVerifier, $redirectUri);
