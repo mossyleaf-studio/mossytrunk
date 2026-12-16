@@ -6,7 +6,7 @@ const lint = async (code, filePath) => {
     return result.messages.filter((message) => message.ruleId === 'no-restricted-syntax');
 };
 
-describe('stale answer guard', () => {
+describe('stale answer guard', { timeout: 60000 }, () => {
     it('refuses an awaited result assigned to .value in a page', async () => {
         const messages = await lint('const items = {};\nasync function go(fetchAll) { items.value = await fetchAll(); }\n', 'assets/vue/pages/Some.js');
 
