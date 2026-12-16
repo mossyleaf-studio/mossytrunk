@@ -7,6 +7,7 @@ namespace App\Domain\Order;
 use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\CostAllocation;
 use App\Domain\Shared\CoveredUnits;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 
 final class DiscountShares
@@ -46,8 +47,10 @@ final class DiscountShares
         $amounts = [];
         foreach ($lines as $line) {
             $units = 0;
+            $productId = $line->productId();
+            $key = null === $productId ? null : new ItemKey($productId, $line->variant());
             foreach ($covers as $index => $cover) {
-                $taken = $cover->covers($line->productId(), $line->variant()) ? min($left[$index], $line->quantity() - $units) : 0;
+                $taken = null !== $key && $cover->isFor($key) ? min($left[$index], $line->quantity() - $units) : 0;
                 $units += $taken;
                 $left[$index] -= $taken;
             }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Stock;
 
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Stock\Exception\NothingToResolve;
 use Doctrine\ORM\Mapping as ORM;
@@ -83,9 +84,9 @@ class StockCheckLine
         $this->dismissed = true;
     }
 
-    public function isFor(Ulid $productId, ?string $variant): bool
+    public function isFor(ItemKey $key): bool
     {
-        return $this->productId->equals($productId) && $this->variant === $variant;
+        return new ItemKey($this->productId, $this->variant)->equals($key);
     }
 
     public function missing(): int

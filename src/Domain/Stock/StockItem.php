@@ -235,11 +235,6 @@ class StockItem
         return $this->onHand < 0;
     }
 
-    public function isFor(Ulid $productId, ?string $variant): bool
-    {
-        return $this->product->id()->equals($productId) && $this->variant === $variant;
-    }
-
     /**
      * @return list<StockLot>
      */

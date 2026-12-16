@@ -7,6 +7,7 @@ namespace App\Domain\Order;
 use App\Domain\Order\Exception\InvalidOrderQuantity;
 use App\Domain\Order\Exception\LineAlreadyIdentified;
 use App\Domain\Order\Exception\UnknownProductChosen;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\SellableItem;
 use App\Domain\Shared\VariantLabel;
@@ -65,14 +66,14 @@ class OrderLine
         $this->discount = Money::zero();
     }
 
-    public function isFor(Ulid $productId, ?string $variant): bool
+    public function isFor(ItemKey $key): bool
     {
-        return ($this->productId?->equals($productId) ?? false) && $this->variant === $variant;
+        return null !== $this->productId && new ItemKey($this->productId, $this->variant)->equals($key);
     }
 
     public function sellsAt(SellableItem $item): bool
     {
-        return null !== $item->productId && $this->isFor($item->productId, $item->variant) && $this->unitPrice->equals($item->sellingPrice);
+        return null !== $item->productId && $this->isFor(new ItemKey($item->productId, $item->variant)) && $this->unitPrice->equals($item->sellingPrice);
     }
 
     public function sellable(): SellableItem

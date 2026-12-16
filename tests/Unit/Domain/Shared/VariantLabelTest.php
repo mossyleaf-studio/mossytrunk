@@ -27,4 +27,9 @@ final class VariantLabelTest extends TestCase
         self::assertFalse(VariantLabel::offers(['A4'], 'A5'));
         self::assertFalse(VariantLabel::offers([], 'A4'));
     }
+
+    public function testALabelIsTrimmedWhenWritten(): void
+    {
+        self::assertSame('Rouge', VariantLabel::clean('  Rouge '));
+    }
 }

@@ -7,6 +7,7 @@ namespace App\Domain\Purchasing;
 use App\Domain\Purchasing\Exception\NegativeReceivedQuantity;
 use App\Domain\Purchasing\Exception\NonPositiveOrderedQuantity;
 use App\Domain\Shared\Exception\NegativeAmount;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -109,9 +110,9 @@ class SupplierOrderLine
         return $copy;
     }
 
-    public function isFor(Ulid $productId, ?string $variant): bool
+    public function isFor(ItemKey $key): bool
     {
-        return $this->productId->equals($productId) && $this->variant === $variant;
+        return new ItemKey($this->productId, $this->variant)->equals($key);
     }
 
     public function plannedUnitCost(): Money

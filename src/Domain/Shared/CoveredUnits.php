@@ -15,14 +15,14 @@ final readonly class CoveredUnits
     ) {
     }
 
-    public function covers(?Ulid $productId, ?string $variant): bool
+    public function isFor(ItemKey $key): bool
     {
-        return null !== $productId && $this->productId->equals($productId) && $this->variant === $variant;
+        return new ItemKey($this->productId, $this->variant)->equals($key);
     }
 
-    public function movedTo(Ulid $productId, ?string $variant): self
+    public function movedTo(ItemKey $key): self
     {
-        return new self($productId, $variant, $this->quantity);
+        return new self($key->productId, $key->variant, $this->quantity);
     }
 
     /**
@@ -34,7 +34,7 @@ final readonly class CoveredUnits
     {
         $tallied = [];
         foreach ($units as $unit) {
-            $key = $unit['productId'].'|'.$unit['variant'];
+            $key = new ItemKey($unit['productId'], $unit['variant'])->signature();
             $tallied[$key] = new self($unit['productId'], $unit['variant'], ($tallied[$key]->quantity ?? 0) + 1);
         }
 

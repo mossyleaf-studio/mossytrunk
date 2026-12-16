@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Order;
 
 use App\Domain\Shared\Exception\NotFound;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\SellableItem;
 use Doctrine\Common\Collections\Collection;
@@ -67,9 +68,9 @@ final readonly class OrderLines
     /**
      * @return list<OrderLine>
      */
-    public function matching(Ulid $productId, ?string $variant): array
+    public function matching(ItemKey $key): array
     {
-        return array_values(array_filter($this->all(), static fn (OrderLine $line): bool => $line->isFor($productId, $variant)));
+        return array_values(array_filter($this->all(), static fn (OrderLine $line): bool => $line->isFor($key)));
     }
 
     /**
