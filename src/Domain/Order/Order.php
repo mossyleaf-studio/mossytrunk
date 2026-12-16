@@ -285,7 +285,7 @@ class Order implements Referenced
 
     public function refund(\DateTimeImmutable $refundedAt): void
     {
-        if (OrderStatus::Open !== $this->status()) {
+        if ($this->isRefunded()) {
             throw new OrderAlreadyRefunded($this->reference);
         }
 
@@ -300,12 +300,12 @@ class Order implements Referenced
 
     public function isCancelled(): bool
     {
-        return OrderStatus::Cancelled === $this->status();
+        return $this->cancelled;
     }
 
     public function isRefunded(): bool
     {
-        return OrderStatus::Open !== $this->status();
+        return null !== $this->refundedAt;
     }
 
     public function refundedAt(): ?\DateTimeImmutable
@@ -657,18 +657,9 @@ class Order implements Referenced
 
     private function assertOpen(): void
     {
-        if (OrderStatus::Open !== $this->status()) {
+        if ($this->isRefunded()) {
             throw new RefundedOrderLocked($this->reference);
         }
-    }
-
-    private function status(): OrderStatus
-    {
-        return match (true) {
-            null === $this->refundedAt => OrderStatus::Open,
-            $this->cancelled => OrderStatus::Cancelled,
-            default => OrderStatus::Refunded,
-        };
     }
 
     private function lineSet(): OrderLines

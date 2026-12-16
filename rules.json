@@ -68,7 +68,7 @@
         "src/Application/Integration/ImportSales/ExternalItemResolver.php": 65,
         "src/Domain/Design/Design.php": 302,
         "src/Domain/Discount/DiscountRule.php": 246,
-        "src/Domain/Order/Order.php": 730,
+        "src/Domain/Order/Order.php": 721,
         "src/Domain/Product/Product.php": 435,
         "src/Domain/Purchasing/SupplierOrder.php": 373,
         "src/Domain/Stock/StockItem.php": 325
@@ -85,7 +85,7 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Domain\\Order\\Order": 124,
+            "App\\Domain\\Order\\Order": 120,
             "App\\Domain\\Product\\Product": 68,
             "App\\Domain\\Purchasing\\SupplierOrder": 71,
             "App\\Domain\\Discount\\DiscountRule": 40,
