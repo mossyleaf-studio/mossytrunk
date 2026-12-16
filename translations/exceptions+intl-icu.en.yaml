@@ -41,6 +41,7 @@ event:
     unknown_expense: 'Expense not found ({id}).'
     unknown_donation: 'Donation not found ({id}).'
     sharing_ends_before_event: 'Sharing cannot end before the event starts.'
+    rescheduling_strands_expense: 'Rescheduling is refused: the expense “{label}” is shared until a day before the new first day. Revise the expense first.'
     too_few_sharing_events: 'Share the expense over at least 2 events.'
     negative_ready_margin: 'The days of preparation before the event cannot be negative.'
 identity:
@@ -82,7 +83,7 @@ order:
     negative_postage: 'Postage cannot be negative.'
     several_channels: 'The chosen orders are on several channels: choose orders of a single channel.'
     supply_not_on_channel: '“{supply}” is not a supply of the channel of order {reference}.'
-    not_mergeable: 'These orders cannot be merged: {reason, select, same_order {it is the same order} different_event {they are not from the same event} different_source {they do not come from the same source} refunded {one of them is refunded} other {{reason}}}.'
+    not_mergeable: 'These orders cannot be merged: {reason, select, same_order {it is the same order} different_event {they are not from the same event} different_source {they do not come from the same source} different_channel {they are not on the same channel} refunded {one of them is refunded} other {{reason}}}.'
     line_already_identified: '“{label}” already has a product.'
     already_refunded: 'Order {reference} is already refunded.'
     refunded_locked: 'Order {reference} is refunded: it can no longer be changed.'

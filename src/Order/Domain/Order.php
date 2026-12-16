@@ -529,9 +529,8 @@ class Order implements Referenced
      */
     public function coverDiscounts(array $calculated): bool
     {
-        $discounts = $this->appliedDiscounts;
-        $covered = array_map(static fn (AppliedDiscount $discount): AppliedDiscount => $discount->coveredAs($calculated), $discounts);
-        if ($covered == $discounts) {
+        $covered = array_map(static fn (AppliedDiscount $discount): AppliedDiscount => $discount->coveredAs($calculated), $this->appliedDiscounts);
+        if ($covered == $this->appliedDiscounts) {
             return false;
         }
         $this->appliedDiscounts = $covered;
@@ -712,8 +711,9 @@ class Order implements Referenced
         return match (true) {
             $other === $this => 'same_order',
             $this->isRefunded() || $other->isRefunded() => 'refunded',
-            !($this->eventId?->equals($other->eventId) ?? null === $other->eventId) => 'different_event',
+            (string) $this->eventId !== (string) $other->eventId => 'different_event',
             $other->source !== $this->source => 'different_source',
+            (string) $this->channelId !== (string) $other->channelId => 'different_channel',
             default => null,
         };
     }

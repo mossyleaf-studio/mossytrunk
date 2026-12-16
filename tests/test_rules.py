@@ -200,6 +200,19 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.params("public function place(int $a): void {}", {key: 8})))
         self.assertEqual(1, len(self.params(method, {"src/Shop/Application/Gone.php::place": 8, key: 8})))
 
+    def ports(self, methods, path="src/Integration/Infrastructure/Connector/Etsy/EtsyGateway.php"):
+        body = "".join("    public function m%d(int $a): void;\n" % number for number in range(methods))
+        return list(rules_local.PER_REPO["port-size"](".", [(path, "<?php\ninterface EtsyGateway\n{\n%s}\n" % body)], {}))
+
+    def test_connector_ports_are_capped_at_six_methods(self):
+        self.assertEqual(1, len(self.ports(7)))
+        self.assertEqual([], self.ports(6))
+        self.assertEqual([], self.ports(9, "src/Integration/Application/Wide.php"))
+
+    def test_classes_in_connectors_are_not_ports(self):
+        files = [("src/Integration/Infrastructure/Connector/Etsy/Wide.php", "<?php\nfinal class Wide\n{\n" + "    public function m(): void {}\n" * 9 + "}\n")]
+        self.assertEqual([], list(rules_local.PER_REPO["port-size"](".", files, {})))
+
     def sizes(self, files, limits=None):
         return [why for _, _, why in rules_local.PER_REPO["file-size"](".", files, {"fileLimits": limits or {}})]
 
@@ -229,6 +242,16 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.bare(text, {"variant": 2}))
         self.assertEqual(1, len(self.bare(text, {"variant": 1})))
         self.assertEqual(1, len(self.bare(text, {"variant": 3})))
+
+    def merge_keys(self, body):
+        files = [("src/Order/Domain/Order.php", "class Order {\n    private function mergeObstacleWith(self $other): ?string\n    {\n%s    }\n}\n" % body)]
+        config = {"mergeKeys": {"src/Order/Domain/Order.php": ["eventId", "source", "channelId"]}}
+        return list(rules_local.PER_REPO["merge-keys"](".", files, config))
+
+    def test_a_merge_rule_must_mention_every_grouping_property(self):
+        body = "        return $this->eventId === $other->eventId && $this->source === $other->source;\n"
+        self.assertEqual(1, len(self.merge_keys(body)))
+        self.assertEqual([], self.merge_keys(body + "        $this->channelId;\n"))
 
     def repo(self, rule, files, config):
         return [why for _, _, why in rules_local.PER_REPO[rule](".", files, config)]
@@ -271,6 +294,17 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("restricted", [("assets/a.js", "exit(1);\n")], config))
         unless = {"restricted": [{**entry, "unless": r"\bcleanup\("}]}
         self.assertEqual([], self.repo("restricted", [("src/Order/Domain/Order.php", "exit(1);\ncleanup();\n")], unless))
+
+    def test_a_sort_comparing_one_key_must_break_ties(self):
+        entry = {"paths": ["src/*/Domain/*"], "pattern": r"\bu[a]?sort\([^\n<?|]* <=> (?!\[)[^\n<?|]*\n", "allow": ["src/Purchasing/Domain/SupplierOrder.php"], "reason": "break ties on the id"}
+        config = {"restricted": [entry]}
+        single = "usort($a, static fn (X $a, X $b): int => $a->since() <=> $b->since());\n"
+        broken = "usort($a, static fn (X $a, X $b): int => [$a->since(), (string) $a->id()] <=> [$b->since(), (string) $b->id()]);\n"
+        self.assertEqual(1, len(self.repo("restricted", [("src/Product/Domain/ProductPrices.php", single)], config)))
+        self.assertEqual(1, len(self.repo("restricted", [("src/Product/Domain/A.php", "uasort($a, static fn ($a, $b): int => $b['n'] <=> $a['n']);\n")], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Product/Domain/ProductPrices.php", broken)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Stock/Domain/S.php", "usort($l, static fn ($a, $b): int => $a->before($b) ? -1 : 1);\n")], config))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", single)], config))
 
     def test_restricted_patterns_can_work_per_method(self):
         entry = {"paths": ["src/*"], "pattern": r"->findOneBy\(", "unless": r"->persist\(", "perMethod": True, "reason": "look up then persist"}

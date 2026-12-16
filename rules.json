@@ -44,6 +44,15 @@
             "src/Integration/Presentation/Api/ReadCatalogueController.php"
         ]
     },
+    "singleWriter": [
+        {
+            "file": "src/Event/Domain/Event.php",
+            "props": ["period"],
+            "writers": ["__construct", "reschedule"],
+            "mustCall": "ensureExpensesFit",
+            "reason": "an event's days change only where its expenses are checked against them"
+        }
+    ],
     "fileLimits": {
         "assets/vue/layouts/AppLayout.vue": 275,
         "assets/vue/pages/DesignsPage.vue": 308,
@@ -54,6 +63,10 @@
         "src/Product/Domain/Product.php": 435,
         "src/Purchasing/Domain/SupplierOrder.php": 356,
         "src/Stock/Domain/StockItem.php": 312
+    },
+    "mergeKeys": {
+        "src/Order/Domain/Order.php": ["eventId", "source", "channelId"],
+        "src/Purchasing/Domain/SupplierOrder.php": ["supplier", "status", "exchangeRate"]
     },
     "bareStrings": {
         "variant": 57
@@ -66,13 +79,12 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 118,
+            "App\\Order\\Domain\\Order": 115,
             "App\\Product\\Domain\\Product": 68,
             "App\\Purchasing\\Domain\\SupplierOrder": 67,
             "App\\Discount\\Domain\\DiscountRule": 40,
             "App\\Stock\\Domain\\StockItem": 58,
             "App\\Design\\Domain\\Design": 48,
-            "App\\Integration\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
             "App\\Product\\Domain\\ProductType": 43
         }
     },
@@ -98,6 +110,23 @@
                 "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php"
             ],
             "reason": "the request and console listeners own the transaction; a use case that must commit in steps goes through AtomicChange"
+        },
+        {
+            "paths": [
+                "src/*/Domain/*"
+            ],
+            "pattern": "\\bu[a]?sort\\([^\\n<?|]* <=> (?!\\[)[^\\n<?|]*\\n",
+            "reason": "a sort on one key leaves ties in storage order: compare a second key (the id) too, or allow the file when its key is unique",
+            "allow": [
+                "src/Discount/Domain/DiscountCalculator.php",
+                "src/Discount/Domain/DiscountRule.php",
+                "src/Purchasing/Domain/SupplierOrder.php"
+            ],
+            "allowReasons": {
+                "src/Discount/Domain/DiscountCalculator.php": "units of equal price are interchangeable, so their order changes no figure",
+                "src/Discount/Domain/DiscountRule.php": "conditions of equal specificity are interchangeable: the best match is taken whichever comes first",
+                "src/Purchasing/Domain/SupplierOrder.php": "line position is unique within an order"
+            }
         }
     ]
 }

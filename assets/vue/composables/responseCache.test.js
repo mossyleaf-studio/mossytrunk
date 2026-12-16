@@ -35,6 +35,38 @@ describe('load', () => {
         expect(env.begin).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps the newer url data when the older load answers last', async () => {
+        const first = deferred();
+        const second = deferred();
+        env.fetchMock.mockImplementationOnce(() => first.promise).mockImplementationOnce(() => second.promise);
+        const target = { value: null };
+
+        const loadingFirst = env.api.load('/a', target);
+        const loadingSecond = env.api.load('/b', target);
+        second.resolve(reply({ from: 'b' }));
+        await loadingSecond;
+        first.resolve(reply({ from: 'a' }));
+        await loadingFirst;
+
+        expect(target.value).toEqual({ from: 'b' });
+    });
+
+    it('never assigns data fetched before a write that succeeded during the revalidation', async () => {
+        await env.api.load('/a', { value: null });
+        const stale = deferred();
+        env.fetchMock.mockImplementationOnce(() => stale.promise);
+        const target = { value: null };
+        const revalidating = env.api.load('/a', target);
+
+        await env.api.post('/w', {});
+        env.fetchMock.mockImplementationOnce(async () => reply({ from: 'after' }));
+        const reloading = env.api.load('/a', target);
+        stale.resolve(reply({ from: 'before' }));
+        await Promise.all([revalidating, reloading]);
+
+        expect(target.value).toEqual({ from: 'after' });
+    });
+
     it('shares one fetch between concurrent loads of the same url', async () => {
         await Promise.all([env.api.load('/a', { value: null }), env.api.load('/a', { value: null })]);
 

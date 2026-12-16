@@ -18,7 +18,8 @@ import { useSheetFocus } from '../composables/useSheetFocus.js';
 
 const { t } = useI18n();
 const { period, productId, view, report, analysis, loadAll } = useProductReports();
-const busy = ref(false);
+const loading = ref(0);
+const busy = computed(() => loading.value > 0);
 
 const periodOptions = computed(() => [
     { value: LAST_TWELVE_MONTHS, label: t('reports.period.last12') },
@@ -33,8 +34,8 @@ const sheet = computed(() => (analysis.value ? analysed.value ?? byId(report.val
 const { select, close: closeSheet } = useSheetFocus({ productId });
 
 watch(period, async () => {
-    busy.value = true;
-    await loadAll().finally(() => { busy.value = false; });
+    loading.value += 1;
+    await loadAll().finally(() => { loading.value -= 1; });
 });
 onMounted(loadAll);
 </script>
