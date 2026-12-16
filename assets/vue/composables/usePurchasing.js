@@ -68,3 +68,5 @@ export function landedCosts(lines, discount, deliveryFees) {
     const fees = equally(deliveryFees ?? 0, lines.length);
     return prices.map((price, index) => price - discounts[index] + fees[index]);
 }
+
+export const lineLabel = (product, variant) => (variant ? `${product.displayName} — ${variant}` : product.displayName);
