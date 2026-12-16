@@ -13,7 +13,7 @@ fields is service-specific. Service pages: [sumup-import.md](sumup-import.md), [
 | External item | A service item (SumUp line name, Etsy listing + variation, website SKU) that could not be matched, remembered with the product/variant it sells once linked (`Domain\Integration\ExternalItem`) |
 
 Model: `src/Domain/Integration/`, `src/Application/Integration/` (ports `SalesConnector`, `AuthorizingConnector`, `CataloguePublishing`, `DescriptionReading`, registry `Connectors`,
-`ImportSales/ImportSalesHandler`, `ImportSales/ExternalItemResolver`), connectors in `src/Infrastructure/Connector/`.
+`ImportSales/ImportSalesHandler`, `ImportSales/ExternalItemResolver`, a coordinator over `ExternalItemMemory`, `ExternalItemLinkLookup`, `ExternalItemMatcher`, `ExternalItemCreator` and `ExternalItemVariantResolver`), connectors in `src/Infrastructure/Connector/`.
 
 ## Rules
 

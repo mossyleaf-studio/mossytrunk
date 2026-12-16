@@ -28,6 +28,9 @@ final readonly class ExternalItemResolution
         private ClockInterface $clock,
         private Translator $translator,
         private SalesChannelRepository $channels,
+        private ExternalItemMatcher $matcher,
+        private ExternalItemCreator $creator,
+        private ExternalItemLinkLookup $links,
     ) {
     }
 
@@ -38,6 +41,17 @@ final readonly class ExternalItemResolution
 
     public function resolver(ImportedCatalogue $catalogue, ServiceConnection $connection, LinePrices $linePrices): ExternalItemResolver
     {
-        return new ExternalItemResolver($catalogue, $this->items, $connection, $linePrices, $this->clock->now(), $this->translator->trans('import.unknown_product'), $this->channels->linkedTo($connection->service()));
+        return new ExternalItemResolver(
+            $catalogue,
+            new ExternalItemMemory($this->items, $connection),
+            $this->matcher,
+            $this->creator,
+            $this->links,
+            $connection,
+            $linePrices,
+            $this->clock->now(),
+            $this->translator->trans('import.unknown_product'),
+            $this->channels->linkedTo($connection->service())?->id(),
+        );
     }
 }
