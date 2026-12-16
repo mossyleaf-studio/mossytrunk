@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Application\Dashboard\GetDashboard;
 
+use App\Application\Reporting\CatalogueAlerts;
 use App\Application\Reporting\ProductSalesLedger;
+use App\Application\Reporting\ProductTypeNames;
 use App\Application\Reporting\SalesLedger;
 use App\Application\Stock\ConsumedSupplies;
-use App\Application\Stock\ProductStock;
 use App\Domain\Event\Event;
 use App\Domain\Event\EventRepository;
 use App\Domain\Event\ExpenseShares;
-use App\Domain\Product\Product;
-use App\Domain\Product\ProductRepository;
 use App\Domain\Reporting\EventAmounts;
 use App\Domain\Reporting\MonthlyResults;
 use App\Domain\Reporting\ProductSales;
@@ -21,7 +20,6 @@ use App\Domain\Reporting\SalesFigures;
 use App\Domain\Reporting\SalesTotals;
 use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;
-use App\Domain\Stock\StockRepository;
 use Psr\Clock\ClockInterface;
 
 final readonly class GetDashboardHandler
@@ -32,8 +30,8 @@ final readonly class GetDashboardHandler
         private SalesLedger $sales,
         private ProductSalesLedger $productSales,
         private EventRepository $events,
-        private ProductRepository $products,
-        private StockRepository $stock,
+        private ProductTypeNames $typeNames,
+        private CatalogueAlerts $alerts,
         private ConsumedSupplies $consumedSupplies,
         private ClockInterface $clock,
     ) {
@@ -53,9 +51,8 @@ final readonly class GetDashboardHandler
         }
 
         $sales = SalesByProduct::of($this->productSales->within(DateRange::year($year)))->ranked();
-        $products = $this->products->all();
-        $typeNames = $this->typeNamesOf($products);
-        $stocks = $this->stocksOf($products);
+        $typeNames = $this->typeNames->of(ProductSales::productIds($sales));
+        $alerts = $this->alerts->counts();
 
         return new DashboardView(
             $year,
@@ -72,22 +69,10 @@ final readonly class GetDashboardHandler
                 'sales' => $product->sales->amount(),
             ], \array_slice($sales, 0, self::TOP_PRODUCTS)),
             $this->salesByType($sales, $typeNames),
-            \count(array_filter($products, static fn (Product $product): bool => $product->buyingPrice()->isZero())),
-            \count(array_filter($stocks, static fn (ProductStock $stock): bool => $stock->low && !$stock->negative)),
-            \count(array_filter($stocks, static fn (ProductStock $stock): bool => $stock->negative)),
+            $alerts->withoutCost,
+            $alerts->lowStock,
+            $alerts->negativeStock,
         );
-    }
-
-    /**
-     * @param list<Product> $products
-     *
-     * @return list<ProductStock>
-     */
-    private function stocksOf(array $products): array
-    {
-        $byProduct = $this->stock->byProduct();
-
-        return array_map(static fn (Product $product): ProductStock => ProductStock::of($product, $byProduct[(string) $product->id()] ?? []), $products);
     }
 
     /**
@@ -120,23 +105,8 @@ final readonly class GetDashboardHandler
     }
 
     /**
-     * @param list<Product> $products
-     *
-     * @return array<string, string|null>
-     */
-    private function typeNamesOf(array $products): array
-    {
-        $typeNames = [];
-        foreach ($products as $product) {
-            $typeNames[(string) $product->id()] = $product->type()->name();
-        }
-
-        return $typeNames;
-    }
-
-    /**
-     * @param list<ProductSales>         $sales
-     * @param array<string, string|null> $typeNames
+     * @param list<ProductSales>    $sales
+     * @param array<string, string> $typeNames
      *
      * @return list<array{name: ?string, quantity: int, sales: int}>
      */

@@ -59,18 +59,6 @@ final readonly class DoctrineOrderRepository implements OrderRepository
         return array_map(static fn (Ulid $id): Order => $found[(string) $id] ?? throw new NotFound('order', (string) $id), $ids);
     }
 
-    public function salesWithin(DateRange $period): array
-    {
-        [$from, $until] = SalePeriodBounds::of($period);
-
-        return $this->loaded($this->orders(null)
-            ->andWhere('o.refundedAt IS NULL')
-            ->andWhere('o.placedAt >= :from AND o.placedAt < :until')
-            ->setParameter('from', $from, Types::DATETIMETZ_IMMUTABLE)
-            ->setParameter('until', $until, Types::DATETIMETZ_IMMUTABLE)
-            ->getQuery(), 'lines', 'importedSales');
-    }
-
     public function mergeCandidatesOf(Order $order): array
     {
         $query = $this->orders($order->eventId())
@@ -92,6 +80,16 @@ final readonly class DoctrineOrderRepository implements OrderRepository
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'l')->from(Order::class, 'o'), 'o')
             ->join('o.lines', 'l')
             ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.OrderLine::class.' s WHERE s.productId = :product)')
+            ->setParameter('product', $productId, UlidType::NAME)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function missingCostsOf(Ulid $productId): array
+    {
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'l')->from(Order::class, 'o'), 'o')
+            ->join('o.lines', 'l')
+            ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.OrderLine::class.' s WHERE s.productId = :product AND s.cost.cents = 0)')
             ->setParameter('product', $productId, UlidType::NAME)
             ->getQuery()
             ->getResult();

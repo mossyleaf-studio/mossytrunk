@@ -18,6 +18,7 @@ use App\Application\Order\RequestedLine;
 use App\Application\Product\CreateProduct\CreateProduct;
 use App\Application\Product\CreateProduct\CreateProductHandler;
 use App\Application\Product\GetProduct\GetProductHandler;
+use App\Application\Reporting\ProductMovement;
 use App\Application\Sales\CreateChannel\CreateChannelHandler;
 use App\Application\Sales\OfferSupplies\OfferSuppliesHandler;
 use App\Application\Stock\Restock\Restock;
@@ -74,7 +75,7 @@ final class OrderSuppliesTest extends KernelTestCase
         self::assertSame([15, 400 - 100 - 15], [$view->suppliesCost, $view->margin]);
         self::assertSame(95, $this->sleevesOnHand());
         $movements = self::getContainer()->get(GetProductHandler::class)($this->sleeve)->movements;
-        self::assertEqualsCanonicalizing([-3, -2], array_column(array_values(array_filter($movements, static fn (array $movement): bool => 'supply' === $movement['kind'])), 'quantity'));
+        self::assertEqualsCanonicalizing([-3, -2], array_column(array_values(array_filter($movements, static fn (ProductMovement $movement): bool => 'supply' === $movement->kind)), 'quantity'));
 
         self::getContainer()->get(RemoveOrderSupplyHandler::class)($first, $view->supplies[0]['id']);
         self::getContainer()->get(DeleteOrdersHandler::class)(new DeleteOrders([$second]));

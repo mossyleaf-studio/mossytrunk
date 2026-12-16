@@ -26,9 +26,4 @@ interface StockCheckRepository
      * @return list<StockCheck>
      */
     public function consumingSupplies(): array;
-
-    /**
-     * @return list<StockCheck>
-     */
-    public function counting(Ulid $productId): array;
 }

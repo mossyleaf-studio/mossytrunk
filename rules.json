@@ -18,11 +18,102 @@
     "allow": {
         "icons": [
             "assets/vue/components/reports/AbcConcentration.vue"
+        ],
+        "silent-mutation": [
+            "assets/vue/components/settings/ServiceForm.vue",
+            "assets/vue/pages/AccountingPage.vue",
+            "assets/vue/pages/ChannelDetailPage.vue",
+            "assets/vue/pages/DesignDetailPage.vue",
+            "assets/vue/pages/DesignsPage.vue",
+            "assets/vue/pages/DiscountsPage.vue",
+            "assets/vue/pages/EventDetailPage.vue",
+            "assets/vue/pages/OrderDetailPage.vue",
+            "assets/vue/pages/ProductDetailPage.vue",
+            "assets/vue/pages/ProductsPage.vue",
+            "assets/vue/pages/StockCheckPage.vue"
+        ],
+        "sentinel": [
+            "assets/vue/components/channels/ChannelCostForm.vue",
+            "assets/vue/components/channels/ChannelPriceForm.vue",
+            "assets/vue/components/designs/DeclinationCard.vue",
+            "assets/vue/components/designs/GabaritManager.vue",
+            "assets/vue/components/products/PriceHistory.vue",
+            "assets/vue/components/products/ProductForm.vue",
+            "assets/vue/components/products/RestockForm.vue",
+            "assets/vue/components/purchasing/SupplierOrderForm.vue"
+        ],
+        "remote-message": [
+            "src/Infrastructure/Connector/Etsy/EtsyApiGateway.php",
+            "src/Infrastructure/Connector/SumUp/SumUpApiGateway.php"
+        ],
+        "domain-clock": [
+            "src/Domain/Design/Declination.php",
+            "src/Domain/Design/Design.php",
+            "src/Domain/Event/Donation.php",
+            "src/Domain/Event/Expense.php",
+            "src/Domain/Identity/User.php",
+            "src/Domain/Identity/Workspace.php",
+            "src/Domain/Identity/WorkspaceSecret.php",
+            "src/Domain/Integration/ServiceConnection.php",
+            "src/Domain/Product/Product.php",
+            "src/Domain/Sales/SalesChannel.php"
+        ],
+        "commit-outside-handler": [
+            "src/Application/Integration/ConnectionSession.php",
+            "src/Application/Integration/ImportCatalogue/CatalogueLinker.php",
+            "src/Application/Planning/ReleasePlanning.php",
+            "src/Application/Reference/ReferenceRenumbering.php"
+        ],
+        "variant-equality": [
+            "src/Application/Integration/PublishCatalogue/PublishCatalogueHandler.php",
+            "src/Application/Stock/ProductStock.php",
+            "src/Domain/Order/OrderLine.php",
+            "src/Domain/Order/OrderSupply.php",
+            "src/Domain/Purchasing/SupplierOrderLine.php",
+            "src/Domain/Shared/CoveredUnits.php",
+            "src/Domain/Stock/StockCheckLine.php",
+            "src/Domain/Stock/StockItem.php"
         ]
     },
     "fileLimits": {
+        "assets/vue/components/discounts/DiscountRuleForm.vue": 335,
+        "assets/vue/components/purchasing/SupplierOrderForm.vue": 374,
+        "assets/vue/composables/useConnectedServicesSettings.js": 189,
+        "assets/vue/layouts/AppLayout.vue": 275,
+        "assets/vue/pages/DesignsPage.vue": 322,
+        "src/Application/Integration/ImportSales/ExternalItemResolver.php": 70,
+        "src/Domain/Design/Design.php": 302,
+        "src/Domain/Discount/DiscountRule.php": 320,
         "src/Domain/Order/Order.php": 787,
-        "src/Domain/Product/Product.php": 509,
-        "src/Application/Integration/ImportSales/ExternalItemResolver.php": 70
+        "src/Domain/Product/Product.php": 502,
+        "src/Domain/Purchasing/SupplierOrder.php": 373,
+        "src/Domain/Stock/StockItem.php": 325
+    },
+    "bareStrings": {
+        "variant": 71
+    },
+    "paramLimits": {
+        "src/Application/Integration/ImportSales/ExternalItemResolution.php::__construct": 12,
+        "src/Application/Integration/ImportSales/ExternalItemResolver.php::__construct": 10,
+        "src/Application/Integration/ImportSales/ImportSalesHandler.php::__construct": 15,
+        "src/Application/Integration/PublishCatalogue/PublishCatalogueHandler.php::__construct": 8,
+        "src/Application/Order/PlaceOrder/PlaceOrderHandler.php::__construct": 8,
+        "src/Application/Product/MoveVariant/MoveVariantHandler.php::__construct": 9,
+        "src/Domain/Order/Order.php::__construct": 8,
+        "src/Domain/Order/Order.php::imported": 14,
+        "src/Domain/Product/Product.php::__construct": 8
+    },
+    "classCrap": {
+        "max": 40,
+        "ratchet": {
+            "App\\Domain\\Order\\Order": 139,
+            "App\\Domain\\Product\\Product": 87,
+            "App\\Domain\\Purchasing\\SupplierOrder": 71,
+            "App\\Domain\\Discount\\DiscountRule": 68,
+            "App\\Domain\\Stock\\StockItem": 61,
+            "App\\Domain\\Design\\Design": 48,
+            "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 45,
+            "App\\Domain\\Product\\ProductType": 43
+        }
     }
 }

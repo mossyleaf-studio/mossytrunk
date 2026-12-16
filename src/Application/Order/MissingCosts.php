@@ -29,7 +29,7 @@ final readonly class MissingCosts
         $filled = 0;
         foreach ($byProduct as $costs) {
             $productId = $costs[0][0]->product()->id();
-            foreach ($this->orders->selling($productId) as $order) {
+            foreach ($this->orders->missingCostsOf($productId) as $order) {
                 foreach ($costs as [$item, $unitCost]) {
                     $filled += $order->fillMissingCosts($productId, $item->variant(), $unitCost);
                 }

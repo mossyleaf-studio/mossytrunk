@@ -16,6 +16,7 @@ use App\Application\Product\GetProduct\ProductDetailView;
 use App\Application\Product\SetChannelPrice\SetChannelPriceHandler;
 use App\Application\Product\UpdateProduct\UpdateProduct;
 use App\Application\Product\UpdateProduct\UpdateProductHandler;
+use App\Application\Reporting\ProductMovement;
 use App\Application\Sales\CreateChannel\CreateChannelHandler;
 use App\Application\Stock\Restock\Restock;
 use App\Application\Stock\Restock\RestockHandler;
@@ -45,10 +46,10 @@ final class GetProductTest extends KernelTestCase
 
         $view = self::getContainer()->get(GetProductHandler::class)($productId);
 
-        $losses = array_values(array_filter($view->movements, static fn (array $movement): bool => 'loss' === $movement['kind']));
+        $losses = array_values(array_filter($view->movements, static fn (ProductMovement $movement): bool => 'loss' === $movement->kind));
         self::assertCount(1, $losses);
-        self::assertSame('Japan Expo 2026', $losses[0]['label']);
-        self::assertSame('/events/'.$eventId, $losses[0]['link']);
+        self::assertSame('Japan Expo 2026', $losses[0]->label);
+        self::assertSame('/events/'.$eventId, $losses[0]->link);
     }
 
     public function testTheSaleMovementShowsItsEventsCurrentName(): void
@@ -102,6 +103,6 @@ final class GetProductTest extends KernelTestCase
 
     private static function saleLabel(ProductDetailView $view): ?string
     {
-        return array_values(array_filter($view->movements, static fn (array $movement): bool => 'sale' === $movement['kind']))[0]['label'] ?? null;
+        return array_values(array_filter($view->movements, static fn (ProductMovement $movement): bool => 'sale' === $movement->kind))[0]->label ?? null;
     }
 }

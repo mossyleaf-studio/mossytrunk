@@ -19,6 +19,7 @@ use App\Application\Event\ScheduleEvent\ScheduleEventHandler;
 use App\Application\Order\GetOrder\GetOrderHandler;
 use App\Application\Order\PlaceOrder\PlaceOrder;
 use App\Application\Order\PlaceOrder\PlaceOrderHandler;
+use App\Application\Order\RecomputeOrderCharges\RecomputeOrderChargesHandler;
 use App\Application\Order\RequestedLine;
 use App\Application\Product\CreateProductType\CreateProductTypeHandler;
 use App\Application\Product\ListProducts\ListProductsHandler;
@@ -40,7 +41,9 @@ use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
 use App\Tests\Support\DomainExceptions;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class TypeVariantsTest extends KernelTestCase
 {
@@ -116,6 +119,21 @@ final class TypeVariantsTest extends KernelTestCase
         self::assertSame(2_500, self::getContainer()->get(GetOrderHandler::class)($order)->total);
     }
 
+    public function testRenamingAVariantKeepsTheOrderLinesDiscountSharesOfItsRuleDiscounts(): void
+    {
+        $forest = self::createProduct('Forêt', 1_500, 300, ['A4', 'A3'], $this->print);
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('A4 à 10 €', 1_000, DiscountRules::type($this->print, 1, 'A4')));
+        $order = (string) self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 12:00'), [new RequestedLine($forest, 'A4', 1), new RequestedLine($forest, 'A3', 1)]))->id();
+        $before = self::discountShares($order);
+
+        self::getContainer()->get(RenameTypeVariantHandler::class)($this->print, 'a4', 'Grand');
+        self::getContainer()->get('doctrine')->getManager()->clear();
+        self::getContainer()->get(RecomputeOrderChargesHandler::class)([$order]);
+
+        self::assertEquals(['A4' => 500, 'A3' => 0], $before);
+        self::assertEquals(['Grand' => 500, 'A3' => 0], self::discountShares($order));
+    }
+
     public function testAVariantCannotBeRenamedAsAnotherOneOfTheType(): void
     {
         self::createProduct('Forêt', 1_500, 300, ['A4', 'A3'], $this->print);
@@ -161,6 +179,22 @@ final class TypeVariantsTest extends KernelTestCase
         self::getContainer()->get('doctrine')->getManager()->clear();
 
         self::assertSame(['a4', 'Carré', 'A5', 'A6'], array_column(self::getContainer()->get(ListProductTypesHandler::class)(), 'variants', 'name')['Carte']);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private static function discountShares(string $orderId): array
+    {
+        $rows = self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchAllKeyValue('SELECT variant, discount_cents FROM order_line WHERE order_id = :order', ['order' => Ulid::fromString($orderId)->toRfc4122()]);
+
+        $shares = [];
+        foreach ($rows as $variant => $cents) {
+            self::assertIsInt($cents);
+            $shares[(string) $variant] = $cents;
+        }
+
+        return $shares;
     }
 
     /**

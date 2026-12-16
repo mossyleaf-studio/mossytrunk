@@ -68,6 +68,95 @@ final class QueryCountTest extends WebTestCase
         self::assertSame(array_combine($urls, $before), array_combine($urls, $after));
     }
 
+    public function testBatchUpdateDoesNotQueryOncePerProduct(): void
+    {
+        $client = self::signedInClient();
+        $type = ProductTypesApi::create($client, 'Print', ['A4']);
+
+        $few = $this->newPrints($client, $type, 2);
+        $queriesForFew = $this->readsOfBatch($client, $few);
+        $many = $this->newPrints($client, $type, 6);
+        $queriesForMany = $this->readsOfBatch($client, $many);
+
+        self::assertSame($queriesForFew, $queriesForMany);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function newPrints(KernelBrowser $client, string $type, int $count): array
+    {
+        return array_map(function (int $i) use ($client, $type): string {
+            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'variants' => ['A4'], 'typeId' => $type]);
+            $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+            $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'variant' => 'A4', 'quantity' => 5, 'totalPaid' => 500 + $i]);
+
+            return $product;
+        }, range(1, $count));
+    }
+
+    /**
+     * @param list<string> $products
+     */
+    private function readsOfBatch(KernelBrowser $client, array $products): int
+    {
+        $client->enableProfiler();
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => $products, 'sellingPrice' => 1_700, 'lowStockThreshold' => 3, 'addVariants' => ['A3'], 'removeVariants' => ['A4']]);
+        self::assertResponseIsSuccessful();
+        $profile = $client->getProfile();
+        self::assertInstanceOf(Profile::class, $profile);
+        $collector = $profile->getCollector('db');
+        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+
+        $reads = 0;
+        foreach ($collector->getQueries() as $queries) {
+            foreach (\is_array($queries) ? $queries : [] as $query) {
+                $sql = \is_array($query) ? ($query['sql'] ?? null) : null;
+                $reads += \is_string($sql) && str_starts_with(strtoupper(ltrim($sql)), 'SELECT') ? 1 : 0;
+            }
+        }
+
+        return $reads;
+    }
+
+    public function testRestockingDoesNotQueryOncePerOrderOfTheProduct(): void
+    {
+        $client = self::signedInClient();
+        $type = ProductTypesApi::create($client);
+        $few = $this->post($client, '/api/products', ['name' => 'Few', 'sellingPrice' => 400, 'typeId' => $type]);
+        $many = $this->post($client, '/api/products', ['name' => 'Many', 'sellingPrice' => 400, 'typeId' => $type]);
+        $this->post($client, '/api/events', ['name' => 'Salon', 'location' => 'Lille', 'startDate' => '2026-07-01', 'endDate' => '2026-07-01']);
+        $this->sellCosted($client, $few, 1);
+        $this->sellCosted($client, $many, 4);
+
+        $before = $this->queriesOfRestock($client, $few);
+        $after = $this->queriesOfRestock($client, $many);
+
+        self::assertSame($before, $after);
+    }
+
+    private function sellCosted(KernelBrowser $client, string $product, int $count): void
+    {
+        $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'quantity' => 10, 'totalPaid' => 1_000]);
+        for ($i = 0; $i < $count; ++$i) {
+            $client->jsonRequest('POST', '/api/orders', ['placedAt' => '2026-07-01T12:00', 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]);
+            self::assertResponseStatusCodeSame(201);
+        }
+    }
+
+    private function queriesOfRestock(KernelBrowser $client, string $product): int
+    {
+        $client->enableProfiler();
+        $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'quantity' => 10, 'totalPaid' => 1_000]);
+        self::assertResponseIsSuccessful();
+        $profile = $client->getProfile();
+        self::assertInstanceOf(Profile::class, $profile);
+        $collector = $profile->getCollector('db');
+        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+
+        return $collector->getQueryCount();
+    }
+
     private function sellAtNewEvents(KernelBrowser $client, string $product, int $count, int $alreadySold): void
     {
         for ($i = 0; $i < $count; ++$i) {
