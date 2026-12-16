@@ -20,6 +20,7 @@ import { ownerUrl, useDesignRelease, useReleaseActions } from '../composables/us
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { visit } from '../composables/useNavigation.js';
 import { listUrl } from '../composables/useQueryState.js';
+import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 
 const props = defineProps({
@@ -33,6 +34,7 @@ const { load: loadTypes } = useProductTypes();
 const { designRelease, load: loadRelease } = useDesignRelease(props.designId);
 const releases = useReleaseActions({ reload: loadRelease });
 const toast = useToast();
+const { run } = useMutation({ reload: () => load() });
 const { t } = useI18n();
 const editOpen = ref(false);
 const releaseOpen = ref(false);
@@ -43,30 +45,20 @@ const available = computed(() => gabarits.value.filter((gabarit) => !design.valu
 const { pending, hasProducts, ready } = useDesignProgress(design);
 const productNames = computed(() => pending.value.map((d) => d.displayName).join(', '));
 
-async function run(action, success) {
-    if (await toast.attempt(action, success)) await load();
-}
-
 const onDecline = (gabarit) => run(() => decline(gabarit.id), t('designs.detail.declined', { name: gabarit.name }));
 const onTick = (declination, adaptation, done) => run(() => tick(declination.id, adaptation, done));
 const onWithdraw = (declination) => run(() => withdraw(declination.id), t('designs.detail.withdrawn', { name: declination.gabarit.name }));
 const onBench = (current) => run(() => workOn(current), t(current ? 'designs.detail.backOnBench' : 'designs.detail.setAside'));
 
 async function submitAdjustment(declination, payload) {
-    await adjust(declination.id, payload);
-    toast.success(t('designs.detail.adjusted', { name: declination.gabarit.name }));
-    await Promise.all([load(), loadTypes()]);
+    if (await run(() => adjust(declination.id, payload), t('designs.detail.adjusted', { name: declination.gabarit.name }))) await loadTypes();
 }
 
-const onValidate = () => run(async () => {
-    const { productsCreated } = await validate();
-    toast.success(t('designs.detail.validated', productsCreated));
-});
+const onValidate = () => run(validate, ({ productsCreated }) => t('designs.detail.validated', productsCreated));
 
 async function onRemove() {
-    await remove();
-    toast.success(t('designs.detail.removed', { name: design.value.name }));
-    visit(listUrl('/designs'));
+    const { name } = design.value;
+    if (await run(remove, t('designs.detail.removed', { name }))) visit(listUrl('/designs'));
 }
 
 async function onSaved({ name }) {

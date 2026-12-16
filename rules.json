@@ -19,19 +19,6 @@
         "icons": [
             "assets/vue/components/reports/AbcConcentration.vue"
         ],
-        "silent-mutation": [
-            "assets/vue/components/settings/ServiceForm.vue",
-            "assets/vue/pages/AccountingPage.vue",
-            "assets/vue/pages/ChannelDetailPage.vue",
-            "assets/vue/pages/DesignDetailPage.vue",
-            "assets/vue/pages/DesignsPage.vue",
-            "assets/vue/pages/DiscountsPage.vue",
-            "assets/vue/pages/EventDetailPage.vue",
-            "assets/vue/pages/OrderDetailPage.vue",
-            "assets/vue/pages/ProductDetailPage.vue",
-            "assets/vue/pages/ProductsPage.vue",
-            "assets/vue/pages/StockCheckPage.vue"
-        ],
         "sentinel": [
             "assets/vue/components/channels/ChannelCostForm.vue",
             "assets/vue/components/channels/ChannelPriceForm.vue",
@@ -79,7 +66,7 @@
         "assets/vue/components/discounts/DiscountRuleForm.vue": 335,
         "assets/vue/components/purchasing/SupplierOrderForm.vue": 361,
         "assets/vue/layouts/AppLayout.vue": 275,
-        "assets/vue/pages/DesignsPage.vue": 313,
+        "assets/vue/pages/DesignsPage.vue": 308,
         "src/Application/Integration/ImportSales/ExternalItemResolver.php": 65,
         "src/Domain/Design/Design.php": 302,
         "src/Domain/Discount/DiscountRule.php": 246,

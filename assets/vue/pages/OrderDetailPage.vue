@@ -27,6 +27,7 @@ import { useProducts } from '../composables/useProducts.js';
 import { manualRulesOn, useDiscountRules } from '../composables/useDiscountRules.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useModalTarget } from '../composables/useModalTarget.js';
+import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 import { formatDate, formatDateTime } from '../composables/useDate.js';
 import { visit } from '../composables/useNavigation.js';
@@ -42,6 +43,7 @@ const { rules: discountRules, load: loadDiscountRules } = useDiscountRules();
 const { channels, load: loadChannels } = useSalesChannels();
 const { articles: products, load: loadProducts } = useProducts();
 const toast = useToast();
+const { run } = useMutation({ reload: () => load() });
 const postageOpen = ref(false);
 const noteOpen = ref(false);
 const supplyOpen = ref(false);
@@ -72,8 +74,7 @@ async function onSupplyAdded() {
 }
 
 async function onSupplyRemoved(supply) {
-    await toast.attempt(() => removeSupply(supply.id), t('orders.supplies.removed', { label: supply.label }));
-    await load();
+    await run(() => removeSupply(supply.id), t('orders.supplies.removed', { label: supply.label }));
 }
 
 async function onDiscountGranted(name) {
@@ -83,8 +84,7 @@ async function onDiscountGranted(name) {
 }
 
 async function onDiscountWithdrawn(discount) {
-    await toast.attempt(() => withdrawDiscount(discount.ruleId), t('orders.discounts.withdrawn', { name: discount.label }));
-    await load();
+    await run(() => withdrawDiscount(discount.ruleId), t('orders.discounts.withdrawn', { name: discount.label }));
 }
 
 async function onMerged(other) {
@@ -106,9 +106,7 @@ async function onSplit() {
 }
 
 async function onRefund() {
-    await refund();
-    toast.success(t('orders.detail.refunded'));
-    await load();
+    await run(refund, t('orders.detail.refunded'));
 }
 
 async function onDelete() {

@@ -27,6 +27,7 @@ import { useProductTypes } from '../composables/useProductTypes.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../composables/useChannelPrices.js';
 import { useStock } from '../composables/useStock.js';
+import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 
 const props = defineProps({
@@ -40,6 +41,7 @@ const { board, load: loadBoard } = useDesignBoard();
 const { load: loadTypes } = useProductTypes();
 const { channels, load: loadChannels, setPrice } = useSalesChannels();
 const toast = useToast();
+const { run } = useMutation({ reload: () => load() });
 const { t } = useI18n();
 
 const detail = ref(null);
@@ -85,13 +87,11 @@ async function onRestocked({ quantity }) {
 }
 
 async function onPriceSaved(changeId, payload) {
-    await savePrice(props.productId, changeId, payload);
-    toast.success(t('products.toast.priceSaved'));
-    await load();
+    await run(() => savePrice(props.productId, changeId, payload), t('products.toast.priceSaved'));
 }
 
 async function onPriceForgotten(changeId) {
-    if (await toast.attempt(() => forgetPrice(props.productId, changeId), t('products.toast.priceForgotten'))) await load();
+    await run(() => forgetPrice(props.productId, changeId), t('products.toast.priceForgotten'));
 }
 
 function onDesigned(designId) {
