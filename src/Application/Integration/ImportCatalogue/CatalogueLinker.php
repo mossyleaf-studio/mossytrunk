@@ -8,7 +8,6 @@ use App\Application\Integration\ExternalLine;
 use App\Application\Integration\ImportSales\ExternalItemResolution;
 use App\Application\Integration\ImportSales\ImportedCatalogues;
 use App\Application\Integration\ServiceDescription;
-use App\Application\Transaction;
 use App\Domain\Integration\ServiceConnection;
 
 final readonly class CatalogueLinker
@@ -16,7 +15,6 @@ final readonly class CatalogueLinker
     public function __construct(
         private ExternalItemResolution $resolution,
         private ImportedCatalogues $catalogues,
-        private Transaction $transaction,
     ) {
     }
 
@@ -34,8 +32,6 @@ final readonly class CatalogueLinker
                 ++$linked;
             }
         }
-
-        $this->transaction->commit();
 
         return new CatalogueImportReport($description->key, $description->label, $read, $linked, $catalogue->growth->createdCount(), $resolver->itemsToLink());
     }

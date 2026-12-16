@@ -7,6 +7,7 @@ namespace App\Application\Integration\ImportCatalogue;
 use App\Application\Integration\AddedConnection;
 use App\Application\Integration\CatalogueImporting;
 use App\Application\Integration\Connectors;
+use App\Application\Transaction;
 
 final readonly class ImportCatalogueHandler
 {
@@ -14,6 +15,7 @@ final readonly class ImportCatalogueHandler
         private Connectors $connectors,
         private AddedConnection $addedConnections,
         private CatalogueLinker $linker,
+        private Transaction $transaction,
     ) {
     }
 
@@ -23,6 +25,9 @@ final readonly class ImportCatalogueHandler
         $description = $connector->describe();
         $connection = $this->addedConnections->of($connector);
 
-        return $this->linker->link($connection, $description, $connector->catalogueLines($file));
+        $report = $this->linker->link($connection, $description, $connector->catalogueLines($file));
+        $this->transaction->commit();
+
+        return $report;
     }
 }

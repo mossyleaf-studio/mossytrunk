@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Reference\ChangeReferenceFormat;
 
+use App\Application\AtomicChange;
 use App\Application\Reference\ReferenceRenumbering;
 use App\Application\Transaction;
 use App\Domain\Reference\ReferenceFormatRepository;
@@ -13,6 +14,7 @@ final readonly class ChangeReferenceFormatHandler
     public function __construct(
         private ReferenceFormatRepository $formats,
         private ReferenceRenumbering $renumbering,
+        private AtomicChange $atomically,
         private Transaction $transaction,
     ) {
     }
@@ -27,6 +29,14 @@ final readonly class ChangeReferenceFormatHandler
             return 0;
         }
 
-        return $this->renumbering->renumber($format);
+        $renaming = $this->renumbering->renumber($format);
+        $this->atomically->apply(function () use ($renaming): void {
+            $renaming->park();
+            $this->transaction->commit();
+            $renaming->settle();
+            $this->transaction->commit();
+        });
+
+        return $renaming->count();
     }
 }

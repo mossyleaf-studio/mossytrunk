@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Application\Integration\PublishCatalogue;
 
-use App\Application\Integration\ConnectionSession;
 use App\Application\Integration\Connectors;
 use App\Application\Integration\DescriptionReading;
 use App\Application\Integration\Exception\ServiceNotConfigured;
 use App\Application\Integration\Exception\ServiceNotConnected;
 use App\Application\Integration\Exception\ServiceUnavailable;
 use App\Application\Integration\ImportSales\ImportedCatalogues;
+use App\Application\Integration\ServiceCredentials;
 use App\Application\Integration\StockedProduct;
 use App\Domain\Integration\ExternalItemRepository;
 use App\Domain\Integration\ServiceConnection;
@@ -22,7 +22,7 @@ final readonly class ProductDescriptions
     public function __construct(
         private Connectors $connectors,
         private ServiceConnectionRepository $connections,
-        private ConnectionSession $session,
+        private ServiceCredentials $credentials,
         private ExternalItemRepository $items,
         private ImportedCatalogues $catalogues,
         private LoggerInterface $logger,
@@ -49,7 +49,7 @@ final readonly class ProductDescriptions
     private function texts(DescriptionReading $connector, ServiceConnection $connection): ?ListingTexts
     {
         try {
-            $listings = iterator_to_array($connector->describedListings($this->session->credentials($connection)), false);
+            $listings = iterator_to_array($connector->describedListings($this->credentials->authorized($connection)), false);
         } catch (ServiceNotConnected|ServiceNotConfigured) {
             return null;
         } catch (ServiceUnavailable $failure) {

@@ -6,15 +6,15 @@ namespace App\Application\Integration\StartAuthorization;
 
 use App\Application\Integration\AddedConnection;
 use App\Application\Integration\AuthorizingConnector;
-use App\Application\Integration\ConnectionSession;
 use App\Application\Integration\Connectors;
+use App\Application\Integration\ServiceCredentials;
 
 final readonly class StartAuthorizationHandler
 {
     public function __construct(
         private Connectors $connectors,
         private AddedConnection $addedConnections,
-        private ConnectionSession $session,
+        private ServiceCredentials $credentials,
     ) {
     }
 
@@ -23,6 +23,6 @@ final readonly class StartAuthorizationHandler
         $connector = $this->connectors->capable($service, AuthorizingConnector::class);
         $connection = $this->addedConnections->of($connector);
 
-        return $connector->authorizationUrl($this->session->configured($connection), $redirectUri, $state, $codeChallenge);
+        return $connector->authorizationUrl($this->credentials->configured($connection), $redirectUri, $state, $codeChallenge);
     }
 }

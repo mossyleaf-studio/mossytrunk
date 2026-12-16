@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Application\Integration\ImportSales;
 
 use App\Application\Integration\ConfigureConnection\AddConnectionHandler;
+use App\Application\Integration\ConnectionOpening;
 use App\Application\Integration\ImportSales\ExternalItemResolution;
+use App\Application\Integration\ImportSales\FetchedSales;
 use App\Application\Integration\ImportSales\ImportedCatalogues;
 use App\Application\Integration\ImportSales\ImportedOrderPlacement;
 use App\Application\Integration\ImportSales\SalesImports;
@@ -39,7 +41,7 @@ final class ImportServicesTest extends KernelTestCase
             ExternalSales::sumUp('A', new \DateTimeImmutable('2030-03-14T11:00:00Z'), Money::cents(300), $line),
         ]);
 
-        $fetched = self::getContainer()->get(ServiceSales::class)->of('sumup');
+        $fetched = $this->serviceSales('sumup');
 
         self::assertSame(['A', 'B'], array_keys($fetched->sales));
         self::assertSame(['A', 'B'], array_keys($fetched->toImport));
@@ -48,7 +50,7 @@ final class ImportServicesTest extends KernelTestCase
 
     public function testSalesImportsStartsAnImportThatNeedsAnEventAtAnEventConnection(): void
     {
-        $fetched = self::getContainer()->get(ServiceSales::class)->of('sumup');
+        $fetched = $this->serviceSales('sumup');
         $catalogue = self::getContainer()->get(ImportedCatalogues::class)->create();
         $resolver = self::getContainer()->get(ExternalItemResolution::class)->resolver($catalogue, $fetched->connection, $fetched->description->linePrices);
 
@@ -63,7 +65,7 @@ final class ImportServicesTest extends KernelTestCase
         self::createProduct('Badge', 300);
         $sale = ExternalSales::sumUp('TX-1', new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(600), [ExternalSales::line('Badge', Money::cents(300), 2)]);
         self::getContainer()->get(FakeSumUpGateway::class)->willReturn([$sale]);
-        $fetched = self::getContainer()->get(ServiceSales::class)->of('sumup');
+        $fetched = $this->serviceSales('sumup');
         $catalogue = self::getContainer()->get(ImportedCatalogues::class)->create();
         $resolver = self::getContainer()->get(ExternalItemResolution::class)->resolver($catalogue, $fetched->connection, $fetched->description->linePrices);
         $import = self::getContainer()->get(SalesImports::class)->start($fetched, $resolver);
@@ -75,5 +77,10 @@ final class ImportServicesTest extends KernelTestCase
 
         $orders = self::getContainer()->get(ListOrdersHandler::class)();
         self::assertSame([['TX-1'], 600], [$orders[0]->externalReferences, $orders[0]->total]);
+    }
+
+    private function serviceSales(string $service): FetchedSales
+    {
+        return self::getContainer()->get(ServiceSales::class)->of(self::getContainer()->get(ConnectionOpening::class)->ofService($service));
     }
 }

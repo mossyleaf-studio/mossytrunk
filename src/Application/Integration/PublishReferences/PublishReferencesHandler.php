@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Application\Integration\PublishReferences;
 
-use App\Application\Integration\AddedConnection;
-use App\Application\Integration\ConnectionSession;
+use App\Application\Integration\ConnectionOpening;
 use App\Application\Integration\Connectors;
 use App\Application\Integration\ItemReference;
 use App\Application\Integration\ReferencePublishing;
+use App\Application\Transaction;
 use App\Domain\Integration\ExternalItemRepository;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductRepository;
@@ -19,10 +19,10 @@ final readonly class PublishReferencesHandler
 {
     public function __construct(
         private Connectors $connectors,
-        private AddedConnection $addedConnections,
-        private ConnectionSession $session,
+        private ConnectionOpening $opening,
         private ExternalItemRepository $items,
         private ProductRepository $products,
+        private Transaction $transaction,
     ) {
     }
 
@@ -30,7 +30,8 @@ final readonly class PublishReferencesHandler
     {
         $connector = $this->connectors->capable($service, ReferencePublishing::class);
         $description = $connector->describe();
-        $connection = $this->addedConnections->of($connector);
+        $opened = $this->opening->of($connector);
+        $this->transaction->commit();
 
         $singles = [];
         foreach ($this->items->ofService($service) as $item) {
@@ -48,6 +49,6 @@ final readonly class PublishReferencesHandler
             }
         }
 
-        return new PublishedReferences($description->label, \count($references), $connector->publishReferences($this->session->credentials($connection), $references));
+        return new PublishedReferences($description->label, \count($references), $connector->publishReferences($opened->credentials, $references));
     }
 }

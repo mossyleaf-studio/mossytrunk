@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace App\Application\Integration\ImportSales;
 
-use App\Application\Integration\AddedConnection;
-use App\Application\Integration\Connectors;
+use App\Application\Integration\OpenedConnection;
 use App\Domain\Order\ImportedOrders;
 
 final readonly class ServiceSales
 {
     public function __construct(
-        private Connectors $connectors,
-        private AddedConnection $addedConnections,
         private SalesReader $sales,
         private ImportedOrders $orders,
         private SaleFees $saleFees,
@@ -20,17 +17,15 @@ final readonly class ServiceSales
     ) {
     }
 
-    public function of(string $service): FetchedSales
+    public function of(OpenedConnection $opened): FetchedSales
     {
-        $connector = $this->connectors->get($service);
-        $connection = $this->addedConnections->of($connector);
-
-        $sales = $this->sales->recent($connector, $connection);
+        $service = $opened->connection->service();
+        $sales = $this->sales->recent($opened);
         $alreadyImported = array_flip($this->orders->importedExternalIds($service, array_map(strval(...), array_keys($sales))));
 
         return new FetchedSales(
-            $connector->describe(),
-            $connection,
+            $opened->connector->describe(),
+            $opened->connection,
             $sales,
             array_diff_key($sales, $alreadyImported),
             \count($alreadyImported),

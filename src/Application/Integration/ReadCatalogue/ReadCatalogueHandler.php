@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Application\Integration\ReadCatalogue;
 
-use App\Application\Integration\AddedConnection;
 use App\Application\Integration\CatalogueReading;
-use App\Application\Integration\ConnectionSession;
+use App\Application\Integration\ConnectionOpening;
 use App\Application\Integration\Connectors;
 use App\Application\Integration\ImportCatalogue\CatalogueImportReport;
 use App\Application\Integration\ImportCatalogue\CatalogueLinker;
+use App\Application\Transaction;
 
 final readonly class ReadCatalogueHandler
 {
     public function __construct(
         private Connectors $connectors,
-        private AddedConnection $addedConnections,
-        private ConnectionSession $session,
+        private ConnectionOpening $opening,
         private CatalogueLinker $linker,
+        private Transaction $transaction,
     ) {
     }
 
@@ -25,8 +25,11 @@ final readonly class ReadCatalogueHandler
     {
         $connector = $this->connectors->capable($service, CatalogueReading::class);
         $description = $connector->describe();
-        $connection = $this->addedConnections->of($connector);
+        $opened = $this->opening->of($connector);
+        $this->transaction->commit();
+        $report = $this->linker->link($opened->connection, $description, $connector->catalogueLines($opened->credentials));
+        $this->transaction->commit();
 
-        return $this->linker->link($connection, $description, $connector->catalogueLines($this->session->credentials($connection)));
+        return $report;
     }
 }

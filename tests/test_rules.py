@@ -121,7 +121,7 @@ class LocalRulesTest(unittest.TestCase):
 
     def test_only_handlers_commit(self):
         line = "        $this->transaction->commit();\n"
-        self.assertEqual(1, len(self.scan("commit-outside-handler", "src/Application/Integration/ConnectionSession.php", line)))
+        self.assertEqual(1, len(self.scan("commit-outside-handler", "src/Application/Integration/ServiceCredentials.php", line)))
         self.assertEqual([], self.scan("commit-outside-handler", "src/Application/Order/PlaceOrder/PlaceOrderHandler.php", line))
 
     def params(self, text, limits=None):
