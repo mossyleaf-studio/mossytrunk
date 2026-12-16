@@ -24,6 +24,7 @@ use App\Domain\Integration\UnknownItems;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\PaymentMethod;
+use App\Domain\Planning\PlacedOrder;
 use App\Domain\Planning\PlanningSettings;
 use App\Domain\Planning\Release;
 use App\Domain\Planning\Restock;
@@ -251,11 +252,11 @@ final class ConventionSeasonStory extends Story
         $shop->addCost('Commission Etsy', ChannelCostKind::Percent, 650);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->setPriceOn($shop, PriceAdjustment::byCents(100)->applyTo($product->sellingPrice()));
+            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(100)->applyTo($product->sellingPrice()));
         }
         foreach ([[-40, $stickers[0], 3, 0, 350], [-25, $forest, 1, 150, 490], [-6, $stickers[3], 2, 0, 350]] as [$daysAgo, $product, $quantity, $discount, $shipping]) {
             $variant = $product->hasVariants() ? 'A4' : null;
-            $item = $product->sellableOn($shop, $variant);
+            $item = $product->sellableOn($shop->id(), $variant);
             $placedAt = new \DateTimeImmutable(\sprintf('%d days 14:00', $daysAgo));
             $receiptId = (string) (3_100_000_000 + abs($daysAgo));
             $order = $this->persisted(Order::imported(
@@ -272,8 +273,9 @@ final class ConventionSeasonStory extends Story
                 PaymentMethod::Card,
                 [],
                 'Remise Etsy',
-                $shop,
+                $shop->id(),
             ));
+            $order->chargeChannelCosts($shop->chargesOn($order->total()));
             $this->packInto($order, $product->hasVariants() ? 'Grande' : 'Petite', true);
             $order->stamp(Money::cents($product->hasVariants() ? 232 : 139));
         }
@@ -290,7 +292,7 @@ final class ConventionSeasonStory extends Story
         $shop->addCost('Frais de paiement SumUp', ChannelCostKind::Percent, 250);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->setPriceOn($shop, PriceAdjustment::byCents(50)->applyTo($product->sellingPrice()));
+            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(50)->applyTo($product->sellingPrice()));
         }
         $sales = [
             [-30, null, 'ML-4F7W-2KHD', $stickers[1], 4, 0, 250],
@@ -300,7 +302,7 @@ final class ConventionSeasonStory extends Story
         ];
         foreach ($sales as [$daysAgo, $cancelledDaysAgo, $saleId, $product, $quantity, $discount, $shipping]) {
             $variant = $product->hasVariants() ? 'A4' : null;
-            $item = $product->sellableOn($shop, $variant);
+            $item = $product->sellableOn($shop->id(), $variant);
             $stock = $this->stockOf($product, $variant);
             $placedAt = new \DateTimeImmutable(\sprintf('%d days 19:30', $daysAgo));
             $order = $this->persisted(Order::imported(
@@ -317,8 +319,9 @@ final class ConventionSeasonStory extends Story
                 PaymentMethod::Card,
                 [],
                 'Remise Site web',
-                $shop,
+                $shop->id(),
             ));
+            $order->chargeChannelCosts($shop->chargesOn($order->total()));
             $order->settleSaleFee('website', $saleId, Money::zero());
             if (null !== $cancelledDaysAgo) {
                 $cancelledAt = new \DateTimeImmutable(\sprintf('%d days 09:00', $cancelledDaysAgo));
@@ -327,6 +330,7 @@ final class ConventionSeasonStory extends Story
 
                 continue;
             }
+            $order->chargeChannelCosts($shop->chargesOn($order->total()));
             $this->packInto($order, $product->hasVariants() ? 'Grande' : 'Petite', true);
             $order->stamp(Money::cents($product->hasVariants() ? 232 : 139));
         }
@@ -360,7 +364,7 @@ final class ConventionSeasonStory extends Story
         $template->define($steps, PlanningSettings::DEFAULT_READY_DAYS_BEFORE, PlanningSettings::DEFAULT_REST_DAY);
         $this->persisted($template);
         $steps[0]['done'] = true;
-        $this->persisted(Release::ofCollection($undergrowth, null, $upcoming, $steps));
+        $this->persisted(Release::ofCollection($this->workspace, $undergrowth->id(), null, $upcoming->id(), $steps));
 
         $this->persisted(Design::start($this->workspace, 'Héron', null, 'Idée de la brocante de Lyon.'))->workOn(false);
         $this->persisted(Design::start($this->workspace, $moss->name(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $moss->variants(), new \DateTimeImmutable('-30 days'));
@@ -412,9 +416,9 @@ final class ConventionSeasonStory extends Story
         }
         $this->entityManager->persist($received);
 
-        $this->persisted(Restock::plan($printer, 'Tirages A3 Forêt', $upcoming, 10));
-        $ordered = Restock::plan($printer, 'Tirages A4 Rivière', $upcoming, 10);
-        $ordered->orderedThrough($received);
+        $this->persisted(Restock::plan($this->workspace, $printer->id(), 'Tirages A3 Forêt', $upcoming->id(), 10));
+        $ordered = Restock::plan($this->workspace, $printer->id(), 'Tirages A4 Rivière', $upcoming->id(), 10);
+        $ordered->orderedThrough(new PlacedOrder($received->id(), $printer->id(), $received->orderedOn()), $printer->name());
         $this->persisted($ordered);
 
         $this->entityManager->persist(SupplierOrder::place(self::reference('CMF', new \DateTimeImmutable('-3 days')), $textile, new \DateTimeImmutable('-3 days'), array_map(
@@ -447,7 +451,7 @@ final class ConventionSeasonStory extends Story
             $placedAt = $event->period()->start()->setTime(10 + $i % 8, 7 * $i % 60);
             $item = $product->sellable(null);
             $items = [(new OrderedItem($item, $quantity))->costing($this->stockOf($product, null)->withdraw($quantity, $item->buyingPrice))];
-            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event, $placedAt, $items, [], $this->market));
+            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event, $placedAt, $items, [], $this->market->id()));
             $this->packInto($order, 'Petite', false);
         }
     }
@@ -495,7 +499,7 @@ final class ConventionSeasonStory extends Story
             }
 
             $basket = array_values(array_filter(array_map(static fn (OrderedItem $ordered): ?BasketLine => BasketLine::of($ordered->item, $ordered->quantity), $items)));
-            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event, $placedAt, $items, $this->discountCalculator->calculate($basket, $rules, $placedAt), $this->market));
+            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event, $placedAt, $items, $this->discountCalculator->calculate($basket, $rules, $placedAt), $this->market->id()));
             $printed = array_filter($items, static fn (OrderedItem $ordered): bool => \in_array($ordered->item->variant, ['A5', 'A4', 'A3'], true));
             $this->packInto($order, [] === $printed ? 'Petite' : 'Grande', false);
         }

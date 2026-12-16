@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Planning;
 
-use App\Domain\Event\Event;
-use App\Domain\Purchasing\SupplierOrder;
 use Symfony\Component\Uid\Ulid;
 
 interface RestockRepository
@@ -24,10 +22,10 @@ interface RestockRepository
     /**
      * @return list<Restock>
      */
-    public function ofEvent(Event $event): array;
+    public function ofEvent(Ulid $eventId): array;
 
     /**
      * @return list<Restock>
      */
-    public function linkedTo(SupplierOrder $order): array;
+    public function linkedTo(Ulid $supplierOrderId): array;
 }

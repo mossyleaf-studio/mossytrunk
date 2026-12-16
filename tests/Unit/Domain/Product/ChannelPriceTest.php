@@ -11,13 +11,14 @@ use App\Domain\Shared\Money;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class ChannelPriceTest extends TestCase
 {
     public function testAChannelFollowsTheSellingPriceUntilItGetsItsOwn(): void
     {
         $product = $this->product();
-        $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', service: 'etsy');
+        $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', service: 'etsy')->id();
 
         self::assertSame(1_500, $product->priceOn($etsy)->amount());
 
@@ -37,7 +38,7 @@ final class ChannelPriceTest extends TestCase
     public function testTheChannelPriceIsTheListedPriceOfItsSales(): void
     {
         $product = $this->product(['A4']);
-        $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy');
+        $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy')->id();
         $product->setPriceOn($etsy, Money::cents(2_000));
 
         $item = $product->sellableOn($etsy, 'a4');
@@ -51,17 +52,27 @@ final class ChannelPriceTest extends TestCase
         $product = $this->product();
         $markets = SalesChannel::main(TestWorkspace::get(), 'Marchés');
 
-        $product->setPriceOn($markets, Money::cents(1_700));
+        $product->setPriceOn(null, Money::cents(1_700));
 
-        self::assertSame([1_700, 1_700], [$product->sellingPrice()->amount(), $product->priceOn($markets)->amount()]);
+        self::assertSame([1_700, 1_700], [$product->sellingPrice()->amount(), $product->priceOn($markets->id())->amount()]);
         self::assertSame([], $product->channelPrices());
+    }
+
+    public function testAPriceOnOneChannelIsNotReadOnAnother(): void
+    {
+        $product = $this->product();
+        $etsy = new Ulid();
+
+        $product->setPriceOn($etsy, Money::cents(1_800));
+
+        self::assertSame([1_800, 1_500], [$product->priceOn($etsy)->amount(), $product->priceOn(new Ulid())->amount()]);
     }
 
     public function testAChannelPriceIsNeverNegative(): void
     {
         $this->expectException(InvalidMoney::class);
 
-        $this->product()->setPriceOn(SalesChannel::open(TestWorkspace::get(), 'Etsy'), Money::cents(-1));
+        $this->product()->setPriceOn(SalesChannel::open(TestWorkspace::get(), 'Etsy')->id(), Money::cents(-1));
     }
 
     /**

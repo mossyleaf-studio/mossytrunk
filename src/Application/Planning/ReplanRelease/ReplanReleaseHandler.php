@@ -21,7 +21,7 @@ final readonly class ReplanReleaseHandler
     public function __invoke(ReplanRelease $command): void
     {
         $release = $this->releases->get(Ulid::fromString($command->releaseId));
-        $release->schedule($command->day, $this->targetEvent->of($command->eventId));
+        $release->schedule($command->day, $this->targetEvent->of($command->eventId)?->id());
         $release->replan($command->steps);
         $this->transaction->commit();
     }

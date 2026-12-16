@@ -163,7 +163,7 @@ final class ProductsAnalysisTest extends KernelTestCase
             }
             $reference = 'CMD-'.++$this->reference;
             $placedAt = BusinessTime::at("$day 12:00");
-            $entityManager->persist($where instanceof Event ? Order::place($reference, $where, $placedAt, $items, $discounts) : Order::placeOn($reference, $where, $placedAt, $items, $discounts));
+            $entityManager->persist($where instanceof Event ? Order::place($reference, $where, $placedAt, $items, $discounts) : Order::placeOn($reference, $where->id(), $where->workspace(), $placedAt, $items, $discounts));
         }
     }
 }

@@ -54,6 +54,17 @@ final class OrderApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    public function testAnOrderOnAMarketChannelWithoutAnEventIsRefused(): void
+    {
+        $client = self::signedInClient();
+        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => ProductTypesApi::create($client)])['id'];
+
+        $client->jsonRequest('POST', '/api/orders', ['placedAt' => '2026-07-13T10:00', 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringStartsWith('No event on Jul 13, 2026.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+    }
+
     public function testAManualDiscountIsChosenWhenPlacingAnOrderThenWithdrawnAndGrantedAgain(): void
     {
         $client = self::signedInClient();
