@@ -20,10 +20,10 @@ sh check.sh overlap "place an order" "import a new sale"   one pair, explained s
 SEED=7 HISTORIES=50000 sh check.sh history              other histories, or more of them
 ```
 
-First see what moved since the last confirmed state (commit `3374683`):
+First see what moved since the last confirmed state (commit `afe4a23c`):
 
 ```
-git diff --stat 3374683 -- src migrations
+git diff --stat afe4a23c -- src migrations
 ```
 
 ## What is promised
@@ -68,7 +68,7 @@ Never loosen a promise or add a line to `known.txt` to get a pass. Only the owne
 
 ## Coverage record
 
-Confirmed at commit `3374683` on 2026-12-11: 361 pairs, none known to break; 8 tests, 3 of which print a known finding. Move this line and the commit above forward only after `check.sh` passes on the new commit and the findings were read again.
+Confirmed at commit `afe4a23c` on 2026-12-11: 361 pairs, none known to break; 8 tests, 3 of which print a known finding. Move this line and the commit above forward only after `check.sh` passes on the new commit and the findings were read again.
 
 Each check was seen failing on a broken copy of the code:
 
