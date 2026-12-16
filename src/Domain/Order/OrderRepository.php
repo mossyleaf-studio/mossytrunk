@@ -51,6 +51,8 @@ interface OrderRepository
      */
     public function importedExternalIds(string $source, array $externalIds): array;
 
+    public function latestImportedPlacedAt(string $source): ?\DateTimeImmutable;
+
     /**
      * @return list<Order>
      */

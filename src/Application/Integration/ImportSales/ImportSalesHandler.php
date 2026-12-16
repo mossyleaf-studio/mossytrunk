@@ -46,6 +46,7 @@ final readonly class ImportSalesHandler
         private OrderChannel $orderChannel,
         private SaleFees $saleFees,
         private SaleCancellations $cancellations,
+        private ImportWindow $window,
     ) {
     }
 
@@ -55,7 +56,7 @@ final readonly class ImportSalesHandler
         $description = $connector->describe();
         $connection = $this->addedConnections->of($connector);
 
-        $sales = $this->salesOf($connector, $connection);
+        $sales = $this->salesOf($connector, $connection, $this->window->since($service));
         $alreadyImported = array_flip($this->orders->importedExternalIds($service, array_map(strval(...), array_keys($sales))));
         $feesUpdated = $this->saleFees->settleImported($service, $sales);
         $cancelled = $this->cancellations->cancelImported($service, $sales);
@@ -89,10 +90,10 @@ final readonly class ImportSalesHandler
     /**
      * @return array<string, ExternalSale>
      */
-    private function salesOf(SalesConnector $connector, ServiceConnection $connection): array
+    private function salesOf(SalesConnector $connector, ServiceConnection $connection, ?\DateTimeImmutable $since): array
     {
         $sales = [];
-        foreach ($connector->sales($this->session->credentials($connection)) as $sale) {
+        foreach ($connector->sales($this->session->credentials($connection), $since) as $sale) {
             $sales[$sale->id] ??= $sale;
         }
         uasort($sales, static fn (ExternalSale $a, ExternalSale $b): int => $a->placedAt <=> $b->placedAt);

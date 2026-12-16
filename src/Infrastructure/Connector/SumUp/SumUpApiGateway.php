@@ -22,10 +22,10 @@ final readonly class SumUpApiGateway implements SumUpGateway
     ) {
     }
 
-    public function successfulPayments(SumUpCredentials $credentials): iterable
+    public function successfulPayments(SumUpCredentials $credentials, ?\DateTimeImmutable $since): iterable
     {
         try {
-            $query = http_build_query(['order' => 'ascending', 'limit' => self::PAGE_SIZE, 'statuses[]' => 'SUCCESSFUL', 'types[]' => 'PAYMENT']);
+            $query = http_build_query(['order' => 'ascending', 'limit' => self::PAGE_SIZE, 'statuses[]' => 'SUCCESSFUL', 'types[]' => 'PAYMENT'] + (null === $since ? [] : ['oldest_time' => $since->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM)]));
 
             while (null !== $query) {
                 $page = $this->get($credentials, \sprintf('/v2.1/merchants/%s/transactions/history?%s', rawurlencode($credentials->merchantCode), $query));

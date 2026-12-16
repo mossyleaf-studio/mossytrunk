@@ -135,6 +135,20 @@ final readonly class DoctrineOrderRepository implements OrderRepository
         return array_values(array_map(static fn (mixed $id): string => \is_scalar($id) ? (string) $id : '', $ids));
     }
 
+    public function latestImportedPlacedAt(string $source): ?\DateTimeImmutable
+    {
+        $latest = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o.placedAt')->from(Order::class, 'o'), 'o')
+            ->join('o.importedSales', 'i')
+            ->andWhere('i.source = :source')
+            ->setParameter('source', $source)
+            ->orderBy('o.placedAt', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return \is_array($latest) && ($latest['placedAt'] ?? null) instanceof \DateTimeImmutable ? $latest['placedAt'] : null;
+    }
+
     public function awaitingSaleFees(string $source): array
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'i')->from(Order::class, 'o'), 'o')

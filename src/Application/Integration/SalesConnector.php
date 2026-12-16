@@ -11,5 +11,5 @@ interface SalesConnector
     /**
      * @return iterable<ExternalSale>
      */
-    public function sales(Credentials $credentials): iterable;
+    public function sales(Credentials $credentials, ?\DateTimeImmutable $since): iterable;
 }
