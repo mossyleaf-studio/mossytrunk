@@ -27,7 +27,7 @@ class StaticLintRulesTest(unittest.TestCase):
             self.write(root, "assets/vue/i18n/en/orders.json", '{"list": {"title": "Orders"}}')
             self.write(root, "assets/vue/i18n/fr/orders.json", '{"list": {"title": "Commandes", "empty": "Aucune"}}')
 
-            problems = list(rules.rule_translation_keys(root))
+            problems = list(rules.rule_translations(root))
 
         self.assertTrue(any("missing in fr" not in why and "missing in en" in why for _, _, why in problems))
 
@@ -35,14 +35,16 @@ class StaticLintRulesTest(unittest.TestCase):
         problems = list(rules.rule_native_controls(
             "assets/vue/components/orders/OrderForm.vue",
             '<input type="date" />\n<select v-model="status" />',
+            {},
         ))
 
         self.assertEqual(2, len(problems))
 
     def test_inline_phpstan_suppression_is_rejected(self):
-        problems = list(rules.rule_phpstan_suppressions(
+        problems = list(rules.rule_phpstan_suppression(
             "src/Domain/Order/Order.php",
             '<?php\n// @phpstan-ignore-next-line\n$result = unknown();\n',
+            {},
         ))
 
         self.assertEqual(1, len(problems))
@@ -51,6 +53,7 @@ class StaticLintRulesTest(unittest.TestCase):
         problems = list(rules.rule_json_decode(
             "src/Application/Order/PlaceOrder/PlaceOrderHandler.php",
             "<?php\n$payload = json_decode($body, true);\n",
+            {},
         ))
 
         self.assertEqual(1, len(problems))
@@ -60,9 +63,9 @@ class StaticLintRulesTest(unittest.TestCase):
             root = Path(directory)
             self.write(root, "src/Domain/Order/Order.php", "\n" * 863)
 
-            problems = list(rules.rule_file_limits(root, {
+            problems = list(rules.rule_file_limits(root, {"fileLimits": {
                 "src/Domain/Order/Order.php": 862,
-            }))
+            }}))
 
         self.assertEqual(1, len(problems))
 
