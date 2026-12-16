@@ -1,9 +1,14 @@
-import { ref } from 'vue';
+import { getCurrentInstance, inject, provide, ref } from 'vue';
 import { useToast } from './useToast.js';
+
+const BUSY = Symbol('mutationBusy');
+
+export const useMutationBusy = () => inject(BUSY, ref(false));
 
 export function useMutation({ reload } = {}) {
     const toast = useToast();
     const busy = ref(false);
+    if (getCurrentInstance()) provide(BUSY, busy);
 
     async function run(action, success = null) {
         if (busy.value) return false;

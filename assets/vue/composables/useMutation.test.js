@@ -1,6 +1,8 @@
+import { createSSRApp, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useToast } from './useToast.js';
-import { useMutation } from './useMutation.js';
+import { useMutation, useMutationBusy } from './useMutation.js';
 
 const { toasts } = useToast();
 
@@ -56,5 +58,13 @@ describe('useMutation', () => {
         const reload = vi.fn(async () => { throw new Error('Offline'); });
         expect(await useMutation({ reload }).run(async () => {}, 'Saved')).toBe(true);
         expect(toasts.map((toast) => toast.type)).toEqual(['success']);
+    });
+
+    it('hands its busy flag to the components below and defaults to idle elsewhere', async () => {
+        const Child = { setup: () => { const busy = useMutationBusy(); return () => h('i', String(busy.value)); } };
+        const Page = { setup: () => { void useMutation().run(() => new Promise(() => {})); return () => h(Child); } };
+        expect(await renderToString(createSSRApp(Page))).toBe('<i>true</i>');
+        const probe = { setup: () => { const busy = useMutationBusy(); return () => h('i', String(busy.value)); } };
+        expect(await renderToString(createSSRApp(probe))).toBe('<i>false</i>');
     });
 });
