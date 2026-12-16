@@ -8,6 +8,8 @@ runs:
   using: composite
   steps:
     - uses: docker/setup-buildx-action@v4
+      with:
+        driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
 
     - name: Pull service images in the background
       shell: bash
