@@ -16,10 +16,21 @@ export class ApiError extends Error {
 
 const REFRESH_HEADER = 'X-Refresh';
 const REFRESHED_HEADER = 'X-Refreshed';
+const TIMEOUT_MS = 30000;
+const SLOW_TIMEOUT_MS = 180000;
+const SLOW_URL = /\/(import|catalogue|references)(\/|$|\?)/;
+
+async function fetchOrFail(url, options) {
+    try {
+        return await fetch(url, { ...options, signal: AbortSignal.timeout(SLOW_URL.test(url) ? SLOW_TIMEOUT_MS : TIMEOUT_MS) });
+    } catch (error) {
+        throw new ApiError(t(error?.name === 'TimeoutError' ? 'common.timeout' : 'common.offline'));
+    }
+}
 
 export async function send(method, url, body, refresh = []) {
     const json = body !== undefined && !(body instanceof FormData);
-    const response = await fetch(url, {
+    const response = await fetchOrFail(url, {
         method,
         headers: {
             Accept: 'application/json',
@@ -31,6 +42,7 @@ export async function send(method, url, body, refresh = []) {
 
     if (response.status === 401) {
         visit('/login');
+        return new Promise(() => {});
     }
 
     const payload = response.status === 204 ? null : await response.json().catch(() => null);

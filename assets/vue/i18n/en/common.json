@@ -13,5 +13,7 @@
     "none": "None",
     "yes": "Yes",
     "no": "No",
-    "error": "Something went wrong."
+    "error": "Something went wrong.",
+    "offline": "You seem to be offline.",
+    "timeout": "The server is taking too long to respond."
 }

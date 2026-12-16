@@ -13,5 +13,7 @@
     "none": "Aucun",
     "yes": "Oui",
     "no": "Non",
-    "error": "Une erreur est survenue."
+    "error": "Une erreur est survenue.",
+    "offline": "Vous semblez hors ligne.",
+    "timeout": "Le serveur met trop de temps à répondre."
 }
