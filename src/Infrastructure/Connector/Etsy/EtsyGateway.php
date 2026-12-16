@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Connector\Etsy;
 
-use App\Application\Integration\ExternalSale;
 use App\Application\Integration\Tokens;
 
 interface EtsyGateway
@@ -17,10 +16,7 @@ interface EtsyGateway
 
     public function shop(EtsyApp $app, string $accessToken): EtsyShop;
 
-    /**
-     * @return iterable<ExternalSale>
-     */
-    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): iterable;
+    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): EtsyReceipts;
 
     /**
      * @return iterable<array<string, mixed>>
