@@ -30,7 +30,7 @@ const byId = (products) => products?.find((product) => product.id === productId.
 const analysed = computed(() => byId(analysis.value?.products));
 const sheet = computed(() => (analysis.value ? analysed.value ?? byId(report.value?.products) : null));
 
-const { select, close: closeSheet } = useSheetFocus({ productId, view });
+const { select, close: closeSheet } = useSheetFocus({ productId });
 
 watch(period, async () => {
     busy.value = true;

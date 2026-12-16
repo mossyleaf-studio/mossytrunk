@@ -1,23 +1,24 @@
 import { nextTick } from 'vue';
 
-export const SHEET_STACKED = '(max-width: 64rem)';
-export const SHEET_STACKED_WIDE = '(width < 110rem)';
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
-export const stackedQuery = (view) => (view !== 'palmares' ? SHEET_STACKED_WIDE : SHEET_STACKED);
+function sheetIsStacked(title) {
+    const sheet = title?.closest('.product-reports__sheet');
+    return !!sheet && getComputedStyle(sheet).position === 'static';
+}
 
-export function useSheetFocus({ productId, view }) {
+export function useSheetFocus({ productId }) {
     let opener = null;
 
     async function select(product) {
         productId.value = product.id === productId.value ? '' : product.id;
         opener = productId.value ? document.activeElement : null;
         await nextTick();
-        if (productId.value && window.matchMedia(stackedQuery(view.value)).matches) {
+        const title = document.getElementById('product-sheet-title');
+        if (productId.value && sheetIsStacked(title)) {
             const smooth = !window.matchMedia(REDUCED_MOTION).matches;
-            const title = document.getElementById('product-sheet-title');
-            title?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
-            title?.focus({ preventScroll: true });
+            title.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+            title.focus({ preventScroll: true });
         }
     }
 
