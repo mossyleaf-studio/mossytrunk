@@ -11,5 +11,5 @@ interface SumUpGateway
     /**
      * @return iterable<ExternalSale>
      */
-    public function successfulPayments(SumUpCredentials $credentials): iterable;
+    public function successfulPayments(SumUpCredentials $credentials, ?\DateTimeImmutable $since): iterable;
 }

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace MossytrunkInvariants\History;
 
-use App\Domain\Shared\AppliedDiscount;
-use App\Domain\Shared\CoveredUnits;
-use App\Domain\Shared\DiscountAction;
 use App\Domain\Discount\DiscountRule;
 use App\Domain\Discount\DiscountTrigger;
 use App\Domain\Identity\Workspace;
@@ -16,11 +13,14 @@ use App\Domain\Order\OrderLine;
 use App\Domain\Order\OrderSupply;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductType;
-use App\Domain\Shared\SellableItem;
 use App\Domain\Sales\ChannelCostKind;
 use App\Domain\Sales\SalesChannel;
+use App\Domain\Shared\AppliedDiscount;
+use App\Domain\Shared\CoveredUnits;
+use App\Domain\Shared\DiscountAction;
 use App\Domain\Shared\Exception\DomainException;
 use App\Domain\Shared\Money;
+use App\Domain\Shared\SellableItem;
 use App\Domain\Stock\LotRevision;
 use Symfony\Component\Uid\Ulid;
 

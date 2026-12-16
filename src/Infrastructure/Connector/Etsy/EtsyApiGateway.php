@@ -64,9 +64,9 @@ final readonly class EtsyApiGateway implements EtsyGateway
         return new EtsyShop($shopId, Json::string($this->get($app, $accessToken, '/v3/application/shops/'.rawurlencode($shopId))['shop_name'] ?? $shopId));
     }
 
-    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId): iterable
+    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): iterable
     {
-        $receipts = iterator_to_array($this->pages($app, $accessToken, \sprintf('/v3/application/shops/%s/receipts', rawurlencode($shopId)), ['was_paid' => 'true']), false);
+        $receipts = iterator_to_array($this->pages($app, $accessToken, \sprintf('/v3/application/shops/%s/receipts', rawurlencode($shopId)), array_filter(['was_paid' => 'true', 'min_created' => $since?->getTimestamp()], static fn (int|string|null $value): bool => null !== $value)), false);
         if ([] === $receipts) {
             return [];
         }

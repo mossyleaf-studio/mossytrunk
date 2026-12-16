@@ -13,6 +13,10 @@ final class FakeSumUpGateway implements SumUpGateway
     /** @var list<ExternalSale>|null */
     private ?array $transactions = null;
 
+    private ?\DateTimeImmutable $paymentsSince = null;
+
+    private int $paymentsServed = 0;
+
     public function __construct(
         private readonly SumUpPayloadMapper $mapper,
         #[Autowire('%kernel.project_dir%/tests/Fixtures/sumup/transactions.json')]
@@ -28,7 +32,29 @@ final class FakeSumUpGateway implements SumUpGateway
         $this->transactions = $transactions;
     }
 
-    public function successfulPayments(SumUpCredentials $credentials): iterable
+    public function paymentsSince(): ?\DateTimeImmutable
+    {
+        return $this->paymentsSince;
+    }
+
+    public function paymentsServed(): int
+    {
+        return $this->paymentsServed;
+    }
+
+    public function successfulPayments(SumUpCredentials $credentials, ?\DateTimeImmutable $since): iterable
+    {
+        $this->paymentsSince = $since;
+        $sales = array_values(array_filter($this->allPayments(), static fn (ExternalSale $sale): bool => null === $since || $sale->placedAt >= $since));
+        $this->paymentsServed = \count($sales);
+
+        return $sales;
+    }
+
+    /**
+     * @return list<ExternalSale>
+     */
+    private function allPayments(): array
     {
         if (null !== $this->transactions) {
             return $this->transactions;
