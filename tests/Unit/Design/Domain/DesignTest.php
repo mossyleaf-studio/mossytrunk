@@ -142,6 +142,19 @@ final class DesignTest extends TestCase
         self::assertEquals($now, $design->validatedAt());
     }
 
+    public function testWithdrawingAProducedDeclinationOfAValidatedDesignKeepsItsValidationDate(): void
+    {
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $validatedAt = new \DateTimeImmutable('2026-01-01');
+        $design->adopt($this->glossy, new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], $validatedAt);
+        $second = $design->adopt($this->print, new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], new \DateTimeImmutable('2026-01-02'));
+
+        $design->withdraw($second->id(), new \DateTimeImmutable('2026-02-01'));
+
+        self::assertTrue($design->isValidated());
+        self::assertEquals(new \DateTimeImmutable('2026-01-02'), $design->validatedAt());
+    }
+
     public function testAnExistingProductBecomesAFinishedDesign(): void
     {
         $product = Product::create(TestWorkspace::get(), 'STI-FORET', 'Forêt', Money::cents(450), $this->glossy->type(), TestMoment::get(), ['5 cm']);

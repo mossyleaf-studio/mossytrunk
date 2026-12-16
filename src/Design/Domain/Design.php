@@ -127,7 +127,7 @@ class Design
     public function withdraw(Ulid $declinationId, \DateTimeImmutable $now): void
     {
         $this->declinations->removeElement($this->declination($declinationId));
-        if ([] === $this->pendingDeclinations() && [] !== $this->declinations()) {
+        if (!$this->isValidated() && [] === $this->pendingDeclinations() && [] !== $this->declinations()) {
             $this->markValidated($now);
         }
     }
