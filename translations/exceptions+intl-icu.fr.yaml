@@ -82,7 +82,7 @@ order:
     negative_postage: 'L''affranchissement ne peut pas être négatif.'
     several_channels: 'Les commandes choisies sont sur plusieurs canaux : choisissez des commandes d''un seul canal.'
     supply_not_on_channel: '« {supply} » n''est pas une fourniture du canal de la commande {reference}.'
-    not_mergeable: 'Ces commandes ne peuvent pas être fusionnées : {reason, select, same_order {c''est la même commande} different_event {elles ne sont pas du même événement} different_source {elles ne viennent pas de la même source} different_channel {elles ne sont pas du même canal} refunded {l''une d''elles est remboursée} supplier_reference_too_long {leurs références fournisseur jointes dépasseraient 100 caractères} other {{reason}}}.'
+    not_mergeable: 'Ces commandes ne peuvent pas être fusionnées : {reason, select, same_order {c''est la même commande} different_event {elles ne sont pas du même événement} different_source {elles ne viennent pas de la même source} different_channel {elles ne sont pas du même canal} refunded {l''une d''elles est remboursée} other {{reason}}}.'
     line_already_identified: '« {label} » a déjà un produit.'
     already_refunded: 'La commande {reference} est déjà remboursée.'
     refunded_locked: 'La commande {reference} est remboursée : elle ne peut plus être modifiée.'
@@ -136,7 +136,7 @@ product:
 purchasing:
     non_positive_exchange_rate: 'Le taux de change doit être supérieur à zéro.'
     non_positive_lead_time: 'Le délai de commande doit être d''au moins 1 jour.'
-    supplier_orders_not_mergeable: 'Ces commandes fournisseur ne peuvent pas être fusionnées : {reason, select, same_order {c''est la même commande} different_supplier {elles ne viennent pas du même fournisseur} different_status {l''une est reçue, l''autre non} different_currency {elles ne sont pas dans la même devise au même taux} other {{reason}}}.'
+    supplier_orders_not_mergeable: 'Ces commandes fournisseur ne peuvent pas être fusionnées : {reason, select, same_order {c''est la même commande} different_supplier {elles ne viennent pas du même fournisseur} different_status {l''une est reçue, l''autre non} different_currency {elles ne sont pas dans la même devise au même taux} supplier_reference_too_long {leurs références fournisseur jointes dépasseraient 100 caractères} other {{reason}}}.'
     unknown_product_purchased: '« {label} » n''est pas un produit du catalogue : il ne peut pas être commandé à un fournisseur.'
     supplier_reference_too_long: 'La référence fournisseur ne peut pas dépasser {max} caractères.'
     discount_exceeds_lines: 'La remise globale ne peut pas dépasser le prix des produits.'

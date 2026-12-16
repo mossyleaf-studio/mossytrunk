@@ -82,7 +82,7 @@ order:
     negative_postage: 'Postage cannot be negative.'
     several_channels: 'The chosen orders are on several channels: choose orders of a single channel.'
     supply_not_on_channel: '“{supply}” is not a supply of the channel of order {reference}.'
-    not_mergeable: 'These orders cannot be merged: {reason, select, same_order {it is the same order} different_event {they are not from the same event} different_source {they do not come from the same source} different_channel {they are not on the same channel} refunded {one of them is refunded} supplier_reference_too_long {the supplier references joined would exceed 100 characters} other {{reason}}}.'
+    not_mergeable: 'These orders cannot be merged: {reason, select, same_order {it is the same order} different_event {they are not from the same event} different_source {they do not come from the same source} different_channel {they are not on the same channel} refunded {one of them is refunded} other {{reason}}}.'
     line_already_identified: '“{label}” already has a product.'
     already_refunded: 'Order {reference} is already refunded.'
     refunded_locked: 'Order {reference} is refunded: it can no longer be changed.'
@@ -136,7 +136,7 @@ product:
 purchasing:
     non_positive_exchange_rate: 'The exchange rate must be above zero.'
     non_positive_lead_time: 'The order lead time must be at least 1 day.'
-    supplier_orders_not_mergeable: 'These supplier orders cannot be merged: {reason, select, same_order {it is the same order} different_supplier {they are not from the same supplier} different_status {one is received, the other is not} different_currency {they are not in the same currency at the same rate} other {{reason}}}.'
+    supplier_orders_not_mergeable: 'These supplier orders cannot be merged: {reason, select, same_order {it is the same order} different_supplier {they are not from the same supplier} different_status {one is received, the other is not} different_currency {they are not in the same currency at the same rate} supplier_reference_too_long {the supplier references joined would exceed 100 characters} other {{reason}}}.'
     unknown_product_purchased: '“{label}” is not a catalogue product: it cannot be ordered from a supplier.'
     supplier_reference_too_long: 'The supplier reference cannot exceed {max} characters.'
     discount_exceeds_lines: 'The overall discount cannot exceed the price of the products.'
