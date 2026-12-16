@@ -9,9 +9,7 @@ use App\Domain\Product\Exception\DuplicateVariant;
 use App\Domain\Product\Exception\EmptyProductName;
 use App\Domain\Product\Exception\EmptyProductReference;
 use App\Domain\Product\Exception\InvalidProduct;
-use App\Domain\Product\Exception\LastPriceKept;
 use App\Domain\Product\Exception\NegativeLowStockThreshold;
-use App\Domain\Product\Exception\PriceDatedInTheFuture;
 use App\Domain\Product\Exception\ProductHasNoVariants;
 use App\Domain\Product\Exception\ProductReferenceTooLong;
 use App\Domain\Product\Exception\SupplyIsNotSold;
@@ -22,7 +20,6 @@ use App\Domain\Reference\Referenced;
 use App\Domain\Reference\ReferenceSubject;
 use App\Domain\Shared\Exception\EmptyVariant;
 use App\Domain\Shared\Exception\NegativeAmount;
-use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\OptionalText;
 use App\Domain\Shared\SellableItem;
@@ -104,6 +101,7 @@ class Product implements Referenced
         $this->changeReference($reference);
         $this->rename($name);
         $this->type = $type;
+        $this->sellingPrice = Money::zero();
         $this->reprice($sellingPrice);
         $this->buyingPrice = Money::zero();
         foreach ($variants as $variant) {
@@ -137,11 +135,16 @@ class Product implements Referenced
         return ProductKind::Supply === $this->kind;
     }
 
-    private function assertSold(Money $price): void
+    private function assertSellable(): void
     {
-        if ($this->isSupply() && !$price->isZero()) {
+        if ($this->isSupply()) {
             throw new SupplyIsNotSold($this->displayName());
         }
+    }
+
+    private function prices(): ProductPrices
+    {
+        return new ProductPrices($this, $this->priceHistory, $this->channelPrices, $this->sellingPrice);
     }
 
     public function changeReference(string $reference): void
@@ -177,68 +180,41 @@ class Product implements Referenced
 
     public function reprice(Money $sellingPrice): void
     {
-        if ($sellingPrice->isNegative()) {
-            throw new NegativeAmount('selling_price');
-        }
-        $this->assertSold($sellingPrice);
-
-        if (isset($this->sellingPrice) && $this->sellingPrice->equals($sellingPrice)) {
-            return;
-        }
-
-        $this->sellingPrice = $sellingPrice;
-        $this->priceHistory->add(new SellingPriceChange($this, $sellingPrice, new \DateTimeImmutable()));
+        $this->sellingPrice = $this->prices()->reprice($sellingPrice);
     }
 
     public function setPriceOn(?Ulid $channelId, Money $price): void
     {
-        if ($this->isSupply()) {
-            throw new SupplyIsNotSold($this->displayName());
-        }
+        $this->assertSellable();
         if (null === $channelId) {
             $this->reprice($price);
 
             return;
         }
-        if ($price->isNegative()) {
-            throw new NegativeAmount('price');
-        }
 
-        $own = $this->channelPriceOn($channelId);
-        if (null === $own) {
-            $this->channelPrices->add(new ChannelPrice($this, $channelId, $price));
-        } else {
-            $own->change($price);
-        }
+        $this->prices()->setOn($channelId, $price);
     }
 
     public function followSellingPriceOn(Ulid $channelId): void
     {
-        $own = $this->channelPriceOn($channelId);
-        if (null !== $own) {
-            $this->channelPrices->removeElement($own);
-        }
+        $this->prices()->followCurrentOn($channelId);
     }
 
     public function priceOn(?Ulid $channelId): Money
     {
-        return (null === $channelId ? null : $this->channelPriceOn($channelId)?->price()) ?? $this->sellingPrice;
+        return $this->prices()->on($channelId);
     }
 
     public function sellableOn(?Ulid $channelId, ?string $variant, ?\DateTimeImmutable $soldAt = null): SellableItem
     {
-        if ($this->isSupply()) {
-            throw new SupplyIsNotSold($this->displayName());
-        }
-        $own = null === $channelId ? null : $this->channelPriceOn($channelId)?->price();
-        $price = $own ?? (null === $soldAt ? $this->sellingPrice : $this->priceAt($soldAt));
+        $this->assertSellable();
 
-        return $this->sellable($variant)->at($price);
+        return $this->sellable($variant)->at($this->prices()->on($channelId, $soldAt));
     }
 
     public function priceAt(\DateTimeImmutable $moment): Money
     {
-        return PriceHistoryLookup::at($this->priceHistory(), $moment, $this->sellingPrice);
+        return $this->prices()->at($moment);
     }
 
     /**
@@ -246,36 +222,22 @@ class Product implements Referenced
      */
     public function channelPrices(): array
     {
-        return array_values($this->channelPrices->toArray());
-    }
-
-    private function channelPriceOn(Ulid $channelId): ?ChannelPrice
-    {
-        return $this->channelPrices->findFirst(static fn (int $key, ChannelPrice $price): bool => $price->isOn($channelId));
+        return $this->prices()->channelPrices();
     }
 
     public function recordPrice(Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now): void
     {
-        $this->assertPastPrice($price, $since, $now);
-        $this->priceHistory->add(new SellingPriceChange($this, $price, $since));
-        $this->followPriceHistory();
+        $this->sellingPrice = $this->prices()->record($price, $since, $now);
     }
 
     public function amendPrice(Ulid $changeId, Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now): void
     {
-        $this->assertPastPrice($price, $since, $now);
-        $this->priceChange($changeId)->amend($price, $since);
-        $this->followPriceHistory();
+        $this->sellingPrice = $this->prices()->amend($changeId, $price, $since, $now);
     }
 
     public function forgetPrice(Ulid $changeId): void
     {
-        if (1 === $this->priceHistory->count()) {
-            throw new LastPriceKept();
-        }
-
-        $this->priceHistory->removeElement($this->priceChange($changeId));
-        $this->followPriceHistory();
+        $this->sellingPrice = $this->prices()->forget($changeId);
     }
 
     /**
@@ -283,36 +245,7 @@ class Product implements Referenced
      */
     public function priceHistory(): array
     {
-        $history = array_values($this->priceHistory->toArray());
-        usort($history, static fn (SellingPriceChange $a, SellingPriceChange $b): int => $a->since() <=> $b->since());
-
-        return $history;
-    }
-
-    private function priceChange(Ulid $changeId): SellingPriceChange
-    {
-        return $this->priceHistory->findFirst(static fn (int $key, SellingPriceChange $change): bool => $change->id()->equals($changeId))
-            ?? throw new NotFound('price', (string) $changeId);
-    }
-
-    private function assertPastPrice(Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now): void
-    {
-        if ($price->isNegative()) {
-            throw new NegativeAmount('selling_price');
-        }
-        $this->assertSold($price);
-        if ($since > $now) {
-            throw new PriceDatedInTheFuture();
-        }
-    }
-
-    private function followPriceHistory(): void
-    {
-        $history = $this->priceHistory();
-        $latest = end($history);
-        if (false !== $latest) {
-            $this->sellingPrice = $latest->price();
-        }
+        return $this->prices()->history();
     }
 
     public function bought(Money $unitCost): void

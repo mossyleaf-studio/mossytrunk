@@ -85,7 +85,7 @@
         "src/Domain/Design/Design.php": 302,
         "src/Domain/Discount/DiscountRule.php": 246,
         "src/Domain/Order/Order.php": 787,
-        "src/Domain/Product/Product.php": 502,
+        "src/Domain/Product/Product.php": 435,
         "src/Domain/Purchasing/SupplierOrder.php": 373,
         "src/Domain/Stock/StockItem.php": 325
     },
@@ -107,7 +107,7 @@
         "max": 40,
         "ratchet": {
             "App\\Domain\\Order\\Order": 139,
-            "App\\Domain\\Product\\Product": 87,
+            "App\\Domain\\Product\\Product": 68,
             "App\\Domain\\Purchasing\\SupplierOrder": 71,
             "App\\Domain\\Discount\\DiscountRule": 40,
             "App\\Domain\\Stock\\StockItem": 61,
