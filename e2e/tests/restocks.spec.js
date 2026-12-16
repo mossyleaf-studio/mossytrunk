@@ -130,7 +130,10 @@ test('place the order of a restock from the planning, and the restock is ordered
     const draft = { form: { supplierId: 'another-supplier', lines: [{ productId: product.id, variant: null, label: product.name, quantity: 3, totalPrice: 300 }] } };
 
     await page.goto('/planning');
-    await page.evaluate((value) => window.localStorage.setItem('mossytrunk.supplier-order-draft', JSON.stringify(value)), draft);
+    await page.evaluate((value) => {
+        const { workspace } = JSON.parse(document.getElementById('app-session').textContent);
+        window.localStorage.setItem(`${workspace}:mossytrunk.supplier-order-draft`, JSON.stringify(value));
+    }, draft);
     const later = page.getByRole('region', { name: 'Plus tard' });
     await later.getByRole('button', { name: /^Plus tard/ }).click();
     await later.getByRole('listitem').filter({ hasText: supplier.name }).getByRole('link', { name: 'Passer la commande' }).click();
@@ -139,14 +142,20 @@ test('place the order of a restock from the planning, and the restock is ordered
     await expect(form.getByRole('combobox', { name: 'Fournisseur' })).toHaveText(supplier.name);
     await expect(form.getByRole('status')).toContainText('Votre brouillon chez un autre fournisseur est gardé pour plus tard.');
     await expect(page).toHaveURL(/\/supplier-orders$/);
-    expect(await page.evaluate(() => window.sessionStorage.getItem('mossytrunk.list-urls') ?? '')).not.toContain('restock');
+    expect(await page.evaluate(() => {
+        const { workspace } = JSON.parse(document.getElementById('app-session').textContent);
+        return window.sessionStorage.getItem(`${workspace}:mossytrunk.list-urls`) ?? '';
+    })).not.toContain('restock');
     await choose(page, form.getByRole('combobox', { name: 'Produit' }), product.name);
     await form.getByRole('spinbutton', { name: 'Quantité commandée' }).fill('50');
     await form.getByLabel('Prix total', { exact: true }).fill('25');
     await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await form.getByRole('button', { name: 'Passer la commande' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Commande fournisseur passée.');
-    expect(await page.evaluate(() => JSON.parse(window.localStorage.getItem('mossytrunk.supplier-order-draft')))).toEqual(draft);
+    expect(await page.evaluate(() => {
+        const { workspace } = JSON.parse(document.getElementById('app-session').textContent);
+        return JSON.parse(window.localStorage.getItem(`${workspace}:mossytrunk.supplier-order-draft`));
+    })).toEqual(draft);
 
     await page.goto('/planning');
     await later.getByRole('button', { name: /^Plus tard/ }).click();
