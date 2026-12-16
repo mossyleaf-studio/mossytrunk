@@ -26,7 +26,9 @@ final readonly class EtsyConnector implements AuthorizingConnector, CatalogueRea
     public const string KEY = 'etsy';
 
     public function __construct(
-        private EtsyGateway $gateway,
+        private EtsyOAuthGateway $oauth,
+        private EtsyShopGateway $shops,
+        private EtsyListingsGateway $listings,
         private EtsyCatalogueMapper $catalogue,
         private EtsyInventorySkus $inventorySkus,
         private EtsyDescriptions $descriptions,
@@ -53,7 +55,7 @@ final readonly class EtsyConnector implements AuthorizingConnector, CatalogueRea
 
     public function sales(Credentials $credentials, ?\DateTimeImmutable $since): iterable
     {
-        $paid = $this->gateway->paidReceipts(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials), $since);
+        $paid = $this->shops->paidReceipts(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials), $since);
         $fees = new EtsyFees($paid->receipts, $paid->entries, $paid->payments);
 
         return array_map(fn (array $receipt): ExternalSale => $this->mapper->sale($receipt, $fees->of(Json::string($receipt['receipt_id'] ?? ''))), $paid->receipts);
@@ -61,14 +63,14 @@ final readonly class EtsyConnector implements AuthorizingConnector, CatalogueRea
 
     public function catalogueLines(Credentials $credentials): iterable
     {
-        foreach ($this->gateway->activeListings(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials)) as $listing) {
+        foreach ($this->listings->activeListings(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials)) as $listing) {
             yield from $this->catalogue->lines($listing);
         }
     }
 
     public function describedListings(Credentials $credentials): iterable
     {
-        foreach ($this->gateway->describedListings(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials)) as $listing) {
+        foreach ($this->listings->describedListings(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials)) as $listing) {
             yield new DescribedListing(Json::string($listing['listing_id'] ?? ''), $this->catalogue->lines($listing), $this->descriptions->of($listing));
         }
     }
@@ -84,9 +86,9 @@ final readonly class EtsyConnector implements AuthorizingConnector, CatalogueRea
         $accessToken = $this->accessToken($credentials);
         $updated = 0;
         foreach ($skus as $listingId => $skuByVariation) {
-            $inventory = $this->inventorySkus->withSkus($this->gateway->inventory($app, $accessToken, (string) $listingId), $skuByVariation);
+            $inventory = $this->inventorySkus->withSkus($this->listings->inventory($app, $accessToken, (string) $listingId), $skuByVariation);
             if (null !== $inventory) {
-                $this->gateway->updateInventory($app, $accessToken, (string) $listingId, $inventory);
+                $this->listings->updateInventory($app, $accessToken, (string) $listingId, $inventory);
                 ++$updated;
             }
         }
@@ -96,21 +98,21 @@ final readonly class EtsyConnector implements AuthorizingConnector, CatalogueRea
 
     public function authorizationUrl(Credentials $credentials, string $redirectUri, string $state, string $codeChallenge): string
     {
-        return $this->gateway->authorizationUrl(self::app($credentials), $redirectUri, $state, $codeChallenge);
+        return $this->oauth->authorizationUrl(self::app($credentials), $redirectUri, $state, $codeChallenge);
     }
 
     public function authorize(Credentials $credentials, string $code, string $codeVerifier, string $redirectUri): Authorization
     {
         $app = self::app($credentials);
-        $tokens = $this->gateway->exchangeCode($app, $code, $codeVerifier, $redirectUri);
-        $shop = $this->gateway->shop($app, $tokens->accessToken);
+        $tokens = $this->oauth->exchangeCode($app, $code, $codeVerifier, $redirectUri);
+        $shop = $this->shops->shop($app, $tokens->accessToken);
 
         return new Authorization($tokens, $shop->id, $shop->name);
     }
 
     public function refresh(Credentials $credentials): Tokens
     {
-        return $this->gateway->refresh(self::app($credentials), $credentials->refreshToken ?? throw new ServiceNotConnected('Etsy'));
+        return $this->oauth->refresh(self::app($credentials), $credentials->refreshToken ?? throw new ServiceNotConnected('Etsy'));
     }
 
     private function shopId(Credentials $credentials): string

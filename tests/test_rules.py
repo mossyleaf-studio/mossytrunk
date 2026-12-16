@@ -176,6 +176,19 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.params("public function place(int $a): void {}", {key: 8})))
         self.assertEqual(1, len(self.params(method, {"src/Shop/Application/Gone.php::place": 8, key: 8})))
 
+    def ports(self, methods, path="src/Integration/Infrastructure/Connector/Etsy/EtsyGateway.php"):
+        body = "".join("    public function m%d(int $a): void;\n" % number for number in range(methods))
+        return list(rules_local.PER_REPO["port-size"](".", [(path, "<?php\ninterface EtsyGateway\n{\n%s}\n" % body)], {}))
+
+    def test_connector_ports_are_capped_at_six_methods(self):
+        self.assertEqual(1, len(self.ports(7)))
+        self.assertEqual([], self.ports(6))
+        self.assertEqual([], self.ports(9, "src/Integration/Application/Wide.php"))
+
+    def test_classes_in_connectors_are_not_ports(self):
+        files = [("src/Integration/Infrastructure/Connector/Etsy/Wide.php", "<?php\nfinal class Wide\n{\n" + "    public function m(): void {}\n" * 9 + "}\n")]
+        self.assertEqual([], list(rules_local.PER_REPO["port-size"](".", files, {})))
+
     def sizes(self, files, limits=None):
         return [why for _, _, why in rules_local.PER_REPO["file-size"](".", files, {"fileLimits": limits or {}})]
 

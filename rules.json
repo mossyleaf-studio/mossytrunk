@@ -71,7 +71,6 @@
             "App\\Discount\\Domain\\DiscountRule": 40,
             "App\\Stock\\Domain\\StockItem": 58,
             "App\\Design\\Domain\\Design": 48,
-            "App\\Integration\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
             "App\\Product\\Domain\\ProductType": 43
         }
     }
