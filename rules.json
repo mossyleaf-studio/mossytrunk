@@ -48,6 +48,7 @@
             "src/Domain/Stock/StockItem.php"
         ],
         "toast-outside-mutation": [
+            "assets/vue/pages/AccountingPage.vue",
             "assets/vue/pages/ChannelDetailPage.vue",
             "assets/vue/pages/ChannelsPage.vue",
             "assets/vue/pages/DesignDetailPage.vue",

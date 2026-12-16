@@ -4,6 +4,7 @@ import re
 MAX_PARAMS = 7
 MAX_LINES = {"src/": {".php": 300}, "assets/": {".vue": 250, ".js": 150}}
 SCRIPTS = (".js", ".vue")
+TOAST_OUTSIDE_MUTATION = r"toast\.success\(|toast\.attempt\((?:[^(),\n]|\((?:[^()\n]|\([^()\n]*\))*\))*,\s*[^\s)]"
 
 
 def line_of(text, offset):
@@ -28,7 +29,7 @@ def rule_silent_mutation(path, text, config):
 def rule_toast_outside_mutation(path, text, config):
     if not path.startswith("assets/vue/pages/") or not path.endswith(SCRIPTS):
         return
-    yield from scan(text, r"toast\.success\(", "show the success toast through useMutation, not in the page")
+    yield from scan(text, TOAST_OUTSIDE_MUTATION, "show the success toast through useMutation, not in the page")
 
 
 def rule_sentinel(path, text, config):

@@ -110,6 +110,13 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    const archive = useMutation(archiveProduct, t('x'));\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useMutation.js", "    if (message) toast.success(message);\n"))
 
+    def test_a_page_shows_no_success_message_through_toast_attempt(self):
+        path = "assets/vue/pages/ProductsPage.vue"
+        self.assertEqual(1, len(self.scan("toast-outside-mutation", path, "    await toast.attempt(() => archive(id), t('x'));\n")))
+        self.assertEqual(1, len(self.scan("toast-outside-mutation", path, "    await toast.attempt(action, successMessage);\n")))
+        self.assertEqual([], self.scan("toast-outside-mutation", path, "    await toast.attempt(() => archive(id, force));\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", path, "    await toast.attempt(() => (on ? check(order.id) : uncheck(order.id)));\n"))
+
     def test_minus_one_sent_for_a_missing_value_is_rejected(self):
         self.assertEqual(1, len(self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -1,\n")))
         self.assertEqual([], self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -10,\n"))
