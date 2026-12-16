@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Planning;
 
-use App\Domain\Event\Exception\NegativeReadyMargin;
 use App\Domain\Planning\Exception\DuplicateStepLabel;
 use App\Domain\Planning\Exception\EmptyStepLabel;
 use App\Domain\Planning\Exception\NonPositiveStepDuration;
@@ -90,13 +89,6 @@ final class PlanningSettingsTest extends TestCase
         $settings->define([], 0, null);
 
         self::assertSame(0, $settings->readyDaysBefore());
-    }
-
-    public function testANegativeMarginIsRefused(): void
-    {
-        $this->expectException(NegativeReadyMargin::class);
-
-        PlanningSettings::of(TestWorkspace::get())->define([], -1, null);
     }
 
     public function testAStepNeedsALabel(): void

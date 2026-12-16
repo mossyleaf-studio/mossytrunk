@@ -12,6 +12,7 @@ use App\Domain\Product\Exception\VariantInUse;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Product\ProductType;
+use Symfony\Component\Uid\Ulid;
 
 final readonly class VariantUsage
 {
@@ -25,10 +26,12 @@ final readonly class VariantUsage
 
     public function assertUnused(ProductType $type, string $variant): void
     {
-        $used = array_any($this->products->ofType($type), static fn (Product $product): bool => $product->hasVariant($variant))
+        $products = $this->products->ofType($type);
+        $productIds = array_map(static fn (Product $product): Ulid => $product->id(), $products);
+        $used = array_any($products, static fn (Product $product): bool => $product->hasVariant($variant))
             || array_any($this->gabarits->ofType($type), static fn (Gabarit $gabarit): bool => $gabarit->usesVariant($variant))
             || array_any($this->designs->all(), static fn ($design): bool => $design->usesVariant($type, $variant))
-            || array_any($this->discountRules->all(), static fn ($rule): bool => $rule->usesVariant($type, $variant));
+            || array_any($this->discountRules->all(), static fn ($rule): bool => $rule->usesVariant($type->id(), $productIds, $variant));
 
         if ($used) {
             throw new VariantInUse($variant);

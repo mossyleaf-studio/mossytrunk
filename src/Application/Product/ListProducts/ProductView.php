@@ -101,7 +101,7 @@ final readonly class ProductView
     {
         $prices = [];
         foreach ($product->channelPrices() as $price) {
-            $prices[(string) $price->channel()->id()] = $price->price()->amount();
+            $prices[(string) $price->channelId()] = $price->price()->amount();
         }
 
         return $prices;

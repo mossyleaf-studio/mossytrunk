@@ -74,6 +74,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/app_e2e?serverVersion=18&charset=utf8
     volumes:
       - ./:/app
+      - e2e_cache:/app/var/cache
 
   oidc:
     image: ghcr.io/navikt/mock-oauth2-server:2.1.10
@@ -100,3 +101,4 @@ services:
 
 volumes:
   database_data:
+  e2e_cache:

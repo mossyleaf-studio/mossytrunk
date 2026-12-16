@@ -7,6 +7,7 @@ namespace App\Infrastructure\Persistence\Doctrine;
 use App\Application\WorkspaceContext;
 use App\Domain\Identity\Workspace;
 use App\Domain\Shared\Exception\NotFound;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -77,6 +78,39 @@ final readonly class WorkspaceScope
     public function get(string $entity, Ulid $id, string $kind): object
     {
         return $this->findOneBy($entity, ['id' => $id]) ?? throw new NotFound($kind, (string) $id);
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $entity
+     * @param list<Ulid>      $ids
+     *
+     * @return array<string, T>
+     */
+    public function findByIds(string $entity, array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $found = (array) $this->restrict($this->entityManager->createQueryBuilder()->select('e')->from($entity, 'e'), 'e')
+            ->andWhere('e.id IN (:ids)')
+            ->setParameter('ids', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $ids), ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
+
+        $byId = [];
+        foreach ($found as $item) {
+            if ($item instanceof $entity) {
+                $id = $this->entityManager->getUnitOfWork()->getSingleIdentifierValue($item);
+                if ($id instanceof Ulid) {
+                    $byId[(string) $id] = $item;
+                }
+            }
+        }
+
+        return $byId;
     }
 
     /**

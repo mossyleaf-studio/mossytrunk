@@ -4,58 +4,50 @@ declare(strict_types=1);
 
 namespace App\Domain\Discount;
 
-use App\Domain\Product\Exception\UnknownVariant;
-use App\Domain\Product\Product;
-use App\Domain\Product\ProductType;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
 
 #[ORM\Entity]
 class ProductTarget extends ConditionTarget
 {
-    #[ORM\ManyToOne(targetEntity: Product::class)]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
-    private Product $product;
+    #[ORM\Column(type: UlidType::NAME)]
+    private Ulid $productId;
 
-    public function __construct(DiscountCondition $condition, Product $product, ?string $variant = null)
+    public function __construct(DiscountCondition $condition, Ulid $productId, ?string $variant = null)
     {
         parent::__construct($condition);
-        $this->retarget($product, $variant);
+        $this->retarget($productId, $variant);
     }
 
-    public function retarget(Product $product, ?string $variant): void
+    public function retarget(Ulid $productId, ?string $variant): void
     {
-        $this->product = $product;
-        $this->variant = null === $variant ? null : ($product->variantNamed($variant) ?? throw new UnknownVariant($product->displayName(), $variant));
+        $this->productId = $productId;
+        $this->variant = $variant;
     }
 
-    public function subject(): Product
+    public function subjectId(): Ulid
     {
-        return $this->product;
+        return $this->productId;
     }
 
-    public function concerns(ProductType $type): bool
+    public function concerns(Ulid $typeId, array $productIds): bool
     {
-        return $this->product->type() === $type;
+        return array_any($productIds, fn (Ulid $id): bool => $id->equals($this->productId));
     }
 
     public function kind(): string
     {
-        return 'product';
+        return TargetKind::Product->value;
     }
 
     protected function matchesSubject(Ulid $productId, Ulid $typeId): bool
     {
-        return $this->product->id()->equals($productId);
+        return $this->productId->equals($productId);
     }
 
     protected function specificityOfSubject(): int
     {
         return 3;
-    }
-
-    protected function nameOfSubject(): string
-    {
-        return $this->product->displayName();
     }
 }

@@ -9,11 +9,10 @@ use App\Application\Planning\PlanningDay;
 use App\Application\Planning\ReleaseView;
 use App\Application\Planning\ReleaseViews;
 use App\Application\Planning\RestockView;
+use App\Application\Planning\RestockViews;
 use App\Domain\Event\Event;
 use App\Domain\Event\EventRepository;
-use App\Domain\Planning\Release;
 use App\Domain\Planning\ReleaseRepository;
-use App\Domain\Planning\Restock;
 use App\Domain\Planning\RestockRepository;
 use App\Domain\Planning\StepState;
 use App\Domain\Shared\BusinessTime;
@@ -32,7 +31,8 @@ final readonly class GetPlanningHandler
         private RestockRepository $restocks,
         private EventRepository $events,
         private PlanningCalendar $calendar,
-        private ReleaseViews $views,
+        private ReleaseViews $releaseViews,
+        private RestockViews $restockViews,
     ) {
     }
 
@@ -40,10 +40,10 @@ final readonly class GetPlanningHandler
     {
         $day = $this->calendar->today();
         $today = $day->today;
-        $releases = array_map(fn (Release $release): ReleaseView => $this->views->of($release, $day), $this->releases->all());
+        $releases = $this->releaseViews->of($this->releases->all(), $day);
         usort($releases, static fn (ReleaseView $a, ReleaseView $b): int => $a->day <=> $b->day);
         $restocks = array_values(array_filter(
-            array_map(static fn (Restock $restock): RestockView => RestockView::of($restock, $day), $this->restocks->all()),
+            $this->restockViews->of($this->restocks->all(), $day),
             static fn (RestockView $restock): bool => !$restock->past,
         ));
         usort($restocks, static fn (RestockView $a, RestockView $b): int => [$a->orderBy, $a->day] <=> [$b->orderBy, $b->day]);

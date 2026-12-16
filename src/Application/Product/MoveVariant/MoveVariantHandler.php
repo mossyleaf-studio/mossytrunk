@@ -14,6 +14,7 @@ use App\Domain\Product\Exception\SoldWithoutVariant;
 use App\Domain\Product\Exception\VariantMovedOntoItself;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductRepository;
+use App\Domain\Product\SellableItem;
 use App\Domain\Shared\OptionalText;
 use App\Domain\Stock\StockRepository;
 use Symfony\Component\Uid\Ulid;
@@ -52,7 +53,7 @@ final readonly class MoveVariantHandler
         foreach ($this->externalItems->linkedTo($source->id()) as $item) {
             $item->relink($source->id(), $variant, $target->id(), $to->variant);
         }
-        $this->retire($source, $variant, $target, $targetVariant);
+        $this->retire($source, $variant, $target, $to);
 
         $this->transaction->commit();
 
@@ -80,7 +81,7 @@ final readonly class MoveVariantHandler
         $target->addVariant($targetVariant);
     }
 
-    private function retire(Product $source, ?string $variant, Product $target, ?string $targetVariant): void
+    private function retire(Product $source, ?string $variant, Product $target, SellableItem $to): void
     {
         if (null !== $variant) {
             $source->removeVariant($variant);
@@ -89,7 +90,7 @@ final readonly class MoveVariantHandler
             return;
         }
         foreach ($this->discountRules->all() as $rule) {
-            $rule->replaceProduct($source, $variant, $target, $targetVariant);
+            $rule->replaceProduct($source->id(), $source->displayName(), $variant, $target->id(), $to->variant, $target->variants());
         }
         $this->products->remove($source);
     }

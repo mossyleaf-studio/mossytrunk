@@ -106,6 +106,18 @@ final class MoveVariantTest extends KernelTestCase
         ));
     }
 
+    public function testMovingTheLastVariantIntoANewProductMovesItsDiscountsOntoTheNewProduct(): void
+    {
+        $old = $this->product('Vieux print', 1_500, ['A4']);
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('2 prints', 2_500, DiscountRules::product($old, 2, 'A4')));
+
+        $new = $this->move(new MoveVariant($old, 'A4', null, 'Print', 'A4'));
+
+        self::assertSame(['Print'], array_column($this->products(), 'name'));
+        $target = self::getContainer()->get(ListDiscountRulesHandler::class)()[0]->conditions[0]['targets'][0];
+        self::assertSame([(string) $new, 'Print · A4', 'A4'], [$target['id'], $target['name'], $target['variant']]);
+    }
+
     public function testATargetSoldWithoutVariantCannotGetAFirstOne(): void
     {
         $lichen = $this->product('Mug Lichen', 1_200);

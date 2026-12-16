@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Planning;
 
+use App\Domain\Event\Event;
 use App\Domain\Planning\Release;
 use App\Domain\Planning\ScheduledStep;
 use App\Domain\Shared\BusinessTime;
@@ -25,17 +26,20 @@ final readonly class ReleaseView
     ) {
     }
 
-    public static function of(Release $release, PlanningDay $day, int $designs): self
+    /**
+     * @param array{kind: string, id: string, name: string} $owner
+     */
+    public static function of(Release $release, PlanningDay $day, int $designs, array $owner, ?Event $event): self
     {
         $today = $day->today;
-        $event = $release->event();
+        $days = null === $event ? null : $day->daysOf($event);
 
         return new self(
             (string) $release->id(),
-            self::ownerOf($release),
-            BusinessTime::day($release->releaseDay()),
+            $owner,
+            BusinessTime::day($release->releaseDay($days)),
             null === $event ? null : ['id' => (string) $event->id(), 'name' => $event->name()],
-            $release->isPastOn($today),
+            $release->isPastOn($today, $days),
             array_map(static fn (ScheduledStep $step): array => [
                 'label' => $step->label,
                 'days' => $step->days,
@@ -46,21 +50,7 @@ final readonly class ReleaseView
                 'start' => BusinessTime::day($step->start),
                 'end' => BusinessTime::day($step->end),
                 'state' => $step->stateOn($today)->value,
-            ], $release->scheduledSteps($day->readyDaysBefore, $designs, $day->restDay)),
+            ], $release->scheduledSteps($days, $designs, $day->restDay)),
         );
-    }
-
-    /**
-     * @return array{kind: string, id: string, name: string}
-     */
-    private static function ownerOf(Release $release): array
-    {
-        $collection = $release->collection();
-        if (null !== $collection) {
-            return ['kind' => 'collection', 'id' => (string) $collection->id(), 'name' => $collection->name()];
-        }
-        $design = $release->design() ?? throw new \LogicException();
-
-        return ['kind' => 'design', 'id' => (string) $design->id(), 'name' => $design->name()];
     }
 }

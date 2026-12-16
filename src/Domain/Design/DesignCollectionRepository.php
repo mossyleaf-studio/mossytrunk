@@ -15,6 +15,13 @@ interface DesignCollectionRepository
     public function get(Ulid $id): DesignCollection;
 
     /**
+     * @param list<Ulid> $ids
+     *
+     * @return array<string, DesignCollection>
+     */
+    public function findByIds(array $ids): array;
+
+    /**
      * @return list<DesignCollection>
      */
     public function all(): array;

@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Application\Planning;
 
 use App\Application\Planning\GetPlanning\PlanningView;
+use App\Domain\Event\Event;
 use App\Domain\Planning\Restock;
+use App\Domain\Purchasing\Supplier;
+use App\Domain\Purchasing\SupplierOrder;
 use App\Domain\Shared\BusinessTime;
 
 /**
@@ -35,26 +38,25 @@ final readonly class RestockView
     ) {
     }
 
-    public static function of(Restock $restock, PlanningDay $day): self
+    public static function of(Restock $restock, PlanningDay $day, Supplier $supplier, ?Event $event, ?SupplierOrder $order): self
     {
-        $event = $restock->event();
+        $days = null === $event ? null : $day->daysOf($event);
         $orderedOn = $restock->orderedOn();
-        $order = $restock->supplierOrder();
 
         return new self(
             (string) $restock->id(),
-            ['id' => (string) $restock->supplier()->id(), 'name' => $restock->supplier()->name()],
+            ['id' => (string) $supplier->id(), 'name' => $supplier->name()],
             $restock->note(),
-            BusinessTime::day($restock->targetDay()),
+            BusinessTime::day($restock->targetDay($days)),
             null === $event ? null : ['id' => (string) $event->id(), 'name' => $event->name()],
-            BusinessTime::day($restock->readyBy($day->readyDaysBefore)),
+            BusinessTime::day($restock->readyBy($days)),
             $restock->leadDays(),
-            BusinessTime::day($restock->orderBy($day->readyDaysBefore)),
+            BusinessTime::day($restock->orderBy($days)),
             $restock->isOrdered(),
             null === $orderedOn ? null : BusinessTime::day($orderedOn),
             null === $order ? null : ['id' => (string) $order->id(), 'reference' => $order->reference()],
-            $restock->stateOn($day->today, $day->readyDaysBefore)->value,
-            $restock->isPastOn($day->today),
+            $restock->stateOn($day->today, $days)->value,
+            $restock->isPastOn($day->today, $days),
         );
     }
 

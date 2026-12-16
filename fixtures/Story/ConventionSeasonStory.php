@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Story;
 
+use App\Application\Discount\DiscountTargets;
 use App\Application\Integration\ConnectionSecrets;
 use App\Domain\Design\Design;
 use App\Domain\Design\DesignCollection;
@@ -13,7 +14,6 @@ use App\Domain\Discount\ConditionSpec;
 use App\Domain\Discount\DiscountAction;
 use App\Domain\Discount\DiscountCalculator;
 use App\Domain\Discount\DiscountRule;
-use App\Domain\Discount\TargetSpec;
 use App\Domain\Discount\ValidityPeriod;
 use App\Domain\Event\Event;
 use App\Domain\Identity\Workspace;
@@ -25,6 +25,7 @@ use App\Domain\Order\EventReference;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\PaymentMethod;
+use App\Domain\Planning\PlacedOrder;
 use App\Domain\Planning\PlanningSettings;
 use App\Domain\Planning\Release;
 use App\Domain\Planning\Restock;
@@ -130,14 +131,14 @@ final class ConventionSeasonStory extends Story
             'validity' => $validity,
         ]);
         $rules = [
-            $rule('3 stickers pour 10 €', [ConditionSpec::on(3, $sticker)], DiscountAction::fixedPrice(Money::cents(1_000))),
-            $rule('2 prints et 1 sticker pour 30 €', [ConditionSpec::on(2, $print), ConditionSpec::on(1, $sticker)], DiscountAction::fixedPrice(Money::cents(3_000))),
-            $rule('Prints A3 : −10 %', [ConditionSpec::on(1, $print, 'A3')], DiscountAction::percentOff(1_000)),
-            $rule('3 au choix parmi Forêt, Rivière et zines : −2 €', [new ConditionSpec(3, [new TargetSpec($prints[0]), new TargetSpec($prints[1]), new TargetSpec($others[3]->type())])], DiscountAction::amountOff(Money::cents(200))),
-            $rule('T-shirt et tote bag : −5 €', [ConditionSpec::on(1, $others[0]), ConditionSpec::on(1, $others[1])], DiscountAction::amountOff(Money::cents(500))),
+            $rule('3 stickers pour 10 €', [DiscountTargets::on(3, $sticker)], DiscountAction::fixedPrice(Money::cents(1_000))),
+            $rule('2 prints et 1 sticker pour 30 €', [DiscountTargets::on(2, $print), DiscountTargets::on(1, $sticker)], DiscountAction::fixedPrice(Money::cents(3_000))),
+            $rule('Prints A3 : −10 %', [DiscountTargets::on(1, $print, 'A3')], DiscountAction::percentOff(1_000)),
+            $rule('3 au choix parmi Forêt, Rivière et zines : −2 €', [new ConditionSpec(3, [DiscountTargets::product($prints[0]), DiscountTargets::product($prints[1]), DiscountTargets::type($others[3]->type())])], DiscountAction::amountOff(Money::cents(200))),
+            $rule('T-shirt et tote bag : −5 €', [DiscountTargets::on(1, $others[0]), DiscountTargets::on(1, $others[1])], DiscountAction::amountOff(Money::cents(500))),
             $rule(
                 'Pin\'s et zine : −10 % (Angoulême)',
-                [ConditionSpec::on(1, $others[2]), ConditionSpec::on(1, $others[3])],
+                [DiscountTargets::on(1, $others[2]), DiscountTargets::on(1, $others[3])],
                 DiscountAction::percentOff(1_000),
                 ValidityPeriod::between(new \DateTimeImmutable('-45 days'), new \DateTimeImmutable('-44 days')),
             ),
@@ -252,11 +253,11 @@ final class ConventionSeasonStory extends Story
         $shop->addCost('Commission Etsy', ChannelCostKind::Percent, 650);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->setPriceOn($shop, PriceAdjustment::byCents(100)->applyTo($product->sellingPrice()));
+            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(100)->applyTo($product->sellingPrice()));
         }
         foreach ([[-40, $stickers[0], 3, 0, 350], [-25, $forest, 1, 150, 490], [-6, $stickers[3], 2, 0, 350]] as [$daysAgo, $product, $quantity, $discount, $shipping]) {
             $variant = $product->hasVariants() ? 'A4' : null;
-            $item = $product->sellableOn($shop, $variant);
+            $item = $product->sellableOn($shop->id(), $variant);
             $placedAt = new \DateTimeImmutable(\sprintf('%d days 14:00', $daysAgo));
             $receiptId = (string) (3_100_000_000 + abs($daysAgo));
             $order = $this->persisted(Order::imported(
@@ -292,7 +293,7 @@ final class ConventionSeasonStory extends Story
         $shop->addCost('Frais de paiement SumUp', ChannelCostKind::Percent, 250);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->setPriceOn($shop, PriceAdjustment::byCents(50)->applyTo($product->sellingPrice()));
+            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(50)->applyTo($product->sellingPrice()));
         }
         $sales = [
             [-30, null, 'ML-4F7W-2KHD', $stickers[1], 4, 0, 250],
@@ -302,7 +303,7 @@ final class ConventionSeasonStory extends Story
         ];
         foreach ($sales as [$daysAgo, $cancelledDaysAgo, $saleId, $product, $quantity, $discount, $shipping]) {
             $variant = $product->hasVariants() ? 'A4' : null;
-            $item = $product->sellableOn($shop, $variant);
+            $item = $product->sellableOn($shop->id(), $variant);
             $stock = $this->stockOf($product, $variant);
             $placedAt = new \DateTimeImmutable(\sprintf('%d days 19:30', $daysAgo));
             $order = $this->persisted(Order::imported(
@@ -364,7 +365,7 @@ final class ConventionSeasonStory extends Story
         $template->define($steps, PlanningSettings::DEFAULT_READY_DAYS_BEFORE, PlanningSettings::DEFAULT_REST_DAY);
         $this->persisted($template);
         $steps[0]['done'] = true;
-        $this->persisted(Release::ofCollection($undergrowth, null, $upcoming, $steps));
+        $this->persisted(Release::ofCollection($this->workspace, $undergrowth->id(), null, $upcoming->id(), $steps));
 
         $this->persisted(Design::start($this->workspace, 'Héron', null, 'Idée de la brocante de Lyon.'))->workOn(false);
         $this->persisted(Design::start($this->workspace, $moss->name(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $moss->variants(), new \DateTimeImmutable('-30 days'));
@@ -416,9 +417,9 @@ final class ConventionSeasonStory extends Story
         }
         $this->entityManager->persist($received);
 
-        $this->persisted(Restock::plan($printer, 'Tirages A3 Forêt', $upcoming, 10));
-        $ordered = Restock::plan($printer, 'Tirages A4 Rivière', $upcoming, 10);
-        $ordered->orderedThrough($received);
+        $this->persisted(Restock::plan($this->workspace, $printer->id(), 'Tirages A3 Forêt', $upcoming->id(), 10));
+        $ordered = Restock::plan($this->workspace, $printer->id(), 'Tirages A4 Rivière', $upcoming->id(), 10);
+        $ordered->orderedThrough(new PlacedOrder($received->id(), $printer->id(), $received->orderedOn()), $printer->name());
         $this->persisted($ordered);
 
         $this->entityManager->persist(SupplierOrder::place(self::reference('CMF', new \DateTimeImmutable('-3 days')), $textile, new \DateTimeImmutable('-3 days'), array_map(

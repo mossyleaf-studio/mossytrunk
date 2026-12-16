@@ -14,6 +14,13 @@ interface DesignRepository
 
     public function remove(Design $design): void;
 
+    /**
+     * @param list<Ulid> $ids
+     *
+     * @return array<string, Design>
+     */
+    public function findByIds(array $ids): array;
+
     public function findByProduct(Ulid $productId): ?Design;
 
     /**

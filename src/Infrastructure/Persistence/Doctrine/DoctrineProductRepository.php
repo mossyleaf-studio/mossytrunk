@@ -108,10 +108,9 @@ final readonly class DoctrineProductRepository implements ProductRepository
 
     private function allQuery(): QueryBuilder
     {
-        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('p', 't', 'cp', 'c')->from(Product::class, 'p'), 'p')
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('p', 't', 'cp')->from(Product::class, 'p'), 'p')
             ->leftJoin('p.type', 't')
             ->leftJoin('p.channelPrices', 'cp')
-            ->leftJoin('cp.channel', 'c')
             ->orderBy('t.name', 'ASC')
             ->addOrderBy('p.name', 'ASC');
     }

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Planning;
 
-use App\Domain\Design\Design;
-use App\Domain\Design\DesignCollection;
-use App\Domain\Event\Event;
 use App\Domain\Identity\Workspace;
 use App\Domain\Planning\Exception\UnknownStep;
 use App\Domain\Shared\BusinessTime;
@@ -27,20 +24,17 @@ class Release
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Workspace $workspace;
 
-    #[ORM\ManyToOne(targetEntity: DesignCollection::class)]
-    #[ORM\JoinColumn(unique: true, nullable: true, onDelete: 'CASCADE')]
-    private ?DesignCollection $collection;
+    #[ORM\Column(type: UlidType::NAME, unique: true, nullable: true)]
+    private ?Ulid $collectionId;
 
-    #[ORM\ManyToOne(targetEntity: Design::class)]
-    #[ORM\JoinColumn(unique: true, nullable: true, onDelete: 'CASCADE')]
-    private ?Design $design;
+    #[ORM\Column(type: UlidType::NAME, unique: true, nullable: true)]
+    private ?Ulid $designId;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $day = null;
 
-    #[ORM\ManyToOne(targetEntity: Event::class)]
-    #[ORM\JoinColumn(nullable: true)]
-    private ?Event $event = null;
+    #[ORM\Column(type: UlidType::NAME, nullable: true)]
+    private ?Ulid $eventId = null;
 
     /** @var list<array{label: string, days: int|float, perDesign: bool, waiting: bool, done: bool}> */
     #[ORM\Column(type: Types::JSON)]
@@ -49,36 +43,36 @@ class Release
     /**
      * @param list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool}> $steps
      */
-    private function __construct(Workspace $workspace, ?DesignCollection $collection, ?Design $design, ?\DateTimeImmutable $day, ?Event $event, array $steps)
+    private function __construct(Workspace $workspace, ?Ulid $collectionId, ?Ulid $designId, ?\DateTimeImmutable $day, ?Ulid $eventId, array $steps)
     {
         $this->id = new Ulid();
         $this->workspace = $workspace;
-        $this->collection = $collection;
-        $this->design = $design;
-        $this->schedule($day, $event);
+        $this->collectionId = $collectionId;
+        $this->designId = $designId;
+        $this->schedule($day, $eventId);
         $this->replan($steps);
     }
 
     /**
      * @param list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool}> $steps
      */
-    public static function ofCollection(DesignCollection $collection, ?\DateTimeImmutable $day, ?Event $event, array $steps): self
+    public static function ofCollection(Workspace $workspace, Ulid $collectionId, ?\DateTimeImmutable $day, ?Ulid $eventId, array $steps): self
     {
-        return new self($collection->workspace(), $collection, null, $day, $event, $steps);
+        return new self($workspace, $collectionId, null, $day, $eventId, $steps);
     }
 
     /**
      * @param list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool}> $steps
      */
-    public static function ofDesign(Design $design, ?\DateTimeImmutable $day, ?Event $event, array $steps): self
+    public static function ofDesign(Workspace $workspace, Ulid $designId, ?\DateTimeImmutable $day, ?Ulid $eventId, array $steps): self
     {
-        return new self($design->workspace(), null, $design, $day, $event, $steps);
+        return new self($workspace, null, $designId, $day, $eventId, $steps);
     }
 
-    public function schedule(?\DateTimeImmutable $day, ?Event $event): void
+    public function schedule(?\DateTimeImmutable $day, ?Ulid $eventId): void
     {
-        $this->day = TargetDay::chosen($day, $event);
-        $this->event = $event;
+        $this->day = TargetDay::chosen($day, $eventId);
+        $this->eventId = $eventId;
     }
 
     /**
@@ -109,14 +103,14 @@ class Release
         return $this->workspace;
     }
 
-    public function collection(): ?DesignCollection
+    public function collectionId(): ?Ulid
     {
-        return $this->collection;
+        return $this->collectionId;
     }
 
-    public function design(): ?Design
+    public function designId(): ?Ulid
     {
-        return $this->design;
+        return $this->designId;
     }
 
     public function day(): ?\DateTimeImmutable
@@ -124,19 +118,19 @@ class Release
         return $this->day;
     }
 
-    public function event(): ?Event
+    public function eventId(): ?Ulid
     {
-        return $this->event;
+        return $this->eventId;
     }
 
-    public function releaseDay(): \DateTimeImmutable
+    public function releaseDay(?EventDays $days): \DateTimeImmutable
     {
-        return TargetDay::of($this->day, $this->event);
+        return TargetDay::of($this->day, $days);
     }
 
-    public function isPastOn(\DateTimeImmutable $today): bool
+    public function isPastOn(\DateTimeImmutable $today, ?EventDays $days): bool
     {
-        return BusinessTime::day($this->releaseDay()) < BusinessTime::day($today);
+        return BusinessTime::day($this->releaseDay($days)) < BusinessTime::day($today);
     }
 
     /**
@@ -150,13 +144,8 @@ class Release
     /**
      * @return list<ScheduledStep>
      */
-    public function scheduledSteps(int $workspaceReadyDaysBefore, int $designs, ?int $restDay): array
+    public function scheduledSteps(?EventDays $days, int $designs, ?int $restDay): array
     {
-        return ReleaseSchedule::endingOn($this->lastStepDay($workspaceReadyDaysBefore), $this->steps, $designs, $restDay);
-    }
-
-    private function lastStepDay(int $workspaceReadyDaysBefore): \DateTimeImmutable
-    {
-        return $this->event?->readyBy($workspaceReadyDaysBefore) ?? $this->releaseDay()->modify('-1 day');
+        return ReleaseSchedule::endingOn($days->readyBy ?? $this->releaseDay($days)->modify('-1 day'), $this->steps, $designs, $restDay);
     }
 }
