@@ -11,6 +11,7 @@ use App\Application\Stock\StockKeeper;
 use App\Application\Transaction;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Shared\Money;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class UpdateProductHandler
@@ -21,6 +22,7 @@ final readonly class UpdateProductHandler
         private ReferenceAvailability $availability,
         private StockKeeper $stock,
         private ChannelPricing $channelPricing,
+        private ClockInterface $clock,
         private Transaction $transaction,
     ) {
     }
@@ -34,7 +36,7 @@ final readonly class UpdateProductHandler
             $product->changeReference($command->reference);
         }
         $product->rename($command->name);
-        $product->reprice(Money::cents($command->sellingPriceCents));
+        $product->reprice(Money::cents($command->sellingPriceCents), $this->clock->now());
         $this->channelPricing->assign($product, $command->channelPrices);
         $product->replaceVariants($command->variants);
         $this->stock->followVariants($product);

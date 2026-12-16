@@ -12,6 +12,7 @@ use App\Domain\Reference\ReferenceFormatRepository;
 use App\Domain\Reference\ReferenceKind;
 use App\Domain\Sales\SalesChannel;
 use App\Domain\Sales\SalesChannelRepository;
+use Psr\Clock\ClockInterface;
 
 final readonly class WorkspaceOpening
 {
@@ -20,14 +21,16 @@ final readonly class WorkspaceOpening
         private SalesChannelRepository $channels,
         private ReferenceFormatRepository $formats,
         private Translator $translator,
+        private ClockInterface $clock,
     ) {
     }
 
     public function open(string $name): Workspace
     {
-        $workspace = Workspace::create($name);
+        $now = $this->clock->now();
+        $workspace = Workspace::create($name, $now);
         $this->workspaces->add($workspace);
-        $this->channels->add(SalesChannel::main($workspace, $this->translator->trans('sales.main_channel')));
+        $this->channels->add(SalesChannel::main($workspace, $this->translator->trans('sales.main_channel'), $now));
         foreach (ReferenceKind::cases() as $kind) {
             $this->formats->add(ReferenceFormat::standard($workspace, $kind));
         }

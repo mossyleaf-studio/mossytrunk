@@ -7,6 +7,7 @@ namespace App\Application\Design\DeclineDesign;
 use App\Application\Transaction;
 use App\Domain\Design\DesignRepository;
 use App\Domain\Design\GabaritRepository;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class DeclineDesignHandler
@@ -14,13 +15,14 @@ final readonly class DeclineDesignHandler
     public function __construct(
         private DesignRepository $designs,
         private GabaritRepository $gabarits,
+        private ClockInterface $clock,
         private Transaction $transaction,
     ) {
     }
 
     public function __invoke(string $designId, string $gabaritId): Ulid
     {
-        $declination = $this->designs->get(Ulid::fromString($designId))->decline($this->gabarits->get(Ulid::fromString($gabaritId)));
+        $declination = $this->designs->get(Ulid::fromString($designId))->decline($this->gabarits->get(Ulid::fromString($gabaritId)), $this->clock->now());
         $this->transaction->commit();
 
         return $declination->id();

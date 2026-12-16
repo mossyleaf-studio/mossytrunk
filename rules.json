@@ -19,24 +19,6 @@
         "icons": [
             "assets/vue/components/reports/AbcConcentration.vue"
         ],
-        "domain-clock": [
-            "src/Domain/Design/Declination.php",
-            "src/Domain/Design/Design.php",
-            "src/Domain/Event/Donation.php",
-            "src/Domain/Event/Expense.php",
-            "src/Domain/Identity/User.php",
-            "src/Domain/Identity/Workspace.php",
-            "src/Domain/Identity/WorkspaceSecret.php",
-            "src/Domain/Integration/ServiceConnection.php",
-            "src/Domain/Product/Product.php",
-            "src/Domain/Sales/SalesChannel.php"
-        ],
-        "commit-outside-handler": [
-            "src/Application/Integration/ConnectionSession.php",
-            "src/Application/Integration/ImportCatalogue/CatalogueLinker.php",
-            "src/Application/Planning/ReleasePlanning.php",
-            "src/Application/Reference/ReferenceRenumbering.php"
-        ],
         "variant-equality": [
             "src/Application/Integration/PublishCatalogue/PublishCatalogueHandler.php",
             "src/Application/Stock/ProductStock.php",

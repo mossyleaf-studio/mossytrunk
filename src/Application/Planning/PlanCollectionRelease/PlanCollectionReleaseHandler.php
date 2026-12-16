@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Planning\PlanCollectionRelease;
 
-use App\Application\Planning\ReleasePlanning;
 use App\Application\Planning\TargetEvent;
+use App\Application\Transaction;
 use App\Domain\Design\DesignCollectionRepository;
 use App\Domain\Planning\Exception\ReleaseAlreadyPlanned;
 use App\Domain\Planning\Release;
@@ -17,8 +17,8 @@ final readonly class PlanCollectionReleaseHandler
     public function __construct(
         private ReleaseRepository $releases,
         private DesignCollectionRepository $collections,
-        private ReleasePlanning $planning,
         private TargetEvent $targetEvent,
+        private Transaction $transaction,
     ) {
     }
 
@@ -29,6 +29,10 @@ final readonly class PlanCollectionReleaseHandler
             throw new ReleaseAlreadyPlanned($collection->name());
         }
 
-        return $this->planning->keep(Release::ofCollection($collection->workspace(), $collection->id(), $command->day, $this->targetEvent->of($command->eventId)?->id(), $command->steps));
+        $release = Release::ofCollection($collection->workspace(), $collection->id(), $command->day, $this->targetEvent->of($command->eventId)?->id(), $command->steps);
+        $this->releases->add($release);
+        $this->transaction->commit();
+
+        return $release->id();
     }
 }

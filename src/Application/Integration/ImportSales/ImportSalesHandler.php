@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Integration\ImportSales;
 
+use App\Application\Integration\ConnectionOpening;
 use App\Application\Integration\ExternalSale;
 use App\Application\Transaction;
 use App\Domain\Order\OrderedItem;
@@ -12,6 +13,7 @@ use App\Domain\Shared\BusinessTime;
 final readonly class ImportSalesHandler
 {
     public function __construct(
+        private ConnectionOpening $opening,
         private ServiceSales $serviceSales,
         private ExternalItemResolution $resolution,
         private ImportedCatalogues $catalogues,
@@ -23,7 +25,9 @@ final readonly class ImportSalesHandler
 
     public function __invoke(string $service): ImportReport
     {
-        $fetched = $this->serviceSales->of($service);
+        $opened = $this->opening->ofService($service);
+        $this->transaction->commit();
+        $fetched = $this->serviceSales->of($opened);
         $description = $fetched->description;
 
         $catalogue = $this->catalogues->create();

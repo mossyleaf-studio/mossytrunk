@@ -7,14 +7,16 @@ namespace App\Tests\Functional\Application\Integration;
 use App\Application\Accounting\ExportOrders\ExportOrdersHandler;
 use App\Application\Integration\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Application\Integration\ConfigureConnection\AddConnectionHandler;
-use App\Application\Integration\ConnectionSession;
+use App\Application\Integration\ConnectionSecrets;
 use App\Application\Integration\DisconnectService\DisconnectServiceHandler;
 use App\Application\Integration\Exception\ServiceNotConnected;
+use App\Application\Integration\Exception\ServiceUnreachable;
 use App\Application\Integration\ImportSales\ImportSalesHandler;
 use App\Application\Integration\LinkExternalItem\LinkExternalItemHandler;
 use App\Application\Integration\ListExternalItems\ListExternalItemsHandler;
 use App\Application\Integration\ListServices\ListServicesHandler;
 use App\Application\Integration\ListServices\ServiceView;
+use App\Application\Integration\ServiceCredentials;
 use App\Application\Order\GetOrder\GetOrderHandler;
 use App\Application\Order\ListOrders\ListOrdersHandler;
 use App\Application\Order\RequestedLine;
@@ -29,6 +31,7 @@ use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\ExternalSales;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\LocaleSwitcher;
 
@@ -225,8 +228,28 @@ final class ImportEtsySalesTest extends KernelTestCase
         $connection = self::getContainer()->get(ServiceConnectionRepository::class)->get('etsy');
         $connection->renewToken(new \DateTimeImmutable('-1 minute'));
 
-        self::assertSame('fake-access-renewed', self::getContainer()->get(ConnectionSession::class)->credentials($connection)->accessToken);
+        self::assertSame('fake-access-renewed', self::getContainer()->get(ServiceCredentials::class)->authorized($connection)->accessToken);
         self::assertGreaterThan(new \DateTimeImmutable('+30 minutes'), $connection->tokenExpiresAt());
+    }
+
+    public function testARenewedTokenSurvivesAFailedImport(): void
+    {
+        $this->authorize();
+        $entities = self::getContainer()->get(EntityManagerInterface::class);
+        self::getContainer()->get(ServiceConnectionRepository::class)->get('etsy')->renewToken(new \DateTimeImmutable('-1 minute'));
+        $entities->flush();
+        self::getContainer()->get(FakeEtsyGateway::class)->willFailReceipts(new ServiceUnreachable('Etsy', 'api.etsy.com'));
+
+        try {
+            $this->import();
+            self::fail('The import should have failed.');
+        } catch (ServiceUnreachable) {
+        }
+        $entities->clear();
+
+        $connection = self::getContainer()->get(ServiceConnectionRepository::class)->get('etsy');
+        self::assertGreaterThan(new \DateTimeImmutable('+30 minutes'), $connection->tokenExpiresAt());
+        self::assertSame('fake-access-renewed', self::getContainer()->get(ConnectionSecrets::class)->reveal($connection, 'access_token'));
     }
 
     private function authorize(): string

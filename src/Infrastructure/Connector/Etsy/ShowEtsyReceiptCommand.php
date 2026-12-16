@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Connector\Etsy;
 
-use App\Application\Integration\ConnectionSession;
+use App\Application\Integration\ServiceCredentials;
 use App\Domain\Identity\WorkspaceRepository;
 use App\Domain\Integration\ServiceConnection;
 use App\Domain\Shared\Exception\DomainException;
@@ -22,7 +22,7 @@ final readonly class ShowEtsyReceiptCommand
     public function __construct(
         private WorkspaceRepository $workspaces,
         private EntityManagerInterface $entityManager,
-        private ConnectionSession $session,
+        private ServiceCredentials $credentials,
         private EtsyApiGateway $gateway,
     ) {
     }
@@ -50,7 +50,8 @@ final readonly class ShowEtsyReceiptCommand
 
         $receiptId = (string) preg_replace('/^ETSY-/i', '', trim($number));
         try {
-            $credentials = $this->session->credentials($connection);
+            $credentials = $this->credentials->authorized($connection);
+            $this->entityManager->flush();
             $app = new EtsyApp($credentials->get('keystring'), $credentials->get('shared_secret'));
             $accessToken = (string) $credentials->accessToken;
             $shopId = (string) $credentials->accountId;

@@ -25,6 +25,7 @@ final class FakeEtsyGateway implements EtsyGateway
     private array $updates = [];
 
     private ?ServiceUnavailable $describingFailure = null;
+    private ?ServiceUnavailable $receiptsFailure = null;
 
     private ?\DateTimeImmutable $receiptsSince = null;
 
@@ -57,6 +58,11 @@ final class FakeEtsyGateway implements EtsyGateway
     public function willFailDescribing(ServiceUnavailable $failure): void
     {
         $this->describingFailure = $failure;
+    }
+
+    public function willFailReceipts(ServiceUnavailable $failure): void
+    {
+        $this->receiptsFailure = $failure;
     }
 
     /**
@@ -121,6 +127,9 @@ final class FakeEtsyGateway implements EtsyGateway
     public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): EtsyReceipts
     {
         ++$this->calls;
+        if (null !== $this->receiptsFailure) {
+            throw $this->receiptsFailure;
+        }
         $this->receiptsSince = $since;
         $served = $this->served();
         $receipts = array_values(array_filter($served->receipts, static fn (array $receipt): bool => null === $since || (int) Json::number($receipt['create_timestamp'] ?? $receipt['created_timestamp'] ?? 0) >= $since->getTimestamp()));

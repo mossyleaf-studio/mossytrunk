@@ -12,6 +12,7 @@ use App\Domain\Stock\StockCheck;
 use App\Domain\Stock\StockCount;
 use App\Domain\Stock\StockItem;
 use App\Tests\Support\Costs;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -26,7 +27,7 @@ final class StockCheckTest extends TestCase
     protected function setUp(): void
     {
         $this->eventId = new Ulid();
-        $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get()), 100);
+        $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()), 100);
         $this->stock = StockItem::open($this->sticker, null);
         $this->stock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
     }
@@ -82,7 +83,7 @@ final class StockCheckTest extends TestCase
 
     public function testMissingSuppliesAreConsumedNotFlagged(): void
     {
-        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get());
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
         $flyers = StockItem::open($flyer, null);
         $flyers->receive(100, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
 

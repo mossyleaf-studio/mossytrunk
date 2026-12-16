@@ -13,6 +13,7 @@ use App\Domain\Product\SellingPriceChange;
 use App\Domain\Shared\Exception\NegativeAmount;
 use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -103,7 +104,7 @@ final class ProductPricesTest extends TestCase
 
     public function testASupplyOnlyKeepsAZeroPrice(): void
     {
-        $supply = Product::supply(TestWorkspace::get(), 'SUP-1', 'Pochette', TestProductType::get());
+        $supply = Product::supply(TestWorkspace::get(), 'SUP-1', 'Pochette', TestProductType::get(), TestMoment::get());
         $prices = new ProductPrices($supply, new ArrayCollection(), new ArrayCollection(), Money::zero());
 
         $this->expectException(SupplyIsNotSold::class);
@@ -115,7 +116,7 @@ final class ProductPricesTest extends TestCase
      */
     private function prices(Money $current, array $history = []): ProductPrices
     {
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestProductType::get());
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestProductType::get(), TestMoment::get());
         $changes = new ArrayCollection(array_map(
             fn (array $row): SellingPriceChange => new SellingPriceChange($product, Money::cents($row[0]), $this->at($row[1])),
             $history,

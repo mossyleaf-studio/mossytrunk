@@ -7,11 +7,12 @@ namespace App\Application\Product;
 use App\Domain\Product\Product;
 use App\Domain\Sales\SalesChannelRepository;
 use App\Domain\Shared\Money;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class ChannelPricing
 {
-    public function __construct(private SalesChannelRepository $channels)
+    public function __construct(private SalesChannelRepository $channels, private ClockInterface $clock)
     {
     }
 
@@ -25,7 +26,7 @@ final readonly class ChannelPricing
             if (null === $cents) {
                 $product->followSellingPriceOn($channel->id());
             } else {
-                $product->setPriceOn($channel->isMain() ? null : $channel->id(), Money::cents($cents));
+                $product->setPriceOn($channel->isMain() ? null : $channel->id(), Money::cents($cents), $this->clock->now());
             }
         }
     }

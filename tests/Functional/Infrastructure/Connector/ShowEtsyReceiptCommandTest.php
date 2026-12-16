@@ -6,7 +6,7 @@ namespace App\Tests\Functional\Infrastructure\Connector;
 
 use App\Application\Integration\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Application\Integration\ConfigureConnection\AddConnectionHandler;
-use App\Application\Integration\ConnectionSession;
+use App\Application\Integration\ServiceCredentials;
 use App\Domain\Identity\WorkspaceRepository;
 use App\Infrastructure\Connector\Etsy\EtsyApiGateway;
 use App\Infrastructure\Connector\Etsy\ShowEtsyReceiptCommand;
@@ -77,7 +77,7 @@ final class ShowEtsyReceiptCommandTest extends KernelTestCase
         return new ShowEtsyReceiptCommand(
             self::getContainer()->get(WorkspaceRepository::class),
             self::getContainer()->get(EntityManagerInterface::class),
-            self::getContainer()->get(ConnectionSession::class),
+            self::getContainer()->get(ServiceCredentials::class),
             new EtsyApiGateway($client, $clock),
         );
     }

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Application\Integration\PublishCatalogue;
 
-use App\Application\Integration\AddedConnection;
 use App\Application\Integration\CataloguePublishing;
-use App\Application\Integration\ConnectionSession;
+use App\Application\Integration\ConnectionOpening;
 use App\Application\Integration\Connectors;
 use App\Application\Integration\Exception\EmptyCatalogue;
 use App\Application\Integration\StockedCollection;
 use App\Application\Integration\StockedItem;
 use App\Application\Integration\StockedProduct;
+use App\Application\Transaction;
 use App\Domain\Design\DesignCollection;
 use App\Domain\Design\DesignCollectionRepository;
 use App\Domain\Product\Product;
@@ -26,13 +26,13 @@ final readonly class PublishCatalogueHandler
 {
     public function __construct(
         private Connectors $connectors,
-        private AddedConnection $addedConnections,
-        private ConnectionSession $session,
+        private ConnectionOpening $opening,
         private ProductRepository $products,
         private SalesChannelRepository $channels,
         private StockRepository $stock,
         private ProductDescriptions $descriptions,
         private DesignCollectionRepository $collections,
+        private Transaction $transaction,
     ) {
     }
 
@@ -40,13 +40,15 @@ final readonly class PublishCatalogueHandler
     {
         $connector = $this->connectors->capable($service, CataloguePublishing::class);
         $label = $connector->describe()->label;
-        $credentials = $this->session->credentials($this->addedConnections->of($connector));
+        $credentials = $this->opening->of($connector)->credentials;
+        $this->transaction->commit();
 
         $products = $this->stocked($this->channels->linkedTo($service));
         if ([] === $products) {
             throw new EmptyCatalogue($label);
         }
         $described = $this->descriptions->of($products);
+        $this->transaction->commit();
         $changes = $connector->publishCatalogue($credentials, $described->products);
 
         return new PublishedCatalogue($label, \count($products), $changes->created, $changes->updated, $changes->retired, $described->reports);

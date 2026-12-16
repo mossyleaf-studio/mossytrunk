@@ -27,7 +27,7 @@ final class EventFactory extends PersistentObjectFactory
     {
         return $this->afterInstantiate(static function (Event $event) use ($expenses): void {
             foreach ($expenses as $label => $cents) {
-                $event->addExpense($label, Money::cents($cents));
+                $event->addExpense($label, Money::cents($cents), new \DateTimeImmutable());
             }
         });
     }

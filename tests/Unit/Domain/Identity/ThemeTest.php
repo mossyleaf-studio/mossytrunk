@@ -8,6 +8,7 @@ use App\Domain\Identity\Exception\InvalidThemeColor;
 use App\Domain\Identity\Theme;
 use App\Domain\Identity\User;
 use App\Domain\Identity\Workspace;
+use App\Tests\Support\TestMoment;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -47,7 +48,7 @@ final class ThemeTest extends TestCase
 
     public function testAUserWearsTheThemeTheyChose(): void
     {
-        $user = User::join('account', 'louis@example.com', Workspace::create('Atelier'));
+        $user = User::join('account', 'louis@example.com', Workspace::create('Atelier', TestMoment::get()), TestMoment::get());
         self::assertNull($user->theme());
 
         $user->wear(Theme::of('#eef2f5', '#2f6a8f'));

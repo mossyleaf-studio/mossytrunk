@@ -9,6 +9,7 @@ use App\Domain\Product\Product;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Product\ProductType;
 use App\Domain\Shared\Money;
+use Psr\Clock\ClockInterface;
 
 final readonly class NewProducts
 {
@@ -16,6 +17,7 @@ final readonly class NewProducts
         private ProductRepository $products,
         private ProductReferenceGenerator $references,
         private WorkspaceContext $workspace,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -24,7 +26,7 @@ final readonly class NewProducts
      */
     public function create(string $name, Money $sellingPrice, ProductType $type, array $variants = []): Product
     {
-        $product = Product::create($this->workspace->current(), $this->references->generate($type, $name), $name, $sellingPrice, $type, $variants);
+        $product = Product::create($this->workspace->current(), $this->references->generate($type, $name), $name, $sellingPrice, $type, $this->clock->now(), $variants);
         $this->products->add($product);
 
         return $product;

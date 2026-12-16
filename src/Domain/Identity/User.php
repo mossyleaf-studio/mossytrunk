@@ -39,17 +39,17 @@ class User
     #[ORM\Column(length: 7, nullable: true)]
     private ?string $themeAccent = null;
 
-    private function __construct(Ulid $id, string $email, Workspace $workspace)
+    private function __construct(Ulid $id, string $email, Workspace $workspace, \DateTimeImmutable $now)
     {
         $this->id = $id;
-        $this->createdAt = new \DateTimeImmutable();
+        $this->createdAt = $now;
         $this->email = self::normalizeEmail($email);
         $this->workspace = $workspace;
     }
 
-    public static function join(string $accountId, string $email, Workspace $workspace): self
+    public static function join(string $accountId, string $email, Workspace $workspace, \DateTimeImmutable $now): self
     {
-        $user = new self(new Ulid(), $email, $workspace);
+        $user = new self(new Ulid(), $email, $workspace, $now);
         $user->linkAccount($accountId);
 
         return $user;

@@ -90,19 +90,19 @@ class Product implements Referenced
     /**
      * @param list<string> $variants
      */
-    private function __construct(Ulid $id, Workspace $workspace, string $reference, string $name, Money $sellingPrice, ProductType $type, array $variants, ProductKind $kind = ProductKind::Article)
+    private function __construct(Workspace $workspace, string $reference, string $name, Money $sellingPrice, ProductType $type, array $variants, \DateTimeImmutable $now, ProductKind $kind = ProductKind::Article)
     {
-        $this->id = $id;
+        $this->id = new Ulid();
         $this->kind = $kind;
         $this->workspace = $workspace;
-        $this->createdAt = new \DateTimeImmutable();
+        $this->createdAt = $now;
         $this->priceHistory = new ArrayCollection();
         $this->channelPrices = new ArrayCollection();
         $this->changeReference($reference);
         $this->rename($name);
         $this->type = $type;
         $this->sellingPrice = Money::zero();
-        $this->sellingPrice = $this->prices()->first($sellingPrice, new \DateTimeImmutable());
+        $this->sellingPrice = $this->prices()->first($sellingPrice, $now);
         $this->buyingPrice = Money::zero();
         foreach ($variants as $variant) {
             $this->addVariant($variant);
@@ -112,17 +112,17 @@ class Product implements Referenced
     /**
      * @param list<string> $variants
      */
-    public static function create(Workspace $workspace, string $reference, string $name, Money $sellingPrice, ProductType $type, array $variants = []): self
+    public static function create(Workspace $workspace, string $reference, string $name, Money $sellingPrice, ProductType $type, \DateTimeImmutable $now, array $variants = []): self
     {
-        return new self(new Ulid(), $workspace, $reference, $name, $sellingPrice, $type, $variants);
+        return new self($workspace, $reference, $name, $sellingPrice, $type, $variants, $now);
     }
 
     /**
      * @param list<string> $variants
      */
-    public static function supply(Workspace $workspace, string $reference, string $name, ProductType $type, array $variants = []): self
+    public static function supply(Workspace $workspace, string $reference, string $name, ProductType $type, \DateTimeImmutable $now, array $variants = []): self
     {
-        return new self(new Ulid(), $workspace, $reference, $name, Money::zero(), $type, $variants, ProductKind::Supply);
+        return new self($workspace, $reference, $name, Money::zero(), $type, $variants, $now, ProductKind::Supply);
     }
 
     public function kind(): ProductKind
@@ -178,16 +178,16 @@ class Product implements Referenced
         $this->name = $name;
     }
 
-    public function reprice(Money $sellingPrice): void
+    public function reprice(Money $sellingPrice, \DateTimeImmutable $now): void
     {
-        $this->sellingPrice = $this->prices()->reprice($sellingPrice, new \DateTimeImmutable());
+        $this->sellingPrice = $this->prices()->reprice($sellingPrice, $now);
     }
 
-    public function setPriceOn(?Ulid $channelId, Money $price): void
+    public function setPriceOn(?Ulid $channelId, Money $price, \DateTimeImmutable $now): void
     {
         $this->assertSellable();
         if (null === $channelId) {
-            $this->reprice($price);
+            $this->reprice($price, $now);
 
             return;
         }

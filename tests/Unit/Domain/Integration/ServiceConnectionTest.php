@@ -8,6 +8,7 @@ use App\Domain\Integration\Exception\InvalidConnection;
 use App\Domain\Integration\SalesContext;
 use App\Domain\Integration\ServiceConnection;
 use App\Domain\Integration\UnknownItems;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -78,7 +79,7 @@ final class ServiceConnectionTest extends TestCase
     {
         $this->expectException(InvalidConnection::class);
 
-        ServiceConnection::create(TestWorkspace::get(), $service, [], SalesContext::Online, UnknownItems::LinkByHand);
+        ServiceConnection::create(TestWorkspace::get(), $service, [], SalesContext::Online, UnknownItems::LinkByHand, TestMoment::get());
     }
 
     /**
@@ -104,6 +105,6 @@ final class ServiceConnectionTest extends TestCase
      */
     private function connection(array $settings): ServiceConnection
     {
-        return ServiceConnection::create(TestWorkspace::get(), 'sumup', $settings, SalesContext::AtEvent, UnknownItems::CreateProduct);
+        return ServiceConnection::create(TestWorkspace::get(), 'sumup', $settings, SalesContext::AtEvent, UnknownItems::CreateProduct, TestMoment::get());
     }
 }

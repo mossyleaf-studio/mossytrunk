@@ -21,14 +21,14 @@ final class WorkspaceFactory extends PersistentObjectFactory
 
     protected function defaults(): array
     {
-        return ['name' => 'Atelier '.self::faker()->unique()->lastName()];
+        return ['name' => 'Atelier '.self::faker()->unique()->lastName(), 'now' => new \DateTimeImmutable()];
     }
 
     protected function initialize(): static
     {
         return $this->instantiateWith(Instantiator::namedConstructor('create')->disableHydration())
             ->afterPersist(static function (Workspace $workspace): void {
-                save(SalesChannel::main($workspace, 'Marchés'));
+                save(SalesChannel::main($workspace, 'Marchés', new \DateTimeImmutable()));
             });
     }
 }
