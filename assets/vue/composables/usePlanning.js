@@ -42,7 +42,6 @@ export function usePlanning() {
         planRestock: (payload) => api.post('/api/restocks', payload),
         reviseRestock: (id, payload) => api.put(`/api/restocks/${id}`, payload),
         cancelRestock: (id) => api.del(`/api/restocks/${id}`),
-        orderRestock: (id, supplierOrderId) => api.put(`/api/restocks/${id}/supplier-order`, { supplierOrderId }),
     };
 }
 

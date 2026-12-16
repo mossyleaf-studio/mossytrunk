@@ -117,6 +117,14 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.scan("toast-outside-mutation", path, "    await toast.attempt(() => archive(id, force));\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", path, "    await toast.attempt(() => (on ? check(order.id) : uncheck(order.id)));\n"))
 
+    def test_a_page_awaiting_two_writes_in_a_row_is_rejected(self):
+        path = "assets/vue/pages/SupplierOrdersPage.vue"
+        two = "    const order = await create(payload);\n\n    await orderRestock(id, order.id);\n"
+        self.assertEqual(1, len(self.scan("sequential-writes", path, two)))
+        self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n    await load();\n"))
+        self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n}\n\nasync function other() {\n    await load();\n    await orderRestock(id);\n"))
+        self.assertEqual([], self.scan("sequential-writes", "assets/vue/composables/usePlanning.js", two))
+
     def test_minus_one_sent_for_a_missing_value_is_rejected(self):
         self.assertEqual(1, len(self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -1,\n")))
         self.assertEqual([], self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -10,\n"))

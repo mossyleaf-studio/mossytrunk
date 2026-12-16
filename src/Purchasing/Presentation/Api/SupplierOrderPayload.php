@@ -39,6 +39,8 @@ final readonly class SupplierOrderPayload
         public string $currency = 'EUR',
         #[Assert\Positive(message: 'supplierOrder.exchangeRate.positive')]
         public float $exchangeRate = 1.0,
+        #[Assert\Ulid(message: 'restock.invalid')]
+        public ?string $restockId = null,
     ) {
     }
 
@@ -67,6 +69,7 @@ final readonly class SupplierOrderPayload
             null === $this->receivedOn || '' === $this->receivedOn ? null : BusinessTime::at($this->receivedOn.' 12:00'),
             Currency::from($this->currency),
             (int) round($this->exchangeRate * ExchangeRate::PAR),
+            $this->restockId,
         );
     }
 }
