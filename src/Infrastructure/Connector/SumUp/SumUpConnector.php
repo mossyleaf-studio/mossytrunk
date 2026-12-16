@@ -40,9 +40,9 @@ final readonly class SumUpConnector implements CatalogueExporting, CatalogueImpo
         );
     }
 
-    public function sales(Credentials $credentials): iterable
+    public function sales(Credentials $credentials, ?\DateTimeImmutable $since): iterable
     {
-        return $this->gateway->successfulPayments(new SumUpCredentials($credentials->get('api_key'), $credentials->get('merchant_code')));
+        return $this->gateway->successfulPayments(new SumUpCredentials($credentials->get('api_key'), $credentials->get('merchant_code')), $since);
     }
 
     public function catalogue(array $items): string

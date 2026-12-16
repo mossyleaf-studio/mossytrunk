@@ -30,7 +30,7 @@ final class SumUpApiGatewayTest extends TestCase
             return array_shift($responses) ?? throw new \LogicException('Unexpected SumUp request.');
         }, 'https://api.sumup.com');
 
-        $transactions = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE')), false);
+        $transactions = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
 
         self::assertCount(1, $transactions);
         self::assertSame('T1', $transactions[0]->id);
@@ -43,6 +43,21 @@ final class SumUpApiGatewayTest extends TestCase
         self::assertSame('https://api.sumup.com/v2.1/merchants/MCODE/transactions?id=a', $requests[1][0]);
         self::assertStringContainsString('oldest_ref=a', $requests[2][0]);
         self::assertSame('Authorization: Bearer sup_sk_test', $requests[0][1]);
+    }
+
+    public function testAskingSinceADateOnlyReadsTransactionsFromThen(): void
+    {
+        $requested = [];
+        $client = new MockHttpClient(static function (string $method, string $url) use (&$requested): MockResponse {
+            $requested[] = $url;
+
+            return new JsonMockResponse(['items' => [], 'links' => []]);
+        }, 'https://api.sumup.com');
+
+        iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), new \DateTimeImmutable('2030-03-14T10:00:00+01:00')), false);
+
+        self::assertCount(1, $requested);
+        self::assertStringContainsString('oldest_time=2030-03-14T09%3A00%3A00%2B00%3A00', $requested[0]);
     }
 
     public function testAnOnlinePaymentIsSkippedBeforeItsDetailIsRead(): void
@@ -60,7 +75,7 @@ final class SumUpApiGatewayTest extends TestCase
             return new JsonMockResponse(['products' => [['name' => 'Sticker', 'price_with_vat' => 4.0, 'quantity' => 1]]]);
         }, 'https://api.sumup.com');
 
-        $transactions = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE')), false);
+        $transactions = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
 
         self::assertSame(['T-STAND'], array_column($transactions, 'id'));
         self::assertCount(2, $requested);
@@ -81,7 +96,7 @@ final class SumUpApiGatewayTest extends TestCase
             return new JsonMockResponse(['payment_type' => str_ends_with($url, '?id=web') ? 'ECOM' : 'POS', 'products' => [['name' => 'Sticker', 'price_with_vat' => 4.0, 'quantity' => 1]]]);
         }, 'https://api.sumup.com');
 
-        $transactions = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE')), false);
+        $transactions = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
 
         self::assertSame(['T-STAND'], array_column($transactions, 'id'));
     }
@@ -91,6 +106,6 @@ final class SumUpApiGatewayTest extends TestCase
         $client = new MockHttpClient(new MockResponse('{"message":"invalid token"}', ['http_code' => 401]), 'https://api.sumup.com');
 
         $this->expectException(ServiceUnavailable::class);
-        iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('bad', 'MCODE')));
+        iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('bad', 'MCODE'), null));
     }
 }

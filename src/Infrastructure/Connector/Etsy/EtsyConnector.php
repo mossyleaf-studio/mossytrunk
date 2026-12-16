@@ -49,9 +49,9 @@ final readonly class EtsyConnector implements AuthorizingConnector, CatalogueRea
         );
     }
 
-    public function sales(Credentials $credentials): iterable
+    public function sales(Credentials $credentials, ?\DateTimeImmutable $since): iterable
     {
-        return $this->gateway->paidReceipts(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials));
+        return $this->gateway->paidReceipts(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials), $since);
     }
 
     public function catalogueLines(Credentials $credentials): iterable

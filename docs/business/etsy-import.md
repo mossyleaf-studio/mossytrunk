@@ -10,8 +10,8 @@ Code: `src/Infrastructure/Connector/Etsy/` — `EtsyConnector` (`AuthorizingConn
 ## What is read from Etsy
 
 - OAuth 2 with PKCE (scopes `transactions_r shops_r listings_r listings_w`: a shop connected before the catalogue features must be connected again, Etsy otherwise refuses with « reconnectez la boutique »); the shop id/name and token expiry are on the service connection, the access and refresh tokens are encrypted workspace secrets.
-- `GET /v3/application/shops/{shop}/receipts?was_paid=true` (pages of 100).
-- `GET /v3/application/shops/{shop}/payment-account/ledger-entries` from the oldest receipt to now (30-day windows, pages of 100) and `GET /v3/application/shops/{shop}/receipts/{receipt}/payments` for each receipt, to know its fee (Y7).
+- `GET /v3/application/shops/{shop}/receipts?was_paid=true` (pages of 100), with `min_created` set to the import window (I15) once something was imported; the ledger and payments below follow, since they start at the oldest receipt read.
+- `GET /v3/application/shops/{shop}/payment-account/ledger-entries` from the oldest receipt read to now (30-day windows, pages of 100) and `GET /v3/application/shops/{shop}/receipts/{receipt}/payments` for each receipt, to know its fee (Y7).
 - `GET /v3/application/shops/{shop}/listings?state=active&includes=Inventory,Translations` (pages of 100) when the catalogue is published to the website (Y14).
 - Mapping: receipt id = external id, reference `ETSY-<receipt id>`; line = listing id (external reference), title, SKU, variations joined with « / », quantity, price; charged = Σ lines − `discount_amt`; shipping = `total_shipping_cost`; payment « Carte ».
 

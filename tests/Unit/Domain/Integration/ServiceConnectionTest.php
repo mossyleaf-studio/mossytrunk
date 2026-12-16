@@ -43,6 +43,18 @@ final class ServiceConnectionTest extends TestCase
         self::assertSame(UnknownItems::LinkByHand, $connection->unknownItems());
     }
 
+    public function testRemembersTheOldestSaleLeftWaitingUntilCleared(): void
+    {
+        $connection = $this->connection([]);
+        self::assertNull($connection->waitingSince());
+
+        $connection->waitFrom(new \DateTimeImmutable('2030-02-01 12:00'));
+        self::assertEquals(new \DateTimeImmutable('2030-02-01 12:00'), $connection->waitingSince());
+
+        $connection->waitFrom(null);
+        self::assertNull($connection->waitingSince());
+    }
+
     public function testAuthorizationCanBeRenewedAndRevoked(): void
     {
         $connection = $this->connection([]);

@@ -27,6 +27,10 @@ final class FakeEtsyGateway implements EtsyGateway
 
     private ?ServiceUnavailable $describingFailure = null;
 
+    private ?\DateTimeImmutable $receiptsSince = null;
+
+    private int $receiptsServed = 0;
+
     public function __construct(
         private readonly EtsyPayloadMapper $mapper,
         private readonly ClockInterface $clock,
@@ -91,7 +95,29 @@ final class FakeEtsyGateway implements EtsyGateway
         return new EtsyShop('12345678', 'Atelier Mousse sur Etsy');
     }
 
-    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId): iterable
+    public function receiptsSince(): ?\DateTimeImmutable
+    {
+        return $this->receiptsSince;
+    }
+
+    public function receiptsServed(): int
+    {
+        return $this->receiptsServed;
+    }
+
+    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): iterable
+    {
+        $this->receiptsSince = $since;
+        $sales = array_values(array_filter($this->allReceipts(), static fn (ExternalSale $sale): bool => null === $since || $sale->placedAt >= $since));
+        $this->receiptsServed = \count($sales);
+
+        return $sales;
+    }
+
+    /**
+     * @return list<ExternalSale>
+     */
+    private function allReceipts(): array
     {
         if (null !== $this->receipts) {
             return $this->receipts;
