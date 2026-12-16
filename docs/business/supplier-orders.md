@@ -39,7 +39,7 @@ Model: `src/Purchasing/Domain/Supplier.php`, `SupplierOrder.php`, `SupplierOrder
 |---|---|
 | `ListSuppliers` / `CreateSupplier` / `UpdateSupplier` | `GET /api/suppliers`, `POST /api/suppliers`, `PUT /api/suppliers/{id}` `{name, contact, notes, leadDays}` |
 | `ListSupplierOrders` / `GetSupplierOrder` | `GET /api/supplier-orders`, `GET /api/supplier-orders/{id}` |
-| `PlaceSupplierOrder` / `ReviseSupplierOrder` | `POST /api/supplier-orders`, `PUT /api/supplier-orders/{id}` `{supplierId, orderedOn, receivedOn?, supplierReference?, currency: EUR|USD, exchangeRate, discount, deliveryFees, lines: [{productId, variant, quantity, totalPrice, received?}]}` (`received` required and `receivedOn` taken into account on a received order) |
+| `PlaceSupplierOrder` / `ReviseSupplierOrder` | `POST /api/supplier-orders`, `PUT /api/supplier-orders/{id}` `{supplierId, orderedOn, receivedOn?, supplierReference?, currency: EUR|USD, exchangeRate, discount, deliveryFees, restockId? (place only: links the restock in the same request, R10 of `planning.md`), lines: [{productId, variant, quantity, totalPrice, received?}]}` (`received` required and `receivedOn` taken into account on a received order) |
 | `DeleteSupplierOrder` | `DELETE /api/supplier-orders/{id}` (422 once received) |
 | `ReceiveSupplierOrder` | `POST /api/supplier-orders/{id}/reception` `{lines: [{lineId, received}]}` |
 | `MergeSupplierOrders` | `POST /api/supplier-orders/{id}/merge` `{orderId}` (the given order joins `{id}`) |

@@ -117,6 +117,14 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.scan("toast-outside-mutation", path, "    await toast.attempt(() => archive(id, force));\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", path, "    await toast.attempt(() => (on ? check(order.id) : uncheck(order.id)));\n"))
 
+    def test_a_page_awaiting_two_writes_in_a_row_is_rejected(self):
+        path = "assets/vue/pages/SupplierOrdersPage.vue"
+        two = "    const order = await create(payload);\n\n    await orderRestock(id, order.id);\n"
+        self.assertEqual(1, len(self.scan("sequential-writes", path, two)))
+        self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n    await load();\n"))
+        self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n}\n\nasync function other() {\n    await load();\n    await orderRestock(id);\n"))
+        self.assertEqual([], self.scan("sequential-writes", "assets/vue/composables/usePlanning.js", two))
+
     def test_minus_one_sent_for_a_missing_value_is_rejected(self):
         self.assertEqual(1, len(self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -1,\n")))
         self.assertEqual([], self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -10,\n"))
@@ -305,6 +313,13 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("restricted", [("assets/a.js", "exit(1);\n")], config))
         unless = {"restricted": [{**entry, "unless": r"\bcleanup\("}]}
         self.assertEqual([], self.repo("restricted", [("src/Order/Domain/Order.php", "exit(1);\ncleanup();\n")], unless))
+
+    def test_intdiv_is_refused_outside_the_allowed_files(self):
+        entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"] if "intdiv" in entry["pattern"])
+        config = {"restricted": [entry]}
+        code = "return intdiv($a, $b);\n"
+        self.assertEqual(1, len(self.repo("restricted", [("src/Order/Domain/DiscountShares.php", code)], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Shared/Domain/CostAllocation.php", code)], config))
 
     def test_a_sort_comparing_one_key_must_break_ties(self):
         entry = {"paths": ["src/*/Domain/*"], "pattern": r"\bu[a]?sort\([^\n<?|]* <=> (?!\[)[^\n<?|]*\n", "allow": ["src/Purchasing/Domain/SupplierOrder.php"], "reason": "break ties on the id"}
