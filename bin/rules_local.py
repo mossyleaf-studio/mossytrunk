@@ -1,3 +1,4 @@
+import fnmatch
 import os
 import re
 
@@ -109,13 +110,25 @@ def rule_bare_strings(root, files, config):
             yield "rules.json", 1, "%d `string $%s` parameters in the Domain: lower its bareStrings entry from %d" % (count, name, limit)
 
 
+def closing(text, start, pair="()"):
+    depth, end = 1, start
+    while depth and end < len(text):
+        depth += {pair[0]: 1, pair[1]: -1}.get(text[end], 0)
+        end += 1
+    return end
+
+
 def signatures(text):
     for match in re.finditer(r"\bfunction\s+(\w+)\s*\(", text):
-        depth, end = 1, match.end()
-        while depth and end < len(text):
-            depth += {"(": 1, ")": -1}.get(text[end], 0)
-            end += 1
+        end = closing(text, match.end())
         yield match.group(1), line_of(text, match.start()), text[match.end():end - 1]
+
+
+def methods(text):
+    for match in re.finditer(r"\bfunction\s+(\w+)\s*\(", text):
+        tail = re.compile(r"[^{;]*([{;])").match(text, closing(text, match.end()))
+        if tail and tail.group(1) == "{":
+            yield match.group(1), tail.end(), text[tail.end():closing(text, tail.end(), "{}") - 1]
 
 
 def counted(name, signature):
@@ -175,6 +188,56 @@ def rule_file_size(root, files, config):
             yield "rules.json", 1, "%s is gone: remove its fileLimits entry" % path
 
 
+def within(path, globs):
+    return any(fnmatch.fnmatch(path, glob) for glob in globs)
+
+
+def rule_single_writer(root, files, config):
+    for entry in config.get("singleWriter", []):
+        path, why = entry["file"], entry["reason"]
+        text = dict(files).get(path)
+        if text is None:
+            yield "rules.json", 1, "%s is gone: remove its singleWriter entry" % path
+            continue
+        names = "|".join(re.escape(name) for name in entry["props"])
+        write = re.compile(r"\$this->(?:%s)(?:\[[^\]]*\])?\s*[-+.]?=(?!=)|\$this->(?:%s)->(?:add|removeElement|clear)\(" % (names, names))
+        mustCall = entry.get("mustCall")
+        found = set()
+        for name, offset, body in methods(text):
+            found.add(name)
+            hit = write.search(body)
+            if hit and name not in entry["writers"]:
+                yield path, line_of(text, offset + hit.start()), "%s() changes %s, only %s may: %s" % (name, ", ".join(entry["props"]), ", ".join(entry["writers"]), why)
+            elif hit and mustCall and not re.search(r"\b%s\(" % re.escape(mustCall), body):
+                yield path, line_of(text, offset + hit.start()), "%s() must call %s(): %s" % (name, mustCall, why)
+        for name in entry["writers"]:
+            if name not in found:
+                yield "rules.json", 1, "%s::%s is gone: remove it from its singleWriter entry" % (path, name)
+
+
+def rule_only_callers(root, files, config):
+    for entry in config.get("onlyCallers", []):
+        pattern = r"(?:->|::)%s\(" % re.escape(entry["method"])
+        why = "%s() may only be called from %s: %s" % (entry["method"], ", ".join(entry["allowed"]), entry["reason"])
+        for path, text in files:
+            if not within(path, entry["allowed"]):
+                for number, message in scan(text, pattern, why):
+                    yield path, number, message
+
+
+def rule_restricted(root, files, config):
+    for entry in config.get("restricted", []):
+        pattern, unless, why = re.compile(entry["pattern"], re.M), entry.get("unless"), entry["reason"]
+        for path, text in files:
+            if not within(path, entry["paths"]) or within(path, entry.get("allow", [])):
+                continue
+            scopes = methods(text) if entry.get("perMethod") else [("", 0, text)]
+            for name, offset, body in scopes:
+                hit = pattern.search(body)
+                if hit and not (unless and re.search(unless, body, re.M)):
+                    yield path, line_of(text, offset + hit.start()), "%s: %s" % (entry["pattern"], why)
+
+
 PER_FILE = {
     "silent-mutation": rule_silent_mutation,
     "toast-outside-mutation": rule_toast_outside_mutation,
@@ -192,4 +255,7 @@ PER_REPO = {
     "port-size": rule_port_size,
     "file-size": rule_file_size,
     "bare-strings": rule_bare_strings,
+    "single-writer": rule_single_writer,
+    "only-callers": rule_only_callers,
+    "restricted": rule_restricted,
 }

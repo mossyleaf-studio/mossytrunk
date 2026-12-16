@@ -219,6 +219,56 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.bare(text, {"variant": 1})))
         self.assertEqual(1, len(self.bare(text, {"variant": 3})))
 
+    def repo(self, rule, files, config):
+        return [why for _, _, why in rules_local.PER_REPO[rule](".", files, config)]
+
+    def test_single_writer_lets_only_listed_methods_change_a_property(self):
+        path = "src/Order/Domain/Order.php"
+        entry = {"file": path, "props": ["lines"], "writers": ["addLine"], "reason": "guarded"}
+        text = "class Order {\n function addLine() { $this->lines[] = $l; }\n function sneaky() { $this->lines->add($l); }\n function read() { return $this->lines == []; }\n}\n"
+        problems = self.repo("single-writer", [(path, text)], {"singleWriter": [entry]})
+        self.assertEqual(1, len(problems))
+        self.assertIn("sneaky() changes lines", problems[0])
+        self.assertIn("guarded", problems[0])
+        for write in ("$this->lines = [];", "$this->lines->removeElement($l);", "$this->lines->clear();"):
+            self.assertEqual(1, len(self.repo("single-writer", [(path, "function other() { %s }" % write)], {"singleWriter": [{**entry, "writers": []}]})))
+        self.assertEqual([], self.repo("single-writer", [(path, "function addLine() { $this->lines[] = $l; }\nfunction read() { return $this->lines; }")], {"singleWriter": [entry]}))
+
+    def test_single_writer_can_require_a_guard_call(self):
+        path = "src/Order/Domain/Order.php"
+        entry = {"file": path, "props": ["lines"], "writers": ["addLine"], "mustCall": "assertOpen", "reason": "guarded"}
+        self.assertEqual(1, len(self.repo("single-writer", [(path, "function addLine() { $this->lines[] = $l; }")], {"singleWriter": [entry]})))
+        self.assertEqual([], self.repo("single-writer", [(path, "function addLine() { $this->assertOpen(); $this->lines[] = $l; }")], {"singleWriter": [entry]}))
+
+    def test_single_writer_entries_follow_the_code(self):
+        entry = {"file": "src/Order/Domain/Order.php", "props": ["lines"], "writers": ["addLine"], "reason": "guarded"}
+        self.assertEqual(1, len(self.repo("single-writer", [], {"singleWriter": [entry]})))
+        self.assertEqual(1, len(self.repo("single-writer", [(entry["file"], "function other() {}")], {"singleWriter": [entry]})))
+
+    def test_only_callers_may_call_a_method(self):
+        config = {"onlyCallers": [{"method": "chargesOn", "allowed": ["src/Order/Application/Recompute/*"], "reason": "recompute only"}]}
+        call = "$order->chargesOn($event);\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", call)], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Order/Application/Recompute/RecomputeHandler.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/Order.php", "public function chargesOn($event) {}\n")], config))
+
+    def test_restricted_patterns_are_refused_in_their_paths(self):
+        entry = {"paths": ["src/*"], "pattern": r"\bexit\(", "allow": ["src/Kernel.php"], "reason": "no exit"}
+        config = {"restricted": [entry]}
+        self.assertEqual(1, len(self.repo("restricted", [("src/Order/Domain/Order.php", "exit(1);\n")], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Kernel.php", "exit(1);\n")], config))
+        self.assertEqual([], self.repo("restricted", [("assets/a.js", "exit(1);\n")], config))
+        unless = {"restricted": [{**entry, "unless": r"\bcleanup\("}]}
+        self.assertEqual([], self.repo("restricted", [("src/Order/Domain/Order.php", "exit(1);\ncleanup();\n")], unless))
+
+    def test_restricted_patterns_can_work_per_method(self):
+        entry = {"paths": ["src/*"], "pattern": r"->findOneBy\(", "unless": r"->persist\(", "perMethod": True, "reason": "look up then persist"}
+        config = {"restricted": [entry]}
+        text = "function a() { $r->findOneBy([]); }\nfunction b() { $r->findOneBy([]); $m->persist($x); }\n"
+        problems = [(number, why) for _, number, why in rules_local.PER_REPO["restricted"](".", [("src/A.php", text)], config)]
+        self.assertEqual([1], [number for number, _ in problems])
+        self.assertEqual([], self.repo("restricted", [("src/A.php", "function a() {\n if ($x) { $r->findOneBy([]); }\n $m->persist($x);\n}\n")], config))
+
 
 if __name__ == "__main__":
     unittest.main()
