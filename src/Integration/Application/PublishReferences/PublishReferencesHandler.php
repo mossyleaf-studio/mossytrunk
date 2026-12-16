@@ -12,7 +12,6 @@ use App\Integration\Domain\ExternalItemRepository;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
 use App\Product\Domain\Sku;
-use App\Shared\Application\Transaction;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class PublishReferencesHandler
@@ -22,7 +21,6 @@ final readonly class PublishReferencesHandler
         private ConnectionOpening $opening,
         private ExternalItemRepository $items,
         private ProductRepository $products,
-        private Transaction $transaction,
     ) {
     }
 
@@ -31,7 +29,6 @@ final readonly class PublishReferencesHandler
         $connector = $this->connectors->capable($service, ReferencePublishing::class);
         $description = $connector->describe();
         $opened = $this->opening->of($connector);
-        $this->transaction->commit();
 
         $singles = [];
         foreach ($this->items->ofService($service) as $item) {

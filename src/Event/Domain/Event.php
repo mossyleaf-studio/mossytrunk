@@ -6,6 +6,7 @@ namespace App\Event\Domain;
 
 use App\Event\Domain\Exception\EmptyEventLocation;
 use App\Event\Domain\Exception\EmptyEventName;
+use App\Event\Domain\Exception\ReschedulingStrandsExpense;
 use App\Event\Domain\Exception\SharingEndsBeforeEvent;
 use App\Event\Domain\Exception\UnknownDonation;
 use App\Event\Domain\Exception\UnknownExpense;
@@ -60,6 +61,7 @@ class Event
         $this->expenses = new ArrayCollection();
         $this->donations = new ArrayCollection();
         $this->describe($name, $location);
+        $this->ensureExpensesFit($period);
         $this->period = $period;
     }
 
@@ -86,7 +88,17 @@ class Event
 
     public function reschedule(DateRange $period): void
     {
+        $this->ensureExpensesFit($period);
         $this->period = $period;
+    }
+
+    private function ensureExpensesFit(DateRange $period): void
+    {
+        foreach ($this->expenses as $expense) {
+            if ($expense->spread()->endsBefore($period->start())) {
+                throw new ReschedulingStrandsExpense($expense->label());
+            }
+        }
     }
 
     public function planReadiness(?int $daysBefore): void

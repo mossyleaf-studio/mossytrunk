@@ -38,6 +38,7 @@ use App\Purchasing\Application\UpdateSupplier\UpdateSupplier;
 use App\Purchasing\Application\UpdateSupplier\UpdateSupplierHandler;
 use App\Purchasing\Domain\Currency;
 use App\Purchasing\Domain\Exception\InvalidPurchase;
+use App\Purchasing\Domain\Exception\SupplierOrdersNotMergeable;
 use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
 use App\Sales\Domain\SalesChannelRepository;
 use App\Shared\Domain\Exception\NotFound;
@@ -45,6 +46,7 @@ use App\Stock\Application\GetProductStock\GetProductStockHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class PurchasingUseCasesTest extends KernelTestCase
 {
@@ -234,6 +236,20 @@ final class PurchasingUseCasesTest extends KernelTestCase
         self::getContainer()->get(MergeSupplierOrdersHandler::class)($first, $second);
     }
 
+    public function testMergingOrdersWhoseJoinedReferencesAreTooLongIsRefusedWithATranslatedReason(): void
+    {
+        $first = $this->placeReferenced('CMD-1');
+        $second = $this->placeReferenced(str_repeat('X', 95));
+
+        try {
+            self::getContainer()->get(MergeSupplierOrdersHandler::class)($first, $second);
+            self::fail('The merge must be refused.');
+        } catch (SupplierOrdersNotMergeable $exception) {
+            $message = self::getContainer()->get(TranslatorInterface::class)->trans($exception->getMessage(), $exception->parameters(), 'exceptions', 'fr');
+            self::assertSame('Ces commandes fournisseur ne peuvent pas être fusionnées : leurs références fournisseur jointes dépasseraient 100 caractères.', $message);
+        }
+    }
+
     public function testAReceivedOrderCannotBeDeleted(): void
     {
         $orderId = $this->place([new PurchaseLine($this->sticker, null, 10, 300)]);
@@ -298,6 +314,11 @@ final class PurchasingUseCasesTest extends KernelTestCase
     private function place(array $lines): string
     {
         return (string) self::getContainer()->get(PlaceSupplierOrderHandler::class)(new SupplierOrderDraft($this->supplierId, new \DateTimeImmutable('2026-09-01'), $lines));
+    }
+
+    private function placeReferenced(string $reference): string
+    {
+        return (string) self::getContainer()->get(PlaceSupplierOrderHandler::class)(new SupplierOrderDraft($this->supplierId, new \DateTimeImmutable('2026-09-01'), [new PurchaseLine($this->sticker, null, 10, 300)], supplierReference: $reference));
     }
 
     private function productView(string $productId): ProductView

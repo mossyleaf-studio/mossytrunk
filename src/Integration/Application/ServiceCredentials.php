@@ -7,6 +7,7 @@ namespace App\Integration\Application;
 use App\Integration\Application\Exception\ServiceNotConfigured;
 use App\Integration\Application\Exception\ServiceNotConnected;
 use App\Integration\Domain\ServiceConnection;
+use App\Shared\Application\AtomicChange;
 use Psr\Clock\ClockInterface;
 
 final readonly class ServiceCredentials
@@ -16,6 +17,7 @@ final readonly class ServiceCredentials
         private ConnectionSecrets $secrets,
         private ServiceTokens $tokens,
         private ClockInterface $clock,
+        private AtomicChange $atomically,
     ) {
     }
 
@@ -53,8 +55,10 @@ final readonly class ServiceCredentials
         }
 
         $renewed = $connector->refresh($authorized);
-        $this->tokens->keep($connection, $renewed);
-        $connection->renewToken($renewed->expiresAt);
+        $this->atomically->apply(function () use ($connection, $renewed): void {
+            $this->tokens->keep($connection, $renewed);
+            $connection->renewToken($renewed->expiresAt);
+        });
 
         return new Credentials($credentials->values, $renewed->accessToken, $renewed->refreshToken, $connection->accountId());
     }

@@ -51,7 +51,6 @@ final readonly class ShowEtsyReceiptCommand
         $receiptId = (string) preg_replace('/^ETSY-/i', '', trim($number));
         try {
             $credentials = $this->credentials->authorized($connection);
-            $this->entityManager->flush();
             $app = new EtsyApp($credentials->get('keystring'), $credentials->get('shared_secret'));
             $accessToken = (string) $credentials->accessToken;
             $shopId = (string) $credentials->accountId;

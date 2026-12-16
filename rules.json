@@ -36,8 +36,23 @@
             "assets/vue/pages/SettingsPage.vue",
             "assets/vue/pages/SupplierOrderDetailPage.vue",
             "assets/vue/pages/SupplierOrdersPage.vue"
+        ],
+        "own-transaction": [
+            "src/Integration/Presentation/Api/ImportSalesController.php",
+            "src/Integration/Presentation/Api/PublishCatalogueController.php",
+            "src/Integration/Presentation/Api/PublishReferencesController.php",
+            "src/Integration/Presentation/Api/ReadCatalogueController.php"
         ]
     },
+    "singleWriter": [
+        {
+            "file": "src/Event/Domain/Event.php",
+            "props": ["period"],
+            "writers": ["__construct", "reschedule"],
+            "mustCall": "ensureExpensesFit",
+            "reason": "an event's days change only where its expenses are checked against them"
+        }
+    ],
     "fileLimits": {
         "assets/vue/layouts/AppLayout.vue": 275,
         "assets/vue/pages/DesignsPage.vue": 308,
@@ -46,7 +61,7 @@
         "src/Discount/Domain/DiscountRule.php": 246,
         "src/Order/Domain/Order.php": 720,
         "src/Product/Domain/Product.php": 435,
-        "src/Purchasing/Domain/SupplierOrder.php": 356,
+        "src/Purchasing/Domain/SupplierOrder.php": 355,
         "src/Stock/Domain/StockItem.php": 312
     },
     "restricted": [
@@ -73,7 +88,6 @@
         "variant": 57
     },
     "paramLimits": {
-        "src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php::__construct": 8,
         "src/Order/Application/PlaceOrder/PlaceOrderHandler.php::__construct": 8,
         "src/Product/Application/MoveVariant/MoveVariantHandler.php::__construct": 9,
         "src/Product/Domain/Product.php::__construct": 8
@@ -89,5 +103,73 @@
             "App\\Design\\Domain\\Design": 48,
             "App\\Product\\Domain\\ProductType": 43
         }
-    }
+    },
+    "restricted": [
+        {
+            "pattern": "->flush\\(",
+            "paths": [
+                "src/*"
+            ],
+            "allow": [
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineTransaction.php"
+            ],
+            "reason": "save through Transaction::commit(), inside the request or command transaction or an AtomicChange"
+        },
+        {
+            "pattern": "\\bbeginTransaction\\(|\\brollBack\\(|\\bwrapInTransaction\\(|[cC]onnection->commit\\(",
+            "paths": [
+                "src/*"
+            ],
+            "allow": [
+                "src/Shared/Infrastructure/Persistence/Doctrine/RequestTransaction.php",
+                "src/Shared/Infrastructure/Persistence/Doctrine/ConsoleTransaction.php",
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php"
+            ],
+            "reason": "the request and console listeners own the transaction; a use case that must commit in steps goes through AtomicChange"
+        },
+        {
+            "paths": [
+                "src/*/Domain/*"
+            ],
+            "pattern": "\\bu[a]?sort\\([^\\n<?|]* <=> (?!\\[)[^\\n<?|]*\\n",
+            "reason": "a sort on one key leaves ties in storage order: compare a second key (the id) too, or allow the file when its key is unique",
+            "allow": [
+                "src/Discount/Domain/DiscountCalculator.php",
+                "src/Discount/Domain/DiscountRule.php",
+                "src/Purchasing/Domain/SupplierOrder.php"
+            ],
+            "allowReasons": {
+                "src/Discount/Domain/DiscountCalculator.php": "units of equal price are interchangeable, so their order changes no figure",
+                "src/Discount/Domain/DiscountRule.php": "conditions of equal specificity are interchangeable: the best match is taken whichever comes first",
+                "src/Purchasing/Domain/SupplierOrder.php": "line position is unique within an order"
+            }
+        },
+        {
+            "paths": [
+                "src/*/Domain/*"
+            ],
+            "pattern": "\\b(mb_)?substr\\(",
+            "reason": "a Domain value is refused or kept whole, never cut silently",
+            "allow": [
+                "src/Identity/Domain/Theme.php",
+                "src/Integration/Domain/Authorization.php",
+                "src/Integration/Domain/ExternalItem.php",
+                "src/Product/Domain/Abbreviation.php",
+                "src/Reference/Domain/ReferencePlaceholder.php",
+                "src/Reference/Domain/ReferenceTemplate.php",
+                "src/Reference/Domain/ReferenceToken.php",
+                "src/Reporting/Domain/SalesYears.php"
+            ],
+            "allowReasons": {
+                "src/Identity/Domain/Theme.php": "splits a validated hex colour into its channels, nothing is lost",
+                "src/Integration/Domain/Authorization.php": "the account name is display text from the remote service, cut to its 255-character column",
+                "src/Integration/Domain/ExternalItem.php": "labels and keys of an imported item are cut to their 255 and 300-character columns, the remote cannot be refused",
+                "src/Product/Domain/Abbreviation.php": "an abbreviation is by definition the first letters of a name",
+                "src/Reference/Domain/ReferencePlaceholder.php": "reads the size out of a placeholder, no value is cut",
+                "src/Reference/Domain/ReferenceTemplate.php": "strips the braces of a placeholder when parsing a template, no value is cut",
+                "src/Reference/Domain/ReferenceToken.php": "a year token is the last digits of the year by definition",
+                "src/Reporting/Domain/SalesYears.php": "reads the year out of a month key, no value is cut"
+            }
+        }
+    ]
 }

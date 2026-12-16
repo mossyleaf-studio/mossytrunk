@@ -141,7 +141,7 @@ class SupplierOrder implements Referenced
         }
         $this->orderedOn = min($this->orderedOn, $other->orderedOn);
         $this->receivedAt = null === $this->receivedAt || null === $other->receivedAt ? $this->receivedAt : min($this->receivedAt, $other->receivedAt);
-        $this->joinSupplierReference($other->supplierReference);
+        $this->supplierReference = $this->supplierReferenceJoinedWith($other);
         $this->allocate($this->discount->add($other->discount), $this->deliveryFees->add($other->deliveryFees));
     }
 
@@ -152,6 +152,7 @@ class SupplierOrder implements Referenced
             !$other->supplier->id()->equals($this->supplier->id()) => 'different_supplier',
             $other->status !== $this->status => 'different_status',
             !$other->exchangeRate->equals($this->exchangeRate) => 'different_currency',
+            mb_strlen($this->supplierReferenceJoinedWith($other) ?? '') > self::SUPPLIER_REFERENCE_MAX_LENGTH => 'supplier_reference_too_long',
             default => null,
         };
     }
@@ -166,15 +167,13 @@ class SupplierOrder implements Referenced
         }
     }
 
-    private function joinSupplierReference(?string $other): void
+    private function supplierReferenceJoinedWith(self $other): ?string
     {
-        if (null === $other || $other === $this->supplierReference) {
-            return;
+        if (null === $other->supplierReference || $other->supplierReference === $this->supplierReference) {
+            return $this->supplierReference;
         }
-        $joined = null === $this->supplierReference ? $other : $this->supplierReference.', '.$other;
-        if (mb_strlen($joined) <= self::SUPPLIER_REFERENCE_MAX_LENGTH) {
-            $this->supplierReference = $joined;
-        }
+
+        return null === $this->supplierReference ? $other->supplierReference : $this->supplierReference.', '.$other->supplierReference;
     }
 
     private function lineFor(ItemKey $key): ?SupplierOrderLine

@@ -26,6 +26,7 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
 
     private ?ServiceUnavailable $describingFailure = null;
     private ?ServiceUnavailable $receiptsFailure = null;
+    private ?ServiceUnavailable $listingsFailure = null;
 
     private ?\DateTimeImmutable $receiptsSince = null;
 
@@ -58,6 +59,11 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
     public function willFailDescribing(ServiceUnavailable $failure): void
     {
         $this->describingFailure = $failure;
+    }
+
+    public function willFailListings(ServiceUnavailable $failure): void
+    {
+        $this->listingsFailure = $failure;
     }
 
     public function willFailReceipts(ServiceUnavailable $failure): void
@@ -156,6 +162,9 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
     public function activeListings(EtsyApp $app, string $accessToken, string $shopId): iterable
     {
         ++$this->calls;
+        if (null !== $this->listingsFailure) {
+            throw $this->listingsFailure;
+        }
 
         return array_values($this->listed());
     }
@@ -176,6 +185,9 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
     public function inventory(EtsyApp $app, string $accessToken, string $listingId): array
     {
         ++$this->calls;
+        if (null !== $this->listingsFailure) {
+            throw $this->listingsFailure;
+        }
 
         return Json::object($this->listed()[$listingId]['inventory'] ?? []);
     }
