@@ -168,6 +168,24 @@
                 "src/Reference/Domain/ReferenceToken.php": "a year token is the last digits of the year by definition",
                 "src/Reporting/Domain/SalesYears.php": "reads the year out of a month key, no value is cut"
             }
+        },
+        {
+            "paths": [
+                "assets/vue/pages/*",
+                "assets/vue/components/*"
+            ],
+            "pattern": "\\b(saving|busy|pending)\\.value =",
+            "reason": "busy state comes from useFormSubmit or useMutation, which hold the re-entry guard: a hand-set flag lets a second click through",
+            "allow": [
+                "assets/vue/pages/OrderCheckPage.vue",
+                "assets/vue/pages/AccountingPage.vue",
+                "assets/vue/components/ui/CreatableSelect.vue"
+            ],
+            "allowReasons": {
+                "assets/vue/pages/OrderCheckPage.vue": "tracks a set of order ids saving at once, one flag per row",
+                "assets/vue/pages/AccountingPage.vue": "onDeclare sets its own flag around toast.attempt before reloading the overview",
+                "assets/vue/components/ui/CreatableSelect.vue": "flag around the creation of an option, outside a form submit"
+            }
         }
     ]
 }

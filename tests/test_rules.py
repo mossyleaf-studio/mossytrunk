@@ -310,6 +310,16 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.repo("restricted", [("src/Order/Domain/DiscountShares.php", code)], config)))
         self.assertEqual([], self.repo("restricted", [("src/Shared/Domain/CostAllocation.php", code)], config))
 
+    def test_a_busy_flag_is_not_set_by_hand_in_pages_and_components(self):
+        entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"] if "saving" in entry["pattern"])
+        config = {"restricted": [entry]}
+        code = "saving.value = true;\n"
+        self.assertEqual(1, len(self.repo("restricted", [("assets/vue/pages/StockCheckPage.vue", code)], config)))
+        self.assertEqual(1, len(self.repo("restricted", [("assets/vue/components/stock/Form.vue", "busy.value = false;\n")], config)))
+        self.assertEqual([], self.repo("restricted", [("assets/vue/pages/OrderCheckPage.vue", code)], config))
+        self.assertEqual([], self.repo("restricted", [("assets/vue/composables/useFormSubmit.js", code)], config))
+        self.assertEqual([], self.repo("restricted", [("assets/vue/pages/StockCheckPage.vue", "const { run, busy } = useMutation();\n")], config))
+
     def test_a_sort_comparing_one_key_must_break_ties(self):
         entry = {"paths": ["src/*/Domain/*"], "pattern": r"\bu[a]?sort\([^\n<?|]* <=> (?!\[)[^\n<?|]*\n", "allow": ["src/Purchasing/Domain/SupplierOrder.php"], "reason": "break ties on the id"}
         config = {"restricted": [entry]}
