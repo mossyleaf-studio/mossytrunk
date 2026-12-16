@@ -128,6 +128,20 @@ final class DesignTest extends TestCase
         self::assertSame([$card], $design->validate(new \DateTimeImmutable()));
     }
 
+    public function testWithdrawingTheLastPendingDeclinationValidatesTheDesignAndLeavesTheBench(): void
+    {
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $design->adopt($this->glossy, new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], new \DateTimeImmutable('2026-01-01'));
+        $pending = $design->decline($this->print, TestMoment::get());
+        $now = new \DateTimeImmutable('2026-02-01');
+
+        $design->withdraw($pending->id(), $now);
+
+        self::assertTrue($design->isValidated());
+        self::assertFalse($design->isCurrent());
+        self::assertEquals($now, $design->validatedAt());
+    }
+
     public function testAnExistingProductBecomesAFinishedDesign(): void
     {
         $product = Product::create(TestWorkspace::get(), 'STI-FORET', 'Forêt', Money::cents(450), $this->glossy->type(), TestMoment::get(), ['5 cm']);

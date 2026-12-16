@@ -45,6 +45,12 @@
             "writers": ["__construct", "reschedule"],
             "mustCall": "ensureExpensesFit",
             "reason": "an event's days change only where its expenses are checked against them"
+        },
+        {
+            "file": "src/Design/Domain/Design.php",
+            "props": ["status"],
+            "writers": ["markValidated", "markInProgress"],
+            "reason": "a design's status changes only with the fields that go with it (validation date, bench)"
         }
     ],
     "fileLimits": {
