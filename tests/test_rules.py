@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
 import rules
+import rules_local
 
 
 class StaticLintRulesTest(unittest.TestCase):
@@ -93,6 +94,92 @@ class StaticLintRulesTest(unittest.TestCase):
         self.assertEqual(["Makefile"], self.build_problems({"Makefile": "b"}, untracked={"src/new.php": "b"}))
         self.assertEqual([], self.build_problems({"Makefile": "b", "common.mk": "b", "bin/rules.py": "b"}))
         self.assertEqual([], self.build_problems({"src/a.php": "b"}))
+
+
+class LocalRulesTest(unittest.TestCase):
+    def scan(self, rule, path, text):
+        return list(rules_local.PER_FILE[rule](path, text, {}))
+
+    def test_a_mutation_awaited_before_its_success_toast_is_rejected(self):
+        self.assertEqual(1, len(self.scan("silent-mutation", "assets/vue/pages/ProductsPage.vue", "    await archive(product.id);\n\n    toast.success(t('x'));\n")))
+        self.assertEqual([], self.scan("silent-mutation", "assets/vue/pages/ProductsPage.vue", "    if (await toast.attempt(() => archive(id), t('x'))) await load();\n"))
+        self.assertEqual([], self.scan("silent-mutation", "assets/vue/pages/ProductsPage.vue", "    await load();\n    form.value = null;\n    toast.success(t('x'));\n"))
+
+    def test_minus_one_sent_for_a_missing_value_is_rejected(self):
+        self.assertEqual(1, len(self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -1,\n")))
+        self.assertEqual([], self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -10,\n"))
+
+    def test_connectors_never_repeat_the_remote_message(self):
+        line = "throw new ServiceUnreachable('SumUp', $exception->getMessage());\n"
+        self.assertEqual(1, len(self.scan("remote-message", "src/Infrastructure/Connector/SumUp/SumUpApiGateway.php", line)))
+        self.assertEqual([], self.scan("remote-message", "src/Infrastructure/Security/Accounts/AccountsAuthenticator.php", line))
+
+    def test_the_domain_does_not_read_the_clock(self):
+        self.assertEqual(2, len(self.scan("domain-clock", "src/Domain/Product/Product.php", "$a = new \\DateTimeImmutable();\n$b = new DateTimeImmutable('now');\n")))
+        self.assertEqual([], self.scan("domain-clock", "src/Domain/Product/Product.php", "$a = new \\DateTimeImmutable($at);\n"))
+        self.assertEqual([], self.scan("domain-clock", "src/Application/Order/PlaceOrder/PlaceOrderHandler.php", "$a = new \\DateTimeImmutable();\n"))
+
+    def test_only_handlers_commit(self):
+        line = "        $this->transaction->commit();\n"
+        self.assertEqual(1, len(self.scan("commit-outside-handler", "src/Application/Integration/ConnectionSession.php", line)))
+        self.assertEqual([], self.scan("commit-outside-handler", "src/Application/Order/PlaceOrder/PlaceOrderHandler.php", line))
+
+    def params(self, text, limits=None):
+        files = [("src/Application/Shop/Service.php", text)]
+        return [why for _, _, why in rules_local.PER_REPO["params"](".", files, {"paramLimits": limits or {}})]
+
+    def test_too_many_injected_services_are_rejected(self):
+        eight = ", ".join("private Dependency $d%d" % number for number in range(8))
+        seven = ", ".join("private readonly Dependency $d%d" % number for number in range(7))
+        self.assertEqual(1, len(self.params("public function __construct(%s) {}" % eight)))
+        self.assertEqual([], self.params("public function __construct(%s) {}" % seven))
+
+    def test_read_models_may_carry_many_fields(self):
+        fields = ", ".join("public readonly string $f%d" % number for number in range(12))
+        self.assertEqual([], self.params("public function __construct(%s) {}" % fields))
+
+    def test_long_parameter_lists_are_rejected(self):
+        eight = ", ".join("?int $p%d = null" % number for number in range(8))
+        self.assertEqual(1, len(self.params("public static function imported(%s): self {}" % eight)))
+
+    def test_parameter_limits_are_ratchets(self):
+        eight = ", ".join("int $p%d" % number for number in range(8))
+        method = "public function place(%s): void {}" % eight
+        key = "src/Application/Shop/Service.php::place"
+        self.assertEqual([], self.params(method, {key: 8}))
+        self.assertEqual(1, len(self.params(method, {key: 9})))
+        self.assertEqual(1, len(self.params("public function place(int $a): void {}", {key: 8})))
+        self.assertEqual(1, len(self.params(method, {"src/Application/Shop/Gone.php::place": 8, key: 8})))
+
+    def sizes(self, files, limits=None):
+        return [why for _, _, why in rules_local.PER_REPO["file-size"](".", files, {"fileLimits": limits or {}})]
+
+    def test_files_above_the_default_size_are_rejected(self):
+        self.assertEqual(1, len(self.sizes([("assets/vue/pages/Big.vue", "x\n" * 251)])))
+        self.assertEqual([], self.sizes([("assets/vue/pages/Small.vue", "x\n" * 250)]))
+        self.assertEqual([], self.sizes([("tests/Unit/BigTest.php", "x\n" * 400)]))
+
+    def test_size_limits_follow_the_file_down(self):
+        big = [("assets/vue/pages/Big.vue", "x\n" * 300)]
+        self.assertEqual([], self.sizes(big, {"assets/vue/pages/Big.vue": 300}))
+        self.assertEqual(1, len(self.sizes(big, {"assets/vue/pages/Big.vue": 320})))
+
+
+    def test_variants_are_not_compared_strictly(self):
+        self.assertEqual(1, len(self.scan("variant-equality", "src/Domain/Order/OrderLine.php", "return $this->variant === $variant;\n")))
+        self.assertEqual(1, len(self.scan("variant-equality", "src/Application/Stock/ProductStock.php", "fn (StockItem $item): bool => $item->variant() !== $line->variant;\n")))
+        self.assertEqual([], self.scan("variant-equality", "src/Domain/Order/OrderLine.php", "if (null === $variant) {\n"))
+        self.assertEqual([], self.scan("variant-equality", "src/Domain/Order/OrderLine.php", "return VariantLabel::same($this->variant, $variant);\n"))
+
+    def bare(self, text, limits):
+        files = [("src/Domain/Stock/StockItem.php", text)]
+        return [why for _, _, why in rules_local.PER_REPO["bare-strings"](".", files, {"bareStrings": limits})]
+
+    def test_bare_string_counts_are_ratchets(self):
+        text = "public function isFor(Ulid $id, ?string $variant): bool {}\npublic function open(string $variant): void {}\n"
+        self.assertEqual([], self.bare(text, {"variant": 2}))
+        self.assertEqual(1, len(self.bare(text, {"variant": 1})))
+        self.assertEqual(1, len(self.bare(text, {"variant": 3})))
 
 
 if __name__ == "__main__":

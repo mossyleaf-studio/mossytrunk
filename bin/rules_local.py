@@ -1,0 +1,149 @@
+import os
+import re
+
+MAX_PARAMS = 7
+MAX_LINES = {"src/": {".php": 300}, "assets/": {".vue": 250, ".js": 150}}
+SCRIPTS = (".js", ".vue")
+
+
+def line_of(text, offset):
+    return text.count("\n", 0, offset) + 1
+
+
+def scan(text, pattern, why):
+    for match in re.finditer(pattern, text, re.M):
+        yield line_of(text, match.start()), why
+
+
+def rule_silent_mutation(path, text, config):
+    if not path.startswith("assets/") or not path.endswith(SCRIPTS):
+        return
+    yield from scan(
+        text,
+        r"^[ \t]*await [^\n]*\n(?:[ \t]*\n)*[ \t]*toast\.success\(",
+        "a refused call shows nothing here: run it through toast.attempt",
+    )
+
+
+def rule_sentinel(path, text, config):
+    if not path.startswith("assets/") or not path.endswith(SCRIPTS):
+        return
+    yield from scan(text, r"\?\?\s*-1\b", "send null for a missing value and let the API answer, not -1")
+
+
+def rule_remote_message(path, text, config):
+    if not path.startswith("src/Infrastructure/Connector/") or not path.endswith(".php"):
+        return
+    yield from scan(text, r"throw new [^;]*->getMessage\(\)", "never repeat what the remote answered: give a neutral reason")
+
+
+def rule_domain_clock(path, text, config):
+    if not path.startswith("src/Domain/") or not path.endswith(".php"):
+        return
+    yield from scan(
+        text,
+        r"new \\?DateTimeImmutable\(\s*(['\"]now['\"])?\s*\)",
+        "take the moment as a parameter: the caller has the clock",
+    )
+
+
+def rule_commit_outside_handler(path, text, config):
+    if not path.startswith("src/Application/") or path.endswith("Handler.php"):
+        return
+    yield from scan(text, r"->commit\(\)", "commit at the end of a handler, not inside a shared service")
+
+
+def rule_variant_equality(path, text, config):
+    if not path.startswith("src/") or not path.endswith(".php"):
+        return
+    yield from scan(
+        text,
+        r"(?i)variant\w*(?:\(\))?\s*[!=]==\s*\$[\w>()-]*variant",
+        "compare variants through VariantLabel::same, not ===",
+    )
+
+
+def rule_bare_strings(root, files, config):
+    limits = config.get("bareStrings", {})
+    for name, limit in limits.items():
+        count = sum(
+            len(re.findall(r"\bstring \$%s\b" % name, text))
+            for path, text in files
+            if path.startswith("src/Domain/") and path.endswith(".php")
+        )
+        if count > limit:
+            yield "rules.json", 1, "%d `string $%s` parameters in the Domain, %d allowed: pass a value object" % (count, name, limit)
+        elif count < limit:
+            yield "rules.json", 1, "%d `string $%s` parameters in the Domain: lower its bareStrings entry from %d" % (count, name, limit)
+
+
+def signatures(text):
+    for match in re.finditer(r"\bfunction\s+(\w+)\s*\(", text):
+        depth, end = 1, match.end()
+        while depth and end < len(text):
+            depth += {"(": 1, ")": -1}.get(text[end], 0)
+            end += 1
+        yield match.group(1), line_of(text, match.start()), text[match.end():end - 1]
+
+
+def counted(name, signature):
+    if name == "__construct" and re.search(r"\b(public|protected|private)\b", signature):
+        return len(re.findall(r"\bprivate\b(?:\s+readonly)?\s+[^$,]*\$\w+", signature)), "injected services"
+    return len(re.findall(r"\$\w+", signature)), "parameters"
+
+
+def rule_params(root, files, config):
+    limits = dict(config.get("paramLimits", {}))
+    for path, text in files:
+        if not path.startswith("src/") or not path.endswith(".php"):
+            continue
+        for name, number, signature in signatures(text):
+            key = "%s::%s" % (path, name)
+            count, what = counted(name, signature)
+            limit = limits.pop(key, None)
+            if limit is None and count > MAX_PARAMS:
+                yield path, number, "%d %s, %d allowed: split the class or group them in a value object" % (count, what, MAX_PARAMS)
+            elif limit is not None and count > limit:
+                yield path, number, "%d %s, the ratchet allows %d: never raise it" % (count, what, limit)
+            elif limit is not None and count < limit:
+                yield "rules.json", 1, "%s has %d %s: lower its paramLimits entry from %d" % (key, count, what, limit)
+    for key in limits:
+        yield "rules.json", 1, "%s is gone: remove its paramLimits entry" % key
+
+
+def default_limit(path):
+    for folder, limits in MAX_LINES.items():
+        if path.startswith(folder):
+            return limits.get(os.path.splitext(path)[1])
+    return None
+
+
+def rule_file_size(root, files, config):
+    limits = dict(config.get("fileLimits", {}))
+    for path, text in files:
+        lines = len(text.splitlines())
+        limit = limits.pop(path, None)
+        default = default_limit(path)
+        if limit is None and default is not None and lines > default:
+            yield path, 1, "%d lines, %d allowed: split it" % (lines, default)
+        elif limit is not None and lines < limit:
+            yield "rules.json", 1, "%s has %d lines: lower its fileLimits entry from %d" % (path, lines, limit)
+    for path in limits:
+        if not os.path.isfile(os.path.join(root, path)):
+            yield "rules.json", 1, "%s is gone: remove its fileLimits entry" % path
+
+
+PER_FILE = {
+    "silent-mutation": rule_silent_mutation,
+    "sentinel": rule_sentinel,
+    "remote-message": rule_remote_message,
+    "domain-clock": rule_domain_clock,
+    "commit-outside-handler": rule_commit_outside_handler,
+    "variant-equality": rule_variant_equality,
+}
+
+PER_REPO = {
+    "params": rule_params,
+    "file-size": rule_file_size,
+    "bare-strings": rule_bare_strings,
+}

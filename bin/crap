@@ -13,7 +13,9 @@ if (false === $xml) {
 }
 
 $offenders = [];
+$classes = [];
 foreach ($xml->methods->method as $method) {
+    $classes[(string) $method->className] = ($classes[(string) $method->className] ?? 0.0) + (float) $method->crap;
     if ((float) $method->crap > $threshold) {
         $offenders[] = $method;
     }
@@ -24,9 +26,41 @@ foreach ($offenders as $method) {
     printf("%8.2f  complexity %2d  coverage %6.2f%%  %s::%s\n", (float) $method->crap, (int) $method->complexity, (float) $method->coverage, $method->className, $method->methodName);
 }
 
-if ([] !== $offenders) {
-    fwrite(STDERR, sprintf("%d method(s) above CRAP %s.\n", count($offenders), $threshold));
+$config = [];
+if (is_file('rules.json')) {
+    $config = json_decode((string) @file_get_contents('rules.json'), true);
+    if (!is_array($config)) {
+        fwrite(STDERR, "rules.json is unreadable or not valid JSON: the class limits cannot be checked.\n");
+        exit(2);
+    }
+}
+$classLimits = $config['classCrap'] ?? null;
+$classProblems = [];
+if (is_array($classLimits)) {
+    $max = (float) ($classLimits['max'] ?? 40);
+    $ratchet = $classLimits['ratchet'] ?? [];
+    arsort($classes);
+    foreach ($classes as $class => $score) {
+        $limit = isset($ratchet[$class]) ? (float) $ratchet[$class] : null;
+        unset($ratchet[$class]);
+        if ($score > ($limit ?? $max)) {
+            $classProblems[] = sprintf('%8.2f  %s: its methods add up above CRAP %s, split the class%s', $score, $class, $limit ?? $max, null === $limit ? '' : ' (ratchet, never raise it)');
+        } elseif (null !== $limit && ceil($score) < $limit) {
+            $classProblems[] = sprintf('%8.2f  %s: lower its classCrap ratchet in rules.json from %s to %d', $score, $class, $limit, ceil($score));
+        }
+    }
+    foreach (array_keys($ratchet) as $class) {
+        $classProblems[] = sprintf('          %s is gone: remove it from the classCrap ratchet in rules.json', $class);
+    }
+}
+
+foreach ($classProblems as $problem) {
+    echo $problem, "\n";
+}
+
+if ([] !== $offenders || [] !== $classProblems) {
+    fwrite(STDERR, sprintf("%d method(s) above CRAP %s, %d class problem(s).\n", count($offenders), $threshold, count($classProblems)));
     exit(1);
 }
 
-echo sprintf("All %d methods at CRAP %s or below.\n", count($xml->methods->method), $threshold);
+echo sprintf("All %d methods at CRAP %s or below%s.\n", count($xml->methods->method), $threshold, is_array($classLimits) ? sprintf(', all %d classes within their limit', count($classes)) : '');
