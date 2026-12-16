@@ -1,0 +1,341 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Purchasing\Domain;
+
+use App\Product\Domain\Product;
+use App\Purchasing\Domain\Currency;
+use App\Purchasing\Domain\Exception\InvalidPurchase;
+use App\Purchasing\Domain\Exception\NonPositiveLeadTime;
+use App\Purchasing\Domain\Exception\SupplierOrdersNotMergeable;
+use App\Purchasing\Domain\ExchangeRate;
+use App\Purchasing\Domain\PurchasedItem;
+use App\Purchasing\Domain\Supplier;
+use App\Purchasing\Domain\SupplierOrder;
+use App\Purchasing\Domain\SupplierOrderLine;
+use App\Purchasing\Domain\SupplierOrderStatus;
+use App\Shared\Domain\Money;
+use App\Tests\Support\Json;
+use App\Tests\Support\TestMoment;
+use App\Tests\Support\TestProductType;
+use App\Tests\Support\TestWorkspace;
+use App\Tests\Unit\Shared\Domain\CostAllocationTest;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class SupplierOrderTest extends TestCase
+{
+    private Supplier $printer;
+    private Product $sticker;
+    private Product $print;
+
+    protected function setUp(): void
+    {
+        $this->printer = Supplier::create(TestWorkspace::get(), 'Imprimerie du Lac', 'contact@lac.test');
+        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $this->print = Product::create(TestWorkspace::get(), 'PRI', 'Print', Money::cents(1_500), variants: ['A5', 'A4'], type: TestProductType::get(), now: TestMoment::get());
+    }
+
+    public function testAnOrderStartsOrderedWithItsTotal(): void
+    {
+        $order = $this->order();
+
+        self::assertSame(SupplierOrderStatus::Ordered, $order->status());
+        self::assertSame(3_000, $order->total()->amount());
+        self::assertSame(120, $order->orderedUnits());
+        self::assertNull($order->receivedUnits());
+        self::assertSame(20, $order->lines()[0]->plannedUnitCost()->amount());
+        self::assertSame('CMF-1', $order->reference());
+    }
+
+    public function testReceivingRecomputesTheUnitCostFromWhatActuallyArrived(): void
+    {
+        $order = $this->order();
+        [$stickers, $prints] = $order->lines();
+
+        $received = $order->receive([(string) $stickers->id() => 125, (string) $prints->id() => 18], new \DateTimeImmutable('2026-09-10'));
+
+        self::assertSame(SupplierOrderStatus::Received, $order->status());
+        self::assertCount(2, $received);
+        self::assertSame(16, $stickers->unitCost()?->amount());
+        self::assertSame(56, $prints->unitCost()?->amount());
+        self::assertSame(143, $order->receivedUnits());
+    }
+
+    public function testNothingReceivedMeansNoStockAndNoUnitCost(): void
+    {
+        $order = $this->order();
+        [$stickers, $prints] = $order->lines();
+
+        $received = $order->receive([(string) $stickers->id() => 100, (string) $prints->id() => 0], new \DateTimeImmutable('2026-09-10'));
+
+        self::assertSame([$stickers], $received);
+        self::assertNull($prints->unitCost());
+    }
+
+    public function testGlobalDiscountFollowsLinePricesAndDeliveryFeesAreSharedEqually(): void
+    {
+        $order = SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [
+            new PurchasedItem($this->sticker->sellable(null), 100, Money::cents(3_000)),
+            new PurchasedItem($this->print->sellable('A4'), 10, Money::cents(1_000)),
+        ], Money::cents(400), Money::cents(500));
+        [$stickers, $prints] = $order->lines();
+
+        self::assertSame(4_000, $order->subtotal()->amount());
+        self::assertSame(4_100, $order->total()->amount());
+        self::assertSame(3_000 - 300 + 250, $stickers->landedCost()->amount());
+        self::assertSame(1_000 - 100 + 250, $prints->landedCost()->amount());
+        self::assertSame(115, $prints->plannedUnitCost()->amount());
+
+        $order->receive([(string) $stickers->id() => 100, (string) $prints->id() => 5], new \DateTimeImmutable('2026-09-10'));
+
+        self::assertSame(230, $prints->unitCost()?->amount());
+    }
+
+    public function testFiveEurosOfDeliveryOverFiveLinesAddOneEuroToEach(): void
+    {
+        $products = array_map(static fn (int $index): Product => Product::create(TestWorkspace::get(), "P$index", "Produit $index", Money::cents(100), TestProductType::get(), TestMoment::get()), range(1, 5));
+        $order = SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), array_map(
+            static fn (Product $product): PurchasedItem => new PurchasedItem($product->sellable(null), 10, Money::cents(1_000)),
+            $products,
+        ), deliveryFees: Money::cents(500));
+
+        self::assertSame([1_100, 1_100, 1_100, 1_100, 1_100], array_map(static fn (SupplierOrderLine $line): int => $line->landedCost()->amount(), $order->lines()));
+    }
+
+    /**
+     * @return iterable<string, array{list<int>, int, int, list<int>}>
+     */
+    public static function landedCases(): iterable
+    {
+        foreach (CostAllocationTest::fixture('landedCosts') as $index => $case) {
+            yield (string) $index => [
+                CostAllocationTest::ints($case, 'prices'),
+                Json::int($case, 'discount'),
+                Json::int($case, 'deliveryFees'),
+                CostAllocationTest::ints($case, 'expected'),
+            ];
+        }
+    }
+
+    /**
+     * @param list<int> $prices
+     * @param list<int> $expected
+     */
+    #[DataProvider('landedCases')]
+    public function testLandedCostsMatchTheSharedFixture(array $prices, int $discount, int $deliveryFees, array $expected): void
+    {
+        $items = [];
+        foreach ($prices as $position => $price) {
+            $product = Product::create(TestWorkspace::get(), "P$position", "Produit $position", Money::cents(100), TestProductType::get(), TestMoment::get());
+            $items[] = new PurchasedItem($product->sellable(null), 1, Money::cents($price));
+        }
+
+        $order = SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), $items, Money::cents($discount), Money::cents($deliveryFees));
+
+        self::assertSame($expected, array_map(static fn (SupplierOrderLine $line): int => $line->landedCost()->amount(), $order->lines()));
+    }
+
+    public function testGlobalDiscountCannotExceedTheLines(): void
+    {
+        $this->expectException(InvalidPurchase::class);
+
+        SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [
+            new PurchasedItem($this->sticker->sellable(null), 1, Money::cents(100)),
+        ], Money::cents(101));
+    }
+
+    public function testEveryLineMustBeCounted(): void
+    {
+        $order = $this->order();
+
+        $this->expectException(InvalidPurchase::class);
+
+        $order->receive([(string) $order->lines()[0]->id() => 100], new \DateTimeImmutable('2026-09-10'));
+    }
+
+    public function testAReceivedOrderCannotChangeAnyMore(): void
+    {
+        $order = $this->order();
+        $order->receive(array_fill_keys(array_map(static fn (SupplierOrderLine $line): string => (string) $line->id(), $order->lines()), 1), new \DateTimeImmutable('2026-09-10'));
+
+        $this->expectException(InvalidPurchase::class);
+
+        $order->revise($this->printer, new \DateTimeImmutable('2026-09-01'), [new PurchasedItem($this->sticker->sellable(null), 1, Money::zero())]);
+    }
+
+    public function testAnItemIsOrderedOnce(): void
+    {
+        $this->expectException(InvalidPurchase::class);
+
+        SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [
+            new PurchasedItem($this->sticker->sellable(null), 10, Money::cents(200)),
+            new PurchasedItem($this->sticker->sellable(null), 5, Money::cents(100)),
+        ]);
+    }
+
+    public function testAnOrderHasAtLeastOneLine(): void
+    {
+        $this->expectException(InvalidPurchase::class);
+
+        SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), []);
+    }
+
+    public function testSupplierNameIsRequired(): void
+    {
+        $this->expectException(InvalidPurchase::class);
+
+        Supplier::create(TestWorkspace::get(), '  ');
+    }
+
+    public function testASupplierHasNoLeadTimeUntilOneIsGiven(): void
+    {
+        self::assertNull($this->printer->leadDays());
+
+        $supplier = Supplier::create(TestWorkspace::get(), 'Atelier Textile', leadDays: 10);
+        self::assertSame(10, $supplier->leadDays());
+
+        $supplier->describe('Atelier Textile', null, null, 14);
+        self::assertSame(14, $supplier->leadDays());
+
+        $supplier->describe('Atelier Textile', null, null, null);
+        self::assertNull($supplier->leadDays());
+    }
+
+    public function testASupplierLeadTimeIsAtLeastOneDay(): void
+    {
+        $this->expectException(NonPositiveLeadTime::class);
+
+        $this->printer->describe('Imprimerie du Lac', null, null, 0);
+    }
+
+    private function order(): SupplierOrder
+    {
+        return SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [
+            new PurchasedItem($this->sticker->sellable(null), 100, Money::cents(2_000)),
+            new PurchasedItem($this->print->sellable('A4'), 20, Money::cents(1_000)),
+        ]);
+    }
+
+    public function testTheSupplierReferenceIsOptionalTrimmedAndShort(): void
+    {
+        $order = $this->order();
+        self::assertNull($order->supplierReference());
+
+        $order->referToSupplierOrder('  CMD-4521 ');
+        self::assertSame('CMD-4521', $order->supplierReference());
+
+        $order->referToSupplierOrder(' ');
+        self::assertNull($order->supplierReference());
+
+        $this->expectException(InvalidPurchase::class);
+        $order->referToSupplierOrder(str_repeat('X', 101));
+    }
+
+    public function testAbsorbingAnOrderJoinsTheSupplierReferencesThatFit(): void
+    {
+        $order = $this->order();
+        $order->absorb($this->referredOrder(null));
+        self::assertNull($order->supplierReference());
+
+        $order->absorb($this->referredOrder('CMD-1'));
+        self::assertSame('CMD-1', $order->supplierReference());
+
+        $order->absorb($this->referredOrder('CMD-1'));
+        self::assertSame('CMD-1', $order->supplierReference());
+
+        $order->absorb($this->referredOrder('CMD-2'));
+        self::assertSame('CMD-1, CMD-2', $order->supplierReference());
+
+        $order->absorb($this->referredOrder(str_repeat('X', 95)));
+        self::assertSame('CMD-1, CMD-2', $order->supplierReference());
+    }
+
+    public function testAbsorbingAnOrderKeepsTheEarliestDatesAndAddsLinesDiscountsAndFees(): void
+    {
+        $order = SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-05'), [new PurchasedItem($this->sticker->sellable(null), 100, Money::cents(2_000))], Money::cents(100), Money::cents(200));
+        $other = SupplierOrder::place('CMF-2', $this->printer, new \DateTimeImmutable('2026-09-01'), [
+            new PurchasedItem($this->sticker->sellable(null), 50, Money::cents(1_000)),
+            new PurchasedItem($this->print->sellable('A5'), 10, Money::cents(500)),
+        ], Money::cents(50), Money::cents(300));
+
+        $order->absorb($other);
+
+        self::assertSame('2026-09-01', $order->orderedOn()->format('Y-m-d'));
+        self::assertSame([150, 10], array_map(static fn (SupplierOrderLine $line): int => $line->orderedQuantity(), $order->lines()));
+        self::assertSame([150, 500], [$order->discount()->amount(), $order->deliveryFees()->amount()]);
+    }
+
+    public function testAbsorbingReceivedOrdersKeepsTheEarliestReception(): void
+    {
+        $order = $this->order();
+        $other = $this->order();
+        $this->receiveAll($order, '2026-09-12');
+        $this->receiveAll($other, '2026-09-10');
+
+        $order->absorb($other);
+
+        self::assertSame('2026-09-10', $order->receivedAt()?->format('Y-m-d'));
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(self, SupplierOrder): SupplierOrder, string}>
+     */
+    public static function unmergeableOrders(): iterable
+    {
+        yield 'itself' => [static fn (self $test, SupplierOrder $order): SupplierOrder => $order, 'same_order'];
+        yield 'another supplier' => [static fn (self $test, SupplierOrder $order): SupplierOrder => SupplierOrder::place('CMF-2', Supplier::create(TestWorkspace::get(), 'Autre', null), new \DateTimeImmutable('2026-09-01'), [new PurchasedItem($test->sticker->sellable(null), 1, Money::cents(100))]), 'different_supplier'];
+        yield 'another status' => [static function (self $test, SupplierOrder $order): SupplierOrder {
+            $other = $test->order();
+            $test->receiveAll($other, '2026-09-10');
+
+            return $other;
+        }, 'different_status'];
+        yield 'another currency' => [static function (self $test, SupplierOrder $order): SupplierOrder {
+            $other = $test->order();
+            $other->priceIn(ExchangeRate::of(Currency::Dollar, 900_000));
+
+            return $other;
+        }, 'different_currency'];
+        yield 'another exchange rate' => [static function (self $test, SupplierOrder $order): SupplierOrder {
+            $order->priceIn(ExchangeRate::of(Currency::Dollar, 900_000));
+            $other = $test->order();
+            $other->priceIn(ExchangeRate::of(Currency::Dollar, 950_000));
+
+            return $other;
+        }, 'different_currency'];
+    }
+
+    /**
+     * @param \Closure(self, SupplierOrder): SupplierOrder $other
+     */
+    #[DataProvider('unmergeableOrders')]
+    public function testOnlyOrdersOfTheSameSupplierStatusAndCurrencyCanBeMerged(\Closure $other, string $reason): void
+    {
+        $order = $this->order();
+
+        try {
+            $order->absorb($other($this, $order));
+            self::fail('The orders were merged.');
+        } catch (SupplierOrdersNotMergeable $exception) {
+            self::assertSame(['reason' => $reason], $exception->parameters());
+        }
+    }
+
+    private function referredOrder(?string $supplierReference): SupplierOrder
+    {
+        $order = $this->order();
+        $order->referToSupplierOrder($supplierReference);
+
+        return $order;
+    }
+
+    private function receiveAll(SupplierOrder $order, string $on): void
+    {
+        $order->receive(array_combine(
+            array_map(static fn (SupplierOrderLine $line): string => (string) $line->id(), $order->lines()),
+            array_map(static fn (SupplierOrderLine $line): int => $line->orderedQuantity(), $order->lines()),
+        ), new \DateTimeImmutable($on));
+    }
+}

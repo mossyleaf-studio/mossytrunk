@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Order\Order;
-use App\Domain\Reporting\SalesTotals;
-use App\Domain\Shared\Money;
+use App\Order\Domain\Order;
+use App\Reporting\Domain\SalesTotals;
+use App\Shared\Domain\Money;
 
 final class RecordedSales
 {

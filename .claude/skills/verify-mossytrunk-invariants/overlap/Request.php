@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace MossytrunkInvariants\Overlap;
 
-use App\Application\Integration\ExternalSale;
-use App\Infrastructure\Connector\Website\FakeWebsiteGateway;
-use App\Infrastructure\Security\SecurityUser;
+use App\Integration\Application\ExternalSale;
+use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
+use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Kernel;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;

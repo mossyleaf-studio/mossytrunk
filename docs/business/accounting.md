@@ -11,7 +11,7 @@ A micro-entrepreneur selling goods declares, per month or per quarter, the **tur
 | Turnover of a period | Σ totals of the orders placed in it (after discounts: what customers paid) |
 | Declaration | A period marked « déclarée », with the turnover declared and the moment (`UrssafDeclaration`) |
 
-Model: `src/Domain/Accounting/`; overview `src/Application/Accounting/GetUrssafOverview/`.
+Model: `src/Accounting/Domain/`; overview `src/Accounting/Application/GetUrssafOverview/`.
 
 ## Rules
 

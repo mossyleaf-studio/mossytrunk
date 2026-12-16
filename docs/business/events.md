@@ -10,7 +10,7 @@ An **event** is a real-world occasion where products are sold: convention, marke
 | `donations` | Money received at the event **without a sale** (donation box, support): optional `label` + strictly positive `amount` |
 | `expenses` | Money spent for the event: `label` + strictly positive `amount`, optionally **shared** over a number of events (`sharedOverEvents` ≥ 2) and/or until a day (`sharedUntil`) |
 
-Model: `src/Domain/Event/Event.php`, `Expense.php`, `Donation.php`, `ExpenseSpread.php`, `ExpenseShares.php`, `EventScheduler.php`, `src/Domain/Shared/DateRange.php`.
+Model: `src/Event/Domain/Event.php`, `Expense.php`, `Donation.php`, `ExpenseSpread.php`, `ExpenseShares.php`, `EventScheduler.php`, `src/Shared/Domain/DateRange.php`.
 
 ## Rules
 

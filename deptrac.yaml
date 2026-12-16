@@ -2,141 +2,394 @@ deptrac:
   paths:
     - ./src
   layers:
-    - name: Domain.Shared
+    - name: Shared.Domain
       collectors:
         - type: directory
-          value: src/Domain/Shared/.*
-    - name: Domain.Identity
+          value: src/Shared/Domain/.*
+    - name: Identity.Domain
       collectors:
         - type: directory
-          value: src/Domain/Identity/.*
-    - name: Domain.Reference
+          value: src/Identity/Domain/.*
+    - name: Reference.Domain
       collectors:
         - type: directory
-          value: src/Domain/Reference/.*
-    - name: Domain.Accounting
+          value: src/Reference/Domain/.*
+    - name: Accounting.Domain
       collectors:
         - type: directory
-          value: src/Domain/Accounting/.*
-    - name: Domain.Design
+          value: src/Accounting/Domain/.*
+    - name: Event.Domain
       collectors:
         - type: directory
-          value: src/Domain/Design/.*
-    - name: Domain.Discount
+          value: src/Event/Domain/.*
+    - name: Product.Domain
       collectors:
         - type: directory
-          value: src/Domain/Discount/.*
-    - name: Domain.Event
+          value: src/Product/Domain/.*
+    - name: Sales.Domain
       collectors:
         - type: directory
-          value: src/Domain/Event/.*
-    - name: Domain.Integration
+          value: src/Sales/Domain/.*
+    - name: Design.Domain
       collectors:
         - type: directory
-          value: src/Domain/Integration/.*
-    - name: Domain.Order
+          value: src/Design/Domain/.*
+    - name: Discount.Domain
       collectors:
         - type: directory
-          value: src/Domain/Order/.*
-    - name: Domain.Planning
+          value: src/Discount/Domain/.*
+    - name: Order.Domain
       collectors:
         - type: directory
-          value: src/Domain/Planning/.*
-    - name: Domain.Product
+          value: src/Order/Domain/.*
+    - name: Planning.Domain
       collectors:
         - type: directory
-          value: src/Domain/Product/.*
-    - name: Domain.Purchasing
+          value: src/Planning/Domain/.*
+    - name: Purchasing.Domain
       collectors:
         - type: directory
-          value: src/Domain/Purchasing/.*
-    - name: Domain.Sales
+          value: src/Purchasing/Domain/.*
+    - name: Stock.Domain
       collectors:
         - type: directory
-          value: src/Domain/Sales/.*
-    - name: Domain.Stock
+          value: src/Stock/Domain/.*
+    - name: Integration.Domain
       collectors:
         - type: directory
-          value: src/Domain/Stock/.*
-    - name: Domain.Reporting
+          value: src/Integration/Domain/.*
+    - name: Reporting.Domain
       collectors:
         - type: directory
-          value: src/Domain/Reporting/.*
-    - name: Application
+          value: src/Reporting/Domain/.*
+    - name: Shared.Application
       collectors:
         - type: directory
-          value: src/Application/.*
+          value: src/Shared/Application/.*
+    - name: Identity.Application
+      collectors:
+        - type: directory
+          value: src/Identity/Application/.*
+    - name: Reference.Application
+      collectors:
+        - type: directory
+          value: src/Reference/Application/.*
+    - name: Accounting.Application
+      collectors:
+        - type: directory
+          value: src/Accounting/Application/.*
+    - name: Event.Application
+      collectors:
+        - type: directory
+          value: src/Event/Application/.*
+    - name: Product.Application
+      collectors:
+        - type: directory
+          value: src/Product/Application/.*
+    - name: Sales.Application
+      collectors:
+        - type: directory
+          value: src/Sales/Application/.*
+    - name: Design.Application
+      collectors:
+        - type: directory
+          value: src/Design/Application/.*
+    - name: Discount.Application
+      collectors:
+        - type: directory
+          value: src/Discount/Application/.*
+    - name: Order.Application
+      collectors:
+        - type: directory
+          value: src/Order/Application/.*
+    - name: Planning.Application
+      collectors:
+        - type: directory
+          value: src/Planning/Application/.*
+    - name: Purchasing.Application
+      collectors:
+        - type: directory
+          value: src/Purchasing/Application/.*
+    - name: Stock.Application
+      collectors:
+        - type: directory
+          value: src/Stock/Application/.*
+    - name: Integration.Application
+      collectors:
+        - type: directory
+          value: src/Integration/Application/.*
+    - name: Reporting.Application
+      collectors:
+        - type: directory
+          value: src/Reporting/Application/.*
     - name: Infrastructure
       collectors:
         - type: directory
-          value: src/Infrastructure/.*
+          value: src/[A-Za-z]+/Infrastructure/.*
     - name: Presentation
       collectors:
         - type: directory
-          value: src/Presentation/.*
+          value: src/[A-Za-z]+/Presentation/.*
+    - name: Kernel
+      collectors:
+        - type: directory
+          value: src/Kernel.php
   ruleset:
-    Domain.Shared: ~
-    Domain.Identity: [Domain.Shared]
-    Domain.Reference: [Domain.Shared, Domain.Identity]
-    Domain.Accounting: [Domain.Shared, Domain.Identity]
-    Domain.Event: [Domain.Shared, Domain.Identity]
-    Domain.Product: [Domain.Shared, Domain.Identity, Domain.Reference]
-    Domain.Sales: [Domain.Shared, Domain.Identity, Domain.Product]
-    Domain.Design: [Domain.Shared, Domain.Identity, Domain.Product]
-    Domain.Discount: [Domain.Shared, Domain.Identity]
-    Domain.Order: [Domain.Shared, Domain.Identity, Domain.Reference]
-    Domain.Planning: [Domain.Shared, Domain.Identity, Domain.Purchasing]
-    Domain.Purchasing: [Domain.Shared, Domain.Identity, Domain.Reference]
-    Domain.Stock: [Domain.Shared, Domain.Identity, Domain.Product]
-    Domain.Integration: [Domain.Shared, Domain.Identity]
-    Domain.Reporting: [Domain.Shared]
-    Application:
-      - Domain.Shared
-      - Domain.Identity
-      - Domain.Reference
-      - Domain.Accounting
-      - Domain.Design
-      - Domain.Discount
-      - Domain.Event
-      - Domain.Integration
-      - Domain.Order
-      - Domain.Planning
-      - Domain.Product
-      - Domain.Purchasing
-      - Domain.Sales
-      - Domain.Stock
-      - Domain.Reporting
+    Shared.Domain: ~
+    Identity.Domain:
+      - Shared.Domain
+    Reference.Domain:
+      - Shared.Domain
+      - Identity.Domain
+    Accounting.Domain:
+      - Shared.Domain
+      - Identity.Domain
+    Event.Domain:
+      - Shared.Domain
+      - Identity.Domain
+    Product.Domain:
+      - Shared.Domain
+      - Identity.Domain
+      - Reference.Domain
+    Sales.Domain:
+      - Shared.Domain
+      - Identity.Domain
+      - Product.Domain
+    Design.Domain:
+      - Shared.Domain
+      - Identity.Domain
+      - Product.Domain
+    Discount.Domain:
+      - Shared.Domain
+      - Identity.Domain
+    Order.Domain:
+      - Shared.Domain
+      - Identity.Domain
+      - Reference.Domain
+    Planning.Domain:
+      - Shared.Domain
+      - Identity.Domain
+      - Purchasing.Domain
+    Purchasing.Domain:
+      - Shared.Domain
+      - Identity.Domain
+      - Reference.Domain
+    Stock.Domain:
+      - Shared.Domain
+      - Identity.Domain
+      - Product.Domain
+    Integration.Domain:
+      - Shared.Domain
+      - Identity.Domain
+    Reporting.Domain:
+      - Shared.Domain
+    Shared.Application:
+      - Shared.Domain
+      - Identity.Domain
+    Identity.Application:
+      - Identity.Domain
+      - Shared.Domain
+      - Shared.Application
+      - Reference.Domain
+      - Sales.Domain
+    Reference.Application:
+      - Reference.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Shared.Application
+    Accounting.Application:
+      - Accounting.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Shared.Application
+      - Integration.Application
+      - Order.Domain
+      - Reporting.Application
+      - Reporting.Domain
+    Event.Application:
+      - Event.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Shared.Application
+      - Order.Domain
+      - Planning.Application
+      - Product.Domain
+      - Reporting.Application
+      - Reporting.Domain
+      - Stock.Application
+      - Stock.Domain
+    Product.Application:
+      - Product.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Reference.Domain
+      - Shared.Application
+      - Design.Application
+      - Discount.Application
+      - Integration.Application
+      - Integration.Domain
+      - Order.Domain
+      - Reference.Application
+      - Reporting.Application
+      - Reporting.Domain
+      - Sales.Domain
+      - Stock.Application
+      - Stock.Domain
+    Sales.Application:
+      - Sales.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Product.Domain
+      - Shared.Application
+      - Event.Domain
+      - Integration.Application
+      - Order.Domain
+    Design.Application:
+      - Design.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Product.Domain
+      - Shared.Application
+      - Discount.Application
+      - Product.Application
+    Discount.Application:
+      - Discount.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Shared.Application
+      - Design.Domain
+      - Product.Domain
+    Order.Application:
+      - Order.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Reference.Domain
+      - Shared.Application
+      - Design.Domain
+      - Discount.Domain
+      - Event.Domain
+      - Integration.Application
+      - Product.Domain
+      - Reference.Application
+      - Sales.Domain
+      - Stock.Application
+      - Stock.Domain
+    Planning.Application:
+      - Planning.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Purchasing.Domain
+      - Shared.Application
+      - Design.Domain
+      - Event.Domain
+    Purchasing.Application:
+      - Purchasing.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Reference.Domain
+      - Shared.Application
+      - Order.Application
+      - Planning.Application
+      - Product.Domain
+      - Reference.Application
+      - Stock.Domain
+    Stock.Application:
+      - Stock.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Product.Domain
+      - Shared.Application
+      - Event.Domain
+      - Order.Application
+      - Order.Domain
+      - Reporting.Application
+      - Reporting.Domain
+    Integration.Application:
+      - Integration.Domain
+      - Shared.Domain
+      - Identity.Domain
+      - Shared.Application
+      - Design.Domain
+      - Discount.Domain
+      - Event.Domain
+      - Identity.Application
+      - Order.Application
+      - Order.Domain
+      - Product.Application
+      - Product.Domain
+      - Reference.Application
+      - Reference.Domain
+      - Sales.Application
+      - Sales.Domain
+      - Stock.Application
+      - Stock.Domain
+    Reporting.Application:
+      - Reporting.Domain
+      - Shared.Domain
+      - Shared.Application
+      - Event.Application
+      - Event.Domain
     Infrastructure:
-      - Domain.Shared
-      - Domain.Identity
-      - Domain.Reference
-      - Domain.Accounting
-      - Domain.Design
-      - Domain.Discount
-      - Domain.Event
-      - Domain.Integration
-      - Domain.Order
-      - Domain.Planning
-      - Domain.Product
-      - Domain.Purchasing
-      - Domain.Sales
-      - Domain.Stock
-      - Domain.Reporting
-      - Application
+      - Shared.Domain
+      - Identity.Domain
+      - Reference.Domain
+      - Accounting.Domain
+      - Event.Domain
+      - Product.Domain
+      - Sales.Domain
+      - Design.Domain
+      - Discount.Domain
+      - Order.Domain
+      - Planning.Domain
+      - Purchasing.Domain
+      - Stock.Domain
+      - Integration.Domain
+      - Reporting.Domain
+      - Shared.Application
+      - Identity.Application
+      - Reference.Application
+      - Accounting.Application
+      - Event.Application
+      - Product.Application
+      - Sales.Application
+      - Design.Application
+      - Discount.Application
+      - Order.Application
+      - Planning.Application
+      - Purchasing.Application
+      - Stock.Application
+      - Integration.Application
+      - Reporting.Application
     Presentation:
-      - Application
-      - Domain.Shared
-      - Domain.Identity
-      - Domain.Reference
-      - Domain.Accounting
-      - Domain.Design
-      - Domain.Discount
-      - Domain.Event
-      - Domain.Integration
-      - Domain.Order
-      - Domain.Planning
-      - Domain.Product
-      - Domain.Purchasing
-      - Domain.Sales
-      - Domain.Stock
-      - Domain.Reporting
+      - Shared.Application
+      - Identity.Application
+      - Reference.Application
+      - Accounting.Application
+      - Event.Application
+      - Product.Application
+      - Sales.Application
+      - Design.Application
+      - Discount.Application
+      - Order.Application
+      - Planning.Application
+      - Purchasing.Application
+      - Stock.Application
+      - Integration.Application
+      - Reporting.Application
+      - Shared.Domain
+      - Identity.Domain
+      - Reference.Domain
+      - Accounting.Domain
+      - Event.Domain
+      - Product.Domain
+      - Sales.Domain
+      - Design.Domain
+      - Discount.Domain
+      - Order.Domain
+      - Planning.Domain
+      - Purchasing.Domain
+      - Stock.Domain
+      - Integration.Domain
+      - Reporting.Domain
+    Kernel:
+      - Infrastructure

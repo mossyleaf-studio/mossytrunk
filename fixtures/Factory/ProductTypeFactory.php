@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Factory;
 
-use App\Domain\Product\ProductType;
+use App\Product\Domain\ProductType;
 use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 

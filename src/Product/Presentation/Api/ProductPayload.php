@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Product\Presentation\Api;
+
+use App\Product\Domain\Product;
+use App\Product\Domain\ProductKind;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
+
+final readonly class ProductPayload
+{
+    /**
+     * @param list<string>                   $variants
+     * @param list<ChannelPriceEntryPayload> $channelPrices
+     */
+    public function __construct(
+        #[Assert\NotBlank(message: 'name.required')]
+        #[Assert\Length(max: 255)]
+        public string $name = '',
+        #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
+        public ?int $sellingPrice = null,
+        #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])]
+        #[Assert\Unique(message: 'variant.duplicate')]
+        public array $variants = [],
+        #[Assert\NotBlank(message: 'productType.required')]
+        #[Assert\Ulid(message: 'productType.invalid')]
+        public ?string $typeId = null,
+        #[Assert\PositiveOrZero(message: 'product.lowStock.negative')]
+        public int $lowStockThreshold = Product::DEFAULT_LOW_STOCK_THRESHOLD,
+        #[Assert\Length(max: Product::REFERENCE_MAX_LENGTH, maxMessage: 'product.reference.tooLong')]
+        public ?string $reference = null,
+        #[Assert\Valid]
+        public array $channelPrices = [],
+        #[Assert\Choice(callback: [self::class, 'kinds'], message: 'product.kind.invalid')]
+        public string $kind = 'article',
+    ) {
+    }
+
+    #[Assert\Callback]
+    public function requireASellingPriceForAnArticle(ExecutionContextInterface $context): void
+    {
+        if (ProductKind::Supply !== ProductKind::tryFrom($this->kind) && null === $this->sellingPrice) {
+            $context->buildViolation('sellingPrice.required')->atPath('sellingPrice')->addViolation();
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function kinds(): array
+    {
+        return array_column(ProductKind::cases(), 'value');
+    }
+
+    public function kind(): ProductKind
+    {
+        return ProductKind::from($this->kind);
+    }
+
+    /**
+     * @return array<string, ?int>
+     */
+    public function pricesByChannel(): array
+    {
+        $prices = [];
+        foreach ($this->channelPrices as $entry) {
+            $prices[$entry->channelId] = $entry->price;
+        }
+
+        return $prices;
+    }
+}

@@ -10,7 +10,7 @@ replaced at each creation.
 | Commandes fournisseur (`supplier_order`) | `CMF-{date}-{random}` → `CMF-20261001-M2A9TB` | the order day (`orderedOn`) |
 | Produits (`product`) | `{type}-{name}` → `PRI-FOR` | the creation day |
 
-Model: `src/Domain/Reference/` — `ReferenceFormat` (per workspace and kind: template + next number), `ReferenceTemplate`
+Model: `src/Reference/Domain/` — `ReferenceFormat` (per workspace and kind: template + next number), `ReferenceTemplate`
 (parsed template), `ReferenceToken`, `ReferenceKind`, `ReferenceSubject` (what tags read); `Order`, `SupplierOrder` and
 `Product` implement `Referenced`.
 

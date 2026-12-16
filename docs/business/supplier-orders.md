@@ -15,7 +15,7 @@ then — once the parcel arrives — what was really received. Reception feeds t
 | `deliveryFees` | « Frais de livraison », shared **equally between the lines** (5 € over five lines = 1 € each) |
 | lines | Sellable item (product, variant), ordered quantity, **total price** of the line, its shares of discount and fees, received quantity once received |
 
-Model: `src/Domain/Purchasing/Supplier.php`, `SupplierOrder.php`, `SupplierOrderLine.php`.
+Model: `src/Purchasing/Domain/Supplier.php`, `SupplierOrder.php`, `SupplierOrderLine.php`.
 
 ## Rules
 

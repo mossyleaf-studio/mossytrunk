@@ -33,46 +33,46 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 
 | UI (FR) | Code | Meaning |
 |---|---|---|
-| Espace de travail | `Domain\Identity\Workspace` | One business and all its data |
-| Utilisateur | `Domain\Identity\User` | Person signing in with their mossyleaf account |
-| Produit | `Domain\Product\Product` | Real item sold; unique reference |
-| Type de produit | `Domain\Product\ProductType` | Print, Sticker…; product shown as « {type} {nom} » |
+| Espace de travail | `Identity\Domain\Workspace` | One business and all its data |
+| Utilisateur | `Identity\Domain\User` | Person signing in with their mossyleaf account |
+| Produit | `Product\Domain\Product` | Real item sold; unique reference |
+| Type de produit | `Product\Domain\ProductType` | Print, Sticker…; product shown as « {type} {nom} » |
 | Variante | `Product::$variants` (strings) | Colour, size, design…; none = *produit unique* |
-| Article vendable | `Domain\Shared\SellableItem` | Validated (product ULID, variant) tuple + prices at sale time |
-| Marché / salon (événement) | `Domain\Event\Event` | Convention/market with an inclusive day period and a location |
-| Dépense | `Domain\Event\Expense` | Money spent for an event |
-| Don | `Domain\Event\Donation` | Money given at an event without a sale (donation box, support): raises its result, not its turnover nor URSSAF |
-| Commande | `Domain\Order\Order` | A sale during an event |
-| Ligne de commande | `Domain\Order\OrderLine` | Quantity of one tuple, with name/price/cost snapshots |
-| Remise | `Domain\Discount\DiscountRule` | Conditions (quantity of a type or product) + action (prix fixe, remise en € ou en %) + validity period |
-| Condition | `Domain\Discount\DiscountCondition` | `quantity × product` or `quantity × type` |
-| Remise appliquée | `Domain\Shared\AppliedDiscount` | `{label, amount, ruleId}` snapshot stored on an order |
+| Article vendable | `Shared\Domain\SellableItem` | Validated (product ULID, variant) tuple + prices at sale time |
+| Marché / salon (événement) | `Event\Domain\Event` | Convention/market with an inclusive day period and a location |
+| Dépense | `Event\Domain\Expense` | Money spent for an event |
+| Don | `Event\Domain\Donation` | Money given at an event without a sale (donation box, support): raises its result, not its turnover nor URSSAF |
+| Commande | `Order\Domain\Order` | A sale during an event |
+| Ligne de commande | `Order\Domain\OrderLine` | Quantity of one tuple, with name/price/cost snapshots |
+| Remise | `Discount\Domain\DiscountRule` | Conditions (quantity of a type or product) + action (prix fixe, remise en € ou en %) + validity period |
+| Condition | `Discount\Domain\DiscountCondition` | `quantity × product` or `quantity × type` |
+| Remise appliquée | `Shared\Domain\AppliedDiscount` | `{label, amount, ruleId}` snapshot stored on an order |
 | Sous-total / Total | `Order::subtotal()` / `total()` | Before / after discounts |
 | Coût d'achat | `Order::costOfGoods()` | Σ line costs (units taken from stock, oldest lot first) |
-| Réserve (stock) | `Domain\Stock\StockItem` | Units of one sellable item, in lots |
-| Lot | `Domain\Stock\StockLot` | Units received together at one cost |
-| Canal de vente | `Domain\Sales\SalesChannel` | Where products are sold (Marché, En ligne or Vente directe), with its prices and orders; the main one carries the selling price |
-| Fourniture | `Domain\Product\Product` (`ProductKind::Supply`) | A stocked product that is used up, never sold (packaging, flyers) |
-| Format de référence | `Domain\Reference\ReferenceFormat` | How a workspace writes the references of one kind of item (text + tags, next number) |
-| Fournisseur | `Domain\Purchasing\Supplier` | Who products are bought from |
-| Commande fournisseur | `Domain\Purchasing\SupplierOrder` | Purchase from a supplier: ordered, then received into stock |
-| Gabarit | `Domain\Design\Gabarit` | Generic support (tirage 15×15, sticker brillant…) with default prices and adaptations |
-| Design / Collection | `Domain\Design\Design`, `DesignCollection` | Illustration being worked on (« sur l'établi »), alone or in a collection; « sorti de l'atelier » once validated |
-| Déclinaison | `Domain\Design\Declination` | A design on a gabarit; becomes a product on validation |
-| Sortie / étape de sortie | `Domain\Planning\Release`, `PlanningSettings`, `ScheduledStep` | Release date or event of a collection or design, with its dated steps; the workspace's planning settings pre-fill the steps and set the default ready-by margin |
-| Déclaration URSSAF | `Domain\Accounting\UrssafDeclaration` | A month or quarter marked declared, with the turnover declared |
-| Service connecté | `Domain\Integration\ServiceConnection` | An external service (SumUp, Etsy, the studio's website…) added to the workspace, with its access and import options |
-| Article à associer | `Domain\Integration\ExternalItem` | A service item not matched to a product, waiting to be linked |
-| Inventaire | `Domain\Stock\StockCheck` | Count after an event; missing units flag a probable missing order |
+| Réserve (stock) | `Stock\Domain\StockItem` | Units of one sellable item, in lots |
+| Lot | `Stock\Domain\StockLot` | Units received together at one cost |
+| Canal de vente | `Sales\Domain\SalesChannel` | Where products are sold (Marché, En ligne or Vente directe), with its prices and orders; the main one carries the selling price |
+| Fourniture | `Product\Domain\Product` (`ProductKind::Supply`) | A stocked product that is used up, never sold (packaging, flyers) |
+| Format de référence | `Reference\Domain\ReferenceFormat` | How a workspace writes the references of one kind of item (text + tags, next number) |
+| Fournisseur | `Purchasing\Domain\Supplier` | Who products are bought from |
+| Commande fournisseur | `Purchasing\Domain\SupplierOrder` | Purchase from a supplier: ordered, then received into stock |
+| Gabarit | `Design\Domain\Gabarit` | Generic support (tirage 15×15, sticker brillant…) with default prices and adaptations |
+| Design / Collection | `Design\Domain\Design`, `DesignCollection` | Illustration being worked on (« sur l'établi »), alone or in a collection; « sorti de l'atelier » once validated |
+| Déclinaison | `Design\Domain\Declination` | A design on a gabarit; becomes a product on validation |
+| Sortie / étape de sortie | `Planning\Domain\Release`, `PlanningSettings`, `ScheduledStep` | Release date or event of a collection or design, with its dated steps; the workspace's planning settings pre-fill the steps and set the default ready-by margin |
+| Déclaration URSSAF | `Accounting\Domain\UrssafDeclaration` | A month or quarter marked declared, with the turnover declared |
+| Service connecté | `Integration\Domain\ServiceConnection` | An external service (SumUp, Etsy, the studio's website…) added to the workspace, with its access and import options |
+| Article à associer | `Integration\Domain\ExternalItem` | A service item not matched to a product, waiting to be linked |
+| Inventaire | `Stock\Domain\StockCheck` | Count after an event; missing units flag a probable missing order |
 | Chiffre d'affaires | `SalesFigures::$turnover` | Σ order totals of an event |
-| URSSAF | `Domain\Reporting\UrssafContribution` | 12.8 % of turnover |
+| URSSAF | `Reporting\Domain\UrssafContribution` | 12.8 % of turnover |
 | Résultat | `SalesFigures::$result` | Turnover − cost of goods − expenses − URSSAF |
 
 ## Cross-cutting conventions
 
 - **Workspaces**: every product, type, event, order and discount belongs to one workspace; users only ever see and change the data of their own workspace, and uniqueness rules apply within a workspace (see [accounts.md](accounts.md)).
-- **Money** is integer cents (`Domain\Shared\Money`); the API exchanges cents; the UI shows `12,50 €`.
+- **Money** is integer cents (`Shared\Domain\Money`); the API exchanges cents; the UI shows `12,50 €`.
 - **Dates**: business time zone is Europe/Paris (`DateRange::TIMEZONE`). Events are whole days; orders are stored with their time zone.
 - **Identifiers**: ULIDs everywhere (`symfony/uid`, stored as PostgreSQL `uuid`).
-- **Business rule violations** throw `Domain\Shared\Exception\DomainException` subclasses (one class per violation, under `<Context>/Exception/`) with French user-facing messages, returned as HTTP 422 (`404` for `NotFound`).
+- **Business rule violations** throw `Shared\Domain\Exception\DomainException` subclasses (one class per violation, under `<Context>/Domain/Exception/`) with French user-facing messages, returned as HTTP 422 (`404` for `NotFound`).
 - **Snapshots**: orders never depend on the current state of products or discount rules.

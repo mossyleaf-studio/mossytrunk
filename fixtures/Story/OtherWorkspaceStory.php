@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Story;
 
-use App\Domain\Shared\Money;
 use App\Fixtures\Factory\ProductFactory;
 use App\Fixtures\Factory\ProductTypeFactory;
 use App\Fixtures\Factory\UserFactory;
 use App\Fixtures\Factory\WorkspaceFactory;
+use App\Shared\Domain\Money;
 use Zenstruck\Foundry\Story;
 
 final class OtherWorkspaceStory extends Story

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Reporting\ReportedProduct;
-use App\Domain\Reporting\ReportedStock;
-use App\Domain\Shared\Money;
+use App\Reporting\Domain\ReportedProduct;
+use App\Reporting\Domain\ReportedStock;
+use App\Shared\Domain\Money;
 use Symfony\Component\Uid\Ulid;
 
 final class Reported

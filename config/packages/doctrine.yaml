@@ -5,7 +5,7 @@ doctrine:
         server_version: '18'
 
         types:
-            applied_discounts: App\Infrastructure\Persistence\Doctrine\Type\AppliedDiscountsType
+            applied_discounts: App\Shared\Infrastructure\Persistence\Doctrine\Type\AppliedDiscountsType
 
         profiling_collect_backtrace: '%kernel.debug%'
     orm:
@@ -15,12 +15,76 @@ doctrine:
             Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
         auto_mapping: true
         mappings:
-            App:
+            Accounting:
                 type: attribute
                 is_bundle: false
-                dir: '%kernel.project_dir%/src/Domain'
-                prefix: 'App\Domain'
-                alias: App
+                dir: '%kernel.project_dir%/src/Accounting/Domain'
+                prefix: 'App\Accounting\Domain'
+            Design:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Design/Domain'
+                prefix: 'App\Design\Domain'
+            Discount:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Discount/Domain'
+                prefix: 'App\Discount\Domain'
+            Event:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Event/Domain'
+                prefix: 'App\Event\Domain'
+            Identity:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Identity/Domain'
+                prefix: 'App\Identity\Domain'
+            Integration:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Integration/Domain'
+                prefix: 'App\Integration\Domain'
+            Order:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Order/Domain'
+                prefix: 'App\Order\Domain'
+            Planning:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Planning/Domain'
+                prefix: 'App\Planning\Domain'
+            Product:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Product/Domain'
+                prefix: 'App\Product\Domain'
+            Purchasing:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Purchasing/Domain'
+                prefix: 'App\Purchasing\Domain'
+            Reference:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Reference/Domain'
+                prefix: 'App\Reference\Domain'
+            Sales:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Sales/Domain'
+                prefix: 'App\Sales\Domain'
+            Shared:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Shared/Domain'
+                prefix: 'App\Shared\Domain'
+            Stock:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Stock/Domain'
+                prefix: 'App\Stock\Domain'
 
 when@test:
     doctrine:

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Application\Discount\ConditionDefinition;
-use App\Application\Discount\DiscountRuleDefinition;
-use App\Application\Discount\ListDiscountRules\DiscountRuleView;
-use App\Application\Discount\TargetDefinition;
+use App\Discount\Application\ConditionDefinition;
+use App\Discount\Application\DiscountRuleDefinition;
+use App\Discount\Application\ListDiscountRules\DiscountRuleView;
+use App\Discount\Application\TargetDefinition;
 
 final class DiscountRules
 {

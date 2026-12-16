@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Factory;
 
-use App\Domain\Identity\Workspace;
-use App\Domain\Sales\SalesChannel;
+use App\Identity\Domain\Workspace;
+use App\Sales\Domain\SalesChannel;
 use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 

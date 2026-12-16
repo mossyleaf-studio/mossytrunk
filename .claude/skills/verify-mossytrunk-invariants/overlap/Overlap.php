@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MossytrunkInvariants\Overlap;
 
-use App\Application\Integration\ExternalSale;
+use App\Integration\Application\ExternalSale;
 
 final class Overlap
 {

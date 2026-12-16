@@ -1,7 +1,7 @@
 security:
     providers:
         app_users:
-            id: App\Infrastructure\Security\UserProvider
+            id: App\Identity\Infrastructure\Security\UserProvider
 
     firewalls:
         dev:
@@ -10,9 +10,9 @@ security:
         main:
             lazy: true
             provider: app_users
-            entry_point: App\Presentation\Web\Security\AuthenticationEntryPoint
+            entry_point: App\Identity\Presentation\Web\Security\AuthenticationEntryPoint
             custom_authenticators:
-                - App\Infrastructure\Security\Accounts\AccountsAuthenticator
+                - App\Identity\Infrastructure\Security\Accounts\AccountsAuthenticator
             remember_me:
                 secret: '%kernel.secret%'
                 lifetime: 2592000

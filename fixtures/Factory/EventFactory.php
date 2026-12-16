@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Factory;
 
-use App\Domain\Event\Event;
-use App\Domain\Shared\DateRange;
-use App\Domain\Shared\Money;
+use App\Event\Domain\Event;
+use App\Shared\Domain\DateRange;
+use App\Shared\Domain\Money;
 use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 

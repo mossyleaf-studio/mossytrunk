@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Infrastructure\Security\SecurityUser;
+use App\Identity\Infrastructure\Security\SecurityUser;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 trait SignsInClient

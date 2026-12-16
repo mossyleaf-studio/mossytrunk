@@ -41,34 +41,34 @@
     "fileLimits": {
         "assets/vue/layouts/AppLayout.vue": 275,
         "assets/vue/pages/DesignsPage.vue": 308,
-        "src/Application/Integration/ImportSales/ExternalItemResolver.php": 65,
-        "src/Domain/Design/Design.php": 302,
-        "src/Domain/Discount/DiscountRule.php": 246,
-        "src/Domain/Order/Order.php": 720,
-        "src/Domain/Product/Product.php": 435,
-        "src/Domain/Purchasing/SupplierOrder.php": 356,
-        "src/Domain/Stock/StockItem.php": 312
+        "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
+        "src/Design/Domain/Design.php": 302,
+        "src/Discount/Domain/DiscountRule.php": 246,
+        "src/Order/Domain/Order.php": 720,
+        "src/Product/Domain/Product.php": 435,
+        "src/Purchasing/Domain/SupplierOrder.php": 356,
+        "src/Stock/Domain/StockItem.php": 312
     },
     "bareStrings": {
         "variant": 57
     },
     "paramLimits": {
-        "src/Application/Integration/PublishCatalogue/PublishCatalogueHandler.php::__construct": 8,
-        "src/Application/Order/PlaceOrder/PlaceOrderHandler.php::__construct": 8,
-        "src/Application/Product/MoveVariant/MoveVariantHandler.php::__construct": 9,
-        "src/Domain/Product/Product.php::__construct": 8
+        "src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php::__construct": 8,
+        "src/Order/Application/PlaceOrder/PlaceOrderHandler.php::__construct": 8,
+        "src/Product/Application/MoveVariant/MoveVariantHandler.php::__construct": 9,
+        "src/Product/Domain/Product.php::__construct": 8
     },
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Domain\\Order\\Order": 118,
-            "App\\Domain\\Product\\Product": 68,
-            "App\\Domain\\Purchasing\\SupplierOrder": 67,
-            "App\\Domain\\Discount\\DiscountRule": 40,
-            "App\\Domain\\Stock\\StockItem": 58,
-            "App\\Domain\\Design\\Design": 48,
-            "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
-            "App\\Domain\\Product\\ProductType": 43
+            "App\\Order\\Domain\\Order": 118,
+            "App\\Product\\Domain\\Product": 68,
+            "App\\Purchasing\\Domain\\SupplierOrder": 67,
+            "App\\Discount\\Domain\\DiscountRule": 40,
+            "App\\Stock\\Domain\\StockItem": 58,
+            "App\\Design\\Domain\\Design": 48,
+            "App\\Integration\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
+            "App\\Product\\Domain\\ProductType": 43
         }
     }
 }

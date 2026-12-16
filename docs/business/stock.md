@@ -11,7 +11,7 @@ so the cost of what was sold is what those units really cost.
 | `lastUnitCost` | Unit cost of the last purchase (Achat or Commande fournisseur) |
 | `Product::lowStockThreshold` | « Alerte stock bas », per product, default 10, ≥ 0 |
 
-Model: `src/Domain/Stock/StockItem.php`, `StockLot.php`, `StockCheck.php`, `StockCheckLine.php`; application service `src/Application/Stock/StockKeeper.php`.
+Model: `src/Stock/Domain/StockItem.php`, `StockLot.php`, `StockCheck.php`, `StockCheckLine.php`; application service `src/Stock/Application/StockKeeper.php`.
 
 ## Rules
 

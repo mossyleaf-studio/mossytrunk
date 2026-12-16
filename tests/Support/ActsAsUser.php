@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Identity\User;
-use App\Domain\Identity\Workspace;
-use App\Domain\Sales\SalesChannel;
-use App\Infrastructure\Security\SecurityUser;
+use App\Identity\Domain\User;
+use App\Identity\Domain\Workspace;
+use App\Identity\Infrastructure\Security\SecurityUser;
+use App\Sales\Domain\SalesChannel;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Uid\Ulid;
