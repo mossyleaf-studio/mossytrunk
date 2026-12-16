@@ -1,7 +1,7 @@
 IMAGE ?= docker.io/injust/mossytrunk
 DEPLOY_HOST ?= debian@duprat.cloud
 DEPLOY_DIR ?= /mnt/mossytrunk
-CHECKS = cs phpstan deptrac audit crap lint-js
+CHECKS = cs phpstan deptrac audit crap lint-js test-js
 lint-js:
 	npm run lint
 rules-test:
