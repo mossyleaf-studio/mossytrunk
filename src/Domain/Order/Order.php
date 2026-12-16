@@ -24,9 +24,7 @@ use App\Domain\Order\Exception\UnknownProductChosen;
 use App\Domain\Product\SellableItem;
 use App\Domain\Reference\Referenced;
 use App\Domain\Reference\ReferenceSubject;
-use App\Domain\Sales\Exception\MarketOrderWithoutEvent;
 use App\Domain\Sales\OrderCharge;
-use App\Domain\Sales\SalesChannel;
 use App\Domain\Shared\Exception\NegativeAmount;
 use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
@@ -63,9 +61,8 @@ class Order implements Referenced
     #[ORM\JoinColumn(nullable: true)]
     private ?Event $event;
 
-    #[ORM\ManyToOne(targetEntity: SalesChannel::class)]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
-    private ?SalesChannel $channel = null;
+    #[ORM\Column(type: UlidType::NAME, nullable: true)]
+    private ?Ulid $channelId = null;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
     private \DateTimeImmutable $placedAt;
@@ -139,13 +136,10 @@ class Order implements Referenced
      * @param list<OrderedItem>     $items
      * @param list<AppliedDiscount> $discounts
      */
-    private function __construct(string $reference, Workspace $workspace, ?Event $event, \DateTimeImmutable $placedAt, array $items, array $discounts, string $source, ?SalesChannel $channel)
+    private function __construct(string $reference, Workspace $workspace, ?Event $event, \DateTimeImmutable $placedAt, array $items, array $discounts, string $source, ?Ulid $channelId)
     {
         if (null !== $event && !$event->covers($placedAt)) {
             throw new OrderOutsideEvent($event->name(), $placedAt);
-        }
-        if (null === $event && null !== $channel && !$channel->acceptsOrderWithoutEvent()) {
-            throw new MarketOrderWithoutEvent($channel->name());
         }
         if ([] === $items) {
             throw new EmptyOrder();
@@ -154,7 +148,7 @@ class Order implements Referenced
         $this->id = new Ulid();
         $this->reference = $reference;
         $this->event = $event;
-        $this->channel = $channel;
+        $this->channelId = $channelId;
         $this->workspace = $workspace;
         $this->shipping = Money::zero();
         $this->postage = Money::zero();
@@ -177,18 +171,18 @@ class Order implements Referenced
      * @param list<OrderedItem>     $items
      * @param list<AppliedDiscount> $discounts
      */
-    public static function place(string $reference, Event $event, \DateTimeImmutable $placedAt, array $items, array $discounts, ?SalesChannel $channel = null): self
+    public static function place(string $reference, Event $event, \DateTimeImmutable $placedAt, array $items, array $discounts, ?Ulid $channelId = null): self
     {
-        return new self($reference, $event->workspace(), $event, $placedAt, $items, $discounts, self::MANUAL, $channel);
+        return new self($reference, $event->workspace(), $event, $placedAt, $items, $discounts, self::MANUAL, $channelId);
     }
 
     /**
      * @param list<OrderedItem>     $items
      * @param list<AppliedDiscount> $discounts
      */
-    public static function placeOn(string $reference, SalesChannel $channel, \DateTimeImmutable $placedAt, array $items, array $discounts): self
+    public static function placeOn(string $reference, Ulid $channelId, Workspace $workspace, \DateTimeImmutable $placedAt, array $items, array $discounts): self
     {
-        return new self($reference, $channel->workspace(), null, $placedAt, $items, $discounts, self::MANUAL, $channel);
+        return new self($reference, $workspace, null, $placedAt, $items, $discounts, self::MANUAL, $channelId);
     }
 
     public function annotate(?string $note): void
@@ -205,13 +199,13 @@ class Order implements Referenced
      * @param list<OrderedItem>     $items
      * @param list<AppliedDiscount> $ruleDiscounts
      */
-    public static function imported(string $reference, Workspace $workspace, string $source, string $externalId, string $saleReference, ?Event $event, \DateTimeImmutable $placedAt, array $items, Money $charged, Money $shipping, ?PaymentMethod $paymentMethod, array $ruleDiscounts, string $discountLabel, ?SalesChannel $channel = null): self
+    public static function imported(string $reference, Workspace $workspace, string $source, string $externalId, string $saleReference, ?Event $event, \DateTimeImmutable $placedAt, array $items, Money $charged, Money $shipping, ?PaymentMethod $paymentMethod, array $ruleDiscounts, string $discountLabel, ?Ulid $channelId = null): self
     {
         if ($shipping->isNegative()) {
             throw new NegativeShippingCost();
         }
 
-        $order = new self($reference, $workspace, $event, $placedAt, $items, [], $source, $channel);
+        $order = new self($reference, $workspace, $event, $placedAt, $items, [], $source, $channelId);
         $order->importedSales->add(new ImportedSale($order, $source, $externalId, $saleReference, $paymentMethod));
         $order->paymentMethod = $paymentMethod;
         $order->shipping = $shipping;
@@ -270,9 +264,9 @@ class Order implements Referenced
         $this->reference = $reference;
     }
 
-    public function channel(): ?SalesChannel
+    public function channelId(): ?Ulid
     {
-        return $this->channel;
+        return $this->channelId;
     }
 
     public function event(): ?Event
@@ -422,8 +416,7 @@ class Order implements Referenced
     public function chargeChannelCosts(array $paymentFees = []): void
     {
         $this->recordSales();
-        $charges = [...(null === $this->channel ? [] : $this->channel->chargesOn($this->total)), ...$paymentFees];
-        $this->channelCharges = array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $charges);
+        $this->channelCharges = array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $paymentFees);
         $this->recordChannelCosts();
     }
 
@@ -518,7 +511,7 @@ class Order implements Referenced
             throw new RefundedOrderLocked($this->reference);
         }
         $productId = $supply->productId;
-        if (null === $productId || null === $this->channel || !$this->channel->offers($productId)) {
+        if (null === $productId) {
             throw new SupplyNotOnChannel($supply->label(), $this->reference);
         }
 

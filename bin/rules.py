@@ -221,7 +221,8 @@ def rule_translations(root):
         for language in languages:
             path = os.path.join(base, language, namespace)
             if os.path.isfile(os.path.join(root, path)):
-                keys[language] = keys_of(json.load(open(os.path.join(root, path), encoding="utf-8")))
+                with open(os.path.join(root, path), encoding="utf-8") as handle:
+                    keys[language] = keys_of(json.load(handle))
             else:
                 yield path, 1, "%s is missing in %s" % (namespace, language)
         every = set().union(*keys.values()) if keys else set()
@@ -233,7 +234,8 @@ def rule_translations(root):
 def rule_file_limits(root, config):
     for path, limit in config.get("fileLimits", {}).items():
         if os.path.isfile(os.path.join(root, path)):
-            lines = len(open(os.path.join(root, path), encoding="utf-8").read().splitlines())
+            with open(os.path.join(root, path), encoding="utf-8") as handle:
+                lines = len(handle.read().splitlines())
             if lines > limit:
                 yield path, 1, "%d lines, the ratchet allows %d: split it, never raise the limit" % (lines, limit)
 
@@ -268,7 +270,8 @@ def changed_files(root):
     if base.returncode:
         return []
     git = lambda *args: subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.split()
-    return git("diff", "--name-only", base.stdout.strip()) + git("ls-files", "-o", "--exclude-standard")
+    changed = git("diff", "--name-only", base.stdout.strip()) + git("ls-files", "-o", "--exclude-standard")
+    return [path for path in changed if "__pycache__/" not in path]
 
 
 def rule_build(root):

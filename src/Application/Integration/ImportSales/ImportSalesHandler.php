@@ -166,7 +166,7 @@ final readonly class ImportSalesHandler
             $sale->paymentMethod,
             null === $import->rules ? [] : $this->pricing->discounts($items, $sale->placedAt, $import->rules),
             $import->discountLabel,
-            $import->channelAt($event),
+            $import->channelAt($event)?->id(),
         );
         if (null !== $sale->fee) {
             $order->settleSaleFee($import->service, $sale->id, $sale->fee);

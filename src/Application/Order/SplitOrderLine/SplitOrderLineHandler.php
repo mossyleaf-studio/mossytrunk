@@ -10,6 +10,7 @@ use App\Application\Stock\StockKeeper;
 use App\Application\Transaction;
 use App\Application\Translator;
 use App\Domain\Order\OrderRepository;
+use App\Domain\Sales\SalesChannelRepository;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class SplitOrderLineHandler
@@ -21,6 +22,7 @@ final readonly class SplitOrderLineHandler
         private Connectors $connectors,
         private Translator $translator,
         private Transaction $transaction,
+        private SalesChannelRepository $channels,
     ) {
     }
 
@@ -28,7 +30,8 @@ final readonly class SplitOrderLineHandler
     {
         $order = $this->orders->get(Ulid::fromString($command->orderId));
         $line = $order->lineToIdentify(Ulid::fromString($command->lineId));
-        $items = $this->stock->withdraw($order->event()?->id(), $this->pricing->items($command->lines, $order->placedAt(), $order->channel()));
+        $channel = null === $order->channelId() ? null : $this->channels->get($order->channelId());
+        $items = $this->stock->withdraw($order->event()?->id(), $this->pricing->items($command->lines, $order->placedAt(), $channel));
         $ruleDiscounts = null === $order->event() ? [] : $this->pricing->discounts($items, $order->placedAt());
         $service = $this->connectors->get($order->source())->describe()->label;
 

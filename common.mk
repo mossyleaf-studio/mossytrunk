@@ -16,6 +16,7 @@ UP_SERVICES ?= php database node oidc
 CI_SERVICES ?= php database oidc
 CHECKS ?= cs phpstan deptrac audit crap test-js
 CHECKS_AFTER ?=
+RULES_BEFORE ?=
 PHPUNIT = php bin/phpunit
 PHPUNIT_ARGS ?=
 CRAP_MAX ?= 10
@@ -91,7 +92,7 @@ test-js: ## Vitest (pure JS modules)
 deptrac: ## Check onion layer dependencies
 	$(PHP) vendor/bin/deptrac analyse --no-progress
 
-rules: ## House rules (rules.json holds the exceptions)
+rules: $(RULES_BEFORE) ## House rules (rules.json holds the exceptions, RULES_BEFORE runs first)
 	python3 bin/rules.py
 
 cs: ## Coding standard check

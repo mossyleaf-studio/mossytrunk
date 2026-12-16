@@ -321,7 +321,7 @@ final class Shelf
         $at = null === $event ? null : $this->events[$event]->period()->start();
         $this->orders[$number] = null === $event
             ? Order::imported("CMD-{$number}", $this->channel->workspace(), 'website', "W-{$number}", "W-{$number}", null, $this->now, $items, Money::cents(1_000_000), Money::zero(), null, [], 'Remise')
-            : Order::place("CMD-{$number}", $this->events[$event], new \DateTimeImmutable('Lyon' === $event ? '2026-07-10 12:00' : '2026-08-10 12:00'), $items, [], $this->channel);
+            : Order::place("CMD-{$number}", $this->events[$event], new \DateTimeImmutable('Lyon' === $event ? '2026-07-10 12:00' : '2026-08-10 12:00'), $items, [], $this->channel->id());
         if ($explained > 0) {
             $this->countedSince[$number] = true;
         }
@@ -344,7 +344,7 @@ final class Shelf
     private function useSleeves(int $number, int $quantity): void
     {
         $order = $this->orders[$number] ?? null;
-        if (null === $order || $order->isRefunded() || null === $order->channel()) {
+        if (null === $order || $order->isRefunded() || null === $order->channelId()) {
             return;
         }
         $event = array_search($order->event(), $this->events, true);

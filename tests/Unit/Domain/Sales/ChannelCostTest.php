@@ -38,12 +38,11 @@ final class ChannelCostTest extends TestCase
     {
         $etsy = $this->etsy();
         $order = $this->order($etsy, 1);
-
         self::assertSame(118, $order->channelCosts()->amount());
 
         $etsy->removeCost($etsy->costs()[0]->id());
         self::assertSame(118, $order->channelCosts()->amount());
-        $order->chargeChannelCosts();
+        $order->chargeChannelCosts($etsy->chargesOn($order->total()));
         self::assertSame(98, $order->channelCosts()->amount());
 
         $order->stamp(Money::cents(196));
@@ -58,6 +57,7 @@ final class ChannelCostTest extends TestCase
         $other->stamp(Money::cents(100));
 
         $order->absorb($other);
+        $order->chargeChannelCosts($etsy->chargesOn($order->total()));
 
         self::assertSame([20, 195, 100], [$order->channelCharges()[0]->amount->amount(), $order->channelCharges()[1]->amount->amount(), $order->postage()->amount()]);
     }
@@ -105,6 +105,9 @@ final class ChannelCostTest extends TestCase
         $event = $this->event ??= Event::schedule(TestWorkspace::get(), 'Salon', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-09')));
         $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(1_500), TestProductType::get());
 
-        return Order::place('CMD-1', $event, new \DateTimeImmutable('2026-07-09 14:00', new \DateTimeZone('Europe/Paris')), [new OrderedItem($print->sellable(null), $quantity)], [], $channel);
+        $order = Order::place('CMD-1', $event, new \DateTimeImmutable('2026-07-09 14:00', new \DateTimeZone('Europe/Paris')), [new OrderedItem($print->sellable(null), $quantity)], [], $channel->id());
+        $order->chargeChannelCosts($channel->chargesOn($order->total()));
+
+        return $order;
     }
 }

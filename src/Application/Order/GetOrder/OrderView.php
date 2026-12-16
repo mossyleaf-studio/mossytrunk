@@ -52,7 +52,7 @@ final readonly class OrderView
     ) {
     }
 
-    public static function fromOrder(Order $order, string $sourceLabel): self
+    public static function fromOrder(Order $order, string $sourceLabel, ?string $channelName = null): self
     {
         return new self(
             (string) $order->id(),
@@ -81,8 +81,8 @@ final readonly class OrderView
             $order->profit()->amount(),
             array_map(static fn (ImportedSale $sale): array => ['reference' => $sale->reference()], $order->importedSales()),
             null === $order->refundedAt() ? null : BusinessTime::atom($order->refundedAt()),
-            $order->channel()?->name(),
-            null === $order->channel() ? null : (string) $order->channel()->id(),
+            $channelName,
+            null === $order->channelId() ? null : (string) $order->channelId(),
             array_map(static fn (OrderSupply $supply): array => [
                 'id' => (string) $supply->id(),
                 'productId' => (string) $supply->productId(),
