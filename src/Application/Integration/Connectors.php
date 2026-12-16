@@ -4,12 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Integration;
 
-use App\Application\Integration\Exception\ServiceNotAuthorizing;
-use App\Application\Integration\Exception\ServiceNotExportingCatalogue;
-use App\Application\Integration\Exception\ServiceNotImportingCatalogue;
-use App\Application\Integration\Exception\ServiceNotPublishingCatalogue;
-use App\Application\Integration\Exception\ServiceNotPublishingReferences;
-use App\Application\Integration\Exception\ServiceNotReadingCatalogue;
+use App\Application\Integration\Exception\ServiceLacksCapability;
 use App\Application\Integration\Exception\ServiceNotRegistered;
 use App\Application\Translator;
 use App\Domain\Order\Order;
@@ -37,64 +32,29 @@ final readonly class Connectors
         return $this->connectors[$service] ?? throw new ServiceNotRegistered($service);
     }
 
-    public function authorizing(string $service): AuthorizingConnector
+    /**
+     * @template T of SalesConnector
+     *
+     * @param class-string<T> $port
+     *
+     * @return T
+     */
+    public function capable(string $service, string $port): SalesConnector
     {
         $connector = $this->get($service);
-        if (!$connector instanceof AuthorizingConnector) {
-            throw new ServiceNotAuthorizing($connector->describe()->label);
+        if (!$connector instanceof $port) {
+            throw new ServiceLacksCapability($connector->describe()->label, self::capabilityName($port));
         }
 
         return $connector;
     }
 
-    public function exporting(string $service): CatalogueExporting
+    /**
+     * @param class-string $port
+     */
+    private static function capabilityName(string $port): string
     {
-        $connector = $this->get($service);
-        if (!$connector instanceof CatalogueExporting) {
-            throw new ServiceNotExportingCatalogue($connector->describe()->label);
-        }
-
-        return $connector;
-    }
-
-    public function importing(string $service): CatalogueImporting
-    {
-        $connector = $this->get($service);
-        if (!$connector instanceof CatalogueImporting) {
-            throw new ServiceNotImportingCatalogue($connector->describe()->label);
-        }
-
-        return $connector;
-    }
-
-    public function reading(string $service): CatalogueReading
-    {
-        $connector = $this->get($service);
-        if (!$connector instanceof CatalogueReading) {
-            throw new ServiceNotReadingCatalogue($connector->describe()->label);
-        }
-
-        return $connector;
-    }
-
-    public function publishing(string $service): ReferencePublishing
-    {
-        $connector = $this->get($service);
-        if (!$connector instanceof ReferencePublishing) {
-            throw new ServiceNotPublishingReferences($connector->describe()->label);
-        }
-
-        return $connector;
-    }
-
-    public function cataloguePublishing(string $service): CataloguePublishing
-    {
-        $connector = $this->get($service);
-        if (!$connector instanceof CataloguePublishing) {
-            throw new ServiceNotPublishingCatalogue($connector->describe()->label);
-        }
-
-        return $connector;
+        return strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', (new \ReflectionClass($port))->getShortName()));
     }
 
     /**

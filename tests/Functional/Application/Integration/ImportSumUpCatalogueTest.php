@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Application\Integration;
 
 use App\Application\Integration\ConfigureConnection\AddConnectionHandler;
+use App\Application\Integration\Exception\ServiceLacksCapability;
 use App\Application\Integration\Exception\ServiceNotAdded;
-use App\Application\Integration\Exception\ServiceNotImportingCatalogue;
 use App\Application\Integration\ImportCatalogue\ImportCatalogueHandler;
 use App\Application\Integration\ListExternalItems\ExternalItemView;
 use App\Application\Integration\ListExternalItems\ListExternalItemsHandler;
@@ -75,7 +75,7 @@ final class ImportSumUpCatalogueTest extends KernelTestCase
         } catch (ServiceNotAdded) {
         }
 
-        $this->expectException(ServiceNotImportingCatalogue::class);
+        $this->expectException(ServiceLacksCapability::class);
         self::getContainer()->get(ImportCatalogueHandler::class)('etsy', self::HEADER);
     }
 
