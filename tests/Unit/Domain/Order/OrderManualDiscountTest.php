@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\Order;
 
 use App\Application\Discount\DiscountTargets;
 use App\Domain\Discount\DiscountRule;
+use App\Domain\Discount\DiscountTrigger;
 use App\Domain\Discount\Exception\DiscountNotValidOn;
 use App\Domain\Discount\Exception\NotAManualDiscount;
 use App\Domain\Discount\ValidityPeriod;
@@ -90,7 +91,7 @@ final class OrderManualDiscountTest extends TestCase
 
     private function manual(string $name, DiscountAction $action, ?ValidityPeriod $validity = null): DiscountRule
     {
-        return DiscountRule::create(TestWorkspace::get(), $name, [], $action, $validity, true);
+        return DiscountRule::create(TestWorkspace::get(), $name, [], $action, $validity, DiscountTrigger::manual());
     }
 
     /**
