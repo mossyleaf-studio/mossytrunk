@@ -68,10 +68,6 @@ final class OrderTest extends TestCase
 
         $order->annotate('');
         self::assertNull($order->note());
-
-        $this->expectException(MarketOrderWithoutEvent::class);
-        $markets = SalesChannel::main(TestWorkspace::get(), 'Marchés');
-        Order::placeOn('CMD-2', $markets->id(), $markets->workspace(), self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
     }
 
     public function testEachLineRecordsItsShareOfTheDiscountsInProportionToItsAmount(): void

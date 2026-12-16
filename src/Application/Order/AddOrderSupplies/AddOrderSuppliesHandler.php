@@ -8,10 +8,10 @@ use App\Application\Order\RequestedLine;
 use App\Application\Stock\StockKeeper;
 use App\Application\Transaction;
 use App\Domain\Order\Exception\OrdersOnSeveralChannels;
+use App\Domain\Order\Exception\SupplyNotOnChannel;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\OrderRepository;
-use App\Domain\Order\Exception\SupplyNotOnChannel;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Sales\SalesChannelRepository;
 use Symfony\Component\Uid\Ulid;
@@ -38,7 +38,7 @@ final readonly class AddOrderSuppliesHandler
             foreach ($this->stock->withdraw($order->event()?->id(), $supplies) as $used) {
                 $productId = $used->item->productId;
                 if (null === $channel || null === $productId || !$channel->offers($productId)) {
-                    throw new SupplyNotOnChannel($used->item->label, $order->reference());
+                    throw new SupplyNotOnChannel($used->item->label(), $order->reference());
                 }
                 $order->useSupply($used->item, $used->quantity, $used->cost());
             }

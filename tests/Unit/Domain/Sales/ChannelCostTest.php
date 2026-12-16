@@ -56,6 +56,7 @@ final class ChannelCostTest extends TestCase
         $other->stamp(Money::cents(100));
 
         $order->absorb($other);
+        $order->chargeChannelCosts($etsy->chargesOn($order->total()));
 
         self::assertSame([20, 195, 100], [$order->channelCharges()[0]->amount->amount(), $order->channelCharges()[1]->amount->amount(), $order->postage()->amount()]);
     }

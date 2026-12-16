@@ -148,7 +148,7 @@ final class Till
             'correct a lot' => $this->kept($before, $order, 'correcting a parcel', fn () => $order->recost($this->products[$step[2]]->id(), null, (new LotRevision(Money::cents(1_000), 10, Money::cents($step[3]), 10))->newCostOf(...))),
             'fill costs' => $this->kept($before, $order, 'filling costs', fn () => $order->fillMissingCosts($this->products[$step[2]]->id(), null, Money::cents($step[3]))),
             'cover discounts' => $this->kept($before, $order, 'covering discounts', fn () => $order->coverDiscounts([$this->automatic(Money::cents(1), $step[2])])),
-            'charge' => $this->kept($before, $order, 'charging the channel costs', fn () => $order->chargeChannelCosts()),
+            'charge' => $this->kept($before, $order, 'charging the channel costs', fn () => $order->chargeChannelCosts($this->channel->chargesOn($order->total()))),
             'refund' => $this->kept($before, $order, 'refunding', fn () => $order->refund($this->now)),
         };
     }
@@ -176,7 +176,7 @@ final class Till
             return null;
         }
         $discounts = null === $covered || !isset($quantities[$covered]) ? [] : [$this->automatic(Money::cents(min($saved, $this->products[$covered]->sellingPrice()->multiply($quantities[$covered])->amount())), $covered, $quantities[$covered])];
-        $this->orders[$number] = Order::placeOn("CMD-{$number}", $this->channel, $this->now, $this->items($quantities), $discounts);
+        $this->orders[$number] = Order::placeOn("CMD-{$number}", $this->channel->id(), $this->workspace, $this->now, $this->items($quantities), $discounts);
 
         return null;
     }
@@ -192,7 +192,7 @@ final class Till
         $items = [...$this->items($quantities), new OrderedItem(SellableItem::unknown('Divers', Money::cents($unknown)), 1)];
         $worth = Money::sum(array_map(static fn (OrderedItem $ordered): Money => $ordered->item->sellingPrice->multiply($ordered->quantity), $items))->amount();
         $charged = min($charged, $worth);
-        $this->orders[$number] = Order::imported("CMD-{$number}", $this->workspace, 'website', "W-{$number}", "W-{$number}", null, $this->now, $items, Money::cents($charged), Money::cents($shipping), null, [], 'Remise', $this->channel);
+        $this->orders[$number] = Order::imported("CMD-{$number}", $this->workspace, 'website', "W-{$number}", "W-{$number}", null, $this->now, $items, Money::cents($charged), Money::cents($shipping), null, [], 'Remise', $this->channel->id());
 
         return $this->orders[$number]->total()->amount() === $charged + $shipping ? null : "imported for {$this->orders[$number]->total()->amount()} cents, ".($charged + $shipping).' charged';
     }
