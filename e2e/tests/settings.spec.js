@@ -6,6 +6,7 @@ test('add SumUp from the settings: its API key is never shown again', async ({ p
     await page.goto('/dashboard');
     await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Paramètres' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Paramètres' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Services connectés' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Ajouter un service' }).click();
     const dialog = page.getByRole('dialog', { name: 'Ajouter un service' });
