@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Discount;
 
-use App\Domain\Design\DesignCollection;
-use App\Domain\Product\Product;
-use App\Domain\Product\ProductType;
 use App\Domain\Product\VariantLabel;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -30,9 +27,8 @@ abstract class ConditionTarget
     #[ORM\Column(length: 100, nullable: true)]
     protected ?string $variant = null;
 
-    #[ORM\ManyToOne(targetEntity: DesignCollection::class)]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
-    protected ?DesignCollection $collection = null;
+    #[ORM\Column(type: UlidType::NAME, nullable: true)]
+    protected ?Ulid $collectionId = null;
 
     protected function __construct(DiscountCondition $condition)
     {
@@ -42,20 +38,21 @@ abstract class ConditionTarget
 
     public static function of(DiscountCondition $condition, TargetSpec $spec): self
     {
-        return $spec->target instanceof Product
-            ? new ProductTarget($condition, $spec->target, $spec->variant)
-            : new TypeTarget($condition, $spec->target, $spec->variant, $spec->collection);
+        return TargetKind::Product === $spec->kind
+            ? new ProductTarget($condition, $spec->id, $spec->variant)
+            : new TypeTarget($condition, $spec->id, $spec->variant, $spec->collectionId);
     }
 
     abstract protected function matchesSubject(Ulid $productId, Ulid $typeId): bool;
 
     abstract protected function specificityOfSubject(): int;
 
-    abstract protected function nameOfSubject(): string;
+    abstract public function subjectId(): Ulid;
 
-    abstract public function subject(): Product|ProductType;
-
-    abstract public function concerns(ProductType $type): bool;
+    /**
+     * @param list<Ulid> $productIds
+     */
+    abstract public function concerns(Ulid $typeId, array $productIds): bool;
 
     abstract public function kind(): string;
 
@@ -63,27 +60,30 @@ abstract class ConditionTarget
     {
         return $this->matchesSubject($productId, $typeId)
             && (null === $this->variant || VariantLabel::same($this->variant, $variant))
-            && (null === $this->collection || true === $collectionId?->equals($this->collection->id()));
+            && (null === $this->collectionId || true === $collectionId?->equals($this->collectionId));
     }
 
-    public function is(Product|ProductType $subject, ?string $variant, ?DesignCollection $collection = null): bool
+    public function is(TargetKind $kind, Ulid $id, ?string $variant, ?Ulid $collectionId = null): bool
     {
-        return $subject === $this->subject() && VariantLabel::same($this->variant, $variant) && $collection === $this->collection;
+        return $kind->value === $this->kind()
+            && $id->equals($this->subjectId())
+            && VariantLabel::same($this->variant, $variant)
+            && (null === $collectionId ? null === $this->collectionId : true === $this->collectionId?->equals($collectionId));
     }
 
     public function specificity(): int
     {
-        return $this->specificityOfSubject() + (null === $this->variant ? 0 : 1) + (null === $this->collection ? 0 : 1);
+        return $this->specificityOfSubject() + (null === $this->variant ? 0 : 1) + (null === $this->collectionId ? 0 : 1);
     }
 
-    public function name(): string
+    public function name(TargetNames $names): string
     {
-        return implode(' · ', array_filter([$this->nameOfSubject(), $this->collection?->name(), $this->variant], static fn (?string $part): bool => null !== $part));
+        return TargetNames::label($names->of($this->subjectId()), null === $this->collectionId ? null : $names->of($this->collectionId), $this->variant);
     }
 
-    public function isIn(DesignCollection $collection): bool
+    public function isIn(Ulid $collectionId): bool
     {
-        return $collection === $this->collection;
+        return true === $this->collectionId?->equals($collectionId);
     }
 
     public function renameVariant(string $from, string $to): void
@@ -93,18 +93,13 @@ abstract class ConditionTarget
         }
     }
 
-    public function subjectId(): Ulid
-    {
-        return $this->subject()->id();
-    }
-
     public function variant(): ?string
     {
         return $this->variant;
     }
 
-    public function collection(): ?DesignCollection
+    public function collectionId(): ?Ulid
     {
-        return $this->collection;
+        return $this->collectionId;
     }
 }

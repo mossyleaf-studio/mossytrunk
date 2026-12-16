@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Story;
 
+use App\Application\Discount\DiscountTargets;
 use App\Domain\Design\Design;
 use App\Domain\Design\DesignCollection;
 use App\Domain\Design\Gabarit;
-use App\Domain\Discount\ConditionSpec;
 use App\Domain\Discount\DiscountAction;
 use App\Domain\Event\Event;
 use App\Domain\Identity\Workspace;
@@ -158,7 +158,7 @@ final class ProductionVolumeStory extends Story
                 DiscountRuleFactory::createOne([
                     'workspace' => $this->workspace,
                     'name' => \sprintf('%d %s pour %d €', $quantity, $types[$code]->name(), intdiv($price, 100)),
-                    'conditions' => [ConditionSpec::on($quantity, $types[$code])],
+                    'conditions' => [DiscountTargets::on($quantity, $types[$code])],
                     'action' => DiscountAction::fixedPrice(Money::cents($price * $quantity / 2)),
                     'validity' => null,
                 ]);

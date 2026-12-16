@@ -28,10 +28,12 @@ final readonly class DiscountRuleParts
      */
     public function conditions(DiscountRuleDefinition $definition): array
     {
-        return array_map(fn (ConditionDefinition $condition): ConditionSpec => new ConditionSpec(
+        $conditions = array_map(fn (ConditionDefinition $condition): ConditionSpec => new ConditionSpec(
             $condition->quantity,
-            array_map($this->target(...), $condition->targets),
+            array_map(fn (TargetDefinition $target): TargetSpec => $this->target($target, $definition->manual), $condition->targets),
         ), $definition->conditions);
+
+        return $definition->manual ? [] : $conditions;
     }
 
     public function action(DiscountRuleDefinition $definition): DiscountAction
@@ -44,16 +46,17 @@ final readonly class DiscountRuleParts
         return ValidityPeriod::between(self::date($definition->startsOn), self::date($definition->endsOn));
     }
 
-    private function target(TargetDefinition $target): TargetSpec
+    private function target(TargetDefinition $target, bool $manual): TargetSpec
     {
-        $isType = TargetDefinition::TYPE === $target->kind;
+        $variant = $manual || null === $target->variant || '' === trim($target->variant) ? null : $target->variant;
+        if (TargetDefinition::TYPE !== $target->kind) {
+            return DiscountTargets::product($this->products->get(Ulid::fromString($target->targetId)), $variant);
+        }
 
-        return new TargetSpec(
-            $isType
-                ? $this->types->get(Ulid::fromString($target->targetId))
-                : $this->products->get(Ulid::fromString($target->targetId)),
-            null === $target->variant || '' === trim($target->variant) ? null : $target->variant,
-            $isType && null !== $target->collectionId && '' !== $target->collectionId ? $this->collections->get(Ulid::fromString($target->collectionId)) : null,
+        return DiscountTargets::type(
+            $this->types->get(Ulid::fromString($target->targetId)),
+            $variant,
+            null !== $target->collectionId && '' !== $target->collectionId ? $this->collections->get(Ulid::fromString($target->collectionId)) : null,
         );
     }
 

@@ -17,6 +17,9 @@ final class DeclaredForeignKeys
 {
     public const array FOREIGN_KEYS = [
         ['stock_check', 'event_id', 'event', 'CASCADE', 'FK_A09EB0E271F7E88B', 'IDX_A09EB0E271F7E88B'],
+        ['discount_condition_target', 'product_id', 'product', 'CASCADE', 'FK_DED870C74584665A', 'IDX_DED870C74584665A'],
+        ['discount_condition_target', 'type_id', 'product_type', 'CASCADE', 'FK_DED870C7C54C8C93', 'IDX_DED870C7C54C8C93'],
+        ['discount_condition_target', 'collection_id', 'design_collection', 'CASCADE', 'FK_DED870C7514956FD', 'IDX_DED870C7514956FD'],
     ];
 
     /** @param list<array{non-empty-string, non-empty-string, non-empty-string, ?string, string, string}> $foreignKeys */

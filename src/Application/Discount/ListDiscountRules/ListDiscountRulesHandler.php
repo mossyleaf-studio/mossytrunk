@@ -12,6 +12,7 @@ final readonly class ListDiscountRulesHandler
 {
     public function __construct(
         private DiscountRuleRepository $rules,
+        private RuleTargetNames $names,
         private ClockInterface $clock,
     ) {
     }
@@ -22,7 +23,9 @@ final readonly class ListDiscountRulesHandler
     public function __invoke(): array
     {
         $today = $this->clock->now();
+        $rules = $this->rules->all();
+        $names = $this->names->of($rules);
 
-        return array_map(static fn (DiscountRule $rule): DiscountRuleView => DiscountRuleView::fromRule($rule, $today), $this->rules->all());
+        return array_map(static fn (DiscountRule $rule): DiscountRuleView => DiscountRuleView::fromRule($rule, $today, $names), $rules);
     }
 }

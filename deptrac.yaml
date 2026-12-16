@@ -78,20 +78,6 @@ deptrac:
       collectors:
         - type: directory
           value: src/Presentation/.*
-  skip_violations:
-    # Discount → Design: discount targets reference DesignCollection
-    'App\Domain\Discount\ConditionTarget':
-      - 'App\Domain\Design\DesignCollection'
-    'App\Domain\Discount\DiscountCondition':
-      - 'App\Domain\Design\DesignCollection'
-    'App\Domain\Discount\DiscountRule':
-      - 'App\Domain\Design\DesignCollection'
-    'App\Domain\Discount\ProductTarget':
-      - 'App\Domain\Design\DesignCollection'
-    'App\Domain\Discount\TargetSpec':
-      - 'App\Domain\Design\DesignCollection'
-    'App\Domain\Discount\TypeTarget':
-      - 'App\Domain\Design\DesignCollection'
   ruleset:
     Domain.Shared: ~
     Domain.Identity: [Domain.Shared]

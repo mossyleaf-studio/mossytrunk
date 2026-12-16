@@ -14,8 +14,3 @@ parameters:
         -
             identifier: method.unused
             path: src/Kernel.php
-        -
-            identifier: doctrine.associationType
-            paths:
-                - src/Domain/Discount/ProductTarget.php
-                - src/Domain/Discount/TypeTarget.php
