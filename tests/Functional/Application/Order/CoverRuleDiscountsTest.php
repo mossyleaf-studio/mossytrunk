@@ -102,8 +102,8 @@ final class CoverRuleDiscountsTest extends KernelTestCase
         );
 
         self::assertSame(
-            [$this->orderId],
-            array_map(static fn (Order $order): Ulid => $order->id(), self::getContainer()->get(OrderRepository::class)->withRuleDiscounts()),
+            [(string) $this->orderId],
+            array_map(static fn (Order $order): string => (string) $order->id(), self::getContainer()->get(OrderRepository::class)->withRuleDiscounts()),
         );
     }
 

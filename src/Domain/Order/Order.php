@@ -39,6 +39,7 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\Entity]
 #[ORM\Table(name: '`order`')]
 #[ORM\Index(name: 'order_workspace_placed_at_idx', columns: ['workspace_id', 'placed_at'])]
+#[ORM\Index(name: 'order_rule_discount_workspace_idx', columns: ['workspace_id', 'id'], options: ['where' => 'jsonb_path_exists((applied_discounts)::jsonb, \'$[*]?(@."ruleId".type() == "string")\'::jsonpath)'])]
 #[ORM\UniqueConstraint(name: 'order_workspace_reference', columns: ['workspace_id', 'reference'])]
 class Order implements Referenced
 {
