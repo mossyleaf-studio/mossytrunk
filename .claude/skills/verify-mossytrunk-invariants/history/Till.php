@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace MossytrunkInvariants\History;
 
-use App\Domain\Discount\AppliedDiscount;
-use App\Domain\Discount\CoveredUnits;
-use App\Domain\Discount\DiscountAction;
+use App\Domain\Shared\AppliedDiscount;
+use App\Domain\Shared\CoveredUnits;
+use App\Domain\Shared\DiscountAction;
 use App\Domain\Discount\DiscountRule;
+use App\Domain\Discount\DiscountTrigger;
 use App\Domain\Identity\Workspace;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
@@ -15,7 +16,7 @@ use App\Domain\Order\OrderLine;
 use App\Domain\Order\OrderSupply;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductType;
-use App\Domain\Product\SellableItem;
+use App\Domain\Shared\SellableItem;
 use App\Domain\Sales\ChannelCostKind;
 use App\Domain\Sales\SalesChannel;
 use App\Domain\Shared\Exception\DomainException;
@@ -55,9 +56,9 @@ final class Till
         $this->channel->offerSupplies([$this->products['sleeve']]);
         $this->channel->addCost('Commission', ChannelCostKind::Percent, 650);
         $this->manual = [
-            DiscountRule::create($this->workspace, 'Fidélité', [], DiscountAction::percentOff(1_000), null, true),
-            DiscountRule::create($this->workspace, 'Prix ami', [], DiscountAction::fixedPrice(Money::cents(800)), null, true),
-            DiscountRule::create($this->workspace, 'Cadeau', [], DiscountAction::percentOff(10_000), null, true),
+            DiscountRule::create($this->workspace, 'Fidélité', [], DiscountAction::percentOff(1_000), null, DiscountTrigger::Manual),
+            DiscountRule::create($this->workspace, 'Prix ami', [], DiscountAction::fixedPrice(Money::cents(800)), null, DiscountTrigger::Manual),
+            DiscountRule::create($this->workspace, 'Cadeau', [], DiscountAction::percentOff(10_000), null, DiscountTrigger::Manual),
         ];
         $this->automaticRule = new Ulid();
         $this->now = new \DateTimeImmutable('2026-09-01 10:00');
