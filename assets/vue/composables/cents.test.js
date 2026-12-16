@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import allocation from '../../../tests/Fixtures/cost-allocation.json';
 import rounding from '../../../tests/Fixtures/money-rounding.json';
-import { equally, fromCents, proportionally, prorate, roundHalfAwayFromZero, toBasisPoints, toCents } from './cents.js';
+import { equally, fromCents, inEuros, proportionally, prorate, roundHalfAwayFromZero, toBasisPoints, toCents } from './cents.js';
 
 describe('roundHalfAwayFromZero', () => {
     it.each([[0.5, 1], [-0.5, -1], [2.5, 3], [-2.5, -3], [1.4, 1], [-1.4, -1], [-0.2, 0]])('rounds %f to %i', (value, expected) => {
@@ -12,6 +12,12 @@ describe('roundHalfAwayFromZero', () => {
 describe('prorate', () => {
     it.each(rounding.prorate)('prorates $cents by $part/$whole', ({ cents, part, whole, expected }) => {
         expect(prorate(cents, part, whole)).toBe(expected);
+    });
+});
+
+describe('inEuros', () => {
+    it.each([[150, 0.57, 86], [-150, 0.57, -86], [50, 0.57, 29], [199, 1, 199], [100, 0, 0]])('converts %i cents at rate %f', (cents, rate, expected) => {
+        expect(inEuros(cents, rate)).toBe(expected);
     });
 });
 

@@ -6,6 +6,9 @@ export const fromCents = (cents) => cents / 100;
 
 export const prorate = (cents, part, whole) => roundHalfAwayFromZero((cents * part) / whole);
 
+export const RATE_PAR = 1_000_000;
+export const inEuros = (cents, rate) => prorate(cents, roundHalfAwayFromZero(rate * RATE_PAR), RATE_PAR);
+
 export function equally(amount, parts) {
     const base = Math.floor(amount / parts);
     const left = amount - base * parts;

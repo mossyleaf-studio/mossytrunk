@@ -15,7 +15,10 @@
         {"cents": 100, "part": 1, "whole": 3, "expected": 33},
         {"cents": 200, "part": 1, "whole": 3, "expected": 67},
         {"cents": -200, "part": 1, "whole": 3, "expected": -67},
-        {"cents": 0, "part": 1, "whole": 2, "expected": 0}
+        {"cents": 0, "part": 1, "whole": 2, "expected": 0},
+        {"cents": 150, "part": 570000, "whole": 1000000, "expected": 86},
+        {"cents": -150, "part": 570000, "whole": 1000000, "expected": -86},
+        {"cents": 50, "part": 570000, "whole": 1000000, "expected": 29}
     ],
     "eurosToCents": [
         {"euros": 12.5, "expected": 1250},
