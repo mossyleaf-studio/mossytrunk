@@ -38,7 +38,9 @@ function fresh(url, quietly) {
                 if (startedAt === generation) remember(url, data);
                 return data;
             })
-            .finally(() => fetching.delete(url));
+            .finally(() => {
+                if (fetching.get(url) === pending) fetching.delete(url);
+            });
         fetching.set(url, pending);
     }
     return fetching.get(url);
@@ -54,8 +56,10 @@ export async function load(url, target) {
     }
     const cached = responses.has(url);
     if (cached) target.value = responses.get(url);
-    target.value = await fresh(url, cached);
-    return target.value;
+    const startedAt = generation;
+    const data = await fresh(url, cached);
+    if (loadedOnPage.get(target) === url && startedAt === generation) target.value = data;
+    return data;
 }
 
 export function loadedUrls() {
@@ -65,6 +69,7 @@ export function loadedUrls() {
 export function writeSucceeded(refreshed) {
     generation += 1;
     responses.clear();
+    fetching.clear();
     preloaded = new Map(Object.entries(refreshed));
     preloaded.forEach((data, refreshedUrl) => remember(refreshedUrl, data));
 }
