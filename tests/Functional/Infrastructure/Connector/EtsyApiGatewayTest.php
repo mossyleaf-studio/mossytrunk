@@ -40,13 +40,40 @@ final class EtsyApiGatewayTest extends TestCase
         }, 'https://api.etsy.com');
         $gateway = new EtsyApiGateway($client, new EtsyPayloadMapper(), new MockClock('@'.(1_893_456_000 + 40 * 86_400)));
 
-        $sales = iterator_to_array($gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42'), false);
+        $sales = iterator_to_array($gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', null), false);
 
         self::assertSame(72, $sales[0]->fee?->amount());
         self::assertStringContainsString('/shops/42/receipts?was_paid=true&limit=100&offset=0', $requests[0]);
         self::assertStringContainsString('/shops/42/payment-account/ledger-entries?min_created=1893456000&max_created=1896047999&limit=100', $requests[1]);
         self::assertStringContainsString('min_created=1896048000&max_created=1896912000', $requests[2]);
         self::assertStringContainsString('/shops/42/receipts/1/payments', $requests[3]);
+    }
+
+    public function testAskingSinceADateReadsOnlyReceiptsCreatedFromThenAndTheLedgerFromTheOldestOne(): void
+    {
+        $requests = [];
+        $responses = [
+            new JsonMockResponse(['results' => [[
+                'receipt_id' => 1,
+                'create_timestamp' => 1_893_456_000,
+                'total_shipping_cost' => ['amount' => 0, 'divisor' => 100],
+                'transactions' => [['transaction_id' => 11, 'listing_id' => 7, 'title' => 'Sticker', 'quantity' => 1, 'price' => ['amount' => 400, 'divisor' => 100]]],
+            ]]]),
+            new JsonMockResponse(['results' => []]),
+            new JsonMockResponse(['results' => []]),
+        ];
+        $client = new MockHttpClient(static function (string $method, string $url) use (&$requests, &$responses): MockResponse {
+            $requests[] = $url;
+
+            return array_shift($responses) ?? throw new \LogicException('Unexpected Etsy request.');
+        }, 'https://api.etsy.com');
+        $gateway = new EtsyApiGateway($client, new EtsyPayloadMapper(), new MockClock('@'.(1_893_456_000 + 86_400)));
+
+        iterator_to_array($gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', new \DateTimeImmutable('@1893400000')), false);
+
+        self::assertStringContainsString('/shops/42/receipts?was_paid=true&min_created=1893400000&limit=100&offset=0', $requests[0]);
+        self::assertStringContainsString('ledger-entries?min_created=1893456000', $requests[1]);
+        self::assertCount(3, $requests);
     }
 
     public function testDescribedListingsAreTheActiveListingsWithTheirInventoryAndTheirTranslations(): void
@@ -92,7 +119,7 @@ final class EtsyApiGatewayTest extends TestCase
         }, 'https://api.etsy.com');
         $gateway = new EtsyApiGateway($client, new EtsyPayloadMapper(), new MockClock('@'.(1_893_456_000 + 86_400)));
 
-        $sales = iterator_to_array($gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42'), false);
+        $sales = iterator_to_array($gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', null), false);
 
         self::assertNull($sales[0]->fee);
     }

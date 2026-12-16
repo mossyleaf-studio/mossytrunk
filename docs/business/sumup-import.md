@@ -10,7 +10,7 @@ Code: `src/Infrastructure/Connector/SumUp/` — `SumUpConnector`, `SumUpApiGatew
 
 ## What is read from SumUp
 
-- `GET /v2.1/merchants/{code}/transactions/history?statuses[]=SUCCESSFUL&types[]=PAYMENT` (all pages, `links[rel=next]`)
+- `GET /v2.1/merchants/{code}/transactions/history?statuses[]=SUCCESSFUL&types[]=PAYMENT` (all pages, `links[rel=next]`), with `oldest_time` set to the import window (I15) once something was imported
 - `GET /v2.1/merchants/{code}/transactions?id=…` for each terminal payment (an online one is left out before this request, or after it when only the detail tells, see S15) → `events[]` (the `PAYOUT` events carry SumUp's `fee_amount`, see S14) and `products[]` (`name`, `description` = variant (trimmed), `price_with_vat`, `quantity`, and `category` / `category_name` **when present** — not documented by SumUp, read defensively)
 - Mapping: transaction code = external id and order reference; charged = `amount − tip_amount`; no shipping; line name = the item (lowercased as its external reference). Euros are converted to cents.
 

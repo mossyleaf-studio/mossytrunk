@@ -20,7 +20,7 @@ interface EtsyGateway
     /**
      * @return iterable<ExternalSale>
      */
-    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId): iterable;
+    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): iterable;
 
     /**
      * @return iterable<array<string, mixed>>

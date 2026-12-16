@@ -43,7 +43,7 @@ final readonly class WebsiteConnector implements CataloguePublishing
         );
     }
 
-    public function sales(Credentials $credentials): iterable
+    public function sales(Credentials $credentials, ?\DateTimeImmutable $since): iterable
     {
         return $this->gateway->paidOrders($this->access($credentials));
     }

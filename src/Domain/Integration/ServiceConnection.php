@@ -49,6 +49,9 @@ class ServiceConnection
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $tokenExpiresAt = null;
 
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $waitingSince = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
@@ -118,6 +121,11 @@ class ServiceConnection
         $this->tokenExpiresAt = $tokenExpiresAt;
     }
 
+    public function waitFrom(?\DateTimeImmutable $waitingSince): void
+    {
+        $this->waitingSince = $waitingSince;
+    }
+
     public function revoke(): void
     {
         $this->accountId = null;
@@ -181,5 +189,10 @@ class ServiceConnection
     public function tokenExpiresAt(): ?\DateTimeImmutable
     {
         return $this->tokenExpiresAt;
+    }
+
+    public function waitingSince(): ?\DateTimeImmutable
+    {
+        return $this->waitingSince;
     }
 }

@@ -187,6 +187,25 @@ final class ImportEtsySalesTest extends KernelTestCase
         self::assertSame(0, $this->import()->ordersCancelled);
     }
 
+    public function testOnlyReceiptsFromThirtyFiveDaysBeforeTheNewestImportedOneAreReadAgain(): void
+    {
+        $this->authorize();
+        $receipt = static fn (string $id, string $placedAt, ?string $cancelledAt = null): ExternalSale => ExternalSales::etsy($id, new \DateTimeImmutable($placedAt), [ExternalSales::listing('1500000001', 'Sticker Mousse', 400)], cancelledAt: null === $cancelledAt ? null : new \DateTimeImmutable($cancelledAt));
+        $gateway = self::getContainer()->get(FakeEtsyGateway::class);
+
+        $gateway->willReturn([$receipt('W0', '2029-10-01T10:00:00Z'), $receipt('W1', '2030-01-01T10:00:00Z'), $receipt('W2', '2030-01-31T10:00:00Z')]);
+        $first = $this->import();
+        self::assertSame([3, 3, null], [$first->ordersImported, $gateway->receiptsServed(), $gateway->receiptsSince()]);
+
+        $gateway->willReturn([$receipt('W0', '2029-10-01T10:00:00Z'), $receipt('W1', '2030-01-01T10:00:00Z', '2030-01-31T10:00:00Z'), $receipt('W2', '2030-01-31T10:00:00Z')]);
+        $second = $this->import();
+        self::assertSame([0, 2, 1, 2], [$second->ordersImported, $second->ordersAlreadyImported, $second->ordersCancelled, $gateway->receiptsServed()]);
+        self::assertEquals(new \DateTimeImmutable('2029-12-27T10:00:00Z'), $gateway->receiptsSince());
+
+        self::assertSame(0, $this->import()->ordersCancelled);
+        self::assertSame(2, $gateway->receiptsServed());
+    }
+
     public function testAnExpiredTokenIsRenewed(): void
     {
         $this->authorize();
