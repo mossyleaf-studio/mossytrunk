@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Event\Domain;
 use App\Event\Domain\Event;
 use App\Event\Domain\EventTiming;
 use App\Event\Domain\Exception\InvalidEvent;
+use App\Event\Domain\Exception\ReschedulingStrandsExpense;
 use App\Event\Domain\Exception\SharingEndsBeforeEvent;
 use App\Event\Domain\Exception\TooFewSharingEvents;
 use App\Event\Domain\Exception\UnknownDonation;
@@ -150,6 +151,33 @@ final class EventTest extends TestCase
 
         $this->expectException(SharingEndsBeforeEvent::class);
         $event->addExpense('Nappe', Money::cents(5_000), TestMoment::get(), ExpenseSpread::of(null, new \DateTimeImmutable('2026-07-08')));
+    }
+
+    public function testReschedulingPastAnExpenseSharingEndIsRefused(): void
+    {
+        $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
+        $event->addExpense('Nappe', Money::cents(5_000), TestMoment::get(), ExpenseSpread::of(null, new \DateTimeImmutable('2026-07-20')));
+        $later = DateRange::fromDates(new \DateTimeImmutable('2026-07-21'), new \DateTimeImmutable('2026-07-22'));
+
+        try {
+            $event->reschedule($later);
+            self::fail('The reschedule should be refused.');
+        } catch (ReschedulingStrandsExpense $refused) {
+            self::assertSame(['label' => 'Nappe'], $refused->parameters());
+            self::assertEquals(self::period(), $event->period());
+        }
+    }
+
+    public function testReschedulingKeepsExpensesStillFitting(): void
+    {
+        $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
+        $event->addExpense('Nappe', Money::cents(5_000), TestMoment::get(), ExpenseSpread::of(null, new \DateTimeImmutable('2026-07-20')));
+        $event->addExpense('Stand', Money::cents(9_000), TestMoment::get());
+        $later = DateRange::fromDates(new \DateTimeImmutable('2026-07-20'), new \DateTimeImmutable('2026-07-22'));
+
+        $event->reschedule($later);
+
+        self::assertSame($later, $event->period());
     }
 
     public function testRemovingUnknownExpenseFails(): void
