@@ -19,12 +19,10 @@ final readonly class AdjustDeclinationHandler
 
     public function __invoke(AdjustDeclination $command): void
     {
-        $this->designs->get(Ulid::fromString($command->designId))->adjust(
-            Ulid::fromString($command->declinationId),
-            $command->productName,
-            Money::cents($command->sellingPriceCents),
-            $command->variants,
-        );
+        $design = $this->designs->get(Ulid::fromString($command->designId));
+        $declinationId = Ulid::fromString($command->declinationId);
+        $variants = $design->declination($declinationId)->gabarit()->type()->offerVariants($command->variants);
+        $design->adjust($declinationId, $command->productName, Money::cents($command->sellingPriceCents), $variants);
         $this->transaction->commit();
     }
 }

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Product\ListProducts;
 
+use App\Application\Design\ProductCollections;
 use App\Application\Reporting\ProductSalesLedger;
 use App\Application\Stock\ProductStock;
-use App\Domain\Design\DesignCollectionRepository;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Reporting\SalesByProduct;
@@ -20,7 +20,7 @@ final readonly class ListProductsHandler
         private ProductRepository $products,
         private ProductSalesLedger $sales,
         private StockRepository $stock,
-        private DesignCollectionRepository $collections,
+        private ProductCollections $collections,
         private ClockInterface $clock,
     ) {
     }

@@ -28,7 +28,7 @@ final readonly class UpdateGabaritHandler
         $gabarit = $this->gabarits->get(Ulid::fromString($command->gabaritId));
         $this->availability->assertNameFree($command->name, $gabarit);
 
-        $gabarit->describe($command->name, $type, Money::cents($command->sellingPriceCents), $command->variants, $command->adaptations);
+        $gabarit->describe($command->name, $type, Money::cents($command->sellingPriceCents), $type->offerVariants($command->variants), $command->adaptations);
         $this->transaction->commit();
 
         return $gabarit;
