@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Product\Product;
-use App\Domain\Shared\Money;
+use App\Product\Domain\Product;
+use App\Shared\Domain\Money;
 
 final class Costs
 {

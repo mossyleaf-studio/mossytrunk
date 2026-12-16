@@ -8,8 +8,8 @@ signs in; each user belongs to exactly **one** workspace, and several users can 
 | `Workspace` | `name` (unique) |
 | `User` | `email` (unique, lowercase), `accountId` (the mossyleaf account's OIDC `sub`, unique, empty until the first sign-in for users from before mossyleaf accounts), `workspace`, `language` (`fr`/`en`, empty until chosen), `themeBackground` + `themeAccent` (hex colours, empty until chosen) |
 
-Model: `src/Domain/Identity/`. Use cases: `src/Application/Identity/`. Sign-in: `config/packages/security.yaml`,
-`src/Infrastructure/Security/`, `src/Presentation/Web/Security/`.
+Model: `src/Identity/Domain/`. Use cases: `src/Identity/Application/`. Sign-in: `config/packages/security.yaml`,
+`src/Identity/Infrastructure/Security/`, `src/Identity/Presentation/Web/Security/`.
 
 ## Rules
 

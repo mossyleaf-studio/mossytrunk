@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Fixtures;
 
-use App\Domain\Order\ChannelChargePolicy;
-use App\Domain\Order\Order;
-use App\Domain\Sales\SalesChannel;
+use App\Order\Domain\ChannelChargePolicy;
+use App\Order\Domain\Order;
+use App\Sales\Domain\SalesChannel;
 
 final readonly class ChannelCharges implements ChannelChargePolicy
 {

@@ -17,7 +17,7 @@ An **order** is a sale made during an event, a manual order entered on a channel
 | `cancelled` | The refund is a cancellation on the service the order was imported from (imports.md I14): shown « Annulée » instead of « Remboursée » |
 | `note` | Optional comment typed on the order (who a gift was for…), up to 1000 characters |
 
-Model: `src/Domain/Order/Order.php`, `OrderLine.php`, `OrderedItem.php`.
+Model: `src/Order/Domain/Order.php`, `OrderLine.php`, `OrderedItem.php`.
 
 ## Rules
 

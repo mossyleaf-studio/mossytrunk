@@ -1,6 +1,6 @@
 ---
 name: verify-mossytrunk-invariants
-description: "Checks mossytrunk's promises on stock and order figures: two requests at the same moment lose nothing, the stock adds up over any history, an order records what its lines add up to. Use before and after a change to src/Domain/Stock, src/Domain/Order, src/Domain/Purchasing, src/Domain/Discount, src/Application/Stock, Order, Purchasing, Product/MoveVariant or Integration/ImportSales, to a migration, or to transactions and locks."
+description: "Checks mossytrunk's promises on stock and order figures: two requests at the same moment lose nothing, the stock adds up over any history, an order records what its lines add up to. Use before and after a change to src/Stock/Domain, src/Order/Domain, src/Purchasing/Domain, src/Discount/Domain, src/Stock/Application, src/Order/Application, src/Purchasing/Application, src/Product/Application/MoveVariant or src/Integration/Application/ImportSales, to a migration, or to transactions and locks."
 ---
 
 # mossytrunk invariants
@@ -23,7 +23,7 @@ SEED=7 HISTORIES=50000 sh check.sh history              other histories, or more
 First see what moved since the last confirmed state (commit `3374683`):
 
 ```
-git diff --stat 3374683 -- src/Domain src/Application src/Infrastructure/Persistence src/Presentation/Api migrations
+git diff --stat 3374683 -- src migrations
 ```
 
 ## What is promised

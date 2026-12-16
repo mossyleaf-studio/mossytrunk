@@ -3,7 +3,7 @@
 At the end of an event the user wants to know what was sold, what was spent and what is left.
 The report is **computed on the fly** from the event and its orders — nothing is stored.
 
-Model: `src/Domain/Reporting/SalesFigures.php` (formula shared with the [dashboard](dashboard.md)), `UrssafContribution.php`, `ProductSales.php`;
+Model: `src/Reporting/Domain/SalesFigures.php` (formula shared with the [dashboard](dashboard.md)), `UrssafContribution.php`, `ProductSales.php`;
 use case `GetEventReport` → `GET /api/events/{id}/report`; UI: report card on `/events/{id}` (`EventReport.vue`).
 
 ## Formula
@@ -46,7 +46,7 @@ chiffre d'affaires − coût d'achat − dépenses − URSSAF (rate shown) = **R
 ## Sales target (Objectif de ventes)
 
 An **upcoming** or **ongoing** event with expenses shows how much it must sell to break even (result = 0), over the event and per day.
-Use case `GetSalesTarget` → `GET /api/events/{id}/target`; model `src/Domain/Reporting/SalesTarget.php`; UI: `SalesTarget.vue` in the upcoming report card, and in the result's summary once the event is ongoing or has orders (never for a past event).
+Use case `GetSalesTarget` → `GET /api/events/{id}/target`; model `src/Reporting/Domain/SalesTarget.php`; UI: `SalesTarget.vue` in the upcoming report card, and in the result's summary once the event is ongoing or has orders (never for a past event).
 
 ```
 cost rate          = median over past events with sales of (cost of goods + supplies + supplies consumed + channel costs) / turnover

@@ -2,7 +2,7 @@
 
 Results **per month and per year**, all events together. Home page of the app (`/` → `/dashboard`).
 
-Model: `src/Domain/Reporting/SalesFigures.php` (the formula, shared with the [event report](event-report.md)),
+Model: `src/Reporting/Domain/SalesFigures.php` (the formula, shared with the [event report](event-report.md)),
 `MonthlyResults.php` (bucketing); use case `GetDashboard` → `GET /api/dashboard[?year=YYYY]`; UI `DashboardPage.vue`.
 
 ## Rules

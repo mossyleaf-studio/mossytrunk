@@ -14,23 +14,23 @@ services:
         resource: '../src/'
 
     _instanceof:
-        App\Application\Integration\SalesConnector:
+        App\Integration\Application\SalesConnector:
             tags: ['app.sales_connector']
-        App\Domain\Reference\ReferencedItems:
+        App\Reference\Domain\ReferencedItems:
             tags: ['app.referenced_items']
 
-    App\Application\Integration\Connectors:
+    App\Integration\Application\Connectors:
         arguments: [!tagged_iterator app.sales_connector]
 
-    App\Application\Reference\ReferenceBook:
+    App\Reference\Application\ReferenceBook:
         arguments: [!tagged_iterator app.referenced_items]
 
-    App\Application\Reference\ReferenceGenerator:
+    App\Reference\Application\ReferenceGenerator:
         tags: [{ name: kernel.reset, method: reset }]
 
-    App\Infrastructure\Connector\SumUp\SumUpGateway: '@App\Infrastructure\Connector\SumUp\SumUpApiGateway'
-    App\Infrastructure\Connector\Etsy\EtsyGateway: '@App\Infrastructure\Connector\Etsy\EtsyApiGateway'
-    App\Infrastructure\Connector\Website\WebsiteGateway: '@App\Infrastructure\Connector\Website\WebsiteApiGateway'
+    App\Integration\Infrastructure\Connector\SumUp\SumUpGateway: '@App\Integration\Infrastructure\Connector\SumUp\SumUpApiGateway'
+    App\Integration\Infrastructure\Connector\Etsy\EtsyGateway: '@App\Integration\Infrastructure\Connector\Etsy\EtsyApiGateway'
+    App\Integration\Infrastructure\Connector\Website\WebsiteGateway: '@App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway'
 
     app.website.client:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
@@ -50,19 +50,19 @@ when@dev:
 
 when@test:
     services:
-        App\Infrastructure\Connector\SumUp\SumUpGateway: '@App\Infrastructure\Connector\SumUp\FakeSumUpGateway'
-        App\Infrastructure\Connector\SumUp\FakeSumUpGateway:
+        App\Integration\Infrastructure\Connector\SumUp\SumUpGateway: '@App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway'
+        App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway:
             autowire: true
             public: true
-        App\Infrastructure\Connector\Etsy\EtsyGateway: '@App\Infrastructure\Connector\Etsy\FakeEtsyGateway'
-        App\Infrastructure\Connector\Etsy\FakeEtsyGateway:
+        App\Integration\Infrastructure\Connector\Etsy\EtsyGateway: '@App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway'
+        App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway:
             autowire: true
             public: true
-        App\Infrastructure\Connector\Website\WebsiteGateway: '@App\Infrastructure\Connector\Website\FakeWebsiteGateway'
-        App\Infrastructure\Connector\Website\FakeWebsiteGateway:
+        App\Integration\Infrastructure\Connector\Website\WebsiteGateway: '@App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway'
+        App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway:
             autowire: true
             public: true
-        App\Infrastructure\Connector\Website\WebsiteApiGateway:
+        App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway:
             autowire: true
             public: true
         App\Tests\Support\EndToEndSessionStorageFactory:

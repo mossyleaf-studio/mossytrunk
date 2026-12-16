@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Shared\Exception\DomainException;
+use App\Shared\Domain\Exception\DomainException;
 use PHPUnit\Framework\Assert;
 
 final class DomainExceptions

@@ -4,7 +4,17 @@ import re
 MAX_PARAMS = 7
 MAX_LINES = {"src/": {".php": 300}, "assets/": {".vue": 250, ".js": 150}}
 SCRIPTS = (".js", ".vue")
+CONTEXTS = (
+    "Accounting", "Design", "Discount", "Event", "Identity", "Integration", "Order", "Planning",
+    "Product", "Purchasing", "Reference", "Reporting", "Sales", "Shared", "Stock",
+)
+LAYER = re.compile(r"^src/(%s)/(Domain|Application|Infrastructure|Presentation)/" % "|".join(CONTEXTS))
 TOAST_OUTSIDE_MUTATION = r"toast\.success\(|toast\.attempt\((?:[^(),\n]|\((?:[^()\n]|\([^()\n]*\))*\))*,\s*[^\s)]"
+
+
+def layer_of(path):
+    found = LAYER.match(path)
+    return found.group(2) if found else None
 
 
 def line_of(text, offset):
@@ -39,13 +49,13 @@ def rule_sentinel(path, text, config):
 
 
 def rule_remote_message(path, text, config):
-    if not path.startswith("src/Infrastructure/Connector/") or not path.endswith(".php"):
+    if not path.startswith("src/Integration/Infrastructure/Connector/") or not path.endswith(".php"):
         return
     yield from scan(text, r"throw new [^;]*->getMessage\(\)", "never repeat what the remote answered: give a neutral reason")
 
 
 def rule_domain_clock(path, text, config):
-    if not path.startswith("src/Domain/") or not path.endswith(".php"):
+    if layer_of(path) != "Domain" or not path.endswith(".php"):
         return
     yield from scan(
         text,
@@ -54,8 +64,21 @@ def rule_domain_clock(path, text, config):
     )
 
 
+def rule_json_decode(path, text, config):
+    if not path.endswith(".php") or not path.startswith("src/") or layer_of(path) in ("Infrastructure", "Presentation"):
+        return
+    yield from scan(text, r"\bjson_decode\s*\(", "decode JSON in Infrastructure or Presentation, not in Domain or Application")
+
+
+def rule_layout(path, text, config):
+    if not path.startswith("src/") or not path.endswith(".php") or path == "src/Kernel.php":
+        return
+    if layer_of(path) is None:
+        yield 1, "put it in src/<Context>/<Domain|Application|Infrastructure|Presentation>/, no layer covers this path"
+
+
 def rule_commit_outside_handler(path, text, config):
-    if not path.startswith("src/Application/") or path.endswith("Handler.php"):
+    if layer_of(path) != "Application" or path.endswith("Handler.php"):
         return
     yield from scan(text, r"->commit\(\)", "commit at the end of a handler, not inside a shared service")
 
@@ -76,7 +99,7 @@ def rule_bare_strings(root, files, config):
         count = sum(
             len(re.findall(r"\bstring \$%s\b" % name, text))
             for path, text in files
-            if path.startswith("src/Domain/") and path.endswith(".php")
+            if layer_of(path) == "Domain" and path.endswith(".php")
         )
         if count > limit:
             yield "rules.json", 1, "%d `string $%s` parameters in the Domain, %d allowed: pass a value object" % (count, name, limit)
@@ -146,6 +169,8 @@ PER_FILE = {
     "sentinel": rule_sentinel,
     "remote-message": rule_remote_message,
     "domain-clock": rule_domain_clock,
+    "json-decode": rule_json_decode,
+    "layout": rule_layout,
     "commit-outside-handler": rule_commit_outside_handler,
     "variant-equality": rule_variant_equality,
 }

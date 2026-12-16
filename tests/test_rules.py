@@ -43,7 +43,7 @@ class StaticLintRulesTest(unittest.TestCase):
 
     def test_inline_phpstan_suppression_is_rejected(self):
         problems = list(rules.rule_phpstan_suppression(
-            "src/Domain/Order/Order.php",
+            "src/Order/Domain/Order.php",
             '<?php\n// @phpstan-ignore-next-line\n$result = unknown();\n',
             {},
         ))
@@ -52,7 +52,7 @@ class StaticLintRulesTest(unittest.TestCase):
 
     def test_json_decode_is_rejected_outside_infrastructure(self):
         problems = list(rules.rule_json_decode(
-            "src/Application/Order/PlaceOrder/PlaceOrderHandler.php",
+            "src/Order/Application/PlaceOrder/PlaceOrderHandler.php",
             "<?php\n$payload = json_decode($body, true);\n",
             {},
         ))
@@ -62,10 +62,10 @@ class StaticLintRulesTest(unittest.TestCase):
     def test_file_responsibility_limits_are_ratchets(self):
         with self.fixture_tree() as directory:
             root = Path(directory)
-            self.write(root, "src/Domain/Order/Order.php", "\n" * 863)
+            self.write(root, "src/Order/Domain/Order.php", "\n" * 863)
 
             problems = list(rules.rule_file_limits(root, {"fileLimits": {
-                "src/Domain/Order/Order.php": 862,
+                "src/Order/Domain/Order.php": 862,
             }}))
 
         self.assertEqual(1, len(problems))
@@ -123,21 +123,34 @@ class LocalRulesTest(unittest.TestCase):
 
     def test_connectors_never_repeat_the_remote_message(self):
         line = "throw new ServiceUnreachable('SumUp', $exception->getMessage());\n"
-        self.assertEqual(1, len(self.scan("remote-message", "src/Infrastructure/Connector/SumUp/SumUpApiGateway.php", line)))
-        self.assertEqual([], self.scan("remote-message", "src/Infrastructure/Security/Accounts/AccountsAuthenticator.php", line))
+        self.assertEqual(1, len(self.scan("remote-message", "src/Integration/Infrastructure/Connector/SumUp/SumUpApiGateway.php", line)))
+        self.assertEqual([], self.scan("remote-message", "src/Identity/Infrastructure/Security/Accounts/AccountsAuthenticator.php", line))
 
     def test_the_domain_does_not_read_the_clock(self):
-        self.assertEqual(2, len(self.scan("domain-clock", "src/Domain/Product/Product.php", "$a = new \\DateTimeImmutable();\n$b = new DateTimeImmutable('now');\n")))
-        self.assertEqual([], self.scan("domain-clock", "src/Domain/Product/Product.php", "$a = new \\DateTimeImmutable($at);\n"))
-        self.assertEqual([], self.scan("domain-clock", "src/Application/Order/PlaceOrder/PlaceOrderHandler.php", "$a = new \\DateTimeImmutable();\n"))
+        self.assertEqual(2, len(self.scan("domain-clock", "src/Product/Domain/Product.php", "$a = new \\DateTimeImmutable();\n$b = new DateTimeImmutable('now');\n")))
+        self.assertEqual([], self.scan("domain-clock", "src/Product/Domain/Product.php", "$a = new \\DateTimeImmutable($at);\n"))
+        self.assertEqual([], self.scan("domain-clock", "src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$a = new \\DateTimeImmutable();\n"))
+
+    def test_json_is_decoded_in_infrastructure_or_presentation_only(self):
+        line = "$data = json_decode($body, true);\n"
+        self.assertEqual(1, len(self.scan("json-decode", "src/Order/Application/PlaceOrder/PlaceOrderHandler.php", line)))
+        self.assertEqual([], self.scan("json-decode", "src/Integration/Infrastructure/Connector/Etsy/EtsyApiGateway.php", line))
+        self.assertEqual([], self.scan("json-decode", "src/Shared/Presentation/Api/ProblemResponse.php", line))
+
+    def test_every_source_file_sits_in_a_context_layer(self):
+        self.assertEqual([], self.scan("layout", "src/Kernel.php", "<?php\n"))
+        self.assertEqual([], self.scan("layout", "src/Order/Domain/Order.php", "<?php\n"))
+        self.assertEqual(1, len(self.scan("layout", "src/Order/Order.php", "<?php\n")))
+        self.assertEqual(1, len(self.scan("layout", "src/Domain/Order/Order.php", "<?php\n")))
+        self.assertEqual(1, len(self.scan("layout", "src/Shop/Domain/Order.php", "<?php\n")))
 
     def test_only_handlers_commit(self):
         line = "        $this->transaction->commit();\n"
-        self.assertEqual(1, len(self.scan("commit-outside-handler", "src/Application/Integration/ServiceCredentials.php", line)))
-        self.assertEqual([], self.scan("commit-outside-handler", "src/Application/Order/PlaceOrder/PlaceOrderHandler.php", line))
+        self.assertEqual(1, len(self.scan("commit-outside-handler", "src/Integration/Application/ServiceCredentials.php", line)))
+        self.assertEqual([], self.scan("commit-outside-handler", "src/Order/Application/PlaceOrder/PlaceOrderHandler.php", line))
 
     def params(self, text, limits=None):
-        files = [("src/Application/Shop/Service.php", text)]
+        files = [("src/Shop/Application/Service.php", text)]
         return [why for _, _, why in rules_local.PER_REPO["params"](".", files, {"paramLimits": limits or {}})]
 
     def test_too_many_injected_services_are_rejected(self):
@@ -157,11 +170,11 @@ class LocalRulesTest(unittest.TestCase):
     def test_parameter_limits_are_ratchets(self):
         eight = ", ".join("int $p%d" % number for number in range(8))
         method = "public function place(%s): void {}" % eight
-        key = "src/Application/Shop/Service.php::place"
+        key = "src/Shop/Application/Service.php::place"
         self.assertEqual([], self.params(method, {key: 8}))
         self.assertEqual(1, len(self.params(method, {key: 9})))
         self.assertEqual(1, len(self.params("public function place(int $a): void {}", {key: 8})))
-        self.assertEqual(1, len(self.params(method, {"src/Application/Shop/Gone.php::place": 8, key: 8})))
+        self.assertEqual(1, len(self.params(method, {"src/Shop/Application/Gone.php::place": 8, key: 8})))
 
     def sizes(self, files, limits=None):
         return [why for _, _, why in rules_local.PER_REPO["file-size"](".", files, {"fileLimits": limits or {}})]
@@ -178,13 +191,13 @@ class LocalRulesTest(unittest.TestCase):
 
 
     def test_variants_are_not_compared_strictly(self):
-        self.assertEqual(1, len(self.scan("variant-equality", "src/Domain/Order/OrderLine.php", "return $this->variant === $variant;\n")))
-        self.assertEqual(1, len(self.scan("variant-equality", "src/Application/Stock/ProductStock.php", "fn (StockItem $item): bool => $item->variant() !== $line->variant;\n")))
-        self.assertEqual([], self.scan("variant-equality", "src/Domain/Order/OrderLine.php", "if (null === $variant) {\n"))
-        self.assertEqual([], self.scan("variant-equality", "src/Domain/Order/OrderLine.php", "return VariantLabel::same($this->variant, $variant);\n"))
+        self.assertEqual(1, len(self.scan("variant-equality", "src/Order/Domain/OrderLine.php", "return $this->variant === $variant;\n")))
+        self.assertEqual(1, len(self.scan("variant-equality", "src/Stock/Application/ProductStock.php", "fn (StockItem $item): bool => $item->variant() !== $line->variant;\n")))
+        self.assertEqual([], self.scan("variant-equality", "src/Order/Domain/OrderLine.php", "if (null === $variant) {\n"))
+        self.assertEqual([], self.scan("variant-equality", "src/Order/Domain/OrderLine.php", "return VariantLabel::same($this->variant, $variant);\n"))
 
     def bare(self, text, limits):
-        files = [("src/Domain/Stock/StockItem.php", text)]
+        files = [("src/Stock/Domain/StockItem.php", text)]
         return [why for _, _, why in rules_local.PER_REPO["bare-strings"](".", files, {"bareStrings": limits})]
 
     def test_bare_string_counts_are_ratchets(self):

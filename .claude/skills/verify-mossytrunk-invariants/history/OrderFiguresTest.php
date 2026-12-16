@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MossytrunkInvariants\History;
 
-use App\Domain\Order\Order;
+use App\Order\Domain\Order;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__.'/Generated.php';

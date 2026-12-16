@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Stock\Domain;
+
+use App\Product\Domain\Product;
+use App\Shared\Domain\ItemKey;
+use App\Shared\Domain\Money;
+use App\Stock\Domain\Exception\InvalidStock;
+use App\Stock\Domain\LotOrigin;
+use App\Stock\Domain\StockCheck;
+use App\Stock\Domain\StockCount;
+use App\Stock\Domain\StockItem;
+use App\Tests\Support\Costs;
+use App\Tests\Support\TestMoment;
+use App\Tests\Support\TestProductType;
+use App\Tests\Support\TestWorkspace;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Uid\Ulid;
+
+final class StockCheckTest extends TestCase
+{
+    private Ulid $eventId;
+    private Product $sticker;
+    private StockItem $stock;
+
+    protected function setUp(): void
+    {
+        $this->eventId = new Ulid();
+        $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()), 100);
+        $this->stock = StockItem::open($this->sticker, null);
+        $this->stock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
+    }
+
+    public function testMissingUnitsAreUnexplainedUntilAnOrderExplainsThem(): void
+    {
+        $check = $this->check(7);
+
+        self::assertSame(3, $check->unexplainedUnits());
+        self::assertSame(7, $this->stock->onHand());
+
+        $explained = $check->explain(new ItemKey($this->sticker->id(), null), 2);
+
+        self::assertSame(2, $explained->quantity);
+        self::assertSame(200, $explained->cost->amount());
+        self::assertSame(1, $check->unexplainedUnits());
+    }
+
+    public function testAnOrderCannotExplainMoreThanWhatIsMissing(): void
+    {
+        $check = $this->check(9);
+
+        self::assertSame(1, $check->explain(new ItemKey($this->sticker->id(), null), 4)->quantity);
+        self::assertSame(0, $check->unexplainedUnits());
+    }
+
+    public function testSurplusIsNotAMissingOrder(): void
+    {
+        $check = $this->check(12);
+
+        self::assertSame(0, $check->unexplainedUnits());
+        self::assertSame(2, $check->lines()[0]->surplus());
+    }
+
+    public function testDismissedDiscrepancyIsNoLongerUnexplained(): void
+    {
+        $check = $this->check(8);
+
+        $check->dismiss($check->lines()[0]->id());
+
+        self::assertSame(0, $check->unexplainedUnits());
+        self::assertTrue($check->lines()[0]->isDismissed());
+    }
+
+    public function testAMatchingCountHasNothingToDismiss(): void
+    {
+        $check = $this->check(10);
+
+        $this->expectException(InvalidStock::class);
+
+        $check->dismiss($check->lines()[0]->id());
+    }
+
+    public function testMissingSuppliesAreConsumedNotFlagged(): void
+    {
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+        $flyers = StockItem::open($flyer, null);
+        $flyers->receive(100, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
+
+        $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [new StockCount($flyers, 60, Money::zero()), new StockCount($this->stock, 9, $this->sticker->buyingPrice())]);
+
+        self::assertSame(1, $check->unexplainedUnits());
+        self::assertSame([40, 400], [$check->lines()[0]->consumed(), $check->consumedSupplies()->amount()]);
+
+        $check->explain(new ItemKey($flyer->id(), null), 10);
+        self::assertSame([30, 300], [$check->lines()[0]->consumed(), $check->consumedSupplies()->amount()]);
+
+        $this->expectException(InvalidStock::class);
+        $check->dismiss($check->lines()[0]->id());
+    }
+
+    public function testAnItemCannotBeCountedTwice(): void
+    {
+        $this->expectException(InvalidStock::class);
+
+        StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [
+            new StockCount($this->stock, 7, Money::zero()),
+            new StockCount($this->stock, 6, Money::zero()),
+        ]);
+    }
+
+    public function testACheckCountsAtLeastOneItem(): void
+    {
+        $this->expectException(InvalidStock::class);
+
+        StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), []);
+    }
+
+    private function check(int $counted): StockCheck
+    {
+        return StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [new StockCount($this->stock, $counted, $this->sticker->buyingPrice())]);
+    }
+}

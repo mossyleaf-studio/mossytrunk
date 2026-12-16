@@ -1,7 +1,7 @@
 # Supplies (Fournitures)
 
 A **supply** is something the workshop uses up but never sells: sleeves protecting stickers or prints, envelopes for
-web orders, boxes, flyers left at the stall… It is a product of kind **Fourniture** (`Domain\Product\ProductKind::Supply`),
+web orders, boxes, flyers left at the stall… It is a product of kind **Fourniture** (`Product\Domain\ProductKind::Supply`),
 so it has a type, variants, a reference, stock lots (FIFO), supplier orders, restocks, a low-stock alert and inventory
 counts exactly like an article (see [products.md](products.md), [stock.md](stock.md)).
 

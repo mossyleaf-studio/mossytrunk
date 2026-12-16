@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Application\Integration\ConfigureConnection\AddConnectionHandler;
-use App\Application\Integration\ConfigureConnection\ConnectionSettings;
-use App\Application\Integration\ExternalLine;
-use App\Application\Integration\ExternalSale;
-use App\Domain\Integration\SalesContext;
-use App\Domain\Integration\UnknownItems;
-use App\Domain\Order\PaymentMethod;
-use App\Domain\Shared\Money;
+use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
+use App\Integration\Application\ConfigureConnection\ConnectionSettings;
+use App\Integration\Application\ExternalLine;
+use App\Integration\Application\ExternalSale;
+use App\Integration\Domain\SalesContext;
+use App\Integration\Domain\UnknownItems;
+use App\Order\Domain\PaymentMethod;
+use App\Shared\Domain\Money;
 
 final class ExternalSales
 {

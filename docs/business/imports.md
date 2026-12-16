@@ -6,14 +6,14 @@ fields is service-specific. Service pages: [sumup-import.md](sumup-import.md), [
 
 | Concept | Meaning |
 |---|---|
-| Connector | Code for one service (`Infrastructure/Connector/<Service>/`): describes its access fields, default options and how its line prices behave, and reads its sales as generic `ExternalSale`s. The field mapping is fixed in the connector |
-| Service connection | A service added to a workspace (`Domain\Integration\ServiceConnection`): non-secret fields, the two options, and the authorized account for services that connect through their consent page |
+| Connector | Code for one service (`Integration/Infrastructure/Connector/<Service>/`): describes its access fields, default options and how its line prices behave, and reads its sales as generic `ExternalSale`s. The field mapping is fixed in the connector |
+| Service connection | A service added to a workspace (`Integration\Domain\ServiceConnection`): non-secret fields, the two options, and the authorized account for services that connect through their consent page |
 | Sales context | Option: **at the day's market** (each sale joins the event covering its date) or **online** (no event) |
 | Unknown items | Option: **create the product** or **ask me** (the item waits to be linked by hand) |
-| External item | A service item (SumUp line name, Etsy listing + variation, website SKU) that could not be matched, remembered with the product/variant it sells once linked (`Domain\Integration\ExternalItem`) |
+| External item | A service item (SumUp line name, Etsy listing + variation, website SKU) that could not be matched, remembered with the product/variant it sells once linked (`Integration\Domain\ExternalItem`) |
 
-Model: `src/Domain/Integration/`, `src/Application/Integration/` (ports `SalesConnector`, `AuthorizingConnector`, `CataloguePublishing`, `DescriptionReading`, registry `Connectors`,
-`ImportSales/ImportSalesHandler`, `ImportSales/ExternalItemResolver`, a coordinator over `ExternalItemMemory`, `ExternalItemLinkLookup`, `ExternalItemMatcher`, `ExternalItemCreator` and `ExternalItemVariantResolver`), connectors in `src/Infrastructure/Connector/`.
+Model: `src/Integration/Domain/`, `src/Integration/Application/` (ports `SalesConnector`, `AuthorizingConnector`, `CataloguePublishing`, `DescriptionReading`, registry `Connectors`,
+`ImportSales/ImportSalesHandler`, `ImportSales/ExternalItemResolver`, a coordinator over `ExternalItemMemory`, `ExternalItemLinkLookup`, `ExternalItemMatcher`, `ExternalItemCreator` and `ExternalItemVariantResolver`), connectors in `src/Integration/Infrastructure/Connector/`.
 
 ## Rules
 
@@ -49,7 +49,7 @@ Model: `src/Domain/Integration/`, `src/Application/Integration/` (ports `SalesCo
 
 ## Adding a service
 
-1. `src/Infrastructure/Connector/<Service>/<Service>Connector.php` implementing `SalesConnector` (or `AuthorizingConnector`): its key, label (a brand name as it is; a common noun such as « Site web » translated through `Application\Translator`, since the label is written into backend texts), one-line summary, access fields, default options and `LinePrices`, and `sales()` mapping the service's payloads to `ExternalSale` / `ExternalLine`. A connector that calls an address typed by the user follows [website-import.md](website-import.md) W1–W3 and W11.
+1. `src/Integration/Infrastructure/Connector/<Service>/<Service>Connector.php` implementing `SalesConnector` (or `AuthorizingConnector`): its key, label (a brand name as it is; a common noun such as « Site web » translated through `Shared\Application\Translator`, since the label is written into backend texts), one-line summary, access fields, default options and `LinePrices`, and `sales()` mapping the service's payloads to `ExternalSale` / `ExternalLine`. A connector that calls an address typed by the user follows [website-import.md](website-import.md) W1–W3 and W11.
 2. A fake gateway bound in `when@test` (`config/services.yaml`) so tests and e2e never call the real API.
 3. A page in this folder for its service-specific rules. The settings form, import button and « articles à associer » screen come for free.
 

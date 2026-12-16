@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Identity\Workspace;
+use App\Identity\Domain\Workspace;
 
 final class TestWorkspace
 {

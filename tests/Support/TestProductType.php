@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Product\ProductType;
+use App\Product\Domain\ProductType;
 
 final class TestProductType
 {

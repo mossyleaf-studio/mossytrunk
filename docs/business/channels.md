@@ -10,7 +10,7 @@ has its **prices** and its **orders**. They are managed on their own page, **Can
 | `service` | Optional connected service (`sumup`, `etsy`…) whose imported sales go on this channel |
 | `main` | The **main channel**, one per workspace: its prices are the products' **selling prices** |
 
-Model: `src/Domain/Sales/` — `SalesChannel`, `ChannelKind`, `PriceAdjustment`; `Domain\Product\ChannelPrice` (a product's
+Model: `src/Sales/Domain/` — `SalesChannel`, `ChannelKind`, `PriceAdjustment`; `Product\Domain\ChannelPrice` (a product's
 own price on a channel, kept by the channel's id; its foreign key is declared in `DeclaredForeignKeys`); `Order::$channel`.
 
 ## Rules

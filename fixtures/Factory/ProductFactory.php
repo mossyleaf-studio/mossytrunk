@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Factory;
 
-use App\Domain\Product\Product;
-use App\Domain\Shared\Money;
+use App\Product\Domain\Product;
+use App\Shared\Domain\Money;
 use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 

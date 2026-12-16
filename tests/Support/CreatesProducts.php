@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Application\Product\CreateProduct\CreateProduct;
-use App\Application\Product\CreateProduct\CreateProductHandler;
-use App\Domain\Product\Product;
-use App\Domain\Product\ProductRepository;
-use App\Domain\Shared\Money;
+use App\Product\Application\CreateProduct\CreateProduct;
+use App\Product\Application\CreateProduct\CreateProductHandler;
+use App\Product\Domain\Product;
+use App\Product\Domain\ProductRepository;
+use App\Shared\Domain\Money;
 use Doctrine\ORM\EntityManagerInterface;
 
 trait CreatesProducts
