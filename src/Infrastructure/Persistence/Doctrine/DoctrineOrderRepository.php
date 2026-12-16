@@ -97,6 +97,16 @@ final readonly class DoctrineOrderRepository implements OrderRepository
             ->getResult();
     }
 
+    public function missingCostsOf(Ulid $productId): array
+    {
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'l')->from(Order::class, 'o'), 'o')
+            ->join('o.lines', 'l')
+            ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.OrderLine::class.' s WHERE s.productId = :product AND s.cost.cents = 0)')
+            ->setParameter('product', $productId, UlidType::NAME)
+            ->getQuery()
+            ->getResult();
+    }
+
     public function sells(Ulid $productId): bool
     {
         return null !== $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o.id')->from(Order::class, 'o'), 'o')

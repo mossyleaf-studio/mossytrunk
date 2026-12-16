@@ -25,6 +25,7 @@ use App\Application\Product\MoveVariant\MoveVariant;
 use App\Application\Product\MoveVariant\MoveVariantHandler;
 use App\Application\Product\UpdateProduct\UpdateProduct;
 use App\Application\Product\UpdateProduct\UpdateProductHandler;
+use App\Application\Reporting\ProductMovement;
 use App\Application\Stock\DismissDiscrepancy\DismissDiscrepancyHandler;
 use App\Application\Stock\GetProductStock\GetProductStockHandler;
 use App\Application\Stock\GetStockSheet\GetStockSheetHandler;
@@ -120,7 +121,7 @@ final class StockUseCasesTest extends KernelTestCase
         self::assertSame([0, 0], [$this->event()->orderCount, $this->event()->turnover]);
         self::assertNotNull(self::getContainer()->get(GetOrderHandler::class)((string) $order->id())->refundedAt);
         $movements = self::getContainer()->get(GetProductHandler::class)($this->sticker)->movements;
-        self::assertEqualsCanonicalizing([['return', 4, '/orders/'.$order->id()], ['sale', -4, '/orders/'.$order->id()], ['purchase', 10, null]], array_map(static fn (array $movement): array => [$movement['kind'], $movement['quantity'], $movement['link']], $movements));
+        self::assertEqualsCanonicalizing([['return', 4, '/orders/'.$order->id()], ['sale', -4, '/orders/'.$order->id()], ['purchase', 10, null]], array_map(static fn (ProductMovement $movement): array => [$movement->kind, $movement->quantity, $movement->link], $movements));
     }
 
     public function testDeletingARefundedOrderErasesBothItsSaleAndItsReturn(): void

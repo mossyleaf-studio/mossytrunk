@@ -37,6 +37,11 @@ interface OrderRepository
      */
     public function selling(Ulid $productId): array;
 
+    /**
+     * @return list<Order>
+     */
+    public function missingCostsOf(Ulid $productId): array;
+
     public function sells(Ulid $productId): bool;
 
     /**
