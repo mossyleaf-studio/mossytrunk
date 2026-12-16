@@ -37,7 +37,7 @@ final class SupplyTest extends TestCase
     public function testASupplyHasNoChannelPrice(): void
     {
         $this->expectException(SupplyIsNotSold::class);
-        $this->sleeve()->setPriceOn(SalesChannel::open(TestWorkspace::get(), 'Etsy'), Money::zero());
+        $this->sleeve()->setPriceOn(SalesChannel::open(TestWorkspace::get(), 'Etsy')->id(), Money::zero());
     }
 
     public function testAProductIsAnArticleByDefault(): void

@@ -8,6 +8,7 @@ use App\Tests\Support\Json;
 use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class SalesChannelApiTest extends WebTestCase
 {
@@ -75,6 +76,9 @@ final class SalesChannelApiTest extends WebTestCase
         $client->jsonRequest('PUT', "/api/products/$foret/channel-prices/$etsy", ['price' => null]);
         $client->jsonRequest('GET', "/api/products/$foret");
         self::assertSame([], Json::at(Json::decode((string) $client->getResponse()->getContent()), 'product', 'channelPrices'));
+
+        $client->jsonRequest('PUT', "/api/products/$foret/channel-prices/".new Ulid(), ['price' => 1_800]);
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testAChannelChargesItsCostsOnEachOrderAndAnOrderPaysItsPostage(): void

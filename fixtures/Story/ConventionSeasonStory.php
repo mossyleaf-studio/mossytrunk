@@ -251,11 +251,11 @@ final class ConventionSeasonStory extends Story
         $shop->addCost('Commission Etsy', ChannelCostKind::Percent, 650);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->setPriceOn($shop, PriceAdjustment::byCents(100)->applyTo($product->sellingPrice()));
+            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(100)->applyTo($product->sellingPrice()));
         }
         foreach ([[-40, $stickers[0], 3, 0, 350], [-25, $forest, 1, 150, 490], [-6, $stickers[3], 2, 0, 350]] as [$daysAgo, $product, $quantity, $discount, $shipping]) {
             $variant = $product->hasVariants() ? 'A4' : null;
-            $item = $product->sellableOn($shop, $variant);
+            $item = $product->sellableOn($shop->id(), $variant);
             $placedAt = new \DateTimeImmutable(\sprintf('%d days 14:00', $daysAgo));
             $receiptId = (string) (3_100_000_000 + abs($daysAgo));
             $order = $this->persisted(Order::imported(
@@ -291,7 +291,7 @@ final class ConventionSeasonStory extends Story
         $shop->addCost('Frais de paiement SumUp', ChannelCostKind::Percent, 250);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->setPriceOn($shop, PriceAdjustment::byCents(50)->applyTo($product->sellingPrice()));
+            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(50)->applyTo($product->sellingPrice()));
         }
         $sales = [
             [-30, null, 'ML-4F7W-2KHD', $stickers[1], 4, 0, 250],
@@ -301,7 +301,7 @@ final class ConventionSeasonStory extends Story
         ];
         foreach ($sales as [$daysAgo, $cancelledDaysAgo, $saleId, $product, $quantity, $discount, $shipping]) {
             $variant = $product->hasVariants() ? 'A4' : null;
-            $item = $product->sellableOn($shop, $variant);
+            $item = $product->sellableOn($shop->id(), $variant);
             $stock = $this->stockOf($product, $variant);
             $placedAt = new \DateTimeImmutable(\sprintf('%d days 19:30', $daysAgo));
             $order = $this->persisted(Order::imported(
