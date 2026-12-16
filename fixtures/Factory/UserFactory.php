@@ -22,6 +22,7 @@ final class UserFactory extends PersistentObjectFactory
             'accountId' => self::faker()->unique()->uuid(),
             'email' => self::faker()->unique()->safeEmail(),
             'workspace' => WorkspaceFactory::new(),
+            'now' => new \DateTimeImmutable(),
         ];
     }
 

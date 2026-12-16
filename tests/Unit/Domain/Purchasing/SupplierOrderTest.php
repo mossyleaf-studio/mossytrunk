@@ -16,6 +16,7 @@ use App\Domain\Purchasing\SupplierOrderLine;
 use App\Domain\Purchasing\SupplierOrderStatus;
 use App\Domain\Shared\Money;
 use App\Tests\Support\Json;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use App\Tests\Unit\Domain\Shared\CostAllocationTest;
@@ -31,8 +32,8 @@ final class SupplierOrderTest extends TestCase
     protected function setUp(): void
     {
         $this->printer = Supplier::create(TestWorkspace::get(), 'Imprimerie du Lac', 'contact@lac.test');
-        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get());
-        $this->print = Product::create(TestWorkspace::get(), 'PRI', 'Print', Money::cents(1_500), variants: ['A5', 'A4'], type: TestProductType::get());
+        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $this->print = Product::create(TestWorkspace::get(), 'PRI', 'Print', Money::cents(1_500), variants: ['A5', 'A4'], type: TestProductType::get(), now: TestMoment::get());
     }
 
     public function testAnOrderStartsOrderedWithItsTotal(): void
@@ -93,7 +94,7 @@ final class SupplierOrderTest extends TestCase
 
     public function testFiveEurosOfDeliveryOverFiveLinesAddOneEuroToEach(): void
     {
-        $products = array_map(static fn (int $index): Product => Product::create(TestWorkspace::get(), "P$index", "Produit $index", Money::cents(100), TestProductType::get()), range(1, 5));
+        $products = array_map(static fn (int $index): Product => Product::create(TestWorkspace::get(), "P$index", "Produit $index", Money::cents(100), TestProductType::get(), TestMoment::get()), range(1, 5));
         $order = SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), array_map(
             static fn (Product $product): PurchasedItem => new PurchasedItem($product->sellable(null), 10, Money::cents(1_000)),
             $products,
@@ -126,7 +127,7 @@ final class SupplierOrderTest extends TestCase
     {
         $items = [];
         foreach ($prices as $position => $price) {
-            $product = Product::create(TestWorkspace::get(), "P$position", "Produit $position", Money::cents(100), TestProductType::get());
+            $product = Product::create(TestWorkspace::get(), "P$position", "Produit $position", Money::cents(100), TestProductType::get(), TestMoment::get());
             $items[] = new PurchasedItem($product->sellable(null), 1, Money::cents($price));
         }
 

@@ -25,6 +25,7 @@ use App\Domain\Product\ProductType;
 use App\Domain\Shared\DiscountAction;
 use App\Domain\Shared\Money;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -41,8 +42,8 @@ final class DiscountRuleTest extends TestCase
     protected function setUp(): void
     {
         $this->print = $this->known(ProductType::create(TestWorkspace::get(), 'Print', 'PRI'));
-        $this->sticker = $this->known(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get()));
-        $this->holo = $this->known(Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(600), TestProductType::get()));
+        $this->sticker = $this->known(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()));
+        $this->holo = $this->known(Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(600), TestProductType::get(), TestMoment::get()));
     }
 
     public function testConditionsDescribeTheirTarget(): void
@@ -166,7 +167,7 @@ final class DiscountRuleTest extends TestCase
 
     public function testAReplacedProductIsRetargetedOrMergedWithTheTarget(): void
     {
-        $other = $this->known(Product::create(TestWorkspace::get(), 'OTH', 'Autre', Money::cents(400), TestProductType::get()));
+        $other = $this->known(Product::create(TestWorkspace::get(), 'OTH', 'Autre', Money::cents(400), TestProductType::get(), TestMoment::get()));
         $retargeted = $this->rule([DiscountTargets::on(2, $this->sticker)]);
         $merged = $this->rule([DiscountTargets::on(2, $this->sticker), DiscountTargets::on(1, $this->holo)]);
 
@@ -270,7 +271,7 @@ final class DiscountRuleTest extends TestCase
     {
         $forest = $this->print('Forêt', ['A3']);
         $shirts = $this->known(ProductType::create(TestWorkspace::get(), 'T-shirt', 'TSH'));
-        $shirt = $this->known(Product::create(TestWorkspace::get(), 'TSH-MOU', 'Mousse', Money::cents(2_000), $shirts, ['A3']));
+        $shirt = $this->known(Product::create(TestWorkspace::get(), 'TSH-MOU', 'Mousse', Money::cents(2_000), $shirts, TestMoment::get(), ['A3']));
         $rule = $this->rule([DiscountTargets::on(1, $this->print, 'A3'), DiscountTargets::on(1, $forest, 'A3'), DiscountTargets::on(1, $shirts, 'A3'), DiscountTargets::on(1, $shirt, 'A3')]);
 
         $rule->renameVariant($this->print->id(), [$forest->id()], 'a3', 'Grand');
@@ -300,7 +301,7 @@ final class DiscountRuleTest extends TestCase
      */
     private function print(string $name, array $variants = []): Product
     {
-        return $this->known(Product::create(TestWorkspace::get(), 'PRI-'.$name, $name, Money::cents(1_500), $this->print, $variants));
+        return $this->known(Product::create(TestWorkspace::get(), 'PRI-'.$name, $name, Money::cents(1_500), $this->print, TestMoment::get(), $variants));
     }
 
     /**
@@ -393,7 +394,7 @@ final class DiscountRuleTest extends TestCase
 
     public function testAReplacedProductOfAGroupIsRetargetedOrDroppedWhenItsTargetIsAlreadyThere(): void
     {
-        $other = $this->known(Product::create(TestWorkspace::get(), 'OTH', 'Autre', Money::cents(400), TestProductType::get()));
+        $other = $this->known(Product::create(TestWorkspace::get(), 'OTH', 'Autre', Money::cents(400), TestProductType::get(), TestMoment::get()));
         $retargeted = $this->rule([new ConditionSpec(2, [DiscountTargets::product($this->sticker), DiscountTargets::type($this->print)])]);
         $alreadyThere = $this->rule([new ConditionSpec(2, [DiscountTargets::product($this->sticker), DiscountTargets::product($this->holo)])]);
 

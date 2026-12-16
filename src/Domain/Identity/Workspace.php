@@ -27,16 +27,16 @@ class Workspace
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
-    private function __construct(Ulid $id, string $name)
+    private function __construct(Ulid $id, string $name, \DateTimeImmutable $now)
     {
         $this->id = $id;
-        $this->createdAt = new \DateTimeImmutable();
+        $this->createdAt = $now;
         $this->rename($name);
     }
 
-    public static function create(string $name): self
+    public static function create(string $name, \DateTimeImmutable $now): self
     {
-        return new self(new Ulid(), $name);
+        return new self(new Ulid(), $name, $now);
     }
 
     public function rename(string $name): void

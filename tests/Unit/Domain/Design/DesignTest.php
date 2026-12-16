@@ -13,6 +13,7 @@ use App\Domain\Design\Gabarit;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductType;
 use App\Domain\Shared\Money;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -32,9 +33,9 @@ final class DesignTest extends TestCase
 
     public function testADeclinationStartsFromItsGabarit(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt');
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
 
-        $declination = $design->decline($this->glossy);
+        $declination = $design->decline($this->glossy, TestMoment::get());
 
         self::assertSame('Sticker Forêt', $declination->displayName());
         self::assertSame(400, $declination->sellingPrice()->amount());
@@ -45,18 +46,18 @@ final class DesignTest extends TestCase
 
     public function testADesignIsDeclinedOncePerGabarit(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt');
-        $design->decline($this->print);
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $design->decline($this->print, TestMoment::get());
 
         $this->expectException(InvalidDesign::class);
 
-        $design->decline($this->print);
+        $design->decline($this->print, TestMoment::get());
     }
 
     public function testValidationNeedsEveryAdaptationDone(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt');
-        $declination = $design->decline($this->print);
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $declination = $design->decline($this->print, TestMoment::get());
         $design->tick($declination->id(), 'Recadrage carré', true);
 
         $this->expectExceptionObject(new AdaptationsPending('Print Forêt', 1));
@@ -66,8 +67,8 @@ final class DesignTest extends TestCase
 
     public function testUntickingAnAdaptationMakesItPendingAgain(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt');
-        $declination = $design->decline($this->glossy);
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $declination = $design->decline($this->glossy, TestMoment::get());
         $design->tick($declination->id(), 'Détourage', true);
         $design->tick($declination->id(), 'Détourage', false);
 
@@ -76,9 +77,9 @@ final class DesignTest extends TestCase
 
     public function testADesignIsReadyToValidateOnceEveryPendingDeclinationIsAdapted(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt');
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
         self::assertFalse($design->isReadyToValidate());
-        $declination = $design->decline($this->glossy);
+        $declination = $design->decline($this->glossy, TestMoment::get());
         self::assertFalse($design->isReadyToValidate());
 
         $design->tick($declination->id(), 'Détourage', true);
@@ -94,7 +95,7 @@ final class DesignTest extends TestCase
     {
         $this->expectException(InvalidDesign::class);
 
-        Design::start(TestWorkspace::get(), 'Forêt')->validate(new \DateTimeImmutable());
+        Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get())->validate(new \DateTimeImmutable());
     }
 
     public function testValidationFreezesTheProducedDeclinationsAndLeavesTheBench(): void
@@ -120,7 +121,7 @@ final class DesignTest extends TestCase
             $declination->linkProduct(new Ulid());
         }
 
-        $card = $design->decline(Gabarit::create(TestWorkspace::get(), 'Carte', TestProductType::get(), Money::cents(300)));
+        $card = $design->decline(Gabarit::create(TestWorkspace::get(), 'Carte', TestProductType::get(), Money::cents(300)), TestMoment::get());
 
         self::assertSame(DesignStatus::InProgress, $design->status());
         self::assertTrue($design->isCurrent());
@@ -129,9 +130,9 @@ final class DesignTest extends TestCase
 
     public function testAnExistingProductBecomesAFinishedDesign(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STI-FORET', 'Forêt', Money::cents(450), $this->glossy->type(), ['5 cm']);
+        $product = Product::create(TestWorkspace::get(), 'STI-FORET', 'Forêt', Money::cents(450), $this->glossy->type(), TestMoment::get(), ['5 cm']);
 
-        $design = Design::start(TestWorkspace::get(), $product->name());
+        $design = Design::start(TestWorkspace::get(), $product->name(), TestMoment::get());
         $design->adopt($this->glossy, $product->id(), $product->name(), $product->sellingPrice(), $product->variants(), new \DateTimeImmutable());
 
         self::assertSame('Forêt', $design->name());
@@ -146,8 +147,8 @@ final class DesignTest extends TestCase
 
     public function testAdoptingOnAGabaritAlreadyDeclinedIsRefused(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt');
-        $design->decline($this->glossy);
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $design->decline($this->glossy, TestMoment::get());
 
         try {
             $design->adopt($this->glossy, new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], new \DateTimeImmutable());
@@ -159,8 +160,8 @@ final class DesignTest extends TestCase
 
     public function testAdoptingIntoADesignWithAPendingDeclinationKeepsItInProgress(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt');
-        $design->decline($this->print);
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $design->decline($this->print, TestMoment::get());
         $productId = new Ulid();
 
         $declination = $design->adopt($this->glossy, $productId, 'Forêt', Money::cents(450), $this->glossy->type()->offerVariants(['5 CM']), new \DateTimeImmutable());
@@ -176,9 +177,9 @@ final class DesignTest extends TestCase
     public function testTwoDeclinationsCannotMakeTheSameProduct(): void
     {
         $mat = Gabarit::create(TestWorkspace::get(), 'Sticker mat', $this->glossy->type(), Money::cents(400));
-        $design = Design::start(TestWorkspace::get(), 'Forêt');
-        $design->decline($mat);
-        $glossy = $design->decline($this->glossy);
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $design->decline($mat, TestMoment::get());
+        $glossy = $design->decline($this->glossy, TestMoment::get());
         $design->tick($glossy->id(), 'Détourage', true);
 
         $this->expectException(InvalidDesign::class);
@@ -208,8 +209,8 @@ final class DesignTest extends TestCase
 
     public function testADeclinationCanDropVariantsOfItsGabaritAndItsNewOnesJoinTheType(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt');
-        $declination = $design->decline($this->glossy);
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $declination = $design->decline($this->glossy, TestMoment::get());
 
         $design->adjust($declination->id(), 'Forêt', Money::cents(400), $this->glossy->type()->offerVariants(['8 CM', '10 cm']));
 
@@ -220,10 +221,10 @@ final class DesignTest extends TestCase
 
     public function testRenamingAVariantRenamesTheGabaritAndTheDeclinationsOfItsType(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt');
-        $sticker = $design->decline($this->glossy);
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $sticker = $design->decline($this->glossy, TestMoment::get());
         $mat = Gabarit::create(TestWorkspace::get(), 'Sticker mat', TestProductType::get(), Money::cents(400), ['5 cm']);
-        $other = $design->decline($mat);
+        $other = $design->decline($mat, TestMoment::get());
 
         $this->glossy->renameVariant('5 CM', 'Petit');
         $design->renameVariant($this->glossy->type(), '5 CM', 'Petit');
@@ -249,9 +250,9 @@ final class DesignTest extends TestCase
 
     private function readyDesign(): Design
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt');
-        $print = $design->decline($this->print);
-        $sticker = $design->decline($this->glossy);
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $print = $design->decline($this->print, TestMoment::get());
+        $sticker = $design->decline($this->glossy, TestMoment::get());
         foreach ([[$print, ['Recadrage carré', 'Fond perdu 3 mm']], [$sticker, ['Détourage']]] as [$declination, $adaptations]) {
             foreach ($adaptations as $adaptation) {
                 $design->tick($declination->id(), $adaptation, true);

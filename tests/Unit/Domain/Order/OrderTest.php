@@ -24,6 +24,7 @@ use App\Domain\Shared\Money;
 use App\Domain\Shared\SellableItem;
 use App\Tests\Support\Costs;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -38,8 +39,8 @@ final class OrderTest extends TestCase
     protected function setUp(): void
     {
         $this->event = new EventReference(new Ulid(), 'Japan Expo', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get()), 80);
-        $this->tshirt = Costs::bought(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), ['S', 'M']), 900);
+        $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()), 80);
+        $this->tshirt = Costs::bought(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['S', 'M']), 900);
     }
 
     public function testTotalsAndCostOfGoods(): void
@@ -60,7 +61,7 @@ final class OrderTest extends TestCase
 
     public function testAManualOrderOnAnOnlineChannelHasNoEventAndKeepsAComment(): void
     {
-        $gifts = SalesChannel::open(TestWorkspace::get(), 'Cadeaux', ChannelKind::Direct);
+        $gifts = SalesChannel::open(TestWorkspace::get(), 'Cadeaux', TestMoment::get(), ChannelKind::Direct);
         $order = Order::placeOn('CMD-1', $gifts->id(), $gifts->workspace(), self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
         $order->annotate('  Cadeau pour Léa ');
 
@@ -117,7 +118,7 @@ final class OrderTest extends TestCase
 
     public function testMovedSalesKeepTheDiscountsThatCoveredThem(): void
     {
-        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get());
+        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get(), TestMoment::get());
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
@@ -183,8 +184,8 @@ final class OrderTest extends TestCase
     public function testAMarketChannelOnlyTakesOrdersPlacedAtAnEvent(): void
     {
         $items = [new OrderedItem($this->sticker->sellable(null), 1)];
-        $markets = SalesChannel::main(TestWorkspace::get(), 'Marchés');
-        $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', ChannelKind::Online, 'etsy');
+        $markets = SalesChannel::main(TestWorkspace::get(), 'Marchés', TestMoment::get());
+        $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get(), ChannelKind::Online, 'etsy');
 
         self::assertSame($markets->id(), Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), $items, [], $markets->id())->channelId());
         self::assertSame($etsy->id(), Order::imported('CMD-2', TestWorkspace::get(), 'etsy', '311', 'ETSY-311', null, self::at('2026-10-02 09:00'), $items, Money::cents(400), Money::zero(), PaymentMethod::Card, [], 'Remise Etsy', $etsy->id())->channelId());
@@ -209,7 +210,7 @@ final class OrderTest extends TestCase
     {
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
 
-        $this->sticker->reprice(Money::cents(500));
+        $this->sticker->reprice(Money::cents(500), TestMoment::get());
         $this->sticker->bought(Money::cents(100));
 
         self::assertSame(400, $order->total()->amount());
@@ -451,7 +452,7 @@ final class OrderTest extends TestCase
 
     public function testMovedSalesKeepTheirPricesAndMergeWithTheSameItemAtTheSamePrices(): void
     {
-        $tee = Costs::bought(Product::create(TestWorkspace::get(), 'TEE', 'Tee', Money::cents(2_000), TestProductType::get(), ['M']), 900);
+        $tee = Costs::bought(Product::create(TestWorkspace::get(), 'TEE', 'Tee', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['M']), 900);
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), [
             new OrderedItem($this->tshirt->sellable('M'), 1),
             new OrderedItem($tee->sellable('M'), 2),
@@ -470,7 +471,7 @@ final class OrderTest extends TestCase
     public function testMovedSalesAtAnotherPriceStayOnTheirOwnLine(): void
     {
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), [new OrderedItem($this->sticker->sellable(null), 2)], []);
-        $cheaper = Costs::bought(Product::create(TestWorkspace::get(), 'MUG', 'Mug', Money::cents(300), TestProductType::get()), 80);
+        $cheaper = Costs::bought(Product::create(TestWorkspace::get(), 'MUG', 'Mug', Money::cents(300), TestProductType::get(), TestMoment::get()), 80);
         $order2 = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), [new OrderedItem($cheaper->sellable(null), 1), new OrderedItem($this->sticker->sellable(null), 1)], []);
 
         $order->moveSales($this->sticker->id(), null, $cheaper->sellable(null));
@@ -483,8 +484,8 @@ final class OrderTest extends TestCase
 
     public function testImportedSalesMovedOntoAProductTakeItsPriceAndCostWhileTheChargedTotalStays(): void
     {
-        $created = Product::create(TestWorkspace::get(), 'BOB', 'Bobcat', Money::cents(250), TestProductType::get());
-        $print = Product::create(TestWorkspace::get(), 'PRI', 'Print Bobcat', Money::cents(300), TestProductType::get());
+        $created = Product::create(TestWorkspace::get(), 'BOB', 'Bobcat', Money::cents(250), TestProductType::get(), TestMoment::get());
+        $print = Product::create(TestWorkspace::get(), 'PRI', 'Print Bobcat', Money::cents(300), TestProductType::get(), TestMoment::get());
         $order = Order::imported('CMD-1', TestWorkspace::get(), 'sumup', 'TX1', 'TX1', $this->event, self::at('2026-07-10 15:00'), [new OrderedItem($created->sellable(null), 2)], Money::cents(450), Money::zero(), PaymentMethod::Card, [], 'Remise SumUp');
 
         $order->moveSales($created->id(), null, $print->sellable(null), Money::cents(80), 'Remise SumUp');

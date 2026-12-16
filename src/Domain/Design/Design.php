@@ -61,18 +61,18 @@ class Design
     #[ORM\OrderBy(['createdAt' => 'ASC'])]
     private Collection $declinations;
 
-    private function __construct(Workspace $workspace, string $name, ?DesignCollection $collection, ?string $notes)
+    private function __construct(Workspace $workspace, string $name, ?DesignCollection $collection, ?string $notes, \DateTimeImmutable $now)
     {
         $this->id = new Ulid();
         $this->workspace = $workspace;
-        $this->createdAt = new \DateTimeImmutable();
+        $this->createdAt = $now;
         $this->declinations = new ArrayCollection();
         $this->describe($name, $collection, $notes);
     }
 
-    public static function start(Workspace $workspace, string $name, ?DesignCollection $collection = null, ?string $notes = null): self
+    public static function start(Workspace $workspace, string $name, \DateTimeImmutable $now, ?DesignCollection $collection = null, ?string $notes = null): self
     {
-        return new self($workspace, $name, $collection, $notes);
+        return new self($workspace, $name, $collection, $notes, $now);
     }
 
     public function describe(string $name, ?DesignCollection $collection, ?string $notes): void
@@ -97,11 +97,11 @@ class Design
         $this->current = $current && !$this->isValidated();
     }
 
-    public function decline(Gabarit $gabarit): Declination
+    public function decline(Gabarit $gabarit, \DateTimeImmutable $now): Declination
     {
         $this->assertNotDeclinedOn($gabarit);
 
-        $declination = new Declination($this, $gabarit);
+        $declination = new Declination($this, $gabarit, $now);
         $this->declinations->add($declination);
         $this->status = DesignStatus::InProgress;
         $this->current = true;
@@ -116,7 +116,7 @@ class Design
     {
         $this->assertNotDeclinedOn($gabarit);
 
-        $declination = new Declination($this, $gabarit);
+        $declination = new Declination($this, $gabarit, $at);
         $declination->adopt($productId, $productName, $sellingPrice, $variants);
         $this->declinations->add($declination);
         if ([] === $this->pendingDeclinations()) {

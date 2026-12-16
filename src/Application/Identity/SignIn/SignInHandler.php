@@ -12,6 +12,7 @@ use App\Domain\Identity\User;
 use App\Domain\Identity\UserRepository;
 use App\Domain\Identity\Workspace;
 use App\Domain\Identity\WorkspaceRepository;
+use Psr\Clock\ClockInterface;
 
 final readonly class SignInHandler
 {
@@ -21,6 +22,7 @@ final readonly class SignInHandler
         private UserRepository $users,
         private WorkspaceRepository $workspaces,
         private WorkspaceOpening $opening,
+        private ClockInterface $clock,
         private Transaction $transaction,
     ) {
     }
@@ -57,7 +59,7 @@ final readonly class SignInHandler
     private function join(SignIn $command): User
     {
         $email = User::normalizeEmail($command->email ?? throw new InvalidEmail(''));
-        $user = User::join($command->accountId, $email, $this->workspaceToJoin($command, $email));
+        $user = User::join($command->accountId, $email, $this->workspaceToJoin($command, $email), $this->clock->now());
         $this->users->add($user);
 
         return $user;

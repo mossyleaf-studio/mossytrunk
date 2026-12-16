@@ -11,6 +11,7 @@ use App\Domain\Integration\ExternalItemComponent;
 use App\Domain\Product\Product;
 use App\Domain\Shared\Money;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -29,7 +30,7 @@ final class ExternalItemTest extends TestCase
         $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '7', 'Tote bag', 'Noir', new \DateTimeImmutable('2030-01-01'));
         self::assertFalse($item->isLinked());
 
-        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), ['Noir', 'Vert']);
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
         $item->link($tote->id(), 'Noir');
 
         self::assertTrue($item->isLinked());
@@ -41,8 +42,8 @@ final class ExternalItemTest extends TestCase
     public function testABundleLinksToSeveralProductsWithTheirQuantities(): void
     {
         $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot tote + stickers', null, new \DateTimeImmutable('2030-01-01'));
-        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), ['Noir', 'Vert']);
-        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get());
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
+        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
         $item->linkAll([[$tote->id(), 'Vert', 1, 'Tote — Vert'], [$sticker->id(), null, 3, 'Sticker']]);
 
@@ -53,7 +54,7 @@ final class ExternalItemTest extends TestCase
     public function testABundleNeedsAProductAndPositiveQuantities(): void
     {
         $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
-        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get());
+        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
         try {
             $item->linkAll([]);
@@ -68,7 +69,7 @@ final class ExternalItemTest extends TestCase
     public function testARefusedLinkKeepsTheLinksTheItemHad(): void
     {
         $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
-        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get());
+        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
         $item->linkAll([[$sticker->id(), null, 2, 'Sticker']]);
         $before = self::components($item);
 
@@ -82,9 +83,9 @@ final class ExternalItemTest extends TestCase
     public function testMovingAVariantRelinksOnlyItsComponent(): void
     {
         $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
-        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), ['Noir', 'Vert']);
-        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get());
-        $bag = Product::create(TestWorkspace::get(), 'BAG', 'Sac', Money::cents(2_000), TestProductType::get());
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
+        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $bag = Product::create(TestWorkspace::get(), 'BAG', 'Sac', Money::cents(2_000), TestProductType::get(), TestMoment::get());
         $item->linkAll([[$tote->id(), 'Vert', 1, 'Tote — Vert'], [$sticker->id(), null, 2, 'Sticker']]);
 
         $item->relink($tote->id(), 'Noir', $bag->id(), null);
