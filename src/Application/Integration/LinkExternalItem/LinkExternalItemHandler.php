@@ -10,6 +10,7 @@ use App\Domain\Integration\ExternalItemRepository;
 use App\Domain\Integration\LinkedComponent;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Shared\Exception\NotFound;
+use App\Domain\Shared\ItemKey;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class LinkExternalItemHandler
@@ -35,7 +36,7 @@ final readonly class LinkExternalItemHandler
             $product = $this->products->get(Ulid::fromString($line->productId));
             $sellable = $product->sellable($line->variant);
 
-            return new LinkedComponent($product->id(), $sellable->variant, $line->quantity, $sellable->label());
+            return new LinkedComponent(new ItemKey($product->id(), $sellable->variant), $line->quantity, $sellable->label());
         }, $lines));
         $this->transaction->commit();
     }

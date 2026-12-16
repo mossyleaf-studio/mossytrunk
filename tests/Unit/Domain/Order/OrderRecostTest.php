@@ -18,6 +18,7 @@ use App\Domain\Product\Product;
 use App\Domain\Sales\ChannelKind;
 use App\Domain\Sales\SalesChannel;
 use App\Domain\Shared\DateRange;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\SellableItem;
 use App\Domain\Stock\LotRevision;
@@ -48,7 +49,7 @@ final class OrderRecostTest extends TestCase
         $order = $this->orderOfTwoLines(40, 20);
         $total = $order->total();
 
-        self::assertSame(2, $order->recost($this->sticker->id(), null, $this->revision->newCostOf(...)));
+        self::assertSame(2, $order->recost(new ItemKey($this->sticker->id(), null), $this->revision->newCostOf(...)));
 
         self::assertSame([67, 33], $this->lineCosts($order));
         self::assertSame(100, $order->costOfGoods()->amount());
@@ -60,7 +61,7 @@ final class OrderRecostTest extends TestCase
         $order = $this->orderOfTwoLines(40, 50);
         $profit = $order->profit();
 
-        self::assertSame(1, $order->recost($this->sticker->id(), null, $this->revision->newCostOf(...)));
+        self::assertSame(1, $order->recost(new ItemKey($this->sticker->id(), null), $this->revision->newCostOf(...)));
 
         self::assertSame([67, 50], $this->lineCosts($order));
         self::assertSame(117, $order->costOfGoods()->amount());
@@ -77,7 +78,7 @@ final class OrderRecostTest extends TestCase
             (new OrderedItem($print->sellable(null), 2))->costing(Money::cents(40)),
         ]), new NoChannelCharges());
 
-        self::assertSame(1, $order->recost($tshirt->id(), 'S', $this->revision->newCostOf(...)));
+        self::assertSame(1, $order->recost(new ItemKey($tshirt->id(), 'S'), $this->revision->newCostOf(...)));
 
         self::assertSame([67, 40, 40], $this->lineCosts($order));
         self::assertSame(147, $order->costOfGoods()->amount());
@@ -88,7 +89,7 @@ final class OrderRecostTest extends TestCase
         $order = $this->orderUsing([['S', 2, 40], ['M', 2, 40]]);
         $profit = $order->profit();
 
-        self::assertSame(1, $order->recost($this->sleeve->id(), 'S', $this->revision->newCostOf(...)));
+        self::assertSame(1, $order->recost(new ItemKey($this->sleeve->id(), 'S'), $this->revision->newCostOf(...)));
 
         self::assertSame([67, 40], $this->supplyCosts($order));
         self::assertSame(107, $order->suppliesCost()->amount());
@@ -101,7 +102,7 @@ final class OrderRecostTest extends TestCase
         $one = $this->orderUsing([['S', 1, 20]]);
         $foreign = $this->orderUsing([['S', 1, 50]]);
 
-        $changed = array_map(fn (Order $order): int => $order->recost($this->sleeve->id(), 'S', $this->revision->newCostOf(...)), [$two, $one, $foreign]);
+        $changed = array_map(fn (Order $order): int => $order->recost(new ItemKey($this->sleeve->id(), 'S'), $this->revision->newCostOf(...)), [$two, $one, $foreign]);
 
         self::assertSame([1, 1, 0], $changed);
         self::assertSame([[67], [33], [50]], [$this->supplyCosts($two), $this->supplyCosts($one), $this->supplyCosts($foreign)]);
@@ -114,7 +115,7 @@ final class OrderRecostTest extends TestCase
         $order->refund(new \DateTimeImmutable('2026-07-11'));
         $figures = [$order->costOfGoods()->amount(), $order->profit()->amount(), $order->total()->amount()];
 
-        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->recost($this->sticker->id(), null, $this->revision->newCostOf(...)));
+        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->recost(new ItemKey($this->sticker->id(), null), $this->revision->newCostOf(...)));
 
         self::assertSame([40, 20], $this->lineCosts($order));
         self::assertSame($figures, [$order->costOfGoods()->amount(), $order->profit()->amount(), $order->total()->amount()]);
@@ -126,7 +127,7 @@ final class OrderRecostTest extends TestCase
         $order->refund(new \DateTimeImmutable('2026-07-11'));
         $figures = [$order->suppliesCost()->amount(), $order->profit()->amount(), $order->total()->amount()];
 
-        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->recost($this->sleeve->id(), 'S', $this->revision->newCostOf(...)));
+        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->recost(new ItemKey($this->sleeve->id(), 'S'), $this->revision->newCostOf(...)));
 
         self::assertSame([40], $this->supplyCosts($order));
         self::assertSame($figures, [$order->suppliesCost()->amount(), $order->profit()->amount(), $order->total()->amount()]);

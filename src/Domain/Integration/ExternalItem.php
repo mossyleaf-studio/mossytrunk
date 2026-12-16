@@ -101,7 +101,7 @@ class ExternalItem
 
         $this->unlink();
         foreach ($components as $component) {
-            $this->components->add(new ExternalItemComponent($this, $component->productId, $component->variantLabel, $component->quantity));
+            $this->components->add(new ExternalItemComponent($this, $component->item->productId, $component->item->variant, $component->quantity));
         }
     }
 

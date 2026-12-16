@@ -6,6 +6,7 @@ namespace App\Application\Order;
 
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderRepository;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Stock\LotRevision;
 use App\Domain\Stock\StockItem;
 
@@ -24,6 +25,6 @@ final readonly class RevisedLotCosts
                 $orders[spl_object_id($order)] = $order;
             }
         }
-        array_map(static fn (Order $order): int => $order->recost($productId, $item->variant(), $revision->newCostOf(...)), $orders);
+        array_map(static fn (Order $order): int => $order->recost(new ItemKey($productId, $item->variant()), $revision->newCostOf(...)), $orders);
     }
 }

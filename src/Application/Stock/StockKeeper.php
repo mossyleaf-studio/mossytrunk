@@ -10,6 +10,7 @@ use App\Domain\Order\OrderLine;
 use App\Domain\Order\OrderSupply;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductRepository;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Stock\StockCheck;
 use App\Domain\Stock\StockCheckRepository;
@@ -46,7 +47,7 @@ final readonly class StockKeeper
             $cost = Money::zero();
 
             foreach ($checks as $check) {
-                $explained = $check->explain($productId, $item->variant, $quantity);
+                $explained = $check->explain(new ItemKey($productId, $item->variant), $quantity);
                 $quantity -= $explained->quantity;
                 $cost = $cost->add($explained->cost);
             }

@@ -23,6 +23,7 @@ use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\CoveredUnits;
 use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Exception\NegativeAmount;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\SellableItem;
 use App\Tests\Support\Costs;
@@ -127,7 +128,7 @@ final class OrderTest extends TestCase
             new OrderedItem($this->tshirt->sellable('M'), 1),
         ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 3)])]), null, new NoChannelCharges());
 
-        $order->moveSales($this->sticker->id(), null, $holo->sellable(null));
+        $order->moveSales(new ItemKey($this->sticker->id(), null), $holo->sellable(null));
 
         self::assertSame([200, 0], self::lineDiscounts($order));
         self::assertEquals([new CoveredUnits($holo->id(), null, 3)], $order->appliedDiscounts()[0]->covers);
@@ -462,7 +463,7 @@ final class OrderTest extends TestCase
             new OrderedItem($this->tshirt->sellable('S'), 1),
         ]), null, new NoChannelCharges());
 
-        $order->moveSales($this->tshirt->id(), 'M', $tee->sellable('M'));
+        $order->moveSales(new ItemKey($this->tshirt->id(), 'M'), $tee->sellable('M'));
 
         self::assertEqualsCanonicalizing(['Tee — M' => 3, 'T-shirt — S' => 1], array_combine(
             array_map(static fn ($line): string => $line->label(), $order->lines()),
@@ -477,8 +478,8 @@ final class OrderTest extends TestCase
         $cheaper = Costs::bought(Product::create(TestWorkspace::get(), 'MUG', 'Mug', Money::cents(300), TestProductType::get(), TestMoment::get()), 80);
         $order2 = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), new Basket([new OrderedItem($cheaper->sellable(null), 1), new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
 
-        $order->moveSales($this->sticker->id(), null, $cheaper->sellable(null));
-        $order2->moveSales($this->sticker->id(), null, $cheaper->sellable(null));
+        $order->moveSales(new ItemKey($this->sticker->id(), null), $cheaper->sellable(null));
+        $order2->moveSales(new ItemKey($this->sticker->id(), null), $cheaper->sellable(null));
 
         self::assertSame(['Mug'], array_map(static fn ($line): string => $line->label(), $order->lines()));
         self::assertSame(800, $order->total()->amount());
@@ -491,9 +492,9 @@ final class OrderTest extends TestCase
         $print = Product::create(TestWorkspace::get(), 'PRI', 'Print Bobcat', Money::cents(300), TestProductType::get(), TestMoment::get());
         $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($created->sellable(null), 2)], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(450), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp'), new NoChannelCharges());
 
-        $order->fillMissingCosts($created->id(), null, Money::cents(80));
-        $order->raisePricesTo($created->id(), null, $print->sellable(null)->sellingPrice, 'Remise SumUp');
-        $order->moveSales($created->id(), null, $print->sellable(null));
+        $order->fillMissingCosts(new ItemKey($created->id(), null), Money::cents(80));
+        $order->raisePricesTo(new ItemKey($created->id(), null), $print->sellable(null)->sellingPrice, 'Remise SumUp');
+        $order->moveSales(new ItemKey($created->id(), null), $print->sellable(null));
 
         self::assertSame([600, 160], [$order->lines()[0]->total()->amount(), $order->costOfGoods()->amount()]);
         self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(150))], $order->appliedDiscounts());

@@ -16,6 +16,7 @@ use App\Domain\Reference\Referenced;
 use App\Domain\Reference\ReferenceSubject;
 use App\Domain\Shared\CostAllocation;
 use App\Domain\Shared\Exception\NegativeAmount;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\OptionalText;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -115,7 +116,7 @@ class SupplierOrder implements Referenced
         $this->orderedOn = $orderedOn;
         $this->lines->clear();
         foreach ($items as $position => $purchased) {
-            if (null !== $this->lineFor($purchased->productId, $purchased->item->variant)) {
+            if (null !== $this->lineFor(new ItemKey($purchased->productId, $purchased->item->variant))) {
                 throw new OrderedTwice($purchased->item->label());
             }
             $line = new SupplierOrderLine($this, $purchased, $position);
@@ -157,13 +158,12 @@ class SupplierOrder implements Referenced
 
     private function absorbLine(SupplierOrderLine $line): void
     {
-        $twin = $this->lineFor($line->productId(), $line->variant());
+        $twin = $this->lineFor(new ItemKey($line->productId(), $line->variant()));
         if (null === $twin) {
             $this->lines->add($line->copyInto($this, $this->lines->count()));
-
-            return;
+        } else {
+            $twin->absorb($line);
         }
-        $twin->absorb($line);
     }
 
     private function joinSupplierReference(?string $other): void
@@ -177,9 +177,9 @@ class SupplierOrder implements Referenced
         }
     }
 
-    private function lineFor(Ulid $productId, ?string $variant): ?SupplierOrderLine
+    private function lineFor(ItemKey $key): ?SupplierOrderLine
     {
-        return $this->lines->findFirst(static fn (int $key, SupplierOrderLine $line): bool => $line->isFor($productId, $variant));
+        return $this->lines->findFirst(static fn (int $position, SupplierOrderLine $line): bool => $line->isFor($key));
     }
 
     public function redateReception(\DateTimeImmutable $receivedAt): void

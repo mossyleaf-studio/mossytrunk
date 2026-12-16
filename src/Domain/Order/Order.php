@@ -19,6 +19,7 @@ use App\Domain\Reference\ReferenceSubject;
 use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\Exception\NegativeAmount;
 use App\Domain\Shared\Exception\NotFound;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\OptionalText;
 use App\Domain\Shared\OrderCharge;
@@ -359,12 +360,12 @@ class Order implements Referenced
     private function absorbSuppliesOf(self $other): void
     {
         foreach ($other->supplies() as $supply) {
-            $twin = $this->supplies->findFirst(static fn (int $key, OrderSupply $held): bool => $held->uses($supply->productId(), $supply->variant()));
+            $twin = $this->supplies->findFirst(static fn (int $key, OrderSupply $held): bool => $held->isFor(new ItemKey($supply->productId(), $supply->variant())));
             if (null === $twin) {
                 $this->supplies->add($supply->copyInto($this));
-                continue;
+            } else {
+                $twin->add($supply->quantity(), $supply->cost());
             }
-            $twin->add($supply->quantity(), $supply->cost());
         }
     }
 
@@ -408,14 +409,14 @@ class Order implements Referenced
         return $this->total->subtract($this->costOfGoods)->subtract($this->suppliesCost)->subtract($this->channelCosts);
     }
 
-    public function fillMissingCosts(Ulid $productId, ?string $variant, Money $unitCost): int
+    public function fillMissingCosts(ItemKey $key, Money $unitCost): int
     {
         if ($unitCost->isZero()) {
             return 0;
         }
         $filled = 0;
         foreach ($this->lines as $line) {
-            if ($line->hasUnknownCost() && $line->isFor($productId, $variant)) {
+            if ($line->hasUnknownCost() && $line->isFor($key)) {
                 $line->costAt($unitCost);
                 ++$filled;
             }
@@ -428,15 +429,15 @@ class Order implements Referenced
     /**
      * @param callable(int, Money): ?Money $newCost
      */
-    public function recost(Ulid $productId, ?string $variant, callable $newCost): int
+    public function recost(ItemKey $key, callable $newCost): int
     {
         $this->assertOpen();
         $recosted = 0;
         foreach ($this->lines() as $line) {
-            $recosted += (int) ($line->isFor($productId, $variant) && $line->recost($newCost));
+            $recosted += (int) ($line->isFor($key) && $line->recost($newCost));
         }
         foreach ($this->supplies() as $supply) {
-            $recosted += (int) ($supply->uses($productId, $variant) && $supply->recost($newCost));
+            $recosted += (int) ($supply->isFor($key) && $supply->recost($newCost));
         }
         $this->recordSales();
 
@@ -456,14 +457,11 @@ class Order implements Referenced
     public function useSupply(SellableItem $supply, int $quantity, Money $cost): void
     {
         $this->assertOpen();
-        $productId = $supply->productId;
-        if (null === $productId) {
-            throw new SupplyNotOnChannel($supply->label(), $this->reference);
-        }
+        $key = $supply->key() ?? throw new SupplyNotOnChannel($supply->label(), $this->reference);
 
-        $twin = $this->supplies->findFirst(static fn (int $key, OrderSupply $held): bool => $held->uses($productId, $supply->variant));
+        $twin = $this->supplies->findFirst(static fn (int $position, OrderSupply $held): bool => $held->isFor($key));
         if (null === $twin) {
-            $this->supplies->add(new OrderSupply($this, $productId, $supply, $quantity, $cost));
+            $this->supplies->add(new OrderSupply($this, $key->productId, $supply, $quantity, $cost));
         } else {
             $twin->add($quantity, $cost);
         }
@@ -507,20 +505,21 @@ class Order implements Referenced
         return $this->lineSet()->all();
     }
 
-    public function raisePricesTo(Ulid $productId, ?string $variant, Money $unitPrice, string $discountLabel): void
+    public function raisePricesTo(ItemKey $key, Money $unitPrice, string $discountLabel): void
     {
-        $raised = Money::sum(array_map(static fn (OrderLine $line): Money => $line->raiseTo($unitPrice), $this->lineSet()->matching($productId, $variant)));
+        $raised = Money::sum(array_map(static fn (OrderLine $line): Money => $line->raiseTo($unitPrice), $this->lineSet()->matching($key)));
         if ($raised->isPositive()) {
             $this->appliedDiscounts = OrderDiscounts::withLabelled($this->appliedDiscounts, $discountLabel, $raised);
         }
         $this->recordSales();
     }
 
-    public function moveSales(Ulid $productId, ?string $variant, SellableItem $to): void
+    public function moveSales(ItemKey $from, SellableItem $to): void
     {
-        $this->lineSet()->move($this->lineSet()->matching($productId, $variant), $to);
-        if (null !== $to->productId) {
-            $this->appliedDiscounts = array_map(static fn (AppliedDiscount $discount): AppliedDiscount => $discount->withSalesMoved($productId, $variant, $to->productId, $to->variant), $this->appliedDiscounts);
+        $this->lineSet()->move($this->lineSet()->matching($from), $to);
+        $target = $to->key();
+        if (null !== $target) {
+            $this->appliedDiscounts = array_map(static fn (AppliedDiscount $discount): AppliedDiscount => $discount->withSalesMoved($from, $target), $this->appliedDiscounts);
         }
         $this->recordSales();
     }

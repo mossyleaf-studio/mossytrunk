@@ -6,6 +6,7 @@ namespace App\Domain\Stock;
 
 use App\Domain\Identity\Workspace;
 use App\Domain\Shared\Exception\NotFound;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Stock\Exception\CountedTwice;
 use App\Domain\Stock\Exception\EmptyStockCheck;
@@ -74,12 +75,12 @@ class StockCheck
         return new self($workspace, $eventId, $checkedAt, $counts);
     }
 
-    public function explain(Ulid $productId, ?string $variant, int $quantity): LotConsumption
+    public function explain(ItemKey $key, int $quantity): LotConsumption
     {
         $taken = 0;
         $cost = Money::zero();
         foreach ($this->lines as $line) {
-            if ($taken < $quantity && $line->isFor($productId, $variant)) {
+            if ($taken < $quantity && $line->isFor($key)) {
                 $consumption = $line->explain($quantity - $taken);
                 $taken += $consumption->quantity;
                 $cost = $cost->add($consumption->cost);

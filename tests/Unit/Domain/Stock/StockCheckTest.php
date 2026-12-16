@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Domain\Stock;
 
 use App\Domain\Product\Product;
+use App\Domain\Shared\ItemKey;
 use App\Domain\Shared\Money;
 use App\Domain\Stock\Exception\InvalidStock;
 use App\Domain\Stock\LotOrigin;
@@ -39,7 +40,7 @@ final class StockCheckTest extends TestCase
         self::assertSame(3, $check->unexplainedUnits());
         self::assertSame(7, $this->stock->onHand());
 
-        $explained = $check->explain($this->sticker->id(), null, 2);
+        $explained = $check->explain(new ItemKey($this->sticker->id(), null), 2);
 
         self::assertSame(2, $explained->quantity);
         self::assertSame(200, $explained->cost->amount());
@@ -50,7 +51,7 @@ final class StockCheckTest extends TestCase
     {
         $check = $this->check(9);
 
-        self::assertSame(1, $check->explain($this->sticker->id(), null, 4)->quantity);
+        self::assertSame(1, $check->explain(new ItemKey($this->sticker->id(), null), 4)->quantity);
         self::assertSame(0, $check->unexplainedUnits());
     }
 
@@ -92,7 +93,7 @@ final class StockCheckTest extends TestCase
         self::assertSame(1, $check->unexplainedUnits());
         self::assertSame([40, 400], [$check->lines()[0]->consumed(), $check->consumedSupplies()->amount()]);
 
-        $check->explain($flyer->id(), null, 10);
+        $check->explain(new ItemKey($flyer->id(), null), 10);
         self::assertSame([30, 300], [$check->lines()[0]->consumed(), $check->consumedSupplies()->amount()]);
 
         $this->expectException(InvalidStock::class);

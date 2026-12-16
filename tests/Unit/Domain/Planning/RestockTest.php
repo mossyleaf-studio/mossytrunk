@@ -96,7 +96,7 @@ final class RestockTest extends TestCase
         $textile = Supplier::create(TestWorkspace::get(), 'Atelier Textile');
         $event = self::event('2026-09-08', '2026-09-09');
 
-        $restock->revise($textile->id(), 'tote bags', $event->id(), 20, 'Imprimerie du Lac');
+        $restock->revise($textile->id(), 'tote bags', $event->id(), 20);
 
         self::assertSame($textile->id(), $restock->supplierId());
         self::assertSame('tote bags', $restock->note());
@@ -111,17 +111,20 @@ final class RestockTest extends TestCase
 
         $this->expectException(NonPositiveLeadTime::class);
 
-        $restock->revise($this->printer->id(), null, $this->event->id(), -2, 'Imprimerie du Lac');
+        $restock->revise($this->printer->id(), null, $this->event->id(), -2);
     }
 
-    public function testReviseCannotMoveAnOrderedRestockAwayFromItsOrdersSupplier(): void
+    public function testAnOrderedRestockOnlyAcceptsItsOrdersSupplier(): void
     {
         $restock = $this->restock();
+        $textile = Supplier::create(TestWorkspace::get(), 'Atelier Textile');
+
+        self::assertTrue($restock->acceptsSupplier($textile->id()));
+
         $restock->orderedThrough($this->order($this->printer, '2026-06-28'), 'Imprimerie du Lac');
 
-        $this->expectExceptionObject(new RestockFromAnotherSupplier('Imprimerie du Lac'));
-
-        $restock->revise(Supplier::create(TestWorkspace::get(), 'Atelier Textile')->id(), null, $this->event->id(), 10, 'Imprimerie du Lac');
+        self::assertFalse($restock->acceptsSupplier($textile->id()));
+        self::assertTrue($restock->acceptsSupplier($this->printer->id()));
     }
 
     public function testTickingMarksItOrderedOnThatDayThenUntickingClearsIt(): void
@@ -189,7 +192,7 @@ final class RestockTest extends TestCase
 
         self::assertNull($restock->supplierOrderId());
         self::assertSame('2026-06-27', $restock->orderedOn()?->format('Y-m-d'));
-        $restock->revise($this->printer->id(), 'stickers holo', $this->event->id(), 10, 'Imprimerie du Lac');
+        $restock->revise($this->printer->id(), 'stickers holo', $this->event->id(), 10);
         self::assertSame('stickers holo', $restock->note());
     }
 
