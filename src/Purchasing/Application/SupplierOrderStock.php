@@ -7,6 +7,7 @@ namespace App\Purchasing\Application;
 use App\Order\Application\MissingCosts;
 use App\Order\Application\RevisedLotCosts;
 use App\Product\Domain\ProductRepository;
+use App\Purchasing\Domain\ExchangeRate;
 use App\Purchasing\Domain\SupplierOrder;
 use App\Shared\Domain\Money;
 use App\Stock\Domain\StockItem;
@@ -22,6 +23,12 @@ final readonly class SupplierOrderStock
     ) {
     }
 
+    public function reprice(SupplierOrder $order, ExchangeRate $exchangeRate): void
+    {
+        $order->priceIn($exchangeRate);
+        $this->follow($order);
+    }
+
     public function follow(SupplierOrder $order): void
     {
         $receivedAt = $order->receivedAt();
@@ -29,6 +36,22 @@ final readonly class SupplierOrderStock
             return;
         }
 
+        $restated = $this->restateLines($order, $receivedAt);
+        $this->missingCosts->fill($restated);
+        $this->dropUnlistedLots($order, $receivedAt, $restated);
+    }
+
+    public function moveInto(SupplierOrder $absorbed, SupplierOrder $order): void
+    {
+        array_map(static fn (StockItem $item) => $item->moveLotsOf($absorbed->id(), $order->id()), $this->stock->receivedFrom($absorbed->id()));
+        $this->follow($order);
+    }
+
+    /**
+     * @return list<StockItem>
+     */
+    private function restateLines(SupplierOrder $order, \DateTimeImmutable $receivedAt): array
+    {
         $restated = [];
         foreach ($order->lines() as $line) {
             $product = $this->products->find($line->productId());
@@ -47,18 +70,19 @@ final readonly class SupplierOrderStock
             }
             $restated[] = $item;
         }
-        $this->missingCosts->fill($restated);
 
+        return $restated;
+    }
+
+    /**
+     * @param list<StockItem> $restated
+     */
+    private function dropUnlistedLots(SupplierOrder $order, \DateTimeImmutable $receivedAt, array $restated): void
+    {
         foreach ($this->stock->receivedFrom($order->id()) as $item) {
             if (!\in_array($item, $restated, true)) {
                 $item->restate($order->id(), 0, Money::zero(), $receivedAt);
             }
         }
-    }
-
-    public function moveInto(SupplierOrder $absorbed, SupplierOrder $order): void
-    {
-        array_map(static fn (StockItem $item) => $item->moveLotsOf($absorbed->id(), $order->id()), $this->stock->receivedFrom($absorbed->id()));
-        $this->follow($order);
     }
 }

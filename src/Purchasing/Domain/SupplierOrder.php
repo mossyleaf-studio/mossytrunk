@@ -5,18 +5,14 @@ declare(strict_types=1);
 namespace App\Purchasing\Domain;
 
 use App\Identity\Domain\Workspace;
-use App\Purchasing\Domain\Exception\DiscountExceedsLines;
 use App\Purchasing\Domain\Exception\EmptySupplierOrder;
-use App\Purchasing\Domain\Exception\OrderedTwice;
 use App\Purchasing\Domain\Exception\ReceivedQuantityMissing;
 use App\Purchasing\Domain\Exception\SupplierOrderAlreadyReceived;
-use App\Purchasing\Domain\Exception\SupplierOrdersNotMergeable;
+use App\Purchasing\Domain\Exception\SupplierOrderNotReceived;
 use App\Purchasing\Domain\Exception\SupplierReferenceTooLong;
 use App\Reference\Domain\Referenced;
 use App\Reference\Domain\ReferenceSubject;
-use App\Shared\Domain\CostAllocation;
 use App\Shared\Domain\Exception\NegativeAmount;
-use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -114,78 +110,33 @@ class SupplierOrder implements Referenced
 
         $this->supplier = $supplier;
         $this->orderedOn = $orderedOn;
-        $this->lines->clear();
-        foreach ($items as $position => $purchased) {
-            if (null !== $this->lineFor(new ItemKey($purchased->productId, $purchased->item->variant))) {
-                throw new OrderedTwice($purchased->item->label());
-            }
-            $line = new SupplierOrderLine($this, $purchased, $position);
-            if ($this->isReceived()) {
-                $line->receive($purchased->received ?? throw new ReceivedQuantityMissing($line->label()));
-            }
-            $this->lines->add($line);
-        }
+        $this->book()->replace($this, $items);
 
         $this->allocate($discount, $deliveryFees);
     }
 
     public function absorb(self $other): void
     {
-        $obstacle = $this->mergeObstacleWith($other);
-        if (null !== $obstacle) {
-            throw new SupplierOrdersNotMergeable($obstacle);
-        }
+        $merge = new SupplierOrderMerge($this, $other);
+        $merge->assertPossible();
 
+        $book = $this->book();
         foreach ($other->lines() as $line) {
-            $this->absorbLine($line);
+            $book->absorb($this, $line);
         }
-        $this->orderedOn = min($this->orderedOn, $other->orderedOn);
-        $this->receivedAt = null === $this->receivedAt || null === $other->receivedAt ? $this->receivedAt : min($this->receivedAt, $other->receivedAt);
-        $this->supplierReference = $this->supplierReferenceJoinedWith($other);
-        $this->allocate($this->discount->add($other->discount), $this->deliveryFees->add($other->deliveryFees));
-    }
-
-    private function mergeObstacleWith(self $other): ?string
-    {
-        return match (true) {
-            $other === $this || $other->id->equals($this->id) => 'same_order',
-            !$other->supplier->id()->equals($this->supplier->id()) => 'different_supplier',
-            $other->status !== $this->status => 'different_status',
-            !$other->exchangeRate->equals($this->exchangeRate) => 'different_currency',
-            mb_strlen($this->supplierReferenceJoinedWith($other) ?? '') > self::SUPPLIER_REFERENCE_MAX_LENGTH => 'supplier_reference_too_long',
-            default => null,
-        };
-    }
-
-    private function absorbLine(SupplierOrderLine $line): void
-    {
-        $twin = $this->lineFor(new ItemKey($line->productId(), $line->variant()));
-        if (null === $twin) {
-            $this->lines->add($line->copyInto($this, $this->lines->count()));
-        } else {
-            $twin->absorb($line);
-        }
-    }
-
-    private function supplierReferenceJoinedWith(self $other): ?string
-    {
-        if (null === $other->supplierReference || $other->supplierReference === $this->supplierReference) {
-            return $this->supplierReference;
-        }
-
-        return null === $this->supplierReference ? $other->supplierReference : $this->supplierReference.', '.$other->supplierReference;
-    }
-
-    private function lineFor(ItemKey $key): ?SupplierOrderLine
-    {
-        return $this->lines->findFirst(static fn (int $position, SupplierOrderLine $line): bool => $line->isFor($key));
+        $this->orderedOn = $merge->orderedOn();
+        $this->receivedAt = $merge->receivedAt();
+        $this->supplierReference = $merge->joinSupplierReference();
+        $this->allocate($merge->discount(), $merge->deliveryFees());
     }
 
     public function redateReception(\DateTimeImmutable $receivedAt): void
     {
-        if ($this->isReceived()) {
-            $this->receivedAt = $receivedAt;
+        if (!$this->isReceived()) {
+            throw new SupplierOrderNotReceived($this->reference);
         }
+
+        $this->receivedAt = $receivedAt;
     }
 
     public function isReceived(): bool
@@ -220,18 +171,14 @@ class SupplierOrder implements Referenced
 
     private function allocate(Money $discount, Money $deliveryFees): void
     {
-        $lines = $this->lines();
-        if ($discount->greaterThan($this->subtotal())) {
-            throw new DiscountExceedsLines();
-        }
-
+        $this->book()->allocate($discount, $deliveryFees);
         $this->discount = $discount;
         $this->deliveryFees = $deliveryFees;
-        $discounts = CostAllocation::proportionally($discount, array_map(static fn (SupplierOrderLine $line): Money => $line->totalPrice(), $lines));
-        $fees = CostAllocation::equally($deliveryFees, \count($lines));
-        foreach ($lines as $index => $line) {
-            $line->share($discounts[$index], $fees[$index]);
-        }
+    }
+
+    public function book(): SupplierOrderLines
+    {
+        return new SupplierOrderLines($this->lines);
     }
 
     /**
@@ -260,14 +207,9 @@ class SupplierOrder implements Referenced
         }
     }
 
-    public function subtotal(): Money
-    {
-        return Money::sum(array_map(static fn (SupplierOrderLine $line): Money => $line->totalPrice(), $this->lines()));
-    }
-
     public function total(): Money
     {
-        return $this->subtotal()->subtract($this->discount)->add($this->deliveryFees);
+        return $this->book()->subtotal()->subtract($this->discount)->add($this->deliveryFees);
     }
 
     public function discount(): Money
@@ -278,18 +220,6 @@ class SupplierOrder implements Referenced
     public function deliveryFees(): Money
     {
         return $this->deliveryFees;
-    }
-
-    public function orderedUnits(): int
-    {
-        return array_sum(array_map(static fn (SupplierOrderLine $line): int => $line->orderedQuantity(), $this->lines()));
-    }
-
-    public function receivedUnits(): ?int
-    {
-        return SupplierOrderStatus::Received === $this->status
-            ? array_sum(array_map(static fn (SupplierOrderLine $line): int => (int) $line->receivedQuantity(), $this->lines()))
-            : null;
     }
 
     public function id(): Ulid
@@ -342,10 +272,7 @@ class SupplierOrder implements Referenced
      */
     public function lines(): array
     {
-        $lines = array_values($this->lines->toArray());
-        usort($lines, static fn (SupplierOrderLine $a, SupplierOrderLine $b): int => $a->position() <=> $b->position());
-
-        return $lines;
+        return $this->book()->sorted();
     }
 
     public function workspace(): Workspace

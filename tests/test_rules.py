@@ -331,6 +331,26 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("restricted", [("src/Integration/Domain/ExternalItem.php", cut)], config))
         self.assertEqual([], self.repo("restricted", [("src/Integration/Application/Cut.php", cut)], config))
 
+    def test_a_public_domain_method_never_returns_silently_first(self):
+        entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"] if "return;" in entry["pattern"])
+        config = {"restricted": [entry]}
+        silent = "    public function redate(\\DateTimeImmutable $at): void\n    {\n        if (!$this->isReceived()) {\n            return;\n        }\n        $this->at = $at;\n    }\n"
+        throwing = silent.replace("return;", "throw new NotReceived();")
+        guarded = "    private function redate(): void\n    {\n        if (!$this->isReceived()) {\n            return;\n        }\n    }\n"
+        self.assertEqual(1, len(self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", silent)], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", throwing)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", guarded)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Planning/Domain/Restock.php", silent)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Application/SupplierOrderStock.php", silent)], config))
+
+    def test_a_supplier_order_is_repriced_only_through_its_stock(self):
+        entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["onlyCallers"] if "priceIn" == entry["method"])
+        config = {"onlyCallers": [entry]}
+        call = "$order->priceIn($rate);\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Purchasing/Application/ReviseSupplierOrder/ReviseSupplierOrderHandler.php", call)], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Purchasing/Application/SupplierOrderStock.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("src/Purchasing/Domain/SupplierOrder.php", "public function priceIn($rate) {}\n")], config))
+
     def test_restricted_patterns_can_work_per_method(self):
         entry = {"paths": ["src/*"], "pattern": r"->findOneBy\(", "unless": r"->persist\(", "perMethod": True, "reason": "look up then persist"}
         config = {"restricted": [entry]}
