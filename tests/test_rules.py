@@ -1,7 +1,10 @@
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 
@@ -62,6 +65,31 @@ class StaticLintRulesTest(unittest.TestCase):
             }))
 
         self.assertEqual(1, len(problems))
+
+    def build_problems(self, edits, untracked=None):
+        with self.fixture_tree() as directory:
+            root = Path(directory)
+            git = lambda *args: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=root, check=True, capture_output=True)
+            git("init", "-q", "-b", "main")
+            for path in ("Makefile", "common.mk", "bin/rules.py", "src/a.php"):
+                self.write(root, path, "a")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            git("checkout", "-qb", "feature")
+            for path, content in edits.items():
+                self.write(root, path, content)
+            git("commit", "-qam", "change")
+            for path, content in (untracked or {}).items():
+                self.write(root, path, content)
+            with mock.patch.dict(os.environ, {"RULES_BASE": "main"}):
+                return [path for path, _, _ in rules.rule_build(root)]
+
+    def test_build_files_change_in_a_pull_request_of_their_own(self):
+        self.assertEqual(["Makefile"], self.build_problems({"Makefile": "b", "src/a.php": "b"}))
+        self.assertEqual(["common.mk"], self.build_problems({"common.mk": "b", "src/a.php": "b"}))
+        self.assertEqual(["Makefile"], self.build_problems({"Makefile": "b"}, untracked={"src/new.php": "b"}))
+        self.assertEqual([], self.build_problems({"Makefile": "b", "common.mk": "b", "bin/rules.py": "b"}))
+        self.assertEqual([], self.build_problems({"src/a.php": "b"}))
 
 
 if __name__ == "__main__":

@@ -26,6 +26,11 @@ SUITE = re.compile(
     r"|playwright test|\bphpunit\b|uses: \./\.github/workflows/"
 )
 HEX = re.compile(r"(^\s*[\w-]+\(|:\s)[^;{}]*(?<!url\()#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?=[\s;,)]|$)")
+BUILD_FILES = ("Makefile", "common.mk", "android.mk")
+SYNCED = BUILD_FILES + (
+    "bin/crap", "bin/rules.py", "e2e/tests/support/layout.js", "deptrac.yaml", "phpunit.dist.xml",
+    ".github/workflows/ci.yml", ".github/actions/dev-stack/action.yml",
+)
 TEST_FILE = re.compile(r"\.(test|spec)\.|(^|/)tests?/|/mock")
 
 
@@ -269,6 +274,25 @@ def rule_crates(root, files):
                         yield manifest, 1, "%s is never used: delete the dependency" % name
 
 
+def changed_files(root):
+    base = subprocess.run(
+        ["git", "merge-base", os.environ.get("RULES_BASE", "origin/main"), "HEAD"],
+        cwd=root, capture_output=True, text=True,
+    )
+    if base.returncode:
+        return []
+    git = lambda *args: subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.split()
+    return git("diff", "--name-only", base.stdout.strip()) + git("ls-files", "-o", "--exclude-standard")
+
+
+def rule_build(root):
+    changed = changed_files(root)
+    build = [path for path in changed if path in BUILD_FILES]
+    if build and any(path not in SYNCED for path in changed):
+        for path in build:
+            yield path, 1, "change Makefile and common.mk in a pull request of their own, with no other file"
+
+
 def check(root):
     with open(os.path.join(root, "rules.json"), encoding="utf-8") as handle:
         config = json.load(handle)
@@ -298,6 +322,7 @@ def check(root):
     found += [(path, number, "map", why) for path, number, why in rule_map(root, files, config)]
     found += [(path, number, "translations", why) for path, number, why in rule_translation_keys(root)]
     found += [(path, number, "file-limit", why) for path, number, why in rule_file_limits(root, config.get("fileLimits", {}))]
+    found += [(path, number, "build", why) for path, number, why in rule_build(root)]
     return found
 
 
