@@ -8,6 +8,7 @@ use App\Product\Domain\Product;
 use App\Purchasing\Domain\Currency;
 use App\Purchasing\Domain\Exception\InvalidPurchase;
 use App\Purchasing\Domain\Exception\NonPositiveLeadTime;
+use App\Purchasing\Domain\Exception\SupplierOrderNotReceived;
 use App\Purchasing\Domain\Exception\SupplierOrdersNotMergeable;
 use App\Purchasing\Domain\ExchangeRate;
 use App\Purchasing\Domain\PurchasedItem;
@@ -15,6 +16,8 @@ use App\Purchasing\Domain\Supplier;
 use App\Purchasing\Domain\SupplierOrder;
 use App\Purchasing\Domain\SupplierOrderLine;
 use App\Purchasing\Domain\SupplierOrderStatus;
+use App\Reference\Domain\ReferenceSubject;
+use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Tests\Support\Json;
 use App\Tests\Support\TestMoment;
@@ -44,9 +47,19 @@ final class SupplierOrderTest extends TestCase
         self::assertSame(SupplierOrderStatus::Ordered, $order->status());
         self::assertSame(3_000, $order->total()->amount());
         self::assertSame(120, $order->orderedUnits());
-        self::assertNull($order->receivedUnits());
+        self::assertSame(TestWorkspace::get(), $order->workspace());
         self::assertSame(20, $order->lines()[0]->plannedUnitCost()->amount());
         self::assertSame('CMF-1', $order->reference());
+    }
+
+    public function testItsReferenceCanBeChangedAndFollowsItsOrderDate(): void
+    {
+        $order = $this->order();
+
+        $order->changeReference('CMF-9');
+
+        self::assertSame('CMF-9', $order->reference());
+        self::assertEquals(ReferenceSubject::at($order->orderedOn()), $order->referenceSubject());
     }
 
     public function testReceivingRecomputesTheUnitCostFromWhatActuallyArrived(): void
@@ -299,6 +312,26 @@ final class SupplierOrderTest extends TestCase
         $order->absorb($other);
 
         self::assertSame('2026-09-10', $order->receivedAt()?->format('Y-m-d'));
+    }
+
+    public function testANegativeDiscountIsRefused(): void
+    {
+        $this->expectException(NegativeAmount::class);
+        $this->order()->revise($this->printer, new \DateTimeImmutable('2026-09-01'), [new PurchasedItem($this->sticker->sellable(null), 1, Money::cents(100))], Money::cents(-1));
+    }
+
+    public function testNegativeDeliveryFeesAreRefused(): void
+    {
+        $this->expectException(NegativeAmount::class);
+        $this->order()->revise($this->printer, new \DateTimeImmutable('2026-09-01'), [new PurchasedItem($this->sticker->sellable(null), 1, Money::cents(100))], null, Money::cents(-1));
+    }
+
+    public function testAnOrderNotYetReceivedCannotBeRedated(): void
+    {
+        $order = $this->order();
+
+        $this->expectException(SupplierOrderNotReceived::class);
+        $order->redateReception(new \DateTimeImmutable('2026-09-10'));
     }
 
     /**
