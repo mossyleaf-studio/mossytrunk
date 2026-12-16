@@ -6,6 +6,7 @@ namespace App\Application\Discount;
 
 use App\Domain\Design\DesignCollectionRepository;
 use App\Domain\Discount\ConditionSpec;
+use App\Domain\Discount\DiscountTrigger;
 use App\Domain\Discount\TargetSpec;
 use App\Domain\Discount\ValidityPeriod;
 use App\Domain\Product\ProductRepository;
@@ -34,6 +35,11 @@ final readonly class DiscountRuleParts
         ), $definition->conditions);
 
         return $definition->manual ? [] : $conditions;
+    }
+
+    public function trigger(DiscountRuleDefinition $definition): DiscountTrigger
+    {
+        return $definition->manual ? DiscountTrigger::manual() : DiscountTrigger::automatic();
     }
 
     public function action(DiscountRuleDefinition $definition): DiscountAction

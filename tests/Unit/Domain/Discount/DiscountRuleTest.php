@@ -10,6 +10,7 @@ use App\Domain\Discount\ConditionSpec;
 use App\Domain\Discount\DiscountCondition;
 use App\Domain\Discount\DiscountRule;
 use App\Domain\Discount\DiscountStatus;
+use App\Domain\Discount\DiscountTrigger;
 use App\Domain\Discount\Exception\ConditionWithoutTarget;
 use App\Domain\Discount\Exception\DuplicateConditionTarget;
 use App\Domain\Discount\Exception\InvalidDiscountRule;
@@ -56,7 +57,7 @@ final class DiscountRuleTest extends TestCase
 
     public function testAManualRuleHasNoConditionAndIsLeftAloneWhenTheCatalogueChanges(): void
     {
-        $rule = DiscountRule::create(TestWorkspace::get(), 'Cadeau', [DiscountTargets::on(1, $this->sticker)], DiscountAction::percentOff(10_000), null, true);
+        $rule = DiscountRule::create(TestWorkspace::get(), 'Cadeau', [DiscountTargets::on(1, $this->sticker)], DiscountAction::percentOff(10_000), null, DiscountTrigger::manual());
 
         $rule->withdrawProduct($this->sticker->id(), $this->sticker->displayName());
         $rule->withdrawType($this->print->id(), $this->print->name());
