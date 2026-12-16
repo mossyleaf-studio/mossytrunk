@@ -18,7 +18,6 @@ use App\Product\Domain\ProductRepository;
 use App\Product\Domain\Sku;
 use App\Sales\Domain\SalesChannel;
 use App\Sales\Domain\SalesChannelRepository;
-use App\Shared\Application\Transaction;
 use App\Shared\Domain\VariantLabel;
 use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockRepository;
@@ -33,7 +32,6 @@ final readonly class PublishCatalogueHandler
         private StockRepository $stock,
         private ProductDescriptions $descriptions,
         private DesignCollectionRepository $collections,
-        private Transaction $transaction,
     ) {
     }
 
@@ -42,14 +40,12 @@ final readonly class PublishCatalogueHandler
         $connector = $this->connectors->capable($service, CataloguePublishing::class);
         $label = $connector->describe()->label;
         $credentials = $this->opening->of($connector)->credentials;
-        $this->transaction->commit();
 
         $products = $this->stocked($this->channels->linkedTo($service));
         if ([] === $products) {
             throw new EmptyCatalogue($label);
         }
         $described = $this->descriptions->of($products);
-        $this->transaction->commit();
         $changes = $connector->publishCatalogue($credentials, $described->products);
 
         return new PublishedCatalogue($label, \count($products), $changes->created, $changes->updated, $changes->retired, $described->reports);

@@ -71,6 +71,20 @@ final class AuthenticationTest extends WebTestCase
         self::assertNotNull($client->getCookieJar()->get('REMEMBERME'));
     }
 
+    public function testAFailedRequestKeepsTheSessionOfAUserWhoSignedIn(): void
+    {
+        $client = self::createClient();
+        $client->request('GET', '/login');
+        $client->request('GET', '/login/check', ['state' => $this->authorizeQuery($client)['state'], 'code' => FakeAccounts::code(['sub' => 'account-1', 'email' => 'fern@example.com', 'mossytrunk_workspace' => 'Atelier Mousse'])]);
+
+        $client->jsonRequest('POST', '/api/product-types', ['name' => '']);
+        self::assertResponseStatusCodeSame(422);
+        $client->request('GET', '/products');
+
+        self::assertResponseIsSuccessful();
+        self::assertNotNull(self::getContainer()->get(UserRepository::class)->findByAccountId('account-1'));
+    }
+
     public function testAnExistingUserSignsInWithTheirEmail(): void
     {
         $client = self::createClient();

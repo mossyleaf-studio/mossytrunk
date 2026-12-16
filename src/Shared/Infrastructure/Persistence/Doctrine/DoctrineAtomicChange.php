@@ -13,10 +13,8 @@ final readonly class DoctrineAtomicChange implements AtomicChange
     {
     }
 
-    public function apply(callable $change): void
+    public function apply(callable $change): mixed
     {
-        $this->entityManager->wrapInTransaction(static function () use ($change): void {
-            $change();
-        });
+        return $this->entityManager->wrapInTransaction($change);
     }
 }

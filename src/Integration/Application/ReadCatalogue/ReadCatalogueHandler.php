@@ -9,7 +9,7 @@ use App\Integration\Application\ConnectionOpening;
 use App\Integration\Application\Connectors;
 use App\Integration\Application\ImportCatalogue\CatalogueImportReport;
 use App\Integration\Application\ImportCatalogue\CatalogueLinker;
-use App\Shared\Application\Transaction;
+use App\Shared\Application\AtomicChange;
 
 final readonly class ReadCatalogueHandler
 {
@@ -17,7 +17,7 @@ final readonly class ReadCatalogueHandler
         private Connectors $connectors,
         private ConnectionOpening $opening,
         private CatalogueLinker $linker,
-        private Transaction $transaction,
+        private AtomicChange $atomically,
     ) {
     }
 
@@ -26,10 +26,8 @@ final readonly class ReadCatalogueHandler
         $connector = $this->connectors->capable($service, CatalogueReading::class);
         $description = $connector->describe();
         $opened = $this->opening->of($connector);
-        $this->transaction->commit();
-        $report = $this->linker->link($opened->connection, $description, $connector->catalogueLines($opened->credentials));
-        $this->transaction->commit();
+        $lines = iterator_to_array($connector->catalogueLines($opened->credentials), false);
 
-        return $report;
+        return $this->atomically->apply(fn (): CatalogueImportReport => $this->linker->link($opened->connection, $description, $lines));
     }
 }
