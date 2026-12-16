@@ -32,7 +32,7 @@ import { SwitchRoot, SwitchThumb } from 'reka-ui';
     height: 1rem;
     border-radius: 50%;
     background: var(--color-surface);
-    box-shadow: 0 0.0625rem 0.125rem rgb(17 17 17 / 20%);
+    box-shadow: var(--shadow-knob);
     transition: transform var(--transition);
 }
 

@@ -20,7 +20,7 @@ import ReleaseForm from '../components/planning/ReleaseForm.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
 import { DESIGN_STATUSES, useDesignFilters } from '../composables/useDesignFilters.js';
 import { useDesignBoard, useGabarits } from '../composables/useDesigns.js';
-import { releaseOf, usePlanning } from '../composables/usePlanning.js';
+import { releaseOf, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { visit } from '../composables/useNavigation.js';
 import { useToast } from '../composables/useToast.js';
@@ -28,7 +28,8 @@ import { useToast } from '../composables/useToast.js';
 const { board, load, createDesign, saveCollection, removeCollection, workOnCollection, validateCollection } = useDesignBoard();
 const { gabarits, load: loadGabarits, save: saveGabarit, remove: removeGabarit } = useGabarits();
 const { load: loadTypes } = useProductTypes();
-const { planning, load: loadPlanning, cancel: cancelRelease, tick: tickRelease } = usePlanning();
+const { planning, load: loadPlanning } = usePlanning();
+const releases = useReleaseActions({ reload: loadPlanning });
 const toast = useToast();
 const { t } = useI18n();
 
@@ -104,17 +105,7 @@ async function onGabaritSaved(name) {
 async function onReleaseSaved(collection) {
     const planned = !collectionRelease.value;
     releaseOpen.value = false;
-    toast.success(t(planned ? 'planning.toast.planned' : 'planning.toast.replanned', { name: collection.name }));
-    await loadPlanning();
-}
-
-async function onReleaseCancelled(collection, release) {
-    if (await toast.attempt(() => cancelRelease(release.id), t('planning.toast.cancelled', { name: collection.name }))) await loadPlanning();
-}
-
-async function onStepTicked(release, step, done) {
-    await toast.attempt(() => tickRelease(release.id, step, done));
-    await loadPlanning();
+    await releases.saved(collection.name, planned);
 }
 
 onMounted(() => Promise.all([load(), loadGabarits(), loadTypes(), loadPlanning()]));
@@ -186,9 +177,9 @@ onMounted(() => Promise.all([load(), loadGabarits(), loadTypes(), loadPlanning()
                         v-if="collectionRelease"
                         :release="collectionRelease"
                         editable
-                        @tick="(step, done) => onStepTicked(collectionRelease, step, done)"
+                        @tick="(step, done) => releases.ticked(collectionRelease, step, done)"
                         @edit="releaseOpen = true"
-                        @cancel="onReleaseCancelled(selected.collection, collectionRelease)"
+                        @cancel="releases.cancelled(selected.collection.name, collectionRelease)"
                     />
 
                     <footer v-if="selected" class="actions-row">

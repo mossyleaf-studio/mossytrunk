@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -14,6 +14,7 @@ import QuadrantMatrix from '../components/reports/QuadrantMatrix.vue';
 import StockCover from '../components/reports/StockCover.vue';
 import { formatCents } from '../composables/useMoney.js';
 import { LAST_TWELVE_MONTHS, SINCE_THE_START, VIEWS, useProductReports } from '../composables/useProductReports.js';
+import { useSheetFocus } from '../composables/useSheetFocus.js';
 
 const { t } = useI18n();
 const { period, productId, view, report, analysis, loadAll } = useProductReports();
@@ -29,26 +30,7 @@ const byId = (products) => products?.find((product) => product.id === productId.
 const analysed = computed(() => byId(analysis.value?.products));
 const sheet = computed(() => (analysis.value ? analysed.value ?? byId(report.value?.products) : null));
 
-let opener = null;
-
-async function select(product) {
-    productId.value = product.id === productId.value ? '' : product.id;
-    opener = productId.value ? document.activeElement : null;
-    await nextTick();
-    if (productId.value && window.matchMedia(view.value !== 'palmares' ? '(width < 110rem)' : '(max-width: 64rem)').matches) {
-        const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const title = document.getElementById('product-sheet-title');
-        title?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
-        title?.focus({ preventScroll: true });
-    }
-}
-
-async function closeSheet() {
-    productId.value = '';
-    await nextTick();
-    if (opener?.isConnected) opener.focus();
-    opener = null;
-}
+const { select, close: closeSheet } = useSheetFocus({ productId, view });
 
 watch(period, async () => {
     busy.value = true;

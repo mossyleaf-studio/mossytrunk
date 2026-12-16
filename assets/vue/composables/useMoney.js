@@ -1,14 +1,17 @@
 import { perLocale } from '../i18n/locale.js';
 
-const formatter = perLocale((locale) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }));
+export const CURRENCY = 'EUR';
+
+const formatter = perLocale((locale) => new Intl.NumberFormat(locale, { style: 'currency', currency: CURRENCY }));
 const dollarFormatter = perLocale((locale) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }));
-const signedFormatter = perLocale((locale) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero' }));
-const wholeFormatter = perLocale((locale) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }));
+const signedFormatter = perLocale((locale) => new Intl.NumberFormat(locale, { style: 'currency', currency: CURRENCY, signDisplay: 'exceptZero' }));
+const wholeFormatter = perLocale((locale) => new Intl.NumberFormat(locale, { style: 'currency', currency: CURRENCY, maximumFractionDigits: 0 }));
+const symbolFormatter = perLocale((locale) => new Intl.NumberFormat(locale, { style: 'currency', currency: CURRENCY, currencyDisplay: 'narrowSymbol' }));
 const percentFormatters = new Map();
 
 const withTrueMinus = (text) => text.replace('-', '−');
 
-export function formatCents(cents, currency = 'EUR') {
+export function formatCents(cents, currency = CURRENCY) {
     return withTrueMinus((currency === 'USD' ? dollarFormatter() : formatter()).format((cents ?? 0) / 100));
 }
 
@@ -27,6 +30,8 @@ function percentFormatter(digits) {
     return percentFormatters.get(digits)();
 }
 
+export const currencySymbol = () => symbolFormatter().formatToParts(0).find((part) => part.type === 'currency').value;
+
 export function formatPercent(fraction, digits = 0) {
     return withTrueMinus(percentFormatter(digits).format(fraction));
 }
@@ -36,5 +41,5 @@ export function formatRatio(part, whole, digits = 0) {
 }
 
 export function useMoney() {
-    return { formatCents, formatWholeCents, formatSignedCents, formatPercent, formatRatio };
+    return { currencySymbol, formatCents, formatWholeCents, formatSignedCents, formatPercent, formatRatio };
 }

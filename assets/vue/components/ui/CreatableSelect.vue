@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
 import BaseSelect from './BaseSelect.vue';
@@ -21,7 +21,6 @@ const model = defineModel({ type: String, default: '' });
 const { t } = useI18n();
 
 const CREATE = '__create__';
-const selected = ref(model.value);
 const creating = ref(false);
 const newName = ref('');
 const error = ref(null);
@@ -30,15 +29,16 @@ const vFocus = { mounted: (element) => element.focus() };
 
 const choices = computed(() => [...props.options, { value: CREATE, label: props.createOption }]);
 
-watch(model, (value) => { selected.value = value; });
-
-watch(selected, (value) => {
-    if (value === CREATE) {
-        creating.value = true;
-        emit('creating');
-        return;
-    }
-    model.value = value;
+const selected = computed({
+    get: () => model.value,
+    set: (value) => {
+        if (value === CREATE) {
+            creating.value = true;
+            emit('creating');
+            return;
+        }
+        model.value = value;
+    },
 });
 
 function close() {
@@ -57,7 +57,6 @@ async function confirm() {
     try {
         const created = await props.create(newName.value);
         model.value = created.id;
-        selected.value = created.id;
         close();
     } catch (e) {
         error.value = formErrors(e, 'name').name ?? e.message;
@@ -68,7 +67,6 @@ async function confirm() {
 
 function cancel() {
     close();
-    selected.value = model.value;
 }
 </script>
 

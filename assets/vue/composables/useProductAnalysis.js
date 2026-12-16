@@ -24,7 +24,7 @@ const paceFormatter = perLocale((locale) => new Intl.NumberFormat(locale, { mini
 
 export const formatRate = (rate) => paceFormatter().format(rate);
 
-const orDash = (value, format) => (value === null || value === undefined ? '—' : format(value));
+export const orDash = (value, format) => (value === null || value === undefined ? '—' : format(value));
 
 const RESTOCK_REASONS = ['sold_out', 'low_cover'];
 

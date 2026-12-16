@@ -77,10 +77,10 @@
     },
     "fileLimits": {
         "assets/vue/components/discounts/DiscountRuleForm.vue": 335,
-        "assets/vue/components/purchasing/SupplierOrderForm.vue": 374,
+        "assets/vue/components/purchasing/SupplierOrderForm.vue": 361,
         "assets/vue/composables/useConnectedServicesSettings.js": 189,
         "assets/vue/layouts/AppLayout.vue": 275,
-        "assets/vue/pages/DesignsPage.vue": 322,
+        "assets/vue/pages/DesignsPage.vue": 313,
         "src/Application/Integration/ImportSales/ExternalItemResolver.php": 70,
         "src/Domain/Design/Design.php": 302,
         "src/Domain/Discount/DiscountRule.php": 246,

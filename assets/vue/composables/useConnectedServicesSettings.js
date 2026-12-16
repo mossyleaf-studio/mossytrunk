@@ -42,7 +42,7 @@ export function useConnectedServicesSettings() {
 
     async function importSales(service) {
         const importer = importerOf(service);
-        if (await importer.run()) {
+        if (await importer.run(toast.success)) {
             await Promise.all([services.load(), loadProducts()]);
         }
         return importer;

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watch, watchEffect } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
@@ -26,12 +26,9 @@ const props = defineProps({
 const emit = defineEmits(['placed']);
 
 const { t } = useI18n();
-const draft = useOrderDraft();
+const draft = useOrderDraft(() => props.channels.find((channel) => channel.main)?.id ?? '');
 const { saving, errors, run } = useFormSubmit();
 
-watchEffect(() => {
-    draft.channelId.value ||= props.channels.find((channel) => channel.main)?.id ?? '';
-});
 const channel = computed(() => props.channels.find((option) => option.id === draft.channelId.value));
 const channelOptions = computed(() => props.channels.map((option) => ({ value: option.id, label: option.name })));
 const needsEvent = computed(() => (channel.value?.kind ?? 'market') === 'market');

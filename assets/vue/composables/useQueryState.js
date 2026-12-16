@@ -1,22 +1,11 @@
 import { ref, watch } from 'vue';
+import { readStored, writeStored } from './useStorage.js';
 
 const LIST_URLS_KEY = 'mossytrunk.list-urls';
 
-function rememberedListUrls() {
-    try {
-        return JSON.parse(window.sessionStorage.getItem(LIST_URLS_KEY) ?? '{}');
-    } catch {
-        return {};
-    }
-}
+const rememberedListUrls = () => readStored('sessionStorage', LIST_URLS_KEY, {});
 
-function rememberListUrl(url) {
-    try {
-        window.sessionStorage.setItem(LIST_URLS_KEY, JSON.stringify({ ...rememberedListUrls(), [url.pathname]: `${url.pathname}${url.search}` }));
-    } catch {
-        return;
-    }
-}
+const rememberListUrl = (url) => writeStored('sessionStorage', LIST_URLS_KEY, { ...rememberedListUrls(), [url.pathname]: `${url.pathname}${url.search}` });
 
 export function takeQuery(name) {
     const url = new URL(window.location.href);
