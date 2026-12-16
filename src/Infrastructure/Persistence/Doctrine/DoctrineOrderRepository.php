@@ -173,7 +173,7 @@ final readonly class DoctrineOrderRepository implements OrderRepository
                 SELECT id
                 FROM "order"
                 WHERE workspace_id = :workspace
-                    AND jsonb_path_exists(applied_discounts::jsonb, '$[*] ? (@.ruleId.type() == "string")')
+                    AND jsonb_path_exists(applied_discounts, '$[*] ? (@.ruleId.type() == "string")')
                 ORDER BY id
                 SQL,
             ['workspace' => $this->scope->workspace()->id()->toRfc4122()],

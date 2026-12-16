@@ -14,17 +14,7 @@ final class OrderDiscounts
     /**
      * @param list<AppliedDiscount> $discounts
      *
-     * @return list<array{label: string, amount: int, ruleId: ?string, manual?: array{kind: string, value: int}, covers?: list<array{productId: string, variant: ?string, quantity: int}>}>
-     */
-    public static function stored(array $discounts): array
-    {
-        return array_map(static fn (AppliedDiscount $discount): array => $discount->stored(), $discounts);
-    }
-
-    /**
-     * @param list<AppliedDiscount> $discounts
-     *
-     * @return list<array{label: string, amount: int, ruleId: ?string, manual?: array{kind: string, value: int}, covers?: list<array{productId: string, variant: ?string, quantity: int}>}>
+     * @return list<AppliedDiscount>
      */
     public static function withLabelled(array $discounts, string $label, Money $amount): array
     {
@@ -36,7 +26,7 @@ final class OrderDiscounts
             }
         }
 
-        return self::stored($added ? $discounts : [...$discounts, new AppliedDiscount($label, $amount)]);
+        return $added ? $discounts : [...$discounts, new AppliedDiscount($label, $amount)];
     }
 
     /**
@@ -57,7 +47,7 @@ final class OrderDiscounts
      * @param list<AppliedDiscount> $existing
      * @param list<AppliedDiscount> $ruleDiscounts
      *
-     * @return list<array{label: string, amount: int, ruleId: ?string, manual?: array{kind: string, value: int}, covers?: list<array{productId: string, variant: ?string, quantity: int}>}>
+     * @return list<AppliedDiscount>
      */
     public static function withGap(array $existing, Money $gap, array $ruleDiscounts, string $label): array
     {
@@ -65,6 +55,6 @@ final class OrderDiscounts
 
         return null === $explaining[0]->ruleId
             ? self::withLabelled($existing, $label, $gap)
-            : self::stored([...$existing, ...$explaining]);
+            : [...$existing, ...$explaining];
     }
 }
