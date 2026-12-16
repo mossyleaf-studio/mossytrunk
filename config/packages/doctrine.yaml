@@ -4,6 +4,9 @@ doctrine:
 
         server_version: '18'
 
+        types:
+            applied_discounts: App\Infrastructure\Persistence\Doctrine\Type\AppliedDiscountsType
+
         profiling_collect_backtrace: '%kernel.debug%'
     orm:
         validate_xml_mapping: true

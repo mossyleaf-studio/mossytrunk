@@ -33,7 +33,7 @@ final class OrderDiscountsTest extends TestCase
 
         $stored = OrderDiscounts::withLabelled($existing, 'Remise SumUp', Money::cents(30));
 
-        self::assertSame([130, 50], array_column($stored, 'amount'));
+        self::assertSame([130, 50], self::amounts($stored));
     }
 
     public function testALabelledDiscountIsAppendedWhenNoneCarriesItsLabel(): void
@@ -42,7 +42,7 @@ final class OrderDiscountsTest extends TestCase
 
         $stored = OrderDiscounts::withLabelled([$rule], 'Remise SumUp', Money::cents(30));
 
-        self::assertSame([100, 30], array_column($stored, 'amount'));
+        self::assertSame([100, 30], self::amounts($stored));
     }
 
     public function testTheGapOfASplitIsKeptNextToTheRuleDiscountsThatExplainIt(): void
@@ -50,7 +50,17 @@ final class OrderDiscountsTest extends TestCase
         $existing = [new AppliedDiscount('Remise SumUp', Money::cents(100))];
         $rule = new AppliedDiscount('Lot', Money::cents(399), new Ulid());
 
-        self::assertSame([100, 399], array_column(OrderDiscounts::withGap($existing, Money::cents(400), [$rule], 'Remise SumUp'), 'amount'));
-        self::assertSame([500], array_column(OrderDiscounts::withGap($existing, Money::cents(400), [], 'Remise SumUp'), 'amount'));
+        self::assertSame([100, 399], self::amounts(OrderDiscounts::withGap($existing, Money::cents(400), [$rule], 'Remise SumUp')));
+        self::assertSame([500], self::amounts(OrderDiscounts::withGap($existing, Money::cents(400), [], 'Remise SumUp')));
+    }
+
+    /**
+     * @param list<AppliedDiscount> $discounts
+     *
+     * @return list<int>
+     */
+    private static function amounts(array $discounts): array
+    {
+        return array_map(static fn (AppliedDiscount $discount): int => $discount->amount->amount(), $discounts);
     }
 }

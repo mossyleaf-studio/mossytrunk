@@ -49,11 +49,11 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
                     )) ELSE d END
                     ORDER BY discount.position
                 )
-                FROM jsonb_array_elements(applied_discounts::jsonb) WITH ORDINALITY AS discount(d, position)
-            )::json
+                FROM jsonb_array_elements(applied_discounts) WITH ORDINALITY AS discount(d, position)
+            )
             WHERE EXISTS (
                 SELECT 1
-                FROM jsonb_array_elements(applied_discounts::jsonb) AS discount(d),
+                FROM jsonb_array_elements(applied_discounts) AS discount(d),
                      jsonb_array_elements(d -> 'covers') AS cover(c)
                 WHERE %1$s
             )
