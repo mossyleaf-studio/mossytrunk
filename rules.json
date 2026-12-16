@@ -29,10 +29,6 @@
             "assets/vue/components/products/RestockForm.vue",
             "assets/vue/composables/supplierOrderPayload.js"
         ],
-        "remote-message": [
-            "src/Infrastructure/Connector/Etsy/EtsyApiGateway.php",
-            "src/Infrastructure/Connector/SumUp/SumUpApiGateway.php"
-        ],
         "domain-clock": [
             "src/Domain/Design/Declination.php",
             "src/Domain/Design/Design.php",
@@ -93,7 +89,7 @@
             "App\\Domain\\Discount\\DiscountRule": 40,
             "App\\Domain\\Stock\\StockItem": 61,
             "App\\Domain\\Design\\Design": 48,
-            "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 45,
+            "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
             "App\\Domain\\Product\\ProductType": 43
         }
     }

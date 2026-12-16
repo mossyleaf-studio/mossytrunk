@@ -20,6 +20,7 @@ final readonly class EtsyApiGateway implements EtsyGateway
 {
     private const int PAGE_SIZE = 100;
     private const int LEDGER_WINDOW = 30 * 86_400;
+    private const string HOST = 'api.etsy.com';
     private const string SCOPES = 'transactions_r shops_r listings_r listings_w';
 
     public function __construct(
@@ -151,8 +152,8 @@ final readonly class EtsyApiGateway implements EtsyGateway
     {
         try {
             $payload = Json::object($this->client->request('POST', '/v3/public/oauth/token', ['body' => $form, 'headers' => ['x-api-key' => self::apiKey($app)]])->toArray());
-        } catch (ExceptionInterface $exception) {
-            throw new ServiceUnreachable('Etsy', $exception->getMessage());
+        } catch (ExceptionInterface) {
+            throw new ServiceUnreachable('Etsy', self::HOST);
         }
 
         return new Tokens(
@@ -187,9 +188,9 @@ final readonly class EtsyApiGateway implements EtsyGateway
             if ($emptyWhenMissing && Response::HTTP_NOT_FOUND === $status) {
                 return [];
             }
-            throw new ServiceUnreachable('Etsy', $exception->getMessage());
-        } catch (ExceptionInterface $exception) {
-            throw new ServiceUnreachable('Etsy', $exception->getMessage());
+            throw new ServiceUnreachable('Etsy', self::HOST.' HTTP '.$status);
+        } catch (ExceptionInterface) {
+            throw new ServiceUnreachable('Etsy', self::HOST);
         }
     }
 
