@@ -13,6 +13,7 @@ use App\Domain\Discount\BasketLine;
 use App\Domain\Discount\ConditionSpec;
 use App\Domain\Discount\DiscountCalculator;
 use App\Domain\Discount\DiscountRule;
+use App\Domain\Discount\DiscountTrigger;
 use App\Domain\Discount\ValidityPeriod;
 use App\Domain\Event\Event;
 use App\Domain\Identity\Workspace;
@@ -143,7 +144,7 @@ final class ConventionSeasonStory extends Story
                 ValidityPeriod::between(new \DateTimeImmutable('-45 days'), new \DateTimeImmutable('-44 days')),
             ),
         ];
-        DiscountRuleFactory::createOne(['workspace' => $workspace, 'name' => 'Cadeau', 'action' => DiscountAction::percentOff(10_000), 'manual' => true]);
+        DiscountRuleFactory::createOne(['workspace' => $workspace, 'name' => 'Cadeau', 'action' => DiscountAction::percentOff(10_000), 'trigger' => DiscountTrigger::manual()]);
 
         $events = [
             EventFactory::new()->withExpenses(['Stand' => 18_000, 'Train' => 9_400, 'Hôtel (2 nuits)' => 16_000, 'Repas' => 4_500])

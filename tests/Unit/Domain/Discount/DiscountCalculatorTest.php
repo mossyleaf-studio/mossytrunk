@@ -10,6 +10,7 @@ use App\Domain\Discount\BasketLine;
 use App\Domain\Discount\ConditionSpec;
 use App\Domain\Discount\DiscountCalculator;
 use App\Domain\Discount\DiscountRule;
+use App\Domain\Discount\DiscountTrigger;
 use App\Domain\Discount\ValidityPeriod;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductType;
@@ -60,7 +61,7 @@ final class DiscountCalculatorTest extends TestCase
 
     public function testAManualRuleIsNeverAppliedAutomatically(): void
     {
-        $gift = DiscountRule::create(TestWorkspace::get(), 'Cadeau', [], DiscountAction::percentOff(10_000), null, true);
+        $gift = DiscountRule::create(TestWorkspace::get(), 'Cadeau', [], DiscountAction::percentOff(10_000), null, DiscountTrigger::manual());
 
         self::assertSame([], $this->calculator->calculate([$this->line($this->forest, 1)], [$gift], $this->now));
     }
