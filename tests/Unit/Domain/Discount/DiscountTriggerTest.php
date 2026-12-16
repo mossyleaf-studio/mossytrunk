@@ -11,6 +11,7 @@ use App\Domain\Discount\Exception\NotAManualDiscount;
 use App\Domain\Product\Product;
 use App\Domain\Shared\Money;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -52,6 +53,6 @@ final class DiscountTriggerTest extends TestCase
 
     private function sticker(): Product
     {
-        return Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get());
+        return Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
     }
 }

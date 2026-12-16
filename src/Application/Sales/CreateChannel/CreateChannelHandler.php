@@ -11,6 +11,7 @@ use App\Domain\Sales\ChannelKind;
 use App\Domain\Sales\SalesChannel;
 use App\Domain\Sales\SalesChannelRepository;
 use App\Domain\Shared\OptionalText;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class CreateChannelHandler
@@ -19,6 +20,7 @@ final readonly class CreateChannelHandler
         private SalesChannelRepository $channels,
         private ChannelAvailability $availability,
         private WorkspaceContext $workspace,
+        private ClockInterface $clock,
         private Transaction $transaction,
     ) {
     }
@@ -29,7 +31,7 @@ final readonly class CreateChannelHandler
         $this->availability->assertNameFree($name);
         $this->availability->assertServiceFree($service);
 
-        $channel = SalesChannel::open($this->workspace->current(), $name, $kind, $service);
+        $channel = SalesChannel::open($this->workspace->current(), $name, $this->clock->now(), $kind, $service);
         $this->channels->add($channel);
         $this->transaction->commit();
 

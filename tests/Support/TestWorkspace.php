@@ -12,6 +12,6 @@ final class TestWorkspace
 
     public static function get(): Workspace
     {
-        return self::$workspace ??= Workspace::create('Atelier');
+        return self::$workspace ??= Workspace::create('Atelier', TestMoment::get());
     }
 }

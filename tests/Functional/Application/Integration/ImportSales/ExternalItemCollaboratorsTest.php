@@ -30,6 +30,7 @@ use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\ExternalSales;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Uid\Ulid;
 
 final class ExternalItemCollaboratorsTest extends KernelTestCase
@@ -90,7 +91,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
     {
         $single = self::createProduct('Carnet', 800, variants: ['A5']);
         self::createProduct('Badge', 300, variants: ['Bleu', 'Rouge']);
-        $variants = new ExternalItemVariantResolver();
+        $variants = new ExternalItemVariantResolver(new MockClock());
 
         $one = $variants->withoutVariant($this->context(), $this->product($single), $this->line('Carnet', 800));
         $several = $variants->withoutVariant($this->context(), $this->catalogue->index->named('Badge') ?? self::fail(), $this->line('Badge', 300));
@@ -103,13 +104,13 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
     {
         $badge = $this->product(self::createProduct('Badge', 300, variants: ['Bleu']));
 
-        self::assertNull((new ExternalItemVariantResolver())->forProduct($this->context(), $badge, 'Vert', $this->line('Badge', 300, 'Vert')));
+        self::assertNull((new ExternalItemVariantResolver(new MockClock()))->forProduct($this->context(), $badge, 'Vert', $this->line('Badge', 300, 'Vert')));
     }
 
     public function testTheVariantResolverPricesAtTheHigherOfTheCatalogueAndLinePricesOrAtTheListedLinePrice(): void
     {
         $badge = $this->product(self::createProduct('Badge', 300));
-        $variants = new ExternalItemVariantResolver();
+        $variants = new ExternalItemVariantResolver(new MockClock());
 
         $discounted = $variants->sold($this->context(), $badge, null, $this->line('Badge', 250));
         $higher = $variants->sold($this->context(), $badge, null, $this->line('Badge', 350));
@@ -124,7 +125,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
         $badge = self::createProduct('Badge', 300);
         self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($badge, 'Badge', 300, [], channelPrices: [(string) $channel => 250]));
 
-        $item = (new ExternalItemVariantResolver())->listed($this->context(channelId: $channel), $this->product($badge), null, null);
+        $item = (new ExternalItemVariantResolver(new MockClock()))->listed($this->context(channelId: $channel), $this->product($badge), null, null);
 
         self::assertSame(250, $item?->sellingPrice->amount());
     }
@@ -132,7 +133,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
     public function testTheCreatorCreatesTheMissingProductAndVariantButNeverDuplicatesAKnownProduct(): void
     {
         self::createProduct('Badge', 300);
-        $creator = new ExternalItemCreator(new ExternalItemVariantResolver());
+        $creator = new ExternalItemCreator(new ExternalItemVariantResolver(new MockClock()));
         $context = $this->context();
 
         $created = $creator->create($context, 'Aimant', null, $this->line('Aimant', 500));
@@ -145,7 +146,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
     public function testTheLinkLookupFollowsASingleLinkAndAnAbsentOneIsNotResolved(): void
     {
         $badge = self::createProduct('Badge', 300, variants: ['Bleu']);
-        $lookup = new ExternalItemLinkLookup(new ExternalItemVariantResolver());
+        $lookup = new ExternalItemLinkLookup(new ExternalItemVariantResolver(new MockClock()));
         $context = $this->context();
 
         $items = $lookup->resolve($context, $this->rememberedLinkedTo($badge, 'Bleu'), $this->line('Etsy Badge', 300));
@@ -173,7 +174,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
 
     private function matcher(): ExternalItemMatcher
     {
-        return new ExternalItemMatcher(new ExternalItemVariantResolver());
+        return new ExternalItemMatcher(new ExternalItemVariantResolver(new MockClock()));
     }
 
     private function context(LinePrices $linePrices = LinePrices::MayBeDiscounted, ?Ulid $channelId = null): ExternalItemResolutionContext

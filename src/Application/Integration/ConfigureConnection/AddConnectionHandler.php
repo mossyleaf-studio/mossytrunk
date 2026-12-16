@@ -11,6 +11,7 @@ use App\Domain\Identity\WorkspaceRepository;
 use App\Domain\Integration\Exception\ServiceAlreadyAdded;
 use App\Domain\Integration\ServiceConnection;
 use App\Domain\Integration\ServiceConnectionRepository;
+use Psr\Clock\ClockInterface;
 
 final readonly class AddConnectionHandler
 {
@@ -20,6 +21,7 @@ final readonly class AddConnectionHandler
         private ConnectionCredentials $credentials,
         private WorkspaceContext $workspace,
         private WorkspaceRepository $workspaces,
+        private ClockInterface $clock,
         private Transaction $transaction,
     ) {
     }
@@ -37,6 +39,7 @@ final readonly class AddConnectionHandler
             [],
             $settings->salesContext ?? $description->defaultSalesContext,
             $settings->unknownItems ?? $description->defaultUnknownItems,
+            $this->clock->now(),
         );
         $this->credentials->write($connection, $description, $settings->fields);
         $this->connections->add($connection);

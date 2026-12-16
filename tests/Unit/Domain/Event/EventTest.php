@@ -16,6 +16,7 @@ use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Exception\InvalidMoney;
 use App\Domain\Shared\Exception\NonPositiveAmount;
 use App\Domain\Shared\Money;
+use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
@@ -52,8 +53,8 @@ final class EventTest extends TestCase
     public function testExpensesAreSummedAndRemovable(): void
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
-        $stand = $event->addExpense('Stand', Money::cents(30_000));
-        $event->addExpense('Train', Money::cents(8_950));
+        $stand = $event->addExpense('Stand', Money::cents(30_000), TestMoment::get());
+        $event->addExpense('Train', Money::cents(8_950), TestMoment::get());
 
         self::assertSame(38_950, ExpenseShares::among([$event])->totalOf($event)->amount());
 
@@ -65,8 +66,8 @@ final class EventTest extends TestCase
     public function testDonationsAreSummedAndRemovable(): void
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
-        $box = $event->receiveDonation('Boîte à dons', Money::cents(2_500));
-        $event->receiveDonation('  ', Money::cents(500));
+        $box = $event->receiveDonation('Boîte à dons', Money::cents(2_500), TestMoment::get());
+        $event->receiveDonation('  ', Money::cents(500), TestMoment::get());
 
         self::assertSame(3_000, $event->donationsTotal()->amount());
         self::assertNull($event->donations()[1]->label());
@@ -82,13 +83,13 @@ final class EventTest extends TestCase
     {
         $this->expectException(NonPositiveAmount::class);
 
-        Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period())->receiveDonation(null, Money::zero());
+        Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period())->receiveDonation(null, Money::zero(), TestMoment::get());
     }
 
     public function testExpenseCanBeRevisedWithTheSameRules(): void
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
-        $stand = $event->addExpense('Stand', Money::cents(30_000));
+        $stand = $event->addExpense('Stand', Money::cents(30_000), TestMoment::get());
 
         $event->reviseExpense($stand->id(), 'Stand (angle)', Money::cents(32_000));
         self::assertSame('Stand (angle)', $event->expenses()[0]->label());
@@ -102,7 +103,7 @@ final class EventTest extends TestCase
     {
         $first = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
         $before = Event::schedule(TestWorkspace::get(), 'Marché', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-06-01'), new \DateTimeImmutable('2026-06-01')));
-        $first->addExpense('Nappe', Money::cents(10_000), ExpenseSpread::of(3, null));
+        $first->addExpense('Nappe', Money::cents(10_000), TestMoment::get(), ExpenseSpread::of(3, null));
         self::assertSame(10_000, ExpenseShares::among([$first, $before])->totalOf($first)->amount());
 
         $second = Event::schedule(TestWorkspace::get(), 'Salon', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-08-01'), new \DateTimeImmutable('2026-08-01')));
@@ -119,7 +120,7 @@ final class EventTest extends TestCase
         $first = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
         $second = Event::schedule(TestWorkspace::get(), 'Salon', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-12-31'), new \DateTimeImmutable('2027-01-01')));
         $later = Event::schedule(TestWorkspace::get(), 'Salon', 'Paris', DateRange::fromDates(new \DateTimeImmutable('2027-01-02'), new \DateTimeImmutable('2027-01-02')));
-        $first->addExpense('Nappe', Money::cents(5_000), ExpenseSpread::of(null, new \DateTimeImmutable('2026-12-31')));
+        $first->addExpense('Nappe', Money::cents(5_000), TestMoment::get(), ExpenseSpread::of(null, new \DateTimeImmutable('2026-12-31')));
         $shares = ExpenseShares::among([$first, $second, $later]);
 
         self::assertSame([2_500, 2_500, 0], array_map(static fn (Event $event): int => $shares->totalOf($event)->amount(), [$first, $second, $later]));
@@ -136,7 +137,7 @@ final class EventTest extends TestCase
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
 
         $this->expectException(SharingEndsBeforeEvent::class);
-        $event->addExpense('Nappe', Money::cents(5_000), ExpenseSpread::of(null, new \DateTimeImmutable('2026-07-08')));
+        $event->addExpense('Nappe', Money::cents(5_000), TestMoment::get(), ExpenseSpread::of(null, new \DateTimeImmutable('2026-07-08')));
     }
 
     public function testRemovingUnknownExpenseFails(): void
@@ -152,7 +153,7 @@ final class EventTest extends TestCase
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
 
         $this->expectException(InvalidMoney::class);
-        $event->addExpense('Stand', Money::zero());
+        $event->addExpense('Stand', Money::zero(), TestMoment::get());
     }
 
     public function testExpenseLabelIsRequired(): void
@@ -160,7 +161,7 @@ final class EventTest extends TestCase
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
 
         $this->expectException(InvalidEvent::class);
-        $event->addExpense(' ', Money::cents(100));
+        $event->addExpense(' ', Money::cents(100), TestMoment::get());
     }
 
     private static function period(): DateRange

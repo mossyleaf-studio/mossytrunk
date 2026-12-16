@@ -60,11 +60,11 @@ class SalesChannel
     #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $costs;
 
-    private function __construct(Workspace $workspace, string $name, ChannelKind $kind, ?string $service)
+    private function __construct(Workspace $workspace, string $name, ChannelKind $kind, ?string $service, \DateTimeImmutable $now)
     {
         $this->id = new Ulid();
         $this->workspace = $workspace;
-        $this->createdAt = new \DateTimeImmutable();
+        $this->createdAt = $now;
         $this->supplies = new ArrayCollection();
         $this->costs = new ArrayCollection();
         $this->rename($name);
@@ -72,14 +72,14 @@ class SalesChannel
         $this->linkTo($service);
     }
 
-    public static function open(Workspace $workspace, string $name, ChannelKind $kind = ChannelKind::Online, ?string $service = null): self
+    public static function open(Workspace $workspace, string $name, \DateTimeImmutable $now, ChannelKind $kind = ChannelKind::Online, ?string $service = null): self
     {
-        return new self($workspace, $name, $kind, $service);
+        return new self($workspace, $name, $kind, $service, $now);
     }
 
-    public static function main(Workspace $workspace, string $name): self
+    public static function main(Workspace $workspace, string $name, \DateTimeImmutable $now): self
     {
-        $channel = new self($workspace, $name, ChannelKind::Market, null);
+        $channel = new self($workspace, $name, ChannelKind::Market, null, $now);
         $channel->main = true;
 
         return $channel;

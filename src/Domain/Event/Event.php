@@ -104,9 +104,9 @@ class Event
         return BusinessTime::midnightOf($this->period->start())->modify(\sprintf('-%d days', $this->readyDaysBefore ?? $workspaceDaysBefore));
     }
 
-    public function addExpense(string $label, Money $amount, ?ExpenseSpread $spread = null): Expense
+    public function addExpense(string $label, Money $amount, \DateTimeImmutable $now, ?ExpenseSpread $spread = null): Expense
     {
-        $expense = new Expense($this, $label, $amount, $this->fitting($spread ?? ExpenseSpread::none()));
+        $expense = new Expense($this, $label, $amount, $this->fitting($spread ?? ExpenseSpread::none()), $now);
         $this->expenses->add($expense);
 
         return $expense;
@@ -137,9 +137,9 @@ class Event
             ?? throw new UnknownExpense((string) $expenseId);
     }
 
-    public function receiveDonation(?string $label, Money $amount): Donation
+    public function receiveDonation(?string $label, Money $amount, \DateTimeImmutable $now): Donation
     {
-        $donation = new Donation($this, $label, $amount);
+        $donation = new Donation($this, $label, $amount, $now);
         $this->donations->add($donation);
 
         return $donation;
