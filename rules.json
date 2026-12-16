@@ -102,7 +102,7 @@
             "App\\Domain\\Discount\\DiscountRule": 40,
             "App\\Domain\\Stock\\StockItem": 61,
             "App\\Domain\\Design\\Design": 48,
-            "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 45,
+            "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
             "App\\Domain\\Product\\ProductType": 43
         }
     }
