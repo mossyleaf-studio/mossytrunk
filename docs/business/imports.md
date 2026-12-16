@@ -49,7 +49,7 @@ Model: `src/Integration/Domain/`, `src/Integration/Application/` (ports `SalesCo
 
 ## Adding a service
 
-1. `src/Integration/Infrastructure/Connector/<Service>/<Service>Connector.php` implementing `SalesConnector` (or `AuthorizingConnector`): its key, label (a brand name as it is; a common noun such as « Site web » translated through `Application\Translator`, since the label is written into backend texts), one-line summary, access fields, default options and `LinePrices`, and `sales()` mapping the service's payloads to `ExternalSale` / `ExternalLine`. A connector that calls an address typed by the user follows [website-import.md](website-import.md) W1–W3 and W11.
+1. `src/Integration/Infrastructure/Connector/<Service>/<Service>Connector.php` implementing `SalesConnector` (or `AuthorizingConnector`): its key, label (a brand name as it is; a common noun such as « Site web » translated through `Shared\Application\Translator`, since the label is written into backend texts), one-line summary, access fields, default options and `LinePrices`, and `sales()` mapping the service's payloads to `ExternalSale` / `ExternalLine`. A connector that calls an address typed by the user follows [website-import.md](website-import.md) W1–W3 and W11.
 2. A fake gateway bound in `when@test` (`config/services.yaml`) so tests and e2e never call the real API.
 3. A page in this folder for its service-specific rules. The settings form, import button and « articles à associer » screen come for free.
 
