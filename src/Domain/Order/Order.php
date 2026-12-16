@@ -34,7 +34,7 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\Entity]
 #[ORM\Table(name: '`order`')]
 #[ORM\Index(name: 'order_workspace_placed_at_idx', columns: ['workspace_id', 'placed_at'])]
-#[ORM\Index(name: 'order_rule_discount_workspace_idx', columns: ['workspace_id', 'id'], options: ['where' => 'jsonb_path_exists((applied_discounts)::jsonb, \'$[*]?(@."ruleId".type() == "string")\'::jsonpath)'])]
+#[ORM\Index(name: 'order_rule_discount_workspace_idx', columns: ['workspace_id', 'id'], options: ['where' => 'jsonb_path_exists(applied_discounts, \'$[*]?(@."ruleId".type() == "string")\'::jsonpath)'])]
 #[ORM\UniqueConstraint(name: 'order_workspace_reference', columns: ['workspace_id', 'reference'])]
 class Order implements Referenced
 {
@@ -70,8 +70,8 @@ class Order implements Referenced
     #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $supplies;
 
-    /** @var list<array{label: string, amount: int}> */
-    #[ORM\Column(type: Types::JSON)]
+    /** @var list<AppliedDiscount> */
+    #[ORM\Column(type: 'applied_discounts')]
     private array $appliedDiscounts = [];
 
     #[ORM\Column(length: 32)]
@@ -572,7 +572,7 @@ class Order implements Referenced
         }
         $this->moveDiscountCovers($productId, $variant, $to);
         if (null !== $raisedPricesDiscount && $raised->isPositive()) {
-            $this->appliedDiscounts = OrderDiscounts::withLabelled($this->appliedDiscounts(), $raisedPricesDiscount, $raised);
+            $this->appliedDiscounts = OrderDiscounts::withLabelled($this->appliedDiscounts, $raisedPricesDiscount, $raised);
         }
         $this->recordSales();
     }
@@ -580,7 +580,7 @@ class Order implements Referenced
     private function moveDiscountCovers(Ulid $productId, ?string $variant, SellableItem $to): void
     {
         if (null !== $to->productId) {
-            $this->appliedDiscounts = array_map(static fn (AppliedDiscount $discount): array => $discount->withSalesMoved($productId, $variant, $to->productId, $to->variant)->stored(), $this->appliedDiscounts());
+            $this->appliedDiscounts = array_map(static fn (AppliedDiscount $discount): AppliedDiscount => $discount->withSalesMoved($productId, $variant, $to->productId, $to->variant), $this->appliedDiscounts);
         }
     }
 
@@ -589,12 +589,12 @@ class Order implements Referenced
      */
     public function coverDiscounts(array $calculated): bool
     {
-        $discounts = $this->appliedDiscounts();
+        $discounts = $this->appliedDiscounts;
         $covered = array_map(static fn (AppliedDiscount $discount): AppliedDiscount => $discount->coveredAs($calculated), $discounts);
         if ($covered == $discounts) {
             return false;
         }
-        $this->appliedDiscounts = OrderDiscounts::stored($covered);
+        $this->appliedDiscounts = $covered;
         $this->recordSales();
 
         return true;
@@ -643,7 +643,7 @@ class Order implements Referenced
             $twin->add($ordered->quantity, $ordered->cost());
         }
         if ($gap->isPositive()) {
-            $this->appliedDiscounts = OrderDiscounts::withGap($this->appliedDiscounts(), $gap, $ruleDiscounts, $discountLabel);
+            $this->appliedDiscounts = OrderDiscounts::withGap($this->appliedDiscounts, $gap, $ruleDiscounts, $discountLabel);
         }
         $this->recordSales();
     }
@@ -678,7 +678,7 @@ class Order implements Referenced
      */
     public function appliedDiscounts(): array
     {
-        return array_map(AppliedDiscount::fromArray(...), $this->appliedDiscounts);
+        return $this->appliedDiscounts;
     }
 
     /**
@@ -742,7 +742,7 @@ class Order implements Referenced
             throw new DiscountExceedsSubtotal();
         }
 
-        $this->appliedDiscounts = OrderDiscounts::stored($discounts);
+        $this->appliedDiscounts = $discounts;
     }
 
     public function workspace(): Workspace
