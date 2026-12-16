@@ -85,7 +85,8 @@ final class CoverRuleDiscountsTest extends KernelTestCase
             new ScheduleEvent('Autre salon', 'Lyon', new \DateTimeImmutable('2026-11-21'), new \DateTimeImmutable('2026-11-22')),
         );
         $otherProduct = Ulid::fromString(self::createProduct('Autre impression', 500, 51));
-        $otherOrder = Order::place('CMD-OTHER', self::getContainer()->get(EventRepository::class)->get($otherEventId), BusinessTime::at('2026-11-21 15:00'), [
+        $otherEvent = self::getContainer()->get(EventRepository::class)->get($otherEventId);
+        $otherOrder = Order::place('CMD-OTHER', $otherEvent->workspace(), new EventReference($otherEvent->id(), $otherEvent->name(), $otherEvent->period()), BusinessTime::at('2026-11-21 15:00'), [
             new OrderedItem(self::getContainer()->get(ProductRepository::class)->get($otherProduct)->sellable(null), 1),
         ], [new AppliedDiscount('Remise', Money::cents(100), $this->ruleId)]);
         self::getContainer()->get(OrderRepository::class)->add($otherOrder);
