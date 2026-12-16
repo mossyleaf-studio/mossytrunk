@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Application\Product\MoveVariant;
 
+use App\Application\Discount\DiscountTargetUpkeep;
 use App\Application\Product\NewProducts;
 use App\Application\Stock\StockKeeper;
 use App\Application\Transaction;
-use App\Domain\Discount\DiscountRuleRepository;
 use App\Domain\Integration\ExternalItemRepository;
 use App\Domain\Order\OrderRepository;
 use App\Domain\Product\Exception\SoldWithoutVariant;
@@ -24,7 +24,7 @@ final readonly class MoveVariantHandler
     public function __construct(
         private ProductRepository $products,
         private OrderRepository $orders,
-        private DiscountRuleRepository $discountRules,
+        private DiscountTargetUpkeep $discountTargets,
         private ExternalItemRepository $externalItems,
         private NewProducts $newProducts,
         private StockKeeper $stock,
@@ -89,9 +89,7 @@ final readonly class MoveVariantHandler
         if (null !== $variant && $source->hasVariants()) {
             return;
         }
-        foreach ($this->discountRules->all() as $rule) {
-            $rule->replaceProduct($source->id(), $source->displayName(), $variant, $target->id(), $to->variant, $target->variants());
-        }
+        $this->discountTargets->productReplaced($source, $variant, $target, $to->variant);
         $this->products->remove($source);
     }
 

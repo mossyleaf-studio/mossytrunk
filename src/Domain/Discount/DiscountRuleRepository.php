@@ -18,4 +18,11 @@ interface DiscountRuleRepository
      * @return list<DiscountRule>
      */
     public function all(): array;
+
+    /**
+     * @param list<Ulid> $ids products, types or collections the rules target
+     *
+     * @return list<DiscountRule>
+     */
+    public function targeting(array $ids): array;
 }

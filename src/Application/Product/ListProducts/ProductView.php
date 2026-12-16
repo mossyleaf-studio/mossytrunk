@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Product\ListProducts;
 
+use App\Application\Design\CollectionLabel;
 use App\Application\Stock\ProductStock;
 use App\Application\Stock\StockItemView;
-use App\Domain\Design\DesignCollection;
 use App\Domain\Product\Product;
 use App\Domain\Product\SellingPriceChange;
 use App\Domain\Reporting\ProductSales;
@@ -53,7 +53,7 @@ final readonly class ProductView
     ) {
     }
 
-    public static function fromProduct(Product $product, int $salesYear, ?ProductSales $sales, ProductStock $stock, ?DesignCollection $collection): self
+    public static function fromProduct(Product $product, int $salesYear, ?ProductSales $sales, ProductStock $stock, ?CollectionLabel $collection): self
     {
         return new self(
             (string) $product->id(),
@@ -82,8 +82,8 @@ final readonly class ProductView
             $product->activeVariants(),
             $product->isArchived(),
             $product->isArchivedItself(),
-            null === $collection ? null : (string) $collection->id(),
-            $collection?->name(),
+            $collection?->id,
+            $collection?->name,
             self::channelPricesOf($product),
             array_map(static fn (SellingPriceChange $change): array => [
                 'price' => $change->price()->amount(),

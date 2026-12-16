@@ -7,6 +7,8 @@ namespace App\Infrastructure\Persistence\Doctrine;
 use App\Domain\Design\Design;
 use App\Domain\Design\DesignCollection;
 use App\Domain\Design\DesignRepository;
+use App\Domain\Design\Gabarit;
+use App\Domain\Product\ProductType;
 use App\Domain\Shared\Exception\NotFound;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -67,6 +69,33 @@ final readonly class DoctrineDesignRepository implements DesignRepository
             ->setParameter('collection', $collectionId, UlidType::NAME)
             ->getQuery()
             ->getResult();
+    }
+
+    public function usingType(ProductType $type): array
+    {
+        $usingType = $this->entityManager->createQueryBuilder()
+            ->select('d2.id')
+            ->from(Design::class, 'd2')
+            ->join('d2.declinations', 'x2')
+            ->join('x2.gabarit', 'g2')
+            ->where('g2.type = :type')
+            ->getDQL();
+
+        return $this->designs()
+            ->andWhere('d.id IN ('.$usingType.')')
+            ->setParameter('type', $type->id(), UlidType::NAME)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countDeclinedOn(Gabarit $gabarit): int
+    {
+        return (int) $this->scope->restrict($this->entityManager->createQueryBuilder()->select('COUNT(DISTINCT d.id)')->from(Design::class, 'd'), 'd')
+            ->join('d.declinations', 'x')
+            ->andWhere('x.gabarit = :gabarit')
+            ->setParameter('gabarit', $gabarit->id(), UlidType::NAME)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     public function countInCollection(DesignCollection $collection): int

@@ -28,7 +28,7 @@ final readonly class CreateGabaritHandler
         $type = $this->types->of($command->typeId);
         $this->availability->assertNameFree($command->name);
 
-        $gabarit = Gabarit::create($this->workspace->current(), $command->name, $type, Money::cents($command->sellingPriceCents), $command->variants, $command->adaptations);
+        $gabarit = Gabarit::create($this->workspace->current(), $command->name, $type, Money::cents($command->sellingPriceCents), $type->offerVariants($command->variants), $command->adaptations);
         $this->gabarits->add($gabarit);
         $this->transaction->commit();
 

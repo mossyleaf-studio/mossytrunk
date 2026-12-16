@@ -83,7 +83,7 @@ class Gabarit
         $this->name = $name;
         $this->type = $type;
         $this->sellingPrice = $sellingPrice;
-        $this->variants = $type->offerVariants($variants);
+        $this->variants = $variants;
         $this->adaptations = TextList::clean($adaptations);
     }
 

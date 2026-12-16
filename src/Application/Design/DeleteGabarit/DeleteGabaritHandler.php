@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\Design\DeleteGabarit;
 
 use App\Application\Transaction;
-use App\Domain\Design\Design;
 use App\Domain\Design\DesignRepository;
 use App\Domain\Design\Exception\GabaritInUse;
 use App\Domain\Design\GabaritRepository;
@@ -24,9 +23,9 @@ final readonly class DeleteGabaritHandler
     {
         $gabarit = $this->gabarits->get(Ulid::fromString($gabaritId));
 
-        $declined = array_filter($this->designs->all(), static fn (Design $design): bool => $design->isDeclinedOn($gabarit));
-        if ([] !== $declined) {
-            throw new GabaritInUse($gabarit->name(), \count($declined));
+        $declined = $this->designs->countDeclinedOn($gabarit);
+        if ($declined > 0) {
+            throw new GabaritInUse($gabarit->name(), $declined);
         }
 
         $this->gabarits->remove($gabarit);

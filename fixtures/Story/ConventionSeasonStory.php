@@ -369,7 +369,7 @@ final class ConventionSeasonStory extends Story
         $this->persisted(Release::ofCollection($this->workspace, $undergrowth->id(), null, $upcoming->id(), $steps));
 
         $this->persisted(Design::start($this->workspace, 'Héron', null, 'Idée de la brocante de Lyon.'))->workOn(false);
-        $this->persisted(Design::start($this->workspace, $moss->name(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $moss->variants(), new \DateTimeImmutable('-30 days'));
+        $this->persisted(Design::start($this->workspace, $moss->name(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $glossy->type()->offerVariants($moss->variants()), new \DateTimeImmutable('-30 days'));
     }
 
     /**
@@ -378,7 +378,7 @@ final class ConventionSeasonStory extends Story
      */
     private function gabarit(string $name, ProductType $type, int $selling, array $variants, array $adaptations): Gabarit
     {
-        return $this->persisted(Gabarit::create($this->workspace, $name, $type, Money::cents($selling), $variants, $adaptations));
+        return $this->persisted(Gabarit::create($this->workspace, $name, $type, Money::cents($selling), $type->offerVariants($variants), $adaptations));
     }
 
     /**

@@ -341,9 +341,9 @@ final class ProductionVolumeStory extends Story
         $gabarits = [
             $this->persisted(Gabarit::create($this->workspace, 'Sticker brillant', $types['STI'], Money::cents(400), [], ['Détourage', 'Contour de découpe'])),
             $this->persisted(Gabarit::create($this->workspace, 'Sticker mat', $types['STI'], Money::cents(400), [], ['Détourage'])),
-            $this->persisted(Gabarit::create($this->workspace, 'Tirage A4', $types['PRI'], Money::cents(1_500), ['A5', 'A4', 'A3'], ['Fond perdu 3 mm', 'Profil CMJN'])),
+            $this->persisted(Gabarit::create($this->workspace, 'Tirage A4', $types['PRI'], Money::cents(1_500), $types['PRI']->offerVariants(['A5', 'A4', 'A3']), ['Fond perdu 3 mm', 'Profil CMJN'])),
             $this->persisted(Gabarit::create($this->workspace, 'Carte', $types['CAR'], Money::cents(300), [], ['Recadrage'])),
-            $this->persisted(Gabarit::create($this->workspace, 'T-shirt', $types['TSH'], Money::cents(2_500), ['S', 'M', 'L', 'XL'], ['Vectorisation'])),
+            $this->persisted(Gabarit::create($this->workspace, 'T-shirt', $types['TSH'], Money::cents(2_500), $types['TSH']->offerVariants(['S', 'M', 'L', 'XL']), ['Vectorisation'])),
         ];
         $collections = array_map(fn (string $name): DesignCollection => $this->persisted(DesignCollection::start($this->workspace, $name)), ['Sous-bois', 'Océan', 'Montagne']);
         for ($i = 0; $i < 38; ++$i) {
@@ -351,7 +351,7 @@ final class ProductionVolumeStory extends Story
             if ($i < 20) {
                 $product = $catalogue[$i];
                 $design = $this->persisted(Design::start($this->workspace, $product->name(), $collection));
-                $design->adopt($gabarits[$i % 2], $product->id(), $product->name(), $product->sellingPrice(), $product->variants(), new \DateTimeImmutable('-50 days'));
+                $design->adopt($gabarits[$i % 2], $product->id(), $product->name(), $product->sellingPrice(), $gabarits[$i % 2]->type()->offerVariants($product->variants()), new \DateTimeImmutable('-50 days'));
                 $design->decline($gabarits[3]);
                 continue;
             }

@@ -33,7 +33,7 @@ final readonly class DesignProductHandler
         $gabarit = $this->gabarits->get(Ulid::fromString($gabaritId));
         $collection = null === $collectionId ? null : $this->collections->get(Ulid::fromString($collectionId));
         $design = Design::start($this->workspace->current(), $product->name(), $collection);
-        $design->adopt($gabarit, $product->id(), $product->name(), $product->sellingPrice(), $product->variants(), $this->clock->now());
+        $design->adopt($gabarit, $product->id(), $product->name(), $product->sellingPrice(), $gabarit->type()->offerVariants($product->variants()), $this->clock->now());
         $this->designs->add($design);
         $this->transaction->commit();
 
