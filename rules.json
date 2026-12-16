@@ -19,23 +19,6 @@
         "icons": [
             "assets/vue/components/reports/AbcConcentration.vue"
         ],
-        "silent-mutation": [
-            "assets/vue/components/settings/ServiceForm.vue",
-            "assets/vue/pages/AccountingPage.vue",
-            "assets/vue/pages/ChannelDetailPage.vue",
-            "assets/vue/pages/DesignDetailPage.vue",
-            "assets/vue/pages/DesignsPage.vue",
-            "assets/vue/pages/DiscountsPage.vue",
-            "assets/vue/pages/EventDetailPage.vue",
-            "assets/vue/pages/OrderDetailPage.vue",
-            "assets/vue/pages/ProductDetailPage.vue",
-            "assets/vue/pages/ProductsPage.vue",
-            "assets/vue/pages/StockCheckPage.vue"
-        ],
-        "remote-message": [
-            "src/Infrastructure/Connector/Etsy/EtsyApiGateway.php",
-            "src/Infrastructure/Connector/SumUp/SumUpApiGateway.php"
-        ],
         "domain-clock": [
             "src/Domain/Design/Declination.php",
             "src/Domain/Design/Design.php",
@@ -67,7 +50,7 @@
     },
     "fileLimits": {
         "assets/vue/layouts/AppLayout.vue": 275,
-        "assets/vue/pages/DesignsPage.vue": 313,
+        "assets/vue/pages/DesignsPage.vue": 308,
         "src/Application/Integration/ImportSales/ExternalItemResolver.php": 65,
         "src/Domain/Design/Design.php": 302,
         "src/Domain/Discount/DiscountRule.php": 246,
@@ -96,7 +79,7 @@
             "App\\Domain\\Discount\\DiscountRule": 40,
             "App\\Domain\\Stock\\StockItem": 61,
             "App\\Domain\\Design\\Design": 48,
-            "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 45,
+            "App\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
             "App\\Domain\\Product\\ProductType": 43
         }
     }

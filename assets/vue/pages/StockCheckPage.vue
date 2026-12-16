@@ -9,9 +9,8 @@ import StockCountTable from '../components/stock/StockCountTable.vue';
 import { normalize } from '../composables/useSearch.js';
 import { useEvent } from '../composables/useEvents.js';
 import { useStock } from '../composables/useStock.js';
-import { useToast } from '../composables/useToast.js';
+import { useMutation } from '../composables/useMutation.js';
 import { visit } from '../composables/useNavigation.js';
-import FormError from '../components/ui/FormError.vue';
 import BackLink from '../components/ui/BackLink.vue';
 
 const props = defineProps({
@@ -20,7 +19,7 @@ const props = defineProps({
 
 const { event, load } = useEvent(props.eventId);
 const { stockSheet, takeStockCheck } = useStock();
-const toast = useToast();
+const { run } = useMutation();
 const { t } = useI18n();
 
 const sheet = ref([]);
@@ -28,7 +27,6 @@ const counts = reactive({});
 const search = ref('');
 const soldOnly = ref(true);
 const saving = ref(false);
-const error = ref(null);
 
 const keyOf = (line) => `${line.productId}|${line.variant ?? ''}`;
 const updateCount = (key, value) => { counts[key] = value; };
@@ -41,16 +39,9 @@ const visible = computed(() => {
 
 async function onSubmit() {
     saving.value = true;
-    error.value = null;
-    try {
-        await takeStockCheck(props.eventId, counted.value.map((line) => ({ productId: line.productId, variant: line.variant, counted: counts[keyOf(line)] })));
-        toast.success(t('stock.check.saved', counted.value.length));
-        visit(`/events/${props.eventId}`);
-    } catch (exception) {
-        error.value = exception.message;
-    } finally {
-        saving.value = false;
-    }
+    const payload = counted.value.map((line) => ({ productId: line.productId, variant: line.variant, counted: counts[keyOf(line)] }));
+    if (await run(() => takeStockCheck(props.eventId, payload), t('stock.check.saved', payload.length))) visit(`/events/${props.eventId}`);
+    saving.value = false;
 }
 
 onMounted(async () => {
@@ -70,7 +61,6 @@ onMounted(async () => {
             <p class="stock-check-page__intro">
                 {{ t('stock.check.intro') }}
             </p>
-            <FormError v-if="error" class="stock-check-page__error">{{ error }}</FormError>
             <div class="stock-check-page__filters">
                 <input v-model="search" class="control control--compact stock-check-page__search" type="search" :placeholder="t('stock.check.searchPlaceholder')" :aria-label="t('stock.check.searchLabel')">
                 <label class="stock-check-page__sold-only"><BaseSwitch v-model="soldOnly" /> {{ t('stock.check.soldOnly') }}</label>
@@ -87,5 +77,4 @@ onMounted(async () => {
 .stock-check-page__search { min-width: 13.75rem; }
 .stock-check-page__sold-only { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-md); }
 .stock-check-page__count { margin-left: auto; color: var(--color-muted); font-size: var(--font-size-md); }
-.stock-check-page__error { margin-bottom: var(--space-3); }
 </style>

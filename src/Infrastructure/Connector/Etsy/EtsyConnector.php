@@ -11,6 +11,7 @@ use App\Application\Integration\Credentials;
 use App\Application\Integration\DescribedListing;
 use App\Application\Integration\DescriptionReading;
 use App\Application\Integration\Exception\ServiceNotConnected;
+use App\Application\Integration\ExternalSale;
 use App\Application\Integration\LinePrices;
 use App\Application\Integration\ReferencePublishing;
 use App\Application\Integration\ServiceDescription;
@@ -29,6 +30,7 @@ final readonly class EtsyConnector implements AuthorizingConnector, CatalogueRea
         private EtsyCatalogueMapper $catalogue,
         private EtsyInventorySkus $inventorySkus,
         private EtsyDescriptions $descriptions,
+        private EtsyPayloadMapper $mapper,
     ) {
     }
 
@@ -51,7 +53,10 @@ final readonly class EtsyConnector implements AuthorizingConnector, CatalogueRea
 
     public function sales(Credentials $credentials, ?\DateTimeImmutable $since): iterable
     {
-        return $this->gateway->paidReceipts(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials), $since);
+        $paid = $this->gateway->paidReceipts(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials), $since);
+        $fees = new EtsyFees($paid->receipts, $paid->entries, $paid->payments);
+
+        return array_map(fn (array $receipt): ExternalSale => $this->mapper->sale($receipt, $fees->of(Json::string($receipt['receipt_id'] ?? ''))), $paid->receipts);
     }
 
     public function catalogueLines(Credentials $credentials): iterable

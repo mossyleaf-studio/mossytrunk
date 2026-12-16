@@ -7,7 +7,6 @@ namespace App\Infrastructure\Connector\Etsy;
 use App\Application\Integration\Exception\AccountWithoutShop;
 use App\Application\Integration\Exception\MissingPermission;
 use App\Application\Integration\Exception\ServiceUnreachable;
-use App\Application\Integration\ExternalSale;
 use App\Application\Integration\Tokens;
 use App\Infrastructure\Http\Json;
 use Psr\Clock\ClockInterface;
@@ -21,12 +20,12 @@ final readonly class EtsyApiGateway implements EtsyGateway
 {
     private const int PAGE_SIZE = 100;
     private const int LEDGER_WINDOW = 30 * 86_400;
+    private const string HOST = 'api.etsy.com';
     private const string SCOPES = 'transactions_r shops_r listings_r listings_w';
 
     public function __construct(
         #[Target('etsy.client')]
         private HttpClientInterface $client,
-        private EtsyPayloadMapper $mapper,
         private ClockInterface $clock,
     ) {
     }
@@ -64,11 +63,11 @@ final readonly class EtsyApiGateway implements EtsyGateway
         return new EtsyShop($shopId, Json::string($this->get($app, $accessToken, '/v3/application/shops/'.rawurlencode($shopId))['shop_name'] ?? $shopId));
     }
 
-    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): iterable
+    public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): EtsyReceipts
     {
         $receipts = iterator_to_array($this->pages($app, $accessToken, \sprintf('/v3/application/shops/%s/receipts', rawurlencode($shopId)), array_filter(['was_paid' => 'true', 'min_created' => $since?->getTimestamp()], static fn (int|string|null $value): bool => null !== $value)), false);
         if ([] === $receipts) {
-            return [];
+            return new EtsyReceipts();
         }
 
         $entries = $this->ledgerEntries($app, $accessToken, $shopId, min(array_map(static fn (array $receipt): int => (int) Json::number($receipt['create_timestamp'] ?? $receipt['created_timestamp'] ?? 0), $receipts)));
@@ -76,9 +75,8 @@ final readonly class EtsyApiGateway implements EtsyGateway
         foreach ($receipts as $receipt) {
             array_push($payments, ...$this->receiptPayments($app, $accessToken, $shopId, Json::string($receipt['receipt_id'] ?? '')));
         }
-        $fees = new EtsyFees($receipts, $entries, $payments);
 
-        return array_map(fn (array $receipt): ExternalSale => $this->mapper->sale($receipt, $fees->of(Json::string($receipt['receipt_id'] ?? ''))), $receipts);
+        return new EtsyReceipts($receipts, $entries, $payments);
     }
 
     public function activeListings(EtsyApp $app, string $accessToken, string $shopId): iterable
@@ -154,8 +152,8 @@ final readonly class EtsyApiGateway implements EtsyGateway
     {
         try {
             $payload = Json::object($this->client->request('POST', '/v3/public/oauth/token', ['body' => $form, 'headers' => ['x-api-key' => self::apiKey($app)]])->toArray());
-        } catch (ExceptionInterface $exception) {
-            throw new ServiceUnreachable('Etsy', $exception->getMessage());
+        } catch (ExceptionInterface) {
+            throw new ServiceUnreachable('Etsy', self::HOST);
         }
 
         return new Tokens(
@@ -190,9 +188,9 @@ final readonly class EtsyApiGateway implements EtsyGateway
             if ($emptyWhenMissing && Response::HTTP_NOT_FOUND === $status) {
                 return [];
             }
-            throw new ServiceUnreachable('Etsy', $exception->getMessage());
-        } catch (ExceptionInterface $exception) {
-            throw new ServiceUnreachable('Etsy', $exception->getMessage());
+            throw new ServiceUnreachable('Etsy', self::HOST.' HTTP '.$status);
+        } catch (ExceptionInterface) {
+            throw new ServiceUnreachable('Etsy', self::HOST);
         }
     }
 

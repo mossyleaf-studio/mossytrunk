@@ -20,6 +20,7 @@ import { formatCents } from '../composables/useMoney.js';
 import { usePlanning } from '../composables/usePlanning.js';
 import { useStock } from '../composables/useStock.js';
 import { listUrl } from '../composables/useQueryState.js';
+import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 import { useTypeColors } from '../composables/useTypeColor.js';
 
@@ -30,6 +31,7 @@ const props = defineProps({
 const { event, report, target, preparation, load, update, addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation } = useEvent(props.eventId);
 const { colors: typeColors, load: loadTypes } = useTypeColors();
 const toast = useToast();
+const { run } = useMutation({ reload: () => load() });
 const { t } = useI18n();
 const { stockChecks, dismiss } = useStock();
 const checks = ref([]);
@@ -49,12 +51,7 @@ function openRestock(restock = null) {
     restockOpen.value = true;
 }
 
-async function refresh(action, successMessage = null) {
-    await toast.attempt(action, successMessage);
-    await load();
-}
-
-const onRestockCancelled = (restock) => refresh(() => cancelRestock(restock.id), t('planning.restock.toast.cancelled', { supplier: restock.supplier.name }));
+const onRestockCancelled = (restock) => run(() => cancelRestock(restock.id), t('planning.restock.toast.cancelled', { supplier: restock.supplier.name }));
 
 const submitExpense = (payload) => (editingExpense.value ? reviseExpense(editingExpense.value.id, payload) : addExpense(payload));
 
@@ -82,15 +79,11 @@ async function onRestockSaved(supplier) {
 }
 
 async function onDismissed(line) {
-    await dismiss(line.checkId, line.id);
-    toast.success(t('events.detail.discrepancyDismissed', { label: line.label }));
-    await loadChecks();
+    if (await run(() => dismiss(line.checkId, line.id), t('events.detail.discrepancyDismissed', { label: line.label }))) await loadChecks();
 }
 
 async function onExpenseRemoved(expense) {
-    await removeExpense(expense.id);
-    toast.success(t('events.detail.expenseRemoved', { label: expense.label }));
-    await load();
+    await run(() => removeExpense(expense.id), t('events.detail.expenseRemoved', { label: expense.label }));
 }
 
 async function onDonationSaved(amount) {
@@ -100,9 +93,7 @@ async function onDonationSaved(amount) {
 }
 
 async function onDonationRemoved(donation) {
-    await removeDonation(donation.id);
-    toast.success(t('events.detail.donationRemoved', { amount: formatCents(donation.amount) }));
-    await load();
+    await run(() => removeDonation(donation.id), t('events.detail.donationRemoved', { amount: formatCents(donation.amount) }));
 }
 
 onMounted(() => Promise.all([load(), loadTypes(), loadChecks()]));
@@ -129,8 +120,8 @@ onMounted(() => Promise.all([load(), loadTypes(), loadChecks()]));
                 :preparation="preparation"
                 :can-prepare="upcoming"
                 @prepare="openRestock()"
-                @tick-step="(release, step, done) => refresh(() => tick(release.id, step, done))"
-                @tick-restock="(restock, done) => refresh(() => tickRestock(restock.id, done))"
+                @tick-step="(release, step, done) => run(() => tick(release.id, step, done))"
+                @tick-restock="(restock, done) => run(() => tickRestock(restock.id, done))"
                 @edit-restock="openRestock"
                 @cancel-restock="onRestockCancelled"
             />

@@ -22,6 +22,7 @@ import { listUrl, queryText } from '../composables/useQueryState.js';
 import { useProducts } from '../composables/useProducts.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useServices } from '../composables/useServices.js';
+import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 import { normalize } from '../composables/useSearch.js';
 
@@ -32,6 +33,7 @@ const props = defineProps({
 const { t } = useI18n();
 const toast = useToast();
 const salesChannels = useSalesChannels();
+const { run } = useMutation({ reload: () => loadChannel() });
 const services = useServices();
 const { activeArticles, activeSupplies, load: loadProducts, batchUpdate } = useProducts();
 
@@ -82,14 +84,11 @@ async function onCostSaved(label) {
 }
 
 async function onCostRemoved(cost) {
-    await salesChannels.removeCost(props.channelId, cost.id);
-    toast.success(t('channels.costs.removed', { label: cost.label }));
-    await loadChannel();
+    await run(() => salesChannels.removeCost(props.channelId, cost.id), t('channels.costs.removed', { label: cost.label }));
 }
 
 async function onSuppliesChanged(supplyIds) {
-    await toast.attempt(() => salesChannels.offerSupplies(props.channelId, supplyIds), t('channels.supplies.saved'));
-    await loadChannel();
+    await run(() => salesChannels.offerSupplies(props.channelId, supplyIds), t('channels.supplies.saved'));
 }
 
 async function onPriceSaved(name) {

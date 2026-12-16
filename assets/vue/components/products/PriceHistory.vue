@@ -22,6 +22,7 @@ const props = defineProps({
     forget: { type: Function, required: true },
 });
 
+const emit = defineEmits(['saved']);
 const { t } = useI18n();
 
 const NEW = '__new__';
@@ -35,11 +36,12 @@ function edit(change = null) {
     errors.value = {};
 }
 
-function onSubmit() {
-    return run(async () => {
+async function onSubmit() {
+    const saved = await run(async () => {
         await props.save(editing.value === NEW ? null : editing.value, { price: form.price, since: form.since });
         editing.value = null;
     });
+    if (saved) emit('saved');
 }
 </script>
 
