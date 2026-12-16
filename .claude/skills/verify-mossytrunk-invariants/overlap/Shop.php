@@ -82,6 +82,7 @@ final class Shop
         $request->user = SecurityUser::fromUser($user);
         $request->fresh();
         $c = $request->services();
+        $request->connection()->beginTransaction();
 
         $create = $c->get(CreateProductHandler::class);
         $shop->mousse = (string) $create(new CreateProduct('Mousse', 400, reference: 'WEB-MOUSSE'));
@@ -120,6 +121,8 @@ final class Shop
                 $shop->unknownLine = (string) $order->lines()[0]->id();
             }
         }
+        $c->get(EntityManagerInterface::class)->flush();
+        $request->connection()->commit();
 
         return $shop;
     }

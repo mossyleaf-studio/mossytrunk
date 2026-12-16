@@ -22,6 +22,11 @@ final class AccountUseCasesTest extends KernelTestCase
 {
     use ActsAsUser;
 
+    protected function setUp(): void
+    {
+        self::openTransaction();
+    }
+
     public function testAFirstSignInOpensTheWorkspaceOfTheInvitation(): void
     {
         $user = $this->signIn(new SignIn('account-1', 'Louis@Example.com', 'Louis', ' Atelier Mousse '));

@@ -36,6 +36,11 @@
             "assets/vue/pages/SettingsPage.vue",
             "assets/vue/pages/SupplierOrderDetailPage.vue",
             "assets/vue/pages/SupplierOrdersPage.vue"
+        ],
+        "own-transaction": [
+            "src/Integration/Presentation/Api/ImportSalesController.php",
+            "src/Integration/Presentation/Api/PublishCatalogueController.php",
+            "src/Integration/Presentation/Api/ReadCatalogueController.php"
         ]
     },
     "fileLimits": {
@@ -53,7 +58,6 @@
         "variant": 57
     },
     "paramLimits": {
-        "src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php::__construct": 8,
         "src/Order/Application/PlaceOrder/PlaceOrderHandler.php::__construct": 8,
         "src/Product/Application/MoveVariant/MoveVariantHandler.php::__construct": 9,
         "src/Product/Domain/Product.php::__construct": 8
@@ -70,5 +74,29 @@
             "App\\Integration\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
             "App\\Product\\Domain\\ProductType": 43
         }
-    }
+    },
+    "restricted": [
+        {
+            "pattern": "->flush\\(",
+            "paths": [
+                "src/*"
+            ],
+            "allow": [
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineTransaction.php"
+            ],
+            "reason": "save through Transaction::commit(), inside the request or command transaction or an AtomicChange"
+        },
+        {
+            "pattern": "\\bbeginTransaction\\(|\\brollBack\\(|\\bwrapInTransaction\\(|[cC]onnection->commit\\(",
+            "paths": [
+                "src/*"
+            ],
+            "allow": [
+                "src/Shared/Infrastructure/Persistence/Doctrine/RequestTransaction.php",
+                "src/Shared/Infrastructure/Persistence/Doctrine/ConsoleTransaction.php",
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php"
+            ],
+            "reason": "the request and console listeners own the transaction; a use case that must commit in steps goes through AtomicChange"
+        }
+    ]
 }

@@ -84,6 +84,12 @@ def rule_commit_outside_handler(path, text, config):
     yield from scan(text, r"->commit\(\)", "commit at the end of a handler, not inside a shared service")
 
 
+def rule_own_transaction(path, text, config):
+    if not path.startswith("src/") or not path.endswith(".php"):
+        return
+    yield from scan(text, r"^\s*#\[OwnTransaction\b", "list the file in rules.json allow.own-transaction: a route that skips the request transaction must hold no transaction across its remote calls and save through AtomicChange")
+
+
 def rule_variant_equality(path, text, config):
     if not path.startswith("src/") or not path.endswith(".php"):
         return
@@ -236,6 +242,7 @@ PER_FILE = {
     "layout": rule_layout,
     "commit-outside-handler": rule_commit_outside_handler,
     "variant-equality": rule_variant_equality,
+    "own-transaction": rule_own_transaction,
 }
 
 PER_REPO = {
