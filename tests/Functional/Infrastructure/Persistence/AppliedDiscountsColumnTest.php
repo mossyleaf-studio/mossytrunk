@@ -7,7 +7,9 @@ namespace App\Tests\Functional\Infrastructure\Persistence;
 use App\Application\Event\ScheduleEvent\ScheduleEvent;
 use App\Application\Event\ScheduleEvent\ScheduleEventHandler;
 use App\Domain\Event\EventRepository;
+use App\Domain\Order\Basket;
 use App\Domain\Order\EventReference;
+use App\Domain\Order\NoChannelCharges;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\OrderRepository;
@@ -54,9 +56,9 @@ final class AppliedDiscountsColumnTest extends KernelTestCase
             new AppliedDiscount('Geste', Money::cents(30), new Ulid(), DiscountAction::of(DiscountActionKind::AmountOff, 30)),
         ];
         $event = self::getContainer()->get(EventRepository::class)->get($eventId);
-        $order = Order::place('CMD-JSON', $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), BusinessTime::at('2026-11-21 15:00'), [
+        $order = Order::place('CMD-JSON', $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), BusinessTime::at('2026-11-21 15:00'), new Basket([
             new OrderedItem(self::getContainer()->get(ProductRepository::class)->get($sticker)->sellable(null), 3),
-        ], $discounts);
+        ], $discounts), null, new NoChannelCharges());
         self::getContainer()->get(OrderRepository::class)->add($order);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::getContainer()->get(EntityManagerInterface::class)->clear();

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Product\MoveVariant;
 
 use App\Application\Integration\Connectors;
+use App\Application\Integration\ImportDiscountLabel;
 use App\Application\Integration\LinePrices;
-use App\Application\Translator;
 use App\Domain\Order\Order;
 use App\Domain\Product\Product;
 use App\Domain\Sales\SalesChannelRepository;
@@ -17,7 +17,7 @@ final readonly class MovedSales
 {
     public function __construct(
         private Connectors $connectors,
-        private Translator $translator,
+        private ImportDiscountLabel $discountLabel,
         private SalesChannelRepository $channels,
     ) {
     }
@@ -25,13 +25,15 @@ final readonly class MovedSales
     public function move(Order $order, Ulid $productId, ?string $variant, Product $target, ?string $targetVariant, ?Money $unitCost): void
     {
         $channel = null === $order->channelId() ? null : $this->channels->get($order->channelId());
-        $order->moveSales(
-            $productId,
-            $variant,
-            $target->sellableOn($channel?->id(), $targetVariant, $order->placedAt()),
-            $unitCost,
-            $this->raisedPricesDiscount($order),
-        );
+        $to = $target->sellableOn($channel?->id(), $targetVariant, $order->placedAt());
+        if (null !== $unitCost) {
+            $order->fillMissingCosts($productId, $variant, $unitCost);
+        }
+        $label = $this->raisedPricesDiscount($order);
+        if (null !== $label) {
+            $order->raisePricesTo($productId, $variant, $to->sellingPrice, $label);
+        }
+        $order->moveSales($productId, $variant, $to);
     }
 
     private function raisedPricesDiscount(Order $order): ?string
@@ -40,6 +42,6 @@ final readonly class MovedSales
             return null;
         }
 
-        return $this->translator->trans('import.discount', ['service' => $this->connectors->labelOf($order->source())]);
+        return $this->discountLabel->of($order->source());
     }
 }

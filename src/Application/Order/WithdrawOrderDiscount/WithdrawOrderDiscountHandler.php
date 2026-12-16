@@ -21,8 +21,7 @@ final readonly class WithdrawOrderDiscountHandler
     public function __invoke(string $orderId, string $ruleId): void
     {
         $order = $this->orders->get(Ulid::fromString($orderId));
-        $order->withdrawDiscount(Ulid::fromString($ruleId));
-        $this->charges->charge($order);
+        $order->withdrawDiscount(Ulid::fromString($ruleId), $this->charges);
         $this->transaction->commit();
     }
 }

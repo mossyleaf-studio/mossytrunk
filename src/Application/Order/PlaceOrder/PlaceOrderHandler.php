@@ -10,6 +10,7 @@ use App\Application\Reference\ReferenceGenerator;
 use App\Application\Stock\StockKeeper;
 use App\Application\Transaction;
 use App\Domain\Event\EventRepository;
+use App\Domain\Order\Basket;
 use App\Domain\Order\EventReference;
 use App\Domain\Order\Exception\NoEventOnOrderDate;
 use App\Domain\Order\Order;
@@ -45,11 +46,11 @@ final readonly class PlaceOrderHandler
         $items = $this->stock->withdraw($event?->id(), $this->pricing->items($command->lines, $command->placedAt, $channel));
         $reference = $this->references->next(ReferenceKind::Order, ReferenceSubject::at($command->placedAt));
         $discounts = $this->pricing->discounts($items, $command->placedAt, null, $command->discountRuleIds);
+        $basket = new Basket($items, $discounts);
         $order = null === $event
-            ? Order::placeOn($reference, $channel->id(), $channel->workspace(), $command->placedAt, $items, $discounts)
-            : Order::place($reference, $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), $command->placedAt, $items, $discounts, $channel->id());
+            ? Order::placeOn($reference, $channel->id(), $channel->workspace(), $command->placedAt, $basket, $this->charges)
+            : Order::place($reference, $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), $command->placedAt, $basket, $channel->id(), $this->charges);
         $order->annotate($command->note);
-        $this->charges->charge($order);
 
         $this->orders->add($order);
         $this->transaction->commit();

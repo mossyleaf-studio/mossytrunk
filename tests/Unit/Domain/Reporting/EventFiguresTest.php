@@ -6,7 +6,9 @@ namespace App\Tests\Unit\Domain\Reporting;
 
 use App\Domain\Event\Event;
 use App\Domain\Event\ExpenseShares;
+use App\Domain\Order\Basket;
 use App\Domain\Order\EventReference;
+use App\Domain\Order\NoChannelCharges;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Product\Product;
@@ -49,9 +51,9 @@ final class EventFiguresTest extends TestCase
         $at = new \DateTimeImmutable('2026-07-10 14:00', new \DateTimeZone('Europe/Paris'));
 
         $orders = [
-            Order::place('CMD-1', TestWorkspace::get(), $ref, $at, [new OrderedItem($sticker->sellable(null), 3), new OrderedItem($tshirt->sellable('M'), 1)], [new AppliedDiscount('3 pour 10', Money::cents(200))]),
-            Order::place('CMD-1', TestWorkspace::get(), $ref, $at, [new OrderedItem($tshirt->sellable('M'), 2), new OrderedItem($print->sellable(null), 1)], []),
-            Order::place('CMD-1', TestWorkspace::get(), $ref, $at, [new OrderedItem($tshirt->sellable('S'), 1)], []),
+            Order::place('CMD-1', TestWorkspace::get(), $ref, $at, new Basket([new OrderedItem($sticker->sellable(null), 3), new OrderedItem($tshirt->sellable('M'), 1)], [new AppliedDiscount('3 pour 10', Money::cents(200))]), null, new NoChannelCharges()),
+            Order::place('CMD-1', TestWorkspace::get(), $ref, $at, new Basket([new OrderedItem($tshirt->sellable('M'), 2), new OrderedItem($print->sellable(null), 1)]), null, new NoChannelCharges()),
+            Order::place('CMD-1', TestWorkspace::get(), $ref, $at, new Basket([new OrderedItem($tshirt->sellable('S'), 1)]), null, new NoChannelCharges()),
         ];
         $result = SalesFigures::of(RecordedSales::totals($orders), ExpenseShares::among([$event])->totalOf($event));
 

@@ -20,7 +20,9 @@ final readonly class RevisedLotCosts
         $productId = $item->product()->id();
         $orders = [];
         foreach ([...$this->orders->selling($productId), ...$this->orders->using($productId)] as $order) {
-            $orders[spl_object_id($order)] = $order;
+            if (!$order->isRefunded()) {
+                $orders[spl_object_id($order)] = $order;
+            }
         }
         array_map(static fn (Order $order): int => $order->recost($productId, $item->variant(), $revision->newCostOf(...)), $orders);
     }

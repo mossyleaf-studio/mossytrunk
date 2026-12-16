@@ -70,9 +70,14 @@ class OrderLine
         return ($this->productId?->equals($productId) ?? false) && $this->variant === $variant;
     }
 
-    public function sells(SellableItem $item): bool
+    public function sellsAt(SellableItem $item): bool
     {
-        return null !== $item->productId && $this->isFor($item->productId, $item->variant);
+        return null !== $item->productId && $this->isFor($item->productId, $item->variant) && $this->unitPrice->equals($item->sellingPrice);
+    }
+
+    public function sellable(): SellableItem
+    {
+        return new SellableItem($this->productId, $this->variant, $this->productName, $this->unitPrice, Money::zero(), null);
     }
 
     public function reassign(SellableItem $item): void
@@ -89,11 +94,6 @@ class OrderLine
         $copy->order = $order;
 
         return $copy;
-    }
-
-    public function sellsSameAs(self $other): bool
-    {
-        return null !== $other->productId && $this->isFor($other->productId, $other->variant);
     }
 
     public function identify(SellableItem $item, Money $cost): void
@@ -142,11 +142,6 @@ class OrderLine
         $this->unitPrice = $unitPrice;
 
         return $raise;
-    }
-
-    public function sameUnitAmountsAs(self $other): bool
-    {
-        return $this->unitPrice->equals($other->unitPrice);
     }
 
     public function add(int $quantity, Money $cost): void

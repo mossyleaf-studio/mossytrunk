@@ -7,7 +7,9 @@ namespace App\Tests\Functional\Application\Reporting;
 use App\Application\Product\CreateProductType\CreateProductTypeHandler;
 use App\Application\Reporting\ProductsAnalysis\GetProductsAnalysisHandler;
 use App\Domain\Event\Event;
+use App\Domain\Order\Basket;
 use App\Domain\Order\EventReference;
+use App\Domain\Order\NoChannelCharges;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Product\Product;
@@ -164,7 +166,7 @@ final class ProductsAnalysisTest extends KernelTestCase
             }
             $reference = 'CMD-'.++$this->reference;
             $placedAt = BusinessTime::at("$day 12:00");
-            $entityManager->persist($where instanceof Event ? Order::place($reference, $where->workspace(), new EventReference($where->id(), $where->name(), $where->period()), $placedAt, $items, $discounts) : Order::placeOn($reference, $where->id(), $where->workspace(), $placedAt, $items, $discounts));
+            $entityManager->persist($where instanceof Event ? Order::place($reference, $where->workspace(), new EventReference($where->id(), $where->name(), $where->period()), $placedAt, new Basket($items, $discounts), null, new NoChannelCharges()) : Order::placeOn($reference, $where->id(), $where->workspace(), $placedAt, new Basket($items, $discounts), new NoChannelCharges()));
         }
     }
 }

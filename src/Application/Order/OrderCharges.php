@@ -6,11 +6,12 @@ namespace App\Application\Order;
 
 use App\Application\Integration\Connectors;
 use App\Application\Translator;
+use App\Domain\Order\ChannelChargePolicy;
 use App\Domain\Order\Order;
 use App\Domain\Sales\SalesChannelRepository;
 use App\Domain\Shared\OrderCharge;
 
-final readonly class OrderCharges
+final readonly class OrderCharges implements ChannelChargePolicy
 {
     public function __construct(
         private Connectors $connectors,
@@ -19,11 +20,12 @@ final readonly class OrderCharges
     ) {
     }
 
-    public function charge(Order $order): void
+    public function chargesOn(Order $order): array
     {
         $channel = null === $order->channelId() ? null : $this->channels->get($order->channelId());
         $charges = null === $channel ? [] : $channel->chargesOn($order->total());
-        $order->chargeChannelCosts([...$charges, ...$this->reportedFees($order)]);
+
+        return [...$charges, ...$this->reportedFees($order)];
     }
 
     /**
