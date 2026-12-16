@@ -25,6 +25,7 @@ import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useServices } from '../composables/useServices.js';
 import { useStock } from '../composables/useStock.js';
 import { useModalTarget } from '../composables/useModalTarget.js';
+import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 import { typeColors } from '../composables/useTypeColor.js';
 
@@ -32,6 +33,7 @@ const { products, activeProducts, load, create, update, batchUpdate, removeSelec
 const { types, activeTypes, load: loadTypes, allVariantsOf } = useProductTypes();
 const filters = useProductFilters(products, types, activeTypes);
 const toast = useToast();
+const { run } = useMutation({ reload: () => load() });
 const { t } = useI18n();
 const { restock } = useStock();
 const { channels, load: loadChannels } = useSalesChannels();
@@ -85,34 +87,25 @@ async function onRestocked({ quantity, variant }) {
 }
 
 async function onRemove(product) {
-    if (await toast.attempt(() => remove(product.id), t('products.toast.removed', { name: product.displayName }))) {
+    if (await run(() => remove(product.id), t('products.toast.removed', { name: product.displayName }))) {
         filters.selectedIds.value = filters.selectedIds.value.filter((id) => id !== product.id);
-        await load();
     }
 }
 
 async function onRemoveSelected() {
-    const removed = await toast.attempt(async () => {
-        const { deleted } = await removeSelected(filters.selectedIds.value);
-        toast.success(t('products.toast.selectionRemoved', deleted));
-    });
-    if (removed) {
+    if (await run(() => removeSelected(filters.selectedIds.value), ({ deleted }) => t('products.toast.selectionRemoved', deleted))) {
         filters.clearSelection();
-        await load();
     }
 }
 
 async function onArchive(product) {
-    await archive(product.id);
-    toast.success(t('products.toast.archived', { name: product.displayName }));
-    filters.selectedIds.value = filters.selectedIds.value.filter((id) => id !== product.id);
-    await load();
+    if (await run(() => archive(product.id), t('products.toast.archived', { name: product.displayName }))) {
+        filters.selectedIds.value = filters.selectedIds.value.filter((id) => id !== product.id);
+    }
 }
 
 async function onRestore(product) {
-    await restore(product.id);
-    toast.success(t('products.toast.restored', { name: product.displayName }));
-    await load();
+    await run(() => restore(product.id), t('products.toast.restored', { name: product.displayName }));
 }
 
 async function onTypeSaved(name, created) {
