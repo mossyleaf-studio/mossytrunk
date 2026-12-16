@@ -6,6 +6,7 @@ import { ToggleGroupItem } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDateRangePicker from '../ui/BaseDateRangePicker.vue';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
+import { exportPeriods } from '../../composables/exportPeriods.js';
 import { formatDate, localDay } from '../../composables/useDate.js';
 
 const props = defineProps({
@@ -14,12 +15,11 @@ const props = defineProps({
 
 const { t } = useI18n();
 
-const today = new Date();
-const quarterStart = Math.floor(today.getMonth() / 3) * 3;
+const periods = exportPeriods(localDay());
 const presets = {
-    lastMonth: { label: 'accounting.export.lastMonth', from: localDay(new Date(today.getFullYear(), today.getMonth() - 1, 1)), to: localDay(new Date(today.getFullYear(), today.getMonth(), 0)) },
-    lastQuarter: { label: 'accounting.export.lastQuarter', from: localDay(new Date(today.getFullYear(), quarterStart - 3, 1)), to: localDay(new Date(today.getFullYear(), quarterStart, 0)) },
-    thisYear: { label: 'accounting.export.thisYear', from: `${today.getFullYear()}-01-01`, to: localDay(today) },
+    lastMonth: { label: 'accounting.export.lastMonth', ...periods.lastMonth },
+    lastQuarter: { label: 'accounting.export.lastQuarter', ...periods.lastQuarter },
+    thisYear: { label: 'accounting.export.thisYear', ...periods.thisYear },
     custom: { label: 'accounting.export.custom' },
 };
 
