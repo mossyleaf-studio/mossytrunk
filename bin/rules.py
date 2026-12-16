@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 import fnmatch
+import importlib.util
 import json
 import os
 import re
 import subprocess
 import sys
 import tomllib
-from pathlib import Path
 
 STYLED = (".css", ".scss", ".vue", ".svelte")
 MARKUP = (".vue", ".svelte", ".twig", ".html")
@@ -26,6 +26,11 @@ SUITE = re.compile(
     r"|playwright test|\bphpunit\b|uses: \./\.github/workflows/"
 )
 HEX = re.compile(r"(^\s*[\w-]+\(|:\s)[^;{}]*(?<!url\()#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?=[\s;,)]|$)")
+BUILD_FILES = ("Makefile", "common.mk", "android.mk")
+SYNCED = BUILD_FILES + (
+    "bin/crap", "bin/rules.py", "e2e/tests/support/layout.js", "deptrac.yaml", "phpunit.dist.xml",
+    ".github/workflows/ci.yml", ".github/actions/dev-stack/action.yml",
+)
 TEST_FILE = re.compile(r"\.(test|spec)\.|(^|/)tests?/|/mock")
 
 
@@ -102,77 +107,31 @@ def rule_rows(path, text, config):
         yield text.count("\n", 0, tag.start()) + 1, "make the whole row clickable, not only its title"
 
 
-def rule_native_controls(path, text, config=None):
+def rule_native_controls(path, text, config):
     if not path.endswith(".vue"):
         return
-    if re.search(r"<select\b", text, re.I):
-        yield text.count("\n", 0, text.lower().find("<select")) + 1, "use BaseSelect or BaseCombobox, not a native select"
-    for match in re.finditer(r"<input\b[^>]*\btype\s*=\s*[\"']?(checkbox|radio|date|number)\b", text, re.I):
-        yield text.count("\n", 0, match.start()) + 1, "use a Reka-based Base component, not a native specialized input"
+    for match in re.finditer(r"<select\b|<input\b[^>]*\btype\s*=\s*[\"']?(checkbox|radio|date|number)\b", text, re.I):
+        yield text.count("\n", 0, match.start()) + 1, "use a Reka-based Base component, not a native select or specialized input"
 
 
-def rule_phpstan_suppressions(path, text, config=None):
+def rule_phpstan_suppression(path, text, config):
     if not path.endswith(".php"):
         return
-    for match in re.finditer(r"@phpstan-ignore(?:-next-line)?|phpstan-ignore", text):
-        yield text.count("\n", 0, match.start()) + 1, "remove the PHPStan suppression and fix the type error"
+    for match in re.finditer(r"@?phpstan-ignore", text):
+        yield text.count("\n", 0, match.start()) + 1, "fix the type error, or list the ignore in phpstan.dist.neon, never inline"
 
 
-def rule_json_decode(path, text, config=None):
-    if not path.endswith(".php"):
+def rule_json_decode(path, text, config):
+    if not path.endswith(".php") or not path.startswith("src/") or path.startswith(("src/Infrastructure/", "src/Presentation/")):
         return
-    if not path.startswith("src/"):
-        return
-    if not path.startswith(("src/Infrastructure/", "src/Presentation/")):
-        for match in re.finditer(r"\bjson_decode\s*\(", text):
-            yield text.count("\n", 0, match.start()) + 1, "decode JSON in infrastructure or presentation, not domain/application"
-
-
-def flatten_keys(value, prefix=""):
-    if not isinstance(value, dict):
-        return {prefix} if prefix else set()
-    keys = set()
-    for name, child in value.items():
-        key = f"{prefix}.{name}" if prefix else name
-        if isinstance(child, dict):
-            keys.update(flatten_keys(child, key))
-        else:
-            keys.add(key)
-    return keys
-
-
-def rule_translation_keys(root):
-    root = Path(root)
-    base = root / "assets/vue/i18n"
-    languages = ("en", "fr")
-    for namespace in sorted({path.name for language in languages for path in (base / language).glob("*.json")}):
-        payloads = {}
-        for language in languages:
-            path = base / language / namespace
-            if not path.is_file():
-                yield str(path), 1, f"{namespace} is missing in {language}"
-                continue
-            payloads[language] = flatten_keys(json.loads(path.read_text(encoding="utf-8")))
-        if set(payloads) != set(languages):
-            continue
-        for language in languages:
-            other = "fr" if language == "en" else "en"
-            for key in sorted(payloads[language] - payloads[other]):
-                yield f"assets/vue/i18n/{other}/{namespace}", 1, f"{key} is missing in {other}"
-
-
-def rule_file_limits(root, limits):
-    root = Path(root)
-    for path, limit in limits.items():
-        target = root / path
-        if not target.is_file():
-            continue
-        lines = len(target.read_text(encoding="utf-8").splitlines())
-        if lines > limit:
-            yield path, 1, f"{lines} lines, responsibility ratchet allows at most {limit}"
+    for match in re.finditer(r"\bjson_decode\s*\(", text):
+        yield text.count("\n", 0, match.start()) + 1, "decode JSON in Infrastructure or Presentation, not in Domain or Application"
 
 
 PER_FILE = {
+    "native-controls": rule_native_controls,
+    "phpstan-suppression": rule_phpstan_suppression,
+    "json-decode": rule_json_decode,
     "layers": rule_layers,
     "colours": rule_colours,
     "icons": rule_icons,
@@ -247,6 +206,38 @@ def rule_map(root, files, config):
             yield config["map"]["file"], 1, "%s is missing from the map" % path
 
 
+def keys_of(value, prefix=""):
+    if not isinstance(value, dict):
+        return {prefix}
+    return set().union(set(), *(keys_of(child, prefix + "." + name if prefix else name) for name, child in value.items()))
+
+
+def rule_translations(root):
+    base = "assets/vue/i18n"
+    languages = sorted(name for name in os.listdir(os.path.join(root, base)) if os.path.isdir(os.path.join(root, base, name))) if os.path.isdir(os.path.join(root, base)) else []
+    namespaces = sorted({name for language in languages for name in os.listdir(os.path.join(root, base, language)) if name.endswith(".json")})
+    for namespace in namespaces:
+        keys = {}
+        for language in languages:
+            path = os.path.join(base, language, namespace)
+            if os.path.isfile(os.path.join(root, path)):
+                keys[language] = keys_of(json.load(open(os.path.join(root, path), encoding="utf-8")))
+            else:
+                yield path, 1, "%s is missing in %s" % (namespace, language)
+        every = set().union(*keys.values()) if keys else set()
+        for language, present in keys.items():
+            for key in sorted(every - present):
+                yield os.path.join(base, language, namespace), 1, "%s is missing in %s" % (key, language)
+
+
+def rule_file_limits(root, config):
+    for path, limit in config.get("fileLimits", {}).items():
+        if os.path.isfile(os.path.join(root, path)):
+            lines = len(open(os.path.join(root, path), encoding="utf-8").read().splitlines())
+            if lines > limit:
+                yield path, 1, "%d lines, the ratchet allows %d: split it, never raise the limit" % (lines, limit)
+
+
 def rule_crates(root, files):
     manifests = subprocess.run(
         ["git", "ls-files", "-co", "--exclude-standard", "--", "Cargo.toml", "*/Cargo.toml"],
@@ -269,6 +260,35 @@ def rule_crates(root, files):
                         yield manifest, 1, "%s is never used: delete the dependency" % name
 
 
+def changed_files(root):
+    base = subprocess.run(
+        ["git", "merge-base", os.environ.get("RULES_BASE", "origin/main"), "HEAD"],
+        cwd=root, capture_output=True, text=True,
+    )
+    if base.returncode:
+        return []
+    git = lambda *args: subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.split()
+    return git("diff", "--name-only", base.stdout.strip()) + git("ls-files", "-o", "--exclude-standard")
+
+
+def rule_build(root):
+    changed = changed_files(root)
+    build = [path for path in changed if path in BUILD_FILES]
+    if build and any(path not in SYNCED for path in changed):
+        for path in build:
+            yield path, 1, "change Makefile and common.mk in a pull request of their own, with no other file"
+
+
+def local_rules(root):
+    path = os.path.join(root, "bin", "rules_local.py")
+    if not os.path.isfile(path):
+        return {}, {}
+    spec = importlib.util.spec_from_file_location("rules_local", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return getattr(module, "PER_FILE", {}), getattr(module, "PER_REPO", {})
+
+
 def check(root):
     with open(os.path.join(root, "rules.json"), encoding="utf-8") as handle:
         config = json.load(handle)
@@ -282,22 +302,22 @@ def check(root):
             if not matches(path, config.get("ignore", [])):
                 files.append((path, open(os.path.join(root, path), encoding="utf-8").read()))
     found = []
-    for rule, scan in PER_FILE.items():
+    local_per_file, local_per_repo = local_rules(root)
+    for rule, scan in {**PER_FILE, **local_per_file}.items():
         allowed = config.get("allow", {}).get(rule, [])
         for path, text in files:
             if not matches(path, allowed):
                 found += [(path, number, rule, why) for number, why in scan(path, text, config)]
-    for path, text in files:
-        found += [(path, number, "native-controls", why) for number, why in rule_native_controls(path, text, config)]
-        found += [(path, number, "phpstan-suppression", why) for number, why in rule_phpstan_suppressions(path, text, config)]
-        found += [(path, number, "json-decode", why) for number, why in rule_json_decode(path, text, config)]
     found += [(path, number, "banned", why) for path, number, why in rule_banned(files, config)]
     found += [(path, number, "comments", why) for path, number, why in rule_comments(files, config)]
     found += [(path, number, "ci", why) for path, number, why in rule_ci(root)]
     found += [(path, number, "crates", why) for path, number, why in rule_crates(root, files)]
     found += [(path, number, "map", why) for path, number, why in rule_map(root, files, config)]
-    found += [(path, number, "translations", why) for path, number, why in rule_translation_keys(root)]
-    found += [(path, number, "file-limit", why) for path, number, why in rule_file_limits(root, config.get("fileLimits", {}))]
+    found += [(path, number, "translations", why) for path, number, why in rule_translations(root)]
+    found += [(path, number, "file-limit", why) for path, number, why in rule_file_limits(root, config)]
+    found += [(path, number, "build", why) for path, number, why in rule_build(root)]
+    for rule, scan in local_per_repo.items():
+        found += [(path, number, rule, why) for path, number, why in scan(root, files, config)]
     return found
 
 
