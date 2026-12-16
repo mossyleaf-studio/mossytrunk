@@ -11,7 +11,7 @@ use App\Shared\Infrastructure\Http\Json;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-final class FakeEtsyGateway implements EtsyGateway
+final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyListingsGateway
 {
     public const string UNREADABLE_KEYSTRING = 'unreadable';
 
