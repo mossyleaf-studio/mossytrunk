@@ -49,6 +49,10 @@
         "src/Purchasing/Domain/SupplierOrder.php": 356,
         "src/Stock/Domain/StockItem.php": 312
     },
+    "mergeKeys": {
+        "src/Order/Domain/Order.php": ["eventId", "source", "channelId"],
+        "src/Purchasing/Domain/SupplierOrder.php": ["supplier", "status", "exchangeRate"]
+    },
     "bareStrings": {
         "variant": 57
     },
@@ -61,7 +65,7 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 118,
+            "App\\Order\\Domain\\Order": 115,
             "App\\Product\\Domain\\Product": 68,
             "App\\Purchasing\\Domain\\SupplierOrder": 67,
             "App\\Discount\\Domain\\DiscountRule": 40,

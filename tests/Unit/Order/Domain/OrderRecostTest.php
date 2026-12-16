@@ -121,6 +121,15 @@ final class OrderRecostTest extends TestCase
         self::assertSame($figures, [$order->costOfGoods()->amount(), $order->profit()->amount(), $order->total()->amount()]);
     }
 
+    public function testMergingOrdersAddsUpTheirSuppliesOfTheSameVariant(): void
+    {
+        $order = $this->orderUsing([['S', 2, 40], ['M', 1, 10]]);
+
+        $order->absorb($this->orderUsing([['S', 3, 60], ['M', 1, 10]]), new NoChannelCharges());
+
+        self::assertSame([[5, 100], [2, 20]], array_map(static fn (OrderSupply $supply): array => [$supply->quantity(), $supply->cost()->amount()], $order->supplies()));
+    }
+
     public function testARefundedOrderKeepsItsSupplyCosts(): void
     {
         $order = $this->orderUsing([['S', 2, 40]]);

@@ -206,6 +206,16 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.bare(text, {"variant": 1})))
         self.assertEqual(1, len(self.bare(text, {"variant": 3})))
 
+    def merge_keys(self, body):
+        files = [("src/Order/Domain/Order.php", "class Order {\n    private function mergeObstacleWith(self $other): ?string\n    {\n%s    }\n}\n" % body)]
+        config = {"mergeKeys": {"src/Order/Domain/Order.php": ["eventId", "source", "channelId"]}}
+        return list(rules_local.PER_REPO["merge-keys"](".", files, config))
+
+    def test_a_merge_rule_must_mention_every_grouping_property(self):
+        body = "        return $this->eventId === $other->eventId && $this->source === $other->source;\n"
+        self.assertEqual(1, len(self.merge_keys(body)))
+        self.assertEqual([], self.merge_keys(body + "        $this->channelId;\n"))
+
 
 if __name__ == "__main__":
     unittest.main()
