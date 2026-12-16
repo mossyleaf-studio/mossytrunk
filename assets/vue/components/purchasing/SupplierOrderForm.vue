@@ -25,6 +25,7 @@ import PurchaseLinePicker from './PurchaseLinePicker.vue';
 import SupplierSelect from './SupplierSelect.vue';
 import { landedCosts } from '../../composables/usePurchasing.js';
 import { localDay } from '../../composables/useDate.js';
+import { readStored, writeStored } from '../../composables/useStorage.js';
 
 const { t } = useI18n();
 
@@ -90,22 +91,8 @@ const otherDraftKept = ref(false);
 const keepsDraft = () => !props.order && !otherDraftKept.value;
 let draftTimer = null;
 
-function readDraft() {
-    try {
-        return JSON.parse(window.localStorage.getItem(DRAFT_KEY) ?? 'null');
-    } catch {
-        return null;
-    }
-}
-
-function writeDraft(draft) {
-    try {
-        if (draft === null) window.localStorage.removeItem(DRAFT_KEY);
-        else window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    } catch {
-        return;
-    }
-}
+const readDraft = () => readStored('localStorage', DRAFT_KEY, null);
+const writeDraft = (draft) => writeStored('localStorage', DRAFT_KEY, draft);
 
 function discardDraft() {
     writeDraft(null);

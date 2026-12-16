@@ -51,7 +51,7 @@ const { t } = useI18n();
     height: 1rem;
     border: 0.125rem solid var(--color-on-swatch);
     border-radius: 50%;
-    box-shadow: 0 0 0 0.0625rem rgb(0 0 0 / 0.35);
+    box-shadow: var(--shadow-ring);
 }
 
 .color-panel__row { display: flex; align-items: center; gap: var(--space-2); }

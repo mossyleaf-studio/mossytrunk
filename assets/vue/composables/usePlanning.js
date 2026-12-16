@@ -1,5 +1,7 @@
 import { ref } from 'vue';
 import { useApi } from './useApi.js';
+import { useToast } from './useToast.js';
+import { t } from '../i18n/index.js';
 
 export const releaseOf = (planning, kind, id) => planning?.releases.find((release) => release.owner.kind === kind && release.owner.id === id) ?? null;
 
@@ -41,6 +43,29 @@ export function usePlanning() {
         reviseRestock: (id, payload) => api.put(`/api/restocks/${id}`, payload),
         cancelRestock: (id) => api.del(`/api/restocks/${id}`),
         orderRestock: (id, supplierOrderId) => api.put(`/api/restocks/${id}/supplier-order`, { supplierOrderId }),
+    };
+}
+
+export function useReleaseActions({ reload }) {
+    const toast = useToast();
+    const { cancel, tick, tickItem } = usePlanning();
+
+    return {
+        async saved(name, planned) {
+            toast.success(t(planned ? 'planning.toast.planned' : 'planning.toast.replanned', { name }));
+            await reload();
+        },
+        async cancelled(name, release) {
+            if (await toast.attempt(() => cancel(release.id), t('planning.toast.cancelled', { name }))) await reload();
+        },
+        async ticked(release, step, done) {
+            await toast.attempt(() => tick(release.id, step, done));
+            await reload();
+        },
+        async tickedItem(item, done) {
+            await toast.attempt(() => tickItem(item, done));
+            await reload();
+        },
     };
 }
 

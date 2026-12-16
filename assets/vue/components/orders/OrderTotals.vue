@@ -52,7 +52,7 @@ const { t } = useI18n();
 .order-totals__row dd { margin: 0; }
 .order-totals__amount { display: inline-flex; align-items: center; gap: var(--space-1); }
 .order-totals__row--discount { color: var(--color-success); }
-.order-totals__rule { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
+.order-totals__rule { color: inherit; text-decoration: underline; text-underline-offset: 0.175rem; }
 .order-totals__rule:hover { text-decoration-thickness: 0.125rem; }
 .order-totals__row--total {
     margin-top: var(--space-1);

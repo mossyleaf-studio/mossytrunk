@@ -6,6 +6,7 @@ import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import TypeMark from '../ui/TypeMark.vue';
+import { readStored, writeStored } from '../../composables/useStorage.js';
 
 defineProps({
     groups: { type: Array, required: true },
@@ -15,21 +16,8 @@ defineProps({
 const { t } = useI18n();
 
 const STORAGE_KEY = 'mossytrunk.orderRecap.visible';
-const readVisible = () => {
-    try {
-        return window.localStorage.getItem(STORAGE_KEY) !== 'false';
-    } catch {
-        return true;
-    }
-};
-const visible = ref(readVisible());
-watch(visible, (value) => {
-    try {
-        window.localStorage.setItem(STORAGE_KEY, String(value));
-    } catch {
-        return undefined;
-    }
-});
+const visible = ref(readStored('localStorage', STORAGE_KEY, true));
+watch(visible, (value) => writeStored('localStorage', STORAGE_KEY, value));
 </script>
 
 <template>

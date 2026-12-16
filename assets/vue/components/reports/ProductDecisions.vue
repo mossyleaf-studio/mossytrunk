@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TriangleAlert } from '@lucide/vue';
 import BaseCard from '../ui/BaseCard.vue';
@@ -16,7 +16,7 @@ import StockStateBadge from './StockStateBadge.vue';
 import VerdictBadge from './VerdictBadge.vue';
 import VerdictTiles from './VerdictTiles.vue';
 import { formatCents } from '../../composables/useMoney.js';
-import { QUADRANTS, VERDICTS, formatRate, reasonSentence } from '../../composables/useProductAnalysis.js';
+import { QUADRANTS, VERDICTS, formatRate, orDash, reasonSentence } from '../../composables/useProductAnalysis.js';
 import { queryText } from '../../composables/useQueryState.js';
 import { normalize } from '../../composables/useSearch.js';
 import { useSort } from '../../composables/useSort.js';
@@ -59,17 +59,20 @@ const filtered = computed(() => {
     return props.analysis.products.filter((product) => (!current.value || verdict.value === ALL || product.verdict === verdict.value)
         && (needle === '' || normalize(`${product.name} ${product.typeName}`).includes(needle)));
 });
-const { sorted, sortKey, direction, sortBy, ariaSort } = useSort(filtered, columns, Object.hasOwn(columns, sort.value) ? sort.value : 'margin', dir.value === 'asc' ? 'ascending' : 'descending');
-watch([sortKey, direction], ([key, order]) => {
-    sort.value = key;
-    dir.value = order === 'ascending' ? 'asc' : 'desc';
+const sortState = computed({
+    get: () => (Object.hasOwn(columns, sort.value) ? sort.value : 'margin'),
+    set: (value) => { sort.value = value; },
 });
+const directionState = computed({
+    get: () => (dir.value === 'asc' ? 'ascending' : 'descending'),
+    set: (value) => { dir.value = value === 'ascending' ? 'asc' : 'desc'; },
+});
+const { sorted, sortBy, ariaSort } = useSort(filtered, columns, sortState, directionState);
 
 const slots = (product) => [
     ...props.analysis.events.map((event, index) => ({ name: event.name, units: product.byEvent[index] })),
     ...(props.analysis.offEventOrders > 0 ? [{ name: t('reports-decisions.strip.offEvent'), units: product.offEvent }] : []),
 ];
-const orDash = (value, format) => (value === null ? '—' : format(value));
 
 const judgedTypes = computed(() => props.analysis.types.filter((type) => type.popularFrom !== null));
 </script>
