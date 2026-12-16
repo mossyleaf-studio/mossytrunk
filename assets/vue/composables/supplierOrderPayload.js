@@ -4,7 +4,7 @@ export function toPayload(form, { received, discount }) {
         orderedOn: form.orderedOn,
         receivedOn: received ? form.receivedOn : null,
         supplierReference: form.supplierReference.trim() || null,
-        lines: form.lines.map(({ productId, variant, quantity, totalPrice, received: got }) => ({ productId, variant, quantity: quantity ?? 0, totalPrice: totalPrice ?? 0, received: received ? got ?? -1 : null })),
+        lines: form.lines.map(({ productId, variant, quantity, totalPrice, received: got }) => ({ productId, variant, quantity: quantity ?? 0, totalPrice: totalPrice ?? 0, received: received ? got : null })),
         discount,
         deliveryFees: form.deliveryFees ?? 0,
         currency: form.currency,

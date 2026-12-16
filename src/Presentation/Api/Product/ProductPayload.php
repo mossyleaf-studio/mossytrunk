@@ -7,6 +7,7 @@ namespace App\Presentation\Api\Product;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductKind;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 final readonly class ProductPayload
 {
@@ -19,7 +20,7 @@ final readonly class ProductPayload
         #[Assert\Length(max: 255)]
         public string $name = '',
         #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
-        public int $sellingPrice = 0,
+        public ?int $sellingPrice = null,
         #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])]
         #[Assert\Unique(message: 'variant.duplicate')]
         public array $variants = [],
@@ -35,6 +36,14 @@ final readonly class ProductPayload
         #[Assert\Choice(callback: [self::class, 'kinds'], message: 'product.kind.invalid')]
         public string $kind = 'article',
     ) {
+    }
+
+    #[Assert\Callback]
+    public function requireASellingPriceForAnArticle(ExecutionContextInterface $context): void
+    {
+        if (ProductKind::Supply !== ProductKind::tryFrom($this->kind) && null === $this->sellingPrice) {
+            $context->buildViolation('sellingPrice.required')->atPath('sellingPrice')->addViolation();
+        }
     }
 
     /**

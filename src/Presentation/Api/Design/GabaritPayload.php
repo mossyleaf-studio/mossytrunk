@@ -21,8 +21,9 @@ final readonly class GabaritPayload
         #[Assert\NotBlank(message: 'productType.required')]
         #[Assert\Ulid(message: 'productType.invalid')]
         public ?string $typeId = null,
+        #[Assert\NotNull(message: 'sellingPrice.required')]
         #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
-        public int $sellingPrice = 0,
+        public ?int $sellingPrice = null,
         #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])]
         public array $variants = [],
         #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'adaptation.blank')])]
@@ -33,11 +34,11 @@ final readonly class GabaritPayload
 
     public function toCreate(): CreateGabarit
     {
-        return new CreateGabarit($this->name, $this->typeId, $this->sellingPrice, $this->variants, $this->adaptations);
+        return new CreateGabarit($this->name, $this->typeId, (int) $this->sellingPrice, $this->variants, $this->adaptations);
     }
 
     public function toUpdate(string $gabaritId): UpdateGabarit
     {
-        return new UpdateGabarit($gabaritId, $this->name, $this->typeId, $this->sellingPrice, $this->variants, $this->adaptations);
+        return new UpdateGabarit($gabaritId, $this->name, $this->typeId, (int) $this->sellingPrice, $this->variants, $this->adaptations);
     }
 }

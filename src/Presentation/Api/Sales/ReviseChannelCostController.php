@@ -16,7 +16,7 @@ final class ReviseChannelCostController extends AbstractController
 {
     public function __invoke(string $id, string $costId, #[MapRequestPayload] ChannelCostPayload $payload, ReviseChannelCostHandler $reviseCost): Response
     {
-        $reviseCost($id, $costId, $payload->label, $payload->kind(), $payload->amount);
+        $reviseCost($id, $costId, $payload->label, $payload->kind(), (int) $payload->amount);
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
