@@ -5,8 +5,10 @@ import { formatDate } from './useDate.js';
 import { t } from '../i18n/index.js';
 
 export function useImport(service) {
-    const api = useApi();
-    const toast = useToast();
+    return createImporter(service, useApi(), useToast());
+}
+
+export function createImporter(service, api, toast) {
     const importing = ref(false);
     const problem = ref(null);
     const items = ref([]);
