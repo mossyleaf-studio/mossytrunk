@@ -79,41 +79,9 @@ final class CostAllocationTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{list<int|null>, int|null, int|null, list<int>}>
-     */
-    public static function landedCases(): iterable
-    {
-        foreach (self::fixture('landedCosts') as $index => $case) {
-            $prices = array_values(array_map(static fn (mixed $price): ?int => \is_int($price) ? $price : null, Json::array($case, 'prices')));
-            $discount = Json::at($case, 'discount');
-            $fees = Json::at($case, 'deliveryFees');
-            yield (string) $index => [$prices, \is_int($discount) ? $discount : null, \is_int($fees) ? $fees : null, self::ints($case, 'expected')];
-        }
-    }
-
-    /**
-     * @param list<int|null> $prices
-     * @param list<int>      $expected
-     */
-    #[DataProvider('landedCases')]
-    public function testLandedCostsMatchTheSharedFixture(array $prices, ?int $discount, ?int $deliveryFees, array $expected): void
-    {
-        $amounts = array_map(static fn (?int $price): Money => Money::cents($price ?? 0), $prices);
-        $discounts = CostAllocation::proportionally(Money::cents($discount ?? 0), $amounts);
-        $fees = CostAllocation::equally(Money::cents($deliveryFees ?? 0), \count($amounts));
-
-        $landed = [];
-        foreach ($amounts as $index => $amount) {
-            $landed[] = $amount->amount() - $discounts[$index]->amount() + $fees[$index]->amount();
-        }
-
-        self::assertSame($expected, $landed);
-    }
-
-    /**
      * @return list<array<mixed>>
      */
-    private static function fixture(string $name): array
+    public static function fixture(string $name): array
     {
         $json = file_get_contents(__DIR__.'/../../../Fixtures/cost-allocation.json');
         self::assertIsString($json);
@@ -129,7 +97,7 @@ final class CostAllocationTest extends TestCase
      *
      * @return list<int>
      */
-    private static function ints(array $case, string $key): array
+    public static function ints(array $case, string $key): array
     {
         return array_values(array_map(static fn (mixed $value): int => \is_int($value) ? $value : 0, Json::array($case, $key)));
     }

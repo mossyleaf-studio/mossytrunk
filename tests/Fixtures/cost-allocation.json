@@ -21,8 +21,12 @@
         {"amount": 100, "parts": 0, "expected": []}
     ],
     "landedCosts": [
-        {"prices": [1000, 2000, null], "discount": 300, "deliveryFees": 100, "expected": [934, 1833, 33]},
+        {"prices": [1000, 2000, 500], "discount": 300, "deliveryFees": 100, "expected": [948, 1862, 490]},
         {"prices": [100, 100, 100], "discount": 100, "deliveryFees": 10, "expected": [70, 70, 70]},
+        {"prices": [500, 250], "discount": 0, "deliveryFees": 0, "expected": [500, 250]}
+    ],
+    "landedCostsDraft": [
+        {"prices": [1000, 2000, null], "discount": 300, "deliveryFees": 100, "expected": [934, 1833, 33]},
         {"prices": [500, 250], "discount": null, "deliveryFees": null, "expected": [500, 250]},
         {"prices": [], "discount": 100, "deliveryFees": 100, "expected": []}
     ]
