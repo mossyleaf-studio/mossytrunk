@@ -34,6 +34,9 @@ final class ProductFactory extends PersistentObjectFactory
 
     protected function initialize(): static
     {
-        return $this->instantiateWith(Instantiator::namedConstructor('create')->disableHydration());
+        return $this->instantiateWith(Instantiator::namedConstructor('create')->disableHydration())
+            ->afterInstantiate(static function (Product $product): void {
+                $product->type()->offerVariants($product->variants());
+            });
     }
 }

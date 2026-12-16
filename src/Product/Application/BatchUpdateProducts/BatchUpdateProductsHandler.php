@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Product\Application\BatchUpdateProducts;
 
+use App\Product\Application\OfferedVariants;
 use App\Product\Application\ProductTypeChoice;
 use App\Product\Domain\ProductRepository;
 use App\Sales\Domain\SalesChannelRepository;
@@ -20,6 +21,7 @@ final readonly class BatchUpdateProductsHandler
         private StockKeeper $stock,
         private SalesChannelRepository $channels,
         private ClockInterface $clock,
+        private OfferedVariants $offered,
         private Transaction $transaction,
     ) {
     }
@@ -31,7 +33,7 @@ final readonly class BatchUpdateProductsHandler
         $selling = SellingRepricing::since($command->priceSinceDay, $now);
         $repricing = null === $command->channelPrice ? null : ChannelRepricing::of($command->channelPrice, $this->channels, $selling, $now);
 
-        $patch = new ProductBatchPatch($command, $type, $selling, $repricing);
+        $patch = new ProductBatchPatch($command, $type, $selling, $repricing, $this->offered);
         $products = $this->products->getMany(array_map(Ulid::fromString(...), array_values(array_unique($command->productIds))));
         foreach ($products as $product) {
             $patch->applyTo($product);

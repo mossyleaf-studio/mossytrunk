@@ -72,13 +72,13 @@ final readonly class MoveVariantHandler
 
     private function offerVariant(Product $target, ?string $targetVariant): void
     {
-        if (null === $targetVariant || $target->hasVariant($targetVariant)) {
+        if (null === $targetVariant || null !== $target->variantNamed($targetVariant)) {
             return;
         }
         if (!$target->hasVariants() && $this->orders->sells($target->id())) {
             throw new SoldWithoutVariant($target->displayName());
         }
-        $target->addVariant($targetVariant);
+        $target->addVariant($target->type()->offerVariant($targetVariant));
     }
 
     private function retire(Product $source, ?string $variant, Product $target, SellableItem $to): void

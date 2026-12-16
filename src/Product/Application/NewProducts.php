@@ -18,6 +18,7 @@ final readonly class NewProducts
         private ProductReferenceGenerator $references,
         private WorkspaceContext $workspace,
         private ClockInterface $clock,
+        private OfferedVariants $offered,
     ) {
     }
 
@@ -26,7 +27,7 @@ final readonly class NewProducts
      */
     public function create(string $name, Money $sellingPrice, ProductType $type, array $variants = []): Product
     {
-        $product = Product::create($this->workspace->current(), $this->references->generate($type, $name), $name, $sellingPrice, $type, $this->clock->now(), $variants);
+        $product = Product::create($this->workspace->current(), $this->references->generate($type, $name), $name, $sellingPrice, $type, $this->clock->now(), $this->offered->offer($type, $variants));
         $this->products->add($product);
 
         return $product;

@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Integration\Application\ImportSales;
 
 use App\Integration\Application\ExternalLine;
+use App\Product\Application\OfferedVariants;
 use App\Shared\Domain\SellableItem;
 
 final readonly class ExternalItemCreator
 {
-    public function __construct(private ExternalItemVariantResolver $variants)
+    public function __construct(private ExternalItemVariantResolver $variants, private OfferedVariants $offered)
     {
     }
 
@@ -23,7 +24,7 @@ final readonly class ExternalItemCreator
         }
 
         $product ??= $context->catalogue->growth->createFor($name, $line->category, $line->unitPrice);
-        $product->addVariant($variant);
+        $this->offered->add($product, $variant);
 
         return $this->variants->sold($context, $product, $variant, $line);
     }

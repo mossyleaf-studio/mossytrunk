@@ -51,6 +51,13 @@
             "writers": ["__construct", "reschedule"],
             "mustCall": "ensureExpensesFit",
             "reason": "an event's days change only where its expenses are checked against them"
+        },
+        {
+            "file": "src/Product/Domain/Product.php",
+            "props": ["variants"],
+            "writers": ["addVariant", "removeVariant", "renameVariant", "replaceVariants"],
+            "mustCall": "variantSet",
+            "reason": "a product's variants change only through ProductVariants, which refuses empty and duplicate labels"
         }
     ],
     "fileLimits": {
@@ -60,7 +67,7 @@
         "src/Design/Domain/Design.php": 302,
         "src/Discount/Domain/DiscountRule.php": 246,
         "src/Order/Domain/Order.php": 720,
-        "src/Product/Domain/Product.php": 435,
+        "src/Product/Domain/Product.php": 397,
         "src/Stock/Domain/StockItem.php": 312
     },
     "mergeKeys": {
@@ -68,18 +75,17 @@
         "src/Purchasing/Domain/SupplierOrderMerge.php": ["supplier", "status", "exchangeRate"]
     },
     "bareStrings": {
-        "variant": 57
+        "variant": 55
     },
     "paramLimits": {
         "src/Order/Application/PlaceOrder/PlaceOrderHandler.php::__construct": 8,
-        "src/Product/Application/MoveVariant/MoveVariantHandler.php::__construct": 9,
-        "src/Product/Domain/Product.php::__construct": 8
+        "src/Product/Application/MoveVariant/MoveVariantHandler.php::__construct": 9
     },
     "classCrap": {
         "max": 40,
         "ratchet": {
             "App\\Order\\Domain\\Order": 115,
-            "App\\Product\\Domain\\Product": 68,
+            "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 40,
             "App\\Stock\\Domain\\StockItem": 58,
             "App\\Design\\Domain\\Design": 48,
@@ -87,6 +93,36 @@
         }
     },
     "onlyCallers": [
+        {
+            "method": "offerVariant",
+            "allowed": ["src/Product/Application/*", "src/Product/Domain/ProductType.php", "tests/*"],
+            "reason": "offering a variant to a type writes another aggregate than the product: do it in a Product use case before the product changes, so a refused change leaves nothing half done",
+            "allowReasons": {
+                "src/Product/Domain/ProductType.php": "offerVariants calls it for each variant on the same type"
+            }
+        },
+        {
+            "method": "offerVariants",
+            "allowed": [
+                "src/Product/Application/*",
+                "src/Design/Application/UpdateGabarit/UpdateGabaritHandler.php",
+                "src/Design/Application/CreateGabarit/CreateGabaritHandler.php",
+                "src/Design/Application/DesignProduct/DesignProductHandler.php",
+                "src/Design/Application/AttachProductToDesign/AttachProductToDesignHandler.php",
+                "src/Design/Application/AdjustDeclination/AdjustDeclinationHandler.php",
+                "fixtures/*",
+                "tests/*"
+            ],
+            "reason": "offering variants to a type writes another aggregate than the one a handler changes: do it in a use case before that change",
+            "allowReasons": {
+                "src/Design/Application/UpdateGabarit/UpdateGabaritHandler.php": "the gabarit's variants are offered to its type before describe(), as #100 moved it out of Design",
+                "src/Design/Application/CreateGabarit/CreateGabaritHandler.php": "the gabarit's variants are offered to its type before it is created",
+                "src/Design/Application/DesignProduct/DesignProductHandler.php": "the product's variants are offered to the gabarit's type before the design adopts them",
+                "src/Design/Application/AttachProductToDesign/AttachProductToDesignHandler.php": "the product's variants are offered to the gabarit's type before the design adopts them",
+                "src/Design/Application/AdjustDeclination/AdjustDeclinationHandler.php": "the declination's variants are offered to the gabarit's type before they are set",
+                "fixtures/*": "mock data builds products and gabarits outside any use case"
+            }
+        },
         {
             "method": "priceIn",
             "allowed": ["src/Purchasing/Application/SupplierOrderStock.php", "tests/*"],

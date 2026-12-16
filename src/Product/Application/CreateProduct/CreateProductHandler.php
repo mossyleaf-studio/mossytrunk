@@ -33,9 +33,11 @@ final readonly class CreateProductHandler
     {
         $type = $this->types->of($command->typeId);
 
+        $variants = array_map($type->offerVariant(...), $command->variants);
+
         $product = match ($command->kind) {
-            ProductKind::Article => Product::create($this->workspace->current(), $this->references->of($command->reference, $type, $command->name), $command->name, Money::cents($command->sellingPriceCents), $type, $this->clock->now(), $command->variants),
-            ProductKind::Supply => Product::supply($this->workspace->current(), $this->references->of($command->reference, $type, $command->name), $command->name, $type, $this->clock->now(), $command->variants),
+            ProductKind::Article => Product::create($this->workspace->current(), $this->references->of($command->reference, $type, $command->name), $command->name, Money::cents($command->sellingPriceCents), $type, $this->clock->now(), $variants),
+            ProductKind::Supply => Product::supply($this->workspace->current(), $this->references->of($command->reference, $type, $command->name), $command->name, $type, $this->clock->now(), $variants),
         };
 
         $product->assertVariantChosen();

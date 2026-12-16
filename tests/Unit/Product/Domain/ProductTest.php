@@ -233,18 +233,6 @@ final class ProductTest extends TestCase
         $product->recordPrice(Money::cents(500), new \DateTimeImmutable('2026-10-01'), new \DateTimeImmutable('2026-09-29'));
     }
 
-    public function testAVariantGivenToAProductIsRegisteredOnItsTypeWhoseSpellingWins(): void
-    {
-        $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $print->defineVariants(['A4']);
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), ['a4']);
-
-        $product->addVariant(' A3 ');
-
-        self::assertSame(['A4', 'A3'], $product->variants());
-        self::assertSame(['A4', 'A3'], $print->variants());
-    }
-
     public function testVariantsAreUniqueCaseInsensitively(): void
     {
         $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), ProductType::create(TestWorkspace::get(), 'Print', 'PRI'), TestMoment::get(), ['A4']);
@@ -257,24 +245,21 @@ final class ProductTest extends TestCase
     {
         $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), ProductType::create(TestWorkspace::get(), 'Print', 'PRI'), TestMoment::get(), ['A4']);
 
-        self::assertTrue($product->hasVariant(' a4 '));
+        self::assertSame('A4', $product->variantNamed(' a4 '));
         self::assertSame('A4', $product->variantNamed('a4'));
         self::assertNull($product->variantNamed('A3'));
         self::assertSame('A4', $product->sellable(' a4 ')->variant);
     }
 
-    public function testAClassifiedProductOffersItsVariantsToItsNewType(): void
+    public function testAClassifiedProductTakesItsNewType(): void
     {
-        $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
         $poster = ProductType::create(TestWorkspace::get(), 'Affiche', 'AFF');
-        $poster->defineVariants(['A3']);
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), ['A4', 'A3']);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), ProductType::create(TestWorkspace::get(), 'Print', 'PRI'), TestMoment::get(), ['A4', 'A3']);
 
         $product->classify($poster);
 
         self::assertSame($poster, $product->type());
-        self::assertSame(['A3', 'A4'], $poster->variants());
-        self::assertSame(['A4', 'A3'], $print->variants(), 'the former type keeps its variants');
+        self::assertSame(['A4', 'A3'], $product->variants());
         self::assertSame('Affiche Forêt', $product->displayName());
     }
 
@@ -320,7 +305,7 @@ final class ProductTest extends TestCase
     public function testArchivedVariantsAreNotActive(): void
     {
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), ['A5', 'A4']);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), $print->offerVariants(['A5', 'A4']));
 
         $print->archiveVariants(['A5']);
 

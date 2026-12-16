@@ -230,7 +230,7 @@ final class ConventionSeasonStory extends Story
      */
     private function supply(string $reference, string $name, int $buying, array $variants, ProductType $type): Product
     {
-        $supply = $this->persisted(Product::supply($this->workspace, $reference, $name, $type, new \DateTimeImmutable(), $variants));
+        $supply = $this->persisted(Product::supply($this->workspace, $reference, $name, $type, new \DateTimeImmutable(), $type->offerVariants($variants)));
         $supply->bought(Money::cents($buying));
 
         return $supply;
