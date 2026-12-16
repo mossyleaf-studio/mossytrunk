@@ -50,15 +50,16 @@ const onTick = (declination, adaptation, done) => run(() => tick(declination.id,
 const onWithdraw = (declination) => run(() => withdraw(declination.id), t('designs.detail.withdrawn', { name: declination.gabarit.name }));
 const onBench = (current) => run(() => workOn(current), t(current ? 'designs.detail.backOnBench' : 'designs.detail.setAside'));
 
-async function submitAdjustment(declination, payload) {
-    if (await run(() => adjust(declination.id, payload), t('designs.detail.adjusted', { name: declination.gabarit.name }))) await loadTypes();
+async function onAdjusted(declination) {
+    toast.success(t('designs.detail.adjusted', { name: declination.gabarit.name }));
+    await Promise.all([load(), loadTypes()]);
 }
 
 const onValidate = () => run(validate, ({ productsCreated }) => t('designs.detail.validated', productsCreated));
 
 async function onRemove() {
     const { name } = design.value;
-    if (await run(remove, t('designs.detail.removed', { name }))) visit(listUrl('/designs'));
+    if (await toast.attempt(remove, t('designs.detail.removed', { name }))) visit(listUrl('/designs'));
 }
 
 async function onSaved({ name }) {
@@ -133,7 +134,8 @@ onMounted(() => Promise.all([load(), loadGabarits(), loadBoard(), loadTypes(), l
                     :declination="declination"
                     :locked="Boolean(declination.productId)"
                     @tick="(adaptation, done) => onTick(declination, adaptation, done)"
-                    :submit="(payload) => submitAdjustment(declination, payload)"
+                    :submit="(payload) => adjust(declination.id, payload)"
+                    @saved="onAdjusted(declination)"
                     @withdraw="onWithdraw(declination)"
                 />
             </div>

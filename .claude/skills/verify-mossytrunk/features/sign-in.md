@@ -13,7 +13,7 @@ Every page shares one frame (left menu, account block, language). Sign-in goes t
 - `menu`: group Ventes (Commandes, Marchés & salons, Remises, Canaux de vente), Atelier (Créations, Planning, Produits, Fournisseurs), Bureau (Bilan produits, Comptabilité), Paramètres, and the entry Carnet de bord on top; the current entry is highlighted.
 - `brand`: "mossytrunk" logo at the top left links to `/`.
 - `titles`: each page title is in the browser tab and as the page heading; back links ("← Commandes") above sub-pages.
-- `toasts`: confirmations appear bottom right (`data-test` toast) and disappear by themselves.
+- `toasts`: confirmations appear bottom right (`data-test` toast) and disappear by themselves; an action the API refuses shows its reason in an error toast and the page keeps its state.
 - `loading-bar`: green bar at the top during navigation and API calls.
 - `phone-menu`: on a narrow screen the menu becomes a strip that scrolls sideways.
 - `workspaces`: `demo` sees "Atelier Mousse", `autre` "Autre atelier", `volume` "Atelier Volume"; data never crosses between them.

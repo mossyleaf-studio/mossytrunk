@@ -86,8 +86,9 @@ async function onRestocked({ quantity }) {
     await load();
 }
 
-async function onPriceSaved(changeId, payload) {
-    await run(() => savePrice(props.productId, changeId, payload), t('products.toast.priceSaved'));
+async function onPriceSaved() {
+    toast.success(t('products.toast.priceSaved'));
+    await load();
 }
 
 async function onPriceForgotten(changeId) {
@@ -172,7 +173,7 @@ onMounted(() => Promise.all([load().then(loadDesignChoices), loadTypes(), loadCh
                 </div>
                 <aside class="product-page__side">
                     <BaseCard v-if="!supply" :title="mainPriceLabel">
-                        <PriceHistory :history="detail.priceHistory" :save="onPriceSaved" :forget="onPriceForgotten" />
+                        <PriceHistory :history="detail.priceHistory" :save="(changeId, payload) => savePrice(productId, changeId, payload)" :forget="onPriceForgotten" @saved="onPriceSaved" />
                     </BaseCard>
                     <BaseCard v-if="!supply" :title="t('products.detail.design')">
                         <ProductDesign
