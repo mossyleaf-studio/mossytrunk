@@ -62,7 +62,7 @@ final readonly class PublishCatalogueHandler
         foreach ($this->products->articles() as $product) {
             $items = $product->isArchived() ? [] : self::items($product, $stock[(string) $product->id()] ?? []);
             if ([] !== $items) {
-                $stocked[] = new StockedProduct((string) $product->id(), $product->reference(), $product->name(), $product->type()->name(), $product->displayName(), $product->priceOn($channel), $items, collection: self::collection($collections[(string) $product->id()] ?? null));
+                $stocked[] = new StockedProduct((string) $product->id(), $product->reference(), $product->name(), $product->type()->name(), $product->displayName(), $product->priceOn($channel?->id()), $items, collection: self::collection($collections[(string) $product->id()] ?? null));
             }
         }
 

@@ -221,7 +221,7 @@ final class ExternalItemResolver
     private function listed(Product $product, ?string $variant, ?\DateTimeImmutable $soldAt): ?SellableItem
     {
         try {
-            return $product->sellableOn($this->channel, $variant, $soldAt);
+            return $product->sellableOn($this->channel?->id(), $variant, $soldAt);
         } catch (InvalidProduct) {
             return null;
         }

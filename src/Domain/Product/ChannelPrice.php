@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Product;
 
-use App\Domain\Sales\SalesChannel;
 use App\Domain\Shared\Money;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -23,18 +22,17 @@ class ChannelPrice
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Product $product;
 
-    #[ORM\ManyToOne(targetEntity: SalesChannel::class)]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private SalesChannel $channel;
+    #[ORM\Column(type: UlidType::NAME)]
+    private Ulid $channelId;
 
     #[ORM\Embedded(class: Money::class, columnPrefix: 'price_')]
     private Money $price;
 
-    public function __construct(Product $product, SalesChannel $channel, Money $price)
+    public function __construct(Product $product, Ulid $channelId, Money $price)
     {
         $this->id = new Ulid();
         $this->product = $product;
-        $this->channel = $channel;
+        $this->channelId = $channelId;
         $this->price = $price;
     }
 
@@ -43,14 +41,14 @@ class ChannelPrice
         $this->price = $price;
     }
 
-    public function isOn(SalesChannel $channel): bool
+    public function isOn(Ulid $channelId): bool
     {
-        return $this->channel->id()->equals($channel->id());
+        return $this->channelId->equals($channelId);
     }
 
-    public function channel(): SalesChannel
+    public function channelId(): Ulid
     {
-        return $this->channel;
+        return $this->channelId;
     }
 
     public function price(): Money

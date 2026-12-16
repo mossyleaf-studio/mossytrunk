@@ -20,7 +20,6 @@ use App\Domain\Product\Exception\VariantChoiceMissing;
 use App\Domain\Product\Exception\VariantRequired;
 use App\Domain\Reference\Referenced;
 use App\Domain\Reference\ReferenceSubject;
-use App\Domain\Sales\SalesChannel;
 use App\Domain\Shared\Exception\NegativeAmount;
 use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
@@ -188,12 +187,12 @@ class Product implements Referenced
         $this->priceHistory->add(new SellingPriceChange($this, $sellingPrice, new \DateTimeImmutable()));
     }
 
-    public function setPriceOn(SalesChannel $channel, Money $price): void
+    public function setPriceOn(?Ulid $channelId, Money $price): void
     {
         if ($this->isSupply()) {
             throw new SupplyIsNotSold($this->displayName());
         }
-        if ($channel->isMain()) {
+        if (null === $channelId) {
             $this->reprice($price);
 
             return;
@@ -202,33 +201,33 @@ class Product implements Referenced
             throw new NegativeAmount('price');
         }
 
-        $own = $this->channelPriceOn($channel);
+        $own = $this->channelPriceOn($channelId);
         if (null === $own) {
-            $this->channelPrices->add(new ChannelPrice($this, $channel, $price));
+            $this->channelPrices->add(new ChannelPrice($this, $channelId, $price));
         } else {
             $own->change($price);
         }
     }
 
-    public function followSellingPriceOn(SalesChannel $channel): void
+    public function followSellingPriceOn(Ulid $channelId): void
     {
-        $own = $this->channelPriceOn($channel);
+        $own = $this->channelPriceOn($channelId);
         if (null !== $own) {
             $this->channelPrices->removeElement($own);
         }
     }
 
-    public function priceOn(?SalesChannel $channel): Money
+    public function priceOn(?Ulid $channelId): Money
     {
-        return (null === $channel || $channel->isMain() ? null : $this->channelPriceOn($channel)?->price()) ?? $this->sellingPrice;
+        return (null === $channelId ? null : $this->channelPriceOn($channelId)?->price()) ?? $this->sellingPrice;
     }
 
-    public function sellableOn(?SalesChannel $channel, ?string $variant, ?\DateTimeImmutable $soldAt = null): SellableItem
+    public function sellableOn(?Ulid $channelId, ?string $variant, ?\DateTimeImmutable $soldAt = null): SellableItem
     {
         if ($this->isSupply()) {
             throw new SupplyIsNotSold($this->displayName());
         }
-        $own = null === $channel || $channel->isMain() ? null : $this->channelPriceOn($channel)?->price();
+        $own = null === $channelId ? null : $this->channelPriceOn($channelId)?->price();
         $price = $own ?? (null === $soldAt ? $this->sellingPrice : $this->priceAt($soldAt));
 
         return $this->sellable($variant)->at($price);
@@ -256,9 +255,9 @@ class Product implements Referenced
         return array_values($this->channelPrices->toArray());
     }
 
-    private function channelPriceOn(SalesChannel $channel): ?ChannelPrice
+    private function channelPriceOn(Ulid $channelId): ?ChannelPrice
     {
-        return $this->channelPrices->findFirst(static fn (int $key, ChannelPrice $price): bool => $price->isOn($channel));
+        return $this->channelPrices->findFirst(static fn (int $key, ChannelPrice $price): bool => $price->isOn($channelId));
     }
 
     public function recordPrice(Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now): void

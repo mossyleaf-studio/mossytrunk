@@ -98,7 +98,7 @@ deptrac:
     Domain.Reference: [Domain.Shared, Domain.Identity]
     Domain.Accounting: [Domain.Shared, Domain.Identity]
     Domain.Event: [Domain.Shared, Domain.Identity]
-    Domain.Product: [Domain.Shared, Domain.Identity, Domain.Reference, Domain.Sales]
+    Domain.Product: [Domain.Shared, Domain.Identity, Domain.Reference]
     Domain.Sales: [Domain.Shared, Domain.Identity, Domain.Product]
     Domain.Design: [Domain.Shared, Domain.Identity, Domain.Product]
     Domain.Discount: [Domain.Shared, Domain.Identity, Domain.Product]

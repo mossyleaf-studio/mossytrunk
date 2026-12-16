@@ -18,6 +18,7 @@ use App\Application\Product\CreateProduct\CreateProduct;
 use App\Application\Product\CreateProduct\CreateProductHandler;
 use App\Application\Product\ListProducts\ListProductsHandler;
 use App\Application\Product\ListProducts\ProductView;
+use App\Application\Product\SetChannelPrice\SetChannelPriceHandler;
 use App\Application\Sales\CreateChannel\CreateChannelHandler;
 use App\Application\Sales\DeleteChannel\DeleteChannelHandler;
 use App\Application\Sales\ListChannels\ListChannelsHandler;
@@ -37,6 +38,7 @@ use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\ExternalSales;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\LocaleSwitcher;
+use Symfony\Component\Uid\Ulid;
 
 final class SalesChannelUseCasesTest extends KernelTestCase
 {
@@ -192,6 +194,25 @@ final class SalesChannelUseCasesTest extends KernelTestCase
         self::assertSame(['Marchés'], array_column($this->channels(), 'name'));
         $this->expectException(NotFound::class);
         self::getContainer()->get(DeleteChannelHandler::class)($etsy);
+    }
+
+    public function testAnUnknownOrForeignChannelCannotPriceAProduct(): void
+    {
+        $etsy = $this->channel('Etsy');
+        $id = self::createProduct('Forêt', 1_500);
+        self::actAsMemberOf('Autre atelier');
+        $handler = self::getContainer()->get(SetChannelPriceHandler::class);
+
+        foreach ([$etsy, (string) new Ulid()] as $channel) {
+            try {
+                $handler($id, $channel, 1_800);
+                self::fail('The channel must be refused.');
+            } catch (NotFound) {
+            }
+        }
+
+        self::actAsMemberOf();
+        self::assertSame([], $this->view('Forêt')->channelPrices);
     }
 
     private function channel(string $name, ?string $service = null, ChannelKind $kind = ChannelKind::Online): string

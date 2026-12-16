@@ -25,7 +25,7 @@ final readonly class MovedSales
         $order->moveSales(
             $productId,
             $variant,
-            $target->sellableOn($order->channel(), $targetVariant, $order->placedAt()),
+            $target->sellableOn($order->channel()?->id(), $targetVariant, $order->placedAt()),
             $unitCost,
             $this->raisedPricesDiscount($order),
         );

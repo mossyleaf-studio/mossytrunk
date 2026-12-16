@@ -16,6 +16,7 @@ use Doctrine\ORM\Tools\ToolEvents;
 final class DeclaredForeignKeys
 {
     public const array FOREIGN_KEYS = [
+        ['product_channel_price', 'channel_id', 'sales_channel', 'CASCADE', 'FK_A70436B372F5A1AA', 'IDX_A70436B372F5A1AA'],
         ['stock_check', 'event_id', 'event', 'CASCADE', 'FK_A09EB0E271F7E88B', 'IDX_A09EB0E271F7E88B'],
     ];
 
