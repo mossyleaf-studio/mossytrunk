@@ -6,6 +6,7 @@ namespace App\Application\Order\GetOrder;
 
 use App\Application\Integration\Connectors;
 use App\Domain\Order\OrderRepository;
+use App\Domain\Sales\SalesChannelRepository;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class GetOrderHandler
@@ -13,6 +14,7 @@ final readonly class GetOrderHandler
     public function __construct(
         private OrderRepository $orders,
         private Connectors $connectors,
+        private SalesChannelRepository $channels,
     ) {
     }
 
@@ -20,6 +22,8 @@ final readonly class GetOrderHandler
     {
         $order = $this->orders->get(Ulid::fromString($orderId));
 
-        return OrderView::fromOrder($order, $this->connectors->labelOf($order->source()));
+        $channel = null === $order->channelId() ? null : $this->channels->get($order->channelId());
+
+        return OrderView::fromOrder($order, $this->connectors->labelOf($order->source()), $channel?->name());
     }
 }

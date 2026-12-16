@@ -288,7 +288,7 @@ final class ProductionVolumeStory extends Story
         }
         $charged = array_reduce($items, static fn (Money $total, OrderedItem $ordered): Money => $total->add($ordered->item->sellingPrice->multiply($ordered->quantity)), Money::zero());
         $transaction = (string) new Ulid();
-        $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, 'sumup', $transaction, 'TX'.substr($transaction, -10), $event, $placedAt, $items, $charged, Money::zero(), PaymentMethod::Card, [], 'Remise', null === $event ? $shop : $market));
+        $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, 'sumup', $transaction, 'TX'.substr($transaction, -10), $event, $placedAt, $items, $charged, Money::zero(), PaymentMethod::Card, [], 'Remise', (null === $event ? $shop : $market)->id()));
         $order->settleSaleFee('sumup', $transaction, $charged->percentage(175));
         if (null === $event) {
             return;

@@ -18,7 +18,6 @@ use App\Domain\Order\PaymentMethod;
 use App\Domain\Product\Product;
 use App\Domain\Product\SellableItem;
 use App\Domain\Sales\ChannelKind;
-use App\Domain\Sales\Exception\MarketOrderWithoutEvent;
 use App\Domain\Sales\SalesChannel;
 use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Exception\NegativeAmount;
@@ -62,16 +61,13 @@ final class OrderTest extends TestCase
     public function testAManualOrderOnAnOnlineChannelHasNoEventAndKeepsAComment(): void
     {
         $gifts = SalesChannel::open(TestWorkspace::get(), 'Cadeaux', ChannelKind::Direct);
-        $order = Order::placeOn('CMD-1', $gifts, self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $order = Order::placeOn('CMD-1', $gifts->id(), $gifts->workspace(), self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
         $order->annotate('  Cadeau pour Léa ');
 
-        self::assertSame([null, $gifts, Order::MANUAL, 400, 'Cadeau pour Léa'], [$order->event(), $order->channel(), $order->source(), $order->total()->amount(), $order->note()]);
+        self::assertSame([null, $gifts->id(), Order::MANUAL, 400, 'Cadeau pour Léa'], [$order->event(), $order->channelId(), $order->source(), $order->total()->amount(), $order->note()]);
 
         $order->annotate('');
         self::assertNull($order->note());
-
-        $this->expectException(MarketOrderWithoutEvent::class);
-        Order::placeOn('CMD-2', SalesChannel::main(TestWorkspace::get(), 'Marchés'), self::at('2026-07-10 15:00'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
     }
 
     public function testEachLineRecordsItsShareOfTheDiscountsInProportionToItsAmount(): void
@@ -190,11 +186,10 @@ final class OrderTest extends TestCase
         $markets = SalesChannel::main(TestWorkspace::get(), 'Marchés');
         $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', ChannelKind::Online, 'etsy');
 
-        self::assertSame($markets, Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), $items, [], $markets)->channel());
-        self::assertSame($etsy, Order::imported('CMD-2', TestWorkspace::get(), 'etsy', '311', 'ETSY-311', null, self::at('2026-10-02 09:00'), $items, Money::cents(400), Money::zero(), PaymentMethod::Card, [], 'Remise Etsy', $etsy)->channel());
+        self::assertSame($markets->id(), Order::place('CMD-1', $this->event, self::at('2026-07-10 15:00'), $items, [], $markets->id())->channelId());
+        self::assertSame($etsy->id(), Order::imported('CMD-2', TestWorkspace::get(), 'etsy', '311', 'ETSY-311', null, self::at('2026-10-02 09:00'), $items, Money::cents(400), Money::zero(), PaymentMethod::Card, [], 'Remise Etsy', $etsy->id())->channelId());
 
-        $this->expectException(MarketOrderWithoutEvent::class);
-        Order::imported('CMD-3', TestWorkspace::get(), 'etsy', '312', 'ETSY-312', null, self::at('2026-10-02 09:00'), $items, Money::cents(400), Money::zero(), PaymentMethod::Card, [], 'Remise Etsy', $markets);
+        self::assertSame($markets->id(), Order::imported('CMD-3', TestWorkspace::get(), 'etsy', '312', 'ETSY-312', null, self::at('2026-10-02 09:00'), $items, Money::cents(400), Money::zero(), PaymentMethod::Card, [], 'Remise Etsy', $markets->id())->channelId());
     }
 
     public function testSameProductVariantTupleIsMerged(): void

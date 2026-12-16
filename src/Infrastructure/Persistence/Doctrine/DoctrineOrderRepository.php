@@ -163,7 +163,7 @@ final readonly class DoctrineOrderRepository implements OrderRepository
     public function countWithoutEventOn(Ulid $channelId): int
     {
         return (int) $this->scope->restrict($this->entityManager->createQueryBuilder()->select('COUNT(o.id)')->from(Order::class, 'o'), 'o')
-            ->andWhere('o.channel = :channel')
+            ->andWhere('o.channelId = :channel')
             ->andWhere('o.event IS NULL')
             ->setParameter('channel', $channelId, UlidType::NAME)
             ->getQuery()

@@ -30,7 +30,9 @@ final readonly class DoctrineSalesChannelRepository implements SalesChannelRepos
 
     public function get(Ulid $id): SalesChannel
     {
-        return $this->scope->get(SalesChannel::class, $id, 'sales_channel');
+        $channel = $this->entityManager->find(SalesChannel::class, $id);
+
+        return null !== $channel && $channel->workspace()->id()->equals($this->scope->workspace()->id()) ? $channel : throw new NotFound('sales_channel', (string) $id);
     }
 
     public function linkedTo(string $service): ?SalesChannel
