@@ -12,6 +12,7 @@ CONTEXTS = (
     "Product", "Purchasing", "Reference", "Reporting", "Sales", "Shared", "Stock",
 )
 LAYER = re.compile(r"^src/(%s)/(Domain|Application|Infrastructure|Presentation)/" % "|".join(CONTEXTS))
+WRITE_CALL = r"^[ \t]*[^\n]*\bawait [^\n]*?\b(?:create|update|delete|order|place|link|save|post|put|patch|del|remove|cancel|archive)\w*\([^\n]*\n"
 TOAST_OUTSIDE_MUTATION = r"toast\.success\(|toast\.attempt\((?:[^(),\n]|\((?:[^()\n]|\([^()\n]*\))*\))*,\s*[^\s)]"
 
 
@@ -43,6 +44,16 @@ def rule_toast_outside_mutation(path, text, config):
     if not path.startswith("assets/vue/pages/") or not path.endswith(SCRIPTS):
         return
     yield from scan(text, TOAST_OUTSIDE_MUTATION, "show the success toast through useMutation, not in the page")
+
+
+def rule_sequential_writes(path, text, config):
+    if not path.startswith("assets/vue/pages/") or not path.endswith(SCRIPTS):
+        return
+    yield from scan(
+        text,
+        WRITE_CALL + r"(?:[ \t]*\n)*" + WRITE_CALL,
+        "one user action is one request: send the second write with the first, or list the file in allow",
+    )
 
 
 def rule_sentinel(path, text, config):
@@ -259,6 +270,7 @@ def rule_restricted(root, files, config):
 PER_FILE = {
     "silent-mutation": rule_silent_mutation,
     "toast-outside-mutation": rule_toast_outside_mutation,
+    "sequential-writes": rule_sequential_writes,
     "sentinel": rule_sentinel,
     "remote-message": rule_remote_message,
     "domain-clock": rule_domain_clock,

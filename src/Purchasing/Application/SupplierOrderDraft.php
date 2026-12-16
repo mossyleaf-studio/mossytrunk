@@ -22,6 +22,7 @@ final readonly class SupplierOrderDraft
         public ?\DateTimeImmutable $receivedOn = null,
         public Currency $currency = Currency::Euro,
         public int $exchangeRateMicros = ExchangeRate::PAR,
+        public ?string $restockId = null,
     ) {
     }
 }

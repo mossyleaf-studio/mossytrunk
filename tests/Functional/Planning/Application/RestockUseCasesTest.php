@@ -27,6 +27,7 @@ use App\Planning\Domain\Exception\RestockWithoutEvent;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
 use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
 use App\Purchasing\Application\DeleteSupplierOrder\DeleteSupplierOrderHandler;
+use App\Purchasing\Application\ListSupplierOrders\ListSupplierOrdersHandler;
 use App\Purchasing\Application\MergeSupplierOrders\MergeSupplierOrdersHandler;
 use App\Purchasing\Application\PlaceSupplierOrder\PlaceSupplierOrderHandler;
 use App\Purchasing\Application\PurchaseLine;
@@ -194,6 +195,46 @@ final class RestockUseCasesTest extends KernelTestCase
 
         $this->expectExceptionObject(new RestockFromAnotherSupplier('Imprimerie du Lac'));
         self::getContainer()->get(OrderRestockHandler::class)($restockId, $orderId);
+    }
+
+    public function testPlacingASupplierOrderFromARestockOrdersItInTheSameCall(): void
+    {
+        $restockId = $this->plan(new PlanRestock($this->supplierId, null, $this->event(), 5));
+
+        $orderId = $this->placeFromRestock($this->supplierId, $restockId);
+        $this->clear();
+
+        $restock = $this->restocks()[0];
+        self::assertTrue($restock->ordered);
+        self::assertNotNull($restock->supplierOrder);
+        self::assertSame($orderId, $restock->supplierOrder['id']);
+    }
+
+    public function testPlacingFromARestockOfAnotherSupplierLeavesNoOrder(): void
+    {
+        $restockId = $this->plan(new PlanRestock($this->supplierId, null, $this->event(), 5));
+
+        try {
+            $this->placeFromRestock($this->supplier('Cartonnerie'), $restockId);
+            self::fail('The restock of another supplier must be refused.');
+        } catch (RestockFromAnotherSupplier) {
+            $this->clear();
+        }
+
+        self::assertSame([], self::getContainer()->get(ListSupplierOrdersHandler::class)());
+        self::assertFalse($this->restocks()[0]->ordered);
+    }
+
+    public function testPlacingFromAnUnknownRestockLeavesNoOrder(): void
+    {
+        try {
+            $this->placeFromRestock($this->supplierId, '01JZ0000000000000000000000');
+            self::fail('The unknown restock must be refused.');
+        } catch (NotFound) {
+            $this->clear();
+        }
+
+        self::assertSame([], self::getContainer()->get(ListSupplierOrdersHandler::class)());
     }
 
     public function testDeletingTheSupplierOrderKeepsTheRestockOrderedWithoutLink(): void
@@ -366,6 +407,13 @@ final class RestockUseCasesTest extends KernelTestCase
         $product = self::createProduct('Sticker '.uniqid(), 400, 30);
 
         return (string) self::getContainer()->get(PlaceSupplierOrderHandler::class)(new SupplierOrderDraft($supplierId, new \DateTimeImmutable('2026-11-05'), [new PurchaseLine($product, null, 100, 2_000)]));
+    }
+
+    private function placeFromRestock(string $supplierId, string $restockId): string
+    {
+        $product = self::createProduct('Sticker '.uniqid(), 400, 30);
+
+        return (string) self::getContainer()->get(PlaceSupplierOrderHandler::class)(new SupplierOrderDraft($supplierId, new \DateTimeImmutable('2026-11-05'), [new PurchaseLine($product, null, 100, 2_000)], restockId: $restockId));
     }
 
     private function reviseOrder(string $orderId, string $supplierId, string $orderedOn): void
