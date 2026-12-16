@@ -181,6 +181,17 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->transaction->commit();\n"))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php", "$this->entityManager->wrapInTransaction($change);\n"))
 
+    def test_only_the_workspace_lock_takes_a_database_lock(self):
+        for call in ("$connection->executeStatement('SELECT pg_advisory_xact_lock(1)');", "$query->setLockMode(LockMode::PESSIMISTIC_WRITE);", "'SELECT id FROM stock_item FOR UPDATE'"):
+            self.assertEqual(1, len(self.restricted_in_repo("src/Stock/Application/Restock/RestockHandler.php", call + "\n")), call)
+            self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php", call + "\n"), call)
+
+    def test_a_handler_of_a_route_with_its_own_transaction_writes_through_atomic_change(self):
+        path = "src/Integration/Application/ImportSales/ImportSalesHandler.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "public function __invoke(string $service): ImportReport\n{\n    return $this->import($service);\n}\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "public function __invoke(string $service): ImportReport\n{\n    return $this->atomically->apply(fn () => $this->import($service));\n}\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Application/PublishReferences/PublishReferencesHandler.php", "public function __invoke(string $service): PublishedReferences\n{\n}\n"))
+
     def params(self, text, limits=None):
         files = [("src/Shop/Application/Service.php", text)]
         return [why for _, _, why in rules_local.PER_REPO["params"](".", files, {"paramLimits": limits or {}})]

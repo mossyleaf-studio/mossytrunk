@@ -17,7 +17,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 final readonly class RequestTransaction
 {
-    private const string OPEN = '_request_transaction';
+    public const string OPEN = '_request_transaction';
 
     public function __construct(
         private Connection $connection,

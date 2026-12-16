@@ -81,6 +81,9 @@ final class ImportServicesTest extends KernelTestCase
 
     private function serviceSales(string $service): FetchedSales
     {
-        return self::getContainer()->get(ServiceSales::class)->of(self::getContainer()->get(ConnectionOpening::class)->ofService($service));
+        $opened = self::getContainer()->get(ConnectionOpening::class)->ofService($service);
+        $serviceSales = self::getContainer()->get(ServiceSales::class);
+
+        return $serviceSales->settle($opened, $serviceSales->read($opened));
     }
 }

@@ -20,10 +20,10 @@ sh check.sh overlap "place an order" "import a new sale"   one pair, explained s
 SEED=7 HISTORIES=50000 sh check.sh history              other histories, or more of them
 ```
 
-First see what moved since the last confirmed state (commit `3374683`):
+First see what moved since the last confirmed state (commit `afe4a23c`):
 
 ```
-git diff --stat 3374683 -- src migrations
+git diff --stat afe4a23c -- src migrations
 ```
 
 ## What is promised
@@ -60,7 +60,7 @@ Never loosen a promise or add a line to `known.txt` to get a pass. Only the owne
 
 ## When a change is intended
 
-1. A new write request: add it to `Shop::calls()`, run, and read every new broken pair. Pairs with the same cause as finding 1 go in `known.txt` once the owner agrees.
+1. A new write request: add it to `Shop::calls()`, run, and read every new broken pair. A pair that breaks means the request misses the lock: mend the code, not `known.txt`.
 2. A new way to change stock or an order: add a step to `Shelf::apply()` or `Till::apply()` and to the history generator of the test.
 3. A changed rule in `docs/business/`: change the promise in the test and in the table above.
 4. See the check fail once: break the new code on purpose, run, restore.
@@ -68,7 +68,7 @@ Never loosen a promise or add a line to `known.txt` to get a pass. Only the owne
 
 ## Coverage record
 
-Confirmed at commit `3374683` on 2026-12-11: 361 pairs, 163 of them known to break; 8 tests, 3 of which print a known finding. Move this line and the commit above forward only after `check.sh` passes on the new commit and the findings were read again.
+Confirmed at commit `afe4a23c` on 2026-12-11: 361 pairs, none known to break; 8 tests, 3 of which print a known finding. Move this line and the commit above forward only after `check.sh` passes on the new commit and the findings were read again.
 
 Each check was seen failing on a broken copy of the code:
 
@@ -80,15 +80,13 @@ Each check was seen failing on a broken copy of the code:
 | `cancelReturnOf` does nothing | deleting an order |
 | `recordSales()` taken out of `splitLine`; postage not recorded; leftover cents dropped; shipping dropped by a merge | order figures |
 
-With one lock per write request, all 361 pairs pass: the 163 have one cause.
+Every write request holds its workspace's advisory lock (`WorkspaceLock`), so all 361 pairs pass and `overlap/known.txt` is empty.
 
 ## Known findings
 
-1. **Nothing is locked** (163 pairs, `overlap/known.txt`). Every request reads the stock or the order, computes, and writes the result over whatever was saved meanwhile. An order of 2 saved while an import sells 1: 7 on hand instead of 6. The same refund sent twice by a double click: the units come back twice. The same two orders merged twice: 8 units and 32 € instead of 5 and 20 €.
-2. **Two first sales of a product never stocked** (same cause): two `stock_item` rows, as no unique index forbids it. Every later order of that product then fails with `NonUniqueResultException`.
-3. **Merging received parcels after a product was moved.** Parcel A brings 2 shirts. The shirts are moved onto another product: the stock follows, the parcel's line does not. Merging A into B finds no line for those units and takes them out of the stock.
-4. **Deleting an order after an inventory.** An order of 1 is entered by mistake, the inventory counts 0, the order is deleted: 1 on hand, 0 on the shelf. The same happens to an order that only explained an inventory's gap, and to supplies taken off an order.
-5. **A line sold for less than nothing.** 3 stickers carry an automatic discount, then the whole order is given. The gift is shared on the full prices, so the stickers get more discount than their price. The order's total is right; the sales per product are not.
+1. **Merging received parcels after a product was moved.** Parcel A brings 2 shirts. The shirts are moved onto another product: the stock follows, the parcel's line does not. Merging A into B finds no line for those units and takes them out of the stock.
+2. **Deleting an order after an inventory.** An order of 1 is entered by mistake, the inventory counts 0, the order is deleted: 1 on hand, 0 on the shelf. The same happens to an order that only explained an inventory's gap, and to supplies taken off an order.
+3. **A line sold for less than nothing.** 3 stickers carry an automatic discount, then the whole order is given. The gift is shared on the full prices, so the stickers get more discount than their price. The order's total is right; the sales per product are not.
 
 ## Scope, bounds, assumptions
 
