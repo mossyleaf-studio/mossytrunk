@@ -16,6 +16,7 @@ use App\Purchasing\Domain\Supplier;
 use App\Purchasing\Domain\SupplierOrder;
 use App\Purchasing\Domain\SupplierOrderLine;
 use App\Purchasing\Domain\SupplierOrderStatus;
+use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Tests\Support\Json;
@@ -45,10 +46,20 @@ final class SupplierOrderTest extends TestCase
 
         self::assertSame(SupplierOrderStatus::Ordered, $order->status());
         self::assertSame(3_000, $order->total()->amount());
-        self::assertSame(120, $order->book()->orderedUnits());
+        self::assertSame(120, $order->orderedUnits());
         self::assertSame(TestWorkspace::get(), $order->workspace());
         self::assertSame(20, $order->lines()[0]->plannedUnitCost()->amount());
         self::assertSame('CMF-1', $order->reference());
+    }
+
+    public function testItsReferenceCanBeChangedAndFollowsItsOrderDate(): void
+    {
+        $order = $this->order();
+
+        $order->changeReference('CMF-9');
+
+        self::assertSame('CMF-9', $order->reference());
+        self::assertEquals(ReferenceSubject::at($order->orderedOn()), $order->referenceSubject());
     }
 
     public function testReceivingRecomputesTheUnitCostFromWhatActuallyArrived(): void
@@ -62,7 +73,7 @@ final class SupplierOrderTest extends TestCase
         self::assertCount(2, $received);
         self::assertSame(16, $stickers->unitCost()?->amount());
         self::assertSame(56, $prints->unitCost()?->amount());
-        self::assertSame(143, $order->book()->receivedUnits());
+        self::assertSame(143, $order->receivedUnits());
     }
 
     public function testNothingReceivedMeansNoStockAndNoUnitCost(): void
@@ -84,7 +95,7 @@ final class SupplierOrderTest extends TestCase
         ], Money::cents(400), Money::cents(500));
         [$stickers, $prints] = $order->lines();
 
-        self::assertSame(4_000, $order->book()->subtotal()->amount());
+        self::assertSame(4_000, $order->subtotal()->amount());
         self::assertSame(4_100, $order->total()->amount());
         self::assertSame(3_000 - 300 + 250, $stickers->landedCost()->amount());
         self::assertSame(1_000 - 100 + 250, $prints->landedCost()->amount());

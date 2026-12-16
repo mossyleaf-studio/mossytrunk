@@ -176,7 +176,7 @@ class SupplierOrder implements Referenced
         $this->deliveryFees = $deliveryFees;
     }
 
-    public function book(): SupplierOrderLines
+    private function book(): SupplierOrderLines
     {
         return new SupplierOrderLines($this->lines);
     }
@@ -207,9 +207,24 @@ class SupplierOrder implements Referenced
         }
     }
 
+    public function subtotal(): Money
+    {
+        return $this->book()->subtotal();
+    }
+
+    public function orderedUnits(): int
+    {
+        return $this->book()->orderedUnits();
+    }
+
+    public function receivedUnits(): int
+    {
+        return $this->book()->receivedUnits();
+    }
+
     public function total(): Money
     {
-        return $this->book()->subtotal()->subtract($this->discount)->add($this->deliveryFees);
+        return $this->subtotal()->subtract($this->discount)->add($this->deliveryFees);
     }
 
     public function discount(): Money
