@@ -21,7 +21,7 @@
         ]
     },
     "fileLimits": {
-        "src/Domain/Order/Order.php": 862,
+        "src/Domain/Order/Order.php": 787,
         "src/Domain/Product/Product.php": 509,
         "src/Application/Integration/ImportSales/ExternalItemResolver.php": 70
     }

@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Domain\Order;
+
+use App\Domain\Order\OrderDiscounts;
+use App\Domain\Shared\AppliedDiscount;
+use App\Domain\Shared\Money;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Uid\Ulid;
+
+final class OrderDiscountsTest extends TestCase
+{
+    public function testTheRuleDiscountsExplainAGapWithinTheRoundingTolerance(): void
+    {
+        $rule = new AppliedDiscount('Lot', Money::cents(399), new Ulid());
+
+        self::assertSame([$rule], OrderDiscounts::explaining(Money::cents(401), [$rule], 'Remise SumUp'));
+    }
+
+    public function testAGapBeyondTheToleranceOrWithoutRulesBecomesOneLabelledDiscount(): void
+    {
+        $rule = new AppliedDiscount('Lot', Money::cents(399), new Ulid());
+
+        self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(402))], OrderDiscounts::explaining(Money::cents(402), [$rule], 'Remise SumUp'));
+        self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(100))], OrderDiscounts::explaining(Money::cents(100), [], 'Remise SumUp'));
+    }
+
+    public function testALabelledDiscountIsAddedToTheOneAlreadyThere(): void
+    {
+        $existing = [new AppliedDiscount('Remise SumUp', Money::cents(100)), new AppliedDiscount('Lot', Money::cents(50), new Ulid())];
+
+        $stored = OrderDiscounts::withLabelled($existing, 'Remise SumUp', Money::cents(30));
+
+        self::assertSame([130, 50], array_column($stored, 'amount'));
+    }
+
+    public function testALabelledDiscountIsAppendedWhenNoneCarriesItsLabel(): void
+    {
+        $rule = new AppliedDiscount('Remise SumUp', Money::cents(100), new Ulid());
+
+        $stored = OrderDiscounts::withLabelled([$rule], 'Remise SumUp', Money::cents(30));
+
+        self::assertSame([100, 30], array_column($stored, 'amount'));
+    }
+
+    public function testTheGapOfASplitIsKeptNextToTheRuleDiscountsThatExplainIt(): void
+    {
+        $existing = [new AppliedDiscount('Remise SumUp', Money::cents(100))];
+        $rule = new AppliedDiscount('Lot', Money::cents(399), new Ulid());
+
+        self::assertSame([100, 399], array_column(OrderDiscounts::withGap($existing, Money::cents(400), [$rule], 'Remise SumUp'), 'amount'));
+        self::assertSame([500], array_column(OrderDiscounts::withGap($existing, Money::cents(400), [], 'Remise SumUp'), 'amount'));
+    }
+}
