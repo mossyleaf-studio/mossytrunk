@@ -38,7 +38,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Produit | `Domain\Product\Product` | Real item sold; unique reference |
 | Type de produit | `Domain\Product\ProductType` | Print, Sticker…; product shown as « {type} {nom} » |
 | Variante | `Product::$variants` (strings) | Colour, size, design…; none = *produit unique* |
-| Article vendable | `Domain\Product\SellableItem` | Validated (product ULID, variant) tuple + prices at sale time |
+| Article vendable | `Domain\Shared\SellableItem` | Validated (product ULID, variant) tuple + prices at sale time |
 | Marché / salon (événement) | `Domain\Event\Event` | Convention/market with an inclusive day period and a location |
 | Dépense | `Domain\Event\Expense` | Money spent for an event |
 | Don | `Domain\Event\Donation` | Money given at an event without a sale (donation box, support): raises its result, not its turnover nor URSSAF |
@@ -46,7 +46,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Ligne de commande | `Domain\Order\OrderLine` | Quantity of one tuple, with name/price/cost snapshots |
 | Remise | `Domain\Discount\DiscountRule` | Conditions (quantity of a type or product) + action (prix fixe, remise en € ou en %) + validity period |
 | Condition | `Domain\Discount\DiscountCondition` | `quantity × product` or `quantity × type` |
-| Remise appliquée | `Domain\Discount\AppliedDiscount` | `{label, amount, ruleId}` snapshot stored on an order |
+| Remise appliquée | `Domain\Shared\AppliedDiscount` | `{label, amount, ruleId}` snapshot stored on an order |
 | Sous-total / Total | `Order::subtotal()` / `total()` | Before / after discounts |
 | Coût d'achat | `Order::costOfGoods()` | Σ line costs (units taken from stock, oldest lot first) |
 | Réserve (stock) | `Domain\Stock\StockItem` | Units of one sellable item, in lots |

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Reporting;
 
-use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Event\Event;
 use App\Domain\Event\ExpenseShares;
 use App\Domain\Order\EventReference;
@@ -14,6 +13,7 @@ use App\Domain\Product\Product;
 use App\Domain\Reporting\SalesFigures;
 use App\Domain\Reporting\SalesTotals;
 use App\Domain\Reporting\UrssafContribution;
+use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;
 use App\Tests\Support\Costs;

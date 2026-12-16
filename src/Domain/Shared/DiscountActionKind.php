@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Discount;
+namespace App\Domain\Shared;
 
 enum DiscountActionKind: string
 {

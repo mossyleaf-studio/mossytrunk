@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Order;
 
-use App\Domain\Discount\AppliedDiscount;
-use App\Domain\Discount\CoveredUnits;
 use App\Domain\Order\EventReference;
 use App\Domain\Order\Exception\InvalidOrder;
 use App\Domain\Order\Exception\OrderAlreadyRefunded;
@@ -16,12 +14,14 @@ use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\PaymentMethod;
 use App\Domain\Product\Product;
-use App\Domain\Product\SellableItem;
 use App\Domain\Sales\ChannelKind;
 use App\Domain\Sales\SalesChannel;
+use App\Domain\Shared\AppliedDiscount;
+use App\Domain\Shared\CoveredUnits;
 use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Exception\NegativeAmount;
 use App\Domain\Shared\Money;
+use App\Domain\Shared\SellableItem;
 use App\Tests\Support\Costs;
 use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestProductType;

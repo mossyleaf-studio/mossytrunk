@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Domain\Discount;
+namespace App\Tests\Unit\Domain\Shared;
 
-use App\Domain\Discount\DiscountAction;
-use App\Domain\Discount\Exception\InvalidDiscountRule;
+use App\Domain\Shared\DiscountAction;
 use App\Domain\Shared\Exception\InvalidMoney;
+use App\Domain\Shared\Exception\InvalidPercentage;
 use App\Domain\Shared\Money;
 use PHPUnit\Framework\TestCase;
 
@@ -39,7 +39,7 @@ final class DiscountActionTest extends TestCase
 
     public function testPercentageIsAtMostOneHundred(): void
     {
-        $this->expectException(InvalidDiscountRule::class);
+        $this->expectException(InvalidPercentage::class);
 
         DiscountAction::percentOff(10_001);
     }

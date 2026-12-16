@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\Order;
 
 use App\Domain\Design\DesignCollectionRepository;
-use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Discount\BasketLine;
 use App\Domain\Discount\DiscountCalculator;
 use App\Domain\Discount\DiscountRule;
@@ -14,6 +13,7 @@ use App\Domain\Order\Exception\InvalidOrderQuantity;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Sales\SalesChannel;
+use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\Money;
 use Symfony\Component\Uid\Ulid;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Product;
+namespace App\Domain\Shared;
 
-use App\Domain\Product\Exception\EmptyVariant;
+use App\Domain\Shared\Exception\EmptyVariant;
 
 final class VariantLabel
 {

@@ -10,6 +10,7 @@ use App\Domain\Product\Exception\EmptyTypeName;
 use App\Domain\Product\Exception\InvalidTypeCode;
 use App\Domain\Product\Exception\InvalidTypeColor;
 use App\Domain\Product\Exception\UnknownTypeVariant;
+use App\Domain\Shared\VariantLabel;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;

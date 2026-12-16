@@ -10,6 +10,7 @@ use App\Domain\Product\Exception\VariantChoiceMissing;
 use App\Domain\Product\Exception\VariantRequired;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductType;
+use App\Domain\Shared\Exception\EmptyVariant;
 use App\Domain\Shared\Exception\InvalidMoney;
 use App\Domain\Shared\Money;
 use App\Tests\Support\Costs;
@@ -86,7 +87,7 @@ final class ProductTest extends TestCase
         } catch (InvalidProduct) {
         }
 
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(EmptyVariant::class);
         $product->addVariant('  ');
     }
 

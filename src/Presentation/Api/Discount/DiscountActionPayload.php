@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Api\Discount;
 
-use App\Domain\Discount\DiscountActionKind;
+use App\Domain\Shared\DiscountActionKind;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class DiscountActionPayload

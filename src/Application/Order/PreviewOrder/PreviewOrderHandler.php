@@ -6,9 +6,9 @@ namespace App\Application\Order\PreviewOrder;
 
 use App\Application\Order\OrderPricing;
 use App\Application\Order\RequestedLine;
-use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Sales\SalesChannelRepository;
+use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\Money;
 use Symfony\Component\Uid\Ulid;
 

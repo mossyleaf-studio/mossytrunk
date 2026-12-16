@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Domain\Product;
+namespace App\Tests\Unit\Domain\Shared;
 
-use App\Domain\Product\VariantLabel;
+use App\Domain\Shared\VariantLabel;
 use PHPUnit\Framework\TestCase;
 
 final class VariantLabelTest extends TestCase

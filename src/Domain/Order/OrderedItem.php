@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Order;
 
-use App\Domain\Product\SellableItem;
 use App\Domain\Shared\Money;
+use App\Domain\Shared\SellableItem;
 
 final readonly class OrderedItem
 {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Discount;
 
+use App\Domain\Shared\AppliedDiscount;
+use App\Domain\Shared\CoveredUnits;
 use App\Domain\Shared\Money;
 use Symfony\Component\Uid\Ulid;
 

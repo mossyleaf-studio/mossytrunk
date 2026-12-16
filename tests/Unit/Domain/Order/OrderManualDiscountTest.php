@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Domain\Order;
 
 use App\Application\Discount\DiscountTargets;
-use App\Domain\Discount\AppliedDiscount;
-use App\Domain\Discount\DiscountAction;
 use App\Domain\Discount\DiscountRule;
 use App\Domain\Discount\Exception\DiscountNotValidOn;
 use App\Domain\Discount\Exception\NotAManualDiscount;
@@ -18,7 +16,9 @@ use App\Domain\Order\Exception\RefundedOrderLocked;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Product\Product;
+use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\DateRange;
+use App\Domain\Shared\DiscountAction;
 use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
 use App\Tests\Support\DomainExceptions;

@@ -6,10 +6,10 @@ namespace App\Infrastructure\Persistence\Doctrine\Reporting;
 
 use App\Application\Reporting\ProductSalesLedger;
 use App\Application\WorkspaceContext;
-use App\Domain\Product\VariantLabel;
 use App\Domain\Reporting\ProductSales;
 use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;
+use App\Domain\Shared\VariantLabel;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use Symfony\Component\Uid\Ulid;

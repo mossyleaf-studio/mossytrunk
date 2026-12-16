@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Discount;
 
-use App\Domain\Product\VariantLabel;
+use App\Domain\Shared\VariantLabel;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;

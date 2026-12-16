@@ -12,7 +12,7 @@ A **product** is a real item sold at events: sticker, print, T-shirt, original a
 | `lowStockThreshold` | « Alerte stock bas », default 10 (see [stock.md](stock.md)) |
 | `variants` | Some of its **type's variants** (format, size, colour…). Empty list = **unique product** |
 
-Model: `src/Domain/Product/Product.php` (Doctrine entity), `ProductType.php`, `SellableItem.php`.
+Model: `src/Domain/Product/Product.php` (Doctrine entity), `ProductType.php`; `SellableItem.php` and `VariantLabel.php` live in `src/Domain/Shared/`.
 
 ## Product types
 
