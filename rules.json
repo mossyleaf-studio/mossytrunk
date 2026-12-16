@@ -64,22 +64,6 @@
         "src/Purchasing/Domain/SupplierOrder.php": 355,
         "src/Stock/Domain/StockItem.php": 312
     },
-    "restricted": [
-        {
-            "pattern": "\\bintdiv\\(",
-            "paths": ["src/*"],
-            "allow": [
-                "src/Shared/Domain/CostAllocation.php",
-                "src/Shared/Domain/Money.php",
-                "src/Accounting/Domain/DeclarationPeriod.php",
-                "src/Reporting/Domain/SalesTarget.php",
-                "src/Reporting/Domain/Analysis/Exposure.php",
-                "src/Planning/Domain/BackwardHalfDays.php",
-                "src/Stock/Domain/LotRevision.php"
-            ],
-            "reason": "intdiv truncates toward zero and loses a cent on negative amounts: split money through CostAllocation (CostAllocation and Money own it; the other files divide non-negative counts)"
-        }
-    ],
     "mergeKeys": {
         "src/Order/Domain/Order.php": ["eventId", "source", "channelId"],
         "src/Purchasing/Domain/SupplierOrder.php": ["supplier", "status", "exchangeRate"]
@@ -105,6 +89,20 @@
         }
     },
     "restricted": [
+        {
+            "pattern": "\\bintdiv\\(",
+            "paths": ["src/*"],
+            "allow": [
+                "src/Shared/Domain/CostAllocation.php",
+                "src/Shared/Domain/Money.php",
+                "src/Accounting/Domain/DeclarationPeriod.php",
+                "src/Reporting/Domain/SalesTarget.php",
+                "src/Reporting/Domain/Analysis/Exposure.php",
+                "src/Planning/Domain/BackwardHalfDays.php",
+                "src/Stock/Domain/LotRevision.php"
+            ],
+            "reason": "intdiv truncates toward zero and loses a cent on negative amounts: split money through CostAllocation (CostAllocation and Money own it; the other files divide non-negative counts)"
+        },
         {
             "pattern": "->flush\\(",
             "paths": [
