@@ -2,6 +2,8 @@ import os
 import re
 
 MAX_PARAMS = 7
+MAX_PORT_METHODS = 6
+CONNECTORS = "src/Integration/Infrastructure/Connector/"
 MAX_LINES = {"src/": {".php": 300}, "assets/": {".vue": 250, ".js": 150}}
 SCRIPTS = (".js", ".vue")
 CONTEXTS = (
@@ -141,6 +143,16 @@ def rule_params(root, files, config):
         yield "rules.json", 1, "%s is gone: remove its paramLimits entry" % key
 
 
+def rule_port_size(root, files, config):
+    for path, text in files:
+        if not path.startswith(CONNECTORS) or not path.endswith(".php"):
+            continue
+        port = re.search(r"^interface\s+(\w+)", text, re.M)
+        count = len(list(signatures(text))) if port else 0
+        if count > MAX_PORT_METHODS:
+            yield path, line_of(text, port.start()), "%s has %d methods, %d allowed: a port grows by adding a port" % (port.group(1), count, MAX_PORT_METHODS)
+
+
 def default_limit(path):
     for folder, limits in MAX_LINES.items():
         if path.startswith(folder):
@@ -177,6 +189,7 @@ PER_FILE = {
 
 PER_REPO = {
     "params": rule_params,
+    "port-size": rule_port_size,
     "file-size": rule_file_size,
     "bare-strings": rule_bare_strings,
 }

@@ -23,7 +23,7 @@ final readonly class ShowEtsyReceiptCommand
         private WorkspaceRepository $workspaces,
         private EntityManagerInterface $entityManager,
         private ServiceCredentials $credentials,
-        private EtsyApiGateway $gateway,
+        private EtsyShopApi $gateway,
     ) {
     }
 

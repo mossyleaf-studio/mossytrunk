@@ -29,7 +29,9 @@ services:
         tags: [{ name: kernel.reset, method: reset }]
 
     App\Integration\Infrastructure\Connector\SumUp\SumUpGateway: '@App\Integration\Infrastructure\Connector\SumUp\SumUpApiGateway'
-    App\Integration\Infrastructure\Connector\Etsy\EtsyGateway: '@App\Integration\Infrastructure\Connector\Etsy\EtsyApiGateway'
+    App\Integration\Infrastructure\Connector\Etsy\EtsyOAuthGateway: '@App\Integration\Infrastructure\Connector\Etsy\EtsyOAuth'
+    App\Integration\Infrastructure\Connector\Etsy\EtsyShopGateway: '@App\Integration\Infrastructure\Connector\Etsy\EtsyShopApi'
+    App\Integration\Infrastructure\Connector\Etsy\EtsyListingsGateway: '@App\Integration\Infrastructure\Connector\Etsy\EtsyListingsApi'
     App\Integration\Infrastructure\Connector\Website\WebsiteGateway: '@App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway'
 
     app.website.client:
@@ -54,7 +56,9 @@ when@test:
         App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway:
             autowire: true
             public: true
-        App\Integration\Infrastructure\Connector\Etsy\EtsyGateway: '@App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway'
+        App\Integration\Infrastructure\Connector\Etsy\EtsyOAuthGateway: '@App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway'
+        App\Integration\Infrastructure\Connector\Etsy\EtsyShopGateway: '@App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway'
+        App\Integration\Infrastructure\Connector\Etsy\EtsyListingsGateway: '@App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway'
         App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway:
             autowire: true
             public: true
