@@ -9,7 +9,7 @@ use App\Application\Product\Variants\VariantUsage;
 use App\Application\Transaction;
 use App\Domain\Product\ProductType;
 use App\Domain\Product\ProductTypeRepository;
-use App\Domain\Product\VariantLabel;
+use App\Domain\Shared\VariantLabel;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class UpdateProductTypeHandler

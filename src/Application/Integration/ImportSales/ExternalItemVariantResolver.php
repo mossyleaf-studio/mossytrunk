@@ -8,7 +8,7 @@ use App\Application\Integration\ExternalLine;
 use App\Application\Integration\LinePrices;
 use App\Domain\Product\Exception\InvalidProduct;
 use App\Domain\Product\Product;
-use App\Domain\Product\SellableItem;
+use App\Domain\Shared\SellableItem;
 
 final readonly class ExternalItemVariantResolver
 {

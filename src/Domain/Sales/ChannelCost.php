@@ -7,6 +7,7 @@ namespace App\Domain\Sales;
 use App\Domain\Sales\Exception\EmptyCostLabel;
 use App\Domain\Shared\Exception\NegativeAmount;
 use App\Domain\Shared\Money;
+use App\Domain\Shared\OrderCharge;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;

@@ -11,7 +11,7 @@ use App\Domain\Discount\DiscountRuleRepository;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Product\ProductTypeRepository;
-use App\Domain\Product\VariantLabel;
+use App\Domain\Shared\VariantLabel;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class RenameTypeVariantHandler

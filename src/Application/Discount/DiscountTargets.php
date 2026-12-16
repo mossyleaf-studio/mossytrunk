@@ -12,7 +12,7 @@ use App\Domain\Product\Exception\UnknownTypeVariant;
 use App\Domain\Product\Exception\UnknownVariant;
 use App\Domain\Product\Product;
 use App\Domain\Product\ProductType;
-use App\Domain\Product\VariantLabel;
+use App\Domain\Shared\VariantLabel;
 
 final class DiscountTargets
 {

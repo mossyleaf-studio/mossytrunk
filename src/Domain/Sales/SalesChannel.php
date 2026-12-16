@@ -12,6 +12,7 @@ use App\Domain\Sales\Exception\NotASupply;
 use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\OptionalText;
+use App\Domain\Shared\OrderCharge;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;

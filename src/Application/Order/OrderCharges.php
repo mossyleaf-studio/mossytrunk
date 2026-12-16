@@ -7,8 +7,8 @@ namespace App\Application\Order;
 use App\Application\Integration\Connectors;
 use App\Application\Translator;
 use App\Domain\Order\Order;
-use App\Domain\Sales\OrderCharge;
 use App\Domain\Sales\SalesChannelRepository;
+use App\Domain\Shared\OrderCharge;
 
 final readonly class OrderCharges
 {

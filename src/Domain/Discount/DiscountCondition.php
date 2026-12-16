@@ -7,7 +7,7 @@ namespace App\Domain\Discount;
 use App\Domain\Discount\Exception\ConditionQuantityTooSmall;
 use App\Domain\Discount\Exception\ConditionWithoutTarget;
 use App\Domain\Discount\Exception\DuplicateConditionTarget;
-use App\Domain\Product\VariantLabel;
+use App\Domain\Shared\VariantLabel;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;

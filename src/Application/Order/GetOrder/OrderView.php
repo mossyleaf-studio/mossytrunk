@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Application\Order\GetOrder;
 
-use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Order\ImportedSale;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderLine;
 use App\Domain\Order\OrderSupply;
-use App\Domain\Sales\OrderCharge;
+use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\BusinessTime;
+use App\Domain\Shared\OrderCharge;
 
 final readonly class OrderView
 {

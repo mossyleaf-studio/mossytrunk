@@ -6,12 +6,12 @@ namespace App\Application\Discount;
 
 use App\Domain\Design\DesignCollectionRepository;
 use App\Domain\Discount\ConditionSpec;
-use App\Domain\Discount\DiscountAction;
-use App\Domain\Discount\DiscountActionKind;
 use App\Domain\Discount\TargetSpec;
 use App\Domain\Discount\ValidityPeriod;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Product\ProductTypeRepository;
+use App\Domain\Shared\DiscountAction;
+use App\Domain\Shared\DiscountActionKind;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class DiscountRuleParts

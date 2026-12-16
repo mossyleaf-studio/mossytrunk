@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Discount\Exception;
+namespace App\Domain\Shared\Exception;
 
-final class InvalidPercentage extends InvalidDiscountRule
+final class InvalidPercentage extends DomainException
 {
     public function __construct()
     {

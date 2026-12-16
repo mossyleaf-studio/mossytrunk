@@ -6,15 +6,15 @@ namespace App\Application\Order\CoverRuleDiscounts;
 
 use App\Application\Order\OrderPricing;
 use App\Application\Transaction;
-use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Discount\DiscountRule;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\OrderLine;
 use App\Domain\Order\OrderRepository;
 use App\Domain\Product\ProductRepository;
-use App\Domain\Product\SellableItem;
+use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\Money;
+use App\Domain\Shared\SellableItem;
 
 final readonly class CoverRuleDiscountsHandler
 {

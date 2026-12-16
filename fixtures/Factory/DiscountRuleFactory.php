@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Factory;
 
-use App\Domain\Discount\DiscountAction;
 use App\Domain\Discount\DiscountRule;
+use App\Domain\Shared\DiscountAction;
 use App\Domain\Shared\Money;
 use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;

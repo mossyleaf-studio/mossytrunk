@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Order;
 
-use App\Domain\Discount\AppliedDiscount;
 use App\Domain\Event\Event;
 use App\Domain\Order\EventReference;
 use App\Domain\Order\Exception\EmptyOrder;
@@ -17,9 +16,10 @@ use App\Domain\Order\OrderedItem;
 use App\Domain\Order\OrderLine;
 use App\Domain\Order\PaymentMethod;
 use App\Domain\Product\Product;
-use App\Domain\Product\SellableItem;
+use App\Domain\Shared\AppliedDiscount;
 use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;
+use App\Domain\Shared\SellableItem;
 use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
