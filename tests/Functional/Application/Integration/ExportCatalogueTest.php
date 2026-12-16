@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Application\Integration;
 
-use App\Application\Integration\Exception\ServiceNotExportingCatalogue;
+use App\Application\Integration\Exception\ServiceLacksCapability;
 use App\Application\Integration\ExportCatalogue\ExportCatalogueHandler;
 use App\Application\Product\ArchiveProduct\ArchiveProductHandler;
 use App\Application\Product\CreateProductType\CreateProductTypeHandler;
@@ -46,7 +46,7 @@ final class ExportCatalogueTest extends KernelTestCase
 
     public function testOnlyAServiceThatExportsCataloguesCanBeAsked(): void
     {
-        $this->expectException(ServiceNotExportingCatalogue::class);
+        $this->expectException(ServiceLacksCapability::class);
 
         self::getContainer()->get(ExportCatalogueHandler::class)('etsy');
     }
