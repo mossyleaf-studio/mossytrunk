@@ -16,4 +16,9 @@ final readonly class ExternalItemResolutionContext
         public ?\DateTimeImmutable $soldAt,
     ) {
     }
+
+    public function at(?\DateTimeImmutable $soldAt): self
+    {
+        return new self($this->catalogue, $this->linePrices, $this->channelId, $soldAt);
+    }
 }

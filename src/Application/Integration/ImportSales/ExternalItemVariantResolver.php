@@ -20,13 +20,13 @@ final readonly class ExternalItemVariantResolver
         }
 
         foreach ([\sprintf('%s %s', $name, $variant), \sprintf('%s - %s', $name, $variant), \sprintf('%s (%s)', $name, $variant)] as $splitName) {
-            $split = $context->catalogue->named($splitName, $line->category);
+            $split = $context->catalogue->index->named($splitName, $line->category);
             if (null !== $split && !$split->hasVariants()) {
                 return $this->sold($context, $split, null, $line);
             }
         }
 
-        if (null !== $product && !$product->hasVariants() && !$context->catalogue->wasCreated($product)) {
+        if (null !== $product && !$product->hasVariants() && !$context->catalogue->growth->wasCreated($product)) {
             return $this->sold($context, $product, null, $line);
         }
 
@@ -58,7 +58,7 @@ final readonly class ExternalItemVariantResolver
 
     public function sold(ExternalItemResolutionContext $context, Product $product, ?string $variant, ExternalLine $line): ?SellableItem
     {
-        $created = $context->catalogue->wasCreated($product);
+        $created = $context->catalogue->growth->wasCreated($product);
         if ($created && $line->unitPrice->greaterThan($product->sellingPrice())) {
             $product->reprice($line->unitPrice);
         }

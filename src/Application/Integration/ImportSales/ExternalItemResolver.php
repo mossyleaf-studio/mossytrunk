@@ -5,27 +5,22 @@ declare(strict_types=1);
 namespace App\Application\Integration\ImportSales;
 
 use App\Application\Integration\ExternalLine;
-use App\Application\Integration\LinePrices;
 use App\Domain\Integration\ServiceConnection;
 use App\Domain\Integration\UnknownItems;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Shared\OptionalText;
 use App\Domain\Shared\SellableItem;
-use Symfony\Component\Uid\Ulid;
 
 final readonly class ExternalItemResolver
 {
     public function __construct(
-        private ImportedCatalogue $catalogue,
+        private ExternalItemResolutionContext $context,
         private ExternalItemMemory $memory,
         private ExternalItemMatcher $matcher,
         private ExternalItemCreator $creator,
         private ExternalItemLinkLookup $links,
         private ServiceConnection $connection,
-        private LinePrices $linePrices,
-        private \DateTimeImmutable $now,
         private string $unknownProduct,
-        private ?Ulid $channelId,
     ) {
     }
 
@@ -41,10 +36,10 @@ final readonly class ExternalItemResolver
 
         $variant = OptionalText::of($line->variant);
         $remembered = $this->memory->find($line->externalRef, $variant);
-        $context = new ExternalItemResolutionContext($this->catalogue, $this->linePrices, $this->channelId, $soldAt);
+        $context = $this->context->at($soldAt);
         $linked = $this->links->resolve($context, $remembered, $line);
         if (null !== $remembered && null !== $linked) {
-            $remembered->seenAgain($name, $this->now);
+            $this->memory->seenAgain($remembered, $name);
 
             return $linked;
         }
@@ -54,7 +49,7 @@ final readonly class ExternalItemResolver
         if (UnknownItems::CreateProduct === $this->connection->unknownItems()) {
             $item ??= $this->creator->create($context, $name, $variant, $line);
         }
-        $seen = $this->memory->remember($remembered, $name, $variant, $line, $this->now);
+        $seen = $this->memory->remember($remembered, $name, $variant, $line);
         if (null === $item?->productId) {
             return null;
         }

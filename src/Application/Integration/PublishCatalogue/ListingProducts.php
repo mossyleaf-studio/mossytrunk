@@ -6,7 +6,7 @@ namespace App\Application\Integration\PublishCatalogue;
 
 use App\Application\Integration\DescribedListing;
 use App\Application\Integration\ExternalLine;
-use App\Application\Integration\ImportSales\ImportedCatalogue;
+use App\Application\Integration\ImportSales\CatalogueIndex;
 use App\Domain\Integration\ExternalItem;
 use App\Domain\Integration\ExternalItemComponent;
 use App\Domain\Shared\OptionalText;
@@ -19,7 +19,7 @@ final readonly class ListingProducts
     /**
      * @param list<ExternalItem> $remembered
      */
-    public function __construct(array $remembered, private ImportedCatalogue $catalogue)
+    public function __construct(array $remembered, private CatalogueIndex $catalogue)
     {
         $byKey = [];
         foreach ($remembered as $item) {
