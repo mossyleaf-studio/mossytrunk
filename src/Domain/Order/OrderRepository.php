@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Order;
 
-use App\Domain\Shared\DateRange;
 use Symfony\Component\Uid\Ulid;
 
 interface OrderRepository
@@ -43,31 +42,6 @@ interface OrderRepository
      * @return list<Order>
      */
     public function using(Ulid $supplyId): array;
-
-    /**
-     * @param list<string> $externalIds
-     *
-     * @return list<string>
-     */
-    public function importedExternalIds(string $source, array $externalIds): array;
-
-    public function latestImportedPlacedAt(string $source): ?\DateTimeImmutable;
-
-    /**
-     * @return list<Order>
-     */
-    public function awaitingSaleFees(string $source): array;
-
-    /**
-     * @param list<string> $externalIds
-     *
-     * @return list<Order>
-     */
-    public function importedAsOneOf(string $source, array $externalIds): array;
-
-    public function countOutside(Ulid $eventId, DateRange $period): int;
-
-    public function countWithoutEventOn(Ulid $channelId): int;
 
     /**
      * @return list<Order>

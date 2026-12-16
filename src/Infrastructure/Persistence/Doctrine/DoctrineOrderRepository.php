@@ -4,16 +4,12 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Persistence\Doctrine;
 
-use App\Domain\Order\ImportedSale;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderLine;
 use App\Domain\Order\OrderRepository;
 use App\Domain\Order\OrderSupply;
-use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Exception\NotFound;
-use App\Infrastructure\Persistence\Doctrine\Reporting\SalePeriodBounds;
 use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query;
@@ -116,70 +112,6 @@ final readonly class DoctrineOrderRepository implements OrderRepository
             ->getResult();
     }
 
-    public function importedExternalIds(string $source, array $externalIds): array
-    {
-        if ([] === $externalIds) {
-            return [];
-        }
-
-        $ids = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('s.externalId')->from(ImportedSale::class, 's'), 's')
-            ->andWhere('s.externalId IN (:ids)')
-            ->andWhere('s.source = :source')
-            ->setParameter('source', $source)
-            ->setParameter('ids', $externalIds, ArrayParameterType::STRING)
-            ->getQuery()
-            ->getSingleColumnResult();
-
-        return array_values(array_map(static fn (mixed $id): string => \is_scalar($id) ? (string) $id : '', $ids));
-    }
-
-    public function latestImportedPlacedAt(string $source): ?\DateTimeImmutable
-    {
-        $latest = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o.placedAt')->from(Order::class, 'o'), 'o')
-            ->join('o.importedSales', 'i')
-            ->andWhere('i.source = :source')
-            ->setParameter('source', $source)
-            ->orderBy('o.placedAt', 'DESC')
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
-
-        return \is_array($latest) && ($latest['placedAt'] ?? null) instanceof \DateTimeImmutable ? $latest['placedAt'] : null;
-    }
-
-    public function awaitingSaleFees(string $source): array
-    {
-        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'i')->from(Order::class, 'o'), 'o')
-            ->join('o.importedSales', 'i')
-            ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.ImportedSale::class.' s WHERE s.source = :source AND s.fee IS NULL)')
-            ->setParameter('source', $source)
-            ->getQuery()
-            ->getResult();
-    }
-
-    public function importedAsOneOf(string $source, array $externalIds): array
-    {
-        if ([] === $externalIds) {
-            return [];
-        }
-
-        return $this->loaded($this->orders(null)
-            ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.ImportedSale::class.' s WHERE s.source = :source AND s.externalId IN (:ids))')
-            ->setParameter('source', $source)
-            ->setParameter('ids', $externalIds, ArrayParameterType::STRING)
-            ->getQuery(), 'lines', 'importedSales');
-    }
-
-    public function countWithoutEventOn(Ulid $channelId): int
-    {
-        return (int) $this->scope->restrict($this->entityManager->createQueryBuilder()->select('COUNT(o.id)')->from(Order::class, 'o'), 'o')
-            ->andWhere('o.channelId = :channel')
-            ->andWhere('o.eventId IS NULL')
-            ->setParameter('channel', $channelId, UlidType::NAME)
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
-
     public function withRuleDiscounts(): array
     {
         $ids = $this->entityManager->getConnection()->fetchFirstColumn(
@@ -194,20 +126,6 @@ final readonly class DoctrineOrderRepository implements OrderRepository
         );
 
         return [] === $ids ? [] : $this->getMany(array_map(static fn (mixed $id): Ulid => Ulid::fromString(\is_string($id) ? $id : ''), $ids));
-    }
-
-    public function countOutside(Ulid $eventId, DateRange $period): int
-    {
-        [$from, $until] = SalePeriodBounds::of($period);
-
-        return (int) $this->scope->restrict($this->entityManager->createQueryBuilder()->select('COUNT(o.id)')->from(Order::class, 'o'), 'o')
-            ->andWhere('o.eventId = :event')
-            ->andWhere('o.placedAt < :from OR o.placedAt >= :until')
-            ->setParameter('event', $eventId, UlidType::NAME)
-            ->setParameter('from', $from, Types::DATETIMETZ_IMMUTABLE)
-            ->setParameter('until', $until, Types::DATETIMETZ_IMMUTABLE)
-            ->getQuery()
-            ->getSingleScalarResult();
     }
 
     private function orders(?Ulid $eventId): QueryBuilder

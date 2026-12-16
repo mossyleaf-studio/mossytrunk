@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Application\Integration\ImportSales;
 
 use App\Domain\Integration\ServiceConnection;
-use App\Domain\Order\OrderRepository;
+use App\Domain\Order\ImportedOrders;
 
 final readonly class ImportWindow
 {
     private const string MARGIN = 'P35D';
 
-    public function __construct(private OrderRepository $orders)
+    public function __construct(private ImportedOrders $orders)
     {
     }
 

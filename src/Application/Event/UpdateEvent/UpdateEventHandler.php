@@ -8,7 +8,7 @@ use App\Application\Transaction;
 use App\Domain\Event\EventRepository;
 use App\Domain\Event\EventScheduler;
 use App\Domain\Event\Exception\OrdersOutsidePeriod;
-use App\Domain\Order\OrderRepository;
+use App\Domain\Order\OrderCounts;
 use App\Domain\Shared\DateRange;
 use Symfony\Component\Uid\Ulid;
 
@@ -17,7 +17,7 @@ final readonly class UpdateEventHandler
     public function __construct(
         private EventRepository $events,
         private EventScheduler $scheduler,
-        private OrderRepository $orders,
+        private OrderCounts $orders,
         private Transaction $transaction,
     ) {
     }
