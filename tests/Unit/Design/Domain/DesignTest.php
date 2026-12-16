@@ -8,6 +8,8 @@ use App\Design\Domain\Design;
 use App\Design\Domain\DesignStatus;
 use App\Design\Domain\Exception\AdaptationsPending;
 use App\Design\Domain\Exception\AlreadyDeclined;
+use App\Design\Domain\Exception\DesignHasProducts;
+use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\InvalidDesign;
 use App\Design\Domain\Gabarit;
 use App\Product\Domain\Product;
@@ -153,6 +155,25 @@ final class DesignTest extends TestCase
 
         self::assertTrue($design->isValidated());
         self::assertEquals(new \DateTimeImmutable('2026-01-02'), $design->validatedAt());
+    }
+
+    public function testADesignWithProductsCannotBeRemoved(): void
+    {
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $design->adopt($this->glossy, new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], new \DateTimeImmutable('2026-01-01'));
+
+        $this->expectException(DesignHasProducts::class);
+
+        $design->assertRemovable();
+    }
+
+    public function testADesignNeedsAName(): void
+    {
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+
+        $this->expectException(EmptyDesignName::class);
+
+        $design->describe('  ', null, null);
     }
 
     public function testAnExistingProductBecomesAFinishedDesign(): void
