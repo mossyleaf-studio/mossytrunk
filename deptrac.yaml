@@ -103,7 +103,7 @@ deptrac:
     Domain.Design: [Domain.Shared, Domain.Identity, Domain.Product]
     Domain.Discount: [Domain.Shared, Domain.Identity, Domain.Product]
     Domain.Order: [Domain.Shared, Domain.Identity, Domain.Reference, Domain.Event, Domain.Product, Domain.Sales, Domain.Discount]
-    Domain.Planning: [Domain.Shared, Domain.Identity, Domain.Event, Domain.Purchasing]
+    Domain.Planning: [Domain.Shared, Domain.Identity, Domain.Purchasing]
     Domain.Purchasing: [Domain.Shared, Domain.Identity, Domain.Reference, Domain.Product]
     Domain.Stock: [Domain.Shared, Domain.Identity, Domain.Product]
     Domain.Integration: [Domain.Shared, Domain.Identity, Domain.Product]
