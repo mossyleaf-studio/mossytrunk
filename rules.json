@@ -38,6 +38,15 @@
             "assets/vue/pages/SupplierOrdersPage.vue"
         ]
     },
+    "singleWriter": [
+        {
+            "file": "src/Event/Domain/Event.php",
+            "props": ["period"],
+            "writers": ["__construct", "reschedule"],
+            "mustCall": "ensureExpensesFit",
+            "reason": "an event's days change only where its expenses are checked against them"
+        }
+    ],
     "fileLimits": {
         "assets/vue/layouts/AppLayout.vue": 275,
         "assets/vue/pages/DesignsPage.vue": 308,
