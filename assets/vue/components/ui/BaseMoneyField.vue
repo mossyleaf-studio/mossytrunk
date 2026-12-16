@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { NumberFieldInput, NumberFieldRoot } from 'reka-ui';
+import { fromCents, toCents } from '../../composables/cents.js';
 import { intlLocale } from '../../i18n/locale.js';
 
 const props = defineProps({
@@ -12,8 +13,8 @@ const cents = defineModel({ type: Number, default: null });
 const format = computed(() => ({ style: 'currency', currency: props.currency }));
 
 const euros = computed({
-    get: () => (cents.value === null ? undefined : cents.value / 100),
-    set: (value) => { cents.value = Number.isFinite(value) ? Math.round(value * 100) : null; },
+    get: () => (cents.value === null ? undefined : fromCents(cents.value)),
+    set: (value) => { cents.value = Number.isFinite(value) ? toCents(value) : null; },
 });
 </script>
 

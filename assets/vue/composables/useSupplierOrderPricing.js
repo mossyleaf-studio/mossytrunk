@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { inEuros as convert, prorate } from './cents.js';
 import { landedCosts } from './usePurchasing.js';
 
 export const BY_DISCOUNT = 'discount';
@@ -17,8 +18,8 @@ export function useSupplierOrderPricing(form) {
 
     const dollars = computed(() => form.currency === 'USD');
     const rate = computed(() => (dollars.value ? form.exchangeRate ?? 0 : 1));
-    const inEuros = (cents) => Math.round(cents * rate.value);
-    const unitCosts = computed(() => form.lines.map((line, index) => (line.quantity > 0 ? inEuros(Math.round(landed.value[index] / line.quantity)) : 0)));
+    const inEuros = (cents) => convert(cents, rate.value);
+    const unitCosts = computed(() => form.lines.map((line, index) => (line.quantity > 0 ? inEuros(prorate(landed.value[index], 1, line.quantity)) : 0)));
 
     return { adjustBy, paid, subtotal, paidTooHigh, discount, total, dollars, inEuros, unitCosts };
 }

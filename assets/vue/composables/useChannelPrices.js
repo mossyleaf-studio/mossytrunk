@@ -1,3 +1,5 @@
+import { prorate, toCents } from './cents.js';
+
 export const UNCHANGED = '__unchanged__';
 
 export const CHANNEL_PRICE_MODES = { fixed: 'fixed', derived: 'derived', sellingPrice: 'selling_price' };
@@ -19,7 +21,6 @@ export const emptyChannelPriceChange = () => ({
     unit: ADJUSTMENT_UNITS.percent,
 });
 
-const roundHalfAwayFromZero = (value) => Math.sign(value) * Math.round(Math.abs(value));
 const adjustmentOf = (change) => (Number.isFinite(change.adjustment) ? change.adjustment : 0);
 
 export function channelPriceChangePayload(change) {
@@ -30,7 +31,7 @@ export function channelPriceChangePayload(change) {
         mode: change.mode,
         price: change.mode === CHANNEL_PRICE_MODES.fixed ? change.price : null,
         sourceChannelId: change.mode === CHANNEL_PRICE_MODES.derived ? change.source : null,
-        adjustment: change.unit === ADJUSTMENT_UNITS.cents ? Math.round(adjustment * 100) : adjustment,
+        adjustment: change.unit === ADJUSTMENT_UNITS.cents ? toCents(adjustment) : adjustment,
         adjustmentUnit: change.unit,
     };
 }
@@ -41,6 +42,6 @@ export function previewChannelPrice(product, change, source) {
     const base = priceOn(product, source);
     const adjustment = adjustmentOf(change);
     return change.unit === ADJUSTMENT_UNITS.percent
-        ? base + roundHalfAwayFromZero((base * Math.round(adjustment * 100)) / 10_000)
-        : base + Math.round(adjustment * 100);
+        ? base + prorate(base, toCents(adjustment), 10_000)
+        : base + toCents(adjustment);
 }
