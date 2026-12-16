@@ -41,6 +41,7 @@ final class ChannelCostTest extends TestCase
         self::assertSame(118, $order->channelCosts()->amount());
 
         $etsy->removeCost($etsy->costs()[0]->id());
+        self::assertSame(118, $order->channelCosts()->amount());
         $order->chargeChannelCosts($etsy->chargesOn($order->total()));
         self::assertSame(98, $order->channelCosts()->amount());
 

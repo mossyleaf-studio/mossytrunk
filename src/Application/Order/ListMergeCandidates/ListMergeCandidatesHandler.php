@@ -26,12 +26,16 @@ final readonly class ListMergeCandidatesHandler
     public function __invoke(string $orderId): array
     {
         $order = $this->orders->get(Ulid::fromString($orderId));
+        $names = [];
+        foreach ($this->channels->all() as $channel) {
+            $names[$channel->id()->toRfc4122()] = $channel->name();
+        }
 
         return array_values(array_map(
             fn (Order $candidate): OrderSummaryView => OrderSummaryView::fromOrder(
                 $candidate,
                 $this->connectors->labelOf($candidate->source()),
-                null === $candidate->channelId() ? null : $this->channels->get($candidate->channelId())->name(),
+                null === $candidate->channelId() ? null : $names[$candidate->channelId()->toRfc4122()] ?? null,
             ),
             array_filter($this->orders->mergeCandidatesOf($order), $order->canAbsorb(...)),
         ));

@@ -274,6 +274,7 @@ final class ConventionSeasonStory extends Story
                 'Remise Etsy',
                 $shop->id(),
             ));
+            $order->chargeChannelCosts($shop->chargesOn($order->total()));
             $this->packInto($order, $product->hasVariants() ? 'Grande' : 'Petite', true);
             $order->stamp(Money::cents($product->hasVariants() ? 232 : 139));
         }
@@ -319,6 +320,7 @@ final class ConventionSeasonStory extends Story
                 'Remise Site web',
                 $shop->id(),
             ));
+            $order->chargeChannelCosts($shop->chargesOn($order->total()));
             $order->settleSaleFee('website', $saleId, Money::zero());
             if (null !== $cancelledDaysAgo) {
                 $cancelledAt = new \DateTimeImmutable(\sprintf('%d days 09:00', $cancelledDaysAgo));
@@ -327,6 +329,7 @@ final class ConventionSeasonStory extends Story
 
                 continue;
             }
+            $order->chargeChannelCosts($shop->chargesOn($order->total()));
             $this->packInto($order, $product->hasVariants() ? 'Grande' : 'Petite', true);
             $order->stamp(Money::cents($product->hasVariants() ? 232 : 139));
         }
