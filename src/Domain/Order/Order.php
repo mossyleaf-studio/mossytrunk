@@ -9,16 +9,13 @@ use App\Domain\Identity\Workspace;
 use App\Domain\Order\Exception\DiscountAlreadyGranted;
 use App\Domain\Order\Exception\DiscountExceedsSubtotal;
 use App\Domain\Order\Exception\EmptyOrder;
-use App\Domain\Order\Exception\LineAlreadyIdentified;
 use App\Domain\Order\Exception\NegativePostage;
 use App\Domain\Order\Exception\NegativeShippingCost;
 use App\Domain\Order\Exception\OrderAlreadyRefunded;
 use App\Domain\Order\Exception\OrderOutsideEvent;
 use App\Domain\Order\Exception\OrdersNotMergeable;
 use App\Domain\Order\Exception\RefundedOrderLocked;
-use App\Domain\Order\Exception\SplitWorthLessThanLine;
 use App\Domain\Order\Exception\SupplyNotOnChannel;
-use App\Domain\Order\Exception\UnknownProductChosen;
 use App\Domain\Product\SellableItem;
 use App\Domain\Reference\Referenced;
 use App\Domain\Reference\ReferenceSubject;
@@ -41,8 +38,6 @@ use Symfony\Component\Uid\Ulid;
 class Order implements Referenced
 {
     public const string MANUAL = 'manual';
-
-    private const int IMPORT_ROUNDING_TOLERANCE_CENTS = 2;
 
     #[ORM\Id]
     #[ORM\Column(type: UlidType::NAME, unique: true)]
@@ -209,7 +204,7 @@ class Order implements Referenced
 
         $gap = $order->linesTotal()->subtract($charged);
         if ($gap->isPositive()) {
-            $order->applyDiscounts(self::importDiscounts($gap, $ruleDiscounts, $discountLabel));
+            $order->applyDiscounts(OrderDiscounts::explaining($gap, $ruleDiscounts, $discountLabel));
         }
         $order->chargeChannelCosts();
 
@@ -589,7 +584,7 @@ class Order implements Referenced
         }
         $this->moveDiscountCovers($productId, $variant, $to);
         if (null !== $raisedPricesDiscount && $raised->isPositive()) {
-            $this->appliedDiscounts = self::withDiscount($this->appliedDiscounts(), $raisedPricesDiscount, $raised);
+            $this->appliedDiscounts = OrderDiscounts::withLabelled($this->appliedDiscounts(), $raisedPricesDiscount, $raised);
         }
         $this->recordSales();
     }
@@ -611,28 +606,10 @@ class Order implements Referenced
         if ($covered == $discounts) {
             return false;
         }
-        $this->appliedDiscounts = array_map(static fn (AppliedDiscount $discount): array => $discount->stored(), $covered);
+        $this->appliedDiscounts = OrderDiscounts::stored($covered);
         $this->recordSales();
 
         return true;
-    }
-
-    /**
-     * @param list<AppliedDiscount> $discounts
-     *
-     * @return list<array{label: string, amount: int, ruleId: ?string, manual?: array{kind: string, value: int}, covers?: list<array{productId: string, variant: ?string, quantity: int}>}>
-     */
-    private static function withDiscount(array $discounts, string $label, Money $amount): array
-    {
-        $added = false;
-        foreach ($discounts as $index => $discount) {
-            if (!$added && null === $discount->ruleId && $label === $discount->label) {
-                $discounts[$index] = new AppliedDiscount($label, $discount->amount->add($amount));
-                $added = true;
-            }
-        }
-
-        return array_map(static fn (AppliedDiscount $discount): array => $discount->stored(), $added ? $discounts : [...$discounts, new AppliedDiscount($label, $amount)]);
     }
 
     private function line(Ulid $lineId): OrderLine
@@ -664,18 +641,7 @@ class Order implements Referenced
     public function splitLine(Ulid $lineId, array $items, array $ruleDiscounts, string $discountLabel, array $alongWith = []): void
     {
         $split = $this->linesToSplit($lineId, $alongWith);
-        if ([] === $items) {
-            throw new EmptyOrder();
-        }
-        if (array_any($items, static fn (OrderedItem $ordered): bool => !$ordered->item->isKnown())) {
-            throw new UnknownProductChosen();
-        }
-        $worth = Money::sum(array_map(static fn (OrderedItem $ordered): Money => $ordered->item->sellingPrice->multiply($ordered->quantity), $items));
-        $paid = Money::sum(array_map(static fn (OrderLine $line): Money => $line->total(), $split));
-        $gap = $worth->subtract($paid);
-        if ($gap->isNegative()) {
-            throw new SplitWorthLessThanLine($split[0]->label(), $worth, $paid);
-        }
+        $gap = LineSplit::gap($split, $items);
 
         foreach ($split as $line) {
             $this->lines->removeElement($line);
@@ -689,10 +655,7 @@ class Order implements Referenced
             $twin->add($ordered->quantity, $ordered->cost());
         }
         if ($gap->isPositive()) {
-            $discounts = self::importDiscounts($gap, $ruleDiscounts, $discountLabel);
-            $this->appliedDiscounts = null === $discounts[0]->ruleId
-                ? self::withDiscount($this->appliedDiscounts(), $discountLabel, $gap)
-                : array_map(static fn (AppliedDiscount $discount): array => $discount->stored(), [...$this->appliedDiscounts(), ...$discounts]);
+            $this->appliedDiscounts = OrderDiscounts::withGap($this->appliedDiscounts(), $gap, $ruleDiscounts, $discountLabel);
         }
         $this->recordSales();
     }
@@ -707,11 +670,6 @@ class Order implements Referenced
         $lines = [(string) $lineId => $this->lineToIdentify($lineId)];
         foreach ($alongWith as $otherId) {
             $lines[(string) $otherId] ??= $this->line($otherId);
-        }
-        foreach ($lines as $line) {
-            if (!$line->sellsUnknownProduct()) {
-                throw new LineAlreadyIdentified($line->label());
-            }
         }
 
         return array_values($lines);
@@ -796,21 +754,7 @@ class Order implements Referenced
             throw new DiscountExceedsSubtotal();
         }
 
-        $this->appliedDiscounts = array_map(static fn (AppliedDiscount $discount): array => $discount->stored(), $discounts);
-    }
-
-    /**
-     * @param list<AppliedDiscount> $ruleDiscounts
-     *
-     * @return list<AppliedDiscount>
-     */
-    private static function importDiscounts(Money $gap, array $ruleDiscounts, string $label): array
-    {
-        $rounding = abs($gap->subtract(AppliedDiscount::total($ruleDiscounts))->amount());
-
-        return [] !== $ruleDiscounts && $rounding <= self::IMPORT_ROUNDING_TOLERANCE_CENTS
-            ? $ruleDiscounts
-            : [new AppliedDiscount($label, $gap)];
+        $this->appliedDiscounts = OrderDiscounts::stored($discounts);
     }
 
     public function workspace(): Workspace
@@ -826,15 +770,15 @@ class Order implements Referenced
     private function recordSales(): void
     {
         $lines = $this->lines();
-        $this->subtotal = $this->linesTotal();
-        $this->discountTotal = AppliedDiscount::total($this->appliedDiscounts());
-        $this->total = $this->subtotal->subtract($this->discountTotal)->add($this->shipping);
-        $shares = DiscountShares::of($this->appliedDiscounts(), $lines);
+        $figures = OrderFigures::of($lines, $this->supplies(), $this->appliedDiscounts(), $this->shipping);
+        $this->subtotal = $figures->subtotal;
+        $this->discountTotal = $figures->discountTotal;
+        $this->total = $figures->total;
+        $this->costOfGoods = $figures->costOfGoods;
+        $this->suppliesCost = $figures->suppliesCost;
         foreach ($lines as $index => $line) {
-            $line->shareDiscount($shares[$index]);
+            $line->shareDiscount($figures->shares[$index]);
         }
-        $this->costOfGoods = Money::sum(array_map(static fn (OrderLine $line): Money => $line->cost(), $lines));
-        $this->suppliesCost = Money::sum(array_map(static fn (OrderSupply $supply): Money => $supply->cost(), $this->supplies()));
     }
 
     private function recordChannelCosts(): void
