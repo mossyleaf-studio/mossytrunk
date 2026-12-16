@@ -58,7 +58,7 @@ test('an inventory with missing units flags a missing order until it is dismisse
 test('flyers missing at the inventory are consumed by the event, not flagged', async ({ page, request }) => {
     const type = await createType(request, unique('Papeterie'), { prefixesNames: false });
     const name = unique('Flyer');
-    const flyer = await (await request.post('/api/products', { data: { name, typeId: type.id, sellingPrice: 0, kind: 'supply' } })).json();
+    const flyer = await (await request.post('/api/products', { data: { name, typeId: type.id, kind: 'supply' } })).json();
     await restock(request, flyer, { quantity: 100, totalPaid: 1_000 });
     const event = await createEvent(request);
     const sticker = await createProduct(request, { name: unique('Sticker') });

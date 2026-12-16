@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Api;
 
 use App\Tests\Support\Json;
+use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -65,6 +66,15 @@ final class MissingMoneyApiTest extends WebTestCase
         $client->jsonRequest('PUT', '/api/products/'.new Ulid().'/channel-prices/'.new Ulid(), ['price' => null]);
 
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testASupplyNeedsNoSellingPrice(): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Sleeve', 'typeId' => ProductTypesApi::create($client), 'kind' => 'supply']);
+
+        self::assertResponseStatusCodeSame(201);
     }
 
     /**
