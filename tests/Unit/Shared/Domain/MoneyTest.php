@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Shared\Domain;
 
 use App\Shared\Domain\Money;
+use App\Tests\Support\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -49,5 +50,24 @@ final class MoneyTest extends TestCase
         self::assertTrue(Money::cents(2)->greaterThan(Money::cents(1)));
         self::assertTrue(Money::cents(1)->lessThan(Money::cents(2)));
         self::assertTrue(Money::cents(5)->equals(Money::cents(5)));
+    }
+
+    /**
+     * @return iterable<string, array{int, int, int, int}>
+     */
+    public static function prorateCases(): iterable
+    {
+        $json = file_get_contents(__DIR__.'/../../../Fixtures/money-rounding.json');
+        self::assertIsString($json);
+
+        foreach (Json::array(Json::decode($json), 'prorate') as $index => $case) {
+            yield (string) $index => [Json::int($case, 'cents'), Json::int($case, 'part'), Json::int($case, 'whole'), Json::int($case, 'expected')];
+        }
+    }
+
+    #[DataProvider('prorateCases')]
+    public function testProrateMatchesTheSharedFixture(int $cents, int $part, int $whole, int $expected): void
+    {
+        self::assertSame($expected, Money::cents($cents)->prorate($part, $whole)->amount());
     }
 }

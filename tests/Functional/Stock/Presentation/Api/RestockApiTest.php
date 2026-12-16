@@ -115,6 +115,44 @@ final class RestockApiTest extends WebTestCase
         self::assertStringContainsString('Imprimerie du Lac', Json::string(self::body($client), 'detail'));
     }
 
+    public function testAnOrderPlacedFromARestockLinksIt(): void
+    {
+        $client = self::signedInClient();
+        $supplierId = self::created($client, '/api/suppliers', ['name' => 'Imprimerie du Lac']);
+        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $restockId = self::created($client, '/api/restocks', ['supplierId' => $supplierId, 'eventId' => self::event($client), 'leadDays' => 3]);
+
+        $orderId = self::created($client, '/api/supplier-orders', ['supplierId' => $supplierId, 'orderedOn' => '2026-09-01', 'restockId' => $restockId, 'lines' => [['productId' => $productId, 'quantity' => 10, 'totalPrice' => 200]]]);
+
+        $client->jsonRequest('GET', '/api/planning');
+        self::assertTrue(Json::at(self::body($client), 'restocks', 0, 'ordered'));
+        self::assertSame($orderId, Json::at(self::body($client), 'restocks', 0, 'supplierOrder', 'id'));
+    }
+
+    public function testAnOrderPlacedFromAnotherSuppliersRestockIsRefusedAndNotKept(): void
+    {
+        $client = self::signedInClient();
+        $lake = self::created($client, '/api/suppliers', ['name' => 'Imprimerie du Lac']);
+        $other = self::created($client, '/api/suppliers', ['name' => 'Papeterie']);
+        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $restockId = self::created($client, '/api/restocks', ['supplierId' => $lake, 'eventId' => self::event($client), 'leadDays' => 3]);
+
+        $client->jsonRequest('POST', '/api/supplier-orders', ['supplierId' => $other, 'orderedOn' => '2026-09-01', 'restockId' => $restockId, 'lines' => [['productId' => $productId, 'quantity' => 10, 'totalPrice' => 200]]]);
+
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('GET', '/api/supplier-orders');
+        self::assertSame([], self::body($client));
+    }
+
+    public function testAnOrderPlacedFromAMalformedRestockIdIsRefused(): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('POST', '/api/supplier-orders', ['supplierId' => '01JZ0000000000000000000000', 'orderedOn' => '2026-09-01', 'restockId' => 'nope', 'lines' => [['productId' => '01JZ0000000000000000000000', 'quantity' => 1, 'totalPrice' => 1]]]);
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testTickingNeedsAnOrderedFlag(): void
     {
         $client = self::signedInClient();

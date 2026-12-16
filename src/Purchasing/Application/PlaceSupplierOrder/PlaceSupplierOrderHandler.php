@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Purchasing\Application\PlaceSupplierOrder;
 
+use App\Planning\Application\OrderRestock\RestockOrdering;
 use App\Purchasing\Application\PurchasedItems;
 use App\Purchasing\Application\SupplierOrderDraft;
 use App\Purchasing\Domain\ExchangeRate;
@@ -24,6 +25,7 @@ final readonly class PlaceSupplierOrderHandler
         private SupplierOrderRepository $orders,
         private PurchasedItems $items,
         private ReferenceGenerator $references,
+        private RestockOrdering $restockOrdering,
         private Transaction $transaction,
     ) {
     }
@@ -34,6 +36,9 @@ final readonly class PlaceSupplierOrderHandler
         $order->referToSupplierOrder($draft->supplierReference);
         $order->priceIn(ExchangeRate::of($draft->currency, $draft->exchangeRateMicros));
         $this->orders->add($order);
+        if (null !== $draft->restockId) {
+            $this->restockOrdering->link($draft->restockId, $order);
+        }
         $this->transaction->commit();
 
         return $order->id();

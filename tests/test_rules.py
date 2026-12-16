@@ -117,6 +117,14 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.scan("toast-outside-mutation", path, "    await toast.attempt(() => archive(id, force));\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", path, "    await toast.attempt(() => (on ? check(order.id) : uncheck(order.id)));\n"))
 
+    def test_a_page_awaiting_two_writes_in_a_row_is_rejected(self):
+        path = "assets/vue/pages/SupplierOrdersPage.vue"
+        two = "    const order = await create(payload);\n\n    await orderRestock(id, order.id);\n"
+        self.assertEqual(1, len(self.scan("sequential-writes", path, two)))
+        self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n    await load();\n"))
+        self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n}\n\nasync function other() {\n    await load();\n    await orderRestock(id);\n"))
+        self.assertEqual([], self.scan("sequential-writes", "assets/vue/composables/usePlanning.js", two))
+
     def test_minus_one_sent_for_a_missing_value_is_rejected(self):
         self.assertEqual(1, len(self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -1,\n")))
         self.assertEqual([], self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -10,\n"))
@@ -148,6 +156,30 @@ class LocalRulesTest(unittest.TestCase):
         line = "        $this->transaction->commit();\n"
         self.assertEqual(1, len(self.scan("commit-outside-handler", "src/Integration/Application/ServiceCredentials.php", line)))
         self.assertEqual([], self.scan("commit-outside-handler", "src/Order/Application/PlaceOrder/PlaceOrderHandler.php", line))
+
+    def test_a_route_that_skips_the_request_transaction_must_be_listed(self):
+        text = "<?php\n#[OwnTransaction('remote calls')]\nfinal class ImportController {}\n"
+        self.assertEqual(1, len(self.scan("own-transaction", "src/Integration/Presentation/Api/ImportController.php", text)))
+        self.assertEqual([], self.scan("own-transaction", "src/Integration/Presentation/Api/ImportController.php", "<?php\nfinal class ImportController {}\n"))
+        self.assertEqual([], self.scan("own-transaction", "tests/Support/EndToEnd/RollbackController.php", text))
+        listed = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))["allow"]["own-transaction"]
+        self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in listed))
+
+    def restricted_in_repo(self, path, text):
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        return self.repo("restricted", [(path, text)], config)
+
+    def test_only_the_transaction_classes_flush(self):
+        self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->entityManager->flush();\n")))
+        self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineTransaction.php", "$this->entityManager->flush();\n"))
+        self.assertEqual([], self.restricted_in_repo("tests/Support/ActsAsUser.php", "$entityManager->flush();\n"))
+
+    def test_only_the_listeners_and_atomic_change_drive_the_database_transaction(self):
+        for call in ("$connection->beginTransaction();", "$this->connection->rollBack();", "$this->entityManager->wrapInTransaction($change);", "$this->connection->commit();"):
+            self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", call + "\n")), call)
+            self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/RequestTransaction.php", call + "\n"), call)
+        self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->transaction->commit();\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php", "$this->entityManager->wrapInTransaction($change);\n"))
 
     def params(self, text, limits=None):
         files = [("src/Shop/Application/Service.php", text)]
@@ -271,6 +303,13 @@ class LocalRulesTest(unittest.TestCase):
         unless = {"restricted": [{**entry, "unless": r"\bcleanup\("}]}
         self.assertEqual([], self.repo("restricted", [("src/Order/Domain/Order.php", "exit(1);\ncleanup();\n")], unless))
 
+    def test_intdiv_is_refused_outside_the_allowed_files(self):
+        entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"] if "intdiv" in entry["pattern"])
+        config = {"restricted": [entry]}
+        code = "return intdiv($a, $b);\n"
+        self.assertEqual(1, len(self.repo("restricted", [("src/Order/Domain/DiscountShares.php", code)], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Shared/Domain/CostAllocation.php", code)], config))
+
     def test_a_sort_comparing_one_key_must_break_ties(self):
         entry = {"paths": ["src/*/Domain/*"], "pattern": r"\bu[a]?sort\([^\n<?|]* <=> (?!\[)[^\n<?|]*\n", "allow": ["src/Purchasing/Domain/SupplierOrder.php"], "reason": "break ties on the id"}
         config = {"restricted": [entry]}
@@ -281,6 +320,16 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("restricted", [("src/Product/Domain/ProductPrices.php", broken)], config))
         self.assertEqual([], self.repo("restricted", [("src/Stock/Domain/S.php", "usort($l, static fn ($a, $b): int => $a->before($b) ? -1 : 1);\n")], config))
         self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", single)], config))
+
+    def test_a_domain_value_is_never_cut_silently(self):
+        entry = {"paths": ["src/*/Domain/*"], "pattern": r"\b(mb_)?substr\(", "allow": ["src/Integration/Domain/ExternalItem.php"], "reason": "refuse or keep whole"}
+        config = {"restricted": [entry]}
+        cut = "$this->label = mb_substr($label, 0, 255);\n"
+        self.assertEqual(1, len(self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", cut)], config)))
+        self.assertEqual(1, len(self.repo("restricted", [("src/Product/Domain/Abbreviation.php", "return substr($a, 0, 3);\n")], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", "mb_strlen($joined) > 100;\n")], config))
+        self.assertEqual([], self.repo("restricted", [("src/Integration/Domain/ExternalItem.php", cut)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Integration/Application/Cut.php", cut)], config))
 
     def test_restricted_patterns_can_work_per_method(self):
         entry = {"paths": ["src/*"], "pattern": r"->findOneBy\(", "unless": r"->persist\(", "perMethod": True, "reason": "look up then persist"}

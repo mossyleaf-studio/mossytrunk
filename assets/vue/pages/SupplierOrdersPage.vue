@@ -12,7 +12,6 @@ import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderList from '../components/purchasing/SupplierOrderList.vue';
 import { useProducts } from '../composables/useProducts.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
-import { usePlanning } from '../composables/usePlanning.js';
 import { useSupplierOrders, useSuppliers } from '../composables/usePurchasing.js';
 import { queryText, takeQuery } from '../composables/useQueryState.js';
 import { useToast } from '../composables/useToast.js';
@@ -23,13 +22,11 @@ const { orders, load, create } = useSupplierOrders();
 const { suppliers, load: loadSuppliers, save: saveSupplier } = useSuppliers();
 const { products, load: loadProducts } = useProducts();
 const { load: loadTypes } = useProductTypes();
-const { orderRestock } = usePlanning();
 const toast = useToast();
 
 const restock = ref(takeQuery('restock'));
 const restockSupplier = ref(takeQuery('supplier') ?? '');
 const formOpen = ref(restock.value !== null);
-let placedId = null;
 const suppliersOpen = ref(false);
 const status = queryText('status', 'ordered');
 
@@ -53,24 +50,14 @@ watch(formOpen, (open) => {
     restockSupplier.value = '';
 });
 
-async function place(payload) {
-    placedId = (await create(payload)).id;
-}
-
-async function linkRestock(id) {
-    try {
-        await orderRestock(id, placedId);
-    } catch (exception) {
-        toast.error(exception.message);
-    }
+function place(payload) {
+    return create({ ...payload, restockId: restock.value });
 }
 
 async function onOrderSaved() {
-    const restockId = restock.value;
     formOpen.value = false;
     toast.success(t('purchasing.page.orderPlaced'));
     status.value = 'ordered';
-    if (restockId) await linkRestock(restockId);
     await load();
 }
 

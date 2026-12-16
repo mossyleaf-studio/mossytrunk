@@ -8,6 +8,7 @@ use App\Identity\Domain\User;
 use App\Identity\Domain\Workspace;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Sales\Domain\SalesChannel;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Uid\Ulid;
@@ -45,6 +46,15 @@ trait ActsAsUser
     {
         $securityUser = SecurityUser::fromUser($user);
         self::getContainer()->get('security.token_storage')->setToken(new UsernamePasswordToken($securityUser, 'main', $securityUser->getRoles()));
+        self::openTransaction();
+    }
+
+    protected static function openTransaction(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        if (!$connection->isTransactionActive()) {
+            $connection->beginTransaction();
+        }
     }
 
     protected static function actAsMemberOf(string $workspaceName = 'Atelier'): User

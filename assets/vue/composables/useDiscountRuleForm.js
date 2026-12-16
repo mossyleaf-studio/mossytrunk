@@ -1,4 +1,5 @@
 import { computed, reactive } from 'vue';
+import { toBasisPoints } from './cents.js';
 import { pricingDay, regularPrice, savingOn } from './useRulePrice.js';
 
 export const emptyTarget = () => ({ kind: 'type', id: '', variant: '', collectionId: '' });
@@ -18,7 +19,7 @@ export const fromRule = (rule) => ({
 
 export const actionOf = (form) => ({
     kind: form.actionKind,
-    value: form.actionKind === 'percentOff' ? Math.round((form.percent ?? 0) * 100) : (form.amount ?? 0),
+    value: form.actionKind === 'percentOff' ? toBasisPoints(form.percent ?? 0) : (form.amount ?? 0),
 });
 
 export const toPayload = (form) => ({

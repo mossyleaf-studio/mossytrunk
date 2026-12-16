@@ -6,6 +6,7 @@ import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import SortableHeader from '../ui/SortableHeader.vue';
 import KeptShareTrack from '../reporting/KeptShareTrack.vue';
+import { prorate } from '../../composables/cents.js';
 import { formatDate } from '../../composables/useDate.js';
 import { formatRatio } from '../../composables/useMoney.js';
 import { useSort } from '../../composables/useSort.js';
@@ -17,7 +18,7 @@ const props = defineProps({
 const { t } = useI18n();
 
 const margin = (event) => (event.turnover ? event.result / event.turnover : null);
-const perDay = (event) => Math.round(event.result / event.days);
+const perDay = (event) => prorate(event.result, 1, event.days);
 
 const columns = {
     name: (event) => event.name,

@@ -7,7 +7,7 @@ namespace App\Integration\Application\ImportSales;
 use App\Integration\Application\ConnectionOpening;
 use App\Integration\Application\ExternalSale;
 use App\Order\Domain\OrderedItem;
-use App\Shared\Application\Transaction;
+use App\Shared\Application\AtomicChange;
 use App\Shared\Domain\BusinessTime;
 
 final readonly class ImportSalesHandler
@@ -19,15 +19,19 @@ final readonly class ImportSalesHandler
         private ImportedCatalogues $catalogues,
         private SalesImports $imports,
         private ImportedOrderPlacement $placement,
-        private Transaction $transaction,
+        private AtomicChange $atomically,
     ) {
     }
 
     public function __invoke(string $service): ImportReport
     {
-        $opened = $this->opening->ofService($service);
-        $this->transaction->commit();
-        $fetched = $this->serviceSales->of($opened);
+        $fetched = $this->serviceSales->of($this->opening->ofService($service));
+
+        return $this->atomically->apply(fn (): ImportReport => $this->import($service, $fetched));
+    }
+
+    private function import(string $service, FetchedSales $fetched): ImportReport
+    {
         $description = $fetched->description;
 
         $catalogue = $this->catalogues->create();
@@ -38,8 +42,6 @@ final readonly class ImportSalesHandler
         }
 
         $fetched->connection->waitFrom(self::oldestWaiting($fetched->sales, $outcomes));
-
-        $this->transaction->commit();
 
         return new ImportReport(
             $service,

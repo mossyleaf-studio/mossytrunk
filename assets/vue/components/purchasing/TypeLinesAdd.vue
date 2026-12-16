@@ -10,6 +10,7 @@ import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import FieldError from '../ui/FieldError.vue';
 import VariantPicker from '../products/VariantPicker.vue';
 import PurchaseLineField from './PurchaseLineField.vue';
+import { equally } from '../../composables/cents.js';
 import { lineLabel } from '../../composables/usePurchasing.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 import { sameVariant } from '../../composables/useVariantStock.js';
@@ -76,7 +77,7 @@ function add() {
     const units = Math.max(1, quantity.value ?? 1);
     const count = typeItems.value.length;
     const total = unitPrice.value ?? 0;
-    const shareOf = (index) => (pricing.value === FOR_ALL ? Math.floor(total / count) + (index < total % count ? 1 : 0) : total * units);
+    const shareOf = (index) => (pricing.value === FOR_ALL ? equally(total, count)[index] : total * units);
     typeItems.value.forEach((item, index) => {
         emit('add', {
             productId: item.product.id,

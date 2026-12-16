@@ -10,6 +10,7 @@ import FormError from '../ui/FormError.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
+import { prorate } from '../../composables/cents.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 
 const props = defineProps({
@@ -23,7 +24,7 @@ const form = reactive({ variant: props.product.variants[0] ?? '', quantity: 1, t
 const { saving, errors, run } = useFormSubmit();
 
 const variantOptions = computed(() => props.product.variants.map((variant) => ({ value: variant, label: variant })));
-const unitCost = computed(() => (form.quantity > 0 && form.totalPaid !== null ? Math.round(form.totalPaid / form.quantity) : null));
+const unitCost = computed(() => (form.quantity > 0 && form.totalPaid !== null ? prorate(form.totalPaid, 1, form.quantity) : null));
 
 function onSubmit() {
     return run(async () => {

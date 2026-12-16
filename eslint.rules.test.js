@@ -25,3 +25,54 @@ describe('stale answer guard', { timeout: 60000 }, () => {
         expect(messages).toHaveLength(0);
     });
 });
+
+describe('money rounding guard', { timeout: 60000 }, () => {
+    const lintRounding = async (code, filePath) => {
+        const [result] = await new ESLint().lintText(code, { filePath });
+        return result.messages.filter((message) => message.ruleId === 'no-restricted-properties');
+    };
+
+    it.each(['Math.round(x)', 'Math.floor(x)', 'Math.ceil(x)', 'x.toFixed(2)'])('refuses %s outside cents.js', async (expression) => {
+        const messages = await lintRounding(`export const f = (x) => ${expression};\n`, 'assets/vue/components/Some.js');
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('accepts money rounded through cents.js', async () => {
+        const messages = await lintRounding('import { toCents } from "./cents.js";\nexport const f = (x) => toCents(x);\n', 'assets/vue/components/Some.js');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it.each(['assets/vue/composables/cents.js', 'assets/vue/composables/usePagination.js', 'assets/vue/pages/OrderCheckPage.vue'])('lets %s round for its own reason', async (filePath) => {
+        const code = filePath.endsWith('.vue') ? '<script setup>\nexport const f = (x) => Math.round(x);\n</script>\n' : 'export const f = (x) => Math.round(x);\n';
+        const messages = await lintRounding(code, filePath);
+
+        expect(messages).toHaveLength(0);
+    });
+});
+
+describe('raw network guard', { timeout: 60000 }, () => {
+    const lintNetwork = async (code, filePath) => {
+        const [result] = await new ESLint().lintText(code, { filePath });
+        return result.messages.filter((message) => message.ruleId === 'no-restricted-globals');
+    };
+
+    it.each(['fetch("/a")', 'new XMLHttpRequest()'])('refuses %s in a page', async (expression) => {
+        const messages = await lintNetwork(`export const f = () => ${expression};\n`, 'assets/vue/pages/Some.js');
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('accepts a request through useApi', async () => {
+        const messages = await lintNetwork('export const f = (api) => api.get("/a");\n', 'assets/vue/pages/Some.js');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('lets http.js send requests', async () => {
+        const messages = await lintNetwork('export const f = () => fetch("/a");\n', 'assets/vue/composables/http.js');
+
+        expect(messages).toHaveLength(0);
+    });
+});

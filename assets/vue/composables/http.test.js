@@ -8,11 +8,59 @@ vi.mock('../i18n/index.js', () => ({ t: (key) => key }));
 beforeEach(setup);
 
 describe('transport', () => {
-    it('goes to the login page on a 401 and still throws', async () => {
+    it('goes to the login page on a 401 and settles nothing, so no error is toasted', async () => {
         env.fetchMock.mockImplementationOnce(async () => reply({ detail: 'Unauthorized' }, { status: 401 }));
+        const settled = vi.fn();
 
-        await expect(env.api.get('/a')).rejects.toMatchObject({ status: 401, message: 'Unauthorized' });
+        env.api.get('/a').then(settled, settled);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
         expect(env.visit).toHaveBeenCalledWith('/login');
+        expect(settled).not.toHaveBeenCalled();
+    });
+
+    it('turns a network failure into a translated ApiError', async () => {
+        env.fetchMock.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+
+        const error = await env.api.get('/a').catch((caught) => caught);
+
+        expect(error).toBeInstanceOf(env.ApiError);
+        expect(error.message).toBe('common.offline');
+    });
+
+    it('turns a timeout into a translated ApiError', async () => {
+        env.fetchMock.mockImplementationOnce(async () => { throw new DOMException('timed out', 'TimeoutError'); });
+
+        const error = await env.api.post('/a').catch((caught) => caught);
+
+        expect(error).toBeInstanceOf(env.ApiError);
+        expect(error.message).toBe('common.timeout');
+    });
+
+    it.each([
+        ['/api/orders', 30000],
+        ['/api/services/sumup/import', 180000],
+        ['/api/services/website/catalogue/publish', 180000],
+        ['/api/services/etsy/references', 180000],
+    ])('gives %s a timeout of %i ms', async (url, ms) => {
+        const timeout = vi.spyOn(AbortSignal, 'timeout');
+
+        await env.api.get(url);
+
+        expect(timeout).toHaveBeenCalledWith(ms);
+        expect(env.fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+        timeout.mockRestore();
+    });
+
+    it('lets a later load of the same URL go through after a hung request times out', async () => {
+        env.fetchMock.mockImplementationOnce(async () => { throw new DOMException('timed out', 'TimeoutError'); });
+        const target = { value: null };
+
+        await expect(env.api.load('/a', target)).rejects.toMatchObject({ message: 'common.timeout' });
+        await env.api.load('/a', target);
+
+        expect(env.fetchMock).toHaveBeenCalledTimes(2);
+        expect(target.value).toEqual({ ok: true });
     });
 
     it('maps violations to field errors', async () => {

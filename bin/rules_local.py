@@ -12,6 +12,7 @@ CONTEXTS = (
     "Product", "Purchasing", "Reference", "Reporting", "Sales", "Shared", "Stock",
 )
 LAYER = re.compile(r"^src/(%s)/(Domain|Application|Infrastructure|Presentation)/" % "|".join(CONTEXTS))
+WRITE_CALL = r"^[ \t]*[^\n]*\bawait [^\n]*?\b(?:create|update|delete|order|place|link|save|post|put|patch|del|remove|cancel|archive)\w*\([^\n]*\n"
 TOAST_OUTSIDE_MUTATION = r"toast\.success\(|toast\.attempt\((?:[^(),\n]|\((?:[^()\n]|\([^()\n]*\))*\))*,\s*[^\s)]"
 
 
@@ -43,6 +44,16 @@ def rule_toast_outside_mutation(path, text, config):
     if not path.startswith("assets/vue/pages/") or not path.endswith(SCRIPTS):
         return
     yield from scan(text, TOAST_OUTSIDE_MUTATION, "show the success toast through useMutation, not in the page")
+
+
+def rule_sequential_writes(path, text, config):
+    if not path.startswith("assets/vue/pages/") or not path.endswith(SCRIPTS):
+        return
+    yield from scan(
+        text,
+        WRITE_CALL + r"(?:[ \t]*\n)*" + WRITE_CALL,
+        "one user action is one request: send the second write with the first, or list the file in allow",
+    )
 
 
 def rule_sentinel(path, text, config):
@@ -84,6 +95,12 @@ def rule_commit_outside_handler(path, text, config):
     if layer_of(path) != "Application" or path.endswith("Handler.php"):
         return
     yield from scan(text, r"->commit\(\)", "commit at the end of a handler, not inside a shared service")
+
+
+def rule_own_transaction(path, text, config):
+    if not path.startswith("src/") or not path.endswith(".php"):
+        return
+    yield from scan(text, r"^\s*#\[OwnTransaction\b", "list the file in rules.json allow.own-transaction: a route that skips the request transaction must hold no transaction across its remote calls and save through AtomicChange")
 
 
 def rule_variant_equality(path, text, config):
@@ -253,6 +270,7 @@ def rule_restricted(root, files, config):
 PER_FILE = {
     "silent-mutation": rule_silent_mutation,
     "toast-outside-mutation": rule_toast_outside_mutation,
+    "sequential-writes": rule_sequential_writes,
     "sentinel": rule_sentinel,
     "remote-message": rule_remote_message,
     "domain-clock": rule_domain_clock,
@@ -260,6 +278,7 @@ PER_FILE = {
     "layout": rule_layout,
     "commit-outside-handler": rule_commit_outside_handler,
     "variant-equality": rule_variant_equality,
+    "own-transaction": rule_own_transaction,
 }
 
 PER_REPO = {
