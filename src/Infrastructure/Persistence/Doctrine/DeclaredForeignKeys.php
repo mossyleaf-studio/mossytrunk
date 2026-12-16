@@ -23,6 +23,7 @@ final class DeclaredForeignKeys
         ['restock', 'event_id', 'event', null, 'FK_33B621E871F7E88B', 'IDX_33B621E871F7E88B'],
         ['restock', 'supplier_order_id', 'supplier_order', 'SET NULL', 'FK_33B621E81605B9', 'IDX_33B621E81605B9'],
         ['order', 'channel_id', 'sales_channel', 'SET NULL', 'FK_F529939872F5A1AA', 'IDX_F529939872F5A1AA'],
+        ['order', 'event_id', 'event', null, 'FK_F529939871F7E88B', 'IDX_F529939871F7E88B'],
         ['product_channel_price', 'channel_id', 'sales_channel', 'CASCADE', 'FK_A70436B372F5A1AA', 'IDX_A70436B372F5A1AA'],
         ['stock_check', 'event_id', 'event', 'CASCADE', 'FK_A09EB0E271F7E88B', 'IDX_A09EB0E271F7E88B'],
         ['discount_condition_target', 'product_id', 'product', 'CASCADE', 'FK_DED870C74584665A', 'IDX_DED870C74584665A'],

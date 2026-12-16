@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Product;
 
 use App\Application\Integration\Connectors;
+use App\Application\Order\OrderEvents;
 use App\Domain\Event\EventRepository;
-use App\Domain\Order\Order;
 use App\Domain\Order\OrderRepository;
 use App\Domain\Product\Product;
 use App\Domain\Stock\LotOrigin;
@@ -23,6 +23,7 @@ final readonly class ProductMovements
         private StockCheckRepository $checks,
         private EventRepository $events,
         private Connectors $connectors,
+        private OrderEvents $orderEvents,
     ) {
     }
 
@@ -75,7 +76,9 @@ final readonly class ProductMovements
     private function saleMovements(Ulid $productId): array
     {
         $movements = [];
-        foreach ($this->orders->selling($productId) as $order) {
+        $orders = $this->orders->selling($productId);
+        $eventNames = $this->orderEvents->names($orders);
+        foreach ($orders as $order) {
             foreach ($order->lines() as $line) {
                 if ($line->productId()?->equals($productId) ?? false) {
                     $movements[] = [
@@ -85,7 +88,7 @@ final readonly class ProductMovements
                         'quantity' => -$line->quantity(),
                         'cost' => $line->cost()->amount(),
                         'link' => '/orders/'.$order->id(),
-                        'label' => $this->placeOf($order),
+                        'label' => $eventNames[(string) $order->eventId()] ?? $this->connectors->labelOf($order->source()),
                     ];
                 }
             }
@@ -144,11 +147,6 @@ final readonly class ProductMovements
         }
 
         return $movements;
-    }
-
-    private function placeOf(Order $order): string
-    {
-        return $order->event()?->name() ?? $this->connectors->labelOf($order->source());
     }
 
     private function lotLink(StockLot $lot): ?string

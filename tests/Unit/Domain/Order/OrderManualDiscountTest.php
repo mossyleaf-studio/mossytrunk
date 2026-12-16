@@ -12,6 +12,7 @@ use App\Domain\Discount\Exception\DiscountNotValidOn;
 use App\Domain\Discount\Exception\NotAManualDiscount;
 use App\Domain\Discount\ValidityPeriod;
 use App\Domain\Event\Event;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Exception\DiscountAlreadyGranted;
 use App\Domain\Order\Exception\RefundedOrderLocked;
 use App\Domain\Order\Order;
@@ -83,7 +84,7 @@ final class OrderManualDiscountTest extends TestCase
      */
     private function order(array $discounts = []): Order
     {
-        return Order::place('CMD-1', $this->event, new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), [new OrderedItem($this->sticker->sellable(null), 3)], $discounts);
+        return Order::place('CMD-1', TestWorkspace::get(), new EventReference($this->event->id(), $this->event->name(), $this->event->period()), new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), [new OrderedItem($this->sticker->sellable(null), 3)], $discounts);
     }
 
     private function manual(string $name, DiscountAction $action, ?ValidityPeriod $validity = null): DiscountRule

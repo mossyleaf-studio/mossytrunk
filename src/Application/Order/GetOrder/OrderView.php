@@ -52,13 +52,13 @@ final readonly class OrderView
     ) {
     }
 
-    public static function fromOrder(Order $order, string $sourceLabel, ?string $channelName = null): self
+    public static function fromOrder(Order $order, string $sourceLabel, ?string $channelName = null, ?string $eventName = null): self
     {
         return new self(
             (string) $order->id(),
             $order->reference(),
             BusinessTime::atom($order->placedAt()),
-            null === $order->event() ? null : ['id' => (string) $order->event()->id(), 'name' => $order->event()->name()],
+            null === $order->eventId() ? null : ['id' => (string) $order->eventId(), 'name' => $eventName ?? ''],
             $order->source(),
             $sourceLabel,
             $order->paymentMethod()?->value,

@@ -73,15 +73,15 @@ final readonly class DoctrineOrderRepository implements OrderRepository
 
     public function mergeCandidatesOf(Order $order): array
     {
-        $query = $this->orders($order->event()?->id())
+        $query = $this->orders($order->eventId())
             ->andWhere('o.refundedAt IS NULL')
             ->andWhere('o.source = :source')
             ->andWhere('o.id != :order')
             ->setParameter('source', $order->source())
             ->setParameter('order', $order->id(), UlidType::NAME);
 
-        if (null === $order->event()) {
-            $query->andWhere('o.event IS NULL');
+        if (null === $order->eventId()) {
+            $query->andWhere('o.eventId IS NULL');
         }
 
         return $this->loaded($query->getQuery(), 'lines', 'importedSales');
@@ -89,9 +89,8 @@ final readonly class DoctrineOrderRepository implements OrderRepository
 
     public function selling(Ulid $productId): array
     {
-        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'l', 'e')->from(Order::class, 'o'), 'o')
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'l')->from(Order::class, 'o'), 'o')
             ->join('o.lines', 'l')
-            ->leftJoin('o.event', 'e')
             ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.OrderLine::class.' s WHERE s.productId = :product)')
             ->setParameter('product', $productId, UlidType::NAME)
             ->getQuery()
@@ -111,9 +110,8 @@ final readonly class DoctrineOrderRepository implements OrderRepository
 
     public function using(Ulid $supplyId): array
     {
-        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 's', 'e')->from(Order::class, 'o'), 'o')
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 's')->from(Order::class, 'o'), 'o')
             ->join('o.supplies', 's')
-            ->leftJoin('o.event', 'e')
             ->andWhere('o.id IN (SELECT IDENTITY(u.order) FROM '.OrderSupply::class.' u WHERE u.productId = :supply)')
             ->setParameter('supply', $supplyId, UlidType::NAME)
             ->getQuery()
@@ -164,7 +162,7 @@ final readonly class DoctrineOrderRepository implements OrderRepository
     {
         return (int) $this->scope->restrict($this->entityManager->createQueryBuilder()->select('COUNT(o.id)')->from(Order::class, 'o'), 'o')
             ->andWhere('o.channelId = :channel')
-            ->andWhere('o.event IS NULL')
+            ->andWhere('o.eventId IS NULL')
             ->setParameter('channel', $channelId, UlidType::NAME)
             ->getQuery()
             ->getSingleScalarResult();
@@ -185,7 +183,7 @@ final readonly class DoctrineOrderRepository implements OrderRepository
         [$from, $until] = SalePeriodBounds::of($period);
 
         return (int) $this->scope->restrict($this->entityManager->createQueryBuilder()->select('COUNT(o.id)')->from(Order::class, 'o'), 'o')
-            ->andWhere('o.event = :event')
+            ->andWhere('o.eventId = :event')
             ->andWhere('o.placedAt < :from OR o.placedAt >= :until')
             ->setParameter('event', $eventId, UlidType::NAME)
             ->setParameter('from', $from, Types::DATETIMETZ_IMMUTABLE)
@@ -196,12 +194,11 @@ final readonly class DoctrineOrderRepository implements OrderRepository
 
     private function orders(?Ulid $eventId): QueryBuilder
     {
-        $query = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'e')->from(Order::class, 'o'), 'o')
-            ->leftJoin('o.event', 'e')
+        $query = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o')->from(Order::class, 'o'), 'o')
             ->orderBy('o.placedAt', 'DESC');
 
         if (null !== $eventId) {
-            $query->andWhere('e.id = :event')->setParameter('event', $eventId, UlidType::NAME);
+            $query->andWhere('o.eventId = :event')->setParameter('event', $eventId, UlidType::NAME);
         }
 
         return $query;

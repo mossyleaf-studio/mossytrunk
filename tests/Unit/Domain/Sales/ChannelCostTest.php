@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\Sales;
 
 use App\Domain\Event\Event;
 use App\Domain\Event\ExpenseShares;
+use App\Domain\Order\EventReference;
 use App\Domain\Order\Exception\NegativePostage;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
@@ -68,7 +69,7 @@ final class ChannelCostTest extends TestCase
         $order = $this->order($etsy, 1);
         $order->stamp(Money::cents(200));
 
-        $result = SalesFigures::of(RecordedSales::totals([$order]), ExpenseShares::among([$event = $order->event() ?? self::fail('no event')])->totalOf($event));
+        $result = SalesFigures::of(RecordedSales::totals([$order]), ExpenseShares::among([$event = $this->event ?? self::fail('no event')])->totalOf($event));
 
         self::assertSame([318, 1_500 - 318 - 192], [$result->channelCosts->amount(), $result->result->amount()]);
     }
@@ -105,7 +106,7 @@ final class ChannelCostTest extends TestCase
         $event = $this->event ??= Event::schedule(TestWorkspace::get(), 'Salon', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-09')));
         $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(1_500), TestProductType::get());
 
-        $order = Order::place('CMD-1', $event, new \DateTimeImmutable('2026-07-09 14:00', new \DateTimeZone('Europe/Paris')), [new OrderedItem($print->sellable(null), $quantity)], [], $channel->id());
+        $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2026-07-09 14:00', new \DateTimeZone('Europe/Paris')), [new OrderedItem($print->sellable(null), $quantity)], [], $channel->id());
         $order->chargeChannelCosts($channel->chargesOn($order->total()));
 
         return $order;

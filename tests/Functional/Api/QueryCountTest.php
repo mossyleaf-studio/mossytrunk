@@ -51,6 +51,33 @@ final class QueryCountTest extends WebTestCase
         self::assertSame($before, $after);
     }
 
+    public function testProductPageAndOrdersCsvDoNotQueryOncePerEvent(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'quantity' => 10, 'totalPaid' => 1_000]);
+        $urls = ["/api/products/$product", '/api/accounting/orders.csv?from=2026-07-01&to=2026-07-31'];
+
+        $this->sellAtNewEvents($client, $product, 1, 0);
+        $before = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
+
+        $this->sellAtNewEvents($client, $product, 3, 1);
+        $after = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
+
+        self::assertSame(array_combine($urls, $before), array_combine($urls, $after));
+    }
+
+    private function sellAtNewEvents(KernelBrowser $client, string $product, int $count, int $alreadySold): void
+    {
+        for ($i = 0; $i < $count; ++$i) {
+            $day = $alreadySold + $i + 1;
+            $client->jsonRequest('POST', '/api/events', ['name' => "Event $day", 'location' => 'Lille', 'startDate' => \sprintf('2026-07-%02d', $day), 'endDate' => \sprintf('2026-07-%02d', $day)]);
+            $client->jsonRequest('POST', '/api/orders', ['placedAt' => \sprintf('2026-07-%02dT12:00', $day), 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]);
+            self::assertResponseStatusCodeSame(201);
+        }
+    }
+
     public function testDiscountRulesDoNotQueryOncePerRule(): void
     {
         $client = self::signedInClient();
