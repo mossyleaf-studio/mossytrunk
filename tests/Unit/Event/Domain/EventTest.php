@@ -115,6 +115,18 @@ final class EventTest extends TestCase
         self::assertSame(3, $shares->of($second)[0]->sharedBy);
     }
 
+    public function testEventsStartingTogetherShareAnExpenseWhateverTheirInputOrder(): void
+    {
+        $a = Event::schedule(TestWorkspace::get(), 'Salon', 'Lyon', self::period());
+        $b = Event::schedule(TestWorkspace::get(), 'Salon', 'Paris', self::period());
+        $a->addExpense('Nappe', Money::cents(10_000), TestMoment::get(), ExpenseSpread::of(2, null));
+
+        foreach ([[$a, $b], [$b, $a]] as $events) {
+            $shares = ExpenseShares::among($events);
+            self::assertSame([5_000, 5_000], array_map(static fn (Event $event): int => $shares->totalOf($event)->amount(), [$a, $b]));
+        }
+    }
+
     public function testASharedExpenseStopsAtItsEndDate(): void
     {
         $first = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
