@@ -1,0 +1,33 @@
+{
+    "proportionally": [
+        {"amount": 100, "weights": [1, 1, 1], "expected": [34, 33, 33]},
+        {"amount": 1000, "weights": [3000, 1000], "expected": [750, 250]},
+        {"amount": 0, "weights": [5, 5], "expected": [0, 0]},
+        {"amount": 100, "weights": [0, 0], "expected": [50, 50]},
+        {"amount": 100, "weights": [7], "expected": [100]},
+        {"amount": 10, "weights": [1, 1, 1], "expected": [4, 3, 3]},
+        {"amount": 100, "weights": [1, 2, 3], "expected": [17, 33, 50]},
+        {"amount": 5, "weights": [1, 1], "expected": [3, 2]},
+        {"amount": 2, "weights": [1, 1, 1, 1], "expected": [1, 1, 0, 0]},
+        {"amount": 10, "weights": [1, 3, 1, 1], "expected": [2, 5, 2, 1]},
+        {"amount": 1, "weights": [0, 1], "expected": [0, 1]},
+        {"amount": 100, "weights": [], "expected": []}
+    ],
+    "equally": [
+        {"amount": 500, "parts": 5, "expected": [100, 100, 100, 100, 100]},
+        {"amount": 100, "parts": 3, "expected": [34, 33, 33]},
+        {"amount": 0, "parts": 3, "expected": [0, 0, 0]},
+        {"amount": 2, "parts": 3, "expected": [1, 1, 0]},
+        {"amount": 100, "parts": 0, "expected": []}
+    ],
+    "landedCosts": [
+        {"prices": [1000, 2000, 500], "discount": 300, "deliveryFees": 100, "expected": [948, 1862, 490]},
+        {"prices": [100, 100, 100], "discount": 100, "deliveryFees": 10, "expected": [70, 70, 70]},
+        {"prices": [500, 250], "discount": 0, "deliveryFees": 0, "expected": [500, 250]}
+    ],
+    "landedCostsDraft": [
+        {"prices": [1000, 2000, null], "discount": 300, "deliveryFees": 100, "expected": [934, 1833, 33]},
+        {"prices": [500, 250], "discount": null, "deliveryFees": null, "expected": [500, 250]},
+        {"prices": [], "discount": 100, "deliveryFees": 100, "expected": []}
+    ]
+}
