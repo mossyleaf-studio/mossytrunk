@@ -186,7 +186,7 @@ final class ConventionSeasonStory extends Story
         $pins = $this->stockOf($others[2], null);
         $forestA4 = $this->stockOf($prints[0], 'A4');
         $flyers = $this->stockOf($flyer, null);
-        $this->entityManager->persist(StockCheck::take($events[2], new \DateTimeImmutable('-11 days'), [
+        $this->entityManager->persist(StockCheck::take($this->workspace, $events[2]->id(), new \DateTimeImmutable('-11 days'), [
             new StockCount($flyers, $flyers->onHand() - 35, $flyer->buyingPrice()),
             new StockCount($pins, $pins->onHand() - 2, $others[2]->buyingPrice()),
             new StockCount($forestA4, max(0, $forestA4->onHand()), $prints[0]->buyingPrice()),

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Stock;
 
-use App\Domain\Event\Event;
 use App\Domain\Identity\Workspace;
 use App\Domain\Shared\Exception\NotFound;
 use App\Domain\Shared\Money;
@@ -29,9 +28,8 @@ class StockCheck
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Workspace $workspace;
 
-    #[ORM\ManyToOne(targetEntity: Event::class)]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private Event $event;
+    #[ORM\Column(type: UlidType::NAME)]
+    private Ulid $eventId;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
     private \DateTimeImmutable $checkedAt;
@@ -43,15 +41,15 @@ class StockCheck
     /**
      * @param list<StockCount> $counts
      */
-    private function __construct(Event $event, \DateTimeImmutable $checkedAt, array $counts)
+    private function __construct(Workspace $workspace, Ulid $eventId, \DateTimeImmutable $checkedAt, array $counts)
     {
         if ([] === $counts) {
             throw new EmptyStockCheck();
         }
 
         $this->id = new Ulid();
-        $this->workspace = $event->workspace();
-        $this->event = $event;
+        $this->workspace = $workspace;
+        $this->eventId = $eventId;
         $this->checkedAt = $checkedAt;
         $this->lines = new ArrayCollection();
 
@@ -71,9 +69,9 @@ class StockCheck
     /**
      * @param list<StockCount> $counts
      */
-    public static function take(Event $event, \DateTimeImmutable $checkedAt, array $counts): self
+    public static function take(Workspace $workspace, Ulid $eventId, \DateTimeImmutable $checkedAt, array $counts): self
     {
-        return new self($event, $checkedAt, $counts);
+        return new self($workspace, $eventId, $checkedAt, $counts);
     }
 
     public function explain(Ulid $productId, ?string $variant, int $quantity): LotConsumption
@@ -119,9 +117,9 @@ class StockCheck
         return $this->id;
     }
 
-    public function event(): Event
+    public function eventId(): Ulid
     {
-        return $this->event;
+        return $this->eventId;
     }
 
     public function checkedAt(): \DateTimeImmutable

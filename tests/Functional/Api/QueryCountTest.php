@@ -33,6 +33,33 @@ final class QueryCountTest extends WebTestCase
         self::assertSame(array_combine($urls, $before), array_combine($urls, $after));
     }
 
+    public function testProductPageDoesNotQueryOncePerStockCheck(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'quantity' => 10, 'totalPaid' => 1_000]);
+
+        $this->loseOneAtNewEvents($client, $product, 1, 0);
+        $before = $this->queriesOf($client, "/api/products/$product");
+
+        $this->loseOneAtNewEvents($client, $product, 3, 1);
+        $after = $this->queriesOf($client, "/api/products/$product");
+
+        self::assertSame($before, $after);
+    }
+
+    private function loseOneAtNewEvents(KernelBrowser $client, string $product, int $count, int $alreadyLost): void
+    {
+        for ($i = 0; $i < $count; ++$i) {
+            $lost = $alreadyLost + $i + 1;
+            $client->jsonRequest('POST', '/api/events', ['name' => "Event $lost", 'location' => 'Lille', 'startDate' => \sprintf('2026-07-%02d', $lost), 'endDate' => \sprintf('2026-07-%02d', $lost)]);
+            $event = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+            $client->jsonRequest('POST', "/api/events/$event/stock-checks", ['items' => [['productId' => $product, 'counted' => 10 - $lost]]]);
+            self::assertResponseStatusCodeSame(201);
+        }
+    }
+
     private function sellNewProducts(KernelBrowser $client, string $type, int $count): void
     {
         for ($i = 0; $i < $count; ++$i) {

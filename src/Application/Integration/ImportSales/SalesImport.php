@@ -69,7 +69,7 @@ final class SalesImport
         $key = (string) $event?->id();
         if (!\array_key_exists($key, $this->channels)) {
             $this->channels[$key] = $this->orderChannel->of($this->service, $event);
-            $this->checks[$key] = $this->stock->checksAt($event);
+            $this->checks[$key] = $this->stock->checksAt($event?->id());
         }
 
         return $key;

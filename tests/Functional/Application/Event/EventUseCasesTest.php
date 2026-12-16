@@ -116,6 +116,23 @@ final class EventUseCasesTest extends KernelTestCase
         $update(new UpdateEvent((string) $id, 'Japan Expo', 'Paris', new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-05')));
     }
 
+    public function testFindByIdsReturnsTheWorkspaceEventsKeyedById(): void
+    {
+        $japan = $this->schedule('Japan Expo', '2026-07-09', '2026-07-12');
+        $noel = $this->schedule('Marché de Noël', '2026-12-05', '2026-12-06');
+        $this->schedule('Autre convention', '2026-09-01', '2026-09-02');
+        self::actAsMemberOf('Autre atelier');
+        $foreign = $this->schedule('Chez les autres', '2026-07-09', '2026-07-12');
+        self::actAsMemberOf();
+        $events = self::getContainer()->get(EventRepository::class);
+
+        $found = $events->findByIds([$japan, $noel, $foreign]);
+
+        self::assertSame([(string) $japan, (string) $noel], array_keys($found));
+        self::assertSame('Japan Expo', $found[(string) $japan]->name());
+        self::assertSame([], $events->findByIds([]));
+    }
+
     public function testFindCoveringEvent(): void
     {
         $this->schedule('Japan Expo', '2026-07-09', '2026-07-12');

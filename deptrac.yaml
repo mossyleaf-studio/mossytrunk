@@ -105,7 +105,7 @@ deptrac:
     Domain.Order: [Domain.Shared, Domain.Identity, Domain.Reference, Domain.Event, Domain.Product, Domain.Sales, Domain.Discount]
     Domain.Planning: [Domain.Shared, Domain.Identity, Domain.Event, Domain.Design, Domain.Purchasing]
     Domain.Purchasing: [Domain.Shared, Domain.Identity, Domain.Reference, Domain.Product]
-    Domain.Stock: [Domain.Shared, Domain.Identity, Domain.Product, Domain.Event]
+    Domain.Stock: [Domain.Shared, Domain.Identity, Domain.Product]
     Domain.Integration: [Domain.Shared, Domain.Identity, Domain.Product]
     Domain.Reporting: [Domain.Shared]
     Application:

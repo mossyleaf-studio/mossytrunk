@@ -37,7 +37,7 @@ final readonly class TakeStockCheckHandler
             return new StockCount($this->stock->for($product, $counted->variant), $counted->counted, $product->buyingPrice());
         }, $command->items);
 
-        $check = StockCheck::take($event, $this->clock->now(), $counts);
+        $check = StockCheck::take($event->workspace(), $event->id(), $this->clock->now(), $counts);
         $this->checks->add($check);
         $this->transaction->commit();
 

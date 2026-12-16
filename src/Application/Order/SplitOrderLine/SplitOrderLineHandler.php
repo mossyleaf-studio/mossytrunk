@@ -28,7 +28,7 @@ final readonly class SplitOrderLineHandler
     {
         $order = $this->orders->get(Ulid::fromString($command->orderId));
         $line = $order->lineToIdentify(Ulid::fromString($command->lineId));
-        $items = $this->stock->withdraw($order->event(), $this->pricing->items($command->lines, $order->placedAt(), $order->channel()));
+        $items = $this->stock->withdraw($order->event()?->id(), $this->pricing->items($command->lines, $order->placedAt(), $order->channel()));
         $ruleDiscounts = null === $order->event() ? [] : $this->pricing->discounts($items, $order->placedAt());
         $service = $this->connectors->get($order->source())->describe()->label;
 
