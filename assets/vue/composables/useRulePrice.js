@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.js';
+import { prorate } from './cents.js';
 import { formatCents, formatPercent, formatSignedCents } from './useMoney.js';
 import { formatDate, localDay } from './useDate.js';
 import { sameVariant } from './useVariantStock.js';
@@ -54,7 +55,7 @@ export function savingOn(regular, action) {
     if (action.kind === 'amountOff') {
         return Math.min(action.value, regular);
     }
-    return Math.round((regular * action.value) / 10000);
+    return prorate(regular, action.value, 10000);
 }
 
 export function describeRange({ min, max }) {

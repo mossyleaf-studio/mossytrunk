@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
+import { prorate } from '../../composables/cents.js';
 import { formatCents, formatRatio } from '../../composables/useMoney.js';
 
 const props = defineProps({
@@ -20,7 +21,7 @@ const fullPriceShare = computed(() => `${(props.product.fullPriceUnits / props.p
 const discountDetail = computed(() => (props.product.discountedUnits === 0
     ? t('reports-sheet.receipt.noDiscount')
     : t('reports-sheet.receipt.discountDetail', {
-        average: formatCents(Math.round(props.product.discount / props.product.discountedUnits)),
+        average: formatCents(prorate(props.product.discount, 1, props.product.discountedUnits)),
         share: formatRatio(props.product.discount, props.product.discountedGross, 1),
     })));
 const unitMargin = computed(() => props.product.unitMargin ?? null);

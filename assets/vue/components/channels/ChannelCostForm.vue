@@ -10,6 +10,7 @@ import FormActions from '../ui/FormActions.vue';
 import FormError from '../ui/FormError.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
+import { toBasisPoints } from '../../composables/cents.js';
 import { COST_KINDS } from '../../composables/useChannelCosts.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 
@@ -29,7 +30,7 @@ const form = reactive({
 const { saving, errors, run } = useFormSubmit();
 const percentFormat = { style: 'unit', unit: 'percent', maximumFractionDigits: 2 };
 const amount = computed(() => (form.kind === COST_KINDS.percent
-    ? (Number.isFinite(form.percent) ? Math.round(form.percent * 100) : null)
+    ? (Number.isFinite(form.percent) ? toBasisPoints(form.percent) : null)
     : form.cents));
 
 async function onSubmit() {

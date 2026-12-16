@@ -7,6 +7,22 @@ const staleAnswerGuard = {
     message: 'Load through useApi().load, which drops stale answers; never assign an awaited result to .value.',
 };
 
+const moneyRounding = 'Round money through composables/cents.js (roundHalfAwayFromZero, toCents, prorate, equally), as PHP does.';
+const moneyRoundingGuard = [
+    ...['round', 'floor', 'ceil'].map((property) => ({ object: 'Math', property, message: moneyRounding })),
+    { property: 'toFixed', message: moneyRounding },
+];
+
+const nonMoneyRounding = {
+    'assets/vue/composables/cents.js': 'the one place money is rounded',
+    'assets/vue/composables/useRelativeDay.js': 'whole days between two dates',
+    'assets/vue/composables/useDate.js': 'whole days between two dates',
+    'assets/vue/composables/usePagination.js': 'page count',
+    'assets/vue/components/reports/EventHeat.vue': 'heat level of a rate',
+    'assets/vue/components/accounting/OrdersExport.vue': 'first month of a quarter',
+    'assets/vue/pages/OrderCheckPage.vue': 'progress percentage',
+};
+
 export default [
     {
         ignores: ['node_modules/**', 'vendor/**', 'public/**', 'var/**'],
@@ -44,6 +60,11 @@ export default [
             'no-restricted-syntax': ['error', staleAnswerGuard],
         },
     },
+    {
+        files: ['assets/vue/**/*.{js,vue}'],
+        rules: { 'no-restricted-properties': ['error', ...moneyRoundingGuard] },
+    },
+    ...Object.keys(nonMoneyRounding).map((file) => ({ files: [file], rules: { 'no-restricted-properties': 'off' } })),
     {
         files: ['assets/vue/composables/responseCache.js', 'assets/vue/components/orders/MergeOrderForm.vue'],
         rules: { 'no-restricted-syntax': 'off' },

@@ -8,6 +8,7 @@ import FormError from '../ui/FormError.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import QuantityGap from '../ui/QuantityGap.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
+import { prorate, roundHalfAwayFromZero } from '../../composables/cents.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 
 const { t } = useI18n();
@@ -28,7 +29,7 @@ const current = computed(() => lines.value[step.value] ?? null);
 const counted = (line) => counts[line.id] !== null && counts[line.id] !== undefined;
 const allCounted = computed(() => lines.value.every(counted));
 const delta = (line) => (counted(line) ? counts[line.id] - line.orderedQuantity : null);
-const realUnitCost = (line) => (counted(line) && counts[line.id] > 0 ? Math.round(Math.round(line.landedCost / counts[line.id]) * props.order.exchangeRate) : null);
+const realUnitCost = (line) => (counted(line) && counts[line.id] > 0 ? roundHalfAwayFromZero(prorate(line.landedCost, 1, counts[line.id]) * props.order.exchangeRate) : null);
 
 function conform() {
     counts[current.value.id] = current.value.orderedQuantity;
