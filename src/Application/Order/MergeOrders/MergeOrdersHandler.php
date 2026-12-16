@@ -23,8 +23,7 @@ final readonly class MergeOrdersHandler
         $order = $this->orders->get(Ulid::fromString($orderId));
         $absorbed = $this->orders->get(Ulid::fromString($absorbedOrderId));
 
-        $order->absorb($absorbed);
-        $this->charges->charge($order);
+        $order->absorb($absorbed, $this->charges);
         $this->orders->remove($absorbed);
         $this->transaction->commit();
     }

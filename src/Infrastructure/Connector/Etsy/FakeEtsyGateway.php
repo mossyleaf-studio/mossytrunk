@@ -31,6 +31,8 @@ final class FakeEtsyGateway implements EtsyGateway
 
     private int $receiptsServed = 0;
 
+    private int $calls = 0;
+
     public function __construct(
         private readonly ClockInterface $clock,
         #[Autowire('%kernel.project_dir%/tests/Fixtures/etsy/receipts.json')]
@@ -81,22 +83,35 @@ final class FakeEtsyGateway implements EtsyGateway
 
     public function authorizationUrl(EtsyApp $app, string $redirectUri, string $state, string $codeChallenge): string
     {
+        ++$this->calls;
+
         return $redirectUri.'?'.http_build_query(['code' => 'fake-code', 'state' => $state]);
     }
 
     public function exchangeCode(EtsyApp $app, string $code, string $codeVerifier, string $redirectUri): Tokens
     {
+        ++$this->calls;
+
         return new Tokens('fake-access', 'fake-refresh', $this->clock->now()->modify('+1 hour'));
     }
 
     public function refresh(EtsyApp $app, string $refreshToken): Tokens
     {
+        ++$this->calls;
+
         return new Tokens('fake-access-renewed', 'fake-refresh', $this->clock->now()->modify('+1 hour'));
     }
 
     public function shop(EtsyApp $app, string $accessToken): EtsyShop
     {
+        ++$this->calls;
+
         return new EtsyShop('12345678', 'Atelier Mousse sur Etsy');
+    }
+
+    public function calls(): int
+    {
+        return $this->calls;
     }
 
     public function receiptsSince(): ?\DateTimeImmutable
@@ -111,6 +126,7 @@ final class FakeEtsyGateway implements EtsyGateway
 
     public function paidReceipts(EtsyApp $app, string $accessToken, string $shopId, ?\DateTimeImmutable $since): EtsyReceipts
     {
+        ++$this->calls;
         if (null !== $this->receiptsFailure) {
             throw $this->receiptsFailure;
         }
@@ -139,11 +155,14 @@ final class FakeEtsyGateway implements EtsyGateway
 
     public function activeListings(EtsyApp $app, string $accessToken, string $shopId): iterable
     {
+        ++$this->calls;
+
         return array_values($this->listed());
     }
 
     public function describedListings(EtsyApp $app, string $accessToken, string $shopId): iterable
     {
+        ++$this->calls;
         if (self::UNREADABLE_KEYSTRING === $app->keystring) {
             throw new ServiceUnreachable('Etsy', 'api.etsy.com');
         }
@@ -156,11 +175,14 @@ final class FakeEtsyGateway implements EtsyGateway
 
     public function inventory(EtsyApp $app, string $accessToken, string $listingId): array
     {
+        ++$this->calls;
+
         return Json::object($this->listed()[$listingId]['inventory'] ?? []);
     }
 
     public function updateInventory(EtsyApp $app, string $accessToken, string $listingId, array $inventory): void
     {
+        ++$this->calls;
         $this->updates[$listingId] = $inventory;
     }
 

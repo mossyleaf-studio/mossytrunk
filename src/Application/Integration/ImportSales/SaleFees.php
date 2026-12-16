@@ -25,7 +25,6 @@ final readonly class SaleFees
         $updated = 0;
         foreach ($this->orders->awaitingSaleFees($service) as $order) {
             if ($this->settle($order, $service, $sales)) {
-                $this->charges->charge($order);
                 ++$updated;
             }
         }
@@ -42,7 +41,7 @@ final readonly class SaleFees
         foreach ($order->importedSales() as $imported) {
             $fee = ($sales[$imported->externalId()] ?? null)?->fee;
             if (null !== $fee && null === $imported->fee() && $imported->isFrom($service, $imported->externalId())) {
-                $order->settleSaleFee($service, $imported->externalId(), $fee);
+                $order->settleSaleFee($service, $imported->externalId(), $fee, $this->charges);
                 $settled = true;
             }
         }

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Application\Order\SplitOrderLine;
 
-use App\Application\Integration\Connectors;
+use App\Application\Integration\ImportDiscountLabel;
+use App\Application\Order\OrderCharges;
 use App\Application\Order\OrderPricing;
 use App\Application\Stock\StockKeeper;
 use App\Application\Transaction;
-use App\Application\Translator;
 use App\Domain\Order\OrderRepository;
 use App\Domain\Sales\SalesChannelRepository;
 use Symfony\Component\Uid\Ulid;
@@ -19,10 +19,10 @@ final readonly class SplitOrderLineHandler
         private OrderRepository $orders,
         private OrderPricing $pricing,
         private StockKeeper $stock,
-        private Connectors $connectors,
-        private Translator $translator,
+        private ImportDiscountLabel $discountLabel,
         private Transaction $transaction,
         private SalesChannelRepository $channels,
+        private OrderCharges $charges,
     ) {
     }
 
@@ -33,9 +33,8 @@ final readonly class SplitOrderLineHandler
         $channel = null === $order->channelId() ? null : $this->channels->get($order->channelId());
         $items = $this->stock->withdraw($order->eventId(), $this->pricing->items($command->lines, $order->placedAt(), $channel));
         $ruleDiscounts = null === $order->eventId() ? [] : $this->pricing->discounts($items, $order->placedAt());
-        $service = $this->connectors->get($order->source())->describe()->label;
 
-        $order->splitLine($line->id(), $items, $ruleDiscounts, $this->translator->trans('import.discount', ['service' => $service]), array_map(Ulid::fromString(...), $command->alongWith));
+        $order->splitLine($line->id(), $items, $ruleDiscounts, $this->discountLabel->of($order->source()), array_map(Ulid::fromString(...), $command->alongWith), $this->charges);
         $this->transaction->commit();
     }
 }

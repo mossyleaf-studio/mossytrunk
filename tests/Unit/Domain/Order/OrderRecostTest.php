@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Domain\Order;
 
 use App\Domain\Event\Event;
+use App\Domain\Order\Basket;
 use App\Domain\Order\EventReference;
+use App\Domain\Order\Exception\RefundedOrderLocked;
+use App\Domain\Order\ImportedReceipt;
+use App\Domain\Order\NoChannelCharges;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\OrderSupply;
@@ -17,6 +21,7 @@ use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\SellableItem;
 use App\Domain\Stock\LotRevision;
+use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
@@ -66,11 +71,11 @@ final class OrderRecostTest extends TestCase
     {
         $tshirt = Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['S', 'M']);
         $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(500), TestProductType::get(), TestMoment::get());
-        $order = Order::placeOn('CMD-1', $this->channel->id(), $this->channel->workspace(), new \DateTimeImmutable('2026-07-10'), [
+        $order = Order::placeOn('CMD-1', $this->channel->id(), $this->channel->workspace(), new \DateTimeImmutable('2026-07-10'), new Basket([
             (new OrderedItem($tshirt->sellable('S'), 2))->costing(Money::cents(40)),
             (new OrderedItem($tshirt->sellable('M'), 2))->costing(Money::cents(40)),
             (new OrderedItem($print->sellable(null), 2))->costing(Money::cents(40)),
-        ], []);
+        ]), new NoChannelCharges());
 
         self::assertSame(1, $order->recost($tshirt->id(), 'S', $this->revision->newCostOf(...)));
 
@@ -109,7 +114,7 @@ final class OrderRecostTest extends TestCase
         $order->refund(new \DateTimeImmutable('2026-07-11'));
         $figures = [$order->costOfGoods()->amount(), $order->profit()->amount(), $order->total()->amount()];
 
-        self::assertSame(0, $order->recost($this->sticker->id(), null, $this->revision->newCostOf(...)));
+        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->recost($this->sticker->id(), null, $this->revision->newCostOf(...)));
 
         self::assertSame([40, 20], $this->lineCosts($order));
         self::assertSame($figures, [$order->costOfGoods()->amount(), $order->profit()->amount(), $order->total()->amount()]);
@@ -121,7 +126,7 @@ final class OrderRecostTest extends TestCase
         $order->refund(new \DateTimeImmutable('2026-07-11'));
         $figures = [$order->suppliesCost()->amount(), $order->profit()->amount(), $order->total()->amount()];
 
-        self::assertSame(0, $order->recost($this->sleeve->id(), 'S', $this->revision->newCostOf(...)));
+        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->recost($this->sleeve->id(), 'S', $this->revision->newCostOf(...)));
 
         self::assertSame([40], $this->supplyCosts($order));
         self::assertSame($figures, [$order->suppliesCost()->amount(), $order->profit()->amount(), $order->total()->amount()]);
@@ -131,13 +136,13 @@ final class OrderRecostTest extends TestCase
     private function orderOfTwoLines(int $firstCost, int $secondCost): Order
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        $order = Order::imported('CMD-1', TestWorkspace::get(), 'sumup', 'TX1', 'TX1', new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2026-07-10 15:00'), [
+        $order = Order::imported('CMD-1', TestWorkspace::get(), new EventReference($event->id(), $event->name(), $event->period()), null, [
             new OrderedItem(SellableItem::unknown('Unknown', Money::cents(1_100)), 1),
-        ], Money::cents(1_100), Money::zero(), PaymentMethod::Cash, [], 'Remise SumUp');
+        ], new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents(1_100), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp'), new NoChannelCharges());
         $order->splitLine($order->lines()[0]->id(), [
             (new OrderedItem($this->sticker->sellable(null), 2))->costing(Money::cents($firstCost)),
             (new OrderedItem($this->sticker->sellable(null)->at(Money::cents(300)), 1))->costing(Money::cents($secondCost)),
-        ], [], 'Remise SumUp');
+        ], [], 'Remise SumUp', [], new NoChannelCharges());
 
         return $order;
     }
@@ -147,7 +152,7 @@ final class OrderRecostTest extends TestCase
      */
     private function orderUsing(array $supplies): Order
     {
-        $order = Order::placeOn('CMD-1', $this->channel->id(), $this->channel->workspace(), new \DateTimeImmutable('2026-07-10'), [new OrderedItem($this->sticker->sellable(null), 1)], []);
+        $order = Order::placeOn('CMD-1', $this->channel->id(), $this->channel->workspace(), new \DateTimeImmutable('2026-07-10'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), new NoChannelCharges());
         foreach ($supplies as [$variant, $quantity, $cost]) {
             $order->useSupply($this->sleeve->sellable($variant), $quantity, Money::cents($cost));
         }

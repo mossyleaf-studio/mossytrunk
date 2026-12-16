@@ -28,6 +28,24 @@
             "src/Domain/Shared/CoveredUnits.php",
             "src/Domain/Stock/StockCheckLine.php",
             "src/Domain/Stock/StockItem.php"
+        ],
+        "toast-outside-mutation": [
+            "assets/vue/pages/AccountingPage.vue",
+            "assets/vue/pages/ChannelDetailPage.vue",
+            "assets/vue/pages/ChannelsPage.vue",
+            "assets/vue/pages/DesignDetailPage.vue",
+            "assets/vue/pages/DesignsPage.vue",
+            "assets/vue/pages/DiscountsPage.vue",
+            "assets/vue/pages/EventDetailPage.vue",
+            "assets/vue/pages/EventsPage.vue",
+            "assets/vue/pages/OrderDetailPage.vue",
+            "assets/vue/pages/OrdersPage.vue",
+            "assets/vue/pages/PlanningPage.vue",
+            "assets/vue/pages/ProductDetailPage.vue",
+            "assets/vue/pages/ProductsPage.vue",
+            "assets/vue/pages/SettingsPage.vue",
+            "assets/vue/pages/SupplierOrderDetailPage.vue",
+            "assets/vue/pages/SupplierOrdersPage.vue"
         ]
     },
     "fileLimits": {
@@ -36,7 +54,7 @@
         "src/Application/Integration/ImportSales/ExternalItemResolver.php": 65,
         "src/Domain/Design/Design.php": 302,
         "src/Domain/Discount/DiscountRule.php": 246,
-        "src/Domain/Order/Order.php": 787,
+        "src/Domain/Order/Order.php": 721,
         "src/Domain/Product/Product.php": 435,
         "src/Domain/Purchasing/SupplierOrder.php": 356,
         "src/Domain/Stock/StockItem.php": 317
@@ -48,14 +66,12 @@
         "src/Application/Integration/PublishCatalogue/PublishCatalogueHandler.php::__construct": 8,
         "src/Application/Order/PlaceOrder/PlaceOrderHandler.php::__construct": 8,
         "src/Application/Product/MoveVariant/MoveVariantHandler.php::__construct": 9,
-        "src/Domain/Order/Order.php::__construct": 8,
-        "src/Domain/Order/Order.php::imported": 14,
         "src/Domain/Product/Product.php::__construct": 8
     },
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Domain\\Order\\Order": 139,
+            "App\\Domain\\Order\\Order": 120,
             "App\\Domain\\Product\\Product": 68,
             "App\\Domain\\Purchasing\\SupplierOrder": 67,
             "App\\Domain\\Discount\\DiscountRule": 40,

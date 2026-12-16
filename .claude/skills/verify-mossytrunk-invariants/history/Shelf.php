@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace MossytrunkInvariants\History;
 
+use App\Domain\Order\Basket;
+use App\Domain\Order\ImportedReceipt;
+use App\Domain\Order\NoChannelCharges;
 use App\Application\Purchasing\SupplierOrderStock;
 use App\Application\Order\MissingCosts;
 use App\Application\Order\RevisedLotCosts;
@@ -321,8 +324,8 @@ final class Shelf
         $this->book($name, $explained - $quantity);
         $at = null === $event ? null : $this->events[$event]->period()->start();
         $this->orders[$number] = null === $event
-            ? Order::imported("CMD-{$number}", $this->channel->workspace(), 'website', "W-{$number}", "W-{$number}", null, $this->now, $items, Money::cents(1_000_000), Money::zero(), null, [], 'Remise')
-            : Order::place("CMD-{$number}", $this->events[$event]->workspace(), new EventReference($this->events[$event]->id(), $this->events[$event]->name(), $this->events[$event]->period()), new \DateTimeImmutable('Lyon' === $event ? '2026-07-10 12:00' : '2026-08-10 12:00'), $items, [], $this->channel->id());
+            ? Order::imported("CMD-{$number}", $this->channel->workspace(), null, null, $items, new ImportedReceipt('website', "W-{$number}", "W-{$number}", $this->now, Money::cents(1_000_000), Money::zero(), null, null, [], 'Remise'), new NoChannelCharges())
+            : Order::place("CMD-{$number}", $this->events[$event]->workspace(), new EventReference($this->events[$event]->id(), $this->events[$event]->name(), $this->events[$event]->period()), new \DateTimeImmutable('Lyon' === $event ? '2026-07-10 12:00' : '2026-08-10 12:00'), new Basket($items), $this->channel->id(), new NoChannelCharges());
         if ($explained > 0) {
             $this->countedSince[$number] = true;
         }

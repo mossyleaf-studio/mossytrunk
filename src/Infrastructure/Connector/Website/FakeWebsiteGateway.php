@@ -23,6 +23,8 @@ final class FakeWebsiteGateway implements WebsiteGateway
     /** @var list<StockedProduct> */
     private array $published = [];
 
+    private int $calls = 0;
+
     public function __construct(
         private readonly WebsitePayloadMapper $mapper,
         #[Autowire('%kernel.project_dir%/tests/Fixtures/website/orders.json')]
@@ -38,8 +40,14 @@ final class FakeWebsiteGateway implements WebsiteGateway
         $this->orders = $orders;
     }
 
+    public function calls(): int
+    {
+        return $this->calls;
+    }
+
     public function paidOrders(WebsiteAccess $access): iterable
     {
+        ++$this->calls;
         if (self::UNREACHABLE_HOST === $access->host()) {
             throw new ServiceUnreachable($access->label, $access->host());
         }
@@ -54,6 +62,7 @@ final class FakeWebsiteGateway implements WebsiteGateway
 
     public function replaceCatalogue(WebsiteAccess $access, array $products): CatalogueChanges
     {
+        ++$this->calls;
         if (self::REFUSING_HOST === $access->host()) {
             throw new CatalogueRefused($access->label, 'HTTP 422');
         }

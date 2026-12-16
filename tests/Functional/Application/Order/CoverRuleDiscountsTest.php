@@ -10,7 +10,9 @@ use App\Application\Event\ScheduleEvent\ScheduleEventHandler;
 use App\Application\Order\CoverRuleDiscounts\CoverRuleDiscountsHandler;
 use App\Domain\Event\EventRepository;
 use App\Domain\Identity\User;
+use App\Domain\Order\Basket;
 use App\Domain\Order\EventReference;
+use App\Domain\Order\NoChannelCharges;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\OrderRepository;
@@ -49,10 +51,10 @@ final class CoverRuleDiscountsTest extends KernelTestCase
 
         $products = self::getContainer()->get(ProductRepository::class);
         $event = self::getContainer()->get(EventRepository::class)->get($eventId);
-        $order = Order::place('CMD-1', $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), BusinessTime::at('2026-11-21 15:00'), [
+        $order = Order::place('CMD-1', $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), BusinessTime::at('2026-11-21 15:00'), new Basket([
             new OrderedItem($products->get($print)->sellable(null), 1),
             new OrderedItem($products->get($sticker)->sellable(null), 3),
-        ], [new AppliedDiscount('3 Stickers', Money::cents(100), $rule)]);
+        ], [new AppliedDiscount('3 Stickers', Money::cents(100), $rule)]), null, new NoChannelCharges());
         self::getContainer()->get(OrderRepository::class)->add($order);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         $this->orderId = $order->id();
@@ -86,9 +88,9 @@ final class CoverRuleDiscountsTest extends KernelTestCase
         );
         $otherProduct = Ulid::fromString(self::createProduct('Autre impression', 500, 51));
         $otherEvent = self::getContainer()->get(EventRepository::class)->get($otherEventId);
-        $otherOrder = Order::place('CMD-OTHER', $otherEvent->workspace(), new EventReference($otherEvent->id(), $otherEvent->name(), $otherEvent->period()), BusinessTime::at('2026-11-21 15:00'), [
+        $otherOrder = Order::place('CMD-OTHER', $otherEvent->workspace(), new EventReference($otherEvent->id(), $otherEvent->name(), $otherEvent->period()), BusinessTime::at('2026-11-21 15:00'), new Basket([
             new OrderedItem(self::getContainer()->get(ProductRepository::class)->get($otherProduct)->sellable(null), 1),
-        ], [new AppliedDiscount('Remise', Money::cents(100), $this->ruleId)]);
+        ], [new AppliedDiscount('Remise', Money::cents(100), $this->ruleId)]), null, new NoChannelCharges());
         self::getContainer()->get(OrderRepository::class)->add($otherOrder);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 

@@ -111,6 +111,18 @@ final class ImportWebsiteSalesTest extends KernelTestCase
         self::assertCount(2, $this->imported());
     }
 
+    public function testAnImportWithNothingNewCallsTheSiteOnce(): void
+    {
+        $gateway = self::getContainer()->get(FakeWebsiteGateway::class);
+        $this->import();
+        $callsBefore = $gateway->calls();
+
+        $report = $this->import();
+
+        self::assertSame(0, $report->ordersImported);
+        self::assertLessThanOrEqual(1, $gateway->calls() - $callsBefore);
+    }
+
     private function import(): ImportReport
     {
         return self::getContainer()->get(ImportSalesHandler::class)('website');
