@@ -50,8 +50,8 @@ export function equally(amount, parts) {
 export function proportionally(amount, weights) {
     const total = weights.reduce((sum, weight) => sum + weight, 0);
     if (total === 0) return equally(amount, weights.length);
-    const shares = weights.map((weight) => Math.floor((amount * weight) / total));
-    const order = weights.map((weight, index) => ({ index, remainder: (amount * weight) % total })).sort((a, b) => b.remainder - a.remainder);
+    const shares = weights.map((weight) => Math.floor((amount * weight) / total) || 0);
+    const order = weights.map((weight, index) => ({ index, remainder: amount * weight - shares[index] * total })).sort((a, b) => b.remainder - a.remainder);
     let left = amount - shares.reduce((sum, share) => sum + share, 0);
     for (const { index } of order) {
         if (left <= 0) break;

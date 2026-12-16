@@ -32,6 +32,12 @@ final class CostAllocationTest extends TestCase
         self::assertSame(100, array_sum(self::cents($shares)));
     }
 
+    public function testNegativeSharesAddUpToTheAmount(): void
+    {
+        self::assertSame(-10, array_sum(self::cents(CostAllocation::equally(Money::cents(-10), 3))));
+        self::assertSame(-10, array_sum(self::cents(CostAllocation::proportionally(Money::cents(-10), [Money::cents(1), Money::cents(1), Money::cents(1)]))));
+    }
+
     public function testWeightlessLinesShareEqually(): void
     {
         self::assertSame([50, 50], self::cents(CostAllocation::proportionally(Money::cents(100), [Money::zero(), Money::zero()])));
