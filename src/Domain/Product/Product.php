@@ -180,7 +180,7 @@ class Product implements Referenced
 
     public function reprice(Money $sellingPrice): void
     {
-        $this->sellingPrice = $this->prices()->reprice($sellingPrice);
+        $this->sellingPrice = $this->prices()->reprice($sellingPrice, new \DateTimeImmutable());
     }
 
     public function setPriceOn(?Ulid $channelId, Money $price): void

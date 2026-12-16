@@ -27,7 +27,7 @@ final readonly class ProductPrices
     ) {
     }
 
-    public function reprice(Money $price): Money
+    public function reprice(Money $price, \DateTimeImmutable $at): Money
     {
         if ($price->isNegative()) {
             throw new NegativeAmount('selling_price');
@@ -38,7 +38,7 @@ final readonly class ProductPrices
             return $this->current;
         }
 
-        $this->history->add(new SellingPriceChange($this->product, $price, new \DateTimeImmutable()));
+        $this->history->add(new SellingPriceChange($this->product, $price, $at));
 
         return $price;
     }

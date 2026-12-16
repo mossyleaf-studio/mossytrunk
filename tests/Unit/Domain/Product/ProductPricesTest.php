@@ -27,7 +27,7 @@ final class ProductPricesTest extends TestCase
     {
         $prices = $this->prices(Money::zero());
 
-        self::assertSame(1_500, $prices->reprice(Money::cents(1_500))->amount());
+        self::assertSame(1_500, $prices->reprice(Money::cents(1_500), new \DateTimeImmutable())->amount());
         self::assertSame([1_500], $this->amounts($prices));
     }
 
@@ -35,9 +35,9 @@ final class ProductPricesTest extends TestCase
     {
         $prices = $this->prices(Money::cents(1_500), history: [[1_500, '2026-01-01']]);
 
-        self::assertSame(1_500, $prices->reprice(Money::cents(1_500))->amount());
+        self::assertSame(1_500, $prices->reprice(Money::cents(1_500), new \DateTimeImmutable())->amount());
         self::assertSame([1_500], $this->amounts($prices));
-        self::assertSame(1_700, $prices->reprice(Money::cents(1_700))->amount());
+        self::assertSame(1_700, $prices->reprice(Money::cents(1_700), new \DateTimeImmutable())->amount());
         self::assertSame([1_500, 1_700], $this->amounts($prices));
     }
 
@@ -99,7 +99,7 @@ final class ProductPricesTest extends TestCase
         $prices = new ProductPrices($supply, new ArrayCollection(), new ArrayCollection(), Money::zero());
 
         $this->expectException(SupplyIsNotSold::class);
-        $prices->reprice(Money::cents(100));
+        $prices->reprice(Money::cents(100), new \DateTimeImmutable());
     }
 
     /**
