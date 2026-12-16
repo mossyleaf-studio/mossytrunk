@@ -46,6 +46,23 @@
             "src/Domain/Shared/CoveredUnits.php",
             "src/Domain/Stock/StockCheckLine.php",
             "src/Domain/Stock/StockItem.php"
+        ],
+        "toast-outside-mutation": [
+            "assets/vue/pages/ChannelDetailPage.vue",
+            "assets/vue/pages/ChannelsPage.vue",
+            "assets/vue/pages/DesignDetailPage.vue",
+            "assets/vue/pages/DesignsPage.vue",
+            "assets/vue/pages/DiscountsPage.vue",
+            "assets/vue/pages/EventDetailPage.vue",
+            "assets/vue/pages/EventsPage.vue",
+            "assets/vue/pages/OrderDetailPage.vue",
+            "assets/vue/pages/OrdersPage.vue",
+            "assets/vue/pages/PlanningPage.vue",
+            "assets/vue/pages/ProductDetailPage.vue",
+            "assets/vue/pages/ProductsPage.vue",
+            "assets/vue/pages/SettingsPage.vue",
+            "assets/vue/pages/SupplierOrderDetailPage.vue",
+            "assets/vue/pages/SupplierOrdersPage.vue"
         ]
     },
     "fileLimits": {

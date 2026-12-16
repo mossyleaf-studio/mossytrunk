@@ -17,6 +17,8 @@ final class FakeSumUpGateway implements SumUpGateway
 
     private int $paymentsServed = 0;
 
+    private int $calls = 0;
+
     public function __construct(
         private readonly SumUpPayloadMapper $mapper,
         #[Autowire('%kernel.project_dir%/tests/Fixtures/sumup/transactions.json')]
@@ -37,6 +39,11 @@ final class FakeSumUpGateway implements SumUpGateway
         return $this->paymentsSince;
     }
 
+    public function calls(): int
+    {
+        return $this->calls;
+    }
+
     public function paymentsServed(): int
     {
         return $this->paymentsServed;
@@ -44,6 +51,7 @@ final class FakeSumUpGateway implements SumUpGateway
 
     public function successfulPayments(SumUpCredentials $credentials, ?\DateTimeImmutable $since): iterable
     {
+        ++$this->calls;
         $this->paymentsSince = $since;
         $sales = array_values(array_filter($this->allPayments(), static fn (ExternalSale $sale): bool => null === $since || $sale->placedAt >= $since));
         $this->paymentsServed = \count($sales);

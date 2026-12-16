@@ -205,6 +205,20 @@ final class ImportEtsySalesTest extends KernelTestCase
         self::assertSame(2, $gateway->receiptsServed());
     }
 
+    public function testAnImportWithNothingNewCallsEtsyOnce(): void
+    {
+        $this->authorize();
+        $gateway = self::getContainer()->get(FakeEtsyGateway::class);
+        $gateway->willReturn([ExternalSales::etsy('W1', new \DateTimeImmutable('2030-01-01T10:00:00Z'), [ExternalSales::listing('1500000001', 'Sticker Mousse', 400)])]);
+        $this->import();
+        $callsBefore = $gateway->calls();
+
+        $report = $this->import();
+
+        self::assertSame([0, 1], [$report->ordersImported, $report->ordersAlreadyImported]);
+        self::assertLessThanOrEqual(1, $gateway->calls() - $callsBefore);
+    }
+
     public function testAnExpiredTokenIsRenewed(): void
     {
         $this->authorize();

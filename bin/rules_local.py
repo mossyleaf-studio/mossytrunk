@@ -25,6 +25,12 @@ def rule_silent_mutation(path, text, config):
     )
 
 
+def rule_toast_outside_mutation(path, text, config):
+    if not path.startswith("assets/vue/pages/") or not path.endswith(SCRIPTS):
+        return
+    yield from scan(text, r"toast\.success\(", "show the success toast through useMutation, not in the page")
+
+
 def rule_sentinel(path, text, config):
     if not path.startswith("assets/") or not path.endswith(SCRIPTS):
         return
@@ -135,6 +141,7 @@ def rule_file_size(root, files, config):
 
 PER_FILE = {
     "silent-mutation": rule_silent_mutation,
+    "toast-outside-mutation": rule_toast_outside_mutation,
     "sentinel": rule_sentinel,
     "remote-message": rule_remote_message,
     "domain-clock": rule_domain_clock,
