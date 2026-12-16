@@ -288,6 +288,26 @@ final class ImportSumUpSalesTest extends KernelTestCase
         self::assertSame([['label' => 'SumUp fees', 'amount' => 19]], self::getContainer()->get(GetOrderHandler::class)(self::ordersBySale()['TX-A']->id)->charges);
     }
 
+    public function testASaleLeftWaitingMoreThanTheWindowBeforeTheNewestImportedOneIsImportedOnceItsEventExists(): void
+    {
+        $this->scheduleEvent('Avril', '2030-04-13', '2030-04-13');
+        self::getContainer()->get(CreateChannelHandler::class)('Stand', ChannelKind::Market, 'sumup');
+        self::createProduct('Badge', 1_000, 50);
+        $sale = static fn (string $code, string $placedAt): ExternalSale => ExternalSales::sumUp($code, new \DateTimeImmutable($placedAt), Money::cents(1_000), [ExternalSales::line('Badge', Money::cents(1_000), 1)], PaymentMethod::Card, null);
+        $gateway = self::getContainer()->get(FakeSumUpGateway::class);
+        $gateway->willReturn([$sale('TX-WAITING', '2030-02-01T12:00:00Z'), $sale('TX-B', '2030-04-13T12:00:00Z')]);
+
+        $first = $this->import();
+        $this->scheduleEvent('Février', '2030-02-01', '2030-02-01');
+        $second = $this->import();
+        $third = $this->import();
+
+        self::assertSame([1, 1], [$first->ordersImported, $first->ordersWithoutEvent]);
+        self::assertSame([1, 0], [$second->ordersImported, $second->ordersWithoutEvent]);
+        self::assertEquals(new \DateTimeImmutable('2030-03-09T12:00:00Z'), $gateway->paymentsSince());
+        self::assertSame([0, 1], [$third->ordersImported, $third->ordersAlreadyImported]);
+    }
+
     public function testADiscountRuleMatchingSumUpsDiscountReplacesIt(): void
     {
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');

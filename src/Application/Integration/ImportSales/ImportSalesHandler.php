@@ -56,7 +56,7 @@ final readonly class ImportSalesHandler
         $description = $connector->describe();
         $connection = $this->addedConnections->of($connector);
 
-        $sales = $this->salesOf($connector, $connection, $this->window->since($service));
+        $sales = $this->salesOf($connector, $connection, $this->window->since($connection));
         $alreadyImported = array_flip($this->orders->importedExternalIds($service, array_map(strval(...), array_keys($sales))));
         $feesUpdated = $this->saleFees->settleImported($service, $sales);
         $cancelled = $this->cancellations->cancelImported($service, $sales);
@@ -67,6 +67,8 @@ final readonly class ImportSalesHandler
         foreach (array_diff_key($sales, $alreadyImported) as $id => $sale) {
             $outcomes[$id] = $this->importSale($sale, $import);
         }
+
+        $connection->waitFrom(self::oldestWaiting($sales, $outcomes));
 
         $this->transaction->commit();
 
@@ -178,6 +180,17 @@ final readonly class ImportSalesHandler
         if (null !== $sale->cancelledAt) {
             $this->cancellations->cancel($order, $sale->cancelledAt);
         }
+    }
+
+    /**
+     * @param array<array-key, ExternalSale> $sales
+     * @param array<array-key, SaleOutcome>  $outcomes
+     */
+    private static function oldestWaiting(array $sales, array $outcomes): ?\DateTimeImmutable
+    {
+        $waiting = array_keys(array_filter($outcomes, static fn (SaleOutcome $outcome): bool => SaleOutcome::WithoutEvent === $outcome || SaleOutcome::WaitingForItems === $outcome));
+
+        return [] === $waiting ? null : min(array_map(static fn (int|string $id): \DateTimeImmutable => $sales[$id]->placedAt, $waiting));
     }
 
     /**

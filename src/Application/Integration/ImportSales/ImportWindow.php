@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Integration\ImportSales;
 
+use App\Domain\Integration\ServiceConnection;
 use App\Domain\Order\OrderRepository;
 
 final readonly class ImportWindow
@@ -14,8 +15,15 @@ final readonly class ImportWindow
     {
     }
 
-    public function since(string $service): ?\DateTimeImmutable
+    public function since(ServiceConnection $connection): ?\DateTimeImmutable
     {
-        return $this->orders->latestImportedPlacedAt($service)?->sub(new \DateInterval(self::MARGIN));
+        $latest = $this->orders->latestImportedPlacedAt($connection->service());
+        if (null === $latest) {
+            return null;
+        }
+        $recent = $latest->sub(new \DateInterval(self::MARGIN));
+        $waiting = $connection->waitingSince();
+
+        return null !== $waiting && $waiting < $recent ? $waiting : $recent;
     }
 }
