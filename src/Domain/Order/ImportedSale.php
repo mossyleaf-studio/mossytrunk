@@ -42,7 +42,7 @@ class ImportedSale
     #[ORM\Column(nullable: true)]
     private ?int $fee = null;
 
-    public function __construct(Order $order, string $source, string $externalId, string $reference, ?PaymentMethod $paymentMethod)
+    public function __construct(Order $order, string $source, string $externalId, string $reference, ?PaymentMethod $paymentMethod, ?Money $fee = null)
     {
         $this->id = new Ulid();
         $this->order = $order;
@@ -51,6 +51,7 @@ class ImportedSale
         $this->externalId = $externalId;
         $this->reference = $reference;
         $this->paymentMethod = $paymentMethod;
+        $this->fee = $fee?->amount();
     }
 
     public function joinOrder(Order $order): void

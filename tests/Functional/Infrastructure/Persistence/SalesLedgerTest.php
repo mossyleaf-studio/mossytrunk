@@ -11,7 +11,10 @@ use App\Application\Reporting\SalesCalendar;
 use App\Application\Reporting\SalesLedger;
 use App\Application\WorkspaceContext;
 use App\Domain\Event\Event;
+use App\Domain\Order\Basket;
 use App\Domain\Order\EventReference;
+use App\Domain\Order\ImportedReceipt;
+use App\Domain\Order\NoChannelCharges;
 use App\Domain\Order\Order;
 use App\Domain\Order\OrderedItem;
 use App\Domain\Order\PaymentMethod;
@@ -53,10 +56,10 @@ final class SalesLedgerTest extends KernelTestCase
         $ref = new EventReference($this->event->id(), $this->event->name(), $this->event->period());
         $entityManager->persist($this->event);
         $orders = [
-            Order::place('CMD-1', $this->event->workspace(), $ref, self::paris('2026-04-30 18:00'), [new OrderedItem($print->sellable('A4'), 2), (new OrderedItem($sticker->sellable(null), 1))->costing(Money::zero())], [new AppliedDiscount('Lot', Money::cents(340))]),
-            Order::place('CMD-2', $this->event->workspace(), $ref, new \DateTimeImmutable('2026-04-30T22:30:00+00:00'), [new OrderedItem($print->sellable('A3'), 1)], []),
-            Order::place('CMD-3', $this->event->workspace(), $ref, self::paris('2026-05-01 10:00'), [new OrderedItem(SellableItem::unknown('Badge', Money::cents(500)), 1)], []),
-            Order::place('CMD-4', $this->event->workspace(), $ref, self::paris('2026-05-01 11:00'), [new OrderedItem($print->sellable('A4'), 5)], []),
+            Order::place('CMD-1', $this->event->workspace(), $ref, self::paris('2026-04-30 18:00'), new Basket([new OrderedItem($print->sellable('A4'), 2), (new OrderedItem($sticker->sellable(null), 1))->costing(Money::zero())], [new AppliedDiscount('Lot', Money::cents(340))]), null, new NoChannelCharges()),
+            Order::place('CMD-2', $this->event->workspace(), $ref, new \DateTimeImmutable('2026-04-30T22:30:00+00:00'), new Basket([new OrderedItem($print->sellable('A3'), 1)]), null, new NoChannelCharges()),
+            Order::place('CMD-3', $this->event->workspace(), $ref, self::paris('2026-05-01 10:00'), new Basket([new OrderedItem(SellableItem::unknown('Badge', Money::cents(500)), 1)]), null, new NoChannelCharges()),
+            Order::place('CMD-4', $this->event->workspace(), $ref, self::paris('2026-05-01 11:00'), new Basket([new OrderedItem($print->sellable('A4'), 5)]), null, new NoChannelCharges()),
         ];
         $orders[3]->refund(self::paris('2026-05-02 09:00'));
         foreach ($orders as $order) {
@@ -86,7 +89,7 @@ final class SalesLedgerTest extends KernelTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $workspace = self::getContainer()->get(WorkspaceContext::class)->current();
         foreach ([['sale-1', PaymentMethod::Cash, 700], ['sale-2', PaymentMethod::Card, 1_100], ['sale-3', PaymentMethod::Cash, 200]] as [$sale, $method, $paid]) {
-            $entityManager->persist(Order::imported('CMD-'.$sale, $workspace, 'sumup', $sale, $sale, null, self::paris('2026-05-10 12:00'), [new OrderedItem(SellableItem::unknown('Montant', Money::cents($paid)), 1)], Money::cents($paid), Money::zero(), $method, [], 'Remise SumUp'));
+            $entityManager->persist(Order::imported('CMD-'.$sale, $workspace, null, null, [new OrderedItem(SellableItem::unknown('Montant', Money::cents($paid)), 1)], new ImportedReceipt('sumup', $sale, $sale, self::paris('2026-05-10 12:00'), Money::cents($paid), Money::zero(), $method, null, [], 'Remise SumUp'), new NoChannelCharges()));
         }
         $entityManager->flush();
 

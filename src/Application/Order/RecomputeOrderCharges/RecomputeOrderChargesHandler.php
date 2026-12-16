@@ -25,7 +25,7 @@ final readonly class RecomputeOrderChargesHandler
     {
         $orders = $this->orders->getMany(array_map(Ulid::fromString(...), array_values(array_unique($orderIds))));
         foreach ($orders as $order) {
-            $this->charges->charge($order);
+            $order->chargeChannelCosts($this->charges);
         }
         $this->transaction->commit();
 

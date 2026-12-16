@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\Sales;
 
 use App\Domain\Event\Event;
 use App\Domain\Event\ExpenseShares;
+use App\Domain\Order\Basket;
 use App\Domain\Order\EventReference;
 use App\Domain\Order\Exception\NegativePostage;
 use App\Domain\Order\Order;
@@ -19,6 +20,7 @@ use App\Domain\Shared\DateRange;
 use App\Domain\Shared\Exception\NegativeAmount;
 use App\Domain\Shared\Money;
 use App\Domain\Shared\OrderCharge;
+use App\Fixtures\ChannelCharges;
 use App\Tests\Support\RecordedSales;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
@@ -44,7 +46,7 @@ final class ChannelCostTest extends TestCase
 
         $etsy->removeCost($etsy->costs()[0]->id());
         self::assertSame(118, $order->channelCosts()->amount());
-        $order->chargeChannelCosts($etsy->chargesOn($order->total()));
+        $order->chargeChannelCosts(new ChannelCharges($etsy));
         self::assertSame(98, $order->channelCosts()->amount());
 
         $order->stamp(Money::cents(196));
@@ -58,8 +60,7 @@ final class ChannelCostTest extends TestCase
         $other = $this->order($etsy, 1);
         $other->stamp(Money::cents(100));
 
-        $order->absorb($other);
-        $order->chargeChannelCosts($etsy->chargesOn($order->total()));
+        $order->absorb($other, new ChannelCharges($etsy));
 
         self::assertSame([20, 195, 100], [$order->channelCharges()[0]->amount->amount(), $order->channelCharges()[1]->amount->amount(), $order->postage()->amount()]);
     }
@@ -107,8 +108,7 @@ final class ChannelCostTest extends TestCase
         $event = $this->event ??= Event::schedule(TestWorkspace::get(), 'Salon', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-09')));
         $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(1_500), TestProductType::get(), TestMoment::get());
 
-        $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2026-07-09 14:00', new \DateTimeZone('Europe/Paris')), [new OrderedItem($print->sellable(null), $quantity)], [], $channel->id());
-        $order->chargeChannelCosts($channel->chargesOn($order->total()));
+        $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2026-07-09 14:00', new \DateTimeZone('Europe/Paris')), new Basket([new OrderedItem($print->sellable(null), $quantity)]), $channel->id(), new ChannelCharges($channel));
 
         return $order;
     }
