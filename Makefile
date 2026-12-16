@@ -14,4 +14,6 @@ E2E_LANES ?= 4
 
 include common.mk
 
+qa: ci-warmup
+
 .PHONY: lint-js rules-test
