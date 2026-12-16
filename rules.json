@@ -65,6 +65,10 @@
             "reason": "intdiv truncates toward zero and loses a cent on negative amounts: split money through CostAllocation (CostAllocation and Money own it; the other files divide non-negative counts)"
         }
     ],
+    "mergeKeys": {
+        "src/Order/Domain/Order.php": ["eventId", "source", "channelId"],
+        "src/Purchasing/Domain/SupplierOrder.php": ["supplier", "status", "exchangeRate"]
+    },
     "bareStrings": {
         "variant": 57
     },
@@ -77,13 +81,12 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 118,
+            "App\\Order\\Domain\\Order": 115,
             "App\\Product\\Domain\\Product": 68,
             "App\\Purchasing\\Domain\\SupplierOrder": 67,
             "App\\Discount\\Domain\\DiscountRule": 40,
             "App\\Stock\\Domain\\StockItem": 58,
             "App\\Design\\Domain\\Design": 48,
-            "App\\Integration\\Infrastructure\\Connector\\Etsy\\EtsyApiGateway": 41,
             "App\\Product\\Domain\\ProductType": 43
         }
     }

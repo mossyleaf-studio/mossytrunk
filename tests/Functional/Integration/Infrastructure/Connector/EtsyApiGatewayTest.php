@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Infrastructure\Connector;
 
 use App\Integration\Application\Exception\ServiceUnreachable;
-use App\Integration\Infrastructure\Connector\Etsy\EtsyApiGateway;
 use App\Integration\Infrastructure\Connector\Etsy\EtsyApp;
+use App\Integration\Infrastructure\Connector\Etsy\EtsyHttp;
+use App\Integration\Infrastructure\Connector\Etsy\EtsyListingsApi;
+use App\Integration\Infrastructure\Connector\Etsy\EtsyOAuth;
+use App\Integration\Infrastructure\Connector\Etsy\EtsyShopApi;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -37,7 +40,7 @@ final class EtsyApiGatewayTest extends TestCase
 
             return array_shift($responses) ?? throw new \LogicException('Unexpected Etsy request.');
         }, 'https://api.etsy.com');
-        $gateway = new EtsyApiGateway($client, new MockClock('@'.(1_893_456_000 + 40 * 86_400)));
+        $gateway = new EtsyShopApi(new EtsyHttp($client), new MockClock('@'.(1_893_456_000 + 40 * 86_400)));
 
         $paid = $gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', null);
 
@@ -68,7 +71,7 @@ final class EtsyApiGatewayTest extends TestCase
 
             return array_shift($responses) ?? throw new \LogicException('Unexpected Etsy request.');
         }, 'https://api.etsy.com');
-        $gateway = new EtsyApiGateway($client, new MockClock('@'.(1_893_456_000 + 86_400)));
+        $gateway = new EtsyShopApi(new EtsyHttp($client), new MockClock('@'.(1_893_456_000 + 86_400)));
 
         $gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', new \DateTimeImmutable('@1893400000'));
 
@@ -85,7 +88,7 @@ final class EtsyApiGatewayTest extends TestCase
 
             return new JsonMockResponse(['count' => 1, 'results' => [['listing_id' => 7, 'language' => 'fr', 'description' => 'Sticker mat.']]]);
         }, 'https://api.etsy.com');
-        $gateway = new EtsyApiGateway($client, new MockClock());
+        $gateway = new EtsyListingsApi(new EtsyHttp($client));
 
         $listings = iterator_to_array($gateway->describedListings(new EtsyApp('key', 'secret'), 'token', '42'), false);
 
@@ -96,7 +99,7 @@ final class EtsyApiGatewayTest extends TestCase
     public function testDescribedListingsThatCannotBeReadMakeEtsyUnreachable(): void
     {
         $client = new MockHttpClient(new MockResponse('<html>maintenance</html>'), 'https://api.etsy.com');
-        $gateway = new EtsyApiGateway($client, new MockClock());
+        $gateway = new EtsyListingsApi(new EtsyHttp($client));
 
         $this->expectException(ServiceUnreachable::class);
 
@@ -107,16 +110,15 @@ final class EtsyApiGatewayTest extends TestCase
     {
         $app = new EtsyApp('key', 'secret');
         $calls = [
-            'client error' => [new MockResponse('{"error":"bad listing"}', ['http_code' => 400]), 'api.etsy.com HTTP 400', static fn (EtsyApiGateway $gateway): mixed => $gateway->receipt($app, 'token', '42', '1')],
-            'server error' => [new MockResponse('{"error":"boom"}', ['http_code' => 503]), 'api.etsy.com', static fn (EtsyApiGateway $gateway): mixed => $gateway->receipt($app, 'token', '42', '1')],
-            'transport error' => [new MockResponse('', ['error' => 'reset on https://api.etsy.com/v3/application/shops/42']), 'api.etsy.com', static fn (EtsyApiGateway $gateway): mixed => $gateway->receipt($app, 'token', '42', '1')],
-            'token refused' => [new MockResponse('{"error":"invalid_grant"}', ['http_code' => 400]), 'api.etsy.com', static fn (EtsyApiGateway $gateway): mixed => $gateway->refresh($app, 'old')],
+            'client error' => [new MockResponse('{"error":"bad listing"}', ['http_code' => 400]), 'api.etsy.com HTTP 400', static fn (MockHttpClient $client): mixed => (new EtsyShopApi(new EtsyHttp($client), new MockClock()))->receipt($app, 'token', '42', '1')],
+            'server error' => [new MockResponse('{"error":"boom"}', ['http_code' => 503]), 'api.etsy.com', static fn (MockHttpClient $client): mixed => (new EtsyShopApi(new EtsyHttp($client), new MockClock()))->receipt($app, 'token', '42', '1')],
+            'transport error' => [new MockResponse('', ['error' => 'reset on https://api.etsy.com/v3/application/shops/42']), 'api.etsy.com', static fn (MockHttpClient $client): mixed => (new EtsyShopApi(new EtsyHttp($client), new MockClock()))->receipt($app, 'token', '42', '1')],
+            'token refused' => [new MockResponse('{"error":"invalid_grant"}', ['http_code' => 400]), 'api.etsy.com', static fn (MockHttpClient $client): mixed => (new EtsyOAuth($client, new MockClock()))->refresh($app, 'old')],
         ];
 
         foreach ($calls as $name => [$response, $reason, $call]) {
-            $gateway = new EtsyApiGateway(new MockHttpClient($response, 'https://api.etsy.com'), new MockClock());
             try {
-                $call($gateway);
+                $call(new MockHttpClient($response, 'https://api.etsy.com'));
                 self::fail($name.' should make Etsy unreachable.');
             } catch (ServiceUnreachable $exception) {
                 self::assertSame(['service' => 'Etsy', 'reason' => $reason], $exception->parameters(), $name);
@@ -139,7 +141,7 @@ final class EtsyApiGatewayTest extends TestCase
         $client = new MockHttpClient(static function () use (&$responses): MockResponse {
             return array_shift($responses) ?? throw new \LogicException('Unexpected Etsy request.');
         }, 'https://api.etsy.com');
-        $gateway = new EtsyApiGateway($client, new MockClock('@'.(1_893_456_000 + 86_400)));
+        $gateway = new EtsyShopApi(new EtsyHttp($client), new MockClock('@'.(1_893_456_000 + 86_400)));
 
         $paid = $gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', null);
 
@@ -155,11 +157,36 @@ final class EtsyApiGatewayTest extends TestCase
 
             return new JsonMockResponse(['results' => []]);
         }, 'https://api.etsy.com');
-        $gateway = new EtsyApiGateway($client, new MockClock());
+        $gateway = new EtsyShopApi(new EtsyHttp($client), new MockClock());
 
         $paid = $gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', null);
 
         self::assertSame([[], [], []], [$paid->receipts, $paid->entries, $paid->payments]);
         self::assertCount(1, $requests);
+    }
+
+    public function testTheAuthorizationUrlAsksForTheScopesWithTheChallenge(): void
+    {
+        $url = (new EtsyOAuth(new MockHttpClient(), new MockClock()))->authorizationUrl(new EtsyApp('key', 'secret'), 'https://app.test/callback', 'state-1', 'challenge-1');
+
+        self::assertStringStartsWith('https://www.etsy.com/oauth/connect?response_type=code&redirect_uri=https%3A%2F%2Fapp.test%2Fcallback&scope=transactions_r%20shops_r%20listings_r%20listings_w&client_id=key&state=state-1&code_challenge=challenge-1', $url);
+    }
+
+    public function testTheCodeIsExchangedForTokensThatExpireAfterTheGivenDelay(): void
+    {
+        $requests = [];
+        $client = new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
+            $requests[] = [$method, $url, \is_string($options['body'] ?? null) ? $options['body'] : ''];
+
+            return new JsonMockResponse(['access_token' => 'access', 'refresh_token' => 'refresh', 'expires_in' => 3600]);
+        }, 'https://api.etsy.com');
+
+        $tokens = (new EtsyOAuth($client, new MockClock('2030-01-01 10:00:00')))->exchangeCode(new EtsyApp('key', 'secret'), 'code', 'verifier', 'https://app.test/callback');
+
+        self::assertSame(['access', 'refresh', '2030-01-01 11:00:00'], [$tokens->accessToken, $tokens->refreshToken, $tokens->expiresAt->format('Y-m-d H:i:s')]);
+        self::assertSame('POST', $requests[0][0]);
+        self::assertStringEndsWith('/v3/public/oauth/token', $requests[0][1]);
+        self::assertStringContainsString('grant_type=authorization_code', $requests[0][2]);
+        self::assertStringContainsString('code_verifier=verifier', $requests[0][2]);
     }
 }
