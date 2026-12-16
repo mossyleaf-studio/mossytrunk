@@ -40,6 +40,7 @@
         "own-transaction": [
             "src/Integration/Presentation/Api/ImportSalesController.php",
             "src/Integration/Presentation/Api/PublishCatalogueController.php",
+            "src/Integration/Presentation/Api/PublishReferencesController.php",
             "src/Integration/Presentation/Api/ReadCatalogueController.php"
         ]
     },

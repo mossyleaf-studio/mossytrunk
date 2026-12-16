@@ -15,7 +15,7 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 final class ConsoleTransaction
 {
     private const string PREFIX = 'app:';
-    private const array WITHOUT_DATABASE = ['app:encryption:generate-key'];
+    private const array MANAGING_THEIR_OWN = ['app:encryption:generate-key', 'app:etsy:receipt', 'app:sumup:transaction'];
 
     private bool $open = false;
 
@@ -27,7 +27,7 @@ final class ConsoleTransaction
     public function begin(ConsoleCommandEvent $event): void
     {
         $name = $event->getCommand()?->getName() ?? '';
-        if (!str_starts_with($name, self::PREFIX) || \in_array($name, self::WITHOUT_DATABASE, true)) {
+        if (!str_starts_with($name, self::PREFIX) || \in_array($name, self::MANAGING_THEIR_OWN, true)) {
             return;
         }
 
