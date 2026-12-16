@@ -19,12 +19,28 @@ const nonMoneyRounding = {
     'assets/vue/composables/useDate.js': 'whole days between two dates',
     'assets/vue/composables/usePagination.js': 'page count',
     'assets/vue/components/reports/EventHeat.vue': 'heat level of a rate',
-    'assets/vue/components/accounting/OrdersExport.vue': 'first month of a quarter',
+    'assets/vue/composables/exportPeriods.js': 'first month of a quarter',
     'assets/vue/pages/OrderCheckPage.vue': 'progress percentage',
 };
 
 const rawNetwork = {
     'assets/vue/composables/http.js': 'the one place requests are sent, with error wrapping and a timeout',
+};
+
+const networkGlobals = ['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: 'Send requests through useApi (composables/http.js adds error wrapping and a timeout).' }));
+const storageGlobals = ['localStorage', 'sessionStorage'].map((name) => ({ name, message: 'Read and write browser storage through composables/storage.js, which keys every entry by workspace.' }));
+
+const currentTimeGuard = {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message: 'Take now and today from composables/useDate.js, which reads them in the business time zone.',
+};
+
+const currentTime = {
+    'assets/vue/composables/useDate.js': 'the one place now and today are read, in the business time zone',
+};
+
+const rawStorage = {
+    'assets/vue/composables/storage.js': 'the one place browser storage is read and written, keyed by workspace',
 };
 
 export default [
@@ -61,11 +77,8 @@ export default [
             'vue/html-closing-bracket-newline': 'off',
             'vue/html-closing-bracket-spacing': 'off',
             'vue/attributes-order': 'off',
-            'no-restricted-syntax': ['error', staleAnswerGuard],
-            'no-restricted-globals': [
-                'error',
-                ...['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: 'Send requests through useApi (composables/http.js adds error wrapping and a timeout).' })),
-            ],
+            'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard],
+            'no-restricted-globals': ['error', ...networkGlobals, ...storageGlobals],
         },
     },
     {
@@ -73,7 +86,9 @@ export default [
         rules: { 'no-restricted-properties': ['error', ...moneyRoundingGuard] },
     },
     ...Object.keys(nonMoneyRounding).map((file) => ({ files: [file], rules: { 'no-restricted-properties': 'off' } })),
-    ...Object.keys(rawNetwork).map((file) => ({ files: [file], rules: { 'no-restricted-globals': 'off' } })),
+    ...Object.keys(rawNetwork).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...storageGlobals] } })),
+    ...Object.keys(rawStorage).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...networkGlobals] } })),
+    ...Object.keys(currentTime).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard] } })),
     {
         files: ['assets/vue/composables/responseCache.js', 'assets/vue/components/orders/MergeOrderForm.vue'],
         rules: { 'no-restricted-syntax': 'off' },

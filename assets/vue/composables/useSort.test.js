@@ -23,3 +23,25 @@ describe('useSort', () => {
         expect(sorted.value.map((item) => item.name)).toEqual(['c', 'b', 'a']);
     });
 });
+
+describe('useSort missing values', () => {
+    const names = (rows) => rows.value.map((item) => item.name);
+    const rows = ref([{ name: 'b' }, { name: null }, { name: 'a' }, { name: undefined }, { name: 'c' }]);
+    const textColumns = { name: (item) => item.name };
+
+    it('puts missing text last when ascending', () => {
+        const { sorted } = useSort(rows, textColumns, 'name', 'ascending');
+        expect(names(sorted)).toEqual(['a', 'b', 'c', null, undefined]);
+    });
+
+    it('puts missing text last when descending', () => {
+        const { sorted } = useSort(rows, textColumns, 'name', 'descending');
+        expect(names(sorted)).toEqual(['c', 'b', 'a', null, undefined]);
+    });
+
+    it('puts missing numbers last when ascending and never compares to NaN', () => {
+        const numbers = ref([{ name: 'x', count: null }, { name: 'y', count: 2 }, { name: 'z', count: undefined }, { name: 'w', count: 1 }]);
+        const { sorted } = useSort(numbers, columns, 'count', 'ascending');
+        expect(names(sorted)).toEqual(['w', 'y', 'x', 'z']);
+    });
+});

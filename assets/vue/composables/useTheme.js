@@ -33,10 +33,17 @@ export function applyTheme({ background, accent }) {
 export function useTheme() {
     const api = useApi();
     const saved = useSession()?.theme ?? THEMES[0];
+    let lastSaved = saved;
 
     async function choose(theme) {
         applyTheme(theme);
-        await api.put('/api/me/theme', { background: theme.background, accent: theme.accent });
+        try {
+            await api.put('/api/me/theme', { background: theme.background, accent: theme.accent });
+            lastSaved = theme;
+        } catch (error) {
+            applyTheme(lastSaved);
+            throw error;
+        }
     }
 
     return { saved: { background: saved.background, accent: saved.accent }, choose };

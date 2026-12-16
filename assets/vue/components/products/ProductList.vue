@@ -13,6 +13,7 @@ import SortableHeader from '../ui/SortableHeader.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import StockBadge from './StockBadge.vue';
 import TypeMark from '../ui/TypeMark.vue';
+import { localDay } from '../../composables/useDate.js';
 import { formatRatio } from '../../composables/useMoney.js';
 import { useCheckedRange } from '../../composables/useCheckedRange.js';
 import { useSort } from '../../composables/useSort.js';
@@ -56,7 +57,7 @@ const columns = computed(() => ({
 }));
 
 const { sorted, sortBy, ariaSort } = useSort(toRef(props, 'products'), columns, 'type', 'ascending');
-const salesYear = computed(() => props.products[0]?.salesYear ?? new Date().getFullYear());
+const salesYear = computed(() => props.products[0]?.salesYear ?? Number(localDay().slice(0, 4)));
 
 const checkedSet = computed(() => new Set(checkedIds.value));
 
