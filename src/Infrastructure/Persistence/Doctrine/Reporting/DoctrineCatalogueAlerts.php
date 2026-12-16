@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Infrastructure\Persistence\Doctrine\Reporting;
+
+use App\Application\Reporting\CatalogueAlertCounts;
+use App\Application\Reporting\CatalogueAlerts;
+use App\Application\WorkspaceContext;
+use Doctrine\DBAL\Connection;
+
+final readonly class DoctrineCatalogueAlerts implements CatalogueAlerts
+{
+    public function __construct(
+        private Connection $connection,
+        private WorkspaceContext $workspace,
+    ) {
+    }
+
+    public function counts(): CatalogueAlertCounts
+    {
+        $row = $this->connection->fetchAssociative(
+            <<<'SQL'
+                SELECT COUNT(*) FILTER (WHERE free) AS without_cost,
+                    COUNT(*) FILTER (WHERE low AND NOT negative) AS low_stock,
+                    COUNT(*) FILTER (WHERE negative) AS negative_stock
+                FROM (
+                    SELECT p.buying_price_cents = 0 AS free,
+                        BOOL_OR(COALESCE(i.on_hand, 0) <= p.low_stock_threshold) AS low,
+                        BOOL_OR(COALESCE(i.on_hand, 0) < 0) AS negative
+                    FROM product p
+                    CROSS JOIN LATERAL jsonb_array_elements_text(
+                        CASE WHEN jsonb_array_length(p.variants::jsonb) = 0 THEN '[null]'::jsonb ELSE p.variants::jsonb END
+                    ) AS slot(variant)
+                    LEFT JOIN stock_item i ON i.product_id = p.id AND i.variant IS NOT DISTINCT FROM slot.variant
+                    WHERE p.workspace_id = :workspace
+                    GROUP BY p.id
+                ) products
+                SQL,
+            ['workspace' => $this->workspace->current()->id()->toRfc4122()],
+        );
+
+        return new CatalogueAlertCounts(
+            SqlValue::int($row['without_cost'] ?? 0),
+            SqlValue::int($row['low_stock'] ?? 0),
+            SqlValue::int($row['negative_stock'] ?? 0),
+        );
+    }
+}

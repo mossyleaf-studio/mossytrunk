@@ -9,7 +9,6 @@ use App\Application\Stock\StockKeeper;
 use App\Application\Transaction;
 use App\Domain\Product\ProductRepository;
 use App\Domain\Sales\SalesChannelRepository;
-use App\Domain\Shared\Money;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -31,34 +30,15 @@ final readonly class BatchUpdateProductsHandler
         $selling = SellingRepricing::since($command->priceSinceDay, $this->clock->now());
         $repricing = null === $command->channelPrice ? null : ChannelRepricing::of($command->channelPrice, $this->channels, $selling);
 
-        $ids = array_values(array_unique($command->productIds));
-        foreach ($ids as $id) {
-            $product = $this->products->get(Ulid::fromString($id));
-
-            if (null !== $command->sellingPriceCents) {
-                $selling->reprice($product, Money::cents($command->sellingPriceCents));
-            }
-            $repricing?->applyTo($product);
-            if (null !== $command->lowStockThreshold) {
-                $product->alertBelow($command->lowStockThreshold);
-            }
-            if (null !== $type) {
-                $product->classify($type);
-            }
-            foreach ($command->removeVariants as $variant) {
-                $product->removeVariant(trim($variant));
-            }
-            foreach ($command->addVariants as $variant) {
-                if (!$product->hasVariant(trim($variant))) {
-                    $product->addVariant($variant);
-                }
-            }
-            $product->assertVariantChosen();
-            $this->stock->followVariants($product);
+        $patch = new ProductBatchPatch($command, $type, $selling, $repricing);
+        $products = $this->products->getMany(array_map(Ulid::fromString(...), array_values(array_unique($command->productIds))));
+        foreach ($products as $product) {
+            $patch->applyTo($product);
         }
+        $this->stock->followVariantsOf($products);
 
         $this->transaction->commit();
 
-        return \count($ids);
+        return \count($products);
     }
 }

@@ -14,6 +14,13 @@ interface ProductRepository
 
     public function get(Ulid $id): Product;
 
+    /**
+     * @param list<Ulid> $ids
+     *
+     * @return list<Product>
+     */
+    public function getMany(array $ids): array;
+
     public function find(Ulid $id): ?Product;
 
     public function findByReference(string $reference): ?Product;

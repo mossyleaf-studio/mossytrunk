@@ -9,6 +9,7 @@ use App\Domain\Stock\LotOrigin;
 use App\Domain\Stock\StockItem;
 use App\Domain\Stock\StockLot;
 use App\Domain\Stock\StockRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -67,6 +68,26 @@ final readonly class DoctrineStockRepository implements StockRepository
             ->setParameter('product', $productId, UlidType::NAME)
             ->getQuery()
             ->getResult();
+    }
+
+    public function ofProducts(array $productIds): array
+    {
+        if ([] === $productIds) {
+            return [];
+        }
+
+        $items = $this->items()
+            ->andWhere('p.id IN (:products)')
+            ->setParameter('products', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $productIds), ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
+
+        $byProduct = [];
+        foreach ($items as $item) {
+            $byProduct[(string) $item->product()->id()][] = $item;
+        }
+
+        return $byProduct;
     }
 
     public function receivedFrom(Ulid $supplierOrderId): array
