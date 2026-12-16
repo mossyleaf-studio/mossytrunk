@@ -81,5 +81,5 @@ const { t } = useI18n();
     font-variant-numeric: tabular-nums;
 }
 
-.product-tag__reference { letter-spacing: 0.02em; }
+.product-tag__reference { letter-spacing: 0.02rem; }
 </style>

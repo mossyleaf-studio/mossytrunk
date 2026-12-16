@@ -9,10 +9,11 @@ import AgendaBlock from '../components/planning/AgendaBlock.vue';
 import PlanningSummary from '../components/planning/PlanningSummary.vue';
 import PlanningTimeline from '../components/planning/PlanningTimeline.vue';
 import RestockForm from '../components/planning/RestockForm.vue';
-import { agendaOf, usePlanning } from '../composables/usePlanning.js';
+import { agendaOf, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
 import { useToast } from '../composables/useToast.js';
 
-const { planning, load, tickItem, cancelRestock } = usePlanning();
+const { planning, load, cancelRestock } = usePlanning();
+const { tickedItem: onTick } = useReleaseActions({ reload: load });
 const toast = useToast();
 const { t } = useI18n();
 
@@ -36,7 +37,6 @@ async function onRestockSaved(supplier) {
     await load();
 }
 
-const onTick = (item, done) => refresh(() => tickItem(item, done));
 const onRestockCancelled = (restock) => refresh(() => cancelRestock(restock.id), t('planning.restock.toast.cancelled', { supplier: restock.supplier.name }));
 
 onMounted(load);

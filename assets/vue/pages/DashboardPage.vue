@@ -17,13 +17,13 @@ import { monthName, useDashboard } from '../composables/useDashboard.js';
 import { resultLines } from '../composables/useResultLines.js';
 import { useTypeColors } from '../composables/useTypeColor.js';
 import { formatDate } from '../composables/useDate.js';
-import { agendaOf, itemKey, pending, usePlanning } from '../composables/usePlanning.js';
-import { useToast } from '../composables/useToast.js';
+import { agendaOf, itemKey, pending, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
 
 const { t } = useI18n();
 const { dashboard, load } = useDashboard();
 const { colors: typeColors, load: loadTypes } = useTypeColors();
-const { planning, load: loadPlanning, tickItem } = usePlanning();
+const { planning, load: loadPlanning } = usePlanning();
+const { tickedItem: onTick } = useReleaseActions({ reload: loadPlanning });
 const dueItems = computed(() => (planning.value ? pending([...agendaOf(planning.value, 'late'), ...agendaOf(planning.value, 'thisWeek')]) : []));
 const isEmpty = computed(() => dashboard.value !== null && dashboard.value.byYear.length === 0 && dashboard.value.events.length === 0);
 const yearOptions = computed(() => (dashboard.value?.years ?? []).map((year) => ({ value: year, label: String(year) })));
@@ -41,11 +41,6 @@ const eventBars = computed(() => dashboard.value.events.map((event) => ({
     turnover: event.turnover,
     href: `/events/${event.id}`,
 })));
-
-async function onTick(item, done) {
-    await useToast().attempt(() => tickItem(item, done));
-    await loadPlanning();
-}
 
 onMounted(() => Promise.all([load(), loadTypes(), loadPlanning()]));
 </script>

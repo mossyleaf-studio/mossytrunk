@@ -16,7 +16,7 @@ import ReleaseForm from '../components/planning/ReleaseForm.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
 import { useDesign, useDesignBoard, useDesignProgress, useGabarits } from '../composables/useDesigns.js';
 import { formatDateTime } from '../composables/useDate.js';
-import { ownerUrl, useDesignRelease, usePlanning } from '../composables/usePlanning.js';
+import { ownerUrl, useDesignRelease, useReleaseActions } from '../composables/usePlanning.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { visit } from '../composables/useNavigation.js';
 import { listUrl } from '../composables/useQueryState.js';
@@ -31,7 +31,7 @@ const { board, load: loadBoard } = useDesignBoard();
 const { gabarits, load: loadGabarits } = useGabarits();
 const { load: loadTypes } = useProductTypes();
 const { designRelease, load: loadRelease } = useDesignRelease(props.designId);
-const { cancel: cancelRelease, tick: tickRelease } = usePlanning();
+const releases = useReleaseActions({ reload: loadRelease });
 const toast = useToast();
 const { t } = useI18n();
 const editOpen = ref(false);
@@ -78,17 +78,7 @@ async function onSaved({ name }) {
 async function onReleaseSaved() {
     const planned = !ownRelease.value;
     releaseOpen.value = false;
-    toast.success(t(planned ? 'planning.toast.planned' : 'planning.toast.replanned', { name: design.value.name }));
-    await loadRelease();
-}
-
-async function onReleaseCancelled() {
-    if (await toast.attempt(() => cancelRelease(ownRelease.value.id), t('planning.toast.cancelled', { name: design.value.name }))) await loadRelease();
-}
-
-async function onStepTicked(step, done) {
-    await toast.attempt(() => tickRelease(ownRelease.value.id, step, done));
-    await loadRelease();
+    await releases.saved(design.value.name, planned);
 }
 
 onMounted(() => Promise.all([load(), loadGabarits(), loadBoard(), loadTypes(), loadRelease()]));
@@ -128,7 +118,7 @@ onMounted(() => Promise.all([load(), loadGabarits(), loadBoard(), loadTypes(), l
                     </p>
                     <ReleaseTimeline :release="designRelease.release" readonly />
                 </template>
-                <ReleaseTimeline v-else-if="ownRelease" :release="ownRelease" editable @tick="onStepTicked" @edit="releaseOpen = true" @cancel="onReleaseCancelled" />
+                <ReleaseTimeline v-else-if="ownRelease" :release="ownRelease" editable @tick="(step, done) => releases.ticked(ownRelease, step, done)" @edit="releaseOpen = true" @cancel="releases.cancelled(design.name, ownRelease)" />
                 <div v-if="!ownRelease" class="design-page__release-actions">
                     <BaseButton variant="secondary" @click="releaseOpen = true">{{ designRelease.inherited ? t('planning.design.planApart') : t('planning.form.planTitle') }}</BaseButton>
                 </div>

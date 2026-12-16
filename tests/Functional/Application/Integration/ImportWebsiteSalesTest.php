@@ -17,7 +17,7 @@ use App\Application\Product\ListProducts\ListProductsHandler;
 use App\Application\Sales\AddChannelCost\AddChannelCostHandler;
 use App\Application\Sales\CreateChannel\CreateChannelHandler;
 use App\Application\Stock\GetProductStock\GetProductStockHandler;
-use App\Domain\Order\OrderRepository;
+use App\Domain\Order\ImportedOrders;
 use App\Domain\Sales\ChannelCostKind;
 use App\Domain\Sales\ChannelKind;
 use App\Infrastructure\Connector\Website\FakeWebsiteGateway;
@@ -107,7 +107,7 @@ final class ImportWebsiteSalesTest extends KernelTestCase
         $second = $this->import();
 
         self::assertSame([0, 2, 0, 0], [$second->ordersImported, $second->ordersAlreadyImported, $second->feesUpdated, $second->ordersCancelled]);
-        self::assertSame([], self::getContainer()->get(OrderRepository::class)->awaitingSaleFees('website'), 'a zero fee is a known fee: nothing is read again');
+        self::assertSame([], self::getContainer()->get(ImportedOrders::class)->awaitingSaleFees('website'), 'a zero fee is a known fee: nothing is read again');
         self::assertCount(2, $this->imported());
     }
 
