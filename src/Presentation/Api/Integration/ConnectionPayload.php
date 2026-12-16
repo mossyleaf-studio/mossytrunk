@@ -72,7 +72,7 @@ final readonly class ConnectionPayload
     private function constraints(ServiceField $field, bool $adding): array
     {
         $constraints = [new Assert\Length(max: max(1, $field->maxLength))];
-        if ($field->required && (!$field->secret || $adding)) {
+        if ($field->isMissing('', $field->secret && !$adding)) {
             $constraints[] = new Assert\NotBlank(message: 'field.required');
         }
         if (null !== $field->pattern) {

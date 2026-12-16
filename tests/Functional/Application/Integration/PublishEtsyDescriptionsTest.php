@@ -6,6 +6,10 @@ namespace App\Tests\Functional\Application\Integration;
 
 use App\Application\Integration\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Application\Integration\ConfigureConnection\AddConnectionHandler;
+use App\Application\Integration\ConfigureConnection\ConnectionSettings;
+use App\Application\Integration\ConfigureConnection\UpdateConnectionHandler;
+use App\Application\Integration\ConnectionSecrets;
+use App\Application\Integration\Exception\CatalogueRefused;
 use App\Application\Integration\Exception\MissingPermission;
 use App\Application\Integration\Exception\ServiceUnavailable;
 use App\Application\Integration\Exception\ServiceUnreachable;
@@ -17,12 +21,14 @@ use App\Application\Integration\PublishCatalogue\PublishedCatalogue;
 use App\Application\Integration\ReadCatalogue\ReadCatalogueHandler;
 use App\Application\Order\RequestedLine;
 use App\Application\Product\CreateProductType\CreateProductTypeHandler;
+use App\Domain\Integration\ServiceConnectionRepository;
 use App\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\EtsyListings;
 use App\Tests\Support\ExternalSales;
+use Doctrine\ORM\EntityManagerInterface;
 use Monolog\Handler\TestHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -305,6 +311,26 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
         self::getContainer()->get('logger')->pushHandler($handler);
 
         return $handler;
+    }
+
+    public function testARenewedEtsyTokenSurvivesAFailedPublication(): void
+    {
+        $this->connectEtsy();
+        $entities = self::getContainer()->get(EntityManagerInterface::class);
+        self::getContainer()->get(ServiceConnectionRepository::class)->get('etsy')->renewToken(new \DateTimeImmutable('-1 minute'));
+        self::getContainer()->get(UpdateConnectionHandler::class)(new ConnectionSettings('website', ['address' => 'https://'.FakeWebsiteGateway::REFUSING_HOST, 'token' => 'integration-token-0123456789abcdef']));
+        $entities->flush();
+
+        try {
+            $this->publish();
+            self::fail('The publication should have been refused.');
+        } catch (CatalogueRefused) {
+        }
+        $entities->clear();
+
+        $etsy = self::getContainer()->get(ServiceConnectionRepository::class)->get('etsy');
+        self::assertGreaterThan(new \DateTimeImmutable('+30 minutes'), $etsy->tokenExpiresAt());
+        self::assertSame('fake-access-renewed', self::getContainer()->get(ConnectionSecrets::class)->reveal($etsy, 'access_token'));
     }
 
     private function connectEtsy(): void

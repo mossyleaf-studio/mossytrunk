@@ -26,4 +26,9 @@ final readonly class ServiceField
 
         return $this->uppercase ? strtoupper($value) : $value;
     }
+
+    public function isMissing(string $typed, bool $kept): bool
+    {
+        return $this->required && '' === $typed && !$kept;
+    }
 }

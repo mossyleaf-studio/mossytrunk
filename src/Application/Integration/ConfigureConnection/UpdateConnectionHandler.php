@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Integration\ConfigureConnection;
 
 use App\Application\Integration\AuthorizingConnector;
-use App\Application\Integration\ConnectionSession;
 use App\Application\Integration\Connectors;
+use App\Application\Integration\ServiceTokens;
 use App\Application\Transaction;
 use App\Domain\Integration\ServiceConnectionRepository;
 
@@ -16,7 +16,7 @@ final readonly class UpdateConnectionHandler
         private Connectors $connectors,
         private ServiceConnectionRepository $connections,
         private ConnectionCredentials $credentials,
-        private ConnectionSession $session,
+        private ServiceTokens $tokens,
         private Transaction $transaction,
     ) {
     }
@@ -29,7 +29,7 @@ final readonly class UpdateConnectionHandler
 
         $changed = $this->credentials->write($connection, $description, $settings->fields);
         if ($changed && $connector instanceof AuthorizingConnector) {
-            $this->session->disconnect($connection);
+            $this->tokens->disconnect($connection);
         }
         $connection->choose($settings->salesContext ?? $connection->salesContext(), $settings->unknownItems ?? $connection->unknownItems());
         $this->transaction->commit();

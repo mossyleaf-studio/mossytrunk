@@ -25,7 +25,11 @@ final readonly class ConnectionCredentials
         foreach ($description->fields as $field) {
             $typed[$field->name] = $field->normalize((string) ($fields[$field->name] ?? ''));
         }
-        $this->check($connection, $description, $typed);
+        $stored = [];
+        foreach ($description->secretFields() as $field) {
+            $stored[$field->name] = $this->secrets->reveal($connection, $field->name);
+        }
+        $this->check($connection, $description, $typed, $stored);
 
         $settings = [];
         foreach ($description->plainFields() as $field) {
@@ -33,7 +37,7 @@ final readonly class ConnectionCredentials
         }
         $changed = $connection->configure($settings);
         foreach ($description->secretFields() as $field) {
-            if ('' !== $typed[$field->name] && $typed[$field->name] !== $this->secrets->reveal($connection, $field->name)) {
+            if ('' !== $typed[$field->name] && $typed[$field->name] !== $stored[$field->name]) {
                 $this->secrets->keep($connection, $field->name, $typed[$field->name]);
                 $changed = true;
             }
@@ -43,20 +47,21 @@ final readonly class ConnectionCredentials
     }
 
     /**
-     * @param array<string, string> $typed
+     * @param array<string, string>      $typed
+     * @param array<string, string|null> $stored
      */
-    private function check(ServiceConnection $connection, ServiceDescription $description, array $typed): void
+    private function check(ServiceConnection $connection, ServiceDescription $description, array $typed, array $stored): void
     {
         $retargeted = self::retargeted($connection, $description, $typed);
         foreach ($description->fields as $field) {
             if ('' !== $typed[$field->name]) {
                 continue;
             }
-            $kept = $field->secret && null !== $this->secrets->reveal($connection, $field->name);
+            $kept = null !== ($stored[$field->name] ?? null);
             if ($kept && $retargeted) {
                 throw new SecretNeededAgain($field->name);
             }
-            if ($field->required && !$kept) {
+            if ($field->isMissing($typed[$field->name], $kept)) {
                 throw new MissingSetting($field->name);
             }
         }
