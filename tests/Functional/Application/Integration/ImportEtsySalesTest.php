@@ -10,7 +10,6 @@ use App\Application\Integration\ConfigureConnection\AddConnectionHandler;
 use App\Application\Integration\ConnectionSession;
 use App\Application\Integration\DisconnectService\DisconnectServiceHandler;
 use App\Application\Integration\Exception\ServiceNotConnected;
-use App\Application\Integration\ExternalSale;
 use App\Application\Integration\ImportSales\ImportSalesHandler;
 use App\Application\Integration\LinkExternalItem\LinkExternalItemHandler;
 use App\Application\Integration\ListExternalItems\ListExternalItemsHandler;
@@ -166,7 +165,7 @@ final class ImportEtsySalesTest extends KernelTestCase
     public function testACancelledReceiptIsImportedCancelledAndOneCancelledLaterIsCancelledOnTheNextImport(): void
     {
         $this->authorize();
-        $receipt = static fn (string $id, ?string $cancelledAt = null): ExternalSale => ExternalSales::etsy($id, new \DateTimeImmutable('2030-01-01T10:00:00Z'), [ExternalSales::listing('1500000001', 'Sticker Mousse', 400)], cancelledAt: null === $cancelledAt ? null : new \DateTimeImmutable($cancelledAt));
+        $receipt = static fn (string $id, ?string $cancelledAt = null): array => ExternalSales::etsy($id, new \DateTimeImmutable('2030-01-01T10:00:00Z'), [ExternalSales::listing('1500000001', 'Sticker Mousse', 400)], cancelledAt: null === $cancelledAt ? null : new \DateTimeImmutable($cancelledAt));
         $gateway = self::getContainer()->get(FakeEtsyGateway::class);
         $cancelled = static fn (): array => array_map(
             static fn ($order): array => [$order->externalReferences[0], $order->cancelled, null !== $order->refundedAt],
@@ -190,7 +189,7 @@ final class ImportEtsySalesTest extends KernelTestCase
     public function testOnlyReceiptsFromThirtyFiveDaysBeforeTheNewestImportedOneAreReadAgain(): void
     {
         $this->authorize();
-        $receipt = static fn (string $id, string $placedAt, ?string $cancelledAt = null): ExternalSale => ExternalSales::etsy($id, new \DateTimeImmutable($placedAt), [ExternalSales::listing('1500000001', 'Sticker Mousse', 400)], cancelledAt: null === $cancelledAt ? null : new \DateTimeImmutable($cancelledAt));
+        $receipt = static fn (string $id, string $placedAt, ?string $cancelledAt = null): array => ExternalSales::etsy($id, new \DateTimeImmutable($placedAt), [ExternalSales::listing('1500000001', 'Sticker Mousse', 400)], cancelledAt: null === $cancelledAt ? null : new \DateTimeImmutable($cancelledAt));
         $gateway = self::getContainer()->get(FakeEtsyGateway::class);
 
         $gateway->willReturn([$receipt('W0', '2029-10-01T10:00:00Z'), $receipt('W1', '2030-01-01T10:00:00Z'), $receipt('W2', '2030-01-31T10:00:00Z')]);

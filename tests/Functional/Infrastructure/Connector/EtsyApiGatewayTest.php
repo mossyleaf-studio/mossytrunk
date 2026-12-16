@@ -7,7 +7,6 @@ namespace App\Tests\Functional\Infrastructure\Connector;
 use App\Application\Integration\Exception\ServiceUnreachable;
 use App\Infrastructure\Connector\Etsy\EtsyApiGateway;
 use App\Infrastructure\Connector\Etsy\EtsyApp;
-use App\Infrastructure\Connector\Etsy\EtsyPayloadMapper;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -16,7 +15,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class EtsyApiGatewayTest extends TestCase
 {
-    public function testPaidReceiptsCarryTheFeesOfTheLedgerSinceTheOldestReceipt(): void
+    public function testPaidReceiptsAreTheReceiptsTheLedgerSinceTheOldestOneAndTheirPayments(): void
     {
         $requests = [];
         $responses = [
@@ -38,11 +37,13 @@ final class EtsyApiGatewayTest extends TestCase
 
             return array_shift($responses) ?? throw new \LogicException('Unexpected Etsy request.');
         }, 'https://api.etsy.com');
-        $gateway = new EtsyApiGateway($client, new EtsyPayloadMapper(), new MockClock('@'.(1_893_456_000 + 40 * 86_400)));
+        $gateway = new EtsyApiGateway($client, new MockClock('@'.(1_893_456_000 + 40 * 86_400)));
 
-        $sales = iterator_to_array($gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', null), false);
+        $paid = $gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', null);
 
-        self::assertSame(72, $sales[0]->fee?->amount());
+        self::assertSame([1], array_column($paid->receipts, 'receipt_id'));
+        self::assertSame([1, 2], array_column($paid->entries, 'entry_id'));
+        self::assertSame([91], array_column($paid->payments, 'payment_id'));
         self::assertStringContainsString('/shops/42/receipts?was_paid=true&limit=100&offset=0', $requests[0]);
         self::assertStringContainsString('/shops/42/payment-account/ledger-entries?min_created=1893456000&max_created=1896047999&limit=100', $requests[1]);
         self::assertStringContainsString('min_created=1896048000&max_created=1896912000', $requests[2]);
@@ -67,9 +68,9 @@ final class EtsyApiGatewayTest extends TestCase
 
             return array_shift($responses) ?? throw new \LogicException('Unexpected Etsy request.');
         }, 'https://api.etsy.com');
-        $gateway = new EtsyApiGateway($client, new EtsyPayloadMapper(), new MockClock('@'.(1_893_456_000 + 86_400)));
+        $gateway = new EtsyApiGateway($client, new MockClock('@'.(1_893_456_000 + 86_400)));
 
-        iterator_to_array($gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', new \DateTimeImmutable('@1893400000')), false);
+        $gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', new \DateTimeImmutable('@1893400000'));
 
         self::assertStringContainsString('/shops/42/receipts?was_paid=true&min_created=1893400000&limit=100&offset=0', $requests[0]);
         self::assertStringContainsString('ledger-entries?min_created=1893456000', $requests[1]);
@@ -84,7 +85,7 @@ final class EtsyApiGatewayTest extends TestCase
 
             return new JsonMockResponse(['count' => 1, 'results' => [['listing_id' => 7, 'language' => 'fr', 'description' => 'Sticker mat.']]]);
         }, 'https://api.etsy.com');
-        $gateway = new EtsyApiGateway($client, new EtsyPayloadMapper(), new MockClock());
+        $gateway = new EtsyApiGateway($client, new MockClock());
 
         $listings = iterator_to_array($gateway->describedListings(new EtsyApp('key', 'secret'), 'token', '42'), false);
 
@@ -95,14 +96,14 @@ final class EtsyApiGatewayTest extends TestCase
     public function testDescribedListingsThatCannotBeReadMakeEtsyUnreachable(): void
     {
         $client = new MockHttpClient(new MockResponse('<html>maintenance</html>'), 'https://api.etsy.com');
-        $gateway = new EtsyApiGateway($client, new EtsyPayloadMapper(), new MockClock());
+        $gateway = new EtsyApiGateway($client, new MockClock());
 
         $this->expectException(ServiceUnreachable::class);
 
         iterator_to_array($gateway->describedListings(new EtsyApp('key', 'secret'), 'token', '42'), false);
     }
 
-    public function testAReceiptWithoutPaymentHasAnUnknownFee(): void
+    public function testAReceiptWithoutPaymentHasNoPayment(): void
     {
         $responses = [
             new JsonMockResponse(['results' => [[
@@ -117,10 +118,27 @@ final class EtsyApiGatewayTest extends TestCase
         $client = new MockHttpClient(static function () use (&$responses): MockResponse {
             return array_shift($responses) ?? throw new \LogicException('Unexpected Etsy request.');
         }, 'https://api.etsy.com');
-        $gateway = new EtsyApiGateway($client, new EtsyPayloadMapper(), new MockClock('@'.(1_893_456_000 + 86_400)));
+        $gateway = new EtsyApiGateway($client, new MockClock('@'.(1_893_456_000 + 86_400)));
 
-        $sales = iterator_to_array($gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', null), false);
+        $paid = $gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', null);
 
-        self::assertNull($sales[0]->fee);
+        self::assertSame([1], array_column($paid->receipts, 'receipt_id'));
+        self::assertSame([], $paid->payments);
+    }
+
+    public function testWithoutReceiptsNothingElseIsRead(): void
+    {
+        $requests = [];
+        $client = new MockHttpClient(static function (string $method, string $url) use (&$requests): MockResponse {
+            $requests[] = $url;
+
+            return new JsonMockResponse(['results' => []]);
+        }, 'https://api.etsy.com');
+        $gateway = new EtsyApiGateway($client, new MockClock());
+
+        $paid = $gateway->paidReceipts(new EtsyApp('key', 'secret'), 'token', '42', null);
+
+        self::assertSame([[], [], []], [$paid->receipts, $paid->entries, $paid->payments]);
+        self::assertCount(1, $requests);
     }
 }
