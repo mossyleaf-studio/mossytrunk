@@ -33,10 +33,10 @@ const share = (index) => (isOpen(index) && props.prices[index] !== null ? format
             <tr>
                 <th />
                 <th>{{ t('purchasing.form.product') }}</th>
+                <th>{{ t('purchasing.form.unitCost') }}</th>
                 <th>{{ t('purchasing.form.quantity') }}</th>
                 <th v-if="received">{{ t('purchasing.form.received') }}</th>
                 <th>{{ t('purchasing.form.totalPrice') }}</th>
-                <th>{{ t('purchasing.form.unitCost') }}</th>
                 <th />
             </tr>
         </thead>
