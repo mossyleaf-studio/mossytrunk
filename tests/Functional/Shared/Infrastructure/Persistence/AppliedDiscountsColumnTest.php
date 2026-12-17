@@ -9,7 +9,6 @@ use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Event\Domain\EventRepository;
 use App\Order\Domain\Basket;
 use App\Order\Domain\EventReference;
-use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderRepository;
@@ -58,7 +57,7 @@ final class AppliedDiscountsColumnTest extends KernelTestCase
         $event = self::getContainer()->get(EventRepository::class)->get($eventId);
         $order = Order::place('CMD-JSON', $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), BusinessTime::at('2026-11-21 15:00'), new Basket([
             new OrderedItem(self::getContainer()->get(ProductRepository::class)->get($sticker)->sellable(null), 3),
-        ], $discounts), null, new NoChannelCharges());
+        ], $discounts), null, []);
         self::getContainer()->get(OrderRepository::class)->add($order);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::getContainer()->get(EntityManagerInterface::class)->clear();

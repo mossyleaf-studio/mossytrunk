@@ -14,13 +14,13 @@ use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Product\Domain\Product;
 use App\Reporting\Domain\SalesFigures;
-use App\Sales\Domain\ChannelCostKind;
 use App\Sales\Domain\Exception\EmptyCostLabel;
 use App\Sales\Domain\SalesChannel;
+use App\Shared\Domain\ChannelCostKind;
+use App\Shared\Domain\ChannelRate;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
-use App\Shared\Domain\OrderCharge;
 use App\Tests\Support\RecordedSales;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
@@ -35,7 +35,7 @@ final class ChannelCostTest extends TestCase
     {
         $etsy = $this->etsy();
 
-        self::assertSame([['label' => 'Transaction', 'amount' => 20], ['label' => 'Commission', 'amount' => 98]], array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $etsy->chargesOn(Money::cents(1_500))));
+        self::assertSame([['label' => 'Transaction', 'amount' => 20], ['label' => 'Commission', 'amount' => 98]], array_map(static fn (ChannelRate $rate): array => $rate->on(Money::cents(1_500))->toArray(), $etsy->rates()));
     }
 
     public function testAnOrderKeepsTheChargesOfItsChannelAndItsPostage(): void
@@ -46,7 +46,7 @@ final class ChannelCostTest extends TestCase
 
         $etsy->removeCost($etsy->costs()[0]->id());
         self::assertSame(118, $order->channelCosts()->amount());
-        $order->chargeChannelCosts(new ChannelCharges($etsy));
+        $order->recomputeCharges(new ChannelCharges($etsy));
         self::assertSame(98, $order->channelCosts()->amount());
 
         $order->stamp(Money::cents(196));
@@ -108,7 +108,7 @@ final class ChannelCostTest extends TestCase
         $event = $this->event ??= Event::schedule(TestWorkspace::get(), 'Salon', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-09')));
         $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(1_500), TestProductType::get(), TestMoment::get());
 
-        $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2026-07-09 14:00', new \DateTimeZone('Europe/Paris')), new Basket([new OrderedItem($print->sellable(null), $quantity)]), $channel->id(), new ChannelCharges($channel));
+        $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2026-07-09 14:00', new \DateTimeZone('Europe/Paris')), new Basket([new OrderedItem($print->sellable(null), $quantity)]), $channel->id(), $channel->rates());
 
         return $order;
     }

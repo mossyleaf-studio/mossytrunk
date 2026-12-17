@@ -25,6 +25,7 @@ final readonly class ImportedReceipt
         public ?Money $fee,
         public array $ruleDiscounts,
         public string $discountLabel,
+        public string $feeLabel,
     ) {
         if ($shipping->isNegative()) {
             throw new NegativeShippingCost();

@@ -28,6 +28,15 @@
     },
     "singleWriter": [
         {
+            "file": "src/Order/Domain/Order.php",
+            "props": ["channelRates"],
+            "writers": ["__construct", "absorb", "recomputeCharges"],
+            "writerReasons": {
+                "__construct": "the rates are snapshotted once, when the order is placed or imported"
+            },
+            "reason": "an order's channel rates change only with a merge or a recalculation, never when its total changes"
+        },
+        {
             "file": "src/Stock/Domain/StockItem.php",
             "props": ["onHand"],
             "writers": ["receive", "withdraw", "restate", "cancelWithdrawal", "cancelReturnOf", "absorb"],
@@ -72,7 +81,7 @@
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
         "src/Design/Domain/Design.php": 299,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 720,
+        "src/Order/Domain/Order.php": 715,
         "src/Product/Domain/Product.php": 397
     },
     "mergeKeys": {
@@ -83,13 +92,12 @@
         "variant": 53
     },
     "paramLimits": {
-        "src/Order/Application/PlaceOrder/PlaceOrderHandler.php::__construct": 8,
         "src/Product/Application/MoveVariant/MoveVariantHandler.php::__construct": 9
     },
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 115,
+            "App\\Order\\Domain\\Order": 108,
             "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 40,
             "App\\Design\\Domain\\Design": 48
@@ -142,6 +150,14 @@
             }
         },
         {
+            "method": "chargesOn",
+            "allowed": ["src/Order/Domain/Order.php", "tests/*"],
+            "reason": "the channel's current rates are read again only by a merge or by « Recalculer les frais du canal »: every other mutation recomputes from the rates the order stored when it was placed",
+            "allowReasons": {
+                "src/Order/Domain/Order.php": "absorb (merge) and recomputeCharges (recalculation) are the two methods that take the channel's current rates"
+            }
+        },
+        {
             "method": "priceIn",
             "allowed": ["src/Purchasing/Application/SupplierOrderStock.php", "tests/*"],
             "reason": "repricing changes the landed costs of the received lots: go through SupplierOrderStock::reprice, which follows the stock in the same step"
@@ -154,6 +170,20 @@
         "src/Planning/Domain/PlanningSettings.php": "one settings row per workspace, created with the workspace: the generic message is enough"
     },
     "restricted": [
+        {
+            "paths": ["src/Order/Domain/Order.php"],
+            "pattern": "function (?!absorb\\b|recomputeCharges\\b)\\w+\\([^)]*ChannelChargePolicy",
+            "reason": "an order sees the channel's current rates only through its merge and its recalculation: any other method takes the rates the order stored"
+        },
+        {
+            "paths": ["src/*"],
+            "pattern": "connectors->get\\(\\$\\w+->source\\(\\)\\)",
+            "reason": "an order's source can be 'manual', which no connector describes: read its label through Connectors::labelOf",
+            "allow": ["src/Product/Application/MoveVariant/MovedSales.php"],
+            "allowReasons": {
+                "src/Product/Application/MoveVariant/MovedSales.php": "checks connectors->has() on the same source first, so 'manual' never reaches get()"
+            }
+        },
         {
             "paths": ["src/*"],
             "pattern": "catch \\(UniqueConstraintViolationException",

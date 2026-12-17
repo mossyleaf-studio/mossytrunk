@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Sales\Application\AddChannelCost;
 
-use App\Sales\Domain\ChannelCostKind;
 use App\Sales\Domain\SalesChannelRepository;
 use App\Shared\Application\Transaction;
+use App\Shared\Domain\ChannelCostKind;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class AddChannelCostHandler
