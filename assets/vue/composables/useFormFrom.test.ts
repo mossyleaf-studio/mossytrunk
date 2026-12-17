@@ -1,6 +1,6 @@
 import { nextTick, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
-import { useFormFrom } from './useFormFrom.js';
+import { useFormFrom } from './useFormFrom.ts';
 
 const setup = () => {
     const source = ref({ name: 'a', tags: ['x'] });

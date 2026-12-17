@@ -13,7 +13,7 @@ import FormSection from '../ui/FormSection.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import ProductTag from '../products/ProductTag.vue';
 import VariantPicker from '../products/VariantPicker.vue';
-import { useFormFrom } from '../../composables/useFormFrom.js';
+import { useFormFrom } from '../../composables/useFormFrom.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 
