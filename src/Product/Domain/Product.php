@@ -5,25 +5,16 @@ declare(strict_types=1);
 namespace App\Product\Domain;
 
 use App\Identity\Domain\Workspace;
-use App\Product\Domain\Exception\DuplicateVariant;
 use App\Product\Domain\Exception\EmptyProductName;
 use App\Product\Domain\Exception\EmptyProductReference;
-use App\Product\Domain\Exception\InvalidProduct;
 use App\Product\Domain\Exception\NegativeLowStockThreshold;
-use App\Product\Domain\Exception\ProductHasNoVariants;
 use App\Product\Domain\Exception\ProductReferenceTooLong;
 use App\Product\Domain\Exception\SupplyIsNotSold;
-use App\Product\Domain\Exception\UnknownVariant;
-use App\Product\Domain\Exception\VariantChoiceMissing;
-use App\Product\Domain\Exception\VariantRequired;
 use App\Reference\Domain\Referenced;
 use App\Reference\Domain\ReferenceSubject;
-use App\Shared\Domain\Exception\EmptyVariant;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
-use App\Shared\Domain\OptionalText;
 use App\Shared\Domain\SellableItem;
-use App\Shared\Domain\VariantLabel;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -90,10 +81,9 @@ class Product implements Referenced
     /**
      * @param list<string> $variants
      */
-    private function __construct(Workspace $workspace, string $reference, string $name, Money $sellingPrice, ProductType $type, array $variants, \DateTimeImmutable $now, ProductKind $kind = ProductKind::Article)
+    private function __construct(Workspace $workspace, string $reference, string $name, Money $sellingPrice, ProductType $type, array $variants, \DateTimeImmutable $now)
     {
         $this->id = new Ulid();
-        $this->kind = $kind;
         $this->workspace = $workspace;
         $this->createdAt = $now;
         $this->priceHistory = new ArrayCollection();
@@ -104,9 +94,7 @@ class Product implements Referenced
         $this->sellingPrice = Money::zero();
         $this->sellingPrice = $this->prices()->first($sellingPrice, $now);
         $this->buyingPrice = Money::zero();
-        foreach ($variants as $variant) {
-            $this->addVariant($variant);
-        }
+        $this->replaceVariants($variants);
     }
 
     /**
@@ -122,7 +110,10 @@ class Product implements Referenced
      */
     public static function supply(Workspace $workspace, string $reference, string $name, ProductType $type, \DateTimeImmutable $now, array $variants = []): self
     {
-        return new self($workspace, $reference, $name, Money::zero(), $type, $variants, $now, ProductKind::Supply);
+        $product = new self($workspace, $reference, $name, Money::zero(), $type, $variants, $now);
+        $product->kind = ProductKind::Supply;
+
+        return $product;
     }
 
     public function kind(): ProductKind
@@ -140,6 +131,11 @@ class Product implements Referenced
         if ($this->isSupply()) {
             throw new SupplyIsNotSold($this->displayName());
         }
+    }
+
+    private function variantSet(): ProductVariants
+    {
+        return ProductVariants::of($this->variants);
     }
 
     private function prices(): ProductPrices
@@ -163,9 +159,6 @@ class Product implements Referenced
     public function classify(ProductType $type): void
     {
         $this->type = $type;
-        foreach ($this->variants as $variant) {
-            $type->offerVariant($variant);
-        }
     }
 
     public function rename(string $name): void
@@ -288,9 +281,7 @@ class Product implements Referenced
 
     public function assertVariantChosen(): void
     {
-        if ([] !== $this->type->variants() && !$this->hasVariants()) {
-            throw new VariantChoiceMissing($this->displayName(), $this->type->name());
-        }
+        $this->variantSet()->assertChosenAmong($this->type, $this->displayName());
     }
 
     /**
@@ -298,7 +289,7 @@ class Product implements Referenced
      */
     public function activeVariants(): array
     {
-        return array_values(array_filter($this->variants, fn (string $variant): bool => !$this->type->isVariantArchived($variant)));
+        return $this->variantSet()->activeIn($this->type);
     }
 
     public function lowStockThreshold(): int
@@ -308,21 +299,17 @@ class Product implements Referenced
 
     public function addVariant(string $variant): void
     {
-        if ($this->hasVariant(VariantLabel::clean($variant))) {
-            throw new DuplicateVariant(trim($variant));
-        }
-
-        $this->variants[] = $this->type->offerVariant($variant);
+        $this->variants = $this->variantSet()->with($variant)->labels();
     }
 
     public function removeVariant(string $variant): void
     {
-        $this->variants = array_values(array_filter($this->variants, static fn (string $existing): bool => !VariantLabel::same($existing, $variant)));
+        $this->variants = $this->variantSet()->without($variant)->labels();
     }
 
     public function renameVariant(string $from, string $to): void
     {
-        $this->variants = VariantLabel::renamed($this->variants, $from, $to);
+        $this->variants = $this->variantSet()->renamed($from, $to)->labels();
     }
 
     /**
@@ -330,54 +317,29 @@ class Product implements Referenced
      */
     public function replaceVariants(array $variants): void
     {
-        $previous = $this->variants;
-        $this->variants = [];
-
-        try {
-            foreach ($variants as $variant) {
-                $this->addVariant($variant);
-            }
-        } catch (InvalidProduct|EmptyVariant $exception) {
-            $this->variants = $previous;
-
-            throw $exception;
-        }
+        $this->variants = $this->variantSet()->replacedBy($variants)->labels();
     }
 
     public function sellable(?string $variant): SellableItem
     {
-        $variant = OptionalText::of($variant);
-
-        if ($this->hasVariants()) {
-            if (null === $variant) {
-                throw new VariantRequired($this->displayName());
-            }
-            $variant = $this->variantNamed($variant) ?? throw new UnknownVariant($this->displayName(), $variant);
-        } elseif (null !== $variant) {
-            throw new ProductHasNoVariants($this->displayName());
-        }
+        $variant = $this->variantSet()->chosen($variant, $this->displayName());
 
         return new SellableItem($this->id, $variant, $this->displayName(), $this->sellingPrice, $this->buyingPrice, $this->type->id());
     }
 
     public function hasVariants(): bool
     {
-        return [] !== $this->variants;
+        return $this->variantSet()->any();
     }
 
     public function sells(?string $variant): bool
     {
-        return VariantLabel::offers($this->variants, $variant);
-    }
-
-    public function hasVariant(string $variant): bool
-    {
-        return null !== $this->variantNamed($variant);
+        return $this->variantSet()->offers($variant);
     }
 
     public function variantNamed(string $variant): ?string
     {
-        return VariantLabel::find($this->variants, $variant);
+        return $this->variantSet()->named($variant);
     }
 
     public function id(): Ulid

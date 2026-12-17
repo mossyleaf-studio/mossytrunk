@@ -19,6 +19,7 @@ use App\Integration\Application\LinePrices;
 use App\Integration\Domain\ExternalItem;
 use App\Integration\Domain\ExternalItemRepository;
 use App\Integration\Domain\ServiceConnectionRepository;
+use App\Product\Application\OfferedVariants;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Product\Domain\Product;
@@ -133,7 +134,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
     public function testTheCreatorCreatesTheMissingProductAndVariantButNeverDuplicatesAKnownProduct(): void
     {
         self::createProduct('Badge', 300);
-        $creator = new ExternalItemCreator(new ExternalItemVariantResolver(new MockClock()));
+        $creator = new ExternalItemCreator(new ExternalItemVariantResolver(new MockClock()), new OfferedVariants());
         $context = $this->context();
 
         $created = $creator->create($context, 'Aimant', null, $this->line('Aimant', 500));
