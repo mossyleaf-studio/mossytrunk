@@ -261,6 +261,93 @@ final class QueryCountTest extends WebTestCase
         self::assertSame(array_combine($urls, $before), array_combine($urls, $after));
     }
 
+    public function testThePlanningDoesNotQueryOncePerDesignOfACollection(): void
+    {
+        $client = self::signedInClient();
+
+        $this->planCollections($client, 1, 1);
+        $before = $this->queriesOf($client, '/api/planning');
+
+        $this->planCollections($client, 3, 3);
+        $after = $this->queriesOf($client, '/api/planning');
+
+        self::assertSame($before, $after);
+    }
+
+    public function testTheSettingsPageDoesNotQueryOncePerArticle(): void
+    {
+        $client = self::signedInClient();
+        $type = ProductTypesApi::create($client, 'Print', ['A4']);
+        $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
+        self::assertResponseStatusCodeSame(201);
+        $client->jsonRequest('POST', '/api/services/website/import');
+        self::assertResponseIsSuccessful();
+        $first = $this->newPrints($client, $type, 1)[0];
+        $client->jsonRequest('GET', '/api/services/website/items');
+        $item = Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id');
+        $client->jsonRequest('PUT', "/api/services/website/items/$item", ['lines' => [['productId' => $first, 'variant' => 'A4', 'quantity' => 1]]]);
+        self::assertResponseIsSuccessful();
+        $this->queriesOf($client, '/settings');
+        $before = [$this->queriesOf($client, '/settings'), $this->managedEntitiesOf($client, '/api/services/website/items')];
+
+        $this->newPrints($client, $type, 4);
+        $after = [$this->queriesOf($client, '/settings'), $this->managedEntitiesOf($client, '/api/services/website/items')];
+
+        self::assertSame($before, $after);
+    }
+
+    public function testReceivingASupplierOrderDoesNotQueryOncePerLine(): void
+    {
+        $client = self::signedInClient();
+        $type = ProductTypesApi::create($client, 'Print', ['A4']);
+        $supplier = $this->post($client, '/api/suppliers', ['name' => 'Imprimerie']);
+
+        $few = $this->productAndStockReadsOfReception($client, $supplier, $this->newPrints($client, $type, 1));
+        $many = $this->productAndStockReadsOfReception($client, $supplier, $this->newPrints($client, $type, 4));
+
+        self::assertSame($few, $many);
+    }
+
+    /**
+     * @param list<string> $products
+     */
+    private function productAndStockReadsOfReception(KernelBrowser $client, string $supplier, array $products): int
+    {
+        $lines = array_map(static fn (string $product): array => ['productId' => $product, 'variant' => 'A4', 'quantity' => 10, 'totalPrice' => 1_000], $products);
+        $order = $this->post($client, '/api/supplier-orders', ['supplierId' => $supplier, 'orderedOn' => '2026-09-01', 'lines' => $lines]);
+        $client->jsonRequest('GET', "/api/supplier-orders/$order");
+        $received = array_map(static fn (mixed $line): array => ['lineId' => Json::string($line, 'id'), 'received' => 10], Json::array(Json::decode((string) $client->getResponse()->getContent()), 'lines'));
+
+        $client->enableProfiler();
+        $client->jsonRequest('POST', "/api/supplier-orders/$order/reception", ['lines' => $received]);
+        self::assertResponseStatusCodeSame(204);
+        $profile = $client->getProfile();
+        self::assertInstanceOf(Profile::class, $profile);
+        $collector = $profile->getCollector('db');
+        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+
+        $reads = 0;
+        foreach ($collector->getQueries() as $queries) {
+            foreach (\is_array($queries) ? $queries : [] as $query) {
+                $sql = \is_array($query) ? ($query['sql'] ?? null) : null;
+                $reads += \is_string($sql) && 1 === preg_match('/^\s*SELECT .* FROM (product|stock_item) /is', $sql) ? 1 : 0;
+            }
+        }
+
+        return $reads;
+    }
+
+    private function planCollections(KernelBrowser $client, int $collections, int $designs): void
+    {
+        for ($i = 0; $i < $collections; ++$i) {
+            $collection = $this->post($client, '/api/design-collections', ['name' => uniqid('Collection ')]);
+            for ($j = 0; $j < $designs; ++$j) {
+                $this->post($client, '/api/designs', ['name' => uniqid('Design '), 'collectionId' => $collection]);
+            }
+            $this->post($client, "/api/design-collections/$collection/release", ['day' => '2099-03-01', 'eventId' => null, 'steps' => [['label' => 'Impression', 'days' => 2]]]);
+        }
+    }
+
     private function plannedEvent(KernelBrowser $client, string $name): string
     {
         $day = (new \DateTimeImmutable('2099-01-01'))->modify(\sprintf('+%d days', 3 * $this->plannedEvents++))->format('Y-m-d');
@@ -301,6 +388,19 @@ final class QueryCountTest extends WebTestCase
         $client->jsonRequest('GET', '/api/sales-channels');
 
         return Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id');
+    }
+
+    private function managedEntitiesOf(KernelBrowser $client, string $url): int
+    {
+        $client->enableProfiler();
+        $client->jsonRequest('GET', $url);
+        self::assertResponseIsSuccessful();
+        $profile = $client->getProfile();
+        self::assertInstanceOf(Profile::class, $profile);
+        $collector = $profile->getCollector('db');
+        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+
+        return $collector->getManagedEntityCount();
     }
 
     private function queriesOf(KernelBrowser $client, string $url): int

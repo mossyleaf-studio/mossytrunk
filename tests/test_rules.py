@@ -184,6 +184,22 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
         self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
 
+    def test_a_use_case_does_not_ask_a_repository_once_per_item_of_a_loop(self):
+        path = "src/Stock/Application/NewHandler.php"
+        loop = "foreach ($ids as $id) {\n    $product = $this->products->get($id);\n}\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, loop)))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "$items = array_map(fn (Ulid $id): Product => $this->products->find($id), $ids);\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "$items = array_map(function (Ulid $id) {\n    return $this->products->count($id);\n}, $ids);\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "foreach ($this->products->findByIds($ids) as $product) {\n    $names[] = $product->name();\n}\n"))
+        self.assertEqual([], self.restricted_in_repo(path, "foreach ($ids as $id) {\n    $names[] = $id;\n}\n$product = $this->products->get($id);\n"))
+        self.assertEqual([], self.restricted_in_repo(path, "$names = array_map(static fn (Product $product): string => $product->name(), $this->products->findByIds($ids));\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Stock/Application/StockKeeper.php", loop))
+        self.assertEqual([], self.restricted_in_repo("src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php", loop.replace("$this->products", "$this->scope")))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if "array_map" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+        self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
+
     def test_a_connector_sends_its_requests_through_its_http_class(self):
         call = "return $this->client->request('GET', $url);\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", call)))

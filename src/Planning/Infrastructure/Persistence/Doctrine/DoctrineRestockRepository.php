@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Planning\Infrastructure\Persistence\Doctrine;
 
+use App\Event\Domain\Event;
 use App\Planning\Domain\Restock;
 use App\Planning\Domain\RestockRepository;
+use App\Shared\Domain\BusinessTime;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -35,9 +37,14 @@ final readonly class DoctrineRestockRepository implements RestockRepository
         return $this->scope->get(Restock::class, $id, 'restock');
     }
 
-    public function all(): array
+    public function notPastOn(\DateTimeImmutable $today): array
     {
-        return $this->query()->getQuery()->getResult();
+        return $this->query()
+            ->join(Event::class, 'e', 'WITH', 'e.id = r.eventId')
+            ->andWhere('e.period.start >= :today')
+            ->setParameter('today', BusinessTime::day($today))
+            ->getQuery()
+            ->getResult();
     }
 
     public function ofEvent(Ulid $eventId): array

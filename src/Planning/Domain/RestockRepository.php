@@ -17,7 +17,7 @@ interface RestockRepository
     /**
      * @return list<Restock>
      */
-    public function all(): array;
+    public function notPastOn(\DateTimeImmutable $today): array;
 
     /**
      * @return list<Restock>

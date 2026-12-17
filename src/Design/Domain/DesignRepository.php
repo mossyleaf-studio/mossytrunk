@@ -36,7 +36,12 @@ interface DesignRepository
 
     public function countDeclinedOn(Gabarit $gabarit): int;
 
-    public function countInCollection(DesignCollection $collection): int;
+    /**
+     * @param list<Ulid> $collectionIds
+     *
+     * @return array<string, int>
+     */
+    public function countInCollections(array $collectionIds): array;
 
     /**
      * @return list<Design>
