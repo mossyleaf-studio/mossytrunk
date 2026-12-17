@@ -288,6 +288,147 @@ final class StockItemTest extends TestCase
         StockItem::open(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['S']), null);
     }
 
+    public function testUnitsSoldWithoutStockAreCoveredBeforeTheNewLotKeepsAny(): void
+    {
+        $stock = $this->stock();
+        $stock->withdraw(3, Money::cents(90));
+
+        $short = $stock->receive(2, Money::cents(200), LotOrigin::Purchase, self::at('2026-03-01'));
+        $enough = $stock->receive(5, Money::cents(500), LotOrigin::Purchase, self::at('2026-03-02'));
+
+        self::assertSame([0, 4, 4], [$short->remaining(), $enough->remaining(), $stock->onHand()]);
+    }
+
+    public function testACancelledWithdrawalOfOneUnitIsAccepted(): void
+    {
+        $stock = $this->stock();
+        $stock->receive(3, Money::cents(300), LotOrigin::Purchase, self::at('2026-01-01'));
+        $stock->withdraw(1, Money::zero());
+
+        $stock->cancelWithdrawal(1);
+
+        self::assertSame([3, 300], [$stock->onHand(), $stock->remainingValue()->amount()]);
+        $this->expectException(InvalidStock::class);
+        $stock->cancelWithdrawal(0);
+    }
+
+    public function testCancellingAReturnTakesItsUnitsOutOfTheLotsTheSaleDrewFrom(): void
+    {
+        $orderId = new Ulid();
+        $stock = $this->stock();
+        $stock->receive(5, Money::cents(500), LotOrigin::Purchase, self::at('2026-03-01'));
+        $stock->takeBack(2, Money::cents(200), self::at('2026-02-01'), $orderId);
+        $stock->withdraw(2, Money::zero());
+
+        $stock->cancelReturnOf($orderId);
+
+        self::assertSame(3, $stock->onHand());
+        self::assertSame([3], array_map(static fn (StockLot $lot): int => $lot->remaining(), $stock->lots()));
+        self::assertSame(300, $stock->remainingValue()->amount());
+    }
+
+    public function testAbsorbingAnItemInDebtKeepsOnlyWhatIsLeftOfTheBalance(): void
+    {
+        $stock = $this->stock();
+        $stock->withdraw(2, Money::cents(90));
+        $other = $this->stock();
+        $other->receive(5, Money::cents(500), LotOrigin::Purchase, self::at('2026-01-01'));
+
+        $stock->absorb($other);
+
+        self::assertSame([3, 300], [$stock->onHand(), $stock->remainingValue()->amount()]);
+    }
+
+    public function testAbsorbingAnItemKeepsTheLastKnownUnitCostOfEachSide(): void
+    {
+        $known = $this->stock();
+        $known->receive(1, Money::cents(120), LotOrigin::Purchase, self::at('2026-01-01'));
+        $unknown = $this->stock();
+        $other = $this->stock();
+        $other->receive(1, Money::cents(250), LotOrigin::Purchase, self::at('2026-01-01'));
+
+        $known->absorb($unknown);
+        $unknown->absorb($other);
+
+        self::assertTrue($known->hasKnownUnitCost());
+        self::assertSame(120 + 2 * 120, $known->withdraw(3, Money::zero())->amount());
+        self::assertSame(250 + 2 * 250, $unknown->withdraw(3, Money::zero())->amount());
+    }
+
+    public function testCountingMoreValuesTheFoundUnitsAtTheOldestLotInStockNotAtTheLastPurchase(): void
+    {
+        $stock = $this->stock();
+        $stock->receive(10, Money::cents(1_000), LotOrigin::Purchase, self::at('2026-01-01'));
+        $stock->receive(10, Money::cents(2_000), LotOrigin::Purchase, self::at('2026-02-01'));
+        $stock->withdraw(5, Money::zero());
+
+        $stock->correctTo(17, Money::zero(), self::at('2026-03-01'));
+
+        self::assertSame(500 + 2_000 + 200, $stock->remainingValue()->amount());
+    }
+
+    public function testRestatingAnOrderThatWasNeverReceivedWithNothingReceivesNothing(): void
+    {
+        $stock = $this->stock();
+
+        self::assertNull($stock->restate(new Ulid(), 0, Money::zero(), self::at('2026-01-01')));
+        self::assertSame([0, []], [$stock->onHand(), $stock->lots()]);
+    }
+
+    public function testRestatingTheCostOfAnOrderMovesTheCostUsedWhenOutOfStock(): void
+    {
+        $order = new Ulid();
+        $stock = $this->stock();
+        $stock->restate($order, 10, Money::cents(1_000), self::at('2026-01-01'));
+
+        $stock->restate($order, 10, Money::cents(2_000), self::at('2026-01-01'));
+
+        self::assertSame(10 * 200 + 2 * 200, $stock->withdraw(12, Money::zero())->amount());
+    }
+
+    public function testRestatingASoldOutOrderUpwardsLeavesOnlyTheNewUnitsOnHand(): void
+    {
+        $order = new Ulid();
+        $stock = $this->stock();
+        $stock->restate($order, 10, Money::cents(1_000), self::at('2026-01-01'));
+        $stock->withdraw(12, Money::zero());
+
+        $lot = $stock->restate($order, 15, Money::cents(1_500), self::at('2026-01-01'));
+
+        self::assertSame([3, 3], [$stock->onHand(), $lot?->remaining()]);
+    }
+
+    public function testRestatingBelowWhatWasSoldKeepsNoUnitInTheLot(): void
+    {
+        $order = new Ulid();
+        $stock = $this->stock();
+        $stock->restate($order, 100, Money::cents(1_000), self::at('2026-01-01'));
+        $stock->withdraw(30, Money::zero());
+
+        $lot = $stock->restate($order, 20, Money::cents(200), self::at('2026-01-01'));
+
+        self::assertSame([-10, 0], [$stock->onHand(), $lot?->remaining()]);
+    }
+
+    public function testASingleUnitCanBeRestated(): void
+    {
+        $order = new Ulid();
+        $stock = $this->stock();
+        $stock->restate($order, 4, Money::cents(400), self::at('2026-01-01'));
+
+        self::assertSame(1, $stock->restate($order, 1, Money::cents(100), self::at('2026-01-01'))?->quantity());
+        self::assertSame($stock->lots()[0], $stock->lotFrom($order));
+    }
+
+    public function testStockIsNegativeOnlyBelowZero(): void
+    {
+        $stock = $this->stock();
+        self::assertFalse($stock->isNegative());
+
+        $stock->withdraw(1, Money::zero());
+        self::assertTrue($stock->isNegative());
+    }
+
     private function stock(): StockItem
     {
         return StockItem::open($this->sticker, null);

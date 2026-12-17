@@ -59,7 +59,7 @@ final readonly class SupplierOrderLines
      */
     public function sorted(): array
     {
-        $lines = array_values($this->lines->toArray());
+        $lines = $this->lines->toArray();
         usort($lines, static fn (SupplierOrderLine $a, SupplierOrderLine $b): int => $a->position() <=> $b->position());
 
         return $lines;

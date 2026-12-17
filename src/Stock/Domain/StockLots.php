@@ -56,7 +56,7 @@ final class StockLots
      */
     public function sorted(): array
     {
-        $lots = array_values($this->lots->toArray());
+        $lots = $this->lots->toArray();
         usort($lots, static fn (StockLot $a, StockLot $b): int => $a->comesBefore($b) ? -1 : 1);
 
         return $lots;
