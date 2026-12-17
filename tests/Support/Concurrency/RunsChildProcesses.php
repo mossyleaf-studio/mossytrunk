@@ -11,7 +11,7 @@ use Doctrine\DBAL\Tools\DsnParser;
 trait RunsChildProcesses
 {
     private const string TOKEN = 'concurrency';
-    private const int CHILD_SECONDS = 240;
+    private const int CHILD_SECONDS = 120;
 
     private static function database(): string
     {
@@ -33,6 +33,15 @@ trait RunsChildProcesses
         $maintenance = self::connect('postgres');
         $maintenance->executeStatement(\sprintf('DROP DATABASE IF EXISTS %s WITH (FORCE)', self::database()));
         $maintenance->close();
+    }
+
+    private static function sessions(): string
+    {
+        $maintenance = self::connect('postgres');
+        $rows = $maintenance->fetchAllAssociative('SELECT pid, state, wait_event_type, wait_event, left(query, 120) AS query FROM pg_stat_activity WHERE datname = ?', [self::database()]);
+        $maintenance->close();
+
+        return json_encode($rows, \JSON_THROW_ON_ERROR);
     }
 
     private static function connect(string $database): Connection
@@ -88,7 +97,7 @@ trait RunsChildProcesses
         $failure = $text.$collected[(int) $errors];
         if ([] !== $open) {
             proc_terminate($process, 9);
-            self::fail(\sprintf("A child process was still running after %d seconds.\n%s", self::CHILD_SECONDS, $failure));
+            self::fail(\sprintf("A child process was still running after %d seconds.\nSessions of %s: %s\n%s", self::CHILD_SECONDS, self::database(), self::sessions(), $failure));
         }
         self::assertSame(0, proc_close($process), $failure);
 
