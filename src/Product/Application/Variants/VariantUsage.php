@@ -25,7 +25,7 @@ final readonly class VariantUsage
     {
         $products = $this->products->ofType($type);
         $productIds = array_map(static fn (Product $product): Ulid => $product->id(), $products);
-        $used = array_any($products, static fn (Product $product): bool => $product->hasVariant($variant))
+        $used = array_any($products, static fn (Product $product): bool => null !== $product->variantNamed($variant))
             || $this->designs->usesVariant($type, $variant)
             || $this->discountTargets->usesVariant($type, $productIds, $variant);
 

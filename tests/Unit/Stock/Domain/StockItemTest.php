@@ -49,7 +49,6 @@ final class StockItemTest extends TestCase
 
         self::assertSame(500 + 200, $stock->withdraw(12, Money::cents(90))->amount());
         self::assertSame(8, $stock->onHand());
-        self::assertSame(100, $stock->nextUnitCost(Money::cents(90))->amount());
         self::assertSame(800, $stock->remainingValue()->amount());
     }
 

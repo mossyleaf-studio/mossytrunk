@@ -18,7 +18,7 @@ use Symfony\Component\Uid\Ulid;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'stock_item')]
-#[ORM\Index(name: 'stock_item_product_idx', columns: ['product_id'])]
+#[ORM\UniqueConstraint(name: 'stock_item_product_variant_uniq', columns: ['product_id', 'variant'])]
 class StockItem
 {
     #[ORM\Id]
@@ -65,12 +65,9 @@ class StockItem
         if ($quantity < 1) {
             throw new NonPositiveStockQuantity();
         }
-        if ($totalCost->isNegative()) {
-            throw new NegativeAmount('paid_price');
-        }
 
         $lot = StockLot::received($this, $quantity, max(0, $quantity + min($this->onHand, 0)), $totalCost, $receivedAt, $origin, $sourceId);
-        $this->lots->add($lot);
+        $this->ledger()->add($lot);
         $this->onHand += $quantity;
         if ($lot->isPurchase()) {
             $this->lastUnitCostCents = $lot->unitCost()->amount();
@@ -85,7 +82,7 @@ class StockItem
             throw new NonPositiveStockQuantity();
         }
 
-        $consumption = $this->consume($quantity);
+        $consumption = $this->ledger()->draw($quantity);
         $missing = $quantity - $consumption->quantity;
         $this->onHand -= $quantity;
 
@@ -99,7 +96,7 @@ class StockItem
         }
 
         $this->onHand += $quantity;
-        $this->rebalanceLots();
+        $this->ledger()->rebalance($this->onHand);
     }
 
     public function takeBack(int $quantity, Money $totalCost, \DateTimeImmutable $returnedAt, Ulid $orderId): void
@@ -109,13 +106,8 @@ class StockItem
 
     public function cancelReturnOf(Ulid $orderId): void
     {
-        foreach ($this->lots() as $lot) {
-            if ($lot->isReturnOf($orderId)) {
-                $this->onHand -= $lot->quantity();
-                $this->lots->removeElement($lot);
-            }
-        }
-        $this->rebalanceLots();
+        $this->onHand -= $this->ledger()->removeReturnsOf($orderId);
+        $this->ledger()->rebalance($this->onHand);
     }
 
     public function correctTo(int $counted, Money $fallbackUnitCost, \DateTimeImmutable $countedAt): StockCorrection
@@ -130,7 +122,7 @@ class StockItem
         }
         if ($counted > $expected) {
             $found = $counted - $expected;
-            $this->receive($found, $this->nextUnitCost($fallbackUnitCost)->multiply($found), LotOrigin::Correction, $countedAt);
+            $this->receive($found, ($this->ledger()->nextUnitCost() ?? $this->costWhenEmpty($fallbackUnitCost))->multiply($found), LotOrigin::Correction, $countedAt);
         }
 
         return new StockCorrection($expected, $counted, Money::zero());
@@ -138,12 +130,10 @@ class StockItem
 
     public function absorb(self $other): void
     {
-        foreach ($other->lots() as $lot) {
-            $this->lots->add($lot->copyFor($this));
-        }
+        $this->ledger()->addCopiesOf($other->lots(), $this);
         $this->onHand += $other->onHand;
         $this->lastUnitCostCents ??= $other->lastUnitCostCents;
-        $this->rebalanceLots();
+        $this->ledger()->rebalance($this->onHand);
     }
 
     public function restate(Ulid $supplierOrderId, int $quantity, Money $totalCost, \DateTimeImmutable $receivedAt): ?StockLot
@@ -159,62 +149,37 @@ class StockItem
             throw new NegativeAmount('paid_price');
         }
 
-        $delta = $quantity - $previous->quantity();
-        $this->lots->removeElement($previous);
-        $this->onHand += $delta;
-        $lot = null;
-        if ($quantity > 0) {
-            $lot = StockLot::restated($this, $quantity, max(0, min($quantity, $previous->remaining() + $delta)), $totalCost, $receivedAt, $supplierOrderId);
-            $this->lots->add($lot);
-        }
-        $this->rebalanceLots();
-        $this->lastUnitCostCents = $this->latestPurchase()?->unitCost()->amount() ?? $this->lastUnitCostCents;
+        $this->onHand += $quantity - $previous->quantity();
+        $lot = $this->ledger()->restate($this, $previous, $quantity, $totalCost, $receivedAt);
+        $this->ledger()->rebalance($this->onHand);
+        $this->lastUnitCostCents = $this->ledger()->latestPurchase()?->unitCost()->amount() ?? $this->lastUnitCostCents;
 
         return $lot;
     }
 
     public function moveLotsOf(Ulid $fromSupplierOrderId, Ulid $toSupplierOrderId): void
     {
-        $moved = $this->lotFrom($fromSupplierOrderId);
-        if (null === $moved) {
-            return;
-        }
-        $kept = $this->lotFrom($toSupplierOrderId);
-        $this->lots->removeElement($moved);
-        if (null !== $kept) {
-            $this->lots->removeElement($kept);
-        }
-        $this->lots->add(StockLot::mergedFrom($this, $moved, $kept, $toSupplierOrderId));
+        $this->ledger()->move($this, $fromSupplierOrderId, $toSupplierOrderId);
     }
 
     public function firstPurchaseUnitCost(): ?Money
     {
-        return array_find($this->lots(), static fn (StockLot $lot): bool => $lot->isPurchase())?->unitCost();
+        return $this->ledger()->firstPurchaseUnitCost();
     }
 
     public function isLatestPurchase(StockLot $lot): bool
     {
-        return $this->latestPurchase() === $lot;
-    }
-
-    private function latestPurchase(): ?StockLot
-    {
-        return array_find(array_reverse($this->lots()), static fn (StockLot $lot): bool => $lot->isPurchase());
+        return $this->ledger()->latestPurchase() === $lot;
     }
 
     public function lotFrom(Ulid $supplierOrderId): ?StockLot
     {
-        return $this->lots->findFirst(static fn (int $key, StockLot $lot): bool => $lot->isFrom($supplierOrderId));
-    }
-
-    public function nextUnitCost(Money $fallbackUnitCost): Money
-    {
-        return array_find($this->lots(), static fn (StockLot $lot): bool => !$lot->isExhausted())?->unitCost() ?? $this->costWhenEmpty($fallbackUnitCost);
+        return $this->ledger()->lotFrom($supplierOrderId);
     }
 
     public function remainingValue(): Money
     {
-        return Money::sum(array_map(static fn (StockLot $lot): Money => $lot->remainingValue(), $this->lots()));
+        return $this->ledger()->remainingValue();
     }
 
     public function isLowAt(int $threshold): bool
@@ -232,52 +197,12 @@ class StockItem
      */
     public function lots(): array
     {
-        $lots = array_values($this->lots->toArray());
-        usort($lots, static fn (StockLot $a, StockLot $b): int => $a->comesBefore($b) ? -1 : 1);
-
-        return $lots;
+        return $this->ledger()->sorted();
     }
 
-    private function consume(int $quantity): LotConsumption
+    private function ledger(): StockLots
     {
-        $taken = 0;
-        $cost = Money::zero();
-        foreach ($this->lots() as $lot) {
-            if ($taken >= $quantity) {
-                break;
-            }
-            $consumption = $lot->take($quantity - $taken);
-            $taken += $consumption->quantity;
-            $cost = $cost->add($consumption->cost);
-        }
-
-        return new LotConsumption($taken, $cost);
-    }
-
-    private function rebalanceLots(): void
-    {
-        $surplus = $this->remainingUnits() - max($this->onHand, 0);
-        if ($surplus > 0) {
-            $this->consume($surplus);
-        }
-        if ($surplus < 0) {
-            $this->refill(-$surplus);
-        }
-    }
-
-    private function refill(int $quantity): void
-    {
-        foreach (array_reverse($this->lots()) as $lot) {
-            if ($quantity <= 0) {
-                return;
-            }
-            $quantity -= $lot->refill($quantity);
-        }
-    }
-
-    private function remainingUnits(): int
-    {
-        return array_sum(array_map(static fn (StockLot $lot): int => $lot->remaining(), $this->lots()));
+        return new StockLots($this->lots);
     }
 
     private function costWhenEmpty(Money $fallbackUnitCost): Money

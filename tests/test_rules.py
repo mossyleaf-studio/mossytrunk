@@ -184,6 +184,16 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->transaction->commit();\n"))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php", "$this->entityManager->wrapInTransaction($change);\n"))
 
+    def test_a_repository_method_that_finds_then_persists_needs_a_unique_index(self):
+        method = "public function for(Product $product): Item\n    {\n        $item = $this->find($product);\n        if (null === $item) {\n            $this->entityManager->persist($item = Item::open($product));\n        }\n\n        return $item;\n    }\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Shop/Infrastructure/Persistence/Doctrine/DoctrineItemRepository.php", method)))
+        self.assertEqual([], self.restricted_in_repo("src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php", method))
+        separate = "public function of(Ulid $id): ?Item\n    {\n        return $this->find($id);\n    }\n\n    public function add(Item $item): void\n    {\n        $this->entityManager->persist($item);\n    }\n"
+        self.assertEqual([], self.restricted_in_repo("src/Shop/Infrastructure/Persistence/Doctrine/DoctrineItemRepository.php", separate))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if entry.get("perMethod") and "persist" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+
     def test_only_the_workspace_lock_takes_a_database_lock(self):
         for call in ("$connection->executeStatement('SELECT pg_advisory_xact_lock(1)');", "$query->setLockMode(LockMode::PESSIMISTIC_WRITE);", "'SELECT id FROM stock_item FOR UPDATE'"):
             self.assertEqual(1, len(self.restricted_in_repo("src/Stock/Application/Restock/RestockHandler.php", call + "\n")), call)
@@ -307,6 +317,65 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.repo("only-callers", [("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", call)], config)))
         self.assertEqual([], self.repo("only-callers", [("src/Order/Application/Recompute/RecomputeHandler.php", call)], config))
         self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/Order.php", "public function chargesOn($event) {}\n")], config))
+
+    def configured(self, key, **match):
+        entries = json.loads((Path(__file__).parents[1] / "rules.json").read_text())[key]
+        return next(entry for entry in entries if all(entry.get(name) == value for name, value in match.items()))
+
+    def test_a_product_changes_its_variants_only_through_product_variants(self):
+        entry = self.configured("singleWriter", file="src/Product/Domain/Product.php")
+        config = {"singleWriter": [entry]}
+        path = entry["file"]
+        guarded = "function addVariant() { $this->variants = $this->variantSet()->with($v)->labels(); }\n"
+        sneaky = "function classify() { $this->variants[] = $v; }\n"
+        forgetful = "function removeVariant() { $this->variants = array_values($this->variants); }\n"
+        others = "".join("function %s() { $this->variants = $this->variantSet()->labels(); }\n" % name for name in entry["writers"] if name != "addVariant")
+        self.assertEqual([], self.repo("single-writer", [(path, guarded + others)], config))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + others + sneaky)], config)))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + others.replace("function removeVariant() { $this->variants = $this->variantSet()->labels(); }", forgetful.strip()))], config)))
+
+    def test_the_units_on_hand_change_only_in_the_stock_item_moves(self):
+        entry = self.configured("singleWriter", file="src/Stock/Domain/StockItem.php")
+        config = {"singleWriter": [entry]}
+        path = entry["file"]
+        moves = "".join("function %s() { $this->onHand += 1; }\n" % name for name in entry["writers"])
+        sneaky = "function isLowAt() { $this->onHand = 0; }\n"
+        self.assertEqual([], self.repo("single-writer", [(path, moves + "function onHand() { return $this->onHand; }\n")], config))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, moves + sneaky)], config)))
+        self.assertEqual([], [name for name in entry["writers"] if name not in ("receive", "withdraw", "restate") and name not in entry["writerReasons"]])
+
+    def test_only_stock_lots_change_the_lots(self):
+        for method in ("consume", "refill", "restated"):
+            config = {"onlyCallers": [self.configured("onlyCallers", method=method)]}
+            call = "$lot->%s(1);\n" % method
+            self.assertEqual(1, len(self.repo("only-callers", [("src/Stock/Domain/StockItem.php", call)], config)))
+            self.assertEqual(1, len(self.repo("only-callers", [("src/Stock/Application/StockKeeper.php", call)], config)))
+            self.assertEqual([], self.repo("only-callers", [("src/Stock/Domain/StockLots.php", call)], config))
+            self.assertEqual([], self.repo("only-callers", [("tests/Unit/Stock/Domain/StockLotsTest.php", call)], config))
+
+    def test_a_type_changes_its_variants_only_through_type_variants(self):
+        entry = self.configured("singleWriter", file="src/Product/Domain/ProductType.php")
+        config = {"singleWriter": [entry]}
+        path = entry["file"]
+        guarded = "".join("function %s() { $this->variants = $this->variantSet()->labels(); $this->archivedVariants = $this->variantSet()->archivedLabels(); }\n" % name for name in entry["writers"])
+        sneaky = "function classify() { $this->archivedVariants[] = $v; }\n"
+        forgetful = "function defineVariants() { $this->variants = array_values($v); }\n"
+        self.assertEqual([], self.repo("single-writer", [(path, guarded)], config))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + sneaky)], config)))
+        unguarded = guarded.replace("function defineVariants() { $this->variants = $this->variantSet()->labels(); $this->archivedVariants = $this->variantSet()->archivedLabels(); }", forgetful.strip())
+        self.assertEqual(1, len(self.repo("single-writer", [(path, unguarded)], config)))
+
+    def test_only_product_use_cases_offer_variants_to_a_type(self):
+        for method in ("offerVariant", "offerVariants"):
+            entry = self.configured("onlyCallers", method=method)
+            config = {"onlyCallers": [entry]}
+            call = "$type->%s($variants);\n" % method
+            self.assertEqual(1, len(self.repo("only-callers", [("src/Product/Domain/Product.php", call)], config)))
+            self.assertEqual(1, len(self.repo("only-callers", [("src/Integration/Application/ImportSales/ExternalItemCreator.php", call)], config)))
+            self.assertEqual([], self.repo("only-callers", [("src/Product/Application/NewProducts.php", call)], config))
+            self.assertEqual([], self.repo("only-callers", [("tests/Unit/Product/Domain/ProductTest.php", call)], config))
+            outside = [glob for glob in entry["allowed"] if not glob.startswith(("src/Product/Application/", "tests/"))]
+            self.assertEqual([], [glob for glob in outside if glob not in entry["allowReasons"]])
 
     def test_restricted_patterns_are_refused_in_their_paths(self):
         entry = {"paths": ["src/*"], "pattern": r"\bexit\(", "allow": ["src/Kernel.php"], "reason": "no exit"}

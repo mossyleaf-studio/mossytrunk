@@ -22,6 +22,7 @@ use App\Design\Application\UpdateGabarit\UpdateGabarit;
 use App\Design\Application\UpdateGabarit\UpdateGabaritHandler;
 use App\Design\Application\ValidateCollection\ValidateCollectionHandler;
 use App\Design\Application\ValidateDesign\ValidateDesignHandler;
+use App\Design\Application\WithdrawDeclination\WithdrawDeclinationHandler;
 use App\Design\Application\WorkOnCollection\WorkOnCollectionHandler;
 use App\Design\Application\WorkOnDesign\WorkOnDesignHandler;
 use App\Design\Domain\Exception\InvalidDesign;
@@ -139,6 +140,21 @@ final class DesignUseCasesTest extends KernelTestCase
         self::assertContains('Print Héron', array_map(static fn (ProductView $product): string => $product->displayName, self::getContainer()->get(ListProductsHandler::class)()));
         $this->expectException(InvalidDesign::class);
         $designProduct($productId, $this->print);
+    }
+
+    public function testWithdrawingTheLastPendingDeclinationValidatesTheDesign(): void
+    {
+        $productId = self::createProduct('Héron', 400, 60, ['5 cm']);
+        $designId = (string) self::getContainer()->get(DesignProductHandler::class)($productId, $this->sticker);
+        $declinationId = (string) self::getContainer()->get(DeclineDesignHandler::class)($designId, $this->print);
+
+        self::getContainer()->get(WithdrawDeclinationHandler::class)($designId, $declinationId);
+        $this->clear();
+
+        $design = $this->view($designId);
+        self::assertSame('validated', $design->status);
+        self::assertFalse($design->current);
+        self::assertNotNull($design->validatedAt);
     }
 
     public function testAnExistingProductJoinsAnExistingDesign(): void

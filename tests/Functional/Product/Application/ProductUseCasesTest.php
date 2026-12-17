@@ -16,6 +16,7 @@ use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Product\Domain\Exception\InvalidProduct;
+use App\Product\Domain\ProductTypeRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -123,5 +124,20 @@ final class ProductUseCasesTest extends KernelTestCase
         self::assertSame(2_500, $product->sellingPrice);
         self::assertSame(900, $product->buyingPrice, 'editing a product never changes its buying price');
         self::assertSame(['S', 'M'], $product->variants);
+    }
+
+    public function testRetypingOffersTheVariantsToTheNewTypeOnly(): void
+    {
+        $create = self::getContainer()->get(CreateProductTypeHandler::class);
+        $print = $create('Print', variants: ['A4', 'A3']);
+        $shirt = $create('T-shirt', variants: ['L']);
+        $id = self::createProduct('Forêt', 1_500, typeId: (string) $print->id(), variants: ['A4']);
+
+        self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($id, 'Forêt', 1_500, ['S', 'M'], (string) $shirt->id()));
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $types = self::getContainer()->get(ProductTypeRepository::class);
+        self::assertSame(['A4', 'A3'], $types->get($print->id())->variants());
+        self::assertSame(['L', 'S', 'M'], $types->get($shirt->id())->variants());
     }
 }
