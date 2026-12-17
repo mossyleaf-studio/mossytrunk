@@ -48,14 +48,52 @@ final class ConcurrentSignInsTest extends TestCase
         self::assertContains(true, array_map(static fn (array $result): mixed => Json::at($result, 'waited'), $results), 'the second sign-in never waited: the two did not overlap');
     }
 
+    public function testTwoFirstSignInsWithTheSameInvitedWorkspaceBothJoinIt(): void
+    {
+        $first = self::signIn('invited-one', 'Birch');
+        $second = self::signIn('invited-two', 'Birch');
+        $results = [Json::decode(self::finish($first)), Json::decode(self::finish($second))];
+
+        self::assertSame('Birch', Json::string($results[0], 'workspace'));
+        self::assertSame(Json::string($results[0], 'workspaceId'), Json::string($results[1], 'workspaceId'));
+        self::assertContains(true, array_map(static fn (array $result): mixed => Json::at($result, 'waited'), $results), 'the second sign-in never waited: the two did not overlap');
+    }
+
+    public function testAnInvitedWorkspaceOpenedFirstMakesTheSamePersonalNameFernTwo(): void
+    {
+        $invited = Json::decode(self::finish(self::signInAlone('gorse-invited', 'Someone', 'Gorse')));
+        $personal = Json::decode(self::finish(self::signInAlone('gorse-personal', 'Gorse')));
+
+        self::assertSame('Gorse', Json::string($invited, 'workspace'));
+        self::assertSame('Gorse (2)', Json::string($personal, 'workspace'));
+    }
+
+    public function testAPersonalWorkspaceOpenedFirstRefusesTheInvitationToTheSameName(): void
+    {
+        self::finish(self::signInAlone('heather-personal', 'Heather'));
+        [$process, $output, $errors] = self::signInAlone('heather-invited', 'Someone', 'Heather');
+        $failure = stream_get_contents($output).stream_get_contents($errors);
+
+        self::assertNotSame(0, proc_close($process));
+        self::assertStringContainsString('WorkspaceNameTaken', (string) $failure);
+    }
+
     /**
      * @return array{resource, resource, resource}
      */
-    private static function signIn(string $account): array
+    private static function signIn(string $account, string $workspace = ''): array
     {
         return self::start(
-            ['tests/Support/Concurrency/child.php', 'sign-in', $account, 'Fern'],
+            ['tests/Support/Concurrency/child.php', 'sign-in', $account, 'Fern', $workspace],
             ['CONCURRENCY_BARRIER_NAME' => $account, 'CONCURRENCY_BARRIER_DIR' => self::$directory],
         );
+    }
+
+    /**
+     * @return array{resource, resource, resource}
+     */
+    private static function signInAlone(string $account, string $name, string $workspace = ''): array
+    {
+        return self::start(['tests/Support/Concurrency/child.php', 'sign-in', $account, $name, $workspace], []);
     }
 }
