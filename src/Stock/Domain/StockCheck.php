@@ -8,6 +8,7 @@ use App\Identity\Domain\Workspace;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\SellableItem;
 use App\Stock\Domain\Exception\CountedTwice;
 use App\Stock\Domain\Exception\EmptyStockCheck;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -90,15 +91,26 @@ class StockCheck
         return new LotConsumption($taken, $cost);
     }
 
-    public function release(ItemKey $key, int $unitsOfOthers, int $limit): int
+    public function move(ItemKey $key, SellableItem $to, bool $supply): void
     {
         foreach ($this->lines as $line) {
             if ($line->isFor($key)) {
-                return $line->release($unitsOfOthers, $limit);
+                $line->moveTo($to, $supply);
+            }
+        }
+    }
+
+    public function release(ItemKey $key, int $unitsOfOthers, int $limit): int
+    {
+        $released = 0;
+        foreach ($this->lines as $line) {
+            if ($line->isFor($key)) {
+                $released += $line->release($unitsOfOthers, $limit - $released);
+                $unitsOfOthers = max(0, $unitsOfOthers - ($line->isDismissed() ? 0 : $line->missing()));
             }
         }
 
-        return 0;
+        return $released;
     }
 
     public function dismiss(Ulid $lineId): void

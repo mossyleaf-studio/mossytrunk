@@ -6,6 +6,7 @@ namespace App\Stock\Domain;
 
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\SellableItem;
 use App\Stock\Domain\Exception\NothingToResolve;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -94,6 +95,14 @@ class StockCheckLine
 
         $this->unexplained = 0;
         $this->dismissed = true;
+    }
+
+    public function moveTo(SellableItem $to, bool $supply): void
+    {
+        $this->productId = $to->productId ?? throw new \LogicException('A line moves onto a known product.');
+        $this->variant = $to->variant;
+        $this->label = $to->label();
+        $this->supply = $supply;
     }
 
     public function isFor(ItemKey $key): bool
