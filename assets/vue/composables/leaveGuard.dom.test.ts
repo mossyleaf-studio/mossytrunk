@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearDirtyForms, trackDirty } from './dirtyForms.ts';
 import { installLeaveGuard } from './leaveGuard.ts';
 
@@ -39,5 +39,33 @@ describe('leave guard', () => {
         trackDirty(Symbol('form'), true);
 
         expect(fire(window, 'beforeunload')).toBe(true);
+    });
+
+    it('puts the history back and hides a refused back press from Turbo', () => {
+        const go = vi.spyOn(history, 'go').mockImplementation(() => {});
+        const turbo = vi.fn();
+        window.addEventListener('popstate', turbo);
+        trackDirty(Symbol('form'), true);
+        answer = false;
+
+        window.dispatchEvent(new PopStateEvent('popstate'));
+        window.dispatchEvent(new PopStateEvent('popstate'));
+
+        expect(go).toHaveBeenCalledTimes(1);
+        expect(turbo).not.toHaveBeenCalled();
+        window.removeEventListener('popstate', turbo);
+    });
+
+    it('lets a back press through when the user confirms', () => {
+        const go = vi.spyOn(history, 'go').mockImplementation(() => {});
+        const turbo = vi.fn();
+        window.addEventListener('popstate', turbo);
+        trackDirty(Symbol('form'), true);
+
+        window.dispatchEvent(new PopStateEvent('popstate'));
+
+        expect(go).not.toHaveBeenCalled();
+        expect(turbo).toHaveBeenCalledTimes(1);
+        window.removeEventListener('popstate', turbo);
     });
 });

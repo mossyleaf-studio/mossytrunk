@@ -31,7 +31,7 @@ import { useModalTarget } from '../composables/useModalTarget.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useSaved } from '../composables/useSaved.js';
 import { formatDate, formatDateTime } from '../composables/useDate.js';
-import { visit } from '../composables/useNavigation.js';
+import { leaveAfterSave } from '../composables/useNavigation.js';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.js';
 
@@ -107,7 +107,7 @@ async function onRefund() {
 
 async function onDelete() {
     await remove();
-    visit(listUrl('/orders'));
+    leaveAfterSave(listUrl('/orders'));
 }
 
 const reload = () => Promise.all([load(), loadProducts(), loadChannels(), loadDiscountRules()]);

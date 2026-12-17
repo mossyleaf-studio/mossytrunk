@@ -15,7 +15,7 @@ import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderReception from '../components/purchasing/SupplierOrderReception.vue';
 import { formatDate, formatDateTime } from '../composables/useDate.js';
 import { formatCents } from '../composables/useMoney.ts';
-import { visit } from '../composables/useNavigation.js';
+import { leaveAfterSave } from '../composables/useNavigation.js';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.js';
 import { useProducts } from '../composables/useProducts.js';
@@ -61,7 +61,7 @@ async function onSaved() {
 }
 
 async function onRemove() {
-    if (await run(() => remove(props.orderId), t('purchasing.detail.deleted', { reference: order.value.reference }))) visit(listUrl('/supplier-orders'));
+    if (await run(() => remove(props.orderId), t('purchasing.detail.deleted', { reference: order.value.reference }))) leaveAfterSave(listUrl('/supplier-orders'));
 }
 
 async function onMerged(absorbed) {

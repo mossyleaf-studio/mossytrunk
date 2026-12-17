@@ -6,7 +6,7 @@ import CollectionForm from './CollectionForm.vue';
 import DesignForm from './DesignForm.vue';
 import GabaritManager from './GabaritManager.vue';
 import ReleaseForm from '../planning/ReleaseForm.vue';
-import { visit } from '../../composables/useNavigation.js';
+import { leaveAfterSave } from '../../composables/useNavigation.js';
 import { useSaved } from '../../composables/useSaved.js';
 
 const props = defineProps({
@@ -42,7 +42,7 @@ function openCollection(target = null) {
 function onDesignSaved({ name, id }) {
     designOpen.value = false;
     announced(t('designs.page.started', { name }));
-    visit(`/designs/${id}`);
+    leaveAfterSave(`/designs/${id}`);
 }
 
 async function onCollectionSaved(name) {

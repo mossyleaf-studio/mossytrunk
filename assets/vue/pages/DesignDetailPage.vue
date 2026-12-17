@@ -18,7 +18,7 @@ import { useDesign, useDesignBoard, useDesignProgress, useGabarits } from '../co
 import { formatDateTime } from '../composables/useDate.js';
 import { ownerUrl, useDesignRelease, useReleaseActions } from '../composables/usePlanning.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
-import { visit } from '../composables/useNavigation.js';
+import { leaveAfterSave } from '../composables/useNavigation.js';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.js';
 import { useMutation } from '../composables/useMutation.js';
@@ -60,7 +60,7 @@ const onValidate = () => run(validate, ({ productsCreated }) => t('designs.detai
 
 async function onRemove() {
     const { name } = design.value;
-    if (await useMutation().run(remove, t('designs.detail.removed', { name }))) visit(listUrl('/designs'));
+    if (await useMutation().run(remove, t('designs.detail.removed', { name }))) leaveAfterSave(listUrl('/designs'));
 }
 
 async function onSaved({ name }) {

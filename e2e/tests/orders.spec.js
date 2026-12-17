@@ -305,3 +305,23 @@ test('asks before a reload drops a half-typed order, and keeps it when refused',
 
     await expect(form.getByText(sticker.name)).toBeVisible();
 });
+
+test('asks before the Back button drops a half-typed order, and keeps it when refused', async ({ page, request }) => {
+    const sticker = await createProduct(request, { name: unique('Sticker') });
+
+    await page.goto('/products');
+    await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Commandes', exact: true }).click();
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouvelle commande' }).locator('form');
+    await choose(page, form.getByRole('combobox', { name: 'Produit' }), `${sticker.name} — 4,00 €`);
+    await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+
+    const prompted = page.waitForEvent('dialog');
+    await page.evaluate(() => history.back());
+    const dialog = await prompted;
+    expect(dialog.type()).toBe('confirm');
+    await dialog.dismiss();
+
+    await expect(page).toHaveURL(/\/orders$/);
+    await expect(form.getByText(sticker.name)).toBeVisible();
+});

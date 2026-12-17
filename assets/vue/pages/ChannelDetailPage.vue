@@ -17,7 +17,7 @@ import ChannelPrices from '../components/channels/ChannelPrices.vue';
 import ChannelSupplies from '../components/channels/ChannelSupplies.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
 import { mainChannelOf } from '../composables/useChannelPrices.js';
-import { visit } from '../composables/useNavigation.js';
+import { leaveAfterSave } from '../composables/useNavigation.js';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl, queryText } from '../composables/useQueryState.js';
 import { useProducts } from '../composables/useProducts.js';
@@ -66,7 +66,7 @@ async function onSaved(name) {
 }
 
 async function onRemoved() {
-    if (await useMutation().run(() => salesChannels.remove(props.channelId), t('channels.removed', { name: channel.value.name }))) visit(listUrl('/channels'));
+    if (await useMutation().run(() => salesChannels.remove(props.channelId), t('channels.removed', { name: channel.value.name }))) leaveAfterSave(listUrl('/channels'));
 }
 
 const editingCost = ref(null);

@@ -20,7 +20,7 @@ import RestockForm from '../components/products/RestockForm.vue';
 import StockHistory from '../components/products/StockHistory.vue';
 import { useDesignBoard, useGabarits } from '../composables/useDesigns.js';
 import { formatRatio } from '../composables/useMoney.ts';
-import { visit } from '../composables/useNavigation.js';
+import { leaveAfterSave } from '../composables/useNavigation.js';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.js';
 import { useProducts } from '../composables/useProducts.js';
@@ -97,7 +97,7 @@ async function onPriceForgotten(changeId) {
 
 function onDesigned(designId) {
     announced(t('products.toast.designed'));
-    visit(`/designs/${designId}`);
+    leaveAfterSave(`/designs/${designId}`);
 }
 
 async function loadDesignChoices() {
