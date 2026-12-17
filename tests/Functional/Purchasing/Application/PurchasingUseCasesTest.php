@@ -209,6 +209,22 @@ final class PurchasingUseCasesTest extends KernelTestCase
         self::assertCount(1, self::getContainer()->get(ListSupplierOrdersHandler::class)());
     }
 
+    public function testTheGroupOfEachLineIsSavedRevisedAndKeptByAMerge(): void
+    {
+        $first = $this->place([new PurchaseLine($this->sticker, null, 10, 600, group: ' Faune '), new PurchaseLine($this->tshirt, 'S', 2, 1_600)]);
+        $second = $this->place([new PurchaseLine($this->tshirt, 'M', 1, 400, group: 'Faune')]);
+        $this->clear();
+        self::assertSame(['Faune', null], array_column($this->view($first)->lines, 'group'));
+
+        self::getContainer()->get(ReviseSupplierOrderHandler::class)($first, new SupplierOrderDraft($this->supplierId, new \DateTimeImmutable('2026-09-01'), [new PurchaseLine($this->sticker, null, 10, 600, group: 'Autre')]));
+        $this->clear();
+        self::assertSame(['Autre'], array_column($this->view($first)->lines, 'group'));
+
+        self::getContainer()->get(MergeSupplierOrdersHandler::class)($first, $second);
+        $this->clear();
+        self::assertSame(['Autre', 'Faune'], array_column($this->view($first)->lines, 'group'));
+    }
+
     public function testMergingReceivedOrdersKeepsTheirStockInOneLot(): void
     {
         $first = $this->place([new PurchaseLine($this->sticker, null, 100, 2_000)]);

@@ -28,6 +28,7 @@ final readonly class PurchasedItems
             $line->quantity,
             Money::cents($line->totalPriceCents),
             $line->received,
+            $line->group,
         ), $lines);
     }
 }

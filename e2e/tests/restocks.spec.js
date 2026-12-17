@@ -148,8 +148,8 @@ test('place the order of a restock from the planning, and the restock is ordered
     })).not.toContain('restock');
     await choose(page, form.getByRole('combobox', { name: 'Produit' }), product.name);
     await form.getByRole('spinbutton', { name: 'Quantité commandée' }).fill('50');
-    await form.getByLabel('Prix total', { exact: true }).fill('25');
     await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await form.getByLabel(`Prix total de ${product.name}`, { exact: true }).getByRole('spinbutton').fill('25');
     await form.getByRole('button', { name: 'Passer la commande' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Commande fournisseur passée.');
     expect(await page.evaluate(() => {

@@ -50,4 +50,14 @@ describe('useSupplierOrderPricing', () => {
         const pricing = useSupplierOrderPricing(formWith({ lines: [{ quantity: 0, totalPrice: 1000 }] }));
         expect(pricing.unitCosts.value).toEqual([0]);
     });
+
+    it('prices open lines of a group from its price and counts them in the subtotal and unit costs', () => {
+        const pricing = useSupplierOrderPricing(formWith({
+            groups: [{ id: 'g', name: 'Faune', price: 3000 }],
+            lines: [{ quantity: 10, totalPrice: null, group: 'g' }, { quantity: 5, totalPrice: 1000, group: 'g' }],
+        }));
+        expect(pricing.prices.value).toEqual([2000, 1000]);
+        expect(pricing.subtotal.value).toBe(3000);
+        expect(pricing.unitCosts.value).toEqual([200, 200]);
+    });
 });

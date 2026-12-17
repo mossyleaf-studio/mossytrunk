@@ -163,6 +163,7 @@ purchasing:
     non_positive_lead_time: 'The order lead time must be at least 1 day.'
     supplier_orders_not_mergeable: 'These supplier orders cannot be merged: {reason, select, same_order {it is the same order} different_supplier {they are not from the same supplier} different_status {one is received, the other is not} different_currency {they are not in the same currency at the same rate} supplier_reference_too_long {the supplier references joined would exceed 100 characters} other {{reason}}}.'
     unknown_product_purchased: '“{label}” is not a catalogue product: it cannot be ordered from a supplier.'
+    price_group_too_long: 'A group name cannot be longer than {max} characters.'
     supplier_reference_too_long: 'The supplier reference cannot exceed {max} characters.'
     discount_exceeds_lines: 'The overall discount cannot exceed the price of the products.'
     empty_supplier_name: 'The supplier name is required.'

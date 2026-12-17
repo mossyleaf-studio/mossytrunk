@@ -18,6 +18,7 @@ final readonly class PurchasedItem
         public int $quantity,
         public Money $totalPrice,
         public ?int $received = null,
+        public ?string $group = null,
     ) {
         $this->productId = $item->productId ?? throw new UnknownProductPurchased($item->label());
     }

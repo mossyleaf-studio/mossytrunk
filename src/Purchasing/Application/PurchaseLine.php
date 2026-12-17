@@ -12,6 +12,7 @@ final readonly class PurchaseLine
         public int $quantity,
         public int $totalPriceCents,
         public ?int $received = null,
+        public ?string $group = null,
     ) {
     }
 }

@@ -64,6 +64,23 @@ final class SupplierOrderApiTest extends WebTestCase
         self::assertNull(Json::at(self::body($client), 'supplierReference'));
     }
 
+    public function testTheGroupOfALineIsSavedAndReturnedAndCannotExceedOneHundredCharacters(): void
+    {
+        $client = self::signedInClient();
+        $supplierId = self::created($client, '/api/suppliers', ['name' => 'Imprimerie du Lac']);
+        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $order = static fn (string $group): array => ['supplierId' => $supplierId, 'orderedOn' => '2026-09-01', 'lines' => [['productId' => $productId, 'quantity' => 10, 'totalPrice' => 200, 'group' => $group]]];
+
+        $orderId = self::created($client, '/api/supplier-orders', $order(' Faune '));
+        $client->jsonRequest('GET', "/api/supplier-orders/$orderId");
+        self::assertSame('Faune', Json::string(self::body($client), 'lines', 0, 'group'));
+
+        $client->jsonRequest('PUT', "/api/supplier-orders/$orderId", $order(str_repeat('x', 101)));
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('PUT', "/api/supplier-orders/$orderId", $order(str_repeat('x', 100)));
+        self::assertResponseStatusCodeSame(204);
+    }
+
     /**
      * @param array<string, mixed> $body
      */

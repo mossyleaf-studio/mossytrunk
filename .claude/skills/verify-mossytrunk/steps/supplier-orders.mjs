@@ -18,8 +18,8 @@ export default async ({ page, shot, choose }) => {
         for (const [product, quantity, total] of lines) {
             await choose(form.getByRole('combobox', { name: 'Produit' }), product);
             await form.getByRole('spinbutton', { name: 'Quantité commandée' }).fill(String(quantity));
-            await form.getByLabel('Prix total', { exact: true }).fill(String(total));
             await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+            await form.getByLabel(`Prix total de ${product}`, { exact: true }).getByRole('spinbutton').fill(String(total));
         }
         if (delivery) {
             await form.getByLabel('Frais de livraison').fill(String(delivery));

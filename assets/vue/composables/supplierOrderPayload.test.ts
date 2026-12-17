@@ -7,7 +7,8 @@ const form = (overrides: Partial<SupplierOrderForm> = {}): SupplierOrderForm => 
     orderedOn: '2026-01-02',
     receivedOn: '2026-01-09',
     supplierReference: '  REF-1 ',
-    lines: [{ productId: 'p1', variant: 'M', label: 'Shirt', quantity: 3, totalPrice: 900, received: 2 }],
+    lines: [{ productId: 'p1', variant: 'M', label: 'Shirt', quantity: 3, totalPrice: 900, received: 2, group: null }],
+    groups: [],
     deliveryFees: null,
     currency: 'EUR',
     exchangeRate: 0.9,
@@ -21,7 +22,7 @@ describe('toPayload', () => {
             orderedOn: '2026-01-02',
             receivedOn: null,
             supplierReference: 'REF-1',
-            lines: [{ productId: 'p1', variant: 'M', quantity: 3, totalPrice: 900, received: null }],
+            lines: [{ productId: 'p1', variant: 'M', quantity: 3, totalPrice: 900, received: null, group: null }],
             discount: 50,
             deliveryFees: 0,
             currency: 'EUR',
@@ -36,13 +37,25 @@ describe('toPayload', () => {
     });
 
     it('sends null for a received line left blank', () => {
-        const blank = form({ lines: [{ productId: 'p1', variant: null, label: 'Shirt', quantity: null, totalPrice: null, received: null }] });
-        expect(toPayload(blank, { received: true, discount: 0 }).lines[0]).toEqual({ productId: 'p1', variant: null, quantity: 0, totalPrice: 0, received: null });
+        const blank = form({ lines: [{ productId: 'p1', variant: null, label: 'Shirt', quantity: null, totalPrice: null, received: null, group: null }] });
+        expect(toPayload(blank, { received: true, discount: 0 }).lines[0]).toEqual({ productId: 'p1', variant: null, quantity: 0, totalPrice: 0, received: null, group: null });
     });
 
     it('sends the exchange rate in dollars and an empty reference as null', () => {
         const payload = toPayload(form({ currency: 'USD', supplierReference: ' ' }), { received: false, discount: 0 });
         expect(payload.exchangeRate).toBe(0.9);
         expect(payload.supplierReference).toBeNull();
+    });
+
+    it('sends the computed price of each line and the trimmed name of its group', () => {
+        const grouped = form({
+            lines: [
+                { productId: 'a', variant: null, label: 'A', quantity: 10, totalPrice: null, received: null, group: 'g' },
+                { productId: 'b', variant: null, label: 'B', quantity: 5, totalPrice: 500, received: null, group: 'g' },
+                { productId: 'c', variant: null, label: 'C', quantity: 1, totalPrice: 70, received: null, group: null },
+            ],
+            groups: [{ id: 'g', name: ' Faune ', price: 2500 }],
+        });
+        expect(toPayload(grouped, { received: false, discount: 0 }).lines.map(({ totalPrice, group }) => [totalPrice, group])).toEqual([[2000, 'Faune'], [500, 'Faune'], [70, null]]);
     });
 });
