@@ -9,6 +9,7 @@ vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 describe('monitoring', () => {
     afterEach(() => {
         vi.resetModules();
+        vi.doMock('@sentry/vue', () => sentry);
         vi.clearAllMocks();
     });
 
@@ -39,5 +40,29 @@ describe('monitoring', () => {
             beforeBreadcrumb,
         });
         expect(sentry.captureException).toHaveBeenCalledWith(error);
+    });
+
+    it('reports an error captured before the SDK has loaded', async () => {
+        const { startMonitoring, capture } = await import('./index.ts');
+        const error = new Error('early');
+
+        const started = startMonitoring({ sentryDsn: 'https://key@glitchtip.test/1' });
+        capture(error);
+        expect(sentry.captureException).not.toHaveBeenCalled();
+        await started;
+
+        expect(sentry.captureException).toHaveBeenCalledWith(error);
+    });
+
+    it('swallows a failed chunk load and drops what was queued', async () => {
+        vi.doMock('@sentry/vue', () => {
+            throw new Error('chunk failed');
+        });
+        const { startMonitoring, capture } = await import('./index.ts');
+
+        capture(new Error('early'));
+
+        await expect(startMonitoring({ sentryDsn: 'https://key@glitchtip.test/1' })).resolves.toBeUndefined();
+        expect(sentry.captureException).not.toHaveBeenCalled();
     });
 });
