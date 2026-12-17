@@ -240,6 +240,30 @@
     "bareStrings": {
         "variant": 53
     },
+    "spacingScale": {
+        "assets/styles/modal.css": 2,
+        "assets/vue/components/dashboard/BestSellers.vue": 1,
+        "assets/vue/components/dashboard/MonthlyResultChart.vue": 2,
+        "assets/vue/components/designs/DesignIndex.vue": 1,
+        "assets/vue/components/discounts/ConditionEditor.vue": 1,
+        "assets/vue/components/discounts/DiscountRuleForm.vue": 2,
+        "assets/vue/components/events/OrderRecap.vue": 2,
+        "assets/vue/components/planning/PlanningTimeline.vue": 1,
+        "assets/vue/components/products/PriceHistory.vue": 2,
+        "assets/vue/components/products/ProductForm.vue": 1,
+        "assets/vue/components/products/ProductTag.vue": 1,
+        "assets/vue/components/products/RestockForm.vue": 1,
+        "assets/vue/components/products/VariantPicker.vue": 1,
+        "assets/vue/components/purchasing/SupplierOrderLines.vue": 1,
+        "assets/vue/components/reporting/ResultReceipt.vue": 1,
+        "assets/vue/components/reports/QuadrantPanel.vue": 5,
+        "assets/vue/components/reports/SheetReceipt.vue": 1,
+        "assets/vue/components/reports/VerdictBadge.vue": 1,
+        "assets/vue/components/settings/ServicePicker.vue": 2,
+        "assets/vue/components/ui/DataTable.vue": 1,
+        "assets/vue/components/ui/FormField.vue": 1,
+        "assets/vue/pages/DashboardPage.vue": 1
+    },
     "paramLimits": {},
     "mutationMsi": {
         "src/Discount/Domain": 94,
