@@ -135,6 +135,10 @@ catalogue with variants, supplies (sleeves on every market order, envelopes and 
 
 One commit per feature, conventional messages. No co-author lines.
 
+## Exploring in one call
+
+A question that takes several searches, SQL reads, console commands, PHPStan or PHPUnit runs goes through the `code-mode` skill ([SKILL.md](.claude/skills/code-mode/SKILL.md)): one Node script runs them in parallel and prints only the answer.
+
 ## Verification
 
 The `verify-mossytrunk` skill ([SKILL.md](.claude/skills/verify-mossytrunk/SKILL.md)) drives the app the way a user does and captures proof.
