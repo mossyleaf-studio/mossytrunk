@@ -190,6 +190,21 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, "return $this->workspaces->findInvitedByName($invited);\n"))
         self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/ShowEtsyReceiptCommand.php", "$this->workspaces->findByName($workspace);\n"))
 
+    def test_a_controller_reads_its_body_through_a_dto(self):
+        path = "src/Design/Presentation/Api/DeclineDesignController.php"
+        for read in ("$request->getPayload()->get('gabaritId');", "$request->toArray();", "$request->request->get('gabaritId');", "json_decode($request->getContent(), true);"):
+            self.assertEqual(1, len(self.restricted_in_repo(path, read + "\n")), read)
+        self.assertEqual([], self.restricted_in_repo(path, "#[MapRequestPayload] DeclineDesignPayload $payload\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Shared/Presentation/Api/RefreshAfterWrite.php", "json_decode($header, true);\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Accounting/Presentation/Api/GetStockPotentialController.php", "$getStockPotential()->toArray();\n"))
+
+    def test_a_controller_never_casts_a_payload_value(self):
+        path = "src/Design/Presentation/Api/WorkOnDesignController.php"
+        for cast in ("(bool) $payload->current;", "(int) $payload->price;"):
+            self.assertEqual(1, len(self.restricted_in_repo(path, cast + "\n")), cast)
+        self.assertEqual([], self.restricted_in_repo(path, "true === $payload->current;\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Product/Application/Foo/FooHandler.php", "(int) $price;\n"))
+
     def test_a_file_reading_the_email_claim_reads_whether_it_is_verified(self):
         path = "src/Identity/Infrastructure/Security/Accounts/AccountsClient.php"
         self.assertEqual(1, len(self.restricted_in_repo(path, "self::text($claims, 'email');\n")))
