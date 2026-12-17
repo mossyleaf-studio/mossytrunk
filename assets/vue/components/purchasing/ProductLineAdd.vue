@@ -31,7 +31,7 @@ function add() {
             label: lineLabel(props.products.find((p) => p.id === productId.value), chosen),
             quantity: Math.max(1, quantity.value ?? 1),
         }],
-        group: null,
+        grouped: false,
     });
     productId.value = '';
     quantity.value = 1;

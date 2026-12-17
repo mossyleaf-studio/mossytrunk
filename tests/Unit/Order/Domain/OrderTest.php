@@ -180,6 +180,50 @@ final class OrderTest extends TestCase
         self::assertSame(83, $order->lines()[0]->unitCost()->amount());
     }
 
+    public function testMergingAKnownCostIntoAnUnknownCostKeepsTheLineUnknown(): void
+    {
+        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $line = Order::placeOn('CMD-1', new Ulid(), TestWorkspace::get(), new \DateTimeImmutable('2026-07-10'), new Basket([new OrderedItem($holo->sellable(null), 1)]), [])->lines()[0];
+        self::assertTrue($line->hasUnknownCost());
+
+        $line->add(1, Money::cents(500));
+
+        self::assertTrue($line->hasUnknownCost(), 'one unit still has no known cost');
+    }
+
+    public function testMergingAKnownCostLineAndAnUnknownCostLineKeepsTheOrderUnknownWhicheverSideIsKnown(): void
+    {
+        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $unknown = fn (): Order => Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($holo->sellable(null), 1)], new ImportedReceipt('sumup', 'TX-U', 'TX-U', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
+        $known = fn (): Order => Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [(new OrderedItem($holo->sellable(null), 1))->costing(Money::cents(500))], new ImportedReceipt('sumup', 'TX-K', 'TX-K', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
+
+        $intoUnknown = $unknown();
+        (new OrderMerge())->absorb($intoUnknown, $known(), new NoChannelCharges());
+        $intoKnown = $known();
+        (new OrderMerge())->absorb($intoKnown, $unknown(), new NoChannelCharges());
+
+        self::assertSame([2, true, 0], [$intoUnknown->lines()[0]->quantity(), $intoUnknown->lines()[0]->hasUnknownCost(), $intoUnknown->figures()->costOfGoods()->amount()]);
+        self::assertSame([2, true, 0], [$intoKnown->lines()[0]->quantity(), $intoKnown->lines()[0]->hasUnknownCost(), $intoKnown->figures()->costOfGoods()->amount()]);
+    }
+
+    public function testMovingSalesMergesCostsButOneUnknownCostKeepsTheMergedLineUnknown(): void
+    {
+        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $mini = Product::create(TestWorkspace::get(), 'MINI', 'Mini', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $moved = function (bool $miniKnown, bool $holoKnown) use ($holo, $mini): OrderLine {
+            $item = static fn (Product $product, bool $known): OrderedItem => $known ? (new OrderedItem($product->sellable(null), 1))->costing(Money::cents(500)) : new OrderedItem($product->sellable(null), 1);
+            $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([$item($mini, $miniKnown), $item($holo, $holoKnown)]), null, []);
+            $order->moveSales(new ItemKey($mini->id(), null), $holo->sellable(null));
+
+            return $order->lines()[0];
+        };
+
+        self::assertSame([2, false], [$moved(true, true)->quantity(), $moved(true, true)->hasUnknownCost()]);
+        self::assertSame([2, true], [$moved(false, true)->quantity(), $moved(false, true)->hasUnknownCost()]);
+        self::assertSame([2, true], [$moved(true, false)->quantity(), $moved(true, false)->hasUnknownCost()]);
+        self::assertSame([2, true], [$moved(false, false)->quantity(), $moved(false, false)->hasUnknownCost()]);
+    }
+
     public function testAnEtsyOrderHasNoEventAndItsShippingCountsInTheTotal(): void
     {
         $order = Order::imported('CMD-1', TestWorkspace::get(), null, null, [new OrderedItem($this->sticker->sellable(null)->at(Money::cents(450)), 2)], new ImportedReceipt('etsy', '310', 'ETSY-310', self::at('2026-10-02 09:00'), Money::cents(800), Money::cents(290), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), []);
