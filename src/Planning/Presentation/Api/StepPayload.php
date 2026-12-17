@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Planning\Presentation\Api;
 
+use App\Planning\Domain\PlannedStep;
+
 final readonly class StepPayload
 {
     public function __construct(
@@ -18,10 +20,10 @@ final readonly class StepPayload
     /**
      * @param list<self> $steps
      *
-     * @return list<array{label: string, days: float, perDesign: bool, waiting: bool, done: bool}>
+     * @return list<PlannedStep>
      */
     public static function toSteps(array $steps): array
     {
-        return array_map(static fn (self $step) => ['label' => $step->label, 'days' => $step->days, 'perDesign' => $step->perDesign, 'waiting' => $step->waiting, 'done' => $step->done], $steps);
+        return array_map(static fn (self $step) => new PlannedStep($step->label, $step->days, $step->perDesign, $step->waiting, $step->done), $steps);
     }
 }

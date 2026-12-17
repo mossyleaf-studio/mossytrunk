@@ -24,9 +24,9 @@ final class EmailTest extends TestCase
 
     public function testItFitsTheColumn(): void
     {
-        $longest = str_repeat('a', 168).'@example.com';
+        $longest = 'a@'.str_repeat(str_repeat('b', 60).'.', 2).str_repeat('c', 52).'.com';
 
         self::assertSame(180, mb_strlen(Email::of($longest)->value));
-        DomainExceptions::assertThrown(new EmailTooLong(180), static fn () => Email::of('a'.$longest));
+        DomainExceptions::assertThrown(new EmailTooLong(180), static fn () => Email::of(str_replace('@', 'a@', $longest)));
     }
 }

@@ -37,12 +37,12 @@ final readonly class DoctrineReleaseRepository implements ReleaseRepository
 
     public function ofCollection(Ulid $collectionId): ?Release
     {
-        return $this->scope->findOneBy(Release::class, ['collectionId' => $collectionId]);
+        return $this->scope->findOneBy(Release::class, ['subject.collectionId' => $collectionId]);
     }
 
     public function ofDesign(Ulid $designId): ?Release
     {
-        return $this->scope->findOneBy(Release::class, ['designId' => $designId]);
+        return $this->scope->findOneBy(Release::class, ['subject.designId' => $designId]);
     }
 
     public function all(): array

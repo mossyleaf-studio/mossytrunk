@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Planning\Presentation\Api;
 
+use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\PlanningSettings;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -21,10 +22,10 @@ final readonly class PlanningSettingsPayload
     }
 
     /**
-     * @return list<array{label: string, days: float, perDesign: bool, waiting: bool}>
+     * @return list<PlannedStep>
      */
     public function toSteps(): array
     {
-        return array_map(static fn (array $step) => ['label' => $step['label'], 'days' => $step['days'], 'perDesign' => $step['perDesign'], 'waiting' => $step['waiting']], StepPayload::toSteps($this->steps));
+        return StepPayload::toSteps($this->steps);
     }
 }

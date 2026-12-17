@@ -20,6 +20,7 @@ use App\Planning\Application\PlanRestock\PlanRestock;
 use App\Planning\Application\PlanRestock\PlanRestockHandler;
 use App\Planning\Application\ReleaseView;
 use App\Planning\Application\RestockView;
+use App\Planning\Domain\PlannedStep;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
 use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
 use App\Shared\Domain\Exception\NotFound;
@@ -44,7 +45,7 @@ final class EventPreparationTest extends KernelTestCase
         $christmas = $this->event('Marché de Noël', '2026-12-05', '2026-12-06', 4);
         $winter = $this->event('Salon d\'hiver', '2027-01-09', '2027-01-10');
         $woods = $this->collection('Sous-bois');
-        $this->planCollection(new PlanCollectionRelease($woods, null, $christmas, [['label' => 'Impression', 'days' => 3]]));
+        $this->planCollection(new PlanCollectionRelease($woods, null, $christmas, [new PlannedStep('Impression', 3)]));
         $this->planDesign(new PlanDesignRelease($this->design('Héron'), null, $winter, []));
         $this->planDesign(new PlanDesignRelease($this->design('Fougère'), new \DateTimeImmutable('2026-12-05'), null, []));
         $printer = $this->supplier('Imprimerie du Lac');

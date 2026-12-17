@@ -24,6 +24,7 @@ use App\Planning\Application\TickRestock\TickRestockHandler;
 use App\Planning\Domain\Exception\PastRestockTarget;
 use App\Planning\Domain\Exception\RestockFromAnotherSupplier;
 use App\Planning\Domain\Exception\RestockWithoutEvent;
+use App\Planning\Domain\PlannedStep;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
 use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
 use App\Purchasing\Application\DeleteSupplierOrder\DeleteSupplierOrderHandler;
@@ -324,7 +325,7 @@ final class RestockUseCasesTest extends KernelTestCase
         $orderedLate = $this->plan(new PlanRestock($this->supplierId, 'ordered late', $this->event('Salon du 11', '2026-11-11'), 6));
         self::getContainer()->get(TickRestockHandler::class)($orderedLate, true);
         $collectionId = (string) self::getContainer()->get(CreateCollectionHandler::class)('Sous-bois', null);
-        self::getContainer()->get(PlanCollectionReleaseHandler::class)(new PlanCollectionRelease($collectionId, new \DateTimeImmutable('2026-11-14'), null, [['label' => 'Impression', 'days' => 3]]));
+        self::getContainer()->get(PlanCollectionReleaseHandler::class)(new PlanCollectionRelease($collectionId, new \DateTimeImmutable('2026-11-14'), null, [new PlannedStep('Impression', 3)]));
         $this->clear();
 
         $planning = $this->planning();

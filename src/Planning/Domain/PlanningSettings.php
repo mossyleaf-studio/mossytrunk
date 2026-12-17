@@ -7,7 +7,6 @@ namespace App\Planning\Domain;
 use App\Identity\Domain\Workspace;
 use App\Planning\Domain\Exception\UnknownRestDay;
 use App\Shared\Domain\ReadyMargin;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -27,8 +26,8 @@ class PlanningSettings
     #[ORM\JoinColumn(unique: true, nullable: false, onDelete: 'CASCADE')]
     private Workspace $workspace;
 
-    /** @var list<array{label: string, days: int|float, perDesign: bool, waiting: bool}> */
-    #[ORM\Column(type: Types::JSON)]
+    /** @var list<PlannedStep> */
+    #[ORM\Column(type: 'step_template')]
     private array $steps = [];
 
     #[ORM\Column(options: ['default' => self::DEFAULT_READY_DAYS_BEFORE])]
@@ -49,11 +48,11 @@ class PlanningSettings
     }
 
     /**
-     * @param list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool}> $steps
+     * @param list<PlannedStep> $steps
      */
     public function define(array $steps, int $readyDaysBefore, ?int $restDay): void
     {
-        $this->steps = array_map(static fn (array $step): array => ['label' => $step['label'], 'days' => $step['days'], 'perDesign' => $step['perDesign'], 'waiting' => $step['waiting']], StepList::clean($steps));
+        $this->steps = array_map(static fn (PlannedStep $step): PlannedStep => $step->withDone(false), StepList::clean($steps));
         $this->readyDaysBefore = ReadyMargin::days($readyDaysBefore);
         $this->restDay = null === $restDay || ($restDay >= 1 && $restDay <= 7) ? $restDay : throw new UnknownRestDay($restDay);
     }
@@ -69,7 +68,7 @@ class PlanningSettings
     }
 
     /**
-     * @return list<array{label: string, days: int|float, perDesign: bool, waiting: bool}>
+     * @return list<PlannedStep>
      */
     public function steps(): array
     {

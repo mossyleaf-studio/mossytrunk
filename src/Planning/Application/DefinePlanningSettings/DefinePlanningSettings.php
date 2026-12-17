@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\DefinePlanningSettings;
 
+use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\PlanningSettings;
 
 final readonly class DefinePlanningSettings
 {
     /**
-     * @param list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool}> $steps
+     * @param list<PlannedStep> $steps
      */
     public function __construct(
         public array $steps,
