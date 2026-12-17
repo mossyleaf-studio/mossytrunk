@@ -21,7 +21,7 @@ export default async ({ page, shot }) => {
     await page.getByRole('button', { name: 'Ajouter un service' }).click();
     const picker = page.getByRole('dialog', { name: 'Ajouter un service' });
     await picker.getByRole('button', { name: /^SumUp/ }).click();
-    const sumup = page.getByRole('dialog', { name: 'Ajouter SumUp' });
+    const sumup = page.getByRole('dialog', { name: 'Ajouter un service' });
     await sumup.getByLabel('Clé API').fill('sup_verify_typed_never_saved');
     await page.keyboard.press('Escape');
     const guard = page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' });
@@ -61,7 +61,7 @@ export default async ({ page, shot }) => {
         const future = dialog.getByRole('radio', { name: /Prochaines créations seulement/ });
         if (await future.count()) await future.click();
         await shot(template === null ? 'reference-format-restoring' : 'reference-format-edited');
-        await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+        await dialog.getByRole('button', { name: 'Enregistrer le format', exact: true }).click();
         await toast('Format des commandes enregistré.');
         await dialog.waitFor({ state: 'hidden' });
     };

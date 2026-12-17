@@ -91,7 +91,7 @@ export default async ({ page, shot, choose }) => {
     const merge = page.getByRole('dialog', { name: 'Fusionner avec une autre commande' });
     await merge.getByRole('radio').first().click();
     await shot('merge-filled');
-    await merge.getByRole('button', { name: 'Fusionner', exact: true }).click();
+    await merge.getByRole('button', { name: 'Fusionner les commandes', exact: true }).click();
     await said('fusionnée dans');
     await shot('merge-saved');
 
@@ -100,7 +100,7 @@ export default async ({ page, shot, choose }) => {
     await openOrder('VF-003');
     await shot('delete-before');
     await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer la commande' }).click();
     await said('supprimée.');
     await page.getByRole('heading', { name: 'Commandes fournisseurs', exact: true }).first().waitFor();
     await shot('delete-after');

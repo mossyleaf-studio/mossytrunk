@@ -74,9 +74,11 @@
             "insert": "Insert {label}",
             "restore": "Back to the original format",
             "scope": "Apply",
-            "renumber": "Renumber",
-            "renumberMessage": "Existing references will be replaced by the new format. This cannot be undone.",
-            "skuWarning": "Product references are also the SKUs on SumUp and Etsy: export the SumUp catalogue again and write the references on Etsy again after renumbering."
+            "renumber": "Renumber the {kind}",
+            "renumberMessage": "Existing references are replaced by the new format, with no way back.",
+            "skuWarning": "Product references are also the SKUs on SumUp and Etsy: export the SumUp catalogue again and write the references on Etsy again after renumbering.",
+            "save": "Save the format",
+            "renumberTitle": "Renumber the {kind}?"
         },
         "scope": {
             "future": {
@@ -118,25 +120,24 @@
         "itemsToLink": "{count} item to link | {count} items to link",
         "importSales": "Import sales",
         "items": "Items",
-        "itemsOf": "{label} items",
         "itemLinked": "Item “{label}” linked.",
         "connect": "Connect the shop",
         "disconnect": "Disconnect",
-        "disconnectMessage": "MossyTrunk will no longer have access to {label}. Orders already imported are kept.",
+        "disconnectMessage": "Orders already imported are kept.",
         "edit": "Edit {label}",
         "remove": "Remove {label}",
-        "removeConfirm": "Remove",
-        "removeMessage": "Its access details are forgotten. Orders already imported are kept.",
+        "removeConfirm": "Remove the service",
+        "removeMessage": "Its access details are forgotten; orders already imported are kept.",
         "importCatalogue": "Import catalogue",
         "catalogueImported": "{label} catalogue imported: {linked} of {read} item linked to your products. | {label} catalogue imported: {linked} of {read} items linked to your products.",
         "catalogueCreated": "{count} product created. | {count} products created.",
         "catalogueToLink": "{count} item left to link. | {count} items left to link.",
         "publishReferences": "Write references to {label}",
         "publishReferencesConfirm": "Write references",
-        "publishReferencesMessage": "Each {label} listing linked to a product gets its reference as SKU (« reference-variant » per variation). Prices, titles, quantities and photos stay as they are.",
+        "publishReferencesMessage": "Each linked listing gets its reference as SKU; prices, titles, stock and photos do not change.",
         "referencesPublished": "{label}: {updated} listing updated ({linked} linked items). | {label}: {updated} listings updated ({linked} linked items).",
         "publishCatalogue": "Publish the catalogue",
-        "publishCatalogueMessage": "{label}'s catalogue is replaced by MossyTrunk's: products, variants, prices and stock. Products no longer in MossyTrunk are withdrawn from the shop; new ones arrive hidden. The site's sales are imported first, so the stock sent accounts for them.",
+        "publishCatalogueMessage": "{label}'s catalogue is replaced by MossyTrunk's; new products arrive hidden.",
         "cataloguePublished": "Catalogue published to {label}: {changes}.",
         "catalogueNew": "{count} new product | {count} new products",
         "catalogueUpdated": "{count} updated | {count} updated",
@@ -153,7 +154,10 @@
         "descriptionsNotReached": "{count} product with no listing or variation linked to it alone | {count} products with no listing or variation linked to them alone",
         "descriptionsWithoutText": "{count} listing without a French or English text | {count} listings without a French or English text",
         "descriptionsUnlinked": "{count} listing linked to no product | {count} listings linked to no product",
-        "descriptionsBundles": "{count} bundle listing (several products or units) | {count} bundle listings (several products or units)"
+        "descriptionsBundles": "{count} bundle listing (several products or units) | {count} bundle listings (several products or units)",
+        "publishCatalogueTitle": "Publish the catalogue to {label}?",
+        "disconnectTitle": "Disconnect {label}?",
+        "disconnectConfirm": "Disconnect {label}"
     },
     "form": {
         "access": "Access",
@@ -164,11 +168,11 @@
         "secretKept": "Key saved ({hint}). Leave empty to keep it.",
         "salesContext": "Where to attach sales",
         "unknownItems": "When an item is unknown",
-        "add": "Add {label}"
+        "add": "Add {label}",
+        "save": "Save the service"
     },
     "modal": {
-        "edit": "Edit {label}",
-        "add": "Add {label}",
+        "edit": "Edit the service",
         "addService": "Add a service",
         "otherService": "Other service"
     },

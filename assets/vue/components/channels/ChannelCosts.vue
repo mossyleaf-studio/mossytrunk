@@ -23,7 +23,14 @@ const { t } = useI18n();
             <span class="channel-costs__amount">{{ formatCostAmount(cost) }}</span>
             <span class="channel-costs__actions">
                 <IconButton :icon="Pencil" :label="t('channels.costs.edit', { label: cost.label })" @click="emit('edit', cost)" />
-                <ConfirmButton :icon="Trash2" :label="t('channels.costs.remove', { label: cost.label })" :message="t('channels.costs.removeMessage')" @confirm="emit('remove', cost)" />
+                <ConfirmButton
+                    destructive
+                    :icon="Trash2"
+                    :label="t('channels.costs.remove', { label: cost.label })"
+                    :confirm-label="t('channels.costs.removeConfirm')"
+                    :message="t('channels.costs.removeMessage')"
+                    @confirm="emit('remove', cost)"
+                />
             </span>
         </li>
     </ul>

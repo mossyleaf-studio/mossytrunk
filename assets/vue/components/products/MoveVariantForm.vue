@@ -119,7 +119,7 @@ useFormDirty(dirty, () => form);
                 </FormField>
             </FormSection>
 
-            <FormActions>
+            <FormActions sticky>
                 <template #note>
                     <i18n-t :keypath="hasVariants ? 'products.move.summary' : 'products.move.wholeSummary'" scope="global">
                         <template #name>{{ product.displayName }}</template>
@@ -127,7 +127,7 @@ useFormDirty(dirty, () => form);
                     </i18n-t>
                 </template>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ t('products.move.submit') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ t(hasVariants ? 'products.move.submit' : 'products.move.submitWhole') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

@@ -141,16 +141,16 @@ onMounted(reload);
             </EventReport>
         </div>
 
-        <FormModal v-model:open="editOpen" :title="t('events.detail.editTitle')">
+        <FormModal v-model:open="editOpen" :context="event?.name" :title="t('events.detail.editTitle')">
             <EventForm v-if="event" :event="event" :submit="update" @saved="onEventSaved" @cancel="editOpen = false" />
         </FormModal>
-        <FormModal v-model:open="expenseOpen" :title="editingExpense ? t('events.detail.editExpense') : t('events.detail.newExpense')">
+        <FormModal v-model:open="expenseOpen" :context="event?.name" :title="editingExpense ? t('events.detail.editExpense') : t('events.detail.newExpense')">
             <ExpenseForm :expense="editingExpense" :submit="submitExpense" @saved="onExpenseSaved" @cancel="expenseOpen = false" />
         </FormModal>
-        <FormModal v-model:open="restockOpen" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
+        <FormModal v-model:open="restockOpen" size="lg" :context="event?.name" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
             <RestockForm v-if="event" :restock="editingRestock" :event="event" @saved="onRestockSaved" @cancel="restockOpen = false" />
         </FormModal>
-        <FormModal v-model:open="donationOpen" :title="t('events.detail.newDonation')">
+        <FormModal v-model:open="donationOpen" size="sm" :context="event?.name" :title="t('events.detail.newDonation')">
             <DonationForm :submit="receiveDonation" @saved="onDonationSaved" @cancel="donationOpen = false" />
         </FormModal>
     </AppLayout>

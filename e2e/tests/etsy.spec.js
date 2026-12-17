@@ -11,7 +11,7 @@ test('connect the Etsy shop, import its orders and link an unknown listing to a 
     await page.goto('/settings');
     await page.getByRole('button', { name: 'Ajouter un service' }).click();
     await page.getByRole('dialog', { name: 'Ajouter un service' }).getByRole('button', { name: /^Etsy/ }).click();
-    const form = page.getByRole('dialog', { name: 'Ajouter Etsy' });
+    const form = page.getByRole('dialog', { name: 'Ajouter un service' });
     await expect(form.locator('code')).toContainText('/settings/etsy/callback');
     await form.getByRole('textbox', { name: 'Keystring', exact: true }).fill('keystring123');
     await form.locator('input[type="password"]').fill('shared-secret');
@@ -34,7 +34,7 @@ test('connect the Etsy shop, import its orders and link an unknown listing to a 
     await expect(page.getByTestId('toast').last()).toContainText('1 commande importée');
     await services.getByRole('button', { name: /articles? à associer/ }).click();
 
-    const linker = page.getByRole('dialog', { name: 'Articles Etsy' });
+    const linker = page.getByRole('dialog', { name: 'Articles' });
     const a4 = linker.getByRole('listitem').filter({ hasText: /^Illustration forêt/ }).filter({ has: page.getByText('A4', { exact: true }) });
     await a4.getByRole('button', { name: 'Associer', exact: true }).click();
     await choose(page, a4.getByRole('combobox', { name: 'Produit' }), `${pin.name} — 6,00 €`);

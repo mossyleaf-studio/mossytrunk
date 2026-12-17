@@ -104,7 +104,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await page.getByRole('button', { name: 'Ajouter une remise' }).click();
     const grant = page.getByRole('dialog', { name: 'Ajouter une remise' });
     await shot('order-B-add-discount');
-    await grant.getByRole('button', { name: 'Appliquer' }).click();
+    await grant.getByRole('button', { name: 'Appliquer la remise' }).click();
     await toast(/Remise « Cadeau » appliquée\./);
     await total(/^\s*0,00/);
     await page.getByRole('button', { name: 'Retirer Cadeau' }).click();
@@ -118,7 +118,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     const merge = page.getByRole('dialog', { name: 'Fusionner deux commandes' });
     await merge.getByRole('radiogroup', { name: 'Commande à fusionner' }).waitFor();
     await shot('order-A-merge-dialog');
-    await merge.getByRole('button', { name: 'Fusionner', exact: true }).click();
+    await merge.getByRole('button', { name: 'Fusionner les commandes', exact: true }).click();
     await toast(new RegExp(`Commande ${refB} fusionnée dans celle-ci\\.`));
     await page.getByRole('cell', { name: /Escargot/ }).first().waitFor();
     await total(/^\s*32,00/);
@@ -153,7 +153,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await addSupply(2);
     await shot('order-A-supply-added');
     await supplies.getByRole('button', { name: /^Retirer Pochette/ }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer la fourniture' }).click();
     await toast(/retirée\.$/);
     await supplies.getByText('Aucune fourniture.').waitFor();
     await addSupply(1);
@@ -165,7 +165,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await page.getByRole('button', { name: 'Rembourser' }).click();
     await page.getByRole('alertdialog').waitFor();
     await shot('order-C-refund-confirm');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer le remboursement' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /^Rembourser \d/ }).click();
     await toast(/Commande remboursée\./);
     await page.getByText(/Remboursée le/).first().waitFor();
     await shot('order-C-refunded');
@@ -174,7 +174,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await page.getByRole('heading', { level: 1, name: `Commande ${refD}` }).waitFor();
     await page.getByRole('button', { name: 'Supprimer la commande' }).click();
     await shot('order-D-delete-confirm');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer la suppression' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer la commande' }).click();
     await page.waitForURL(/\/orders(\?.*)?$/);
     await page.getByRole('row').filter({ hasText: refA }).waitFor();
     console.log(`proof: "Remboursée" badges ${await page.getByText('Remboursée', { exact: true }).count()}, "Annulée" badges ${await page.getByText('Annulée', { exact: true }).count()}`);

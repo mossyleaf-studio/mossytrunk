@@ -30,8 +30,10 @@ const activeVariants = (type) => type.variants.filter((variant) => !type.archive
                     <IconButton :icon="Archive" :label="t('products.types.archive', { name: type.name })" @click="emit('archive', type)" />
                 </template>
                 <ConfirmButton
+                    destructive
                     :icon="Trash2"
                     :label="t('products.types.remove', { name: type.name })"
+                    :confirm-label="t('products.types.removeConfirm')"
                     :message="t('products.types.removeMessage')"
                     @confirm="emit('remove', type)"
                 />

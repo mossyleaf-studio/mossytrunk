@@ -47,11 +47,13 @@
         "current": "The period is not over yet: the amount may still change.",
         "noSales": "No sales: still declare a turnover of €0.",
         "withdraw": "Withdraw the declaration",
-        "withdrawConfirm": "Withdraw",
-        "withdrawMessage": "The period will go back to “to declare” in MossyTrunk. This changes nothing on urssaf.fr.",
+        "withdrawConfirm": "Withdraw the declaration",
+        "withdrawMessage": "The period goes back to “to declare”; nothing changes on urssaf.fr.",
         "declare": "Mark as declared ({count} order) | Mark as declared ({count} orders)",
         "payments": "Split by payment method",
-        "noPayment": "Payment not given"
+        "noPayment": "Payment not given",
+        "withdrawTitle": "Withdraw the declaration of {period}?",
+        "keep": "Keep the declaration"
     },
     "export": {
         "title": "Export orders",

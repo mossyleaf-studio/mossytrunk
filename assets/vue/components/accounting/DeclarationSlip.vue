@@ -76,7 +76,9 @@ const over = computed(() => !['current', 'upcoming', 'inactive'].includes(props.
                 v-if="period.status === 'declared' || period.status === 'changed'"
                 variant="ghost"
                 :label="t('accounting.slip.withdraw')"
+                :title="t('accounting.slip.withdrawTitle', { period: periodLabel(period) })"
                 :confirm-label="t('accounting.slip.withdrawConfirm')"
+                :cancel-label="t('accounting.slip.keep')"
                 :message="t('accounting.slip.withdrawMessage')"
                 @confirm="emit('withdraw', period)"
             />

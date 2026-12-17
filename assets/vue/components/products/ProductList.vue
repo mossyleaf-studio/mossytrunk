@@ -155,8 +155,10 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                     <IconButton v-if="product.archivedItself" :icon="ArchiveRestore" :label="t('products.list.restore', { name: product.displayName })" @click="emit('restore', product)" />
                     <IconButton v-else-if="!product.archived" :icon="Archive" :label="t('products.list.archive', { name: product.displayName })" @click="emit('archive', product)" />
                     <ConfirmButton
+                        destructive
                         :icon="Trash2"
                         :label="t('products.list.remove', { name: product.displayName })"
+                        :confirm-label="t('products.list.removeConfirm')"
                         :message="t('products.list.removeMessage')"
                         @confirm="emit('remove', product)"
                     />

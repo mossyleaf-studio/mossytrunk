@@ -36,7 +36,7 @@
         "counted": "Compté",
         "difference": "Écart",
         "countedOf": "Quantité comptée de {label}",
-        "ok": "OK"
+        "ok": "Conforme"
     },
     "discrepancies": {
         "title": "Commande manquante probable : {count} article (≈ {amount} de ventes) | Commande manquante probable : {count} articles (≈ {amount} de ventes)",
@@ -44,8 +44,8 @@
         "line": "{label} : {count} manquant | {label} : {count} manquants",
         "checkedAt": "inventaire du {date}",
         "dismiss": "Classer l'écart",
-        "dismissMessage": "L'écart de « {label} » ne sera plus signalé comme une commande manquante.",
-        "dismissConfirm": "Classer"
+        "dismissMessage": "Il ne sera plus signalé comme une commande manquante.",
+        "dismissTitle": "Classer l'écart de {label} ?"
     },
     "potential": {
         "title": "Stock à vendre",

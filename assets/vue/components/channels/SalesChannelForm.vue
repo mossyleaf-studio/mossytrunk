@@ -55,9 +55,9 @@ useFormDirty(dirty, () => form);
                     <BaseSelect v-model="form.service" :options="serviceOptions" :aria-label="t('channels.service')" />
                 </FormField>
             </FormSection>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ t(channel ? 'common.save' : 'channels.create') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ t(channel ? 'channels.save' : 'channels.create') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

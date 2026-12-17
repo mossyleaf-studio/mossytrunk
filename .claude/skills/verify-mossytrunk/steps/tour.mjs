@@ -101,7 +101,7 @@ export default async ({ page, shot }) => {
         await dialog('order-postage', page.getByRole('button', { name: /^Modifier l.affranchissement$/ }), 'Affranchissement');
         await dialog('order-note', page.getByRole('button', { name: 'Modifier le commentaire' }), 'Commentaire');
         await button('Rembourser').click();
-        await page.getByRole('button', { name: 'Confirmer le remboursement' }).waitFor();
+        await page.getByRole('button', { name: /^Rembourser \d/ }).waitFor();
         await shot('order-refund-confirm');
         await page.keyboard.press('Escape');
     });
@@ -194,7 +194,7 @@ export default async ({ page, shot }) => {
         await dialog('products-new-supply', button('Nouvelle fourniture'), /fourniture/i);
         await button('Articles').click();
         await dialog('products-restock', button('Réapprovisionner Sticker Brume'), /Réapprovisionner/);
-        await dialog('products-stock-history', button('Historique de la réserve de Sticker Brume'), /Réserve de/);
+        await dialog('products-stock-history', button('Historique de la réserve de Sticker Brume'), /Réserve/);
         await dialog('products-edit', button('Modifier Sticker Brume'), 'Modifier le produit');
         await dialog('products-move-variant', button('Déplacer une variante de Print Forêt'), /variante/i);
         await dialog('products-make-variant', button('Faire de Pin\'s Escargot une variante'), /variante/i);

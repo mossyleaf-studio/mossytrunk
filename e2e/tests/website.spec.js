@@ -20,7 +20,7 @@ test('add the website in the connected services and import the orders of its sho
     await expect(page.getByText('Aucun service. Ajoutez Etsy, SumUp ou Site web pour importer vos ventes.')).toBeVisible();
     await page.getByRole('button', { name: 'Ajouter un service' }).click();
     await page.getByRole('dialog', { name: 'Ajouter un service' }).getByRole('button', { name: /^Site web/ }).click();
-    const form = page.getByRole('dialog', { name: 'Ajouter Site web' });
+    const form = page.getByRole('dialog', { name: 'Ajouter un service' });
     await expect(form.getByRole('radio', { name: /En ligne/ })).toBeChecked();
     await expect(form.getByRole('radio', { name: /Me demander/ })).toBeChecked();
 

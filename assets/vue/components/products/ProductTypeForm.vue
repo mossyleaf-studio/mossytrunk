@@ -102,9 +102,9 @@ async function onSubmit() {
                 </FormField>
             </FormDisclosure>
 
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ type ? t('common.save') : t('products.types.create') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ type ? t('products.types.save') : t('products.types.create') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

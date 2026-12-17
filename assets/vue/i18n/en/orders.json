@@ -15,20 +15,23 @@
         "titleFallback": "Order",
         "back": "Orders",
         "delete": "Delete order",
-        "confirmDelete": "Confirm deletion",
         "importedFrom": "imported from {source}",
         "items": "Items",
         "amount": "Amount",
         "margin": "Margin",
         "externalReferences": "{source} ref. {references}",
-        "deleteMessage": "For an order entered by mistake: it disappears along with its stock withdrawal, as if it never existed. This cannot be undone.",
+        "deleteMessage": "For an order entered by mistake: its stock withdrawal is erased too.",
         "refund": "Refund",
-        "confirmRefund": "Confirm refund",
-        "refundMessage": "The customer gave the items back: they return to stock today and the order no longer counts in turnover. It stays in the history.",
+        "refundMessage": "It no longer counts in revenue and stays in the history.",
         "refunded": "Order refunded.",
         "refundedOn": "Refunded on {date}",
         "channel": "{channel} channel",
-        "cancelledOn": "Cancelled on {date}"
+        "cancelledOn": "Cancelled on {date}",
+        "refundTitle": "Refund {reference}?",
+        "refundConsequence": "{amount} refunded · {count} item back in stock | {amount} refunded · {count} items back in stock",
+        "refundConsequenceNone": "{amount} refunded",
+        "refundConfirm": "Refund {amount}",
+        "deleteTitle": "Delete {reference}?"
     },
     "eventFilter": {
         "label": "Event",
@@ -109,7 +112,7 @@
         "title": "Choose the product",
         "intro": "The sale keeps its price and date; the product leaves the stock like any sale.",
         "line": "{quantity} × amount typed at",
-        "save": "Link",
+        "save": "Link the product",
         "saved": "Sale linked to “{name}”."
     },
     "merge": {
@@ -119,18 +122,19 @@
         "choose": "Order to merge",
         "none": "No other order from the same event and source.",
         "items": "{count} item | {count} items",
-        "submit": "Merge",
+        "submit": "Merge the orders",
         "done": "Order {reference} merged into this one."
     },
     "selection": {
         "count": "{count} order selected | {count} orders selected",
         "delete": "Delete selection",
         "confirmDelete": "Delete {count} order? | Delete {count} orders?",
-        "deleteMessage": "For an order entered by mistake: it disappears along with its stock withdrawal. This cannot be undone. | For orders entered by mistake: they disappear along with their stock withdrawals. This cannot be undone.",
+        "deleteMessage": "For an order entered by mistake: its stock withdrawal is erased too. | For orders entered by mistake: their stock withdrawals are erased too.",
         "deleted": "{count} order deleted. | {count} orders deleted.",
         "addSupply": "Add a supply",
         "recompute": "Recompute channel costs",
-        "recomputed": "Costs recomputed for {count} order. | Costs recomputed for {count} orders."
+        "recomputed": "Costs recomputed for {count} order. | Costs recomputed for {count} orders.",
+        "deleteConfirm": "Delete {count} order | Delete {count} orders"
     },
     "filters": {
         "searchLabel": "Search orders",
@@ -156,20 +160,23 @@
         "severalChannels": "Select orders from a single channel to add a supply to them.",
         "intro": "Adds the supply to {count} order of the {channel} channel, taken from stock. | Adds the supply to each of the {count} orders of the {channel} channel, taken from stock.",
         "addLine": "Another supply",
-        "removeLine": "Remove supply {number}"
+        "removeLine": "Remove supply {number}",
+        "removeConfirm": "Remove the supply",
+        "submit": "Add the supply"
     },
     "postage": {
         "edit": "Edit the postage",
         "title": "Postage",
         "amount": "Postage",
         "hint": "What sending it cost (stamp, label…).",
-        "saved": "Postage saved."
+        "saved": "Postage saved.",
+        "submit": "Save the postage"
     },
     "discounts": {
         "add": "Add a discount",
         "rule": "Discount",
         "hint": "It applies to what is left to pay after the other discounts.",
-        "apply": "Apply",
+        "apply": "Apply the discount",
         "granted": "Discount “{name}” applied.",
         "withdraw": "Remove {label}",
         "withdrawn": "Discount “{name}” removed."
@@ -183,13 +190,14 @@
         "discountHint": "A catalogue discount when it explains the difference, otherwise a discount named after the service (e.g. “SumUp discount”).",
         "worthLess": "The chosen products are worth less than the amount paid: add more or choose others.",
         "alongWith": "Also split “{label}” ({amount}): one sale paid in several payments",
-        "save": "Split",
+        "save": "Split the line",
         "saved": "Sale split between the chosen products."
     },
     "note": {
         "title": "Comment",
         "edit": "Edit the comment",
         "empty": "No comment.",
-        "saved": "Comment saved."
+        "saved": "Comment saved.",
+        "submit": "Save the comment"
     }
 }

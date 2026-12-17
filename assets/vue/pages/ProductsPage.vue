@@ -187,27 +187,29 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
             <BaseButton @click="batchOpen = true">{{ t('products.selection.edit') }}</BaseButton>
             <ConfirmButton
                 variant="danger"
+                destructive
                 :label="t('products.selection.delete')"
-                :confirm-label="t('products.selection.confirmDelete', filters.selectedIds.value.length)"
+                :title="t('products.selection.confirmDelete', filters.selectedIds.value.length)"
+                :confirm-label="t('products.selection.deleteConfirm', filters.selectedIds.value.length)"
                 :message="t('products.selection.deleteMessage')"
                 @confirm="onRemoveSelected"
             />
         </SelectionBar>
 
-        <FormModal v-model:open="modalOpen" :title="modalTitle">
+        <FormModal v-model:open="modalOpen" size="lg" :context="editing?.displayName" :title="modalTitle">
             <ProductForm :product="editing" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
         </FormModal>
-        <FormModal v-model:open="moveOpen" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
+        <FormModal v-model:open="moveOpen" size="lg" :context="moving?.displayName" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
             <MoveVariantForm v-if="moving" :product="moving" :products="activeProducts" :submit="(payload) => moveVariant(moving.id, payload)" @moved="onMoved" @cancel="moving = null" />
         </FormModal>
-        <FormModal v-model:open="restockOpen" :title="t('products.page.restockTitle', { name: restocking?.displayName ?? '' })">
+        <FormModal v-model:open="restockOpen" :context="restocking?.displayName" :title="t('products.page.restockTitle')">
             <RestockForm v-if="restocking" :product="restocking" :submit="restock" @saved="onRestocked" @cancel="restocking = null" />
         </FormModal>
-        <BaseModal v-model:open="historyOpen" :title="t('products.page.stockTitle', { name: viewingStock?.displayName ?? '' })">
+        <BaseModal v-model:open="historyOpen" size="lg" :context="viewingStock?.displayName" :title="t('products.page.stockTitle')">
             <StockHistory v-if="viewingStock" :product="viewingStock" />
         </BaseModal>
         <ProductTypesModal v-model:open="typesOpen" @saved="onTypeSaved" @renamed="load" @changed="load" />
-        <FormModal v-model:open="batchOpen" :title="t('products.page.batchTitle')" :focus-field="false">
+        <FormModal v-model:open="batchOpen" size="lg" :context="t('products.selection.count', filters.selectedIds.value.length)" :title="t('products.page.batchTitle')" :focus-field="false">
             <ProductBatchForm :count="filters.selectedIds.value.length" :products="selectedProducts" :channels="channels" :submit="submitBatch" @saved="onBatchSaved" @cancel="batchOpen = false" />
         </FormModal>
     </AppLayout>

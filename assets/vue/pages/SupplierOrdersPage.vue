@@ -93,7 +93,7 @@ onMounted(async () => {
         <FormModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="large">
             <SupplierOrderForm :products="products" :suppliers="suppliers" :supplier-id="restockSupplier" :save-supplier="saveAndReload" :submit="place" :reload-products="loadProducts" @saved="onOrderSaved" @cancel="formOpen = false" />
         </FormModal>
-        <FormModal v-model:open="suppliersOpen" :title="t('purchasing.page.suppliers')">
+        <FormModal v-model:open="suppliersOpen" size="lg" :title="t('purchasing.page.suppliers')">
             <SupplierManager :suppliers="suppliers" :save="saveSupplier" @saved="onSupplierSaved" />
         </FormModal>
     </AppLayout>

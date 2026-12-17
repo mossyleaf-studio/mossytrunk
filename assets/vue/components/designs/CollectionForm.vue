@@ -40,9 +40,9 @@ useFormDirty(dirty, () => form);
                     <textarea v-model="form.description" rows="3" />
                 </FormField>
             </FormSection>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ collection ? t('common.save') : t('designs.collectionForm.create') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ collection ? t('designs.collectionForm.save') : t('designs.collectionForm.create') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

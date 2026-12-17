@@ -47,7 +47,7 @@ test('prepare a restock for an event, move its order-by day, tick it ordered, th
     await dialog.getByRole('textbox', { name: 'Note' }).fill('stickers holo');
     await expect(dialog.getByRole('radio', { name: 'Une date' })).toHaveCount(0);
     await choose(page, dialog.getByRole('combobox', { name: 'Événement' }), event.name);
-    await dialog.getByRole('button', { name: 'Préparer', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} préparé.`);
 
     const later = page.getByRole('region', { name: 'Plus tard' });
@@ -72,7 +72,7 @@ test('prepare a restock for an event, move its order-by day, tick it ordered, th
     const leadTime = edit.getByRole('spinbutton', { name: 'Délai de commande (jours)' });
     await leadTime.fill('16');
     await leadTime.press('Tab');
-    await edit.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await edit.getByRole('button', { name: 'Enregistrer le réassort', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} modifié.`);
 
     await expect(later).toHaveCount(0);
@@ -106,7 +106,7 @@ test('prepare a restock from an event, and the dashboard shows it when it is lat
     await expect(dialog.getByRole('combobox', { name: 'Événement' })).toHaveCount(0);
     await choose(page, dialog.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
     await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande (jours)' })).toHaveValue('7');
-    await dialog.getByRole('button', { name: 'Préparer', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} préparé.`);
 
     await page.goto('/dashboard');
@@ -189,7 +189,7 @@ test('prepare a restock from an upcoming event page, it shows on the planning fo
     const dialog = page.getByRole('dialog', { name: 'Préparer un réassort' });
     await expect(dialog.getByRole('combobox', { name: 'Événement' })).toHaveCount(0);
     await choose(page, dialog.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
-    await dialog.getByRole('button', { name: 'Préparer', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} préparé.`);
 
     await page.goto('/planning');
@@ -231,7 +231,7 @@ test('a restock needs an upcoming event and a lead time', async ({ page, request
     const leadTime = dialog.getByRole('spinbutton', { name: 'Délai de commande (jours)' });
     await leadTime.fill('4');
     await leadTime.press('Tab');
-    await dialog.getByRole('button', { name: 'Préparer', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(dialog.getByRole('group', { name: 'Événement' })).toContainText('Événement invalide.');
 
     await dialog.getByRole('combobox', { name: 'Événement' }).click();
@@ -239,6 +239,6 @@ test('a restock needs an upcoming event and a lead time', async ({ page, request
     await page.getByRole('option', { name: event.name, exact: true }).click();
     await leadTime.fill('');
     await leadTime.press('Tab');
-    await dialog.getByRole('button', { name: 'Préparer', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(dialog.getByRole('alert')).toContainText("Le délai de commande doit être d'au moins 1 jour.");
 });

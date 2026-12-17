@@ -78,7 +78,14 @@ function onSubmit() {
                 </div>
                 <span class="gabarit-manager__actions">
                     <IconButton :icon="Pencil" :label="t('designs.gabarits.edit', { name: gabarit.name })" @click="edit(gabarit)" />
-                    <ConfirmButton :icon="Trash2" :label="t('designs.gabarits.remove', { name: gabarit.name })" :message="t('designs.gabarits.removeMessage')" @confirm="onRemove(gabarit)" />
+                    <ConfirmButton
+                        destructive
+                        :icon="Trash2"
+                        :label="t('designs.gabarits.remove', { name: gabarit.name })"
+                        :confirm-label="t('designs.gabarits.removeConfirm')"
+                        :message="t('designs.gabarits.removeMessage')"
+                        @confirm="onRemove(gabarit)"
+                    />
                 </span>
             </template>
         </EditableList>

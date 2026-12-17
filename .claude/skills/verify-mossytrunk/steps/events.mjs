@@ -133,7 +133,7 @@ export default async ({ page, shot }) => {
     console.log(`proof: dismissing ${(await banner.textContent()).trim()}`);
     await shot('event-discrepancy-before');
     await banner.getByRole('button', { name: /Classer l.écart/ }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Classer', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: "Classer l'écart", exact: true }).click();
     await toast(/Écart de .* classé/);
     await shot('event-discrepancy-after');
     console.log('proof: stock_check_line dismissed_units>0|unexplained=0 for the dismissed line');

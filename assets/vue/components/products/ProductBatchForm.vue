@@ -95,7 +95,7 @@ useFormDirty(dirty, () => form);
 
             <BatchChannelPrice v-if="priced && channels.length" v-model="form.channelPrice" :channels="channels" :products="products" :errors="errors" />
 
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
                 <BaseButton type="submit" :loading="saving">{{ t('products.batch.apply', count) }}</BaseButton>
             </FormActions>

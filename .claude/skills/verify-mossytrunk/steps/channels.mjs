@@ -37,7 +37,7 @@ export default async ({ page, shot, choose }) => {
 
     await page.getByRole('button', { name: 'Supprimer Verify éphémère' }).click();
     await shot('channel-delete-confirm');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le canal' }).click();
     await toast(/Canal « Verify éphémère » supprimé\./);
     await page.getByRole('link', { name: 'Verify éphémère', exact: true }).waitFor({ state: 'hidden' });
 
@@ -80,7 +80,7 @@ export default async ({ page, shot, choose }) => {
     await costs.getByText('Frais fixe Verify').waitFor();
     await shot('channel-costs');
     await costs.getByRole('button', { name: 'Supprimer Frais fixe Verify' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le frais' }).click();
     await toast(/Frais « Frais fixe Verify » supprimé\./);
     await costs.getByText('Frais fixe Verify').waitFor({ state: 'hidden' });
 
@@ -104,7 +104,7 @@ export default async ({ page, shot, choose }) => {
 
     await page.getByRole('searchbox', { name: 'Rechercher un produit' }).fill('Sticker');
     await page.getByRole('button', { name: 'Modifier les prix affichés' }).click();
-    const batch = page.getByRole('dialog', { name: 'Modifier les prix de Verify Comptoir' });
+    const batch = page.getByRole('dialog', { name: 'Modifier les prix' });
     await choose(batch.getByRole('combobox', { name: 'Nouveau prix' }), "D'après un autre prix");
     await choose(batch.getByRole('combobox', { name: 'À partir de' }), 'Marchés');
     const adjustment = batch.getByRole('spinbutton', { name: 'Ajustement' });
@@ -120,7 +120,7 @@ export default async ({ page, shot, choose }) => {
 
     await page.getByRole('searchbox', { name: 'Rechercher un produit' }).fill('Sticker Brume');
     await page.getByRole('button', { name: 'Modifier le prix de Sticker Brume' }).click();
-    const price = page.getByRole('dialog', { name: 'Prix de Sticker Brume sur Verify Comptoir' });
+    const price = page.getByRole('dialog', { name: 'Prix sur Verify Comptoir' });
     await price.getByLabel('Prix', { exact: true }).fill('10');
     await shot('channel-price-filled');
     await price.getByRole('button', { name: 'Enregistrer' }).click();

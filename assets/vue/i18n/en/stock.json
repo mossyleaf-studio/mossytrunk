@@ -36,7 +36,7 @@
         "counted": "Counted",
         "difference": "Difference",
         "countedOf": "Counted quantity of {label}",
-        "ok": "OK"
+        "ok": "Matches"
     },
     "discrepancies": {
         "title": "Probable missing order: {count} item (≈ {amount} in sales) | Probable missing order: {count} items (≈ {amount} in sales)",
@@ -44,8 +44,8 @@
         "line": "{label}: {count} missing",
         "checkedAt": "stock check of {date}",
         "dismiss": "Dismiss the difference",
-        "dismissMessage": "The difference on “{label}” will no longer be flagged as a missing order.",
-        "dismissConfirm": "Dismiss"
+        "dismissMessage": "It will no longer be flagged as a missing order.",
+        "dismissTitle": "Dismiss the difference on {label}?"
     },
     "potential": {
         "title": "Stock left to sell",

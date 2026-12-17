@@ -21,8 +21,10 @@ const { t } = useI18n();
             <MoneyAmount :cents="supply.cost" class="order-supplies__cost" />
             <ConfirmButton
                 v-if="removable"
+                destructive
                 :icon="Trash2"
                 :label="t('orders.supplies.remove', { label: supply.label })"
+                :confirm-label="t('orders.supplies.removeConfirm')"
                 :message="t('orders.supplies.removeMessage')"
                 @confirm="emit('remove', supply)"
             />

@@ -84,7 +84,16 @@ onMounted(reload);
         <template #back><BackLink :href="listUrl('/supplier-orders')">{{ t('purchasing.detail.back') }}</BackLink></template>
         <template #actions>
             <template v-if="order && !receiving">
-                <ConfirmButton v-if="isOrdered" variant="ghost" :label="t('common.delete')" :message="t('purchasing.detail.deleteMessage', { reference: order.reference })" @confirm="onRemove" />
+                <ConfirmButton
+                    v-if="isOrdered"
+                    destructive
+                    variant="ghost"
+                    :label="t('common.delete')"
+                    :title="t('purchasing.detail.deleteTitle', { reference: order.reference })"
+                    :confirm-label="t('purchasing.detail.deleteConfirm')"
+                    :message="t('purchasing.detail.deleteMessage')"
+                    @confirm="onRemove"
+                />
                 <BaseButton variant="secondary" @click="mergeOpen = true">{{ t('purchasing.detail.merge') }}</BaseButton>
                 <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
                 <BaseButton v-if="isOrdered" @click="receiving = true">{{ t('purchasing.detail.unpack') }}</BaseButton>
@@ -151,7 +160,7 @@ onMounted(reload);
             </BaseCard>
         </div>
 
-        <FormModal v-model:open="editOpen" :title="t('purchasing.detail.editTitle')" variant="large">
+        <FormModal v-model:open="editOpen" :context="order?.reference" :title="t('purchasing.detail.editTitle')" variant="large">
             <SupplierOrderForm
                 v-if="order"
                 :order="order"
@@ -164,7 +173,7 @@ onMounted(reload);
                 @cancel="editOpen = false"
             />
         </FormModal>
-        <FormModal v-model:open="mergeOpen" :title="t('purchasing.detail.mergeTitle')">
+        <FormModal v-model:open="mergeOpen" :context="order?.reference" :title="t('purchasing.detail.mergeTitle')">
             <MergeSupplierOrderForm v-if="mergeOpen && order" :order="order" :orders="list" :submit="(absorbedId) => merge(orderId, absorbedId)" @merged="onMerged" @cancel="mergeOpen = false" />
         </FormModal>
     </AppLayout>

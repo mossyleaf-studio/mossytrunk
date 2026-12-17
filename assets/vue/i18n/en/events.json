@@ -49,7 +49,8 @@
         "dates": "Dates",
         "create": "Create event",
         "readiness": "Preparation",
-        "readinessHint": "Leave empty to keep the workspace margin: {n} day. | Leave empty to keep the workspace margin: {n} days."
+        "readinessHint": "Leave empty to keep the workspace margin: {n} day. | Leave empty to keep the workspace margin: {n} days.",
+        "save": "Save the event"
     },
     "list": {
         "empty": "No events.",
@@ -82,7 +83,8 @@
         "shared": "Share over several events",
         "sharedHint": "The amount is split equally between this event and the following ones, up to the number of events or the date given (whichever comes first).",
         "sharedOverEvents": "Number of events",
-        "sharedUntil": "Until"
+        "sharedUntil": "Until",
+        "save": "Save the expense"
     },
     "expenses": {
         "empty": "No expenses recorded.",

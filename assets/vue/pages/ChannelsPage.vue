@@ -56,7 +56,7 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
             <EmptyState v-else-if="!loadError">{{ t('channels.empty') }}</EmptyState>
         </BaseCard>
 
-        <FormModal v-model:open="modalOpen" :title="editing ? t('channels.editTitle', { name: editing.name }) : t('channels.add')">
+        <FormModal v-model:open="modalOpen" :context="editing?.name" :title="editing ? t('channels.editTitle') : t('channels.add')">
             <SalesChannelForm
                 v-if="modalOpen"
                 :key="editing?.id ?? 'new'"

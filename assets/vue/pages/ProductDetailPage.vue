@@ -191,10 +191,10 @@ onMounted(reload);
             </div>
         </div>
 
-        <FormModal v-model:open="editOpen" :title="t('products.page.editTitle')">
+        <FormModal v-model:open="editOpen" size="lg" :context="product?.displayName" :title="t('products.page.editTitle')">
             <ProductForm v-if="product" :product="product" :channels="channels" :submit="(payload) => update(productId, payload)" @saved="onSaved" @cancel="editOpen = false" />
         </FormModal>
-        <FormModal v-model:open="channelPriceOpen" :title="t('channels.prices.editTitle', { name: product?.displayName ?? '', channel: pricingChannel?.name ?? '' })">
+        <FormModal v-model:open="channelPriceOpen" size="sm" :context="product?.displayName" :title="t('channels.prices.editTitle', { channel: pricingChannel?.name ?? '' })">
             <ChannelPriceForm
                 v-if="channelPriceOpen && product && pricingChannel && mainChannel"
                 :key="pricingChannel.id"
@@ -206,7 +206,7 @@ onMounted(reload);
                 @cancel="channelPriceOpen = false"
             />
         </FormModal>
-        <FormModal v-model:open="restockOpen" :title="t('products.page.restockTitle', { name: product?.displayName ?? '' })">
+        <FormModal v-model:open="restockOpen" :context="product?.displayName" :title="t('products.page.restockTitle')">
             <RestockForm v-if="product" :product="product" :submit="restock" @saved="onRestocked" @cancel="restockOpen = false" />
         </FormModal>
     </AppLayout>

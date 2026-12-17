@@ -209,7 +209,7 @@ test('delete a product', async ({ page, request }) => {
     await page.goto('/products');
     await page.getByLabel('Rechercher un produit').fill(doomed.name);
     await page.getByRole('button', { name: `Supprimer ${doomed.name}` }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le produit' }).click();
 
     await expect(page.getByTestId('toast')).toContainText(`Produit « ${doomed.name} » supprimé.`);
     await expect(page.getByRole('row').filter({ hasText: doomed.name })).toHaveCount(0);
@@ -234,7 +234,7 @@ test('create a product type with a colour and a suggested code, then rename it, 
     await expect(types.getByRole('listitem').filter({ hasText: name })).toBeVisible();
 
     await types.getByRole('button', { name: `Modifier le type ${name}` }).click();
-    const edit = page.getByRole('dialog', { name: `Modifier le type ${name}` });
+    const edit = page.getByRole('dialog', { name: 'Modifier le type' });
     await expect(edit.getByRole('option', { name: 'Sarcelle' })).toHaveAttribute('aria-selected', 'true');
     await edit.getByRole('textbox', { name: /^Nom/ }).fill(renamed);
     await edit.getByRole('button', { name: 'Code et affichage' }).click();
@@ -271,7 +271,7 @@ test('delete the selected products', async ({ page, request }) => {
     await page.getByRole('checkbox', { name: `Sélectionner ${first.displayName}` }).check();
     await page.getByRole('checkbox', { name: `Sélectionner ${second.displayName}` }).check();
     await page.getByRole('region', { name: 'Sélection' }).getByRole('button', { name: 'Supprimer la sélection' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer 2 produits ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer 2 produits' }).click();
 
     await expect(page.getByTestId('toast')).toContainText('2 produits supprimés.');
     await expect(page.getByRole('row').filter({ hasText: first.displayName })).toHaveCount(0);

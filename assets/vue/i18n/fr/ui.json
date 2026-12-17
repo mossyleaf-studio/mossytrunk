@@ -10,13 +10,12 @@
         "nextMonth": "Mois suivant"
     },
     "confirm": {
-        "action": "Confirmer ?",
-        "message": "Cette action est définitive."
+        "title": "{action} ?"
     },
     "discard": {
         "title": "Abandonner la saisie ?",
         "message": "Ce qui a été saisi sera perdu.",
-        "action": "Abandonner",
+        "action": "Abandonner la saisie",
         "keep": "Continuer la saisie"
     },
     "toast": {

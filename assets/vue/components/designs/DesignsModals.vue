@@ -71,10 +71,10 @@ defineExpose({ newDesign, openCollection, openGabarits: () => { gabaritsOpen.val
     <FormModal v-model:open="designOpen" :title="t('designs.page.newDesign')">
         <DesignForm :collections="collections" :gabarits="gabarits" :collection-id="designCollectionId" :submit="actions.createDesign" @saved="onDesignSaved" @cancel="designOpen = false" />
     </FormModal>
-    <FormModal v-model:open="collectionOpen" :title="editingCollection ? t('designs.page.editCollection') : t('designs.page.newCollection')">
+    <FormModal v-model:open="collectionOpen" size="sm" :context="editingCollection?.name" :title="editingCollection ? t('designs.page.editCollection') : t('designs.page.newCollection')">
         <CollectionForm :collection="editingCollection" :submit="(payload) => actions.saveCollection(editingCollection?.id, payload)" @saved="onCollectionSaved" @cancel="collectionOpen = false" />
     </FormModal>
-    <FormModal v-model:open="releaseOpen" :title="release ? t('planning.form.editTitle') : t('planning.form.planTitle')">
+    <FormModal v-model:open="releaseOpen" :context="collection?.name" :title="release ? t('planning.form.editTitle') : t('planning.form.planTitle')">
         <ReleaseForm
             v-if="collection"
             :owner="{ kind: 'collection', id: collection.id }"
@@ -83,7 +83,7 @@ defineExpose({ newDesign, openCollection, openGabarits: () => { gabaritsOpen.val
             @cancel="releaseOpen = false"
         />
     </FormModal>
-    <FormModal v-model:open="gabaritsOpen" :title="t('designs.page.gabarits')">
+    <FormModal v-model:open="gabaritsOpen" size="lg" :title="t('designs.page.gabarits')">
         <GabaritManager :gabarits="gabarits" :save="actions.saveGabarit" :remove="actions.removeGabarit" @saved="onGabaritSaved" @removed="onGabaritRemoved" />
     </FormModal>
 </template>

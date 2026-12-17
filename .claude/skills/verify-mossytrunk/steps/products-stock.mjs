@@ -66,7 +66,7 @@ export default async ({ page, shot, fillDate, choose }) => {
 
     await search('Brume');
     await page.getByRole('button', { name: 'Réapprovisionner Sticker Brume' }).click();
-    dialog = page.getByRole('dialog', { name: 'Réapprovisionner Sticker Brume' });
+    dialog = page.getByRole('dialog', { name: 'Réapprovisionner' });
     await dialog.getByRole('spinbutton', { name: 'Quantité reçue' }).fill('5');
     await dialog.getByRole('spinbutton', { name: 'Total payé' }).fill('15');
     await shot('restock-filled');
@@ -74,7 +74,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await said('5 unités ajoutées au stock de « Sticker Brume ».');
     await shot('restock-saved');
     await page.getByRole('button', { name: 'Historique de la réserve de Sticker Brume' }).click();
-    dialog = page.getByRole('dialog', { name: 'Réserve de Sticker Brume' });
+    dialog = page.getByRole('dialog', { name: 'Réserve' });
     await dialog.waitFor();
     await shot('stock-history');
     await dialog.getByRole('button', { name: 'Fermer', exact: true }).click();
@@ -109,7 +109,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await said('Historique des prix mis à jour.');
     await shot('price-past-saved');
     await prices.getByRole('button', { name: /^Supprimer le prix du / }).last().click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le prix' }).click();
     await said("Prix supprimé de l'historique.");
     await shot('price-past-deleted');
 
@@ -140,7 +140,7 @@ export default async ({ page, shot, fillDate, choose }) => {
 
     await search('Ortie');
     await page.getByRole('button', { name: 'Supprimer Verify Ortie' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le produit' }).click();
     await said('Produit « Verify Ortie » supprimé.');
     await shot('deleted');
 
@@ -150,7 +150,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await dialog.getByRole('group', { name: 'Variante', exact: true }).getByRole('button', { name: 'A3', exact: true }).click();
     await dialog.getByLabel('Nom du produit').fill('Forêt A3');
     await shot('move-variant-filled');
-    await dialog.getByRole('button', { name: 'Déplacer', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Déplacer la variante', exact: true }).click();
     await said('Déplacé vers « Forêt A3 — A3 ».');
     await shot('move-variant-saved');
 };

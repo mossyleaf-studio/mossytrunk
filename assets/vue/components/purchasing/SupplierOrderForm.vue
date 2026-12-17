@@ -162,7 +162,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
 
             <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ order ? t('common.save') : t('purchasing.form.place') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ order ? t('purchasing.form.save') : t('purchasing.form.place') }}</BaseButton>
             </FormActions>
         </fieldset>
         <NewProductModal v-model:open="productOpen" :reload="reloadProducts" @created="onProductCreated" />

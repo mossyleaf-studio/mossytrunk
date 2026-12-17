@@ -52,14 +52,14 @@ test('a sales channel gets its own prices, one by one or in batch', async ({ pag
     await page.getByRole('link', { name }).click();
     await page.getByRole('searchbox', { name: 'Rechercher un produit' }).fill(type.name);
     await page.getByRole('button', { name: `Modifier le prix de ${fern.displayName}` }).click();
-    const price = page.getByRole('dialog', { name: `Prix de ${fern.displayName} sur ${name}` });
+    const price = page.getByRole('dialog', { name: `Prix sur ${name}` });
     await price.getByRole('switch').click();
     await price.getByRole('button', { name: 'Enregistrer' }).click();
     await closeToast(page, `Prix de ${fern.displayName} enregistré.`);
     await expect(page.getByRole('row').filter({ hasText: fern.displayName }).getByRole('cell').nth(2)).toContainText('6,00');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('button', { name: `Modifier le prix de ${moss.displayName}` }).click();
-    const mossPrice = page.getByRole('dialog', { name: `Prix de ${moss.displayName} sur ${name}` });
+    const mossPrice = page.getByRole('dialog', { name: `Prix sur ${name}` });
     await mossPrice.getByLabel('Prix', { exact: true }).fill('4,80');
     await mossPrice.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByRole('row').filter({ hasText: moss.displayName })).toContainText('4,80');
@@ -100,7 +100,7 @@ test('a channel offers supplies that are added to its orders, one by one or in b
     const dialog = page.getByRole('dialog', { name: 'Ajouter une fourniture' });
     await choose(page, dialog.getByRole('combobox', { name: 'Fourniture', exact: true }), sleeveName);
     await dialog.getByRole('spinbutton', { name: 'Quantité' }).fill('2');
-    await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Ajouter la fourniture', exact: true }).click();
     await expect(supplies).toContainText(`2 × ${sleeveName}`);
     await expect(supplies).toContainText('0,20');
 
@@ -111,7 +111,7 @@ test('a channel offers supplies that are added to its orders, one by one or in b
     await page.getByRole('region', { name: 'Sélection' }).getByRole('button', { name: 'Ajouter une fourniture' }).click();
     const batch = page.getByRole('dialog', { name: 'Ajouter une fourniture' });
     await batch.getByRole('button', { name: 'Une autre fourniture' }).click();
-    await batch.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await batch.getByRole('button', { name: 'Ajouter la fourniture', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Fourniture ajoutée à 2 commandes.');
 
     await page.goto(`/orders/${orders[0].id}`);

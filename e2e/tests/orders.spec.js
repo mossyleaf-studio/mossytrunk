@@ -149,7 +149,10 @@ test('delete an order from its detail page', async ({ page, request }) => {
 
     await page.goto(`/orders/${order.id}`);
     await page.getByRole('button', { name: 'Supprimer la commande' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer la suppression' }).click();
+    const confirm = page.getByRole('alertdialog', { name: `Supprimer ${order.reference} ?` });
+    const remove = confirm.getByRole('button', { name: 'Supprimer la commande' });
+    await expect(remove).toHaveClass(/button--danger/);
+    await remove.click();
 
     await expect(page).toHaveURL(/\/orders$/);
     await expect(page.getByRole('row').filter({ hasText: order.reference })).toHaveCount(0);
@@ -165,7 +168,11 @@ test('refund an order: it stays in the history and its items come back to stock'
 
     await page.goto(`/orders/${order.id}`);
     await page.getByRole('button', { name: 'Rembourser' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer le remboursement' }).click();
+    const confirm = page.getByRole('alertdialog', { name: `Rembourser ${order.reference} ?` });
+    await expect(confirm).toContainText(/8,00\s€ rendus · 2 articles remis en stock/);
+    const refund = confirm.getByRole('button', { name: /^Rembourser 8,00\s€$/ });
+    await expect(refund).not.toHaveClass(/button--danger/);
+    await refund.click();
 
     await expect(page.getByText(/Remboursée le/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Rembourser' })).toHaveCount(0);
@@ -208,7 +215,7 @@ test('delete several orders from the list', async ({ page, request }) => {
     await page.getByRole('checkbox', { name: `Sélectionner la commande ${second.reference}` }).check();
     await expect(page.getByRole('region', { name: 'Sélection' })).toContainText('2 commandes sélectionnées');
     await page.getByRole('button', { name: 'Supprimer la sélection' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer 2 commandes ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer 2 commandes' }).click();
 
     await expect(page.getByTestId('toast')).toContainText('2 commandes supprimées.');
     await expect(page.getByRole('row').filter({ hasText: first.reference })).toHaveCount(0);
@@ -259,12 +266,21 @@ test('closing the order form asks first once something is typed', async ({ page,
     await expect(form.getByRole('listitem').filter({ hasText: sticker.name })).toBeVisible();
 
     await page.mouse.click(4, 4);
-    await expect(confirm).toBeVisible();
-    await confirm.getByRole('button', { name: 'Continuer la saisie' }).click();
+    await expect(modal).toBeVisible();
+    await expect(confirm).toHaveCount(0);
 
     await modal.getByRole('button', { name: 'Fermer' }).click();
     await expect(confirm).toBeVisible();
-    await confirm.getByRole('button', { name: 'Abandonner' }).click();
+    await confirm.getByRole('button', { name: 'Abandonner la saisie' }).click();
+    await expect(modal).toHaveCount(0);
+});
+
+test('the order form has a cancel button that closes it', async ({ page }) => {
+    await page.goto('/orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const modal = page.getByRole('dialog', { name: 'Nouvelle commande' });
+
+    await modal.getByRole('button', { name: 'Annuler' }).click();
     await expect(modal).toHaveCount(0);
 });
 

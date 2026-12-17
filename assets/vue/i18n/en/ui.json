@@ -10,13 +10,12 @@
         "nextMonth": "Next month"
     },
     "confirm": {
-        "action": "Confirm?",
-        "message": "This action cannot be undone."
+        "title": "{action}?"
     },
     "discard": {
         "title": "Discard what you typed?",
         "message": "What you typed will be lost.",
-        "action": "Discard",
+        "action": "Discard the input",
         "keep": "Keep editing"
     },
     "toast": {
