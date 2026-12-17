@@ -208,6 +208,19 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, kept))
         self.assertEqual([], self.restricted_in_repo("src/Purchasing/Domain/SupplierOrderLine.php", lost))
 
+    def test_a_get_route_writes_nothing(self):
+        path = "src/Order/Presentation/Api/ShowOrderController.php"
+        route = "#[Route('/api/orders/{id}', methods: ['GET'])]\n"
+        owning = "<?php\n%s#[OwnTransaction('remote calls')]\nfinal class ShowOrderController {}\n" % route
+        committing = "<?php\n%sfinal class ShowOrderController {\n    public function __invoke() { $this->transaction->commit(); }\n}\n" % route
+        reading = "<?php\n%sfinal class ShowOrderController {\n    public function __invoke() { return $this->orders->find(); }\n}\n" % route
+        posting = "<?php\n#[Route('/api/orders', methods: ['POST'])]\n#[OwnTransaction('remote calls')]\nfinal class PlaceOrderController {}\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, owning)))
+        self.assertEqual(1, len(self.restricted_in_repo(path, committing)))
+        self.assertEqual([], self.restricted_in_repo(path, reading))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Presentation/Api/PlaceOrderController.php", posting))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Presentation/Web/ServiceCallbackController.php", owning))
+
     def test_a_decimal_amount_is_not_turned_into_cents_with_a_float(self):
         path = "src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php"
         self.assertEqual(1, len(self.restricted_in_repo(path, "        return (int) round((float) $euros * 100);\n")))

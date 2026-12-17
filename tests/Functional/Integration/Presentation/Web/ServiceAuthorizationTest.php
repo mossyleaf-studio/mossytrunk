@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Presentation\Web;
 
+use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\SignsInClient;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -23,6 +26,19 @@ final class ServiceAuthorizationTest extends WebTestCase
 
         $client->request('GET', $authorization);
         self::assertResponseRedirects('/settings?service=etsy&connection=connected');
+    }
+
+    public function testTheCallbackHoldsTheWorkspaceWhileItSavesTheTokens(): void
+    {
+        $client = self::createClient();
+        $member = self::createMember();
+        $client->loginUser(SecurityUser::fromUser($member));
+        self::addEtsy($client);
+        $client->request('GET', '/settings/etsy/connect');
+
+        $client->request('GET', (string) $client->getResponse()->headers->get('Location'));
+
+        self::assertFalse(self::anotherSessionCanTake($member->workspace()->id()->toRfc4122()));
     }
 
     public function testWithoutEtsyAddedTheConnectionIsUnavailable(): void
@@ -53,6 +69,26 @@ final class ServiceAuthorizationTest extends WebTestCase
         $client->request('GET', '/settings/etsy/callback?code=fake-code&state=forged');
 
         self::assertResponseRedirects('/settings?service=etsy&connection=refused');
+    }
+
+    private static function anotherSessionCanTake(string $workspace): bool
+    {
+        $params = self::getContainer()->get(Connection::class)->getParams();
+        $text = static fn (string $key): string => \is_scalar($params[$key] ?? null) ? (string) $params[$key] : '';
+        $other = DriverManager::getConnection([
+            'driver' => 'pdo_pgsql',
+            'host' => $text('host'),
+            'port' => (int) $text('port'),
+            'user' => $text('user'),
+            'password' => $text('password'),
+            'dbname' => $text('dbname'),
+        ]);
+        $other->beginTransaction();
+        $taken = $other->fetchOne('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))', [$workspace]);
+        $other->rollBack();
+        $other->close();
+
+        return true === $taken || 't' === $taken;
     }
 
     private static function addEtsy(KernelBrowser $client): void

@@ -9,6 +9,7 @@ use App\Integration\Application\AuthorizingConnector;
 use App\Integration\Application\Connectors;
 use App\Integration\Application\ServiceCredentials;
 use App\Integration\Application\ServiceTokens;
+use App\Shared\Application\AtomicChange;
 use App\Shared\Application\Transaction;
 
 final readonly class CompleteAuthorizationHandler
@@ -18,6 +19,7 @@ final readonly class CompleteAuthorizationHandler
         private AddedConnection $addedConnections,
         private ServiceCredentials $credentials,
         private ServiceTokens $tokens,
+        private AtomicChange $atomically,
         private Transaction $transaction,
     ) {
     }
@@ -28,9 +30,11 @@ final readonly class CompleteAuthorizationHandler
         $connection = $this->addedConnections->of($connector);
 
         $authorization = $connector->authorize($this->credentials->configured($connection), $code, $codeVerifier, $redirectUri);
-        $this->tokens->keep($connection, $authorization->tokens);
-        $connection->authorize($authorization->accountId, $authorization->accountName, $authorization->tokens->expiresAt);
-        $this->transaction->commit();
+        $this->atomically->apply(function () use ($connection, $authorization): void {
+            $this->tokens->keep($connection, $authorization->tokens);
+            $connection->authorize($authorization->accountId, $authorization->accountName, $authorization->tokens->expiresAt);
+            $this->transaction->commit();
+        });
 
         return $authorization->accountName;
     }

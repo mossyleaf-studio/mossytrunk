@@ -18,6 +18,6 @@ final readonly class SuggestProductReferenceHandler
 
     public function __invoke(?Ulid $typeId, string $name): string
     {
-        return $this->references->generate(null === $typeId ? null : $this->types->get($typeId), $name);
+        return $this->references->suggest(null === $typeId ? null : $this->types->get($typeId), $name);
     }
 }

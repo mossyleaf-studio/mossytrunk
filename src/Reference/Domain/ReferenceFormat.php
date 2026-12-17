@@ -61,14 +61,17 @@ class ReferenceFormat
      */
     public function issue(ReferenceSubject $subject, callable $taken): string
     {
-        $template = $this->template();
-        for ($attempt = 1;; ++$attempt) {
-            $rendered = $template->render($subject, $template->numbers() ? $this->nextNumber++ : $this->nextNumber);
-            $candidate = $template->varies() && $attempt <= self::RENDERINGS_BEFORE_SUFFIX ? $rendered : self::suffixed($rendered, $attempt);
-            if (!$taken($candidate)) {
-                return $candidate;
-            }
-        }
+        return $this->render($subject, $taken, $this->nextNumber);
+    }
+
+    /**
+     * @param callable(string): bool $taken
+     */
+    public function suggest(ReferenceSubject $subject, callable $taken): string
+    {
+        $number = $this->nextNumber;
+
+        return $this->render($subject, $taken, $number);
     }
 
     public function template(): ReferenceTemplate
@@ -89,6 +92,21 @@ class ReferenceFormat
     public function nextNumber(): int
     {
         return $this->nextNumber;
+    }
+
+    /**
+     * @param callable(string): bool $taken
+     */
+    private function render(ReferenceSubject $subject, callable $taken, int &$number): string
+    {
+        $template = $this->template();
+        for ($attempt = 1;; ++$attempt) {
+            $rendered = $template->render($subject, $template->numbers() ? $number++ : $number);
+            $candidate = $template->varies() && $attempt <= self::RENDERINGS_BEFORE_SUFFIX ? $rendered : self::suffixed($rendered, $attempt);
+            if (!$taken($candidate)) {
+                return $candidate;
+            }
+        }
     }
 
     private static function suffixed(string $reference, int $attempt): string

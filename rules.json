@@ -24,7 +24,8 @@
             "src/Integration/Presentation/Api/ImportSalesController.php",
             "src/Integration/Presentation/Api/PublishCatalogueController.php",
             "src/Integration/Presentation/Api/PublishReferencesController.php",
-            "src/Integration/Presentation/Api/ReadCatalogueController.php"
+            "src/Integration/Presentation/Api/ReadCatalogueController.php",
+            "src/Integration/Presentation/Web/ServiceCallbackController.php"
         ]
     },
     "envOutsideDeploy": {
@@ -1025,6 +1026,19 @@
             ],
             "allowReasons": {
                 "src/Integration/Infrastructure/Connector/Etsy/EtsyCatalogueMapper.php": "reads listings for the catalogue, not sales: a listing without id or title is skipped, a missing SKU or price means none"
+            }
+        },
+        {
+            "paths": [
+                "src/*/Presentation/*Controller.php"
+            ],
+            "pattern": "(?s)(?=.*methods: \\['GET')(?=.*(?:#\\[OwnTransaction\\b|->(?:commit|apply)\\())",
+            "reason": "a GET route writes nothing (RequestTransaction does not flush a safe request and fails in dev and test when a read leaves an entity changed): a route that saves is a POST, PUT, PATCH or DELETE",
+            "allow": [
+                "src/Integration/Presentation/Web/ServiceCallbackController.php"
+            ],
+            "allowReasons": {
+                "src/Integration/Presentation/Web/ServiceCallbackController.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing"
             }
         }
     ]
