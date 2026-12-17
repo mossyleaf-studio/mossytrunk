@@ -54,9 +54,9 @@ function release() {
 }
 
 function dissolve(group) {
-    const first = indicesOf(group.id)[0];
+    const first = lineKey(lines.value[indicesOf(group.id)[0]]);
     ungroup(grouped(), group.id);
-    return focusAfter(`[data-line-price="${first}"] input`);
+    return focusAfter(`[data-line-price="${lines.value.findIndex((line) => lineKey(line) === first)}"] input`);
 }
 </script>
 

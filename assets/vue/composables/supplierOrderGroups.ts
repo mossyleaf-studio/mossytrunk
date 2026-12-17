@@ -62,9 +62,9 @@ export function balanceOf(group: PriceGroup, lines: GroupedLine[], prices: (numb
     return { state: gap > 0 ? 'missing' : 'over', sum, gap };
 }
 
-export function createGroup(groups: PriceGroup[], id?: string): PriceGroup {
+export function createGroup(groups: PriceGroup[]): PriceGroup {
     sequence += 1;
-    const group = { id: id ?? `${Date.now().toString(36)}-${sequence}`, price: null };
+    const group = { id: `${Date.now().toString(36)}-${sequence}`, price: null };
     groups.push(group);
     return group;
 }
@@ -102,6 +102,7 @@ export function ungroup({ lines, groups }: Grouped, id: string): void {
         lines[index].group = null;
     });
     groups.splice(groups.findIndex((group) => group.id === id), 1);
+    sortByDisplay({ lines, groups });
 }
 
 export function removeLine(grouped: Grouped, index: number): void {
@@ -127,7 +128,12 @@ export function addLines(grouped: Grouped, added: AddedLine[], asGroup: boolean,
 export function groupLines(saved: SupplierOrderFormLine[]): Grouped {
     const groups: PriceGroup[] = [];
     const lines = saved.map((line) => ({ ...line }));
-    lines.forEach(({ group }) => { if (group !== null && !groups.some((other) => other.id === group)) createGroup(groups, group); });
+    const ids = new Map<string, string>();
+    lines.forEach((line) => {
+        if (line.group === null) return;
+        if (!ids.has(line.group)) ids.set(line.group, createGroup(groups).id);
+        line.group = ids.get(line.group) ?? null;
+    });
     groups.forEach((group) => { group.price = membersOf(lines, group.id).reduce((sum, index) => sum + (lines[index].totalPrice ?? 0), 0); });
     return { lines, groups };
 }

@@ -117,10 +117,18 @@ describe('grouping helpers', () => {
         expect(lines.map((l) => [l.productId, l.group, l.totalPrice])).toEqual([['a', null, 700], ['b', null, null], ['c', null, 5]]);
     });
 
-    it('rebuilds the groups of a saved order in first-appearance order, with their lines fixed', () => {
-        const saved = [line({ totalPrice: 600, group: 'k2' }), line({ totalPrice: 50, group: null }), line({ totalPrice: 400, group: 'k1' }), line({ totalPrice: 100, group: 'k2' })];
+    it('rebuilds the groups of a saved order in first-appearance order under safe fresh ids, with their lines fixed', () => {
+        const saved = [line({ totalPrice: 600, group: 'Groupe 1' }), line({ totalPrice: 50, group: null }), line({ totalPrice: 400, group: 'a"b\\' }), line({ totalPrice: 100, group: 'Groupe 1' })];
         const { lines, groups } = groupLines(saved);
-        expect(groups).toEqual([{ id: 'k2', price: 700 }, { id: 'k1', price: 400 }]);
-        expect(lines.map((l) => l.group)).toEqual(['k2', null, 'k1', 'k2']);
+        expect(groups.map((g) => g.price)).toEqual([700, 400]);
+        expect(groups.every((g) => /^[\w-]+$/.test(g.id))).toBe(true);
+        expect(lines.map((l) => l.group)).toEqual([groups[0].id, null, groups[1].id, groups[0].id]);
+    });
+
+    it('leaves the lines in display order when a group that is not last is undone', () => {
+        const lines = [line({ productId: 'a', group: 'x' }), line({ productId: 'b', group: 'y' }), line({ productId: 'c', group: null })];
+        const grouped = { lines, groups: [{ id: 'x', price: null }, { id: 'y', price: null }] };
+        ungroup(grouped, 'x');
+        expect(lines.map((l) => [l.productId, l.group])).toEqual([['b', 'y'], ['a', null], ['c', null]]);
     });
 });
