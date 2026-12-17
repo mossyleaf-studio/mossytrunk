@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Order\Domain;
 
+use App\Order\Domain\Exception\SupplyNotOnChannel;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
@@ -22,8 +23,9 @@ final readonly class OrderSupplies
     ) {
     }
 
-    public function add(ItemKey $key, SellableItem $supply, int $quantity, Money $cost): void
+    public function add(SellableItem $supply, int $quantity, Money $cost): void
     {
+        $key = $supply->key() ?? throw new SupplyNotOnChannel($supply->label(), $this->order->reference());
         $twin = $this->supplies->findFirst(static fn (int $position, OrderSupply $held): bool => $held->isFor($key));
         if (null === $twin) {
             $this->supplies->add(new OrderSupply($this->order, $key->productId, $supply, $quantity, $cost));
@@ -45,6 +47,14 @@ final readonly class OrderSupplies
                 $twin->add($supply->quantity(), $supply->cost());
             }
         }
+    }
+
+    /**
+     * @param callable(int, Money): ?Money $newCost
+     */
+    public function recost(ItemKey $key, callable $newCost): int
+    {
+        return \count(array_filter($this->supplies->toArray(), static fn (OrderSupply $supply): bool => $supply->isFor($key) && $supply->recost($newCost)));
     }
 
     public function remove(Ulid $supplyLineId): OrderSupply

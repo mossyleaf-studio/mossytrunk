@@ -48,7 +48,7 @@ final readonly class DoctrineSalesLedger implements SalesLedger
             <<<'SQL'
                 SELECT to_char(o.placed_at AT TIME ZONE :timezone, 'YYYY-MM') AS month, COALESCE(o.payment_method, :none) AS payment, SUM(o.total_cents) AS turnover
                 FROM "order" o
-                WHERE o.workspace_id = :workspace AND o.refunded_at IS NULL
+                WHERE o.workspace_id = :workspace AND o.status = 'open'
                 GROUP BY month, payment
                 SQL,
             ['workspace' => $this->workspace->current()->id()->toRfc4122(), 'timezone' => BusinessTime::ZONE, 'none' => PeriodTurnover::NO_PAYMENT_METHOD],
@@ -75,7 +75,7 @@ final readonly class DoctrineSalesLedger implements SalesLedger
     private function saleAt(string $aggregate): ?\DateTimeImmutable
     {
         $moment = $this->connection->fetchOne(
-            "SELECT {$aggregate}(placed_at) FROM \"order\" WHERE workspace_id = :workspace AND refunded_at IS NULL",
+            "SELECT {$aggregate}(placed_at) FROM \"order\" WHERE workspace_id = :workspace AND status = 'open'",
             ['workspace' => $this->workspace->current()->id()->toRfc4122()],
         );
 
@@ -95,7 +95,7 @@ final readonly class DoctrineSalesLedger implements SalesLedger
                     SUM(o.subtotal_cents) AS gross, SUM(o.discount_total_cents) AS discounts, SUM(o.shipping_cents) AS shipping,
                     SUM(o.cost_of_goods_cents) AS cost, SUM(o.supplies_cost_cents) AS supplies, SUM(o.channel_costs_cents) AS channel
                 FROM "order" o
-                WHERE o.workspace_id = :workspace AND o.refunded_at IS NULL AND {$condition}
+                WHERE o.workspace_id = :workspace AND o.status = 'open' AND {$condition}
                 GROUP BY grouped
                 SQL,
             ['workspace' => $this->workspace->current()->id()->toRfc4122(), ...$parameters],

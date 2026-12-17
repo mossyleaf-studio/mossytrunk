@@ -45,7 +45,7 @@ final readonly class DoctrineOrdersExport implements OrdersExport
                     SELECT COALESCE(STRING_AGG(reference, ', ' ORDER BY id), '') AS sale_references
                     FROM order_imported_sale WHERE order_id = o.id
                 ) s ON TRUE
-                WHERE o.workspace_id = :workspace AND o.refunded_at IS NULL
+                WHERE o.workspace_id = :workspace AND o.status = 'open'
                     AND o.placed_at >= :from AND o.placed_at < :until
                 ORDER BY o.placed_at, o.id
                 SQL,

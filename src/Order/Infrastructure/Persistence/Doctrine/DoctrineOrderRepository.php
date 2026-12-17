@@ -59,7 +59,7 @@ final readonly class DoctrineOrderRepository implements OrderRepository
     public function mergeCandidatesOf(Order $order): array
     {
         $query = $this->orders($order->eventId())
-            ->andWhere('o.refundedAt IS NULL')
+            ->andWhere("o.status = 'open'")
             ->andWhere('o.source = :source')
             ->andWhere('o.id != :order')
             ->setParameter('source', $order->source())

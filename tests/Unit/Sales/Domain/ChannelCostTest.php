@@ -12,6 +12,7 @@ use App\Order\Domain\EventReference;
 use App\Order\Domain\Exception\NegativePostage;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
+use App\Order\Domain\OrderMerge;
 use App\Product\Domain\Product;
 use App\Reporting\Domain\SalesFigures;
 use App\Sales\Domain\Exception\EmptyCostLabel;
@@ -60,7 +61,7 @@ final class ChannelCostTest extends TestCase
         $other = $this->order($etsy, 1);
         $other->stamp(Money::cents(100));
 
-        $order->absorb($other, new ChannelCharges($etsy));
+        (new OrderMerge())->absorb($order, $other, new ChannelCharges($etsy));
 
         self::assertSame([20, 195, 100], [$order->channelCharges()[0]->amount->amount(), $order->channelCharges()[1]->amount->amount(), $order->postage()->amount()]);
     }

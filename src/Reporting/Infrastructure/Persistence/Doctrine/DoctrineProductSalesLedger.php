@@ -84,7 +84,7 @@ final readonly class DoctrineProductSalesLedger implements ProductSalesLedger
                     SUM(CASE WHEN l.discount_cents > 0 THEN l.unit_price_cents * l.quantity ELSE 0 END) AS discounted_gross
                 FROM order_line l
                 JOIN "order" o ON o.id = l.order_id
-                WHERE o.workspace_id = :workspace AND o.refunded_at IS NULL AND {$condition}
+                WHERE o.workspace_id = :workspace AND o.status = 'open' AND {$condition}
                 GROUP BY {$group}
                 SQL,
             ['workspace' => $this->workspace->current()->id()->toRfc4122(), ...$parameters],

@@ -27,7 +27,7 @@ final readonly class DoctrineOrdersToCheck implements OrdersToCheck
         $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
                 SELECT o.id, o.reference, o.placed_at, o.source, o.payment_method, o.total_cents,
-                    o.refunded_at IS NOT NULL AS refunded, o.checked_at IS NOT NULL AS checked, l.lines
+                    o.status <> 'open' AS refunded, o.checked_at IS NOT NULL AS checked, l.lines
                 FROM "order" o
                 LEFT JOIN LATERAL (
                     SELECT JSON_AGG(JSON_BUILD_OBJECT(

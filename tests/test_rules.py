@@ -502,16 +502,25 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.repo("only-callers", [("src/Order/Application/GrantOrderDiscount/GrantOrderDiscountHandler.php", call)], config)))
         self.assertEqual(1, len(self.repo("only-callers", [("src/Integration/Application/ImportSales/ImportedOrderPlacement.php", call)], config)))
         self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/Order.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/OrderMerge.php", call)], config))
         self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/ChannelChargePolicy.php", "public function chargesOn(Order $order): array;\n")], config))
         self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry["allowReasons"]])
 
-    def test_an_order_method_takes_the_channel_policy_only_to_merge_or_recompute(self):
+    def test_an_order_takes_another_in_only_through_order_merge(self):
+        entry = self.configured("onlyCallers", method="takeIn")
+        config = {"onlyCallers": [entry]}
+        call = "$into->takeIn($other, $rates);\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Order/Application/MergeOrders/MergeOrdersHandler.php", call)], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/OrderMerge.php", call)], config))
+        self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry["allowReasons"]])
+
+    def test_an_order_method_takes_the_channel_policy_only_to_recompute(self):
         path = "src/Order/Domain/Order.php"
         sneaky = "public function grantDiscount(callable $grantOn, ChannelChargePolicy $charges): void\n{\n}\n"
         multiline = "public static function place(\n    string $reference,\n    ChannelChargePolicy $charges,\n): self\n{\n}\n"
         self.assertEqual(1, len(self.restricted_in_repo(path, sneaky)))
         self.assertEqual(1, len(self.restricted_in_repo(path, multiline)))
-        self.assertEqual([], self.restricted_in_repo(path, "public function absorb(self $other, ChannelChargePolicy $charges): void\n{\n}\n"))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "public function absorb(self $other, ChannelChargePolicy $charges): void\n{\n}\n")))
         self.assertEqual([], self.restricted_in_repo(path, "public function recomputeCharges(ChannelChargePolicy $charges): void\n{\n}\n"))
         self.assertEqual([], self.restricted_in_repo(path, "use App\\Order\\Domain\\ChannelChargePolicy;\n"))
 
@@ -520,10 +529,48 @@ class LocalRulesTest(unittest.TestCase):
         config = {"singleWriter": [entry]}
         path = entry["file"]
         writers = "".join("function %s() { $this->channelRates = $rates; }\n" % name for name in entry["writers"])
-        self.assertEqual(["__construct", "absorb", "recomputeCharges"], entry["writers"])
+        self.assertEqual(["__construct", "takeIn", "recomputeCharges"], entry["writers"])
         self.assertEqual([], self.repo("single-writer", [(path, writers + "function channelCharges() { return $this->channelRates; }\n")], config))
         self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function grantDiscount() { $this->channelRates = []; }\n")], config)))
-        self.assertEqual([], [name for name in entry["writers"] if name not in ("absorb", "recomputeCharges") and name not in entry["writerReasons"]])
+        self.assertEqual([], [name for name in entry["writers"] if name not in ("takeIn", "recomputeCharges") and name not in entry["writerReasons"]])
+
+    def order_writer(self, prop):
+        entries = json.loads((Path(__file__).parents[1] / "rules.json").read_text())["singleWriter"]
+        entry = next(entry for entry in entries if entry["file"] == "src/Order/Domain/Order.php" and prop in entry["props"])
+        return entry, {"singleWriter": [entry]}
+
+    def test_an_order_changes_its_lines_supplies_and_imported_sales_only_through_their_wrappers(self):
+        entry, config = self.order_writer("importedSales")
+        path = entry["file"]
+        wrapped = "function takeIn() { $this->lineSet()->absorb($l); }\nfunction __construct() { $this->lines = new ArrayCollection(); $this->supplies = new ArrayCollection(); $this->importedSales = new ArrayCollection(); }\n"
+        self.assertEqual(["lines", "supplies", "importedSales"], entry["props"])
+        self.assertEqual([], self.repo("single-writer", [(path, wrapped)], config))
+        for write in ("$this->lines->add($line);", "$this->supplies->removeElement($supply);", "$this->importedSales->clear();", "$this->importedSales = [];"):
+            self.assertEqual(1, len(self.repo("single-writer", [(path, wrapped + "function sneaky() { %s }\n" % write)], config)), write)
+
+    def test_an_order_status_changes_only_in_refund_and_cancel(self):
+        entry, config = self.order_writer("status")
+        path = entry["file"]
+        writers = "".join("function %s() { $this->status = $s; $this->refundedAt = $at; }\n" % name for name in entry["writers"])
+        self.assertEqual(["refund", "cancel"], entry["writers"])
+        self.assertEqual([], self.repo("single-writer", [(path, writers + "function isRefunded() { return $this->status !== $s; }\n")], config))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function settle() { $this->status = $s; }\n")], config)))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function settle() { $this->refundedAt = $at; }\n")], config)))
+
+    def test_an_order_records_its_figures_only_in_record(self):
+        entry, config = self.order_writer("total")
+        path = entry["file"]
+        writers = "function record() { %s }\n" % " ".join("$this->%s = $f;" % prop for prop in entry["props"])
+        self.assertEqual(["record"], entry["writers"])
+        self.assertEqual([], self.repo("single-writer", [(path, writers + "function profit() { return $this->total->subtract($this->costOfGoods); }\n")], config))
+        for prop in entry["props"]:
+            self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function stamp() { $this->%s = $f; }\n" % prop)], config)), prop)
+
+    def test_an_order_never_records_its_sales_and_its_channel_costs_apart(self):
+        path = "src/Order/Domain/Order.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "$this->recordSales();\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "$this->recordChannelCosts();\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "$this->record();\n"))
 
     def test_an_order_source_is_labelled_through_connectors_label_of(self):
         entry = self.configured("restricted", pattern=r"connectors->get\(\$\w+->source\(\)\)")

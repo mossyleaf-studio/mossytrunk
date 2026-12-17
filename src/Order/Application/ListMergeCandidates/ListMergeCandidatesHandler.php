@@ -8,6 +8,7 @@ use App\Integration\Application\Connectors;
 use App\Order\Application\ListOrders\OrderSummaryView;
 use App\Order\Application\OrderEvents;
 use App\Order\Domain\Order;
+use App\Order\Domain\OrderMerge;
 use App\Order\Domain\OrderRepository;
 use App\Sales\Domain\SalesChannelRepository;
 use Symfony\Component\Uid\Ulid;
@@ -19,6 +20,7 @@ final readonly class ListMergeCandidatesHandler
         private Connectors $connectors,
         private SalesChannelRepository $channels,
         private OrderEvents $events,
+        private OrderMerge $merge,
     ) {
     }
 
@@ -41,7 +43,7 @@ final readonly class ListMergeCandidatesHandler
                 null === $candidate->channelId() ? null : $names[$candidate->channelId()->toRfc4122()] ?? null,
                 $eventName,
             ),
-            array_filter($this->orders->mergeCandidatesOf($order), $order->canAbsorb(...)),
+            array_filter($this->orders->mergeCandidatesOf($order), fn (Order $candidate): bool => $this->merge->canAbsorb($order, $candidate)),
         ));
     }
 }

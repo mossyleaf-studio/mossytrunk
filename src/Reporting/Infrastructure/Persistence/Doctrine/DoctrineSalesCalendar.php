@@ -32,7 +32,7 @@ final readonly class DoctrineSalesCalendar implements SalesCalendar
                     o.event_id, e.name AS event_name, e.period_start, e.period_end
                 FROM "order" o
                 LEFT JOIN event e ON e.id = o.event_id
-                WHERE o.workspace_id = :workspace AND o.refunded_at IS NULL AND o.placed_at >= :from AND o.placed_at < :until
+                WHERE o.workspace_id = :workspace AND o.status = 'open' AND o.placed_at >= :from AND o.placed_at < :until
                 GROUP BY day, o.event_id, e.name, e.period_start, e.period_end
                 ORDER BY day, e.period_start NULLS LAST
                 SQL,
@@ -49,7 +49,7 @@ final readonly class DoctrineSalesCalendar implements SalesCalendar
                     to_char(MAX(o.placed_at) AT TIME ZONE :timezone, 'YYYY-MM-DD') AS last_sale
                 FROM order_line l
                 JOIN "order" o ON o.id = l.order_id
-                WHERE o.workspace_id = :workspace AND o.refunded_at IS NULL AND l.product_id IS NOT NULL
+                WHERE o.workspace_id = :workspace AND o.status = 'open' AND l.product_id IS NOT NULL
                     AND o.placed_at >= :from AND o.placed_at < :until
                 GROUP BY l.product_id, o.event_id
                 SQL,

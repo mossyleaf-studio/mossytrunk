@@ -15,6 +15,7 @@ use App\Order\Domain\ImportedSale;
 use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
+use App\Order\Domain\OrderMerge;
 use App\Order\Domain\PaymentMethod;
 use App\Product\Domain\Product;
 use App\Sales\Domain\ChannelKind;
@@ -320,7 +321,7 @@ final class OrderTest extends TestCase
             (new OrderedItem($this->sticker->sellable(null), 1))->costing(Money::cents(80)),
         ], new ImportedReceipt('sumup', 'TX-CASH', 'TX-CASH', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', 'Frais'), []);
 
-        $card->absorb($cash, new NoChannelCharges());
+        (new OrderMerge())->absorb($card, $cash, new NoChannelCharges());
 
         self::assertSame([['Sticker', 3, 240], ['T-shirt — M', 1, 900]], array_map(static fn ($line): array => [$line->label(), $line->quantity(), $line->cost()->amount()], $card->lines()));
         self::assertSame([3_200, 100, 3_100], [$card->subtotal()->amount(), $card->discountTotal()->amount(), $card->total()->amount()]);
@@ -333,7 +334,7 @@ final class OrderTest extends TestCase
     public function testTheFeesOfAnOrderAreKnownOnceTheServiceReportedThemForEachOfItsSales(): void
     {
         $order = $this->imported('TX1', 1, 400);
-        $order->absorb($this->imported('TX2', 1, 400), new NoChannelCharges());
+        (new OrderMerge())->absorb($order, $this->imported('TX2', 1, 400), new NoChannelCharges());
 
         self::assertNull($order->saleFees());
 
@@ -357,10 +358,10 @@ final class OrderTest extends TestCase
         $other = new EventReference(new Ulid(), 'Salon', DateRange::fromDates(new \DateTimeImmutable('2026-08-01'), new \DateTimeImmutable('2026-08-01')));
         $manual = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_source'), fn () => $this->imported('TX1', 1, 400)->absorb($manual, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_source'), fn () => $manual->absorb($this->imported('TX1', 1, 400), new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => Order::place('CMD-1', TestWorkspace::get(), $other, self::at('2026-08-01 10:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, [])->absorb($manual, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('same_order'), static fn () => $manual->absorb($manual, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_source'), fn () => (new OrderMerge())->absorb($this->imported('TX1', 1, 400), $manual, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_source'), fn () => (new OrderMerge())->absorb($manual, $this->imported('TX1', 1, 400), new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => (new OrderMerge())->absorb(Order::place('CMD-1', TestWorkspace::get(), $other, self::at('2026-08-01 10:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []), $manual, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('same_order'), static fn () => (new OrderMerge())->absorb($manual, $manual, new NoChannelCharges()));
     }
 
     public function testOrdersOfTheSameEventIdMergeEvenWhenBuiltFromDifferentReferences(): void
@@ -369,14 +370,14 @@ final class OrderTest extends TestCase
         $again = new EventReference($this->event->id, 'Japan Expo', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
         $other = Order::place('CMD-2', TestWorkspace::get(), $again, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
-        self::assertTrue($order->canAbsorb($other));
+        self::assertTrue((new OrderMerge())->canAbsorb($order, $other));
     }
 
     public function testOrdersWithoutAnEventMergeTogether(): void
     {
         $order = $this->withoutEvent('CMD-1', '2026-10-02 09:00');
 
-        self::assertTrue($order->canAbsorb($this->withoutEvent('CMD-2', '2026-10-02 09:05')));
+        self::assertTrue((new OrderMerge())->canAbsorb($order, $this->withoutEvent('CMD-2', '2026-10-02 09:05')));
     }
 
     public function testAnOrderWithAnEventAndOneWithoutAreNeverMergeable(): void
@@ -384,8 +385,8 @@ final class OrderTest extends TestCase
         $withEvent = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
         $withoutEvent = $this->withoutEvent('CMD-2', '2026-07-10 15:05');
 
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => $withEvent->absorb($withoutEvent, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => $withoutEvent->absorb($withEvent, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => (new OrderMerge())->absorb($withEvent, $withoutEvent, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => (new OrderMerge())->absorb($withoutEvent, $withEvent, new NoChannelCharges()));
     }
 
     public function testOrdersOfDifferentChannelsAreNotMerged(): void
@@ -395,10 +396,10 @@ final class OrderTest extends TestCase
         $unassigned = Order::place('CMD-3', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
         $onChannel = Order::place('CMD-4', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), new Ulid(), []);
 
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => $first->absorb($second, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => $second->absorb($first, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => $unassigned->absorb($onChannel, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => $onChannel->absorb($unassigned, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => (new OrderMerge())->absorb($first, $second, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => (new OrderMerge())->absorb($second, $first, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => (new OrderMerge())->absorb($unassigned, $onChannel, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => (new OrderMerge())->absorb($onChannel, $unassigned, new NoChannelCharges()));
     }
 
     public function testAnOrderCanAbsorbAnotherUnrefundedOrderOfItsEventAndSource(): void
@@ -408,10 +409,10 @@ final class OrderTest extends TestCase
         $refunded = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:10'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
         $refunded->refund(self::at('2026-07-20 10:00'));
 
-        self::assertTrue($order->canAbsorb($sameEvent));
-        self::assertFalse($order->canAbsorb($order));
-        self::assertFalse($order->canAbsorb($refunded));
-        self::assertFalse($order->canAbsorb($this->imported('TX1', 1, 400)));
+        self::assertTrue((new OrderMerge())->canAbsorb($order, $sameEvent));
+        self::assertFalse((new OrderMerge())->canAbsorb($order, $order));
+        self::assertFalse((new OrderMerge())->canAbsorb($order, $refunded));
+        self::assertFalse((new OrderMerge())->canAbsorb($order, $this->imported('TX1', 1, 400)));
     }
 
     public function testAnOrderIsTickedOffOnceCheckedAndCanBeUnticked(): void
@@ -437,7 +438,7 @@ final class OrderTest extends TestCase
         self::assertTrue($order->isRefunded());
         self::assertEquals(self::at('2026-07-20 10:00'), $order->refundedAt());
         DomainExceptions::assertThrown(new OrderAlreadyRefunded($order->reference()), static fn () => $order->refund(self::at('2026-07-21 10:00')));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('refunded'), fn () => $this->imported('TX2', 1, 400)->absorb($order, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('refunded'), fn () => (new OrderMerge())->absorb($this->imported('TX2', 1, 400), $order, new NoChannelCharges()));
         DomainExceptions::assertThrown(new RefundedOrderLocked($order->reference()), static fn () => $order->lineToIdentify($line->id()));
     }
 
