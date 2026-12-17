@@ -6,12 +6,14 @@ namespace App\Integration\Infrastructure\Connector\SumUp;
 
 use App\Integration\Application\ExternalLine;
 use App\Integration\Application\ExternalSale;
+use App\Integration\Infrastructure\Connector\RequiredField;
 use App\Order\Domain\PaymentMethod;
 use App\Shared\Domain\Money;
 use App\Shared\Infrastructure\Http\Json;
 
 final class SumUpPayloadMapper
 {
+    private const string SERVICE = 'SumUp';
     private const string KEYPAD_AMOUNT = 'custom amount';
     private const string PAYOUT = 'PAYOUT';
     private const string ONLINE = 'ECOM';
@@ -21,14 +23,14 @@ final class SumUpPayloadMapper
      */
     public function sale(array $transaction): ExternalSale
     {
-        $code = Json::string($transaction['transaction_code'] ?? '');
-        $paid = self::cents(Json::number($transaction['amount'] ?? 0)) - self::cents(Json::number($transaction['tip_amount'] ?? 0));
+        $code = RequiredField::string(self::SERVICE, $transaction, 'transaction_code');
+        $paid = self::cents(RequiredField::number(self::SERVICE, $transaction, 'amount')) - self::cents(Json::number($transaction['tip_amount'] ?? 0));
         $paymentMethod = self::paymentMethod($transaction['payment_type'] ?? null);
 
         return new ExternalSale(
             $code,
             $code,
-            new \DateTimeImmutable(Json::string($transaction['timestamp'] ?? '')),
+            RequiredField::instant(self::SERVICE, $transaction, 'timestamp'),
             array_map(self::line(...), Json::objects($transaction['products'] ?? [])),
             Money::cents($paid),
             Money::zero(),

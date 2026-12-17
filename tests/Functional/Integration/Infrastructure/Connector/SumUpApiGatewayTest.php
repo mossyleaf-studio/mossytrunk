@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Infrastructure\Connector;
 
+use App\Integration\Application\Exception\InvalidServicePayload;
 use App\Integration\Application\Exception\ServiceUnavailable;
 use App\Integration\Application\Exception\ServiceUnreachable;
 use App\Integration\Infrastructure\Connector\SumUp\SumUpApiGateway;
@@ -100,6 +101,20 @@ final class SumUpApiGatewayTest extends TestCase
         $transactions = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
 
         self::assertSame(['T-STAND'], array_column($transactions, 'id'));
+    }
+
+    public function testATransactionWithoutTimestampStopsTheRead(): void
+    {
+        $client = new MockHttpClient(static fn (string $method, string $url): MockResponse => str_contains($url, '/transactions/history?')
+            ? new JsonMockResponse(['items' => [['id' => 'a']], 'links' => []])
+            : new JsonMockResponse(['transaction_code' => 'T1', 'amount' => 4.0, 'products' => []]), 'https://api.sumup.com');
+
+        try {
+            iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
+            self::fail('The sale was booked.');
+        } catch (InvalidServicePayload $refused) {
+            self::assertSame(['service' => 'SumUp', 'field' => 'timestamp'], $refused->parameters());
+        }
     }
 
     public function testHttpErrorsAreReported(): void

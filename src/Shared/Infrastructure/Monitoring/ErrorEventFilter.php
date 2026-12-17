@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Infrastructure\Monitoring;
 
 use App\Shared\Domain\Exception\DomainException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Sentry\Event;
 use Sentry\EventHint;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -14,6 +15,10 @@ use Symfony\Component\Security\Core\Exception\AuthenticationException;
 final readonly class ErrorEventFilter
 {
     private const array SCRUBBED_REQUEST_PARTS = ['headers', 'cookies', 'data', 'query_string', 'env'];
+
+    public function __construct(private ExceptionMessageScrubber $scrubber = new ExceptionMessageScrubber())
+    {
+    }
 
     public function __invoke(Event $event, ?EventHint $hint = null): ?Event
     {
@@ -27,6 +32,7 @@ final readonly class ErrorEventFilter
             $request['url'] = strtok($request['url'], '?');
         }
         $event->setRequest($request);
+        ($this->scrubber)($event, $hint?->exception);
 
         return $event;
     }
@@ -36,6 +42,7 @@ final readonly class ErrorEventFilter
         return $exception instanceof DomainException
             || $exception instanceof AuthenticationException
             || $exception instanceof AccessDeniedException
+            || $exception instanceof UniqueConstraintViolationException
             || ($exception instanceof HttpExceptionInterface && $exception->getStatusCode() < 500);
     }
 }

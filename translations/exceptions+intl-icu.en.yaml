@@ -92,6 +92,7 @@ integration:
     service_not_connected: '{service} is not connected: connect it from Settings › Connected services.'
     service_not_registered: 'Unknown service “{service}”.'
     service_unreachable: 'Cannot reach {service}: {reason}'
+    invalid_service_payload: '{service} answered a sale without its “{field}”: nothing was imported, check the service and try again.'
     access_refused: '{service} refused access: check its token in Settings › Connected services.'
     integration_disabled: '{service} does not answer at this address: check the address in Settings › Connected services, and that the integration is enabled on the site.'
     invalid_setting: 'Invalid setting “{name}”.'

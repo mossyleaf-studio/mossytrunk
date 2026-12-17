@@ -24,7 +24,7 @@ final readonly class Money
     public static function fromDecimal(string|int|float $amount): self
     {
         $text = \is_string($amount) ? trim($amount) : number_format((float) $amount, 8, '.', '');
-        if (1 !== preg_match('/^(-?)(\d*)(?:\.(\d{0,2})(\d?)\d*)?$/', $text, $parts)) {
+        if (1 !== preg_match('/^(-?)(?=\.?\d)(\d*)(?:\.(\d{0,2})(\d?)\d*)?$/', $text, $parts)) {
             throw new InvalidDecimalAmount($text);
         }
         $cents = (int) $parts[2] * 100 + (int) str_pad($parts[3] ?? '', 2, '0') + ((int) ($parts[4] ?? 0) >= 5 ? 1 : 0);

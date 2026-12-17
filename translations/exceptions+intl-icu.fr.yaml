@@ -92,6 +92,7 @@ integration:
     service_not_connected: '{service} n''est pas connecté : connectez-le depuis Paramètres › Services connectés.'
     service_not_registered: 'Service inconnu « {service} ».'
     service_unreachable: 'Impossible de joindre {service} : {reason}'
+    invalid_service_payload: '{service} a renvoyé une vente sans « {field} » : rien n''a été importé, vérifiez le service puis réessayez.'
     access_refused: '{service} a refusé l''accès : vérifiez son jeton dans Paramètres › Services connectés.'
     integration_disabled: '{service} ne répond pas à cette adresse : vérifiez l''adresse dans Paramètres › Services connectés, et que l''intégration est activée sur le site.'
     invalid_setting: 'Paramètre invalide « {name} ».'
