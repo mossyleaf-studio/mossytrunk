@@ -78,7 +78,25 @@ class ServiceConnection
     /**
      * @param array<string, string> $settings
      */
-    public function configure(array $settings): bool
+    public function configure(array $settings): void
+    {
+        $this->settings = self::cleaned($settings);
+    }
+
+    /**
+     * @param array<string, string> $settings
+     */
+    public function wouldChangeWith(array $settings): bool
+    {
+        return self::cleaned($settings) !== $this->settings;
+    }
+
+    /**
+     * @param array<string, string> $settings
+     *
+     * @return array<string, string>
+     */
+    private static function cleaned(array $settings): array
     {
         $cleaned = [];
         foreach ($settings as $name => $value) {
@@ -92,10 +110,7 @@ class ServiceConnection
         }
         ksort($cleaned);
 
-        $changed = $cleaned !== $this->settings;
-        $this->settings = $cleaned;
-
-        return $changed;
+        return $cleaned;
     }
 
     public function choose(SalesContext $salesContext, UnknownItems $unknownItems): void

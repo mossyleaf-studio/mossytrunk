@@ -35,7 +35,8 @@ final readonly class ConnectionCredentials
         foreach ($description->plainFields() as $field) {
             $settings[$field->name] = $typed[$field->name];
         }
-        $changed = $connection->configure($settings);
+        $changed = $connection->wouldChangeWith($settings);
+        $connection->configure($settings);
         foreach ($description->secretFields() as $field) {
             if ('' !== $typed[$field->name] && $typed[$field->name] !== $stored[$field->name]) {
                 $this->secrets->keep($connection, $field->name, $typed[$field->name]);
