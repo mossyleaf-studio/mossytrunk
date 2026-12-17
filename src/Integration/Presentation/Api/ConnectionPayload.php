@@ -11,7 +11,6 @@ use App\Integration\Application\ServiceField;
 use App\Integration\Domain\SalesContext;
 use App\Integration\Domain\UnknownItems;
 use App\Shared\Domain\Exception\NotFound;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
@@ -27,11 +26,12 @@ final readonly class ConnectionPayload
     ) {
     }
 
-    public function settings(Request $request, string $service, bool $adding): ConnectionSettings
+    /**
+     * @param array<string, mixed> $raw
+     */
+    public function settings(string $service, array $raw, ?string $salesContext, ?string $unknownItems, bool $adding): ConnectionSettings
     {
         $description = $this->description($service);
-        $payload = $request->getPayload();
-        $raw = $payload->all('fields');
 
         $fields = [];
         foreach ($description->fields as $field) {
@@ -52,8 +52,8 @@ final readonly class ConnectionPayload
         return new ConnectionSettings(
             $description->key,
             $fields,
-            SalesContext::tryFrom($payload->getString('salesContext')),
-            UnknownItems::tryFrom($payload->getString('unknownItems')),
+            SalesContext::tryFrom($salesContext ?? ''),
+            UnknownItems::tryFrom($unknownItems ?? ''),
         );
     }
 

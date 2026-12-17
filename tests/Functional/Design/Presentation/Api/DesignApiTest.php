@@ -120,7 +120,7 @@ final class DesignApiTest extends WebTestCase
         $inCollection = Json::string(self::body($client), 'designId');
         $client->jsonRequest('POST', "/api/products/$loutre/design", ['gabaritId' => $sticker]);
         $standalone = Json::string(self::body($client), 'designId');
-        $client->jsonRequest('POST', "/api/products/$aigrette/design", ['gabaritId' => $print, 'designId' => $inCollection]);
+        $client->jsonRequest('POST', "/api/products/$aigrette/attach-design", ['gabaritId' => $print, 'designId' => $inCollection]);
         self::assertResponseStatusCodeSame(201);
         self::assertSame($inCollection, Json::string(self::body($client), 'designId'));
 

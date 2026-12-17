@@ -1,7 +1,6 @@
 problem:
     business_rule: 'Règle métier non respectée'
     conflict: 'Conflit'
-    unknown_periodicity: 'Périodicité inconnue.'
     check_fields: 'Vérifiez les champs du formulaire.'
     cross_origin:
         title: 'Requête refusée'
