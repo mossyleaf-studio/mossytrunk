@@ -61,6 +61,9 @@ function summary(report) {
     if (report.ordersWaitingForItems > 0) {
         parts.push(t('import.summary.ordersWaitingForItems', report.ordersWaitingForItems));
     }
+    if (report.salesUnreadable > 0) {
+        parts.push(t('import.summary.salesUnreadable', report.salesUnreadable));
+    }
     return t('import.summary.done', { service: report.label, parts: parts.join(', ') });
 }
 

@@ -33,10 +33,8 @@ final readonly class ImportSalesHandler
 
     private function import(string $service, FetchedSales $fetched): ImportReport
     {
-        $description = $fetched->description;
-
         $catalogue = $this->catalogues->create();
-        $import = $this->imports->start($fetched, $this->resolution->resolver($catalogue, $fetched->connection, $description->linePrices));
+        $import = $this->imports->start($fetched, $this->resolution->resolver($catalogue, $fetched->connection, $fetched->description->linePrices));
         $outcomes = [];
         foreach ($fetched->toImport as $id => $sale) {
             $outcomes[$id] = $this->importSale($sale, $import);
@@ -46,7 +44,7 @@ final readonly class ImportSalesHandler
 
         return new ImportReport(
             $service,
-            $description->label,
+            $fetched->description->label,
             self::countOf(SaleOutcome::Imported, $outcomes),
             $fetched->alreadyImported,
             $catalogue->growth->createdCount(),
@@ -58,6 +56,8 @@ final readonly class ImportSalesHandler
             self::countOf(SaleOutcome::WithoutItems, $outcomes),
             $fetched->feesUpdated,
             $fetched->cancelled,
+            $fetched->unreadable,
+            $fetched->unreadableReferences,
         );
     }
 

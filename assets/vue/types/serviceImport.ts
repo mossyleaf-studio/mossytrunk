@@ -12,6 +12,8 @@ export interface ImportReport {
     salesWithoutItems: number;
     feesUpdated: number;
     ordersCancelled: number;
+    salesUnreadable: number;
+    unreadableReferences: string[];
 }
 
 export interface ExternalItemComponent {

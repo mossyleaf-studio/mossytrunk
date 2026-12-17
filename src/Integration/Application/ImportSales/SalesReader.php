@@ -6,6 +6,7 @@ namespace App\Integration\Application\ImportSales;
 
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\OpenedConnection;
+use App\Integration\Application\UnreadableSale;
 
 final readonly class SalesReader
 {
@@ -13,17 +14,19 @@ final readonly class SalesReader
     {
     }
 
-    /**
-     * @return array<string, ExternalSale>
-     */
-    public function recent(OpenedConnection $opened): array
+    public function recent(OpenedConnection $opened): ReadSales
     {
         $sales = [];
+        $unreadable = [];
         foreach ($opened->connector->sales($opened->credentials, $this->window->since($opened->connection)) as $sale) {
+            if ($sale instanceof UnreadableSale) {
+                $unreadable[] = $sale;
+                continue;
+            }
             $sales[$sale->id] ??= $sale;
         }
         uasort($sales, static fn (ExternalSale $a, ExternalSale $b): int => $a->placedAt <=> $b->placedAt);
 
-        return $sales;
+        return new ReadSales($sales, $unreadable);
     }
 }

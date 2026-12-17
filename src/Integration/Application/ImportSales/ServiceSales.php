@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Integration\Application\ImportSales;
 
-use App\Integration\Application\ExternalSale;
 use App\Integration\Application\OpenedConnection;
 use App\Order\Domain\ImportedOrders;
 
@@ -18,19 +17,14 @@ final readonly class ServiceSales
     ) {
     }
 
-    /**
-     * @return array<string, ExternalSale>
-     */
-    public function read(OpenedConnection $opened): array
+    public function read(OpenedConnection $opened): ReadSales
     {
         return $this->sales->recent($opened);
     }
 
-    /**
-     * @param array<string, ExternalSale> $sales
-     */
-    public function settle(OpenedConnection $opened, array $sales): FetchedSales
+    public function settle(OpenedConnection $opened, ReadSales $read): FetchedSales
     {
+        $sales = $read->sales;
         $service = $opened->connection->service();
         $alreadyImported = array_flip($this->orders->importedExternalIds($service, array_map(strval(...), array_keys($sales))));
 
@@ -42,6 +36,8 @@ final readonly class ServiceSales
             \count($alreadyImported),
             $this->saleFees->settleImported($service, $sales),
             $this->cancellations->cancelImported($service, $sales),
+            \count($read->unreadable),
+            $read->unreadableReferences(),
         );
     }
 }
