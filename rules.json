@@ -48,9 +48,18 @@
         },
         {
             "file": "src/Design/Domain/Design.php",
-            "props": ["status"],
-            "writers": ["markValidated", "markInProgress"],
+            "props": ["status", "validatedAt", "current"],
+            "writers": ["markValidated", "markInProgress", "workOn"],
+            "writerReasons": {
+                "workOn": "puts the design on or off the bench, which only a design still in progress can be on"
+            },
             "reason": "a design's status changes only with the fields that go with it (validation date, bench)"
+        },
+        {
+            "file": "src/Design/Domain/Design.php",
+            "props": ["declinations"],
+            "writers": ["__construct"],
+            "reason": "a design's declinations change only through Declinations, built per call over the mapped collection"
         },
         {
             "file": "src/Product/Domain/Product.php",
@@ -71,7 +80,6 @@
         "assets/vue/layouts/AppLayout.vue": 275,
         "assets/vue/pages/DesignsPage.vue": 306,
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
-        "src/Design/Domain/Design.php": 299,
         "src/Discount/Domain/DiscountRule.php": 246,
         "src/Order/Domain/Order.php": 720,
         "src/Product/Domain/Product.php": 397
@@ -167,8 +175,7 @@
         "ratchet": {
             "App\\Order\\Domain\\Order": 115,
             "App\\Product\\Domain\\Product": 58,
-            "App\\Discount\\Domain\\DiscountRule": 40,
-            "App\\Design\\Domain\\Design": 48
+            "App\\Discount\\Domain\\DiscountRule": 40
         }
     },
     "onlyCallers": [

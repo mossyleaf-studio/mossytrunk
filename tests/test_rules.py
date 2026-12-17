@@ -341,6 +341,12 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual(1, len(self.repo("single-writer", [(path, "function other() { %s }" % write)], {"singleWriter": [{**entry, "writers": []}]})))
         self.assertEqual([], self.repo("single-writer", [(path, "function addLine() { $this->lines[] = $l; }\nfunction read() { return $this->lines; }")], {"singleWriter": [entry]}))
 
+    def test_single_writer_watches_every_property_of_an_entry(self):
+        path = "src/Design/Domain/Design.php"
+        entry = {"file": path, "props": ["status", "validatedAt", "current"], "writers": ["markValidated"], "reason": "together"}
+        self.assertEqual(1, len(self.repo("single-writer", [(path, "function markValidated() {}\nfunction workOn() { $this->current = true; }")], {"singleWriter": [entry]})))
+        self.assertEqual([], self.repo("single-writer", [(path, "function markValidated() { $this->validatedAt = $at; $this->current = false; }")], {"singleWriter": [entry]}))
+
     def test_single_writer_can_require_a_guard_call(self):
         path = "src/Order/Domain/Order.php"
         entry = {"file": path, "props": ["lines"], "writers": ["addLine"], "mustCall": "assertOpen", "reason": "guarded"}

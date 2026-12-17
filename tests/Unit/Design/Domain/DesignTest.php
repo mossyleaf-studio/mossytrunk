@@ -190,7 +190,9 @@ final class DesignTest extends TestCase
         self::assertEquals($product->id(), $declination->productId());
         self::assertSame(450, $declination->sellingPrice()->amount());
         self::assertSame([], $declination->pendingAdaptations());
-        self::assertTrue($design->hasProducts());
+        $this->expectException(DesignHasProducts::class);
+
+        $design->assertRemovable();
     }
 
     public function testAdoptingOnAGabaritAlreadyDeclinedIsRefused(): void
