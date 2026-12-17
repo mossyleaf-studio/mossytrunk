@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { formatCents, formatWholeCents } from '../../composables/useMoney.js';
+import { formatCents, formatWholeCents } from '../../composables/useMoney.ts';
 import { monthName } from '../../composables/useDashboard.js';
 
 const props = defineProps({

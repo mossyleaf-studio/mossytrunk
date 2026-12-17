@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import allocation from '../../../tests/Fixtures/cost-allocation.json';
 import rounding from '../../../tests/Fixtures/money-rounding.json';
-import { equally, fromCents, inEuros, proportionally, prorate, roundHalfAwayFromZero, toBasisPoints, toCents } from './cents.js';
+import { equally, fromCents, inEuros, proportionally, prorate, roundHalfAwayFromZero, toBasisPoints, toCents } from './cents.ts';
 
 describe('roundHalfAwayFromZero', () => {
     it.each([[0.5, 1], [-0.5, -1], [2.5, 3], [-2.5, -3], [1.4, 1], [-1.4, -1], [-0.2, 0]])('rounds %f to %i', (value, expected) => {

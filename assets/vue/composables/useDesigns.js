@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 
 export function useGabarits() {
     const api = useApi();

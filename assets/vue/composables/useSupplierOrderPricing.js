@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { inEuros as convert, prorate } from './cents.js';
+import { inEuros as convert, prorate } from './cents.ts';
 import { landedCosts } from './usePurchasing.js';
 
 export const BY_DISCOUNT = 'discount';

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 
-vi.mock('./useApi.js', () => ({ useApi: () => ({}) }));
+vi.mock('./useApi.ts', () => ({ useApi: () => ({}) }));
 
 const { BY_PAID, useSupplierOrderPricing } = await import('./useSupplierOrderPricing.js');
 

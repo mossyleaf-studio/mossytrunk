@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { NumberFieldInput, NumberFieldRoot } from 'reka-ui';
-import { fromCents, toCents } from '../../composables/cents.js';
+import { fromCents, toCents } from '../../composables/cents.ts';
 import { intlLocale } from '../../i18n/locale.js';
 
 const props = defineProps({

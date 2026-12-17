@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 
 const CHANNELS_URL = '/api/sales-channels';
 

@@ -1,4 +1,4 @@
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 import { useSession } from './useSession.js';
 
 export const THEMES = [

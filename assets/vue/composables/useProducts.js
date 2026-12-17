@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef } from 'vue';
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 
 export function useProducts() {
     const api = useApi();

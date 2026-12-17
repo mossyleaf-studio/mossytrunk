@@ -14,7 +14,7 @@ import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatDate } from '../../composables/useDate.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
-import { formatSignedCents } from '../../composables/useMoney.js';
+import { formatSignedCents } from '../../composables/useMoney.ts';
 
 const props = defineProps({
     history: { type: Array, required: true },

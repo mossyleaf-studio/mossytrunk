@@ -19,7 +19,7 @@ import ProductMovements from '../components/products/ProductMovements.vue';
 import RestockForm from '../components/products/RestockForm.vue';
 import StockHistory from '../components/products/StockHistory.vue';
 import { useDesignBoard, useGabarits } from '../composables/useDesigns.js';
-import { formatRatio } from '../composables/useMoney.js';
+import { formatRatio } from '../composables/useMoney.ts';
 import { visit } from '../composables/useNavigation.js';
 import { listUrl } from '../composables/useQueryState.js';
 import { useProducts } from '../composables/useProducts.js';

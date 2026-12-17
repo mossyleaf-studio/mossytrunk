@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 import { useToast } from './useToast.js';
 import { formatDate } from './useDate.js';
 import { t } from '../i18n/index.js';

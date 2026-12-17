@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 
 export const manualRulesOn = (rules, day) => rules.filter((rule) => rule.manual
     && (!rule.startsOn || rule.startsOn <= day)

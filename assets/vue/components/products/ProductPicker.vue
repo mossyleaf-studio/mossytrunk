@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseCombobox from '../ui/BaseCombobox.vue';
 import FieldError from '../ui/FieldError.vue';
 import VariantChoice from './VariantChoice.vue';
-import { formatCents } from '../../composables/useMoney.js';
+import { formatCents } from '../../composables/useMoney.ts';
 import { sameVariant } from '../../composables/useVariantStock.js';
 
 const props = defineProps({

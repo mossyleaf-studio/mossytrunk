@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.js';
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 
 const LOT_ORIGINS = {
     purchase: 'stock.origin.purchase',
