@@ -11,7 +11,6 @@ const { t } = useI18n();
 
 defineProps({
     products: { type: Array, required: true },
-    currency: { type: String, default: 'EUR' },
 });
 const mode = defineModel('mode', { type: String, default: 'product' });
 const productId = defineModel('productId', { type: String, default: '' });
@@ -25,8 +24,8 @@ const emit = defineEmits(['add', 'create']);
             <ToggleGroupItem value="type" class="chip">{{ t('purchasing.picker.wholeType') }}</ToggleGroupItem>
         </ChoiceGroup>
         <BaseButton variant="ghost" class="purchase-line-picker__create" @click="emit('create')"><Plus size="1rem" aria-hidden="true" /> {{ t('purchasing.form.newProduct') }}</BaseButton>
-        <ProductLineAdd v-if="mode === 'product'" v-model="productId" :products="products" :currency="currency" @add="emit('add', $event)" />
-        <TypeLinesAdd v-else :products="products" :currency="currency" @add="emit('add', $event)" />
+        <ProductLineAdd v-if="mode === 'product'" v-model="productId" :products="products" @add="emit('add', $event)" />
+        <TypeLinesAdd v-else :products="products" @add="emit('add', $event)" />
     </div>
 </template>
 

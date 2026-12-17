@@ -163,6 +163,7 @@ purchasing:
     non_positive_lead_time: 'Le délai de commande doit être d''au moins 1 jour.'
     supplier_orders_not_mergeable: 'Ces commandes fournisseur ne peuvent pas être fusionnées : {reason, select, same_order {c''est la même commande} different_supplier {elles ne viennent pas du même fournisseur} different_status {l''une est reçue, l''autre non} different_currency {elles ne sont pas dans la même devise au même taux} supplier_reference_too_long {leurs références fournisseur jointes dépasseraient 100 caractères} other {{reason}}}.'
     unknown_product_purchased: '« {label} » n''est pas un produit du catalogue : il ne peut pas être commandé à un fournisseur.'
+    price_group_too_long: 'Le nom d''un groupe ne peut pas dépasser {max} caractères.'
     supplier_reference_too_long: 'La référence fournisseur ne peut pas dépasser {max} caractères.'
     discount_exceeds_lines: 'La remise globale ne peut pas dépasser le prix des produits.'
     empty_supplier_name: 'Le nom du fournisseur est obligatoire.'

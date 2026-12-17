@@ -8,6 +8,7 @@ use App\Product\Domain\Product;
 use App\Purchasing\Domain\Currency;
 use App\Purchasing\Domain\Exception\InvalidPurchase;
 use App\Purchasing\Domain\Exception\NonPositiveLeadTime;
+use App\Purchasing\Domain\Exception\PriceGroupTooLong;
 use App\Purchasing\Domain\Exception\SupplierOrderAlreadyReceived;
 use App\Purchasing\Domain\Exception\SupplierOrderNotReceived;
 use App\Purchasing\Domain\Exception\SupplierOrdersNotMergeable;
@@ -321,6 +322,45 @@ final class SupplierOrderTest extends TestCase
 
         $this->expectException(InvalidPurchase::class);
         $order->referToSupplierOrder(str_repeat('X', 101));
+    }
+
+    public function testALineKeepsItsTrimmedPriceGroupAndABlankOneMeansNone(): void
+    {
+        $order = SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [
+            new PurchasedItem($this->sticker->sellable(null), 10, Money::cents(500), group: '  Faune '),
+            new PurchasedItem($this->print->sellable('A5'), 10, Money::cents(500), group: '   '),
+            new PurchasedItem($this->print->sellable('A4'), 10, Money::cents(500)),
+        ]);
+
+        self::assertSame(['Faune', null, null], array_map(static fn (SupplierOrderLine $line): ?string => $line->priceGroup(), $order->lines()));
+    }
+
+    public function testAPriceGroupOfOneHundredCharactersIsAllowedButNotMore(): void
+    {
+        $item = static fn (Product $product, string $group): PurchasedItem => new PurchasedItem($product->sellable(null), 1, Money::cents(100), group: $group);
+
+        $order = SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [$item($this->sticker, str_repeat('é', 100))]);
+        self::assertSame(100, mb_strlen((string) $order->lines()[0]->priceGroup()));
+
+        $this->expectException(PriceGroupTooLong::class);
+        SupplierOrder::place('CMF-2', $this->printer, new \DateTimeImmutable('2026-09-01'), [$item($this->sticker, str_repeat('é', 101))]);
+    }
+
+    public function testAbsorbingLinesKeepsTheGroupOfTheKeptLineAndOfTheAppendedOnes(): void
+    {
+        $order = SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [
+            new PurchasedItem($this->sticker->sellable(null), 10, Money::cents(500), group: 'Faune'),
+            new PurchasedItem($this->print->sellable('A5'), 10, Money::cents(500)),
+        ]);
+        $other = SupplierOrder::place('CMF-2', $this->printer, new \DateTimeImmutable('2026-09-01'), [
+            new PurchasedItem($this->sticker->sellable(null), 5, Money::cents(100), group: 'Autre'),
+            new PurchasedItem($this->print->sellable('A5'), 5, Money::cents(100), group: 'Faune'),
+            new PurchasedItem($this->print->sellable('A4'), 5, Money::cents(100), group: 'Faune'),
+        ]);
+
+        $order->absorb($other);
+
+        self::assertSame(['Faune', null, 'Faune'], array_map(static fn (SupplierOrderLine $line): ?string => $line->priceGroup(), $order->lines()));
     }
 
     public function testAbsorbingAnOrderJoinsTheSupplierReferences(): void

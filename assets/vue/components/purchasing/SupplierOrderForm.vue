@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -20,6 +20,7 @@ import SupplierSelect from './SupplierSelect.vue';
 import { formatCents } from '../../composables/useMoney.ts';
 import { localDay } from '../../composables/useDate.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { addLines, groupLines, validate } from '../../composables/supplierOrderGroups.ts';
 import { toPayload } from '../../composables/supplierOrderPayload.ts';
 import { useSupplierOrderDraft } from '../../composables/useSupplierOrderDraft.js';
 import { BY_DISCOUNT, BY_PAID, useSupplierOrderPricing } from '../../composables/useSupplierOrderPricing.js';
@@ -38,24 +39,26 @@ const props = defineProps({
 });
 const emit = defineEmits(['saved', 'cancel']);
 
-const blank = () => ({ supplierId: props.supplierId, orderedOn: localDay(), receivedOn: null, supplierReference: '', lines: [], discount: 0, deliveryFees: 0, currency: 'EUR', exchangeRate: 1 });
+const blank = () => ({ supplierId: props.supplierId, orderedOn: localDay(), receivedOn: null, supplierReference: '', lines: [], groups: [], discount: 0, deliveryFees: 0, currency: 'EUR', exchangeRate: 1 });
 const fromOrder = (order) => ({
     supplierId: order.supplier.id,
     orderedOn: order.orderedOn,
     receivedOn: order.receivedOn,
     supplierReference: order.supplierReference ?? '',
-    lines: order.lines.map(({ productId, variant, label, orderedQuantity, totalPrice, receivedQuantity }) => ({ productId, variant, label, quantity: orderedQuantity, totalPrice, received: receivedQuantity })),
+    ...groupLines(order.lines.map(({ productId, variant, label, orderedQuantity, totalPrice, receivedQuantity, group }) => ({ productId, variant, label, quantity: orderedQuantity, totalPrice, received: receivedQuantity, group }))),
     discount: order.discount,
     deliveryFees: order.deliveryFees,
     currency: order.currency,
     exchangeRate: order.exchangeRate,
 });
 const form = reactive(props.order ? fromOrder(props.order) : blank());
-const { saving, errors, run } = useFormSubmit();
+const { saving, errors: serverErrors, run } = useFormSubmit();
+const attempted = ref(false);
 const received = computed(() => props.order?.status === 'received');
-const { adjustBy, paid, subtotal, paidTooHigh, discount, total, dollars, inEuros, unitCosts } = useSupplierOrderPricing(form);
+const { adjustBy, paid, prices, subtotal, paidTooHigh, discount, total, dollars, inEuros, unitCosts } = useSupplierOrderPricing(form);
 const { restored: draftRestored, otherKept: otherDraftKept, discard: discardDraft, forget: forgetDraft } = useSupplierOrderDraft({ form, adjustBy, paid, blank, supplierId: props.supplierId, enabled: !props.order });
 
+const formElement = ref(null);
 const productOpen = ref(false);
 const pickerMode = ref('product');
 const pickedProductId = ref('');
@@ -68,20 +71,25 @@ function onProductCreated(id) {
 const currencyOptions = computed(() => ['EUR', 'USD'].map((code) => ({ value: code, label: t(`purchasing.form.currencies.${code}`) })));
 const rateFormat = { maximumFractionDigits: 6 };
 
-function addLine(line) {
-    const existing = form.lines.find((l) => l.productId === line.productId && l.variant === line.variant);
-    if (existing) {
-        existing.quantity += line.quantity;
-        existing.totalPrice = (existing.totalPrice ?? 0) + line.totalPrice;
-        if (received.value) existing.received = (existing.received ?? 0) + line.quantity;
-        return;
-    }
-    form.lines.push(received.value ? { ...line, received: line.quantity } : line);
-}
+const onAdd = ({ lines, group }) => addLines(form, lines, group, received.value);
+
+const priceMessages = () => ({
+    linePrice: t('purchasing.form.errors.linePrice'),
+    groupName: t('purchasing.form.errors.groupName'),
+    duplicateName: t('purchasing.form.errors.duplicateName'),
+    groupPrice: t('purchasing.form.errors.groupPrice'),
+    form: t('purchasing.form.errors.unbalanced'),
+});
+
+const errors = computed(() => ({ ...serverErrors.value, ...(attempted.value ? validate(form, priceMessages()) : {}) }));
+const FIRST_FAULT = '.supplier-order-lines [role=alert], .supplier-order-group__status--missing, .supplier-order-group__status--over';
 
 async function onSubmit() {
-    if (paidTooHigh.value) {
-        errors.value = { paid: t('purchasing.form.paidTooHigh') };
+    if (paidTooHigh.value) return;
+    attempted.value = true;
+    if (Object.keys(validate(form, priceMessages())).length) {
+        await nextTick();
+        formElement.value.querySelector(FIRST_FAULT)?.scrollIntoView({ block: 'center' });
         return;
     }
     await run(async () => {
@@ -96,7 +104,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value]);
 </script>
 
 <template>
-    <form class="supplier-order-form" novalidate @submit.prevent="onSubmit">
+    <form ref="formElement" class="supplier-order-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormError v-if="errors.form">{{ errors.form }}</FormError>
             <p v-if="draftRestored" class="supplier-order-form__draft" role="status">
@@ -127,8 +135,8 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value]);
             </FormSection>
 
             <FormSection :title="t('purchasing.form.orderedProducts')" :description="received ? t('purchasing.form.receivedHint') : null">
-                <SupplierOrderLines v-model="form.lines" :currency="form.currency" :received="received" :errors="errors" :unit-costs="unitCosts" :subtotal="subtotal" />
-                <PurchaseLinePicker v-model:mode="pickerMode" v-model:product-id="pickedProductId" :products="products" :currency="form.currency" @add="addLine" @create="productOpen = true" />
+                <PurchaseLinePicker v-model:mode="pickerMode" v-model:product-id="pickedProductId" :products="products" @add="onAdd" @create="productOpen = true" />
+                <SupplierOrderLines v-model:lines="form.lines" v-model:groups="form.groups" :currency="form.currency" :received="received" :errors="errors" :prices="prices" :unit-costs="unitCosts" :subtotal="subtotal" />
             </FormSection>
 
             <FormSection :title="t('purchasing.form.extras')" :description="t('purchasing.form.extrasHint')">

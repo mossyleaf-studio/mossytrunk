@@ -44,7 +44,7 @@ export function useSupplierOrderDraft({ form, adjustBy, paid, blank, supplierId,
             otherKept.value = true;
             return;
         }
-        Object.assign(form, { ...blank(), ...draft.form, supplierId: supplierId || draft.form.supplierId });
+        Object.assign(form, { ...blank(), ...draft.form, lines: (draft.form.lines ?? []).map((line) => ({ group: null, ...line })), supplierId: supplierId || draft.form.supplierId });
         adjustBy.value = draft.adjustBy ?? BY_DISCOUNT;
         paid.value = draft.paid ?? null;
         restored.value = true;

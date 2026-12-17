@@ -6,9 +6,11 @@ namespace App\Purchasing\Domain;
 
 use App\Purchasing\Domain\Exception\NegativeReceivedQuantity;
 use App\Purchasing\Domain\Exception\NonPositiveOrderedQuantity;
+use App\Purchasing\Domain\Exception\PriceGroupTooLong;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\OptionalText;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -17,6 +19,8 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\Table(name: 'supplier_order_line')]
 class SupplierOrderLine
 {
+    public const PRICE_GROUP_MAX_LENGTH = 100;
+
     #[ORM\Id]
     #[ORM\Column(type: UlidType::NAME, unique: true)]
     private Ulid $id;
@@ -49,6 +53,9 @@ class SupplierOrderLine
     #[ORM\Column(nullable: true)]
     private ?int $receivedQuantity = null;
 
+    #[ORM\Column(length: self::PRICE_GROUP_MAX_LENGTH, nullable: true)]
+    private ?string $priceGroup;
+
     #[ORM\Column]
     private int $position;
 
@@ -60,6 +67,10 @@ class SupplierOrderLine
         if ($purchased->totalPrice->isNegative()) {
             throw new NegativeAmount('paid_price');
         }
+        $priceGroup = OptionalText::of($purchased->group);
+        if (null !== $priceGroup && mb_strlen($priceGroup) > self::PRICE_GROUP_MAX_LENGTH) {
+            throw new PriceGroupTooLong(self::PRICE_GROUP_MAX_LENGTH);
+        }
 
         $this->id = new Ulid();
         $this->order = $order;
@@ -70,6 +81,7 @@ class SupplierOrderLine
         $this->totalPrice = $purchased->totalPrice;
         $this->discountShare = Money::zero();
         $this->feesShare = Money::zero();
+        $this->priceGroup = $priceGroup;
         $this->position = $position;
     }
 
@@ -168,6 +180,11 @@ class SupplierOrderLine
     public function receivedQuantity(): ?int
     {
         return $this->receivedQuantity;
+    }
+
+    public function priceGroup(): ?string
+    {
+        return $this->priceGroup;
     }
 
     public function position(): int

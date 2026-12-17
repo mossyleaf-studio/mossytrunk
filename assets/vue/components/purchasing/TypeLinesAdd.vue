@@ -1,16 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
-import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
-import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import FieldError from '../ui/FieldError.vue';
 import VariantPicker from '../products/VariantPicker.vue';
 import PurchaseLineField from './PurchaseLineField.vue';
-import { equally } from '../../composables/cents.ts';
 import { lineLabel } from '../../composables/usePurchasing.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 import { sameVariant } from '../../composables/useVariantStock.js';
@@ -19,20 +15,15 @@ const { t } = useI18n();
 
 const props = defineProps({
     products: { type: Array, required: true },
-    currency: { type: String, default: 'EUR' },
 });
 const emit = defineEmits(['add']);
 const { activeTypes, variantsOf } = useProductTypes();
 
 const ANY = '__any__';
-const PER_UNIT = 'unit';
-const FOR_ALL = 'all';
 const typeId = ref('');
 const typeVariants = ref([]);
 const collectionId = ref(ANY);
-const pricing = ref(PER_UNIT);
 const quantity = ref(1);
-const unitPrice = ref(null);
 const error = ref(null);
 
 const purchasable = computed(() => props.products.filter((p) => !p.archived));
@@ -48,6 +39,12 @@ const collectionOptions = computed(() => {
     return [{ value: ANY, label: t('purchasing.picker.anyCollection') }, ...[...seen].map(([value, label]) => ({ value, label }))];
 });
 const inCollection = (p) => collectionId.value === ANY || p.collectionId === collectionId.value;
+
+const groupName = computed(() => {
+    const type = activeTypes.value.find((candidate) => candidate.id === typeId.value)?.name ?? '';
+    const collection = collectionId.value === ANY ? null : collectionOptions.value.find((option) => option.value === collectionId.value)?.label;
+    return collection ? `${type} · ${collection}` : type;
+});
 
 const typeItems = computed(() => purchasable.value
     .filter((p) => p.typeId === typeId.value && inCollection(p))
@@ -75,21 +72,17 @@ function add() {
         return;
     }
     const units = Math.max(1, quantity.value ?? 1);
-    const count = typeItems.value.length;
-    const total = unitPrice.value ?? 0;
-    const shareOf = (index) => (pricing.value === FOR_ALL ? equally(total, count)[index] : total * units);
-    typeItems.value.forEach((item, index) => {
-        emit('add', {
+    emit('add', {
+        lines: typeItems.value.map((item) => ({
             productId: item.product.id,
             variant: item.variant,
             label: lineLabel(item.product, item.variant),
             quantity: units,
-            totalPrice: shareOf(index),
-        });
+        })),
+        group: groupName.value,
     });
     chooseType('');
     quantity.value = 1;
-    unitPrice.value = null;
 }
 </script>
 
@@ -105,15 +98,6 @@ function add() {
     </PurchaseLineField>
     <PurchaseLineField size="quantity" :label="t('purchasing.picker.quantityEach')">
         <BaseNumberField v-model="quantity" :min="1" :label="t('purchasing.picker.quantityEach')" />
-    </PurchaseLineField>
-    <PurchaseLineField :label="t('purchasing.picker.priceFor')">
-        <ChoiceGroup v-model="pricing" class="segmented" :aria-label="t('purchasing.picker.priceFor')">
-            <ToggleGroupItem :value="PER_UNIT" class="segmented__item">{{ t('purchasing.picker.perUnit') }}</ToggleGroupItem>
-            <ToggleGroupItem :value="FOR_ALL" class="segmented__item">{{ t('purchasing.picker.forAll') }}</ToggleGroupItem>
-        </ChoiceGroup>
-    </PurchaseLineField>
-    <PurchaseLineField as="label" size="price" :label="t(pricing === FOR_ALL ? 'purchasing.picker.forAll' : 'purchasing.picker.unitPrice')">
-        <BaseMoneyField v-model="unitPrice" :currency="currency" />
     </PurchaseLineField>
     <BaseButton variant="secondary" class="type-lines-add__add" :disabled="!typeId" @click="add">
         {{ t('purchasing.picker.addLines', { count: typeItems.length }, typeItems.length) }}

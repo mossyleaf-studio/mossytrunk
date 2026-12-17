@@ -15,6 +15,7 @@ export interface SupplierOrderLine {
     landedCost: Cents;
     plannedUnitCost: Cents;
     unitCost: Cents | null;
+    group: string | null;
 }
 
 export interface SupplierOrder {
@@ -44,6 +45,7 @@ export interface SupplierOrderLinePayload {
     quantity: number;
     totalPrice: number;
     received: number | null;
+    group: string | null;
 }
 
 export interface SupplierOrderPayload {
