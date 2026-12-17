@@ -21,14 +21,21 @@ interface ErrorPayload {
     violations?: Violation[];
 }
 
+export interface ErrorLink {
+    href: string;
+    label: string;
+}
+
 export class ApiError extends Error {
     readonly status: number | undefined;
     readonly violations: Violation[];
+    readonly link: ErrorLink | undefined;
 
-    constructor(message: string, status?: number, violations: Violation[] = []) {
+    constructor(message: string, status?: number, violations: Violation[] = [], link?: ErrorLink) {
         super(message);
         this.status = status;
         this.violations = violations;
+        this.link = link;
     }
 
     get fieldErrors(): Record<string, string | undefined> {
@@ -46,7 +53,9 @@ async function fetchOrFail(url: string, options: RequestInit): Promise<Response>
     try {
         return await fetch(url, { ...options, signal: AbortSignal.timeout(SLOW_URL.test(url) ? SLOW_TIMEOUT_MS : TIMEOUT_MS) });
     } catch (error) {
-        throw new ApiError(t(error instanceof Error && error.name === 'TimeoutError' ? 'common.timeout' : 'common.offline'));
+        const timedOut = error instanceof Error && error.name === 'TimeoutError';
+        const timeoutKey = options.method === 'GET' ? 'common.timeout' : 'common.timeoutWrite';
+        throw new ApiError(t(timedOut ? timeoutKey : 'common.offline'));
     }
 }
 
@@ -63,6 +72,10 @@ export async function send(method: 'GET' | WriteMethod, url: string, body?: unkn
         },
         body: json ? JSON.stringify(body) : (body as FormData | undefined),
     });
+
+    if (response.status === 401 && method !== 'GET') {
+        throw new ApiError(t('common.sessionExpired'), 401, [], { href: '/login', label: t('common.signIn') });
+    }
 
     if (response.status === 401) {
         visit('/login');
