@@ -1,0 +1,95 @@
+#!/bin/sh
+base=${1:?usage: smoke-prod <base url>}
+base=${base%/}
+tries=${SMOKE_TRIES:-12}
+delay=${SMOKE_DELAY:-5}
+reason=
+failed=
+
+probe() {
+    curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 "$base$1"
+}
+
+health() {
+    out=$(probe /health)
+    code=${out%% *}
+    [ "$code" = 200 ] && return 0
+    reason="answered $code, expected 200"
+    return 1
+}
+
+login_redirect() {
+    out=$(probe /login)
+    code=${out%% *}
+    location=${out#* }
+    case $code in
+        3??) ;;
+        *) reason="answered $code, expected a redirect"; return 1 ;;
+    esac
+    case $location in
+        "") reason="redirect without a Location"; return 1 ;;
+        */application/o/authorize*) return 0 ;;
+        "$base"/*) reason="redirects to $location, not to the accounts sign-in"; return 1 ;;
+    esac
+}
+
+root_redirect() {
+    out=$(probe /)
+    code=${out%% *}
+    location=${out#* }
+    case $code in
+        3??) ;;
+        *) reason="answered $code, expected a redirect"; return 1 ;;
+    esac
+    [ "$location" = "$base/login" ] && return 0
+    reason="redirects to '$location', expected $base/login"
+    return 1
+}
+
+assets() {
+    list=$(curl -s --max-time 10 "$base/build/entrypoints.json" | grep -oE '"/[^"]+\.(js|css)"' | tr -d '"')
+    if [ -z "$list" ]; then
+        reason="no asset listed in /build/entrypoints.json"
+        return 1
+    fi
+    for asset in $list; do
+        out=$(probe "$asset")
+        code=${out%% *}
+        if [ "$code" != 200 ]; then
+            reason="$asset answered $code, expected 200"
+            return 1
+        fi
+    done
+}
+
+run() {
+    name=$1
+    shift
+    if "$@"; then
+        echo "ok   $name"
+        return 0
+    fi
+    echo "FAIL $name: $reason"
+    failed=$name
+    return 1
+}
+
+check_all() {
+    run "GET /health" health &&
+        run "GET /login redirects to the accounts sign-in" login_redirect &&
+        run "GET / redirects to /login" root_redirect &&
+        run "entry assets of /build/entrypoints.json load" assets
+}
+
+attempt=1
+until check_all; do
+    if [ "$attempt" -ge "$tries" ]; then
+        previous=$(git -C "$(dirname "$0")/.." tag --list 'v*' --sort=-v:refname 2>/dev/null | sed -n 2p)
+        echo "smoke-prod failed after $attempt attempts: $failed"
+        echo "roll back with: make deploy TAG=${previous:-<previous v* tag>}"
+        exit 1
+    fi
+    attempt=$((attempt + 1))
+    sleep "$delay"
+done
+echo "smoke-prod passed on $base"

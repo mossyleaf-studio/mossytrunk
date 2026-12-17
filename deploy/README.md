@@ -107,6 +107,14 @@ TAG=<tag> docker compose pull app && TAG=<tag> docker compose up -d
 
 `latest` is the most recent release; rolling back means starting a previous tag. Migrations only move forward: restore a backup before rolling back across a schema change.
 
+After `make deploy`, check that production serves pages, anonymously and read-only (curl GET only, no sign-in):
+
+```bash
+bin/smoke-prod https://mossytrunk.mossyleaf.studio
+```
+
+It checks that `/health` answers 200, `/login` redirects to the mossyleaf accounts sign-in (`/application/o/authorize`, or another host than the app), `/` redirects to `/login`, and that every CSS and JS file listed in `/build/entrypoints.json` answers 200. It prints each check and retries the whole set for about 60 s (12 tries, 5 s apart; `SMOKE_TRIES` and `SMOKE_DELAY` override them) while the container migrates and warms up. On a persistent failure it names the failing check, exits 1 and prints `make deploy TAG=<previous v* tag>` to roll back. Its test (`python3 -m unittest tests/test_smoke_prod.py`, a stub server) is not part of `make rules-test`.
+
 ## Operations
 
 ```bash
