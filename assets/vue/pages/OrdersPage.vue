@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RefreshCw } from '@lucide/vue';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -15,11 +15,12 @@ import OrderList from '../components/orders/OrderList.vue';
 import SupplyForm from '../components/orders/SupplyForm.vue';
 import ImportProblem from '../components/import/ImportProblem.vue';
 import ExternalItemsNotice from '../components/import/ExternalItemsNotice.vue';
-import { useImport } from '../composables/useImport.js';
-import { isReady, useServices } from '../composables/useServices.js';
+import { useServices } from '../composables/useServices.js';
 import { useEvents } from '../composables/useEvents.js';
 import { useOrderSearch } from '../composables/useOrderSearch.js';
-import { useCheckedChannel, useOrders } from '../composables/useOrders.js';
+import { useOrders } from '../composables/useOrders.js';
+import { useOrderSelection } from '../composables/useOrderSelection.ts';
+import { useOrdersSync } from '../composables/useOrdersSync.ts';
 import { useDiscountRules } from '../composables/useDiscountRules.js';
 import { useProducts } from '../composables/useProducts.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
@@ -36,13 +37,17 @@ const services = useServices();
 const { t } = useI18n();
 const { run, busy: filling } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
-const importers = shallowRef([]);
-const readyImporters = computed(() => importers.value.filter((importer) => isReady(importer.service)));
-const syncing = ref(false);
+const { importers, readyImporters, syncing, sync } = useOrdersSync(services, [load, loadProducts]);
+const { checkedIds, checkedChannel, supplyBlocker, clear: clearChecked, deleteChecked, recomputeChecked } = useOrderSelection({
+    orders,
+    channels,
+    clearOn: [eventFilter, search, unassigned, channel],
+    run,
+    removeSelected,
+    recomputeCharges,
+});
 const formOpen = ref(false);
 const lastPlacedId = ref(null);
-const checkedIds = ref([]);
-const { channel: checkedChannel, supplyBlocker } = useCheckedChannel(orders, checkedIds, channels);
 const supplyOpen = ref(false);
 
 async function fillCosts() {
@@ -53,17 +58,9 @@ async function fillCosts() {
 
 const onFillCosts = () => run(fillCosts, (filled) => t('orders.page.costsFilled', filled));
 
-async function deleteChecked() {
-    if (await run(() => removeSelected(checkedIds.value), ({ deleted }) => t('orders.selection.deleted', deleted))) checkedIds.value = [];
-}
-
-async function recomputeChecked() {
-    if (await run(() => recomputeCharges(checkedIds.value), ({ updated }) => t('orders.selection.recomputed', updated))) checkedIds.value = [];
-}
-
 async function onSuppliesAdded(count) {
     supplyOpen.value = false;
-    checkedIds.value = [];
+    clearChecked();
     await done(t('orders.supplies.addedTo', count));
 }
 
@@ -72,30 +69,9 @@ async function onPlaced(order) {
     await done(t('orders.page.placed', { reference: order.reference }));
 }
 
-async function sync() {
-    syncing.value = true;
-    try {
-        for (const importer of readyImporters.value) {
-            await importer.run();
-        }
-        await Promise.all([load(), loadProducts(), services.load()]);
-    } finally {
-        syncing.value = false;
-    }
-}
-
-const itemsToLink = (importer) => services.added.value.find((service) => service.key === importer.service.key)?.connection.itemsToLink ?? 0;
-
-watch(eventFilter, () => {
-    checkedIds.value = [];
-    load();
-});
-watch([search, unassigned, channel], () => {
-    checkedIds.value = [];
-});
+watch(eventFilter, () => load());
 onMounted(async () => {
     await Promise.all([load(), loadProducts(), loadEvents(), services.load(), loadChannels(), loadDiscountRules()]);
-    importers.value = services.added.value.map(useImport);
 });
 </script>
 
@@ -114,10 +90,10 @@ onMounted(async () => {
                 <ImportProblem v-if="importer.problem.value" class="orders-page__problem" :problem="importer.problem.value" @dismiss="importer.dismiss" />
             </Transition>
             <ExternalItemsNotice
-                v-if="itemsToLink(importer)"
+                v-if="importer.service.connection.itemsToLink"
                 class="orders-page__problem"
                 :label="importer.service.label"
-                :count="itemsToLink(importer)"
+                :count="importer.service.connection.itemsToLink"
             />
         </template>
 
@@ -128,7 +104,7 @@ onMounted(async () => {
             <OrderFilters v-model:search="search" v-model:unassigned="unassigned" v-model:channel="channel" :unassigned-count="unassignedCount" :channels="channels" />
             <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" />
         </BaseCard>
-        <SelectionBar :count="checkedIds.length" :summary="t('orders.selection.count', checkedIds.length)" @clear="checkedIds = []">
+        <SelectionBar :count="checkedIds.length" :summary="t('orders.selection.count', checkedIds.length)" @clear="clearChecked">
             <BaseButton variant="secondary" @click="recomputeChecked">{{ t('orders.selection.recompute') }}</BaseButton>
             <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlocker" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>
             <ConfirmButton

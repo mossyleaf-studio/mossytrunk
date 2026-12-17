@@ -68,8 +68,6 @@
         }
     ],
     "fileLimits": {
-        "assets/vue/layouts/AppLayout.vue": 275,
-        "assets/vue/pages/DesignsPage.vue": 306,
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
         "src/Design/Domain/Design.php": 299,
         "src/Discount/Domain/DiscountRule.php": 246,
