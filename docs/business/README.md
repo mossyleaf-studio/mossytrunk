@@ -75,4 +75,5 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 - **Dates**: business time zone is Europe/Paris (`DateRange::TIMEZONE`). Events are whole days; orders are stored with their time zone.
 - **Identifiers**: ULIDs everywhere (`symfony/uid`, stored as PostgreSQL `uuid`).
 - **Business rule violations** throw `Shared\Domain\Exception\DomainException` subclasses (one class per violation, under `<Context>/Domain/Exception/`) with French user-facing messages, returned as HTTP 422 (`404` for `NotFound`).
+- **Unique constraints** are the backstop of every uniqueness rule: a check-then-insert race that reaches one is answered 409 with the translated `conflict.<constraint name>` message of `translations/exceptions+intl-icu.*.yaml` (`conflict.generic` when none), never the database text; the request is rolled back. A new unique constraint ships with its message (`make rules`).
 - **Snapshots**: orders never depend on the current state of products or discount rules.
