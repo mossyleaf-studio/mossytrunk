@@ -86,7 +86,7 @@ defineExpose({ newDesign, openCollection, openGabarits: () => { gabaritsOpen.val
             @cancel="releaseOpen = false"
         />
     </BaseModal>
-    <BaseModal v-model:open="gabaritsOpen" :title="t('designs.page.gabarits')">
-        <GabaritManager :gabarits="gabarits" :save="actions.saveGabarit" :remove="actions.removeGabarit" @saved="onGabaritSaved" @removed="onGabaritRemoved" />
+    <BaseModal v-model:open="gabaritsOpen" :dirty="dirty.gabaritsOpen" :title="t('designs.page.gabarits')">
+        <GabaritManager v-model:dirty="dirty.gabaritsOpen" :gabarits="gabarits" :save="actions.saveGabarit" :remove="actions.removeGabarit" @saved="onGabaritSaved" @removed="onGabaritRemoved" />
     </BaseModal>
 </template>

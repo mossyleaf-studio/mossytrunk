@@ -92,7 +92,7 @@ async function onSubmit() {
 }
 
 const dirty = defineModel('dirty', { type: Boolean, default: false });
-useFormDirty(dirty, () => form);
+useFormDirty(dirty, () => [form, adjustBy.value, paid.value]);
 </script>
 
 <template>

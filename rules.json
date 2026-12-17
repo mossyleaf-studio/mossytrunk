@@ -300,7 +300,7 @@
     "restricted": [
         {
             "paths": ["assets/vue/**/*.vue"],
-            "pattern": "<BaseModal(?![^>]*:dirty)[^>]*>\\s*<\\w+Form\\b",
+            "pattern": "<BaseModal\\b(?![^>]*:dirty)[^>]*>(?:(?!</BaseModal>)[\\s\\S])*?<\\w+(?:Form|Manager)\\b",
             "reason": "a modal holding a form must pass :dirty (the form's v-model:dirty), so closing it by accident asks before dropping what was typed",
             "allow": [
                 "assets/vue/pages/SupplierOrdersPage.vue"

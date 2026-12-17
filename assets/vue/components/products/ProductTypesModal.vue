@@ -31,6 +31,7 @@ const onRemove = (type) => change(remove, type, 'products.toast.typeRemoved');
 
 const NEW = 'new';
 const editing = ref(null);
+const dirty = ref(false);
 
 watch(open, (isOpen) => {
     if (isOpen) editing.value = null;
@@ -50,7 +51,7 @@ function onSaved(name) {
 </script>
 
 <template>
-    <BaseModal v-model:open="open" :title="title">
+    <BaseModal v-model:open="open" :dirty="dirty" :title="title">
         <Transition name="step" mode="out-in">
             <div v-if="!editing" key="list" class="product-types-modal__step">
                 <p class="product-types-modal__intro">{{ t('products.types.intro') }}</p>
@@ -68,6 +69,7 @@ function onSaved(name) {
             <div v-else :key="editing === NEW ? NEW : editing.id" class="product-types-modal__step">
                 <BackButton @click="editing = null">{{ t('products.types.all') }}</BackButton>
                 <ProductTypeForm
+                    v-model:dirty="dirty"
                     :type="editing === NEW ? null : editing"
                     :default-color="nextTypeColor(types)"
                     :submit="submit"

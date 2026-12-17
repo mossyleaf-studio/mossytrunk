@@ -27,6 +27,7 @@ const done = useSaved({ reload: () => load() });
 
 const restock = ref(takeQuery('restock'));
 const restockSupplier = ref(takeQuery('supplier') ?? '');
+const supplierDirty = ref(false);
 const formOpen = ref(restock.value !== null);
 const suppliersOpen = ref(false);
 const status = queryText('status', 'ordered');
@@ -90,8 +91,8 @@ onMounted(async () => {
         <BaseModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="drawer">
             <SupplierOrderForm :products="products" :suppliers="suppliers" :supplier-id="restockSupplier" :save-supplier="saveAndReload" :submit="place" :reload-products="loadProducts" @saved="onOrderSaved" @cancel="formOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="suppliersOpen" :title="t('purchasing.page.suppliers')">
-            <SupplierManager :suppliers="suppliers" :save="saveSupplier" @saved="onSupplierSaved" />
+        <BaseModal v-model:open="suppliersOpen" :dirty="supplierDirty" :title="t('purchasing.page.suppliers')">
+            <SupplierManager v-model:dirty="supplierDirty" :suppliers="suppliers" :save="saveSupplier" @saved="onSupplierSaved" />
         </BaseModal>
     </AppLayout>
 </template>

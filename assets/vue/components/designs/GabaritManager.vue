@@ -15,6 +15,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import TypeSelect from '../products/TypeSelect.vue';
 import VariantPicker from '../products/VariantPicker.vue';
 import VariantsInput from '../products/VariantsInput.vue';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 
@@ -31,6 +32,8 @@ const empty = () => ({ name: '', typeId: '', sellingPrice: null, variants: [], a
 const editingId = ref(null);
 const form = reactive(empty());
 const { saving, errors, run } = useFormSubmit('name');
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+const { settle } = useFormDirty(dirty, () => form);
 
 function edit(gabarit) {
     editingId.value = gabarit?.id ?? null;
@@ -38,6 +41,7 @@ function edit(gabarit) {
         ? { name: gabarit.name, typeId: gabarit.typeId, sellingPrice: gabarit.sellingPrice, variants: [...gabarit.variants], adaptations: [...gabarit.adaptations] }
         : empty());
     errors.value = {};
+    settle();
 }
 
 function onRemove(gabarit) {

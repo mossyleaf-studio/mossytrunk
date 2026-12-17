@@ -10,6 +10,7 @@ import FormActions from '../ui/FormActions.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 
 const { t } = useI18n();
@@ -23,11 +24,14 @@ const emit = defineEmits(['saved']);
 const editingId = ref(null);
 const form = reactive({ name: '', contact: '', notes: '', leadDays: null });
 const { saving, errors, run } = useFormSubmit('name');
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+const { settle } = useFormDirty(dirty, () => form);
 
 function edit(supplier) {
     editingId.value = supplier?.id ?? null;
     Object.assign(form, { name: supplier?.name ?? '', contact: supplier?.contact ?? '', notes: supplier?.notes ?? '', leadDays: supplier?.leadDays ?? null });
     errors.value = {};
+    settle();
 }
 
 async function onSubmit() {
