@@ -36,6 +36,10 @@ Encore
     })
 
     .enableVueLoader(() => {}, { runtimeCompilerBuild: false })
+    .enableTypeScriptLoader((config) => {
+        config.appendTsSuffixTo = [/\.vue$/];
+        config.transpileOnly = true;
+    })
     .configureDevServerOptions((options) => {
         options.allowedHosts = 'all';
         options.client = { webSocketURL: { hostname: 'localhost', port: Number(process.env.DEV_SERVER_PORT ?? 8081) } };

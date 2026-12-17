@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 import { queryText } from './useQueryState.js';
 
 export const LAST_TWELVE_MONTHS = '12m';

@@ -20,7 +20,7 @@ describe('stale answer guard', { timeout: 60000 }, () => {
     });
 
     it('lets responseCache assign its own awaited answers', async () => {
-        const messages = await lint('const target = {};\nasync function go(fresh) { target.value = await fresh(); }\n', 'assets/vue/composables/responseCache.js');
+        const messages = await lint('const target = {};\nasync function go(fresh) { target.value = await fresh(); }\n', 'assets/vue/composables/responseCache.ts');
 
         expect(messages).toHaveLength(0);
     });
@@ -32,19 +32,19 @@ describe('money rounding guard', { timeout: 60000 }, () => {
         return result.messages.filter((message) => message.ruleId === 'no-restricted-properties');
     };
 
-    it.each(['Math.round(x)', 'Math.floor(x)', 'Math.ceil(x)', 'x.toFixed(2)'])('refuses %s outside cents.js', async (expression) => {
+    it.each(['Math.round(x)', 'Math.floor(x)', 'Math.ceil(x)', 'x.toFixed(2)'])('refuses %s outside cents.ts', async (expression) => {
         const messages = await lintRounding(`export const f = (x) => ${expression};\n`, 'assets/vue/components/Some.js');
 
         expect(messages).toHaveLength(1);
     });
 
-    it('accepts money rounded through cents.js', async () => {
-        const messages = await lintRounding('import { toCents } from "./cents.js";\nexport const f = (x) => toCents(x);\n', 'assets/vue/components/Some.js');
+    it('accepts money rounded through cents.ts', async () => {
+        const messages = await lintRounding('import { toCents } from "./cents.ts";\nexport const f = (x) => toCents(x);\n', 'assets/vue/components/Some.js');
 
         expect(messages).toHaveLength(0);
     });
 
-    it.each(['assets/vue/composables/cents.js', 'assets/vue/composables/usePagination.js', 'assets/vue/pages/OrderCheckPage.vue'])('lets %s round for its own reason', async (filePath) => {
+    it.each(['assets/vue/composables/cents.ts', 'assets/vue/composables/usePagination.js', 'assets/vue/pages/OrderCheckPage.vue'])('lets %s round for its own reason', async (filePath) => {
         const code = filePath.endsWith('.vue') ? '<script setup>\nexport const f = (x) => Math.round(x);\n</script>\n' : 'export const f = (x) => Math.round(x);\n';
         const messages = await lintRounding(code, filePath);
 
@@ -70,8 +70,8 @@ describe('raw network guard', { timeout: 60000 }, () => {
         expect(messages).toHaveLength(0);
     });
 
-    it('lets http.js send requests', async () => {
-        const messages = await lintNetwork('export const f = () => fetch("/a");\n', 'assets/vue/composables/http.js');
+    it('lets http.ts send requests', async () => {
+        const messages = await lintNetwork('export const f = () => fetch("/a");\n', 'assets/vue/composables/http.ts');
 
         expect(messages).toHaveLength(0);
     });
@@ -100,8 +100,8 @@ describe('storage guard', { timeout: 60000 }, () => {
         expect(await lintStorage('export const f = () => fetch("/a");\n', 'assets/vue/composables/storage.js')).toHaveLength(1);
     });
 
-    it('keeps refusing storage in http.js', async () => {
-        expect(await lintStorage('export const f = () => localStorage.getItem("a");\n', 'assets/vue/composables/http.js')).toHaveLength(1);
+    it('keeps refusing storage in http.ts', async () => {
+        expect(await lintStorage('export const f = () => localStorage.getItem("a");\n', 'assets/vue/composables/http.ts')).toHaveLength(1);
     });
 });
 
@@ -121,5 +121,44 @@ describe('current time guard', { timeout: 60000 }, () => {
     it('lets useDate.js read the clock but still refuses a stale answer there', async () => {
         expect(await lint('export const f = () => new Date();\n', 'assets/vue/composables/useDate.js')).toHaveLength(0);
         expect(await lint('const items = {};\nasync function go(load) { items.value = await load(); }\n', 'assets/vue/composables/useDate.js')).toHaveLength(1);
+    });
+});
+
+describe('TypeScript components', { timeout: 60000 }, () => {
+    const lintRule = async (rule, code, filePath) => {
+        const [result] = await new ESLint().lintText(code, { filePath });
+        return result.messages.filter((message) => message.ruleId === rule);
+    };
+
+    const runtimeProps = (lang) => `<script setup${lang}>\nconst props = defineProps({ name: String });\n</script>\n<template><p>{{ props.name }}</p></template>\n`;
+    const typedProps = '<script setup lang="ts">\nconst props = defineProps<{ name: string }>();\n</script>\n<template><p>{{ props.name }}</p></template>\n';
+
+    it('refuses runtime props in a component written in TypeScript', async () => {
+        expect(await lintRule('vue/define-props-declaration', runtimeProps(' lang="ts"'), 'assets/vue/components/Some.vue')).toHaveLength(1);
+    });
+
+    it('accepts type-based props in a component written in TypeScript', async () => {
+        expect(await lintRule('vue/define-props-declaration', typedProps, 'assets/vue/components/Some.vue')).toHaveLength(0);
+    });
+
+    it('leaves a component not converted yet with its runtime props', async () => {
+        expect(await lintRule('vue/define-props-declaration', runtimeProps(''), 'assets/vue/components/Some.vue')).toHaveLength(0);
+    });
+
+    it('refuses an untyped ref in a TypeScript component', async () => {
+        const code = '<script setup lang="ts">\nimport { ref } from "vue";\nconst name = ref();\n</script>\n<template><p>{{ name }}</p></template>\n';
+
+        expect(await lintRule('vue/require-typed-ref', code, 'assets/vue/components/Some.vue')).toHaveLength(1);
+    });
+
+    it('accepts a typed ref in a TypeScript component', async () => {
+        const code = '<script setup lang="ts">\nimport { ref } from "vue";\nconst name = ref<string>();\n</script>\n<template><p>{{ name }}</p></template>\n';
+
+        expect(await lintRule('vue/require-typed-ref', code, 'assets/vue/components/Some.vue')).toHaveLength(0);
+    });
+
+    it('refuses any in a TypeScript module and accepts unknown', async () => {
+        expect(await lintRule('@typescript-eslint/no-explicit-any', 'export const f = (x: any) => x;\n', 'assets/vue/composables/some.ts')).toHaveLength(1);
+        expect(await lintRule('@typescript-eslint/no-explicit-any', 'export const f = (x: unknown) => x;\n', 'assets/vue/composables/some.ts')).toHaveLength(0);
     });
 });

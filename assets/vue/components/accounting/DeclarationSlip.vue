@@ -8,7 +8,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import Notice from '../ui/Notice.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate, formatDateTime, fromToday } from '../../composables/useDate.js';
-import { formatPercent } from '../../composables/useMoney.js';
+import { formatPercent } from '../../composables/useMoney.ts';
 import { PERIOD_STATUSES, periodLabel, periodStatusLabel } from '../../composables/useAccounting.js';
 
 const props = defineProps({

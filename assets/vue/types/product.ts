@@ -1,0 +1,51 @@
+import type { Cents } from '../composables/cents.ts';
+
+export interface ProductStockItem {
+    variant: string | null;
+    onHand: number;
+    low: boolean;
+    negative: boolean;
+}
+
+export interface ProductPriceChange {
+    price: Cents;
+    sinceDay: string;
+}
+
+export interface ProductPotential {
+    units: number;
+    turnover: Cents;
+    stockCost: Cents;
+    urssaf: Cents;
+    revenue: Cents;
+}
+
+export interface Product {
+    id: string;
+    reference: string;
+    name: string;
+    displayName: string;
+    typeId: string;
+    typeName: string;
+    sellingPrice: Cents;
+    buyingPrice: Cents;
+    variants: string[];
+    salesYear: number;
+    unitsSold: number;
+    sales: Cents;
+    lowStockThreshold: number;
+    onHand: number;
+    lowStock: boolean;
+    negativeStock: boolean;
+    stockUnitCost: Cents;
+    stock: ProductStockItem[];
+    activeVariants: string[];
+    archived: boolean;
+    archivedItself: boolean;
+    collectionId: string | null;
+    collectionName: string | null;
+    channelPrices: Record<string, Cents>;
+    priceHistory: ProductPriceChange[];
+    kind: string;
+    potential: ProductPotential;
+}

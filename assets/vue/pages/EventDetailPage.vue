@@ -16,7 +16,7 @@ import EventPreparation from '../components/planning/EventPreparation.vue';
 import RestockForm from '../components/planning/RestockForm.vue';
 import StockDiscrepancies from '../components/stock/StockDiscrepancies.vue';
 import { useEvent } from '../composables/useEvents.js';
-import { formatCents } from '../composables/useMoney.js';
+import { formatCents } from '../composables/useMoney.ts';
 import { usePlanning } from '../composables/usePlanning.js';
 import { useStock } from '../composables/useStock.js';
 import { listUrl } from '../composables/useQueryState.js';

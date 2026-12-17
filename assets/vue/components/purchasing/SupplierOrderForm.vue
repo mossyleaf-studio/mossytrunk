@@ -17,10 +17,10 @@ import NewProductModal from './NewProductModal.vue';
 import PurchaseLinePicker from './PurchaseLinePicker.vue';
 import SupplierOrderLines from './SupplierOrderLines.vue';
 import SupplierSelect from './SupplierSelect.vue';
-import { formatCents } from '../../composables/useMoney.js';
+import { formatCents } from '../../composables/useMoney.ts';
 import { localDay } from '../../composables/useDate.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
-import { toPayload } from '../../composables/supplierOrderPayload.js';
+import { toPayload } from '../../composables/supplierOrderPayload.ts';
 import { useSupplierOrderDraft } from '../../composables/useSupplierOrderDraft.js';
 import { BY_DISCOUNT, BY_PAID, useSupplierOrderPricing } from '../../composables/useSupplierOrderPricing.js';
 

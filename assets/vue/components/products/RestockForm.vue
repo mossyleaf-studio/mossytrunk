@@ -10,7 +10,7 @@ import FormError from '../ui/FormError.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { prorate } from '../../composables/cents.js';
+import { prorate } from '../../composables/cents.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 
 const props = defineProps({

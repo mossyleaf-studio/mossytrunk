@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import KeptShareTrack from './KeptShareTrack.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatCents, formatRatio } from '../../composables/useMoney.js';
+import { formatCents, formatRatio } from '../../composables/useMoney.ts';
 
 defineProps({
     items: { type: Array, required: true },

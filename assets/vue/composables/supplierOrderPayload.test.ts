@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { toPayload } from './supplierOrderPayload.js';
+import type { SupplierOrderForm } from './supplierOrderPayload.ts';
+import { toPayload } from './supplierOrderPayload.ts';
 
-const form = (overrides = {}) => ({
+const form = (overrides: Partial<SupplierOrderForm> = {}): SupplierOrderForm => ({
     supplierId: 's1',
     orderedOn: '2026-01-02',
     receivedOn: '2026-01-09',
     supplierReference: '  REF-1 ',
     lines: [{ productId: 'p1', variant: 'M', label: 'Shirt', quantity: 3, totalPrice: 900, received: 2 }],
-    discount: 0,
     deliveryFees: null,
     currency: 'EUR',
     exchangeRate: 0.9,
@@ -36,7 +36,7 @@ describe('toPayload', () => {
     });
 
     it('sends null for a received line left blank', () => {
-        const blank = form({ lines: [{ productId: 'p1', variant: null, quantity: null, totalPrice: null, received: null }] });
+        const blank = form({ lines: [{ productId: 'p1', variant: null, label: 'Shirt', quantity: null, totalPrice: null, received: null }] });
         expect(toPayload(blank, { received: true, discount: 0 }).lines[0]).toEqual({ productId: 'p1', variant: null, quantity: 0, totalPrice: 0, received: null });
     });
 

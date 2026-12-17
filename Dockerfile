@@ -25,7 +25,7 @@ COPY package.json package-lock.json .npmrc ./
 COPY --from=vendor /app/vendor/symfony/ux-vue vendor/symfony/ux-vue
 COPY --from=vendor /app/vendor/symfony/ux-turbo vendor/symfony/ux-turbo
 RUN npm ci --no-audit --no-fund
-COPY webpack.config.js ./
+COPY webpack.config.js tsconfig.json ./
 COPY assets assets
 RUN npm run build
 

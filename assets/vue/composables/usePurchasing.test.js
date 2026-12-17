@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import cases from '../../../tests/Fixtures/cost-allocation.json';
 
-vi.mock('./useApi.js', () => ({ useApi: () => ({}) }));
+vi.mock('./useApi.ts', () => ({ useApi: () => ({}) }));
 
 const { landedCosts } = await import('./usePurchasing.js');
 
