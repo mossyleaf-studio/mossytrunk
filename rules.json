@@ -286,8 +286,7 @@
         "assets/vue/components/reports/VerdictBadge.vue": 1,
         "assets/vue/components/settings/ServicePicker.vue": 2,
         "assets/vue/components/ui/DataTable.vue": 1,
-        "assets/vue/components/ui/FormField.vue": 1,
-        "assets/vue/pages/DashboardPage.vue": 1
+        "assets/vue/components/ui/FormField.vue": 1
     },
     "paramLimits": {},
     "mutationMsi": {

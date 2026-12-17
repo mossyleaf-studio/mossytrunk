@@ -1,4 +1,6 @@
 <script setup>
+import { Trash2 } from '@lucide/vue';
+
 defineProps({
     variant: { type: String, default: 'primary' },
     type: { type: String, default: 'button' },
@@ -9,7 +11,7 @@ defineProps({
 </script>
 
 <template>
-    <a v-if="href" :href="href" :class="['button', `button--${variant}`]"><slot /></a>
+    <a v-if="href" :href="href" :class="['button', `button--${variant}`]"><Trash2 v-if="variant === 'delete'" size="1rem" aria-hidden="true" /><slot /></a>
     <button
         v-else
         :type="type"
@@ -17,6 +19,7 @@ defineProps({
         :disabled="disabled || loading"
     >
         <span v-if="loading" class="button__spinner" aria-hidden="true" />
+        <Trash2 v-if="variant === 'delete'" size="1rem" aria-hidden="true" />
         <slot />
     </button>
 </template>
@@ -49,6 +52,9 @@ defineProps({
 
 .button--danger { background: var(--color-surface); border-color: var(--color-danger); color: var(--color-danger); }
 .button--danger:hover:not(:disabled) { background: var(--color-danger-soft); }
+
+.button--delete { background: none; color: var(--color-danger); }
+.button--delete:hover:not(:disabled) { background: var(--color-danger-soft); }
 
 .button--ghost { min-height: auto; background: none; color: var(--color-muted); padding: var(--space-1) var(--space-2); font-weight: 500; }
 .button--ghost:hover:not(:disabled) { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.1875rem; }

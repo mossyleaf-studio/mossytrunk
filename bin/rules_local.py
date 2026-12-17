@@ -57,6 +57,25 @@ def rule_sequential_writes(path, text, config):
     )
 
 
+HEADER_ACTIONS = re.compile(r"^        <template #actions>\n(.*?)^        </template>", re.M | re.S)
+HEADER_PRIMARY = re.compile(r"<BaseButton\b(?![^>]*\bvariant=)|<(?:BaseButton|ConfirmButton)\b[^>]*\bvariant=\"primary\"")
+HEADER_ICON_ONLY = re.compile(r"<IconButton\b|<ConfirmButton\b[^>]*\s:icon=")
+
+
+def rule_page_header(path, text, config):
+    if not path.startswith("assets/vue/pages/") or not path.endswith(".vue"):
+        return
+    found = HEADER_ACTIONS.search(text)
+    if not found:
+        return
+    block, start = found.group(1), found.start(1)
+    primaries = list(HEADER_PRIMARY.finditer(block))
+    if len(primaries) > 1:
+        yield line_of(text, start + primaries[1].start()), "a page header holds one primary action: make the others secondary"
+    for icon in HEADER_ICON_ONLY.finditer(block):
+        yield line_of(text, start + icon.start()), "no icon-only button in a page header: give it a visible label"
+
+
 def rule_sentinel(path, text, config):
     if not path.startswith("assets/") or not path.endswith(SCRIPTS):
         return
@@ -454,6 +473,7 @@ PER_FILE = {
     "silent-mutation": rule_silent_mutation,
     "toast-outside-mutation": rule_toast_outside_mutation,
     "sequential-writes": rule_sequential_writes,
+    "page-header": rule_page_header,
     "sentinel": rule_sentinel,
     "remote-message": rule_remote_message,
     "domain-clock": rule_domain_clock,

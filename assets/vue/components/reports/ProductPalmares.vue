@@ -110,7 +110,7 @@ const figure = (product) => (sort.value === 'units' ? t('reports.palmares.units'
                 </div>
             </li>
         </ol>
-        <EmptyState v-if="shown.length === 0" inline>{{ t('reports.palmares.noMatch') }}</EmptyState>
+        <EmptyState v-if="shown.length === 0">{{ t('reports.palmares.noMatch') }}</EmptyState>
         <button v-if="products.length > FIRST && search.trim() === ''" type="button" class="palmares__more" @click="showAll = !showAll">
             {{ showAll ? t('reports.palmares.showLess') : t('reports.palmares.showAll', { count: products.length }) }}
         </button>

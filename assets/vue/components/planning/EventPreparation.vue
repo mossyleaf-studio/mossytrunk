@@ -21,15 +21,15 @@ const empty = computed(() => props.preparation.releases.length === 0 && props.pr
 
 <template>
     <BaseCard :title="t('planning.preparation.title')">
-        <template #actions>
-            <BaseButton v-if="canPrepare" variant="secondary" @click="emit('prepare')">{{ t('planning.restock.prepare') }}</BaseButton>
+        <template v-if="canPrepare && !empty" #actions>
+            <BaseButton variant="secondary" @click="emit('prepare')">{{ t('planning.restock.prepare') }}</BaseButton>
         </template>
         <div class="event-preparation">
             <p class="event-preparation__ready">
                 <strong>{{ t('planning.preparation.readyBy', { day: formatDate(preparation.readyBy) }) }}</strong>
                 · {{ preparation.readyDaysBefore === 0 ? t('planning.preparation.sameDay') : t('planning.preparation.margin', preparation.readyDaysBefore) }}
             </p>
-            <EmptyState v-if="empty" inline>{{ t('planning.preparation.empty') }}</EmptyState>
+            <EmptyState v-if="empty" :action="canPrepare ? t('planning.restock.prepare') : null" @action="emit('prepare')">{{ t('planning.preparation.empty') }}</EmptyState>
             <section v-if="preparation.releases.length" class="event-preparation__group">
                 <h3 class="subheading">{{ t('planning.preparation.releases') }}</h3>
                 <div v-for="release in preparation.releases" :key="release.id" class="event-preparation__release">

@@ -17,5 +17,8 @@
         "productReports": "Bilan produits",
         "planning": "Planning"
     },
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "account": {
+        "label": "Compte {workspace}"
+    }
 }
