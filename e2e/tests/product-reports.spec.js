@@ -206,7 +206,7 @@ test.describe('decisions', () => {
         await expect(strip(star)).not.toContainText('—');
 
         await tile('À arrêter').click();
-        await expect(page).toHaveURL(/verdict=discontinue/);
+        await expect(page).toHaveURL(/decisionsVerdict=discontinue/);
         await expect(row(rare)).toBeVisible();
         await expect(row(unsold)).toBeVisible();
         await expect(row(star)).toHaveCount(0);
@@ -214,7 +214,7 @@ test.describe('decisions', () => {
         await decisions.getByRole('searchbox', { name: 'Rechercher un produit' }).fill(unsold.name);
         await expect(row(rare)).toHaveCount(0);
         await decisions.getByRole('columnheader', { name: 'Vendus' }).getByRole('button').click();
-        await expect(page).toHaveURL(/sort=units/);
+        await expect(page).toHaveURL(/decisionsSort=units/);
 
         await page.reload();
         await expect(tile('À arrêter')).toHaveAttribute('aria-pressed', 'true');

@@ -28,6 +28,19 @@ const rawNetwork = {
     'assets/vue/composables/http.ts': 'the one place requests are sent, with error wrapping and a timeout',
 };
 
+const inputLike = '^(input|select|textarea|Base(Select|NumberField|MoneyField|Combobox|DatePicker|DateRangePicker|Checkbox|Switch|TagsInput)|ConditionEditor|TargetRow|ProductPicker|VariantChoice)$';
+const indexKeyedRow = "VElement:has(> VStartTag:has(VAttribute[key.name.name='for']):has(VAttribute[key.argument.name='key'][value.expression.name=/^(index|i|idx)$/]))";
+const indexKeyedRowGuard = [{
+    selector: `${indexKeyedRow}:matches([rawName=/${inputLike}/], :has(VElement[rawName=/${inputLike}/]))`,
+    message: 'A row that holds inputs needs a stable :key (composables/useRowKey.js rowKey), never its v-for index: removing a middle row would leave the local state on the wrong row.',
+}];
+
+const queryStateGuard = { patterns: [{ group: ['**/useQueryState.js'], message: 'URL state belongs to pages (or a composable they own): pass the value to the component with v-model.' }] };
+
+const queryStateInComponents = {
+    'assets/vue/components/ui/DataTable.vue': 'remembers its own page size and page in the URL for any table it renders',
+};
+
 const networkGlobals = ['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: 'Send requests through useApi (composables/http.ts adds error wrapping and a timeout).' }));
 const storageGlobals = ['localStorage', 'sessionStorage'].map((name) => ({ name, message: 'Read and write browser storage through composables/storage.js, which keys every entry by workspace.' }));
 
@@ -113,6 +126,15 @@ export default [
         files: ['assets/vue/pages/**/*.{js,ts,vue}'],
         rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['**/useImport.js'], message: 'Pages go through useServiceImporters.' }] }] },
     },
+    {
+        files: ['assets/vue/components/**/*.vue'],
+        rules: { 'vue/no-restricted-syntax': ['error', ...indexKeyedRowGuard] },
+    },
+    {
+        files: ['assets/vue/components/**/*.{js,ts,vue}'],
+        rules: { 'no-restricted-imports': ['error', queryStateGuard] },
+    },
+    ...Object.keys(queryStateInComponents).map((file) => ({ files: [file], rules: { 'no-restricted-imports': 'off' } })),
     ...Object.keys(nonMoneyRounding).map((file) => ({ files: [file], rules: { 'no-restricted-properties': 'off' } })),
     ...Object.keys(rawNetwork).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...storageGlobals] } })),
     ...Object.keys(rawStorage).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...networkGlobals] } })),

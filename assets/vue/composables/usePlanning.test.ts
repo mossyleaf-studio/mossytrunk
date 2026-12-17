@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useToast } from './useToast.js';
+import { resetToastsForTests, useToast } from './useToast.js';
 
 const api = { put: vi.fn(), del: vi.fn(), load: vi.fn() };
 vi.mock('./useApi.ts', () => ({ useApi: () => api }));
@@ -11,7 +11,7 @@ const summary = () => toasts.map((toast) => [toast.type, toast.message]);
 
 describe('useReleaseActions', () => {
     beforeEach(() => {
-        toasts.splice(0);
+        resetToastsForTests();
         vi.resetAllMocks();
     });
 

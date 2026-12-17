@@ -17,7 +17,6 @@ import VerdictBadge from './VerdictBadge.vue';
 import VerdictTiles from './VerdictTiles.vue';
 import { formatCents } from '../../composables/useMoney.ts';
 import { QUADRANTS, VERDICTS, formatRate, orDash, reasonSentence } from '../../composables/useProductAnalysis.js';
-import { queryText } from '../../composables/useQueryState.js';
 import { normalize } from '../../composables/useSearch.js';
 import { useSort } from '../../composables/useSort.js';
 
@@ -44,14 +43,14 @@ const columns = {
 const FIGURES = ['units', 'pace', 'margin', 'unitMargin'];
 const UNITS = ['pace', 'unitMargin', 'cover'];
 
-const chosenVerdict = queryText('verdict', ALL);
+const chosenVerdict = defineModel('verdict', { type: String, default: ALL });
 const verdict = computed({
     get: () => (VERDICTS.includes(chosenVerdict.value) ? chosenVerdict.value : ALL),
     set: (value) => { chosenVerdict.value = value; },
 });
-const search = queryText('q');
-const sort = queryText('sort', 'margin');
-const dir = queryText('dir', 'desc');
+const search = defineModel('search', { type: String, default: '' });
+const sort = defineModel('sort', { type: String, default: 'margin' });
+const dir = defineModel('dir', { type: String, default: 'desc' });
 
 const current = computed(() => props.analysis.period.current);
 const filtered = computed(() => {

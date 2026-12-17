@@ -75,3 +75,11 @@ export function writeSucceeded(refreshed: Record<string, unknown>): void {
     preloaded = new Map(Object.entries(refreshed));
     preloaded.forEach((data, refreshedUrl) => remember(refreshedUrl, data));
 }
+
+export function resetResponseCacheForTests(): void {
+    responses.clear();
+    fetching.clear();
+    loadedOnPage.clear();
+    preloaded = new Map();
+    generation = 0;
+}

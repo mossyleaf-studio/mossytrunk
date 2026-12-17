@@ -9,6 +9,7 @@ import FormActions from '../ui/FormActions.vue';
 import FormError from '../ui/FormError.vue';
 import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
+import { rowKey } from '../../composables/useRowKey.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 
 const props = defineProps({
@@ -52,7 +53,7 @@ async function onSubmit() {
             <FormError v-if="errors.form ?? errors.supplies">{{ errors.form ?? errors.supplies }}</FormError>
             <FormSection :description="intro">
                 <ol class="supply-form__lines">
-                    <li v-for="(line, index) in lines" :key="index" class="supply-form__line">
+                    <li v-for="(line, index) in lines" :key="rowKey(line)" class="supply-form__line">
                         <BaseSelect
                             :model-value="line.supplyId"
                             :options="supplyOptions"

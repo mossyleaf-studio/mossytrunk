@@ -27,6 +27,11 @@ async function attempt(action, successMessage = null) {
     }
 }
 
+export function resetToastsForTests() {
+    state.toasts.splice(0);
+    nextId = 1;
+}
+
 export function useToast() {
     return {
         toasts: state.toasts,
