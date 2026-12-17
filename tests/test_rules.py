@@ -343,6 +343,16 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(2, len(self.unique_conflicts(text, {"fr": [], "en": []})))
         self.assertEqual([], self.unique_conflicts("#[ORM\\Index(name: 'line_idx', columns: ['a'])]\nclass Line {}\n", {"fr": [], "en": []}))
 
+    def test_a_unique_constraint_is_found_whatever_its_layout_and_must_be_named(self):
+        keys = {"fr": [], "en": []}
+        unnamed = "#[ORM\\UniqueConstraint(columns: ['workspace_id', 'name'])]\nclass Supplier {}\n"
+        self.assertEqual(1, len(self.unique_conflicts(unnamed, keys)))
+        self.assertIn("name", self.unique_conflicts(unnamed, keys)[0])
+        self.assertEqual(2, len(self.unique_conflicts("#[ORM\\UniqueConstraint(columns: ['x'], name: 'a_b')]\nclass A {}\n", keys)))
+        self.assertEqual(2, len(self.unique_conflicts("#[ORM\\UniqueConstraint(\n    name: 'a_b',\n    columns: ['x'],\n)]\nclass A {}\n", keys)))
+        self.assertEqual(2, len(self.unique_conflicts("#[ORM\\Index(name: 'a_c', columns: ['x'],\n    options: ['unique' => true])]\nclass A {}\n", keys)))
+        self.assertEqual([], self.unique_conflicts("#[ORM\\UniqueConstraint(columns: ['x'], name: 'a_b')]\nclass A {}\n", {"fr": ["a_b"], "en": ["a_b"]}))
+
     def test_a_unique_column_outside_the_id_is_listed_with_a_reason(self):
         column = "    #[ORM\\Column(length: 180, unique: true)]\n    private string $email;\n"
         identifier = "    #[ORM\\Id]\n    #[ORM\\Column(type: UlidType::NAME, unique: true)]\n    private Ulid $id;\n"

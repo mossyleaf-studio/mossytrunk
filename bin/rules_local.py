@@ -277,9 +277,10 @@ def conflict_keys(root, language):
 
 
 def unique_constraints(path, text):
-    for match in re.finditer(r"#\[ORM\\(?:UniqueConstraint|Index)\(name: '(\w+)'[^\n]*", text):
-        if match.group(0).startswith("#[ORM\\UniqueConstraint") or re.search(r"'unique'\s*=>\s*true", match.group(0)):
-            yield line_of(text, match.start()), match.group(1)
+    for match in re.finditer(r"#\[ORM\\(UniqueConstraint|Index)\((.*?)\)\]", text, re.S):
+        if match.group(1) == "UniqueConstraint" or re.search(r"'unique'\s*=>\s*true", match.group(2)):
+            name = re.search(r"\bname:\s*'(\w+)'", match.group(2))
+            yield line_of(text, match.start()), name.group(1) if name else None
 
 
 def unique_columns(text):
@@ -301,6 +302,9 @@ def rule_unique_conflicts(root, files, config):
         if not path.startswith("src/"):
             continue
         for number, name in unique_constraints(path, text):
+            if name is None:
+                yield path, number, "unique constraint without a name: name it so it can carry a conflict message"
+                continue
             for language, present in keys.items():
                 if name not in present:
                     yield path, number, "unique constraint %s has no conflict.%s message in translations/exceptions+intl-icu.%s.yaml: the 409 would show the generic one" % (name, name, language)
