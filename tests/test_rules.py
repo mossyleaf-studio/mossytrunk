@@ -203,7 +203,8 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo(path, "    /** @var array<array{label: string}> */\n    private array $steps = [];\n")))
         self.assertEqual([], self.restricted_in_repo(path, "    /** @var list<PlannedStep> */\n    private array $steps = [];\n"))
         self.assertEqual([], self.restricted_in_repo(path, "    /**\n     * @return list<array{label: string}>\n     */\n"))
-        self.assertEqual([], self.restricted_in_repo("src/Order/Domain/Order.php", "    /** @var list<array{label: string, amount: int}> */\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Domain/RecordedFigures.php", "    /** @var list<array{label: string, amount: int}> */\n"))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Order/Domain/Order.php", "    /** @var list<array{label: string, amount: int}> */\n")))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/Type/ChannelRatesType.php", "    /** @var list<array{label: string}>|null $decoded */\n"))
 
     def test_a_domain_method_does_not_take_a_nullable_parameter_only_to_throw_on_it(self):
@@ -742,11 +743,12 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function settle() { $this->refundedAt = $at; }\n")], config)))
 
     def test_an_order_records_its_figures_only_in_record(self):
-        entry, config = self.order_writer("total")
+        entry, config = self.order_writer("figures")
         path = entry["file"]
         writers = "function record() { %s }\n" % " ".join("$this->%s = $f;" % prop for prop in entry["props"])
+        self.assertEqual(["figures"], entry["props"])
         self.assertEqual(["record"], entry["writers"])
-        self.assertEqual([], self.repo("single-writer", [(path, writers + "function profit() { return $this->total->subtract($this->costOfGoods); }\n")], config))
+        self.assertEqual([], self.repo("single-writer", [(path, writers + "function figures() { return $this->figures; }\n")], config))
         for prop in entry["props"]:
             self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function stamp() { $this->%s = $f; }\n" % prop)], config)), prop)
 

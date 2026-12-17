@@ -52,7 +52,7 @@ final class OrderSplitLineTest extends TestCase
 
         self::assertSame([['Print', 2, 100], ['Keychain', 1, 300]], array_map(static fn (OrderLine $line): array => [$line->label(), $line->quantity(), $line->cost()->amount()], $order->lines()));
         self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(600))], $order->appliedDiscounts());
-        self::assertSame([1_800, 600, 1_200], [$order->subtotal()->amount(), $order->discountTotal()->amount(), $order->total()->amount()]);
+        self::assertSame([1_800, 600, 1_200], [$order->figures()->subtotal()->amount(), $order->figures()->discountTotal()->amount(), $order->figures()->total()->amount()]);
     }
 
     public function testTheCatalogueDiscountsAreKeptWhenTheyExplainTheGap(): void
@@ -63,7 +63,7 @@ final class OrderSplitLineTest extends TestCase
         $order->splitLine($this->unknownLine($order)->id(), [new OrderedItem($this->print->sellable(null), 1), new OrderedItem($this->keychain->sellable(null), 1)], [$lot], 'Remise SumUp', []);
 
         self::assertEquals([$lot], $order->appliedDiscounts());
-        self::assertSame(1_001, $order->total()->amount());
+        self::assertSame(1_001, $order->figures()->total()->amount());
     }
 
     public function testOnlyAnUnknownLineOfAnOpenOrderIsSplitIntoProductsWorthAtLeastWhatWasPaid(): void
@@ -93,7 +93,7 @@ final class OrderSplitLineTest extends TestCase
 
         self::assertSame([['Sticker', 3, 300]], array_map(static fn (OrderLine $line): array => [$line->label(), $line->quantity(), $line->unitPrice()->amount()], $order->lines()));
         self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(100))], $order->appliedDiscounts());
-        self::assertSame(800, $order->total()->amount());
+        self::assertSame(800, $order->figures()->total()->amount());
     }
 
     public function testOnlyUnknownLinesAreSplitTogether(): void
