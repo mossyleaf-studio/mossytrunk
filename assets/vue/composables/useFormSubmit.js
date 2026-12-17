@@ -10,6 +10,7 @@ export function useFormSubmit(fallbackField = 'form', { byField = true } = {}) {
     const errors = ref({});
 
     async function run(action) {
+        if (saving.value) return false;
         saving.value = true;
         errors.value = {};
         try {
