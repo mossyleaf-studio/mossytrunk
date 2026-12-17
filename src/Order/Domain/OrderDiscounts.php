@@ -38,7 +38,7 @@ final class OrderDiscounts
     {
         $rounding = abs($gap->subtract(AppliedDiscount::total($ruleDiscounts))->amount());
 
-        return [] !== $ruleDiscounts && $rounding <= self::IMPORT_ROUNDING_TOLERANCE_CENTS
+        return !$gap->isNegative() && [] !== $ruleDiscounts && $rounding <= self::IMPORT_ROUNDING_TOLERANCE_CENTS
             ? $ruleDiscounts
             : [new AppliedDiscount($label, $gap)];
     }

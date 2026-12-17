@@ -15,6 +15,7 @@ use App\Order\Domain\ImportedSale;
 use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
+use App\Order\Domain\OrderLine;
 use App\Order\Domain\OrderMerge;
 use App\Order\Domain\PaymentMethod;
 use App\Product\Domain\Product;
@@ -294,6 +295,26 @@ final class OrderTest extends TestCase
         $rule = new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), new Ulid());
 
         self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(197))], $this->imported('TX127', 3, 1_003, [$rule])->appliedDiscounts());
+    }
+
+    public function testAnImportedOrderChargedAboveItsLinesKeepsTheSurplus(): void
+    {
+        $order = $this->imported('TX128', 3, 1_500, [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), new Ulid())]);
+
+        self::assertSame(1_500, $order->total()->amount());
+        self::assertSame(1_200, $order->subtotal()->amount());
+        self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(-300))], $order->appliedDiscounts());
+    }
+
+    public function testTheSurplusOfAnImportedOrderIsSharedBetweenItsLinesToTheCent(): void
+    {
+        $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [
+            new OrderedItem($this->sticker->sellable(null), 1),
+            new OrderedItem($this->tshirt->sellable('M'), 2),
+        ], new ImportedReceipt('sumup', 'TX129', 'TX129', self::at('2026-07-10 15:00'), Money::cents(5_000), Money::zero(), null, null, [], 'Remise SumUp', 'Frais'), []);
+
+        self::assertSame(5_000, $order->total()->amount());
+        self::assertSame(5_000, array_sum(array_map(static fn (OrderLine $line): int => $line->revenue()->amount(), $order->lines())));
     }
 
     public function testAnImportedOrderWithoutDiscount(): void
