@@ -6,6 +6,7 @@ namespace App\Product\Presentation\Api;
 
 use App\Product\Application\BatchUpdateProducts\ChannelPriceChange;
 use App\Product\Application\BatchUpdateProducts\ChannelPriceMode;
+use App\Shared\Domain\Money;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -58,7 +59,7 @@ final readonly class BatchChannelPricePayload
             $this->price,
             $this->sourceChannelId,
             $percent ? 0 : (int) round($this->adjustment),
-            $percent ? (int) round($this->adjustment * 100) : 0,
+            $percent ? Money::fromDecimal($this->adjustment)->amount() : 0,
         );
     }
 }

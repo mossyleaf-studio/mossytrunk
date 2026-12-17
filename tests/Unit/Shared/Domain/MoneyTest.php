@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Shared\Domain;
 
+use App\Shared\Domain\Exception\InvalidDecimalAmount;
 use App\Shared\Domain\Money;
 use App\Tests\Support\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -40,6 +41,39 @@ final class MoneyTest extends TestCase
     public function testPercentageInBasisPoints(int $cents, int $basisPoints, int $expected): void
     {
         self::assertSame($expected, Money::cents($cents)->percentage($basisPoints)->amount());
+    }
+
+    /**
+     * @return iterable<string, array{string|int|float, int}>
+     */
+    public static function decimals(): iterable
+    {
+        yield 'whole euros' => ['19', 1_900];
+        yield 'two decimals' => ['19.99', 1_999];
+        yield 'one decimal' => ['0.5', 50];
+        yield 'float 0.29' => [0.29, 29];
+        yield 'float 19.99' => [19.99, 1_999];
+        yield 'integer' => [4, 400];
+        yield 'half cent rounds up where a float loses it' => ['1.005', 101];
+        yield 'float half cent' => [1.005, 101];
+        yield 'another half cent' => ['2.675', 268];
+        yield 'below half a cent' => ['1.0049', 100];
+        yield 'negative rounds away from zero' => ['-1.005', -101];
+        yield 'leading dot' => ['.5', 50];
+        yield 'empty' => ['', 0];
+    }
+
+    #[DataProvider('decimals')]
+    public function testFromDecimalParsesWithoutAFloat(string|int|float $amount, int $expected): void
+    {
+        self::assertSame($expected, Money::fromDecimal($amount)->amount());
+    }
+
+    public function testFromDecimalRefusesWhatIsNotADecimal(): void
+    {
+        $this->expectException(InvalidDecimalAmount::class);
+
+        Money::fromDecimal('12 euros');
     }
 
     public function testComparisons(): void

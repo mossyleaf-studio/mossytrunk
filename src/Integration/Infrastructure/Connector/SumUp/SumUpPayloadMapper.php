@@ -125,6 +125,6 @@ final class SumUpPayloadMapper
 
     private static function cents(int|float|string $euros): int
     {
-        return (int) round((float) $euros * 100);
+        return Money::fromDecimal($euros)->amount();
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Domain;
 
+use App\Shared\Domain\Exception\InvalidDecimalAmount;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Embeddable]
@@ -18,6 +19,17 @@ final readonly class Money
     public static function cents(int $cents): self
     {
         return new self($cents);
+    }
+
+    public static function fromDecimal(string|int|float $amount): self
+    {
+        $text = \is_string($amount) ? trim($amount) : number_format((float) $amount, 8, '.', '');
+        if (1 !== preg_match('/^(-?)(\d*)(?:\.(\d{0,2})(\d?)\d*)?$/', $text, $parts)) {
+            throw new InvalidDecimalAmount($text);
+        }
+        $cents = (int) $parts[2] * 100 + (int) str_pad($parts[3] ?? '', 2, '0') + ((int) ($parts[4] ?? 0) >= 5 ? 1 : 0);
+
+        return new self('-' === $parts[1] ? -$cents : $cents);
     }
 
     public static function zero(): self
