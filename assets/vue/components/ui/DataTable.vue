@@ -1,9 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { ScrollAreaRoot, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from 'reka-ui';
-import { useI18n } from 'vue-i18n';
-import BaseButton from './BaseButton.vue';
-import Notice from './Notice.vue';
+import LoadFailure from './LoadFailure.vue';
 import TablePagination from './TablePagination.vue';
 import { PAGE_SIZES, usePagination } from '../../composables/usePagination.js';
 import { queryNumber } from '../../composables/useQueryState.js';
@@ -18,23 +16,18 @@ const props = defineProps({
     error: { type: Error, default: null },
 });
 const emit = defineEmits(['retry']);
-const { t } = useI18n();
-
 const pagination = usePagination(
     computed(() => props.items ?? []),
     props.pageSize,
     props.rememberPage ? { page: queryNumber('page', 1), pageSize: queryNumber('perPage', props.pageSize) } : undefined,
 );
 const paginated = computed(() => props.items !== null);
-const showPagination = computed(() => paginated.value && pagination.total.value > PAGE_SIZES[0]);
+const showPagination = computed(() => !props.error && paginated.value && pagination.total.value > PAGE_SIZES[0]);
 </script>
 
 <template>
     <div :class="['data-table', { 'data-table--dense': dense, 'data-table--fit': fit, 'data-table--fixed': fixed }]">
-        <Notice v-if="error" tone="danger" role="alert" class="data-table__failure">
-            <span>{{ t('common.loadFailed') }} {{ error.message }}</span>
-            <BaseButton variant="secondary" @click="emit('retry')">{{ t('common.retry') }}</BaseButton>
-        </Notice>
+        <LoadFailure v-if="error" :error="error" @retry="emit('retry')" />
         <ScrollAreaRoot v-else class="data-table__scroll" type="hover">
             <ScrollAreaViewport class="data-table__viewport">
                 <table class="data-table__table">
@@ -64,7 +57,6 @@ const showPagination = computed(() => paginated.value && pagination.total.value 
 
 <style scoped>
 .data-table__scroll { position: relative; overflow: hidden; }
-.data-table__failure { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .data-table__viewport { width: 100%; }
 
 .data-table__scrollbar {

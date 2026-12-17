@@ -5,6 +5,7 @@ import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
+import LoadFailure from '../components/ui/LoadFailure.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import EventComparison from '../components/events/EventComparison.vue';
 import EventList from '../components/events/EventList.vue';
@@ -15,7 +16,7 @@ import { useSaved } from '../composables/useSaved.js';
 
 const dirty = reactive({});
 
-const { upcoming, past, load, create } = useEvents();
+const { loadError, upcoming, past, load, create } = useEvents();
 const { t } = useI18n();
 const done = useSaved({ reload: load });
 const modalOpen = ref(takeQuery('new') !== null);
@@ -34,7 +35,8 @@ onMounted(load);
             <BaseButton @click="modalOpen = true">{{ t('events.page.new') }}</BaseButton>
         </template>
 
-        <div class="events-page">
+        <LoadFailure v-if="loadError" :error="loadError" @retry="load" />
+        <div v-else class="events-page">
             <BaseCard :title="t('events.page.upcoming')">
                 <EventList :events="upcoming" :empty-message="t('events.page.noUpcoming')" />
             </BaseCard>

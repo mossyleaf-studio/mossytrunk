@@ -50,25 +50,31 @@ function fresh(url: string, quietly: boolean): Promise<unknown> {
 
 export async function load<T>(url: string, target: { value: T }, failure?: { value: Error | null }): Promise<T> {
     loadedOnPage.set(target, url);
-    if (failure) failure.value = null;
     const preload = takePreloaded(url);
     if (preload.found) {
         remember(url, preload.data);
+        if (failure) failure.value = null;
         target.value = preload.data as T;
         return preload.data as T;
     }
     const cached = responses.has(url);
-    if (cached) target.value = responses.get(url) as T;
+    if (cached) {
+        target.value = responses.get(url) as T;
+        if (failure) failure.value = null;
+    }
     const startedAt = generation;
     let data: T;
     try {
         data = (await fresh(url, cached)) as T;
     } catch (error) {
         if (!failure || cached) throw error;
-        failure.value = error as Error;
+        if (loadedOnPage.get(target) === url && startedAt === generation) failure.value = error as Error;
         return target.value;
     }
-    if (loadedOnPage.get(target) === url && startedAt === generation) target.value = data;
+    if (loadedOnPage.get(target) === url && startedAt === generation) {
+        target.value = data;
+        if (failure) failure.value = null;
+    }
     return data;
 }
 

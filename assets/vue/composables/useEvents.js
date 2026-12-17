@@ -4,9 +4,10 @@ import { useApi } from './useApi.ts';
 export function useEvents() {
     const api = useApi();
     const events = ref([]);
+    const loadError = ref(null);
 
     async function load() {
-        await api.load('/api/events', events);
+        await api.load('/api/events', events, loadError);
     }
 
     const create = (payload) => api.post('/api/events', payload);
@@ -18,7 +19,7 @@ export function useEvents() {
         .filter((event) => event.timing === 'past')
         .sort((a, b) => b.startDate.localeCompare(a.startDate)));
 
-    return { events, upcoming, past, load, create };
+    return { events, loadError, upcoming, past, load, create };
 }
 
 export function useEvent(eventId) {
