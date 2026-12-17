@@ -17,7 +17,11 @@ registerVueControllerComponents(pages);
 
 const report = (error) => {
     console.error(error);
-    useToast().error(error instanceof ApiError ? error.message : t('common.error'));
+    if (error instanceof ApiError) {
+        useToast().error(error.message, error.link);
+        return;
+    }
+    useToast().error(t('common.error'));
 };
 
 document.addEventListener('vue:before-mount', (event) => {

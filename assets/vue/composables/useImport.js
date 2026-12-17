@@ -33,6 +33,7 @@ export function createImporter(service, api, toast, { importing = ref(false), pr
         try {
             return await api.post(`/api/services/${service.key}/import`);
         } catch (error) {
+            if (error.link) toast.error(error.message, error.link);
             problem.value = { message: error.message, dates: [] };
             return null;
         }
