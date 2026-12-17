@@ -1,5 +1,7 @@
 import { test, expect } from './support/test.js';
 import { fillDate } from './support/date.js';
+import { unique } from './support/unique.js';
+import { createType } from './support/api.js';
 
 const DISCARD = 'Abandonner la saisie ?';
 
@@ -41,16 +43,25 @@ test('the back button asks before dropping a dirty order form, and refusing keep
     expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
 
-test('a link click asks before dropping a dirty order form, and refusing keeps the page and the form', async ({ page }) => {
-    const { dialog } = await openDirtyOrderForm(page);
-    const clickProducts = () => page.locator('nav[aria-label="Navigation principale"] a[href="/products"]').evaluate((link) => link.click());
+test('a link click asks before dropping a dirty declination form outside a modal, and refusing keeps the page and the form', async ({ page, request }) => {
+    const gabarit = unique('Carte');
+    const type = await createType(request, unique('Carte'));
+    const created = await request.post('/api/gabarits', { data: { name: gabarit, typeId: type.id, sellingPrice: 250, adaptations: [] } });
+    const design = await (await request.post('/api/designs', { data: { name: unique('Clairière'), collectionId: null, notes: '' } })).json();
+    const declined = await request.post(`/api/designs/${design.id}/declinations`, { data: { gabaritId: (await created.json()).id } });
+    expect(declined.status()).toBe(201);
 
-    await answer(page, false, clickProducts);
-    await expect(page).toHaveURL(/\/orders$/);
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('group', { name: 'Date', exact: true }).getByRole('spinbutton').nth(2)).toHaveText('2099');
+    await page.goto(`/designs/${design.id}`);
+    await page.evaluate(() => { window.__sameDocument = true; });
+    const field = page.getByRole('article', { name: gabarit }).getByLabel('Nom du produit');
+    await field.fill('Brouillon');
+    const products = page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Produits', exact: true });
 
-    await answer(page, true, clickProducts);
+    await answer(page, false, () => products.click());
+    await expect(page).toHaveURL(new RegExp(`/designs/${design.id}$`));
+    await expect(field).toHaveValue('Brouillon');
+
+    await answer(page, true, () => products.click());
     await expect(page).toHaveURL(/\/products$/);
     expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
