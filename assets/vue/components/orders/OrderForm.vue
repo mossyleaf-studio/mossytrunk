@@ -106,24 +106,21 @@ const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds
 
             <FormError v-if="errors.form || draft.previewError.value">{{ errors.form ?? draft.previewError.value }}</FormError>
 
-            <div class="order-form__checkout">
-                <OrderTotals
-                    v-if="draft.preview.value"
-                    :subtotal="draft.preview.value.subtotal"
-                    :discounts="draft.preview.value.discounts"
-                    :total="draft.preview.value.total"
-                />
-                <FormActions sticky>
-                    <BaseButton type="submit" :loading="saving" :disabled="draft.lines.length === 0">{{ t('orders.form.submit') }}</BaseButton>
-                </FormActions>
-            </div>
+            <OrderTotals
+                v-if="draft.preview.value"
+                :subtotal="draft.preview.value.subtotal"
+                :discounts="draft.preview.value.discounts"
+                :total="draft.preview.value.total"
+            />
+            <FormActions sticky>
+                <BaseButton type="submit" :loading="saving" :disabled="draft.lines.length === 0">{{ t('orders.form.submit') }}</BaseButton>
+            </FormActions>
         </fieldset>
     </form>
 </template>
 
 <style scoped>
-.order-form { flex: 1; display: flex; flex-direction: column; gap: var(--space-5); }
-.order-form__checkout { display: flex; flex-direction: column; gap: var(--space-4); margin-top: auto; }
+.order-form { display: flex; flex-direction: column; gap: var(--space-5); }
 
 .order-form__discounts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .order-form__fact { margin: 0; padding-top: var(--space-2); font-size: var(--font-size-md); }

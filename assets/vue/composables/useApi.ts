@@ -15,7 +15,7 @@ export function useApi() {
         get: <T>(url: string) => request<T>('GET', url),
         load,
         peek: <T>(url: string) => send<T>('GET', url),
-        query: async <T>(url: string, body: unknown = {}) => (await request<T>('POST', url, body)).data,
+        query: async <T>(url: string, body: unknown = {}) => (await request<T>('POST', url, body, [], true)).data,
         post: <T>(url: string, body: unknown = {}) => change<T>('POST', url, body),
         put: <T>(url: string, body: unknown = {}) => change<T>('PUT', url, body),
         patch: <T>(url: string, body: unknown = {}) => change<T>('PATCH', url, body),

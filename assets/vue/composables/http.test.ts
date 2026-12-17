@@ -19,6 +19,28 @@ describe('transport', () => {
         expect(settled).not.toHaveBeenCalled();
     });
 
+    it('keeps the page on a write 401 and fails with a sign-in link', async () => {
+        env.fetchMock.mockImplementationOnce(async () => reply({ detail: 'Unauthorized' }, { status: 401 }));
+
+        const error = await failure(env.api.post('/a', { name: 'x' }));
+
+        expect(env.visit).not.toHaveBeenCalled();
+        expect(error).toBeInstanceOf(env.ApiError);
+        expect(error.status).toBe(401);
+        expect(error.message).toBe('common.sessionExpired');
+        expect(error.link).toEqual({ href: '/login', label: 'common.signIn' });
+    });
+
+    it('treats a read-only POST like a read: redirect on a 401, plain timeout message', async () => {
+        env.fetchMock.mockImplementationOnce(async () => { throw new DOMException('timed out', 'TimeoutError'); });
+        expect((await failure(env.api.query('/preview'))).message).toBe('common.timeout');
+
+        env.fetchMock.mockImplementationOnce(async () => reply({ detail: 'Unauthorized' }, { status: 401 }));
+        env.api.query('/preview').catch(() => {});
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(env.visit).toHaveBeenCalledWith('/login');
+    });
+
     it('turns a network failure into a translated ApiError', async () => {
         env.fetchMock.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
 
@@ -34,6 +56,14 @@ describe('transport', () => {
         const error = await failure(env.api.post('/a'));
 
         expect(error).toBeInstanceOf(env.ApiError);
+        expect(error.message).toBe('common.timeoutWrite');
+    });
+
+    it('keeps the plain timeout message for a read', async () => {
+        env.fetchMock.mockImplementationOnce(async () => { throw new DOMException('timed out', 'TimeoutError'); });
+
+        const error = await failure(env.api.get('/a'));
+
         expect(error.message).toBe('common.timeout');
     });
 

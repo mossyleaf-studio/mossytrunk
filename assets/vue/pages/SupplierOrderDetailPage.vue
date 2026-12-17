@@ -153,7 +153,7 @@ onMounted(reload);
             </BaseCard>
         </div>
 
-        <BaseModal v-model:open="editOpen" :dirty="dirty.editOpen" :title="t('purchasing.detail.editTitle')" variant="drawer">
+        <BaseModal v-model:open="editOpen" :dirty="dirty.editOpen" :title="t('purchasing.detail.editTitle')" variant="large">
             <SupplierOrderForm
                 v-model:dirty="dirty.editOpen"
                 v-if="order"

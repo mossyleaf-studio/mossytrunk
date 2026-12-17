@@ -9,6 +9,8 @@ use App\Order\Domain\ImportedReceipt;
 use App\Purchasing\Application\SupplierOrderStock;
 use App\Order\Application\MissingCosts;
 use App\Order\Application\RevisedLotCosts;
+use App\Stock\Application\CountedGap;
+use App\Stock\Application\LaterTakings;
 use App\Stock\Application\StockKeeper;
 use App\Stock\Application\WithdrawalCancellation;
 use App\Event\Domain\Event;
@@ -59,12 +61,6 @@ final class Shelf
 
     /** @var array<int, true> */
     private array $countedSince = [];
-
-    /** @var array<int, true> */
-    private array $soldAfterACount = [];
-
-    /** @var array<int, true> */
-    private array $suppliesAddedAfterACount = [];
 
     private bool $movedAfterACount = false;
 
@@ -122,10 +118,11 @@ final class Shelf
         $stock->method('receivedFrom')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->stock, static fn (StockItem $item): bool => null !== $item->lotFrom($id))));
         $checks = $stub(StockCheckRepository::class);
         $checks->method('ofEvent')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->checks, static fn (StockCheck $check): bool => $check->eventId()->equals($id))));
+        $checks->method('countingProduct')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->checks, static fn (StockCheck $check): bool => [] !== array_filter($check->lines(), static fn ($line): bool => $line->productId()->equals($id)))));
         $orders = $stub(OrderRepository::class);
         $orders->method('selling')->willReturnCallback(fn (): array => array_values($this->orders));
         $orders->method('using')->willReturnCallback(fn (): array => array_values($this->orders));
-        $this->keeper = new StockKeeper($stock, $checks, $products, new WithdrawalCancellation($checks, $orders));
+        $this->keeper = new StockKeeper($stock, $checks, $products, new WithdrawalCancellation($checks, $laterTakings = new LaterTakings($orders), new CountedGap($checks, $laterTakings)));
         $this->parcelStock = new SupplierOrderStock($products, $stock, new MissingCosts($orders), new RevisedLotCosts($orders));
     }
 
@@ -155,6 +152,7 @@ final class Shelf
             'merge orders' => $this->mergeOrders($step[1], $step[2]),
             'delete' => $this->delete($step[1]),
             'count' => $this->takeCount($step[1], $step[2], $step[3]),
+            'class the gap' => $this->classTheGap($step[1], $step[2]),
             'move' => $this->move($step[1], $step[2]),
         };
         foreach ($this->stock as $item) {
@@ -222,14 +220,7 @@ final class Shelf
 
     public function deletionIsMuddled(int $order): bool
     {
-        return $this->wasCountedAfter($order) && ($this->movedAfterACount || isset($this->suppliesAddedAfterACount[$order]) || [] !== array_diff_key($this->soldAfterACount, [$order => true]));
-    }
-
-    private function noteSaleAfterACount(int $order): void
-    {
-        if ([] !== $this->checks) {
-            $this->soldAfterACount[$order] = true;
-        }
+        return $this->wasCountedAfter($order) && $this->movedAfterACount;
     }
 
     public function wasCountedAfter(int $order): bool
@@ -343,7 +334,6 @@ final class Shelf
             return;
         }
         $before = $this->unexplained($event, $name);
-        $this->noteSaleAfterACount($number);
         $items = $this->keeper->withdraw(null === $event ? null : $this->events[$event]->id(), [new OrderedItem($this->products[$product]->sellable($variant), $quantity)]);
         $explained = $before - $this->unexplained($event, $name);
         $this->book($name, $explained - $quantity);
@@ -356,7 +346,7 @@ final class Shelf
         }
     }
 
-    private function unexplained(?string $event, string $name): int
+    public function unexplained(?string $event, string $name): int
     {
         $units = 0;
         foreach ($this->checks as $check) {
@@ -378,10 +368,6 @@ final class Shelf
         }
         $event = array_search((string) $order->eventId(), array_map(static fn (Event $event): string => (string) $event->id(), $this->events), true);
         $before = $this->unexplained($event, 'sleeve');
-        $this->noteSaleAfterACount($number);
-        if ([] !== $order->supplies() && $this->wasCountedAfter($number)) {
-            $this->suppliesAddedAfterACount[$number] = true;
-        }
         foreach ($this->keeper->withdraw($order->eventId(), [new OrderedItem($this->products['sleeve']->sellable(null), $quantity)]) as $used) {
             $order->useSupply($used->item, $used->quantity, $used->cost());
         }
@@ -457,6 +443,21 @@ final class Shelf
         $this->expected[$name] = $counted;
         foreach ($this->orders as $number => $order) {
             $this->countedSince[$number] = true;
+        }
+    }
+
+    private function classTheGap(string $event, string $name): void
+    {
+        if (!$this->isOffered($name)) {
+            return;
+        }
+        $key = new ItemKey($this->item($name)->product()->id(), $this->item($name)->variant());
+        foreach ($this->checks as $check) {
+            foreach ($check->lines() as $line) {
+                if ($check->eventId()->equals($this->events[$event]->id()) && $line->isFor($key) && $line->flagged() > 0) {
+                    $check->dismiss($line->id());
+                }
+            }
         }
     }
 

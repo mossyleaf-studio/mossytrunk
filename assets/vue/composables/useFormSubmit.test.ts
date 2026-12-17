@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useFormSubmit } from './useFormSubmit.js';
+import { useToast, resetToastsForTests } from './useToast.js';
 
 describe('useFormSubmit', () => {
     it('sends one request when run twice in a row and exposes saving', async () => {
@@ -27,5 +28,23 @@ describe('useFormSubmit', () => {
         expect(form.errors.value).toEqual({ form: 'Refused' });
         expect(await form.run(async () => {})).toBe(true);
         expect(form.errors.value).toEqual({});
+    });
+
+    it('keeps the message inline and toasts the sign-in link when the error carries one', async () => {
+        resetToastsForTests();
+        const form = useFormSubmit();
+        const link = { href: '/login', label: 'Sign in' };
+        const expired = Object.assign(new Error('Session expired'), { link });
+
+        expect(await form.run(async () => { throw expired; })).toBe(false);
+
+        expect(form.errors.value).toEqual({ form: 'Session expired' });
+        expect(useToast().toasts).toMatchObject([{ type: 'error', message: 'Session expired', link }]);
+    });
+
+    it('toasts nothing for an error without a link', async () => {
+        resetToastsForTests();
+        await useFormSubmit().run(async () => { throw new Error('Refused'); });
+        expect(useToast().toasts).toEqual([]);
     });
 });

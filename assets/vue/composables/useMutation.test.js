@@ -32,6 +32,12 @@ describe('useMutation', () => {
         expect(reload).not.toHaveBeenCalled();
     });
 
+    it('toasts the sign-in link carried by the error', async () => {
+        const link = { href: '/login', label: 'Sign in' };
+        await useMutation().run(async () => { throw Object.assign(new Error('Expired'), { link }); });
+        expect(toasts[0]).toMatchObject({ type: 'error', message: 'Expired', link });
+    });
+
     it('stays silent without a success message', async () => {
         expect(await useMutation().run(async () => {})).toBe(true);
         expect(toasts).toEqual([]);

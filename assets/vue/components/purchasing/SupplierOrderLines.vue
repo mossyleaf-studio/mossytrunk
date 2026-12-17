@@ -103,6 +103,12 @@ function dissolve(group) {
 }
 
 .supplier-order-lines--received { --supplier-order-tracks: 1.125rem minmax(0, 1fr) 6rem 6rem 6.5rem 2rem; }
+
+@media (max-width: 40rem) {
+    .supplier-order-lines { --supplier-order-tracks: 1.125rem minmax(0, 1fr) minmax(0, 1.5fr) 2rem; }
+    .supplier-order-lines--received { --supplier-order-tracks: 1.125rem repeat(2, minmax(0, 1fr)) minmax(0, 1.5fr) 2rem; }
+}
+
 .supplier-order-lines__empty { margin: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--color-bg); color: var(--color-muted); font-size: var(--font-size-md); }
 
 .supplier-order-lines__hint { margin: 0 0 calc(-1 * var(--space-1)); color: var(--color-muted); font-size: var(--font-size-sm); }

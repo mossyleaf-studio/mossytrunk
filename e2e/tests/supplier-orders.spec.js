@@ -5,6 +5,14 @@ import { createProduct, createType } from './support/api.js';
 
 const moneyOf = (scope, label) => scope.getByLabel(label, { exact: true }).getByRole('spinbutton');
 
+async function expectFieldsApart(fields) {
+    const boxes = await Promise.all(fields.map((field) => field.boundingBox()));
+    boxes.forEach((first, i) => boxes.slice(i + 1).forEach((second) => {
+        const apart = first.x + first.width <= second.x || second.x + second.width <= first.x || first.y + first.height <= second.y || second.y + second.height <= first.y;
+        expect(apart).toBe(true);
+    }));
+}
+
 test('order from a new supplier, receive more than ordered, and stock the real unit cost', async ({ page, request }) => {
     const product = await createProduct(request, { name: unique('Print'), sellingPrice: 1_500, variants: ['A4'] });
     const sleeve = await createProduct(request, { name: unique('Pochette'), sellingPrice: 100 });
@@ -109,7 +117,7 @@ test('create a supply from the order form, correct the order once received, then
     await expect(page.getByRole('row').filter({ hasText: sleeve })).toContainText('130');
 });
 
-test('an order being written survives closing the drawer, and its discount can come from the total paid', async ({ page, request }) => {
+test('an order being written survives closing the modal, and its discount can come from the total paid', async ({ page, request }) => {
     const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
     const product = await createProduct(request, { name: unique('Badge'), sellingPrice: 500 });
 
@@ -346,4 +354,57 @@ test('lines are grouped, completed and released with checkboxes, saved, and come
     await expect(edit.getByRole('group', { name: 'Groupe 1' })).toContainText(wolf.name);
     await expect(edit.getByRole('group', { name: 'Groupe 1' })).toContainText(owl.name);
     await expect(moneyOf(edit, 'Prix du groupe')).toHaveValue(/100,00/);
+});
+
+test('on a phone the supplier order form shows whole product names with its actions in view', async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
+    const product = await createProduct(request, { name: unique('Autocollant holographique') });
+
+    await page.goto('/supplier-orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' });
+    const form = dialog.locator('form').first();
+    await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
+    await choose(page, form.getByRole('combobox', { name: 'Produit' }), product.name);
+    await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+
+    const label = form.locator('.supplier-order-rows__label', { hasText: product.name });
+    await expect(label).toBeVisible();
+    expect(await label.evaluate((cell) => cell.scrollWidth <= cell.clientWidth)).toBe(true);
+    await expectFieldsApart([form.getByRole('spinbutton', { name: `Quantité de ${product.name}` }), moneyOf(form, `Prix total de ${product.name}`)]);
+    await expect(dialog.getByRole('button', { name: 'Passer la commande' })).toBeInViewport();
+});
+
+test('on a phone a received supplier order with a group fits its sheet without scrolling sideways', async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
+    const [fox, wolf] = await Promise.all(['Renard holographique', 'Loup holographique'].map((name) => createProduct(request, { name: unique(name) })));
+    const order = await (await request.post('/api/supplier-orders', { data: {
+        supplierId: supplier.id,
+        orderedOn: '2026-09-01',
+        receivedOn: '2026-09-05',
+        lines: [
+            { productId: fox.id, variant: null, quantity: 10, totalPrice: 500, received: 10, group: 'g' },
+            { productId: wolf.id, variant: null, quantity: 10, totalPrice: 500, received: 10, group: 'g' },
+        ],
+    } })).json();
+    const { lines } = await (await request.get(`/api/supplier-orders/${order.id}`)).json();
+    await request.post(`/api/supplier-orders/${order.id}/reception`, { data: { lines: lines.map((line) => ({ lineId: line.id, received: 10 })) } });
+
+    await page.goto(`/supplier-orders/${order.id}`);
+    await page.getByRole('button', { name: 'Modifier' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Modifier la commande fournisseur' });
+    await expect(dialog.getByRole('group', { name: 'Groupe 1' })).toContainText(fox.name);
+
+    const body = dialog.locator('.modal__body');
+    expect(await body.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    const label = dialog.locator('.supplier-order-rows__label', { hasText: fox.name });
+    expect(await label.evaluate((cell) => cell.scrollWidth <= cell.clientWidth)).toBe(true);
+    await expectFieldsApart([
+        dialog.getByRole('spinbutton', { name: `Quantité de ${fox.name}` }),
+        dialog.getByRole('spinbutton', { name: `Quantité reçue de ${fox.name}` }),
+        moneyOf(dialog, `Prix total de ${fox.name}`),
+    ]);
+    await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeInViewport();
 });

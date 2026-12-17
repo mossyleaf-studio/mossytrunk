@@ -4,7 +4,7 @@ import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
 import { createDiscountRule, createEvent, createProduct } from './support/api.js';
 
-test('place an order with automatic bundle discount while seeing the list', async ({ page, request }) => {
+test('place an order with automatic bundle discount', async ({ page, request }) => {
     const event = await createEvent(request);
     const sticker = await createProduct(request, { name: unique('Sticker'), sellingPrice: 400, buyingPrice: 100 });
     const tshirt = await createProduct(request, { name: unique('T-shirt'), sellingPrice: 2_000, variants: ['Mousse', 'Fougère'] });
@@ -43,12 +43,12 @@ test('place an order with automatic bundle discount while seeing the list', asyn
     await expect(toast).toContainText(/Commande CMD-\d{8}-\w{6} enregistrée\./);
     const reference = (await toast.textContent()).match(/CMD-\d{8}-\w{6}/)[0];
 
+    await expect(form.getByRole('button', { name: 'Enregistrer la commande' })).toBeDisabled();
+    await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+
     const row = page.getByRole('row').filter({ hasText: reference });
     await expect(row).toContainText('30,00');
     await expect(page.getByRole('row').filter({ hasText: event.name }).getByRole('link', { name: event.name })).toBeVisible();
-    await expect(form.getByRole('button', { name: 'Enregistrer la commande' })).toBeDisabled();
-
-    await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
     await row.getByRole('link', { name: reference }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Commande ${reference}`);
     await expect(page.getByRole('cell', { name: `${tshirt.name} — Fougère` })).toBeVisible();
@@ -240,13 +240,13 @@ test('closing the order form asks first once something is typed', async ({ page,
 
     await page.goto('/orders');
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
-    const drawer = page.getByRole('dialog', { name: 'Nouvelle commande' });
+    const modal = page.getByRole('dialog', { name: 'Nouvelle commande' });
 
     await page.keyboard.press('Escape');
-    await expect(drawer).toHaveCount(0);
+    await expect(modal).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
-    const form = drawer.locator('form');
+    const form = modal.locator('form');
     await choose(page, form.getByRole('combobox', { name: 'Produit' }), `${sticker.name} — 4,00 €`);
     await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await expect(form.getByRole('listitem').filter({ hasText: sticker.name })).toBeVisible();
@@ -258,12 +258,32 @@ test('closing the order form asks first once something is typed', async ({ page,
     await expect(confirm).toHaveCount(0);
     await expect(form.getByRole('listitem').filter({ hasText: sticker.name })).toBeVisible();
 
-    await page.getByRole('heading', { name: 'Commandes', level: 1 }).click();
+    await page.mouse.click(4, 4);
     await expect(confirm).toBeVisible();
     await confirm.getByRole('button', { name: 'Continuer la saisie' }).click();
 
-    await drawer.getByRole('button', { name: 'Fermer' }).click();
+    await modal.getByRole('button', { name: 'Fermer' }).click();
     await expect(confirm).toBeVisible();
     await confirm.getByRole('button', { name: 'Abandonner' }).click();
-    await expect(drawer).toHaveCount(0);
+    await expect(modal).toHaveCount(0);
+});
+
+test('on a phone the order form is a bottom sheet with its header and actions in view', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    await page.goto('/orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nouvelle commande' });
+    await expect(dialog).toBeVisible();
+
+    await expect.poll(async () => {
+        const { y, height } = await dialog.boundingBox();
+        return Math.round(y + height);
+    }).toBe(844);
+    const box = await dialog.boundingBox();
+    expect(box.width).toBeCloseTo(390, 0);
+    expect(box.height).toBeGreaterThan(844 * 0.85);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(dialog.getByRole('button', { name: 'Fermer' })).toBeInViewport();
+    await expect(dialog.getByRole('button', { name: 'Enregistrer la commande' })).toBeInViewport();
 });

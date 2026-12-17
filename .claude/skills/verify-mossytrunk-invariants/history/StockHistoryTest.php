@@ -33,11 +33,52 @@ final class StockHistoryTest extends TestCase
         $this->assertNoFailure(Generated::firstFailure($this->historyThatDeletes(...), fn (array $steps): ?string => $this->deletionProblem($steps, false)));
     }
 
-    public function testKnownFindingDeletingAnOrderAfterAnInventoryThatLaterChangedTheShelf(): void
+    public function testKnownFindingDeletingAnOrderAfterAnInventoryThatCountedAnItemMovedOntoIt(): void
     {
         $finding = Generated::firstFailure($this->historyThatDeletes(...), fn (array $steps): ?string => $this->deletionProblem($steps, true));
-        self::assertNotNull($finding, 'MENDED: deleting an order after an inventory that later changed the shelf now leaves the right stock. Remove this test and the second argument of deletionProblem().');
-        fwrite(\STDOUT, "\nKNOWN FINDING, deleting an order after an inventory that later changed the shelf\n{$finding}\n");
+        self::assertNotNull($finding, 'MENDED: deleting an order after an inventory that counted an item moved onto it now leaves the right stock. Remove this test and the second argument of deletionProblem().');
+        fwrite(\STDOUT, "\nKNOWN FINDING, deleting an order after an inventory that counted an item moved onto it\n{$finding}\n");
+    }
+
+    public function testDeletingAnOrderThatExplainedAClassedGapReopensItsUnits(): void
+    {
+        $shelf = $this->played([
+            ['restock', 'sticker', 10, 1_000],
+            ['place', 0, 'Lyon', 'sticker', 2],
+            ['count', 'Lyon', 'sticker', 5],
+            ['place', 1, 'Lyon', 'sticker', 2],
+            ['class the gap', 'Lyon', 'sticker'],
+            ['delete', 1],
+        ]);
+
+        self::assertSame([5, 2], [$shelf->contents(false)['sticker'][0], $shelf->unexplained('Lyon', 'sticker')]);
+    }
+
+    public function testDeletingAnOrderThatShapedAGapChangesWhatALaterOrderExplained(): void
+    {
+        $shelf = $this->played([
+            ['restock', 'sticker', 10, 1_000],
+            ['place', 0, 'Lyon', 'sticker', 2],
+            ['count', 'Lyon', 'sticker', 8],
+            ['place', 1, 'Lyon', 'sticker', 1],
+            ['delete', 0],
+        ]);
+
+        self::assertSame([8, 1], [$shelf->contents(false)['sticker'][0], $shelf->unexplained('Lyon', 'sticker')]);
+    }
+
+    public function testDeletingAnOrderDoesNotGiveBackUnitsALaterInventoryAlreadyCounted(): void
+    {
+        $shelf = $this->played([
+            ['restock', 'sticker', 10, 1_000],
+            ['place', 0, 'Lyon', 'sticker', 2],
+            ['count', 'Lyon', 'sticker', 7],
+            ['place', 1, 'Lyon', 'sticker', 2],
+            ['count', 'Lyon', 'sticker', 6],
+            ['delete', 0],
+        ]);
+
+        self::assertSame(6, $shelf->contents(false)['sticker'][0]);
     }
 
     public function testDeletingAMergedOrderCountedByALaterInventoryLeavesTheCount(): void
@@ -149,6 +190,7 @@ final class StockHistoryTest extends TestCase
             'place' => ['place', $number, $event, $items[mt_rand(0, 3)], mt_rand(1, 5)],
             'use sleeves on' => ['use sleeves on', $order, mt_rand(1, 4)],
             'count' => ['count', $event ?? 'Lyon', $item, mt_rand(0, 8)],
+            'class the gap' => ['class the gap', $event ?? 'Lyon', $item],
             'move' => ['move', 'shirt S', 'print'],
             default => [$kind, $order],
         };

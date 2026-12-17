@@ -14,6 +14,7 @@ Every page shares one frame (left menu, account block, language). Sign-in goes t
 - `brand`: "mossytrunk" logo at the top left links to `/`.
 - `titles`: each page title is in the browser tab and as the page heading; back links ("← Commandes") above sub-pages.
 - `toasts`: confirmations appear bottom right (`data-test` toast) and disappear by themselves; an action the API refuses shows its reason in an error toast and the page keeps its state.
+- `write-failed`: a write that times out shows an error toast "L'enregistrement est peut-être passé : vérifiez la liste avant de réessayer." (a read says the plain timeout); a write answered 401 (session expired, e.g. signed out in another tab) keeps the page and the form as typed, shows the error toast "Session expirée, reconnectez-vous." with the link "Se connecter" opening `/login` in a new tab (the form also keeps the message inline); a read answered 401 still goes to sign-in; the order preview counts as a read (needs a failing API or an expired session).
 - `loading-bar`: green bar at the top during navigation and API calls.
 - `phone-menu`: on a narrow screen the menu becomes a strip that scrolls sideways.
 - `workspaces`: `demo` sees "Atelier Mousse", `autre` "Autre atelier", `volume` "Atelier Volume"; data never crosses between them.

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { X } from '@lucide/vue';
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -15,7 +15,6 @@ const props = defineProps({
 });
 const open = defineModel('open', { type: Boolean, required: true });
 
-const modal = computed(() => props.variant === 'dialog');
 const discarding = ref(false);
 
 function requestOpen(value) {
@@ -41,9 +40,9 @@ function focusFirstField(event) {
 </script>
 
 <template>
-    <DialogRoot :open="open" :modal="modal" @update:open="requestOpen">
+    <DialogRoot :open="open" @update:open="requestOpen">
         <DialogPortal>
-            <component :is="modal ? DialogOverlay : 'div'" :class="['modal', `modal--${props.variant}`]">
+            <DialogOverlay :class="['modal', `modal--${props.variant}`]">
                 <DialogContent class="modal__panel" :aria-describedby="undefined" @open-auto-focus="focusFirstField">
                     <header class="modal__header">
                         <DialogTitle class="modal__title">{{ title }}</DialogTitle>
@@ -51,7 +50,7 @@ function focusFirstField(event) {
                     </header>
                     <div class="modal__body"><slot /></div>
                 </DialogContent>
-            </component>
+            </DialogOverlay>
         </DialogPortal>
         <ConfirmDialog
             v-model:open="discarding"

@@ -64,11 +64,12 @@
         {
             "file": "src/Order/Domain/OrderLine.php",
             "props": ["takings", "quantity"],
-            "writers": ["__construct", "add"],
+            "writers": ["__construct", "add", "identify"],
             "mustCall": "takings->quantity",
             "writerReasons": {
                 "__construct": "the line starts with one taking of all its units",
-                "add": "units join the takings with their own moment, and the quantity is read back from them"
+                "add": "units join the takings with their own moment, and the quantity is read back from them",
+                "identify": "linking an unknown line to a product takes all its units from stock at that moment, which replaces the import's taking"
             },
             "reason": "a line's quantity is the sum of its takings, which an inventory compares one by one with its moment (K20)"
         },
@@ -293,7 +294,7 @@
         "src/Order/Domain": 99,
         "src/Purchasing/Domain": 97,
         "src/Shared/Domain": 94,
-        "src/Stock/Domain": 96
+        "src/Stock/Domain": 98
     },
     "classCrap": {
         "max": 40,
@@ -411,6 +412,13 @@
         "src/Planning/Domain/PlanningSettings.php": "one settings row per workspace, created with the workspace: the generic message is enough"
     },
     "restricted": [
+        {
+            "paths": ["assets/vue/*"],
+            "pattern": "variant=\"drawer\"",
+            "reason": "forms never open in a side panel: a short form uses the default BaseModal, a heavy one variant=\"large\" (centred on desktop, bottom sheet on mobile)",
+            "allow": [],
+            "allowReasons": {}
+        },
         {
             "paths": ["src/*"],
             "pattern": "(?:countedAfter\\([^)\\n]*|\\$counted\\([^)\\n]*|->cancel\\([^;\\n]*)->id\\(\\)|\\$(?:line|supply|lot)->id\\(\\)->compare\\(",
@@ -555,7 +563,7 @@
                 "assets/vue/pages/SupplierOrdersPage.vue"
             ],
             "allowReasons": {
-                "assets/vue/pages/SupplierOrdersPage.vue": "the new supplier order form keeps its own draft (useSupplierOrderDraft) and restores it when the drawer reopens: closing it loses nothing"
+                "assets/vue/pages/SupplierOrdersPage.vue": "the new supplier order form keeps its own draft (useSupplierOrderDraft) and restores it when the modal reopens: closing it loses nothing"
             }
           },
           {

@@ -47,7 +47,7 @@ class StockCheckLine
     private int $unexplained;
 
     #[ORM\Column]
-    private bool $dismissed = false;
+    private int $dismissedUnits = 0;
 
     #[ORM\Column(options: ['default' => false])]
     private bool $supply;
@@ -69,7 +69,7 @@ class StockCheckLine
     public function explain(int $wanted): LotConsumption
     {
         $taken = min($wanted, $this->unexplained);
-        $explainedBefore = $this->missing() - $this->unexplained;
+        $explainedBefore = $this->explained();
         $this->unexplained -= $taken;
 
         return new LotConsumption($taken, $this->lossOfFirst($explainedBefore + $taken)->subtract($this->lossOfFirst($explainedBefore)));
@@ -77,14 +77,20 @@ class StockCheckLine
 
     public function release(int $explainedByOthers, int $limit): int
     {
-        if ($this->dismissed) {
-            return 0;
-        }
-
-        $released = max(0, min($limit, $this->missing() - $this->unexplained - min($this->missing(), $explainedByOthers)));
+        $released = max(0, min($limit, $this->explained() - min($this->explainable(), $explainedByOthers)));
         $this->unexplained += $released;
 
         return $released;
+    }
+
+    public function widen(int $units, int $takenLater): int
+    {
+        $fromStock = max(0, $takenLater - $this->explained());
+        $missingBefore = $this->missing();
+        $this->expected += $units;
+        $this->unexplained += $this->missing() - $missingBefore;
+
+        return $this->explain($fromStock)->quantity;
     }
 
     public function dismiss(): void
@@ -93,8 +99,8 @@ class StockCheckLine
             throw new NothingToResolve();
         }
 
+        $this->dismissedUnits += $this->unexplained;
         $this->unexplained = 0;
-        $this->dismissed = true;
     }
 
     public function moveTo(SellableItem $to, bool $supply): void
@@ -118,6 +124,16 @@ class StockCheckLine
     public function surplus(): int
     {
         return max(0, $this->counted - $this->expected);
+    }
+
+    public function explainable(): int
+    {
+        return $this->missing() - $this->dismissedUnits;
+    }
+
+    private function explained(): int
+    {
+        return $this->missing() - $this->unexplained - $this->dismissedUnits;
     }
 
     private function lossOfFirst(int $units): Money
@@ -187,6 +203,6 @@ class StockCheckLine
 
     public function isDismissed(): bool
     {
-        return $this->dismissed;
+        return $this->dismissedUnits > 0;
     }
 }
