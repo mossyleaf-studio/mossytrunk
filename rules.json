@@ -219,7 +219,7 @@
         "ratchet": {
             "App\\Order\\Domain\\Order": 89,
             "App\\Product\\Domain\\Product": 58,
-            "App\\Discount\\Domain\\DiscountRule": 40
+            "App\\Discount\\Domain\\DiscountRule": 39
         }
     },
     "onlyCallers": [

@@ -96,6 +96,7 @@
     },
     "totals": {
         "subtotal": "Subtotal",
+        "surcharge": "{label} (surcharge)",
         "shipping": "Shipping",
         "total": "Total"
     },

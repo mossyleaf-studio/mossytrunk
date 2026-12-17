@@ -27,10 +27,11 @@ const { t } = useI18n();
             <div v-for="(discount, index) in discounts" :key="`${discount.label}-${index}`" class="order-totals__row order-totals__row--discount">
                 <dt>
                     <a v-if="linkRules && discount.ruleId" :href="`/discounts?rule=${discount.ruleId}`" class="order-totals__rule">{{ discount.label }}</a>
+                    <template v-else-if="discount.amount < 0">{{ t('orders.totals.surcharge', { label: discount.label }) }}</template>
                     <template v-else>{{ discount.label }}</template>
                 </dt>
                 <dd class="order-totals__amount">
-                    − <MoneyAmount :cents="discount.amount" />
+                    {{ discount.amount < 0 ? '+' : '−' }} <MoneyAmount :cents="Math.abs(discount.amount)" />
                     <IconButton v-if="withdrawable && discount.manual" :icon="X" :label="t('orders.discounts.withdraw', { label: discount.label })" @click="emit('withdraw', discount)" />
                 </dd>
             </div>

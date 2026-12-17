@@ -96,6 +96,7 @@
     },
     "totals": {
         "subtotal": "Sous-total",
+        "surcharge": "{label} (supplément)",
         "shipping": "Frais de port",
         "total": "Total"
     },

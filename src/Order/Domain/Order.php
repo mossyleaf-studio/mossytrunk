@@ -200,7 +200,7 @@ class Order implements Referenced
         $order->shipping = $receipt->shipping;
 
         $gap = $order->linesTotal()->subtract($receipt->charged);
-        if ($gap->isPositive()) {
+        if (!$gap->isZero()) {
             $order->applyDiscounts(OrderDiscounts::explaining($gap, $receipt->ruleDiscounts, $receipt->discountLabel));
         }
         $order->record();
