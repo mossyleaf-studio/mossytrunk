@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -13,6 +13,8 @@ import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useServices } from '../composables/useServices.js';
 import { useSaved } from '../composables/useSaved.js';
 import { useMutation } from '../composables/useMutation.js';
+
+const dirty = reactive({});
 
 const { t } = useI18n();
 const salesChannels = useSalesChannels();
@@ -55,8 +57,9 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
             <EmptyState v-else>{{ t('channels.empty') }}</EmptyState>
         </BaseCard>
 
-        <BaseModal v-model:open="modalOpen" :title="editing ? t('channels.editTitle', { name: editing.name }) : t('channels.add')">
+        <BaseModal v-model:open="modalOpen" :dirty="dirty.modalOpen" :title="editing ? t('channels.editTitle', { name: editing.name }) : t('channels.add')">
             <SalesChannelForm
+                v-model:dirty="dirty.modalOpen"
                 v-if="modalOpen"
                 :key="editing?.id ?? 'new'"
                 :channel="editing"

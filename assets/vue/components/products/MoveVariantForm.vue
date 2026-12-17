@@ -13,6 +13,7 @@ import VariantChoice from './VariantChoice.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 import { sameVariant } from '../../composables/useVariantStock.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },
@@ -69,6 +70,9 @@ function onSubmit() {
         emit('moved', { variant: form.targetVariant, target: targetName.value });
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => form);
 </script>
 
 <template>

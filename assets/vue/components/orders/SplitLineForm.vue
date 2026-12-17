@@ -12,6 +12,7 @@ import OrderLinePicker from './OrderLinePicker.vue';
 import { useDraftLines } from '../../composables/useOrderDraft.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { formatCents } from '../../composables/useMoney.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     line: { type: Object, required: true },
@@ -40,6 +41,9 @@ async function onSubmit() {
         emit('saved');
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => [draft.lines, alongWith.value]);
 </script>
 
 <template>

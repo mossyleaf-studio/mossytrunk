@@ -11,6 +11,7 @@ import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import { rowKey } from '../../composables/useRowKey.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     supplies: { type: Array, required: true },
@@ -45,6 +46,9 @@ async function onSubmit() {
         emit('saved', result?.updated ?? 1);
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => lines);
 </script>
 
 <template>

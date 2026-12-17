@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { Pencil, Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -33,6 +33,8 @@ import { useSaved } from '../composables/useSaved.js';
 import { formatDate, formatDateTime } from '../composables/useDate.js';
 import { visit } from '../composables/useNavigation.js';
 import { listUrl } from '../composables/useQueryState.js';
+
+const dirty = reactive({});
 
 const props = defineProps({
     orderId: { type: String, required: true },
@@ -187,26 +189,26 @@ onMounted(() => Promise.all([load(), loadProducts(), loadChannels(), loadDiscoun
             </div>
         </div>
 
-        <BaseModal v-model:open="postageOpen" :title="t('orders.postage.title')">
-            <PostageForm v-if="postageOpen && order" :postage="order.postage" :submit="stamp" @saved="onPostageSaved" @cancel="postageOpen = false" />
+        <BaseModal v-model:open="postageOpen" :dirty="dirty.postageOpen" :title="t('orders.postage.title')">
+            <PostageForm v-model:dirty="dirty.postageOpen" v-if="postageOpen && order" :postage="order.postage" :submit="stamp" @saved="onPostageSaved" @cancel="postageOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="noteOpen" :title="t('orders.note.title')">
-            <NoteForm v-if="noteOpen && order" :note="order.note" :submit="annotate" @saved="onNoteSaved" @cancel="noteOpen = false" />
+        <BaseModal v-model:open="noteOpen" :dirty="dirty.noteOpen" :title="t('orders.note.title')">
+            <NoteForm v-model:dirty="dirty.noteOpen" v-if="noteOpen && order" :note="order.note" :submit="annotate" @saved="onNoteSaved" @cancel="noteOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="supplyOpen" :title="t('orders.supplies.add')">
-            <SupplyForm v-if="supplyOpen" :supplies="channelSupplies" :submit="addSupply" @saved="onSupplyAdded" @cancel="supplyOpen = false" />
+        <BaseModal v-model:open="supplyOpen" :dirty="dirty.supplyOpen" :title="t('orders.supplies.add')">
+            <SupplyForm v-model:dirty="dirty.supplyOpen" v-if="supplyOpen" :supplies="channelSupplies" :submit="addSupply" @saved="onSupplyAdded" @cancel="supplyOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="discountOpen" :title="t('orders.discounts.add')">
-            <GrantDiscountForm v-if="discountOpen" :rules="offeredDiscounts" :submit="grantDiscount" @saved="onDiscountGranted" @cancel="discountOpen = false" />
+        <BaseModal v-model:open="discountOpen" :dirty="dirty.discountOpen" :title="t('orders.discounts.add')">
+            <GrantDiscountForm v-model:dirty="dirty.discountOpen" v-if="discountOpen" :rules="offeredDiscounts" :submit="grantDiscount" @saved="onDiscountGranted" @cancel="discountOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="mergeOpen" :title="t('orders.merge.title')">
-            <MergeOrderForm v-if="mergeOpen && order" :order="order" :candidates="candidates" :submit="mergeWith" @merged="onMerged" @cancel="mergeOpen = false" />
+        <BaseModal v-model:open="mergeOpen" :dirty="dirty.mergeOpen" :title="t('orders.merge.title')">
+            <MergeOrderForm v-model:dirty="dirty.mergeOpen" v-if="mergeOpen && order" :order="order" :candidates="candidates" :submit="mergeWith" @merged="onMerged" @cancel="mergeOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="splitOpen" :title="t('orders.split.title')">
-            <SplitLineForm v-if="splitting" :line="splitting" :others="order.lines.filter((line) => line.productId === null && line.id !== splitting.id)" :products="products" :submit="(payload) => splitLine(splitting.id, payload)" @saved="onSplit" @cancel="splitting = null" />
+        <BaseModal v-model:open="splitOpen" :dirty="dirty.splitOpen" :title="t('orders.split.title')">
+            <SplitLineForm v-model:dirty="dirty.splitOpen" v-if="splitting" :line="splitting" :others="order.lines.filter((line) => line.productId === null && line.id !== splitting.id)" :products="products" :submit="(payload) => splitLine(splitting.id, payload)" @saved="onSplit" @cancel="splitting = null" />
         </BaseModal>
-        <BaseModal v-model:open="identifyOpen" :title="t('orders.identify.title')">
-            <IdentifyLineForm v-if="identifying" :line="identifying" :products="products" :submit="(payload) => identifyLine(identifying.id, payload)" @saved="onIdentified" @cancel="identifying = null" />
+        <BaseModal v-model:open="identifyOpen" :dirty="dirty.identifyOpen" :title="t('orders.identify.title')">
+            <IdentifyLineForm v-model:dirty="dirty.identifyOpen" v-if="identifying" :line="identifying" :products="products" :submit="(payload) => identifyLine(identifying.id, payload)" @saved="onIdentified" @cancel="identifying = null" />
         </BaseModal>
     </AppLayout>
 </template>

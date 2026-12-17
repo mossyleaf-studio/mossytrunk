@@ -20,6 +20,7 @@ import { useProducts } from '../../composables/useProducts.js';
 import { useSuggestion } from '../../composables/useSuggestion.js';
 import { formatCents } from '../../composables/useMoney.ts';
 import { mainChannelOf, otherChannelsOf } from '../../composables/useChannelPrices.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     product: { type: Object, default: null },
@@ -95,6 +96,9 @@ function onSubmit() {
         }
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => form);
 </script>
 
 <template>

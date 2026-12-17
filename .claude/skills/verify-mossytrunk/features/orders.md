@@ -12,7 +12,7 @@ Sales recorded as orders, usually attached to a market or fair. Each order recor
 - `import`: button "Importer les ventes" (one per ready connected service); "Compléter les coûts d'achat".
 - `link-notice`: notice "{n} article Etsy à associer à vos produits" with "Associer les articles" (goes to Paramètres).
 - `new`: button "Nouvelle commande" opens the drawer: Date, Canal de vente, Événement ("Choisir un événement", "Aucun événement à cette date." with "Créer un événement"), Articles (product search "Rechercher un produit…", Variante, Quantité, "Ajouter"), Remises manuelles (chips such as "Cadeau"), Commentaire, running Sous-total and Total, "Enregistrer la commande".
-- `draft`: the new-order draft is kept if the drawer is closed.
+- `discard-guard`: with an item, a manual discount, a note or another date typed, Esc, a click on the list behind or "Fermer" opens "Abandonner la saisie ?"; an untouched drawer closes at once; the same guard covers every order dialog (postage, comment, supply, split, identify, discount, merge).
 - `selection`: ticking rows shows "{n} commandes sélectionnées" with "Recalculer les frais du canal", "Ajouter une fourniture", "Supprimer la sélection" (confirm "Supprimer {n} commandes ?").
 - `detail`: `/orders/{id}` "Commande {référence}": back link, badge, event link, canal, source, payment, "importée depuis {source}".
 - `detail-items`: card "Articles" (Produit, Qté, Prix unitaire, Total) with icons "Choisir le produit" and "Répartir en plusieurs produits".

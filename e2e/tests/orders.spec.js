@@ -232,3 +232,36 @@ test('filter orders by sales channel', async ({ page, request }) => {
     await expect(page.getByRole('row').filter({ hasText: deposit.reference })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`channel=${gifts.id}`));
 });
+
+test('closing the order form asks first once something is typed', async ({ page, request }) => {
+    const sticker = await createProduct(request, { name: unique('Sticker'), sellingPrice: 400 });
+
+    await page.goto('/orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Nouvelle commande' });
+
+    await page.keyboard.press('Escape');
+    await expect(drawer).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const form = drawer.locator('form');
+    await choose(page, form.getByRole('combobox', { name: 'Produit' }), `${sticker.name} — 4,00 €`);
+    await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await expect(form.getByRole('listitem').filter({ hasText: sticker.name })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    const confirm = page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' });
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole('button', { name: 'Continuer la saisie' }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(form.getByRole('listitem').filter({ hasText: sticker.name })).toBeVisible();
+
+    await page.getByRole('heading', { name: 'Commandes', level: 1 }).click();
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole('button', { name: 'Continuer la saisie' }).click();
+
+    await drawer.getByRole('button', { name: 'Fermer' }).click();
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole('button', { name: 'Abandonner' }).click();
+    await expect(drawer).toHaveCount(0);
+});

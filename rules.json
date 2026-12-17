@@ -299,6 +299,17 @@
     },
     "restricted": [
         {
+            "paths": ["assets/vue/**/*.vue"],
+            "pattern": "<BaseModal(?![^>]*:dirty)[^>]*>\\s*<\\w+Form\\b",
+            "reason": "a modal holding a form must pass :dirty (the form's v-model:dirty), so closing it by accident asks before dropping what was typed",
+            "allow": [
+                "assets/vue/pages/SupplierOrdersPage.vue"
+            ],
+            "allowReasons": {
+                "assets/vue/pages/SupplierOrdersPage.vue": "the new supplier order form keeps its own draft (useSupplierOrderDraft) and restores it when the drawer reopens: closing it loses nothing"
+            }
+        },
+        {
             "paths": ["src/Integration/Infrastructure/Connector/*"],
             "pattern": "->request\\(",
             "reason": "a connector sends its requests through one HTTP class per service (EtsyHttp) where the status mapping (401, 429, empty answers) lives once: a new request goes there",

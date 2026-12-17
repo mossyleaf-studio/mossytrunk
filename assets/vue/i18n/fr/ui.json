@@ -13,6 +13,12 @@
         "action": "Confirmer ?",
         "message": "Cette action est définitive."
     },
+    "discard": {
+        "title": "Abandonner la saisie ?",
+        "message": "Ce qui a été saisi sera perdu.",
+        "action": "Abandonner",
+        "keep": "Continuer la saisie"
+    },
     "toast": {
         "label": "Notification"
     },
