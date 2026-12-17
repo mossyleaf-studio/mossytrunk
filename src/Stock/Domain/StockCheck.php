@@ -102,13 +102,15 @@ class StockCheck
 
     public function release(ItemKey $key, int $unitsOfOthers, int $limit): int
     {
+        $released = 0;
         foreach ($this->lines as $line) {
             if ($line->isFor($key)) {
-                return $line->release($unitsOfOthers, $limit);
+                $released += $line->release($unitsOfOthers, $limit - $released);
+                $unitsOfOthers = max(0, $unitsOfOthers - ($line->isDismissed() ? 0 : $line->missing()));
             }
         }
 
-        return 0;
+        return $released;
     }
 
     public function dismiss(Ulid $lineId): void
