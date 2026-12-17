@@ -17,8 +17,11 @@ class User
     #[ORM\Column(type: UlidType::NAME, unique: true)]
     private Ulid $id;
 
-    #[ORM\Column(length: 180, unique: true)]
-    private string $email;
+    #[ORM\Column(length: 180, unique: true, nullable: true)]
+    private ?string $email;
+
+    #[ORM\Column]
+    private bool $emailVerified = false;
 
     #[ORM\Column(length: 255, unique: true, nullable: true)]
     private ?string $accountId = null;
@@ -58,7 +61,7 @@ class User
     public function linkAccount(string $accountId): void
     {
         if (null !== $this->accountId) {
-            throw new EmailAlreadyUsed($this->email);
+            throw new EmailAlreadyUsed($this->email ?? '');
         }
         $this->accountId = $accountId;
     }
@@ -66,6 +69,17 @@ class User
     public function changeEmail(Email $email): void
     {
         $this->email = $email->value;
+        $this->emailVerified = true;
+    }
+
+    public function holdsUnverifiedEmailOfAnotherAccount(string $accountId): bool
+    {
+        return !$this->emailVerified && null !== $this->accountId && $this->accountId !== $accountId;
+    }
+
+    public function releaseEmail(): void
+    {
+        $this->email = null;
     }
 
     public function speak(Language $language): void
@@ -98,7 +112,7 @@ class User
         return $this->id;
     }
 
-    public function email(): string
+    public function email(): ?string
     {
         return $this->email;
     }
