@@ -7,6 +7,7 @@ namespace App\Integration\Application\SettleCharge;
 use App\Integration\Application\ConnectionOpening;
 use App\Integration\Application\Exception\ImportedSaleNotFound;
 use App\Integration\Application\Exception\OrderNotImported;
+use App\Integration\Application\ExternalSale;
 use App\Integration\Application\ImportDiscountLabel;
 use App\Order\Domain\ImportedSale;
 use App\Order\Domain\Order;
@@ -57,7 +58,9 @@ final readonly class SettleChargeHandler
         $opened = $this->opening->ofService($order->source());
         $sales = [];
         foreach ($opened->connector->sales($opened->credentials, $order->placedAt()->modify('-1 day')) as $sale) {
-            $sales[$sale->id] = $sale;
+            if ($sale instanceof ExternalSale) {
+                $sales[$sale->id] = $sale;
+            }
         }
 
         return Money::sum(array_map(

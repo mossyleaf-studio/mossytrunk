@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Integration\Infrastructure\Connector\SumUp;
 
 use App\Integration\Application\ExternalSale;
+use App\Integration\Application\UnreadableSale;
+use App\Integration\Infrastructure\Connector\ReadableSale;
 use App\Shared\Infrastructure\Http\Json;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class FakeSumUpGateway implements SumUpGateway, ResetInterface
 {
-    /** @var list<ExternalSale>|null */
+    /** @var list<ExternalSale|UnreadableSale>|null */
     private ?array $transactions = null;
 
     private ?\DateTimeImmutable $paymentsSince = null;
@@ -36,7 +38,7 @@ final class FakeSumUpGateway implements SumUpGateway, ResetInterface
     }
 
     /**
-     * @param list<ExternalSale> $transactions
+     * @param list<ExternalSale|UnreadableSale> $transactions
      */
     public function willReturn(array $transactions): void
     {
@@ -62,14 +64,14 @@ final class FakeSumUpGateway implements SumUpGateway, ResetInterface
     {
         ++$this->calls;
         $this->paymentsSince = $since;
-        $sales = array_values(array_filter($this->allPayments(), static fn (ExternalSale $sale): bool => null === $since || $sale->placedAt >= $since));
+        $sales = array_values(array_filter($this->allPayments(), static fn (ExternalSale|UnreadableSale $sale): bool => $sale instanceof UnreadableSale || null === $since || $sale->placedAt >= $since));
         $this->paymentsServed = \count($sales);
 
         return $sales;
     }
 
     /**
-     * @return list<ExternalSale>
+     * @return list<ExternalSale|UnreadableSale>
      */
     private function allPayments(): array
     {
@@ -81,6 +83,6 @@ final class FakeSumUpGateway implements SumUpGateway, ResetInterface
 
         $terminalPayments = array_filter(Json::objects(Json::object($payload)['items'] ?? []), fn (array $item): bool => !$this->mapper->paidOnline($item));
 
-        return array_map($this->mapper->sale(...), array_values($terminalPayments));
+        return array_map(fn (array $payment): ExternalSale|UnreadableSale => ReadableSale::of($this->mapper->sale(...), $payment, 'transaction_code'), array_values($terminalPayments));
     }
 }

@@ -9,7 +9,7 @@ interface SalesConnector
     public function describe(): ServiceDescription;
 
     /**
-     * @return iterable<ExternalSale>
+     * @return iterable<ExternalSale|UnreadableSale>
      */
     public function sales(Credentials $credentials, ?\DateTimeImmutable $since): iterable;
 }

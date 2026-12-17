@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Integration\Infrastructure\Connector\SumUp;
 
 use App\Integration\Application\Exception\ServiceUnreachable;
+use App\Integration\Infrastructure\Connector\ReadableSale;
 use App\Shared\Infrastructure\Http\Json;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
@@ -42,7 +43,7 @@ final readonly class SumUpApiGateway implements SumUpGateway
                 foreach ($details as [$item, $response]) {
                     $transaction = Json::object($response->toArray()) + $item;
                     if (!$this->mapper->paidOnline($transaction)) {
-                        yield $this->mapper->sale($transaction);
+                        yield ReadableSale::of($this->mapper->sale(...), $transaction, 'transaction_code');
                     }
                 }
 

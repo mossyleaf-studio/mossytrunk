@@ -13,6 +13,7 @@ final readonly class FetchedSales
     /**
      * @param array<string, ExternalSale> $sales
      * @param array<string, ExternalSale> $toImport
+     * @param list<string>                $unreadableReferences
      */
     public function __construct(
         public ServiceDescription $description,
@@ -22,6 +23,8 @@ final readonly class FetchedSales
         public int $alreadyImported,
         public int $feesUpdated,
         public int $cancelled,
+        public int $unreadable = 0,
+        public array $unreadableReferences = [],
     ) {
     }
 }
