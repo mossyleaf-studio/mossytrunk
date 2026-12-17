@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Integration\Infrastructure\Connector;
 
 use App\Integration\Infrastructure\Connector\Etsy\EtsyFees;
+use App\Tests\Support\Json;
 use PHPUnit\Framework\TestCase;
 
 final class EtsyFeesTest extends TestCase
@@ -72,5 +73,33 @@ final class EtsyFeesTest extends TestCase
         ]]);
 
         self::assertSame(50, $fees->of('2')?->amount());
+    }
+
+    public function testTheFeeOfARecordedPaidReceiptIsTheOneEtsyReported(): void
+    {
+        $recording = self::recorded('paid-receipt.json');
+
+        $fees = new EtsyFees([Json::object($recording, 'receipt')], Json::objects($recording, 'ledger_entries'), Json::objects($recording, 'payments'));
+
+        self::assertSame(381, Json::int($recording, 'fee_cents'));
+        self::assertSame(381, $fees->of('3200000001')?->amount());
+    }
+
+    public function testARecordedCanceledReceiptWithoutPaymentHasNoFee(): void
+    {
+        $recording = self::recorded('canceled-receipt.json');
+
+        $fees = new EtsyFees([Json::object($recording, 'receipt')], Json::objects($recording, 'ledger_entries'), Json::objects($recording, 'payments'));
+
+        self::assertNull(Json::at($recording, 'fee_cents'));
+        self::assertNull($fees->of('3200000101'));
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function recorded(string $file): array
+    {
+        return Json::decode((string) file_get_contents(__DIR__.'/../../../../Fixtures/etsy/recorded/'.$file));
     }
 }

@@ -1,0 +1,186 @@
+{
+    "receipt": {
+        "receipt_id": 3200000101,
+        "create_timestamp": 1786237020,
+        "update_timestamp": 1786636823,
+        "status": "Canceled",
+        "discount_amt": {
+            "amount": 0,
+            "divisor": 100,
+            "currency_code": "EUR"
+        },
+        "total_shipping_cost": {
+            "amount": 700,
+            "divisor": 100,
+            "currency_code": "EUR"
+        },
+        "transactions": [
+            {
+                "transaction_id": 4200000101,
+                "listing_id": 1600000101,
+                "title": "Product A | Collection | Tags",
+                "sku": "",
+                "quantity": 1,
+                "price": {
+                    "amount": 1000,
+                    "divisor": 100,
+                    "currency_code": "EUR"
+                },
+                "variations": [
+                    {
+                        "formatted_value": "Design A"
+                    }
+                ]
+            },
+            {
+                "transaction_id": 4200000102,
+                "listing_id": 1600000101,
+                "title": "Product A | Collection | Tags",
+                "sku": "",
+                "quantity": 1,
+                "price": {
+                    "amount": 1000,
+                    "divisor": 100,
+                    "currency_code": "EUR"
+                },
+                "variations": [
+                    {
+                        "formatted_value": "Design B"
+                    }
+                ]
+            }
+        ]
+    },
+    "payments": [],
+    "ledger_entries": [
+        {
+            "entry_id": 6200000101,
+            "ledger_type": "regulatory_operating_fee_refund",
+            "reference_type": "receipt",
+            "reference_id": 3200000101,
+            "parent_entry_id": 6200000102,
+            "amount": 26
+        },
+        {
+            "entry_id": 6200000103,
+            "ledger_type": "transaction_refund",
+            "reference_type": "transaction",
+            "reference_id": 4200000102,
+            "parent_entry_id": 6200000104,
+            "amount": 65
+        },
+        {
+            "entry_id": 6200000105,
+            "ledger_type": "transaction_refund",
+            "reference_type": "transaction",
+            "reference_id": 4200000101,
+            "parent_entry_id": 6200000106,
+            "amount": 65
+        },
+        {
+            "entry_id": 6200000107,
+            "ledger_type": "shipping_transaction_refund",
+            "reference_type": "receipt",
+            "reference_id": 3200000101,
+            "parent_entry_id": 6200000108,
+            "amount": 46
+        },
+        {
+            "entry_id": 6200000109,
+            "ledger_type": "vat_seller_services_refund",
+            "reference_type": "etsy",
+            "reference_id": 0,
+            "parent_entry_id": 6200000110,
+            "amount": 25
+        },
+        {
+            "entry_id": 6200000111,
+            "ledger_type": "sales_tax_refund",
+            "reference_type": "etsy",
+            "reference_id": 3200000101,
+            "parent_entry_id": 6200000112,
+            "amount": 137
+        },
+        {
+            "entry_id": 6200000110,
+            "ledger_type": "vat_on_processing_fees",
+            "reference_type": "receipt",
+            "reference_id": 3200000101,
+            "parent_entry_id": 0,
+            "amount": -29
+        },
+        {
+            "entry_id": 6200000113,
+            "ledger_type": "vat_seller_services",
+            "reference_type": "etsy",
+            "reference_id": 0,
+            "parent_entry_id": 6200000102,
+            "amount": -6
+        },
+        {
+            "entry_id": 6200000114,
+            "ledger_type": "vat_seller_services",
+            "reference_type": "etsy",
+            "reference_id": 0,
+            "parent_entry_id": 6200000108,
+            "amount": -9
+        },
+        {
+            "entry_id": 6200000115,
+            "ledger_type": "vat_seller_services",
+            "reference_type": "etsy",
+            "reference_id": 0,
+            "parent_entry_id": 6200000104,
+            "amount": -13
+        },
+        {
+            "entry_id": 6200000116,
+            "ledger_type": "vat_seller_services",
+            "reference_type": "etsy",
+            "reference_id": 0,
+            "parent_entry_id": 6200000106,
+            "amount": -13
+        },
+        {
+            "entry_id": 6200000102,
+            "ledger_type": "regulatory_operating_fee",
+            "reference_type": "receipt",
+            "reference_id": 3200000101,
+            "parent_entry_id": 0,
+            "amount": -31
+        },
+        {
+            "entry_id": 6200000108,
+            "ledger_type": "shipping_transaction",
+            "reference_type": "receipt",
+            "reference_id": 3200000101,
+            "parent_entry_id": 0,
+            "amount": -46
+        },
+        {
+            "entry_id": 6200000104,
+            "ledger_type": "transaction",
+            "reference_type": "transaction",
+            "reference_id": 4200000102,
+            "parent_entry_id": 0,
+            "amount": -65
+        },
+        {
+            "entry_id": 6200000106,
+            "ledger_type": "transaction",
+            "reference_type": "transaction",
+            "reference_id": 4200000101,
+            "parent_entry_id": 0,
+            "amount": -65
+        },
+        {
+            "entry_id": 6200000112,
+            "ledger_type": "sales_tax",
+            "reference_type": "receipt",
+            "reference_id": 3200000101,
+            "parent_entry_id": 0,
+            "amount": -137
+        }
+    ],
+    "fee_cents": null
+}
