@@ -109,6 +109,10 @@ export default [
         files: ['assets/vue/**/*.{js,ts,vue}'],
         rules: { 'no-restricted-properties': ['error', ...moneyRoundingGuard] },
     },
+    {
+        files: ['assets/vue/pages/**/*.{js,ts,vue}'],
+        rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['**/useImport.js'], message: 'Pages go through useServiceImporters.' }] }] },
+    },
     ...Object.keys(nonMoneyRounding).map((file) => ({ files: [file], rules: { 'no-restricted-properties': 'off' } })),
     ...Object.keys(rawNetwork).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...storageGlobals] } })),
     ...Object.keys(rawStorage).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...networkGlobals] } })),
