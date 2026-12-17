@@ -19,6 +19,7 @@ import { formatDateTime } from '../composables/useDate.js';
 import { ownerUrl, useDesignRelease, useReleaseActions } from '../composables/usePlanning.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { visit } from '../composables/useNavigation.js';
+import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useSaved } from '../composables/useSaved.js';
@@ -29,11 +30,12 @@ const props = defineProps({
     designId: { type: String, required: true },
 });
 
-const { design, load, update, remove, workOn, decline, adjust, withdraw, tick, validate } = useDesign(props.designId);
-const { board, load: loadBoard } = useDesignBoard();
-const { gabarits, load: loadGabarits } = useGabarits();
+const { design, loadError: designError, load, update, remove, workOn, decline, adjust, withdraw, tick, validate } = useDesign(props.designId);
+const { board, loadError: boardError, load: loadBoard } = useDesignBoard();
+const { gabarits, loadError: gabaritsError, load: loadGabarits } = useGabarits();
 const { load: loadTypes } = useProductTypes();
-const { designRelease, load: loadRelease } = useDesignRelease(props.designId);
+const { designRelease, loadError: releaseError, load: loadRelease } = useDesignRelease(props.designId);
+const failure = firstError(designError, boardError, gabaritsError, releaseError);
 const releases = useReleaseActions({ reload: loadRelease });
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
@@ -74,11 +76,13 @@ async function onReleaseSaved() {
     await releases.saved(design.value.name, planned);
 }
 
-onMounted(() => Promise.all([load(), loadGabarits(), loadBoard(), loadTypes(), loadRelease()]));
+const reload = () => Promise.all([load(), loadGabarits(), loadBoard(), loadTypes(), loadRelease()]);
+
+onMounted(reload);
 </script>
 
 <template>
-    <AppLayout :title="design?.name ?? t('designs.detail.titleFallback')">
+    <AppLayout :title="design?.name ?? t('designs.detail.titleFallback')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="listUrl('/designs')">{{ t('designs.detail.back') }}</BackLink></template>
         <template #actions>
             <template v-if="design">

@@ -16,6 +16,7 @@
     "error": "Something went wrong.",
     "offline": "You seem to be offline.",
     "timeout": "The server is taking too long to respond.",
-    "loadFailed": "Could not load the list.",
+    "loadFailed": "Could not load the data.",
+    "notFound": "This item could not be found.",
     "retry": "Retry"
 }

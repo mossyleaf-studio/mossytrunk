@@ -6,6 +6,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormError from '../ui/FormError.vue';
+import LoadFailure from '../ui/LoadFailure.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import RadioCard from '../ui/RadioCard.vue';
 import { formatDate } from '../../composables/useDate.js';
@@ -21,16 +22,25 @@ const emit = defineEmits(['merged', 'cancel']);
 const { t } = useI18n();
 
 const candidates = ref(null);
+const loadError = ref(null);
 const chosen = ref('');
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
 
 const mergeable = (other) => other.id !== props.order.id && other.supplier.id === props.order.supplier.id && other.status === props.order.status;
 
-onMounted(async () => {
-    candidates.value = (await props.orders()).filter(mergeable);
+async function loadCandidates() {
+    try {
+        candidates.value = (await props.orders()).filter(mergeable);
+        loadError.value = null;
+    } catch (error) {
+        loadError.value = error;
+        return;
+    }
     chosen.value = candidates.value[0]?.id ?? '';
     settle();
-});
+}
+
+onMounted(loadCandidates);
 
 async function onSubmit() {
     await run(async () => {
@@ -47,6 +57,7 @@ const { settle } = useFormDirty(dirty, () => chosen.value);
     <form class="merge-supplier-order-form" novalidate @submit.prevent="onSubmit">
         <p class="merge-supplier-order-form__intro">{{ t('purchasing.merge.intro', { reference: order.reference }) }}</p>
         <FormError v-if="errors.form">{{ errors.form }}</FormError>
+        <LoadFailure v-if="loadError" :error="loadError" @retry="loadCandidates" />
         <EmptyState v-if="candidates && candidates.length === 0">{{ t('purchasing.merge.none') }}</EmptyState>
         <RadioGroupRoot v-else-if="candidates" v-model="chosen" class="merge-supplier-order-form__orders" :aria-label="t('purchasing.merge.choose')">
             <RadioCard v-for="other in candidates" :key="other.id" :value="other.id" class="merge-supplier-order-form__order">
@@ -59,7 +70,7 @@ const { settle } = useFormDirty(dirty, () => chosen.value);
         </RadioGroupRoot>
         <FormActions>
             <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-            <BaseButton type="submit" :loading="saving" :disabled="!chosen">{{ t('purchasing.merge.submit') }}</BaseButton>
+            <BaseButton type="submit" :loading="saving" :disabled="!candidates || !chosen">{{ t('purchasing.merge.submit') }}</BaseButton>
         </FormActions>
     </form>
 </template>

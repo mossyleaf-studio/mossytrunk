@@ -17,12 +17,14 @@ import { monthName, useDashboard } from '../composables/useDashboard.js';
 import { resultLines } from '../composables/useResultLines.js';
 import { useTypeColors } from '../composables/useTypeColor.js';
 import { formatDate } from '../composables/useDate.js';
+import { firstError } from '../composables/loadErrors.ts';
 import { agendaOf, itemKey, pending, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
 
 const { t } = useI18n();
-const { dashboard, load } = useDashboard();
+const { dashboard, loadError, load } = useDashboard();
 const { colors: typeColors, load: loadTypes } = useTypeColors();
-const { planning, load: loadPlanning } = usePlanning();
+const { planning, loadError: planningError, load: loadPlanning } = usePlanning();
+const failure = firstError(loadError, planningError);
 const { tickedItem: onTick } = useReleaseActions({ reload: loadPlanning });
 const dueItems = computed(() => (planning.value ? pending([...agendaOf(planning.value, 'late'), ...agendaOf(planning.value, 'thisWeek')]) : []));
 const isEmpty = computed(() => dashboard.value !== null && dashboard.value.byYear.length === 0 && dashboard.value.events.length === 0);
@@ -42,11 +44,13 @@ const eventBars = computed(() => dashboard.value.events.map((event) => ({
     href: `/events/${event.id}`,
 })));
 
-onMounted(() => Promise.all([load(), loadTypes(), loadPlanning()]));
+const reload = () => Promise.all([load(), loadTypes(), loadPlanning()]);
+
+onMounted(reload);
 </script>
 
 <template>
-    <AppLayout :title="t('dashboard.title')">
+    <AppLayout :title="t('dashboard.title')" :failure="failure" @retry="reload">
         <template #actions>
             <BaseSelect v-if="dashboard && !isEmpty" :model-value="dashboard.year" :options="yearOptions" size="small" :aria-label="t('dashboard.year')" @update:model-value="load" />
         </template>

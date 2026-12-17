@@ -15,7 +15,7 @@ import { useMutation } from '../composables/useMutation.js';
 
 const dirty = reactive({});
 
-const { planning, load, cancelRestock } = usePlanning();
+const { planning, loadError, load, cancelRestock } = usePlanning();
 const { tickedItem: onTick } = useReleaseActions({ reload: load });
 const { t } = useI18n();
 const { run } = useMutation({ reload: load });
@@ -41,7 +41,7 @@ onMounted(load);
 </script>
 
 <template>
-    <AppLayout :title="t('planning.page.title')">
+    <AppLayout :title="t('planning.page.title')" :failure="loadError" @retry="load">
         <template #actions>
             <BaseButton @click="openRestock()">{{ t('planning.restock.prepare') }}</BaseButton>
         </template>

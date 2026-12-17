@@ -33,6 +33,7 @@ export const isUserSection = (section: ReleaseSection): boolean => section.title
 export function useChangelog() {
     const api = useApi();
     const changelog = ref<Changelog | null>(null);
+    const loadError = ref<Error | null>(null);
 
-    return { changelog, load: () => api.load<Changelog | null>(CHANGELOG_URL, changelog) };
+    return { changelog, loadError, load: () => api.load<Changelog | null>(CHANGELOG_URL, changelog, loadError) };
 }

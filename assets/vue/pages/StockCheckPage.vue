@@ -7,6 +7,7 @@ import BaseCard from '../components/ui/BaseCard.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
 import StockCountTable from '../components/stock/StockCountTable.vue';
 import { normalize } from '../composables/useSearch.js';
+import { firstError } from '../composables/loadErrors.ts';
 import { useEvent } from '../composables/useEvents.js';
 import { useStock } from '../composables/useStock.js';
 import { useMutation } from '../composables/useMutation.js';
@@ -18,12 +19,14 @@ const props = defineProps({
     eventId: { type: String, required: true },
 });
 
-const { event, load } = useEvent(props.eventId);
+const { event, loadError: eventError, load } = useEvent(props.eventId);
 const { stockSheet, takeStockCheck } = useStock();
 const { run, busy } = useMutation();
 const { t } = useI18n();
 
 const sheet = ref([]);
+const sheetError = ref(null);
+const failure = firstError(sheetError, eventError);
 const counts = reactive({});
 const search = ref('');
 const soldOnly = ref(true);
@@ -47,15 +50,17 @@ async function onSubmit() {
     visit(`/events/${props.eventId}`);
 }
 
+const reload = () => Promise.all([stockSheet(props.eventId, sheet, sheetError), load()]);
+
 onMounted(async () => {
-    await Promise.all([stockSheet(props.eventId, sheet), load()]);
+    await reload();
     draft.restore();
     soldOnly.value = sheet.value.some((line) => line.soldAtEvent > 0);
 });
 </script>
 
 <template>
-    <AppLayout :title="t('stock.check.title')">
+    <AppLayout :title="t('stock.check.title')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="`/events/${eventId}`">{{ event?.name ?? t('stock.check.eventFallback') }}</BackLink></template>
         <template #actions>
             <BaseButton :loading="busy" :disabled="saved || counted.length === 0" @click="onSubmit">{{ t('stock.check.save') }}</BaseButton>

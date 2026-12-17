@@ -9,10 +9,11 @@ export function monthName(month) {
 export function useDashboard() {
     const api = useApi();
     const dashboard = ref(null);
+    const loadError = ref(null);
 
     async function load(year = null) {
-        await api.load(`/api/dashboard${year ? `?year=${year}` : ''}`, dashboard);
+        await api.load(`/api/dashboard${year ? `?year=${year}` : ''}`, dashboard, loadError);
     }
 
-    return { dashboard, load };
+    return { dashboard, loadError, load };
 }

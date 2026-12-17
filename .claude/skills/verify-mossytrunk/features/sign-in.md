@@ -18,6 +18,7 @@ Every page shares one frame (left menu, account block, language). Sign-in goes t
 - `phone-menu`: on a narrow screen the menu becomes a strip that scrolls sideways.
 - `workspaces`: `demo` sees "Atelier Mousse", `autre` "Autre atelier", `volume` "Atelier Volume"; data never crosses between them.
 - `unknown-page`: an address that does not exist shows the framework's 404.
+- `load-failed`: when the data of a page fails to load, a red notice "Impossible de charger les données." with the reason and a "Réessayer" button sits under the title; a detail page whose item does not exist (deleted product, wrong address) shows "Cet élément est introuvable." with the link back to its list instead; the merge dialogs of an order and of a supplier order show the same notice with the merge button disabled until the candidates load.
 
 ## How to get to it (user POV)
 

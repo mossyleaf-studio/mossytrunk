@@ -16,21 +16,21 @@ import WorkbenchCard from '../components/designs/WorkbenchCard.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
 import { DESIGN_STATUSES, useDesignFilters } from '../composables/useDesignFilters.js';
 import { useDesignBoard, useGabarits } from '../composables/useDesigns.js';
+import { firstError } from '../composables/loadErrors.ts';
 import { releaseOf, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { useMutation } from '../composables/useMutation.js';
 
-const { board, load, createDesign, saveCollection, removeCollection, workOnCollection, validateCollection } = useDesignBoard();
-const { gabarits, load: loadGabarits, save: saveGabarit, remove: removeGabarit } = useGabarits();
+const { board, loadError: boardError, load, createDesign, saveCollection, removeCollection, workOnCollection, validateCollection } = useDesignBoard();
+const { gabarits, loadError: gabaritsError, load: loadGabarits, save: saveGabarit, remove: removeGabarit } = useGabarits();
 const { load: loadTypes } = useProductTypes();
-const { planning, load: loadPlanning } = usePlanning();
+const { planning, loadError: planningError, load: loadPlanning } = usePlanning();
+const failure = firstError(boardError, gabaritsError, planningError);
 const releases = useReleaseActions({ reload: loadPlanning });
 const { run } = useMutation({ reload: () => load() });
 const { t } = useI18n();
-
 const modals = ref(null);
 const modalActions = { createDesign, saveCollection, saveGabarit, removeGabarit, load, loadGabarits, loadTypes };
-
 const filters = useDesignFilters(board);
 const collections = computed(() => board.value?.collections ?? []);
 const { selected, allDesigns, onBench } = filters;
@@ -53,12 +53,12 @@ async function onBenchToggled(collection, current) {
 async function onValidateCollection(collection) {
     await run(() => validateCollection(collection.id), ({ productsCreated }) => t('designs.page.collectionValidated', { name: collection.name, count: productsCreated }, productsCreated));
 }
-
-onMounted(() => Promise.all([load(), loadGabarits(), loadTypes(), loadPlanning()]));
+const reload = () => Promise.all([load(), loadGabarits(), loadTypes(), loadPlanning()]);
+onMounted(reload);
 </script>
 
 <template>
-    <AppLayout :title="t('designs.page.title')">
+    <AppLayout :title="t('designs.page.title')" :failure="failure" @retry="reload">
         <template #actions>
             <BaseButton variant="secondary" @click="modals.openGabarits()">{{ t('designs.page.gabarits') }}</BaseButton>
             <BaseButton variant="secondary" @click="modals.openCollection()">{{ t('designs.page.newCollection') }}</BaseButton>

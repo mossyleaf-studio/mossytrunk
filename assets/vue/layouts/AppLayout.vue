@@ -2,12 +2,15 @@
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
 import AccountMenu from '../components/layout/AccountMenu.vue';
 import SidebarNav from '../components/layout/SidebarNav.vue';
+import LoadFailure from '../components/ui/LoadFailure.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
 import { intlLocale } from '../i18n/locale.js';
 
 defineProps({
     title: { type: String, required: true },
+    failure: { type: Error, default: null },
 });
+const emit = defineEmits(['retry']);
 </script>
 
 <template>
@@ -28,6 +31,7 @@ defineProps({
                         </div>
                         <div class="app-layout__actions"><slot name="actions" /></div>
                     </header>
+                    <LoadFailure v-if="failure" :error="failure" @retry="emit('retry')"><slot name="back" /></LoadFailure>
                     <slot />
                 </main>
 
