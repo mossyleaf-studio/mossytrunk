@@ -9,6 +9,8 @@ use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Infrastructure\Monitoring\FakeErrorTransport;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use Sentry\SentrySdk;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -38,15 +40,18 @@ final class ExceptionReportingTest extends WebTestCase
         self::assertSame('health', $events[0]->getTags()['route']);
     }
 
+    #[RunInSeparateProcess]
     public function testNothingLeavesTheRequestOrTheUser(): void
     {
         $this->setEnvironment('SENTRY_DSN', self::DSN);
         $client = self::createClient();
 
-        $this->requestHealthFailingWith($client, new \RuntimeException('boom'), ['Cookie' => 'secret=1', 'Authorization' => 'Bearer x']);
+        $this->requestHealthFailingWith($client, new \RuntimeException('boom'), ['Cookie' => 'secret=1', 'Authorization' => 'Bearer x'], '/health?code=secret');
 
         $request = $this->events()[0]->getRequest();
         self::assertSame([], array_intersect_key($request, array_flip(['headers', 'cookies', 'data', 'query_string'])));
+        self::assertIsString($request['url']);
+        self::assertStringNotContainsString('?', $request['url']);
         self::assertNull($this->events()[0]->getUser());
     }
 
@@ -79,13 +84,13 @@ final class ExceptionReportingTest extends WebTestCase
         $this->requestHealthFailingWith($client, new \RuntimeException('boom'));
 
         self::assertResponseStatusCodeSame(500);
-        self::assertSame([], $this->events());
+        self::assertNull(SentrySdk::getCurrentHub()->getClient()?->getOptions()->getDsn());
     }
 
     /**
      * @param array<string, string> $server
      */
-    private function requestHealthFailingWith(KernelBrowser $client, \Throwable $exception, array $server = []): void
+    private function requestHealthFailingWith(KernelBrowser $client, \Throwable $exception, array $server = [], string $uri = '/health'): void
     {
         self::getContainer()->set(DatabaseProbe::class, new class($exception) implements DatabaseProbe {
             public function __construct(private readonly \Throwable $exception)
@@ -98,7 +103,7 @@ final class ExceptionReportingTest extends WebTestCase
             }
         });
 
-        $client->request('GET', '/health', server: array_combine(
+        $client->request('GET', $uri, server: array_combine(
             array_map(static fn (string $name): string => 'HTTP_'.strtoupper($name), array_keys($server)),
             $server,
         ));

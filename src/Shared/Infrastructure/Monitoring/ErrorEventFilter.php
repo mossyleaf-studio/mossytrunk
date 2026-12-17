@@ -22,7 +22,11 @@ final readonly class ErrorEventFilter
         }
 
         $event->setUser(null);
-        $event->setRequest(array_diff_key($event->getRequest(), array_flip(self::SCRUBBED_REQUEST_PARTS)));
+        $request = array_diff_key($event->getRequest(), array_flip(self::SCRUBBED_REQUEST_PARTS));
+        if (isset($request['url']) && is_string($request['url'])) {
+            $request['url'] = strtok($request['url'], '?');
+        }
+        $event->setRequest($request);
 
         return $event;
     }
