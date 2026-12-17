@@ -14,6 +14,8 @@ interface ServiceConnectionRepository
 
     public function get(string $service): ServiceConnection;
 
+    public function storedTokenExpiry(ServiceConnection $connection): ?\DateTimeImmutable;
+
     /**
      * @return list<ServiceConnection>
      */

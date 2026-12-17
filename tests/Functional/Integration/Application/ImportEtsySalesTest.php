@@ -227,6 +227,7 @@ final class ImportEtsySalesTest extends KernelTestCase
         $this->authorize();
         $connection = self::getContainer()->get(ServiceConnectionRepository::class)->get('etsy');
         $connection->renewToken(new \DateTimeImmutable('-1 minute'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         self::assertSame('fake-access-renewed', self::getContainer()->get(ServiceCredentials::class)->authorized($connection)->accessToken);
         self::assertGreaterThan(new \DateTimeImmutable('+30 minutes'), $connection->tokenExpiresAt());

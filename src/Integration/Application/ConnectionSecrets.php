@@ -19,6 +19,11 @@ final readonly class ConnectionSecrets
         return $this->secrets->reveal($connection->workspace(), SecretName::of($connection->service(), $field));
     }
 
+    public function reload(ServiceConnection $connection, string $field): void
+    {
+        $this->secrets->reload($connection->workspace(), SecretName::of($connection->service(), $field));
+    }
+
     public function keep(ServiceConnection $connection, string $field, string $value): void
     {
         $this->secrets->keep($connection->workspace(), SecretName::of($connection->service(), $field), $value);

@@ -30,4 +30,15 @@ final readonly class DoctrineWorkspaceSecretRepository implements WorkspaceSecre
     {
         return $this->entityManager->getRepository(WorkspaceSecret::class)->findOneBy(['workspace' => $workspace, 'name' => $name->value]);
     }
+
+    public function legacy(): array
+    {
+        return $this->entityManager->createQueryBuilder()
+            ->select('secret')
+            ->from(WorkspaceSecret::class, 'secret')
+            ->where('secret.ciphertext LIKE :legacy')
+            ->setParameter('legacy', 'v1:%')
+            ->getQuery()
+            ->getResult();
+    }
 }
