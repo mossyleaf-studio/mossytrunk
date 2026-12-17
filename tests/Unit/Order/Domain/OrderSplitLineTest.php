@@ -43,7 +43,7 @@ final class OrderSplitLineTest extends TestCase
 
     public function testAnAmountTypedOnTheTerminalIsSplitIntoProductsAndTheServiceDiscountKeepsWhatWasPaid(): void
     {
-        $order = $this->typedAmount(1_000, [new OrderedItem($this->print->sellable(null), 1)], 1_200);
+        $order = $this->typedAmount(1_000, [(new OrderedItem($this->print->sellable(null), 1))->costing(Money::zero())], 1_200);
 
         $order->splitLine($this->unknownLine($order)->id(), [
             (new OrderedItem($this->print->sellable(null), 1))->costing(Money::cents(100)),

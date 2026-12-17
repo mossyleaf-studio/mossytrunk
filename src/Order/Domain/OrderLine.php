@@ -152,8 +152,7 @@ class OrderLine
         }
 
         $this->quantity += $quantity;
-        $costs = [$this->costCents, $cost?->amount()];
-        $this->costCents = [null, null] === $costs ? null : array_sum($costs);
+        $this->costCents = null === $cost ? null : $this->knownCost()?->add($cost)->amount();
     }
 
     public function total(): Money

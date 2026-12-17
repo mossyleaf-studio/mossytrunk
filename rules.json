@@ -233,7 +233,7 @@
     "mutationMsi": {
         "src/Discount/Domain": 94,
         "src/Order/Domain": 99,
-        "src/Purchasing/Domain": 96,
+        "src/Purchasing/Domain": 97,
         "src/Shared/Domain": 94,
         "src/Stock/Domain": 96
     },
