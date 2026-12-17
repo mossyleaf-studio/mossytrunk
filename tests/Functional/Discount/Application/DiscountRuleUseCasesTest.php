@@ -14,8 +14,11 @@ use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Discount\Application\DeleteDiscountRule\DeleteDiscountRuleHandler;
 use App\Discount\Application\DiscountRuleDefinition;
 use App\Discount\Application\ListDiscountRules\ListDiscountRulesHandler;
+use App\Discount\Application\StartDiscountRule\StartDiscountRuleHandler;
 use App\Discount\Application\StopDiscountRule\StopDiscountRuleHandler;
 use App\Discount\Application\UpdateDiscountRule\UpdateDiscountRuleHandler;
+use App\Discount\Domain\Exception\DiscountExpired;
+use App\Discount\Domain\Exception\DiscountNotRunning;
 use App\Discount\Domain\Exception\OnlyEligibleCollection;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
@@ -98,6 +101,78 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
         self::getContainer()->get('doctrine')->getManager()->clear();
 
         self::assertSame($yesterday, self::getContainer()->get(ListDiscountRulesHandler::class)()[0]->endsOn);
+    }
+
+    public function testAnUpcomingRuleStartsToday(): void
+    {
+        $today = BusinessTime::midnightOf(new \DateTimeImmutable())->format('Y-m-d');
+        $id = $this->createRule('2099-01-01', '2099-01-31');
+        self::assertSame('upcoming', self::getContainer()->get(ListDiscountRulesHandler::class)()[0]->status);
+
+        self::getContainer()->get(StartDiscountRuleHandler::class)($id);
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $rule = self::getContainer()->get(ListDiscountRulesHandler::class)()[0];
+        self::assertSame(['running', $today, '2099-01-31'], [$rule->status, $rule->startsOn, $rule->endsOn]);
+    }
+
+    public function testStartingARunningRuleChangesNothing(): void
+    {
+        $id = $this->createRule(null, null);
+
+        self::getContainer()->get(StartDiscountRuleHandler::class)($id);
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $rule = self::getContainer()->get(ListDiscountRulesHandler::class)()[0];
+        self::assertSame(['running', null, null], [$rule->status, $rule->startsOn, $rule->endsOn]);
+    }
+
+    public function testAnExpiredRuleCannotStart(): void
+    {
+        $id = $this->createRule('2020-01-01', '2020-01-31');
+
+        DomainExceptions::assertThrown(new DiscountExpired('Lot'), static fn () => self::getContainer()->get(StartDiscountRuleHandler::class)($id));
+    }
+
+    public function testOnlyARunningRuleCanBeStopped(): void
+    {
+        $upcoming = $this->createRule('2099-01-01', null);
+
+        DomainExceptions::assertThrown(new DiscountNotRunning('Lot'), static fn () => self::getContainer()->get(StopDiscountRuleHandler::class)($upcoming));
+    }
+
+    public function testAnotherWorkspacesRuleCannotBeStarted(): void
+    {
+        $id = $this->createRule('2099-01-01', null);
+        self::actAsMemberOf('Autre atelier');
+
+        $this->expectException(NotFound::class);
+
+        self::getContainer()->get(StartDiscountRuleHandler::class)($id);
+    }
+
+    public function testAnotherWorkspacesRuleCannotBeStopped(): void
+    {
+        $id = $this->createRule(null, null);
+        self::actAsMemberOf('Autre atelier');
+
+        $this->expectException(NotFound::class);
+
+        self::getContainer()->get(StopDiscountRuleHandler::class)($id);
+    }
+
+    private function createRule(?string $startsOn, ?string $endsOn): string
+    {
+        $sticker = (string) self::createProduct('Sticker', 400);
+
+        return (string) self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition(
+            'Lot',
+            [DiscountRules::product($sticker, 3)],
+            'fixedPrice',
+            1_000,
+            $startsOn,
+            $endsOn,
+        ));
     }
 
     public function testTwoPrintsAndOneStickerForFifteenEurosDuringItsPeriod(): void

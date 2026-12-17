@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Discount\Presentation\Api;
 
+use App\Identity\Infrastructure\Security\SecurityUser;
+use App\Shared\Domain\BusinessTime;
 use App\Tests\Support\Json;
 use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class DiscountRuleApiTest extends WebTestCase
@@ -96,5 +99,87 @@ final class DiscountRuleApiTest extends WebTestCase
             ['conditions[0].targets[0].kind', 'conditions[0].targets[0].id', 'conditions[0].quantity', 'conditions[1].targets', 'action.kind', 'action.value'],
             $paths,
         );
+    }
+
+    public function testStartingAnUpcomingRule(): void
+    {
+        $client = self::signedInClient();
+        $id = $this->createRule($client, '2099-01-01');
+
+        $client->jsonRequest('PUT', "/api/discount-rules/$id/activation");
+
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame('running', $this->ruleStatus($client));
+    }
+
+    public function testStoppingARunningRule(): void
+    {
+        $client = self::signedInClient();
+        $id = $this->createRule($client, BusinessTime::midnightOf(new \DateTimeImmutable())->modify('-1 day')->format('Y-m-d'));
+        self::assertSame('running', $this->ruleStatus($client));
+
+        $client->jsonRequest('DELETE', "/api/discount-rules/$id/activation");
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame('expired', $this->ruleStatus($client));
+    }
+
+    public function testStoppingAnUpcomingRuleIsRefused(): void
+    {
+        $client = self::signedInClient();
+        $id = $this->createRule($client, '2099-01-01');
+
+        $client->jsonRequest('DELETE', "/api/discount-rules/$id/activation");
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('upcoming', $this->ruleStatus($client));
+    }
+
+    public function testStartingAnExpiredRuleIsRefused(): void
+    {
+        $client = self::signedInClient();
+        $id = $this->createRule($client, '2020-01-01', '2020-01-31');
+
+        $client->jsonRequest('PUT', "/api/discount-rules/$id/activation");
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testAnotherWorkspacesRuleOrAnUnknownRuleIsNotFound(): void
+    {
+        $client = self::signedInClient('Atelier A');
+        $id = $this->createRule($client, '2099-01-01');
+
+        $client->loginUser(SecurityUser::fromUser(self::createMember('Atelier B')));
+        foreach (['PUT', 'DELETE'] as $method) {
+            $client->jsonRequest($method, "/api/discount-rules/$id/activation");
+            self::assertResponseStatusCodeSame(404);
+            $client->jsonRequest($method, '/api/discount-rules/01K00000000000000000000000/activation');
+            self::assertResponseStatusCodeSame(404);
+        }
+
+        $client->loginUser(SecurityUser::fromUser(self::createMember('Atelier A')));
+        self::assertSame('upcoming', $this->ruleStatus($client));
+    }
+
+    private function createRule(KernelBrowser $client, string $startsOn, ?string $endsOn = null): string
+    {
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 400, 'variants' => [], 'typeId' => ProductTypesApi::create($client)]);
+        $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $client->jsonRequest('POST', '/api/discount-rules', [
+            'name' => 'Lot',
+            'conditions' => [['quantity' => 1, 'targets' => [['kind' => 'product', 'id' => $product]]]],
+            'action' => ['kind' => 'percentOff', 'value' => 1_000],
+            'startsOn' => $startsOn,
+            'endsOn' => $endsOn,
+        ]);
+
+        return Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+    }
+
+    private function ruleStatus(KernelBrowser $client): string
+    {
+        $client->jsonRequest('GET', '/api/discount-rules');
+
+        return Json::string(Json::at(Json::decode((string) $client->getResponse()->getContent()), 0), 'status');
     }
 }
