@@ -48,25 +48,25 @@ final class OrderRecostTest extends TestCase
     public function testEachLineOfTheSameProductGetsTheCostOfItsOwnQuantity(): void
     {
         $order = $this->orderOfTwoLines(40, 20);
-        $total = $order->total();
+        $total = $order->figures()->total();
 
         self::assertSame(2, $order->recost(new ItemKey($this->sticker->id(), null), $this->revision->newCostOf(...)));
 
         self::assertSame([67, 33], $this->lineCosts($order));
-        self::assertSame(100, $order->costOfGoods()->amount());
-        self::assertTrue($total->equals($order->total()));
+        self::assertSame(100, $order->figures()->costOfGoods()->amount());
+        self::assertTrue($total->equals($order->figures()->total()));
     }
 
     public function testALineWhoseCostDidNotComeFromTheLotKeepsIt(): void
     {
         $order = $this->orderOfTwoLines(40, 50);
-        $profit = $order->profit();
+        $profit = $order->figures()->profit();
 
         self::assertSame(1, $order->recost(new ItemKey($this->sticker->id(), null), $this->revision->newCostOf(...)));
 
         self::assertSame([67, 50], $this->lineCosts($order));
-        self::assertSame(117, $order->costOfGoods()->amount());
-        self::assertSame($profit->amount() - 27, $order->profit()->amount());
+        self::assertSame(117, $order->figures()->costOfGoods()->amount());
+        self::assertSame($profit->amount() - 27, $order->figures()->profit()->amount());
     }
 
     public function testAnotherVariantAndAnotherProductKeepTheirCostEvenWhenItMatchesTheLot(): void
@@ -82,19 +82,19 @@ final class OrderRecostTest extends TestCase
         self::assertSame(1, $order->recost(new ItemKey($tshirt->id(), 'S'), $this->revision->newCostOf(...)));
 
         self::assertSame([67, 40, 40], $this->lineCosts($order));
-        self::assertSame(147, $order->costOfGoods()->amount());
+        self::assertSame(147, $order->figures()->costOfGoods()->amount());
     }
 
     public function testEachSupplyGetsTheCostOfItsOwnQuantityAndOnlyTheRevisedVariantChanges(): void
     {
         $order = $this->orderUsing([['S', 2, 40], ['M', 2, 40]]);
-        $profit = $order->profit();
+        $profit = $order->figures()->profit();
 
         self::assertSame(1, $order->recost(new ItemKey($this->sleeve->id(), 'S'), $this->revision->newCostOf(...)));
 
         self::assertSame([67, 40], $this->supplyCosts($order));
-        self::assertSame(107, $order->suppliesCost()->amount());
-        self::assertSame($profit->amount() - 27, $order->profit()->amount());
+        self::assertSame(107, $order->figures()->suppliesCost()->amount());
+        self::assertSame($profit->amount() - 27, $order->figures()->profit()->amount());
     }
 
     public function testTheSuppliesOfSeveralOrdersFollowOnlyWhenTheirCostCameFromTheLot(): void
@@ -107,19 +107,19 @@ final class OrderRecostTest extends TestCase
 
         self::assertSame([1, 1, 0], $changed);
         self::assertSame([[67], [33], [50]], [$this->supplyCosts($two), $this->supplyCosts($one), $this->supplyCosts($foreign)]);
-        self::assertSame([67, 33, 50], [$two->suppliesCost()->amount(), $one->suppliesCost()->amount(), $foreign->suppliesCost()->amount()]);
+        self::assertSame([67, 33, 50], [$two->figures()->suppliesCost()->amount(), $one->figures()->suppliesCost()->amount(), $foreign->figures()->suppliesCost()->amount()]);
     }
 
     public function testARefundedOrderKeepsEveryCostAndFigure(): void
     {
         $order = $this->orderOfTwoLines(40, 20);
         $order->refund(new \DateTimeImmutable('2026-07-11'));
-        $figures = [$order->costOfGoods()->amount(), $order->profit()->amount(), $order->total()->amount()];
+        $figures = [$order->figures()->costOfGoods()->amount(), $order->figures()->profit()->amount(), $order->figures()->total()->amount()];
 
         DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->recost(new ItemKey($this->sticker->id(), null), $this->revision->newCostOf(...)));
 
         self::assertSame([40, 20], $this->lineCosts($order));
-        self::assertSame($figures, [$order->costOfGoods()->amount(), $order->profit()->amount(), $order->total()->amount()]);
+        self::assertSame($figures, [$order->figures()->costOfGoods()->amount(), $order->figures()->profit()->amount(), $order->figures()->total()->amount()]);
     }
 
     public function testMergingOrdersAddsUpTheirSuppliesOfTheSameVariant(): void
@@ -135,13 +135,13 @@ final class OrderRecostTest extends TestCase
     {
         $order = $this->orderUsing([['S', 2, 40]]);
         $order->refund(new \DateTimeImmutable('2026-07-11'));
-        $figures = [$order->suppliesCost()->amount(), $order->profit()->amount(), $order->total()->amount()];
+        $figures = [$order->figures()->suppliesCost()->amount(), $order->figures()->profit()->amount(), $order->figures()->total()->amount()];
 
         DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->recost(new ItemKey($this->sleeve->id(), 'S'), $this->revision->newCostOf(...)));
 
         self::assertSame([40], $this->supplyCosts($order));
-        self::assertSame($figures, [$order->suppliesCost()->amount(), $order->profit()->amount(), $order->total()->amount()]);
-        self::assertSame(40, $order->suppliesCost()->amount());
+        self::assertSame($figures, [$order->figures()->suppliesCost()->amount(), $order->figures()->profit()->amount(), $order->figures()->total()->amount()]);
+        self::assertSame(40, $order->figures()->suppliesCost()->amount());
     }
 
     private function orderOfTwoLines(int $firstCost, int $secondCost): Order

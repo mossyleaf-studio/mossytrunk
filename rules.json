@@ -72,7 +72,7 @@
         },
         {
             "file": "src/Order/Domain/Order.php",
-            "props": ["subtotal", "discountTotal", "total", "costOfGoods", "suppliesCost", "channelCharges", "channelCosts"],
+            "props": ["figures"],
             "writers": ["record"],
             "reason": "an order's recorded figures are written together by record(), which every mutation ends with, so the columns the reports sum always agree"
         },
@@ -127,7 +127,7 @@
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 670,
+        "src/Order/Domain/Order.php": 604,
         "src/Product/Domain/Product.php": 397,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 137,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 122
@@ -223,7 +223,7 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 89,
+            "App\\Order\\Domain\\Order": 82,
             "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 38
         }
@@ -318,10 +318,10 @@
             "pattern": "@var (?:list|array)<array\\{",
             "reason": "a stored shape gets a value object or a Doctrine type, so the array shape is built and read in one place",
             "allow": [
-                "src/Order/Domain/Order.php"
+                "src/Order/Domain/RecordedFigures.php"
             ],
             "allowReasons": {
-                "src/Order/Domain/Order.php": "the order's channel charges are still a JSON array of label and amount: they get their own value object when the order's stored shapes are reworked"
+                "src/Order/Domain/RecordedFigures.php": "the order's channel charges are still a JSON array of label and amount: they get their own value object when the order's stored shapes are reworked"
             }
         },
         {

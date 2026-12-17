@@ -33,7 +33,7 @@ final class RevisedLotCostsTest extends TestCase
 
         new RevisedLotCosts($orders)->follow(StockItem::open($sticker, null), new LotRevision(Money::cents(2_000), 100, Money::cents(1_000), 30));
 
-        self::assertSame([200, 333], [$refunded->costOfGoods()->amount(), $open->costOfGoods()->amount()]);
+        self::assertSame([200, 333], [$refunded->figures()->costOfGoods()->amount(), $open->figures()->costOfGoods()->amount()]);
     }
 
     private function orderOf(Product $product, string $reference): Order

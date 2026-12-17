@@ -58,10 +58,10 @@ final class OrderTest extends TestCase
             new OrderedItem($this->tshirt->sellable('M'), 1),
         ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200))]), null, []);
 
-        self::assertSame(3_200, $order->subtotal()->amount());
-        self::assertSame(200, $order->discountTotal()->amount());
-        self::assertSame(3_000, $order->total()->amount());
-        self::assertSame(1_140, $order->costOfGoods()->amount());
+        self::assertSame(3_200, $order->figures()->subtotal()->amount());
+        self::assertSame(200, $order->figures()->discountTotal()->amount());
+        self::assertSame(3_000, $order->figures()->total()->amount());
+        self::assertSame(1_140, $order->figures()->costOfGoods()->amount());
         self::assertSame(4, $order->itemCount());
         self::assertSame(Order::MANUAL, $order->source());
         self::assertSame('CMD-1', $order->reference());
@@ -73,7 +73,7 @@ final class OrderTest extends TestCase
         $order = Order::placeOn('CMD-1', $gifts->id(), $gifts->workspace(), self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), []);
         $order->annotate('  Cadeau pour Léa ');
 
-        self::assertSame([null, $gifts->id(), Order::MANUAL, 400, 'Cadeau pour Léa'], [$order->eventId(), $order->channelId(), $order->source(), $order->total()->amount(), $order->note()]);
+        self::assertSame([null, $gifts->id(), Order::MANUAL, 400, 'Cadeau pour Léa'], [$order->eventId(), $order->channelId(), $order->source(), $order->figures()->total()->amount(), $order->note()]);
 
         $order->annotate('');
         self::assertNull($order->note());
@@ -100,7 +100,7 @@ final class OrderTest extends TestCase
         ]), null, []);
 
         self::assertSame([320, 200], self::lineDiscounts($order));
-        self::assertSame(520, $order->discountTotal()->amount());
+        self::assertSame(520, $order->figures()->discountTotal()->amount());
     }
 
     public function testACoveredDiscountIsSharedByTheCoveredUnitsOfEachLine(): void
@@ -158,11 +158,11 @@ final class OrderTest extends TestCase
             new OrderedItem($this->sticker->sellable(null), 2),
             new OrderedItem(SellableItem::unknown('Badge', Money::cents(500)), 1),
         ], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(1_200), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
-        self::assertSame([1_300, 100, 1_200, 160], [$order->subtotal()->amount(), $order->discountTotal()->amount(), $order->total()->amount(), $order->costOfGoods()->amount()]);
+        self::assertSame([1_300, 100, 1_200, 160], [$order->figures()->subtotal()->amount(), $order->figures()->discountTotal()->amount(), $order->figures()->total()->amount(), $order->figures()->costOfGoods()->amount()]);
 
         $order->identifyLine($order->lines()[1]->id(), $this->tshirt->sellable('S')->at(Money::cents(500)), Money::cents(900));
 
-        self::assertSame(1_060, $order->costOfGoods()->amount());
+        self::assertSame(1_060, $order->figures()->costOfGoods()->amount());
         self::assertSame([62, 38], array_map(static fn ($line): int => $line->discount()->amount(), $order->lines()));
     }
 
@@ -173,7 +173,7 @@ final class OrderTest extends TestCase
             (new OrderedItem($this->sticker->sellable(null), 1))->costing(Money::cents(100)),
         ]), null, []);
 
-        self::assertSame(250, $order->costOfGoods()->amount());
+        self::assertSame(250, $order->figures()->costOfGoods()->amount());
         self::assertSame(83, $order->lines()[0]->unitCost()->amount());
     }
 
@@ -186,7 +186,7 @@ final class OrderTest extends TestCase
         self::assertSame([['310', 'ETSY-310']], array_map(static fn (ImportedSale $sale): array => [$sale->externalId(), $sale->reference()], $order->importedSales()));
         self::assertSame('CMD-1', $order->reference());
         self::assertEquals([new AppliedDiscount('Remise Etsy', Money::cents(100))], $order->appliedDiscounts());
-        self::assertSame([900, 100, 290, 1_090], [$order->subtotal()->amount(), $order->discountTotal()->amount(), $order->shipping()->amount(), $order->total()->amount()]);
+        self::assertSame([900, 100, 290, 1_090], [$order->figures()->subtotal()->amount(), $order->figures()->discountTotal()->amount(), $order->shipping()->amount(), $order->figures()->total()->amount()]);
     }
 
     public function testAMarketChannelOnlyTakesOrdersPlacedAtAnEvent(): void
@@ -221,8 +221,8 @@ final class OrderTest extends TestCase
         $this->sticker->reprice(Money::cents(500), TestMoment::get());
         $this->sticker->bought(Money::cents(100));
 
-        self::assertSame(400, $order->total()->amount());
-        self::assertSame(80, $order->costOfGoods()->amount());
+        self::assertSame(400, $order->figures()->total()->amount());
+        self::assertSame(80, $order->figures()->costOfGoods()->amount());
     }
 
     public function testDateMustBeWithinEvent(): void
@@ -236,14 +236,14 @@ final class OrderTest extends TestCase
     {
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-09 00:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
-        self::assertSame(400, $order->total()->amount());
+        self::assertSame(400, $order->figures()->total()->amount());
     }
 
     public function testLastDayOfEventIsIncluded(): void
     {
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-12 23:59'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
-        self::assertSame(400, $order->total()->amount());
+        self::assertSame(400, $order->figures()->total()->amount());
     }
 
     public function testOrderNeedsAtLeastOneItem(): void
@@ -274,7 +274,7 @@ final class OrderTest extends TestCase
         self::assertSame([['sumup', 'TX123', 'TX123']], array_map(static fn (ImportedSale $sale): array => [$sale->source(), $sale->externalId(), $sale->reference()], $order->importedSales()));
         self::assertSame('sumup', $order->source());
         self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(200))], $order->appliedDiscounts());
-        self::assertSame(1_000, $order->total()->amount());
+        self::assertSame(1_000, $order->figures()->total()->amount());
     }
 
     public function testAnImportedOrderKeepsTheMatchingRuleDiscountDespiteRounding(): void
@@ -286,8 +286,8 @@ final class OrderTest extends TestCase
 
         self::assertEquals([$rule], $exact->appliedDiscounts());
         self::assertEquals([$rule], $rounded->appliedDiscounts());
-        self::assertSame(1_200, $rounded->subtotal()->amount());
-        self::assertSame(1_000, $rounded->total()->amount());
+        self::assertSame(1_200, $rounded->figures()->subtotal()->amount());
+        self::assertSame(1_000, $rounded->figures()->total()->amount());
     }
 
     public function testAnImportedOrderFallsBackToTheServiceDiscountWhenNoRuleMatches(): void
@@ -301,8 +301,8 @@ final class OrderTest extends TestCase
     {
         $order = $this->imported('TX128', 3, 1_500, [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), new Ulid())]);
 
-        self::assertSame(1_500, $order->total()->amount());
-        self::assertSame(1_200, $order->subtotal()->amount());
+        self::assertSame(1_500, $order->figures()->total()->amount());
+        self::assertSame(1_200, $order->figures()->subtotal()->amount());
         self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(-300))], $order->appliedDiscounts());
     }
 
@@ -313,7 +313,7 @@ final class OrderTest extends TestCase
             new OrderedItem($this->tshirt->sellable('M'), 2),
         ], new ImportedReceipt('sumup', 'TX129', 'TX129', self::at('2026-07-10 15:00'), Money::cents(5_000), Money::zero(), null, null, [], 'Remise SumUp', 'Frais'), []);
 
-        self::assertSame(5_000, $order->total()->amount());
+        self::assertSame(5_000, $order->figures()->total()->amount());
         self::assertSame(5_000, array_sum(array_map(static fn (OrderLine $line): int => $line->revenue()->amount(), $order->lines())));
     }
 
@@ -345,7 +345,7 @@ final class OrderTest extends TestCase
         (new OrderMerge())->absorb($card, $cash, new NoChannelCharges());
 
         self::assertSame([['Sticker', 3, 240], ['T-shirt — M', 1, 900]], array_map(static fn ($line): array => [$line->label(), $line->quantity(), $line->cost()->amount()], $card->lines()));
-        self::assertSame([3_200, 100, 3_100], [$card->subtotal()->amount(), $card->discountTotal()->amount(), $card->total()->amount()]);
+        self::assertSame([3_200, 100, 3_100], [$card->figures()->subtotal()->amount(), $card->figures()->discountTotal()->amount(), $card->figures()->total()->amount()]);
         self::assertSame(['TX-CARD', 'TX-CASH'], array_map(static fn (ImportedSale $sale): string => $sale->reference(), $card->importedSales()));
         self::assertSame(PaymentMethod::Mixed, $card->paymentMethod());
         self::assertEquals(self::at('2026-07-10 15:00'), $card->placedAt());
@@ -507,7 +507,7 @@ final class OrderTest extends TestCase
             array_map(static fn ($line): string => $line->label(), $order->lines()),
             array_map(static fn ($line): int => $line->quantity(), $order->lines()),
         ));
-        self::assertSame(8_000, $order->total()->amount());
+        self::assertSame(8_000, $order->figures()->total()->amount());
     }
 
     public function testMovedSalesAtAnotherPriceStayOnTheirOwnLine(): void
@@ -520,7 +520,7 @@ final class OrderTest extends TestCase
         $order2->moveSales(new ItemKey($this->sticker->id(), null), $cheaper->sellable(null));
 
         self::assertSame(['Mug'], array_map(static fn ($line): string => $line->label(), $order->lines()));
-        self::assertSame(800, $order->total()->amount());
+        self::assertSame(800, $order->figures()->total()->amount());
         self::assertCount(2, $order2->lines());
     }
 
@@ -534,9 +534,9 @@ final class OrderTest extends TestCase
         $order->raisePricesTo(new ItemKey($created->id(), null), $print->sellable(null)->sellingPrice, 'Remise SumUp');
         $order->moveSales(new ItemKey($created->id(), null), $print->sellable(null));
 
-        self::assertSame([600, 160], [$order->lines()[0]->total()->amount(), $order->costOfGoods()->amount()]);
+        self::assertSame([600, 160], [$order->lines()[0]->total()->amount(), $order->figures()->costOfGoods()->amount()]);
         self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(150))], $order->appliedDiscounts());
-        self::assertSame(450, $order->total()->amount());
+        self::assertSame(450, $order->figures()->total()->amount());
     }
 
     public function testALineWhoseCostIsKnownToBeZeroIsNotUnknownAndKeepsIt(): void
@@ -551,7 +551,7 @@ final class OrderTest extends TestCase
 
         $filled = $order->fillMissingCosts(new ItemKey($created->id(), null), Money::cents(80));
 
-        self::assertSame([1, 0, 80], [$filled, $order->unknownCostLines(), $order->costOfGoods()->amount()]);
+        self::assertSame([1, 0, 80], [$filled, $order->unknownCostLines(), $order->figures()->costOfGoods()->amount()]);
         self::assertSame([0, 80], array_map(static fn ($line): int => $line->cost()->amount(), $order->lines()));
     }
 
@@ -564,7 +564,7 @@ final class OrderTest extends TestCase
 
         (new OrderMerge())->absorb($first, $second, new NoChannelCharges());
 
-        self::assertSame([2, 1, 0], [$first->lines()[0]->quantity(), $first->unknownCostLines(), $first->costOfGoods()->amount()]);
+        self::assertSame([2, 1, 0], [$first->lines()[0]->quantity(), $first->unknownCostLines(), $first->figures()->costOfGoods()->amount()]);
     }
 
     public function testAmountsWithoutProductStayOnTheirOwnLines(): void
@@ -575,7 +575,7 @@ final class OrderTest extends TestCase
         ]), null, []);
 
         self::assertSame([[true, 1_000], [true, 200]], array_map(static fn ($line): array => [$line->sellsUnknownProduct(), $line->total()->amount()], $order->lines()));
-        self::assertTrue($order->costOfGoods()->isZero());
+        self::assertTrue($order->figures()->costOfGoods()->isZero());
     }
 
     /**
