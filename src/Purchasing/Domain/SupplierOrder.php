@@ -12,6 +12,7 @@ use App\Purchasing\Domain\Exception\SupplierOrderNotReceived;
 use App\Purchasing\Domain\Exception\SupplierReferenceTooLong;
 use App\Reference\Domain\Referenced;
 use App\Reference\Domain\ReferenceSubject;
+use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
@@ -244,7 +245,7 @@ class SupplierOrder implements Referenced
 
     public function referenceSubject(): ReferenceSubject
     {
-        return ReferenceSubject::at($this->orderedOn);
+        return ReferenceSubject::at(BusinessTime::midnightOfDate($this->orderedOn));
     }
 
     public function changeReference(string $reference): void

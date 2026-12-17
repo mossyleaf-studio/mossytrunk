@@ -132,7 +132,7 @@ class Restock
 
     public function orderedOn(): ?\DateTimeImmutable
     {
-        return $this->orderedOn;
+        return null === $this->orderedOn ? null : BusinessTime::midnightOfDate($this->orderedOn);
     }
 
     public function supplierOrderId(): ?Ulid
@@ -147,7 +147,7 @@ class Restock
 
     public function targetDay(EventDays $days): \DateTimeImmutable
     {
-        return BusinessTime::midnightOf($days->start);
+        return BusinessTime::midnightOfDate($days->start);
     }
 
     public function readyBy(EventDays $days): \DateTimeImmutable

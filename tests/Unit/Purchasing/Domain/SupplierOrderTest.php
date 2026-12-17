@@ -18,6 +18,7 @@ use App\Purchasing\Domain\SupplierOrder;
 use App\Purchasing\Domain\SupplierOrderLine;
 use App\Purchasing\Domain\SupplierOrderStatus;
 use App\Reference\Domain\ReferenceSubject;
+use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Tests\Support\Json;
@@ -60,7 +61,7 @@ final class SupplierOrderTest extends TestCase
         $order->changeReference('CMF-9');
 
         self::assertSame('CMF-9', $order->reference());
-        self::assertEquals(ReferenceSubject::at($order->orderedOn()), $order->referenceSubject());
+        self::assertEquals(ReferenceSubject::at(BusinessTime::midnightOfDate($order->orderedOn())), $order->referenceSubject());
     }
 
     public function testReceivingRecomputesTheUnitCostFromWhatActuallyArrived(): void
