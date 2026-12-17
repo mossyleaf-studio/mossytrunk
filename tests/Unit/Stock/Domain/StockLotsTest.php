@@ -219,6 +219,16 @@ final class StockLotsTest extends TestCase
         self::assertSame(100, $this->lots->draw(1)->cost->amount());
     }
 
+    public function testACopiedLotKeepsWhenItWasReceived(): void
+    {
+        $lot = $this->add(5, 500, '2026-01-01', LotOrigin::Return, new Ulid());
+
+        $copy = $lot->copyFor($this->item);
+
+        self::assertFalse($copy->id()->equals($lot->id()));
+        self::assertTrue($copy->receivedWith()->equals($lot->receivedWith()));
+    }
+
     private function add(int $quantity, int $cents, string $date, LotOrigin $origin = LotOrigin::Purchase, ?Ulid $sourceId = null): StockLot
     {
         $lot = StockLot::received($this->item, $quantity, $quantity, Money::cents($cents), new \DateTimeImmutable($date), $origin, $sourceId);

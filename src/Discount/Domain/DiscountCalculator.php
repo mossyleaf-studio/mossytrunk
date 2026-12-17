@@ -20,7 +20,7 @@ final class DiscountCalculator
     public function calculate(array $basket, array $rules, \DateTimeImmutable $placedAt): array
     {
         $rules = array_filter($rules, static fn (DiscountRule $rule): bool => $rule->appliesAutomaticallyOn($placedAt));
-        usort($rules, static fn (DiscountRule $a, DiscountRule $b): int => strcmp($a->name(), $b->name()));
+        usort($rules, static fn (DiscountRule $a, DiscountRule $b): int => strcmp($a->name(), $b->name()) ?: strcmp((string) $a->id(), (string) $b->id()));
 
         $units = $this->expand($basket);
         /** @var array<string, array{rule: DiscountRule, times: int, saving: Money, units: list<array{productId: Ulid, variant: ?string}>}> $applied */

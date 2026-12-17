@@ -84,7 +84,7 @@ final readonly class StockKeeper
     {
         foreach ($this->soldStock($order) as [$line, $stock]) {
             $stock->cancelReturnOf($order->id());
-            $this->cancellation->cancel($stock, $order->eventId(), $line->id(), $line->quantity());
+            $this->cancellation->cancel($stock, $order->eventId(), $line->takenWith(), $line->quantity());
         }
         foreach ($order->supplies() as $supply) {
             $this->giveBack($order->eventId(), $supply);
@@ -95,7 +95,7 @@ final readonly class StockKeeper
     {
         $product = $this->products->find($supply->productId());
         if (null !== $product && $product->sells($supply->variant())) {
-            $this->cancellation->cancel($this->stock->for($product, $supply->variant()), $eventId, $supply->id(), $supply->quantity());
+            $this->cancellation->cancel($this->stock->for($product, $supply->variant()), $eventId, $supply->takenWith(), $supply->quantity());
         }
     }
 

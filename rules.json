@@ -120,6 +120,13 @@
             "reason": "a design's declinations change only through Declinations, built per call over the mapped collection"
         },
         {
+            "file": "src/Design/Domain/Declination.php",
+            "props": ["variants"],
+            "writers": ["adjust", "renameVariant"],
+            "mustCall": "variantSet",
+            "reason": "a declination's variants change only through ProductVariants, which refuses empty and duplicate labels"
+        },
+        {
             "file": "src/Product/Domain/Product.php",
             "props": ["variants"],
             "writers": ["addVariant", "removeVariant", "renameVariant", "replaceVariants"],
@@ -344,6 +351,40 @@
         "src/Planning/Domain/PlanningSettings.php": "one settings row per workspace, created with the workspace: the generic message is enough"
     },
     "restricted": [
+        {
+            "paths": ["src/*"],
+            "pattern": "(?:countedAfter\\([^)\\n]*|\\$counted\\([^)\\n]*|->cancel\\([^;\\n]*)->id\\(\\)|\\$(?:line|supply|lot)->id\\(\\)->compare\\(",
+            "reason": "an inventory is compared with the marker a line, supply or lot was created with (takenWith, receivedWith), which a copy keeps: a row id is fresh on a copy and would count the units again",
+            "allow": [],
+            "allowReasons": {}
+        },
+        {
+            "paths": ["src/*/Domain/*"],
+            "pattern": "\\$copy->id = new Ulid\\(\\)",
+            "perMethod": true,
+            "unless": "\\$copy->(?:takenWith|receivedWith) = \\$this->",
+            "reason": "a copy gets a fresh id but keeps the marker that tells when its original was created, which stock compares with inventories (K20)",
+            "allow": [
+                "src/Purchasing/Domain/SupplierOrderLine.php"
+            ],
+            "allowReasons": {
+                "src/Purchasing/Domain/SupplierOrderLine.php": "a supplier order line is not compared with an inventory: the stock of a received parcel is its lot, which keeps its marker"
+            }
+        },
+        {
+            "paths": ["src/*/Domain/*"],
+            "pattern": "(?s)function copy\\w*\\(.*new self\\(",
+            "perMethod": true,
+            "withSignature": true,
+            "unless": "\\$copy->(?:takenWith|receivedWith) = \\$this->",
+            "reason": "a copy built with new self() gets a fresh id but keeps the marker that tells when its original was created, which stock compares with inventories (K20)",
+            "allow": [
+                "src/Purchasing/Domain/SupplierOrderLine.php"
+            ],
+            "allowReasons": {
+                "src/Purchasing/Domain/SupplierOrderLine.php": "a supplier order line is not compared with an inventory: the stock of a received parcel is its lot, which keeps its marker"
+            }
+        },
         {
             "paths": ["src/*"],
             "pattern": "#\\[ORM\\\\OrderBy\\((?![^\\n]*'id' => '\\w+'\\]\\)\\])|->(?:orderBy|addOrderBy)\\((?![^)\\n]*\\.id')[^)\\n]*\\)\\s*(?:;|->(?!addOrderBy))|orderBy: \\[(?![^\\]\\n]*'id' => '\\w+'\\])|findBy\\([^\\n]*\\], \\[(?![^\\]\\n]*'id' => '\\w+'\\])|ORDER BY (?![^\\n]*(?:\\bid|_id)\\b)",

@@ -21,6 +21,9 @@ class OrderSupply
     #[ORM\Column(type: UlidType::NAME, unique: true)]
     private Ulid $id;
 
+    #[ORM\Column(type: UlidType::NAME)]
+    private Ulid $takenWith;
+
     #[ORM\ManyToOne(targetEntity: Order::class, inversedBy: 'supplies')]
     #[ORM\JoinColumn(name: 'order_id', nullable: false, onDelete: 'CASCADE')]
     private Order $order;
@@ -46,7 +49,7 @@ class OrderSupply
             throw new InvalidOrderQuantity();
         }
 
-        $this->id = new Ulid();
+        $this->id = $this->takenWith = new Ulid();
         $this->order = $order;
         $this->productId = $productId;
         $this->variant = $item->variant;
@@ -88,6 +91,7 @@ class OrderSupply
     {
         $copy = clone $this;
         $copy->id = new Ulid();
+        $copy->takenWith = $this->takenWith;
         $copy->order = $order;
 
         return $copy;
@@ -96,6 +100,11 @@ class OrderSupply
     public function id(): Ulid
     {
         return $this->id;
+    }
+
+    public function takenWith(): Ulid
+    {
+        return $this->takenWith;
     }
 
     public function productId(): Ulid

@@ -54,6 +54,11 @@ final readonly class ProductVariants
 
     public function renamed(string $from, string $to): self
     {
+        $to = VariantLabel::clean($to);
+        if (null !== $this->named($from) && null !== $this->without($from)->named($to)) {
+            throw new DuplicateVariant($to);
+        }
+
         return new self(VariantLabel::renamed($this->labels, $from, $to));
     }
 
