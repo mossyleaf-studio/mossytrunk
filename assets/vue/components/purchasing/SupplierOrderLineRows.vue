@@ -110,6 +110,8 @@ const share = (index) => (isOpen(index) && props.prices[index] !== null ? format
     .supplier-order-rows__received,
     .supplier-order-rows__price,
     .supplier-order-rows__remove { grid-row: 3; }
+    .supplier-order-rows__quantity { grid-column: 2; }
+    .supplier-order-rows__received { grid-column: 3; }
     .supplier-order-rows__line .supplier-order-rows__error { grid-row: 4; }
 }
 </style>
