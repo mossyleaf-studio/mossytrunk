@@ -6,15 +6,10 @@ import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
+import { rowKey } from '../../composables/useRowKey.ts';
 
 const steps = defineModel({ type: Array, required: true });
 const { t } = useI18n();
-const keys = new WeakMap();
-let lastKey = 0;
-const keyOf = (step) => {
-    if (!keys.has(step)) keys.set(step, ++lastKey);
-    return keys.get(step);
-};
 
 function move(index, offset) {
     const next = [...steps.value];
@@ -29,7 +24,7 @@ const add = () => { steps.value = [...steps.value, { label: '', days: 1, perDesi
 <template>
     <div class="step-list-editor">
         <ol v-if="steps.length" class="step-list-editor__steps">
-            <li v-for="(step, index) in steps" :key="keyOf(step)" class="step-list-editor__step">
+            <li v-for="(step, index) in steps" :key="rowKey(step)" class="step-list-editor__step">
                 <input v-model="step.label" type="text" class="control step-list-editor__label" :aria-label="t('planning.steps.label', { n: index + 1 })">
                 <BaseNumberField v-model="step.days" :min="0.5" :step="0.5" :label="t('planning.steps.days', { n: index + 1 })" class="step-list-editor__days" />
                 <span class="step-list-editor__unit">{{ t(step.perDesign ? 'planning.steps.unitPerDesign' : 'planning.steps.unit', step.days ?? 0) }}</span>

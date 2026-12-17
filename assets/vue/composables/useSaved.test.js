@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useToast } from './useToast.js';
+import { resetToastsForTests, useToast } from './useToast.js';
 import { useSaved } from './useSaved.js';
 
 const { toasts } = useToast();
 
 describe('useSaved', () => {
-    beforeEach(() => toasts.splice(0));
+    beforeEach(resetToastsForTests);
 
     it('toasts the success then reloads', async () => {
         const calls = [];

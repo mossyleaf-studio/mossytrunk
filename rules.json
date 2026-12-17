@@ -29,6 +29,17 @@
     },
     "singleWriter": [
         {
+            "file": "src/Integration/Domain/ExternalItem.php",
+            "props": ["components"],
+            "writers": ["__construct", "unlink", "place", "relink"],
+            "writerReasons": {
+                "__construct": "an item starts with no components",
+                "unlink": "empties the bundle before it is linked again",
+                "relink": "takes the moved component out; place() puts it back, merged into its twin"
+            },
+            "reason": "a bundle holds one component per product and variant: components are added only where twins are merged"
+        },
+        {
             "file": "src/Order/Domain/Order.php",
             "props": ["channelRates"],
             "writers": ["__construct", "absorb", "recomputeCharges"],

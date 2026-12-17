@@ -7,6 +7,7 @@ namespace App\Integration\Domain;
 use App\Identity\Domain\Workspace;
 use App\Integration\Domain\Exception\EmptyItemLink;
 use App\Integration\Domain\Exception\NonPositiveLinkedQuantity;
+use App\Shared\Domain\ItemKey;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -82,7 +83,7 @@ class ExternalItem
     public function link(Ulid $productId, ?string $variant): void
     {
         $this->unlink();
-        $this->components->add(new ExternalItemComponent($this, $productId, $variant, 1));
+        $this->place(new ItemKey($productId, $variant), 1);
     }
 
     /**
@@ -101,7 +102,7 @@ class ExternalItem
 
         $this->unlink();
         foreach ($components as $component) {
-            $this->components->add(new ExternalItemComponent($this, $component->item->productId, $component->item->variant, $component->quantity));
+            $this->place($component->item, $component->quantity);
         }
     }
 
@@ -113,7 +114,19 @@ class ExternalItem
         }
 
         $this->components->removeElement($moved);
-        $this->components->add(new ExternalItemComponent($this, $toProductId, $toVariant, $moved->quantity()));
+        $this->place(new ItemKey($toProductId, $toVariant), $moved->quantity());
+    }
+
+    private function place(ItemKey $item, int $quantity): void
+    {
+        $twin = $this->components->findFirst(static fn (int $key, ExternalItemComponent $component): bool => $component->isOf($item->productId, $item->variant));
+        if (null === $twin) {
+            $this->components->add(new ExternalItemComponent($this, $item->productId, $item->variant, $quantity));
+
+            return;
+        }
+
+        $twin->absorb($quantity);
     }
 
     public function unlink(): void

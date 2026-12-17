@@ -96,6 +96,35 @@ final class ExternalItemTest extends TestCase
         self::assertEquals([[$sticker->id(), null, 2], [$bag->id(), null, 1]], self::components($item));
     }
 
+    public function testRelinkingAComponentOntoItsTwinAddsTheirQuantities(): void
+    {
+        $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
+        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $bag = Product::create(TestWorkspace::get(), 'BAG', 'Sac', Money::cents(2_000), TestProductType::get(), TestMoment::get());
+        $item->linkAll([
+            new LinkedComponent(new ItemKey($tote->id(), 'Noir'), 1, 'Tote — Noir'),
+            new LinkedComponent(new ItemKey($tote->id(), 'Vert'), 2, 'Tote — Vert'),
+            new LinkedComponent(new ItemKey($sticker->id(), null), 1, 'Sticker'),
+            new LinkedComponent(new ItemKey($bag->id(), null), 3, 'Sac'),
+        ]);
+
+        $item->relink($tote->id(), 'Noir', $tote->id(), 'vert');
+        $item->relink($sticker->id(), null, $bag->id(), null);
+
+        self::assertEquals([[$tote->id(), 'Vert', 3], [$bag->id(), null, 4]], self::components($item));
+    }
+
+    public function testLinkingTheSameItemTwiceInOneBundleAddsItsQuantities(): void
+    {
+        $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir']);
+
+        $item->linkAll([new LinkedComponent(new ItemKey($tote->id(), 'Noir'), 1, 'Tote — Noir'), new LinkedComponent(new ItemKey($tote->id(), 'noir'), 2, 'Tote — Noir')]);
+
+        self::assertEquals([[$tote->id(), 'Noir', 3]], self::components($item));
+    }
+
     public function testSeeingItAgainKeepsTheLatestLabel(): void
     {
         $item = ExternalItem::seen(TestWorkspace::get(), 'sumup', 'forêt', 'Forêt', null, new \DateTimeImmutable('2030-01-01'));
