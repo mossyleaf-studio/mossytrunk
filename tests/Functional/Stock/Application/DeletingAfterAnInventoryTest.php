@@ -10,6 +10,7 @@ use App\Order\Application\AddOrderSupplies\AddOrderSupplies;
 use App\Order\Application\AddOrderSupplies\AddOrderSuppliesHandler;
 use App\Order\Application\DeleteOrder\DeleteOrderHandler;
 use App\Order\Application\GetOrder\GetOrderHandler;
+use App\Order\Application\MergeOrders\MergeOrdersHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RefundOrder\RefundOrderHandler;
@@ -169,6 +170,22 @@ final class DeletingAfterAnInventoryTest extends KernelTestCase
         $this->delete($order);
 
         self::assertSame(3, $this->onHand($hoodie, 'M'));
+    }
+
+    public function testDeletingAMergedOrderAfterAnInventoryStillGivesNothingBack(): void
+    {
+        $container = self::getContainer();
+        $pin = self::createProduct('Pin', 300);
+        $container->get(RestockHandler::class)(new Restock($pin, null, 10, 500));
+        $kept = $this->place(1);
+        $absorbed = (string) $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 12:00'), [new RequestedLine($pin, null, 1)]))->id();
+        $this->addSleeves($absorbed, 4);
+        $container->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->event, [new CountedItem($this->sticker, null, 0), new CountedItem($pin, null, 0), new CountedItem($this->sleeve, null, 90)]));
+
+        $container->get(MergeOrdersHandler::class)($kept, $absorbed);
+        $this->delete($kept);
+
+        self::assertSame([0, 0, 90], [$this->onHand($this->sticker), $this->onHand($pin), $this->onHand($this->sleeve)]);
     }
 
     private function place(int $quantity): string

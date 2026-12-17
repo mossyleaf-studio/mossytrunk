@@ -43,6 +43,9 @@ class OrderSupply
     #[ORM\Column(options: ['default' => 0])]
     private int $explained;
 
+    #[ORM\Column(type: UlidType::NAME)]
+    private Ulid $withdrawnAt;
+
     public function __construct(Order $order, Ulid $productId, SellableItem $item, int $quantity, Money $cost, int $explained = 0)
     {
         if ($quantity < 1) {
@@ -57,6 +60,7 @@ class OrderSupply
         $this->quantity = $quantity;
         $this->cost = $cost;
         $this->explained = $explained;
+        $this->withdrawnAt = $this->id;
     }
 
     public function isFor(ItemKey $key): bool
@@ -64,7 +68,7 @@ class OrderSupply
         return new ItemKey($this->productId, $this->variant)->equals($key);
     }
 
-    public function add(int $quantity, Money $cost, int $explained = 0): void
+    public function add(int $quantity, Money $cost, int $explained, Ulid $withdrawnAt): void
     {
         if ($quantity < 1) {
             throw new InvalidOrderQuantity();
@@ -72,6 +76,7 @@ class OrderSupply
 
         $this->quantity += $quantity;
         $this->explained += $explained;
+        $this->withdrawnAt = max($withdrawnAt, $this->withdrawnAt);
         $this->cost = $this->cost->add($cost);
     }
 
@@ -126,6 +131,11 @@ class OrderSupply
     public function cost(): Money
     {
         return $this->cost;
+    }
+
+    public function withdrawnAt(): Ulid
+    {
+        return $this->withdrawnAt;
     }
 
     public function explained(): int

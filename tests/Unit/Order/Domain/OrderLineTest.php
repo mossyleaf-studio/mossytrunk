@@ -22,6 +22,7 @@ use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class OrderLineTest extends TestCase
 {
@@ -36,16 +37,42 @@ final class OrderLineTest extends TestCase
     {
         $line = new OrderLine($this->order(), $this->print->sellable(null), 2, Money::cents(100), 1);
 
-        $line->add(3, Money::cents(50), 2);
+        $line->add(3, Money::cents(50), 2, new Ulid());
 
         self::assertSame([5, 3], [$line->quantity(), $line->explained()]);
+    }
+
+    public function testACopyAndAMergedLineKeepTheMomentTheirUnitsLeftTheStock(): void
+    {
+        $line = new OrderLine($this->order(), $this->print->sellable(null), 2, null);
+        $copy = $line->copyInto($this->order());
+        $later = new OrderLine($this->order(), $this->print->sellable(null), 1, null);
+
+        self::assertTrue($line->withdrawnAt()->equals($copy->withdrawnAt()));
+
+        $copy->add(1, null, 0, $later->withdrawnAt());
+        self::assertTrue($later->withdrawnAt()->equals($copy->withdrawnAt()));
+
+        $copy->add(1, null, 0, $line->withdrawnAt());
+        self::assertTrue($later->withdrawnAt()->equals($copy->withdrawnAt()));
+    }
+
+    public function testIdentifyingALineRecordsWhatItExplainedAndWhenItsUnitsLeft(): void
+    {
+        $line = new OrderLine($this->order(), SellableItem::unknown('Unknown', Money::cents(400)), 2, null);
+        $before = $line->withdrawnAt();
+
+        $line->identify($this->print->sellable(null), null, 2);
+
+        self::assertSame(2, $line->explained());
+        self::assertTrue($line->withdrawnAt()->compare($before) > 0);
     }
 
     public function testAddingNoUnitIsRefused(): void
     {
         $line = new OrderLine($this->order(), $this->print->sellable(null), 2, null);
 
-        DomainExceptions::assertThrown(new InvalidOrderQuantity(), fn () => $line->add(0, null));
+        DomainExceptions::assertThrown(new InvalidOrderQuantity(), fn () => $line->add(0, null, 0, new Ulid()));
     }
 
     public function testOnlyAnUnknownLineIsIdentifiedAsAKnownProduct(): void

@@ -174,7 +174,7 @@ final class OrderTest extends TestCase
         ]), null, []);
 
         self::assertSame(250, $order->costOfGoods()->amount());
-        self::assertSame(83, $order->lines()[0]->unitCost()->amount());
+        self::assertSame(250, $order->lines()[0]->cost()->amount());
     }
 
     public function testAnEtsyOrderHasNoEventAndItsShippingCountsInTheTotal(): void

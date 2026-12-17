@@ -99,7 +99,7 @@ final readonly class StockKeeper
     {
         $product = $this->products->find($supply->productId());
         if (null !== $product && $product->sells($supply->variant())) {
-            ($this->undoing)($this->stock->for($product, $supply->variant()), new ItemKey($supply->productId(), $supply->variant()), $supply->id(), $supply->quantity(), $supply->explained(), $this->checksAt($order->eventId()));
+            ($this->undoing)($this->stock->for($product, $supply->variant()), new ItemKey($supply->productId(), $supply->variant()), $supply->withdrawnAt(), $supply->quantity(), $supply->explained(), $this->checksAt($order->eventId()));
         }
     }
 
@@ -113,7 +113,7 @@ final readonly class StockKeeper
         if (null === $returned || !$this->checks->countedAfter($returned->id(), $key)) {
             $stock->cancelReturnOf($order->id());
         }
-        ($this->undoing)($stock, $key, $line->id(), $line->quantity(), $line->explained(), $checks);
+        ($this->undoing)($stock, $key, $line->withdrawnAt(), $line->quantity(), $line->explained(), $checks);
     }
 
     /**

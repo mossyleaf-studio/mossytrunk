@@ -52,6 +52,9 @@ class OrderLine
     #[ORM\Column(options: ['default' => 0])]
     private int $explained;
 
+    #[ORM\Column(type: UlidType::NAME)]
+    private Ulid $withdrawnAt;
+
     public function __construct(Order $order, SellableItem $item, int $quantity, ?Money $cost, int $explained = 0)
     {
         if ($quantity < 1) {
@@ -68,6 +71,7 @@ class OrderLine
         $this->quantity = $quantity;
         $this->discount = Money::zero();
         $this->explained = $explained;
+        $this->withdrawnAt = $this->id;
     }
 
     public function isFor(ItemKey $key): bool
@@ -101,7 +105,7 @@ class OrderLine
         return $copy;
     }
 
-    public function identify(SellableItem $item, ?Money $cost): void
+    public function identify(SellableItem $item, ?Money $cost, int $explained = 0): void
     {
         if (!$this->sellsUnknownProduct()) {
             throw new LineAlreadyIdentified($this->label());
@@ -112,6 +116,8 @@ class OrderLine
 
         $this->reassign($item);
         $this->costCents = $cost?->amount();
+        $this->explained = $explained;
+        $this->withdrawnAt = new Ulid();
     }
 
     public function hasUnknownCost(): bool
@@ -149,7 +155,7 @@ class OrderLine
         return $raise;
     }
 
-    public function add(int $quantity, ?Money $cost, int $explained = 0): void
+    public function add(int $quantity, ?Money $cost, int $explained, Ulid $withdrawnAt): void
     {
         if ($quantity < 1) {
             throw new InvalidOrderQuantity();
@@ -157,6 +163,7 @@ class OrderLine
 
         $this->quantity += $quantity;
         $this->explained += $explained;
+        $this->withdrawnAt = max($withdrawnAt, $this->withdrawnAt);
         $costs = [$this->costCents, $cost?->amount()];
         $this->costCents = [null, null] === $costs ? null : array_sum($costs);
     }
@@ -226,14 +233,14 @@ class OrderLine
         return $this->unitPrice;
     }
 
-    public function unitCost(): Money
-    {
-        return $this->cost()->prorate(1, $this->quantity);
-    }
-
     public function quantity(): int
     {
         return $this->quantity;
+    }
+
+    public function withdrawnAt(): Ulid
+    {
+        return $this->withdrawnAt;
     }
 
     public function explained(): int

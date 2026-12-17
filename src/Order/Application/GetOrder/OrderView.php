@@ -69,7 +69,7 @@ final readonly class OrderView
                 'quantity' => $line->quantity(),
                 'unitPrice' => $line->unitPrice()->amount(),
                 'total' => $line->total()->amount(),
-                'unitCost' => $line->unitCost()->amount(),
+                'unitCost' => $line->cost()->prorate(1, $line->quantity())->amount(),
                 'cost' => $line->cost()->amount(),
             ], $order->lines()),
             array_map(static fn (AppliedDiscount $discount): array => $discount->toArray(), $order->appliedDiscounts()),
