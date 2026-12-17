@@ -192,6 +192,15 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
         self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
 
+    def test_a_test_does_not_assume_the_order_of_a_repository_result(self):
+        path = "tests/Functional/Event/Application/EventUseCasesTest.php"
+        ordered = "self::assertSame(['a', 'b'], array_keys($events->findByIds([$a, $b])));\n"
+        canonical = "self::assertEqualsCanonicalizing(['a', 'b'], array_keys($events->findByIds([$a, $b])));\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, ordered)))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "self::assertSame(['a'], array_keys($products->all()));\n")))
+        self.assertEqual([], self.restricted_in_repo(path, canonical))
+        self.assertEqual([], self.restricted_in_repo(path, "self::assertSame(['/api/a'], array_keys($preloaded));\n"))
+
     def test_a_fake_with_state_implements_reset_interface(self):
         path = "src/Integration/Infrastructure/Connector/Website/FakeWebsiteGateway.php"
         stateful = "final class FakeWebsiteGateway implements WebsiteGateway\n{\n    private int $calls = 0;\n}\n"

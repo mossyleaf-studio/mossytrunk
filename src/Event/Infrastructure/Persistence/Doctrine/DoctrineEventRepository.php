@@ -74,6 +74,7 @@ final readonly class DoctrineEventRepository implements EventRepository
             ->leftJoin('e.expenses', 'x')
             ->leftJoin('e.donations', 'd')
             ->orderBy('e.period.start', 'DESC')
+            ->addOrderBy('e.id', 'ASC')
             ->addOrderBy('x.createdAt', 'ASC')
             ->addOrderBy('x.id', 'ASC')
             ->addOrderBy('d.id', 'ASC')
@@ -87,6 +88,7 @@ final readonly class DoctrineEventRepository implements EventRepository
             ->andWhere('e.period.end >= :today')
             ->setParameter('today', BusinessTime::day($today))
             ->orderBy('e.period.start', 'ASC')
+            ->addOrderBy('e.id', 'ASC')
             ->getQuery()
             ->getResult();
     }
