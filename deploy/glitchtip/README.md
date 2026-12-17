@@ -22,7 +22,7 @@ Fill `.env`:
 | `SECRET_KEY` | `openssl rand -hex 32` |
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` |
 | `DEFAULT_FROM_EMAIL` | Sender of the notifications: the address verified in Resend for the app (`noreply@mossytrunk.duprat.cloud`) |
-| `EMAIL_URL` | The same Resend SMTP settings as the app: `smtp://resend:<resend api key>@smtp.resend.com:587` |
+| `EMAIL_URL` | The same Resend SMTP settings as the app: `smtp+tls://resend:<resend api key>@smtp.resend.com:587` (`+tls`: Resend requires STARTTLS on 587, which plain `smtp://` does not start) |
 | `ENABLE_USER_REGISTRATION` / `ENABLE_ORGANIZATION_CREATION` | Keep `false`: the first account can still be created while GlitchTip has no user |
 
 Never change `SECRET_KEY` or `POSTGRES_PASSWORD` after the first start.
@@ -53,7 +53,7 @@ GlitchTip signs in through mossyleaf accounts (OIDC application `glitchtip` of t
 sudo docker compose exec -T -e OIDC_SECRET="$(cat .oidc-client-secret)" web python manage.py shell -c '
 import os
 from allauth.socialaccount.models import SocialApp
-SocialApp.objects.update_or_create(provider="openid_connect", provider_id="mossyleaf", defaults=dict(name="mossyleaf", client_id="glitchtip", secret=os.environ["OIDC_SECRET"], settings={"server_url": "https://accounts.mossyleaf.studio/application/o/glitchtip/"}))'
+SocialApp.objects.update_or_create(provider="openid_connect", provider_id="mossyleaf", defaults=dict(name="mossyleaf", client_id="glitchtip", secret=os.environ["OIDC_SECRET"], settings={"server_url": "https://accounts.mossyleaf.studio/application/o/glitchtip"}))'
 ```
 
 The login page then offers « mossyleaf ». While GlitchTip has no user, the first sign-in creates the account; afterwards `ENABLE_USER_REGISTRATION=false` refuses new accounts.
