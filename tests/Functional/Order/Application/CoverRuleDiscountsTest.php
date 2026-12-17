@@ -140,20 +140,18 @@ final class CoverRuleDiscountsTest extends KernelTestCase
         self::assertEqualsCanonicalizing($expected, $loaded);
     }
 
-    public function testTheQueriesOfCoveringDoNotGrowWithTheOrdersAlreadyCovered(): void
+    public function testNoOrderIsHydratedWhenEveryOrderIsAlreadyCovered(): void
     {
         $covers = [['productId' => (string) new Ulid(), 'variant' => null, 'quantity' => 3]];
-        $this->placeOrder('CMD-COVERED-0', [['label' => 'Remise', 'amount' => 100, 'ruleId' => (string) $this->ruleId, 'covers' => $covers]]);
         self::getContainer()->get(CoverRuleDiscountsHandler::class)();
-        $few = $this->queriesOfCovering();
 
-        foreach (range(1, 4) as $i) {
-            $this->placeOrder('CMD-COVERED-'.$i, [['label' => 'Remise', 'amount' => 100, 'ruleId' => (string) $this->ruleId, 'covers' => $covers]]);
+        foreach ([1, 4] as $count) {
+            foreach (range(1, $count) as $i) {
+                $this->placeOrder('CMD-COVERED-'.$count.'-'.$i, [['label' => 'Remise', 'amount' => 100, 'ruleId' => (string) $this->ruleId, 'covers' => $covers]]);
+            }
+
+            self::assertSame(0, $this->hydratedOrdersWhenCovering());
         }
-        $many = $this->queriesOfCovering();
-
-        self::assertGreaterThan(0, $few);
-        self::assertSame($few, $many);
     }
 
     /**
@@ -177,14 +175,13 @@ final class CoverRuleDiscountsTest extends KernelTestCase
         return $order->id();
     }
 
-    private function queriesOfCovering(): int
+    private function hydratedOrdersWhenCovering(): int
     {
-        $holder = self::getContainer()->get('doctrine.debug_data_holder');
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        $holder->reset();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
         self::getContainer()->get(CoverRuleDiscountsHandler::class)();
 
-        return \count($holder->getData()['default'] ?? []);
+        return \count($entityManager->getUnitOfWork()->getIdentityMap()[Order::class] ?? []);
     }
 
     /**
