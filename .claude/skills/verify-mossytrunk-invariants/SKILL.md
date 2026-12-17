@@ -85,8 +85,7 @@ Every write request holds its workspace's advisory lock (`WorkspaceLock`), so al
 ## Known findings
 
 1. **Merging received parcels after a product was moved.** Parcel A brings 2 shirts. The shirts are moved onto another product: the stock follows, the parcel's line does not. Merging A into B finds no line for those units and takes them out of the stock.
-2. **Deleting an order after an inventory.** An order of 1 is entered by mistake, the inventory counts 0, the order is deleted: 1 on hand, 0 on the shelf. The same happens to an order that only explained an inventory's gap, and to supplies taken off an order.
-3. **A line sold for less than nothing.** 3 stickers carry an automatic discount, then the whole order is given. The gift is shared on the full prices, so the stickers get more discount than their price. The order's total is right; the sales per product are not.
+2. **A line sold for less than nothing.** 3 stickers carry an automatic discount, then the whole order is given. The gift is shared on the full prices, so the stickers get more discount than their price. The order's total is right; the sales per product are not.
 
 ## Scope, bounds, assumptions
 

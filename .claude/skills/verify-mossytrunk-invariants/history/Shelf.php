@@ -10,6 +10,7 @@ use App\Purchasing\Application\SupplierOrderStock;
 use App\Order\Application\MissingCosts;
 use App\Order\Application\RevisedLotCosts;
 use App\Stock\Application\StockKeeper;
+use App\Stock\Application\WithdrawalUndoing;
 use App\Event\Domain\Event;
 use App\Identity\Domain\Workspace;
 use App\Order\Domain\EventReference;
@@ -29,6 +30,7 @@ use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Stock\Domain\LotOrigin;
 use App\Stock\Domain\StockCheck;
+use App\Stock\Domain\StockCheckLine;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockCount;
 use App\Stock\Domain\StockItem;
@@ -55,8 +57,14 @@ final class Shelf
     /** @var array<int, Order> */
     public array $orders = [];
 
-    /** @var array<int, true> */
-    private array $countedSince = [];
+    /** @var array<int, array<string, int>> */
+    private array $explained = [];
+
+    /** @var array<int, array<string, true>> */
+    private array $reflected = [];
+
+    /** @var array<int, array<string, true>> */
+    private array $returnReflected = [];
 
     /** @var array<string, SupplierOrder> */
     private array $parcels = [];
@@ -75,6 +83,7 @@ final class Shelf
     public bool $wentNegative = false;
     public bool $productMoved = false;
     public bool $parcelMergedAfterAMove = false;
+    public bool $deletedWhatACountReflected = false;
 
     public function __construct(callable $stub)
     {
@@ -112,10 +121,12 @@ final class Shelf
         $stock->method('receivedFrom')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->stock, static fn (StockItem $item): bool => null !== $item->lotFrom($id))));
         $checks = $stub(StockCheckRepository::class);
         $checks->method('ofEvent')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->checks, static fn (StockCheck $check): bool => $check->eventId()->equals($id))));
+        $checks->method('countedAfter')->willReturnCallback(fn (Ulid $id, ItemKey $key): bool => array_any($this->checks, static fn (StockCheck $check): bool => $check->id()->compare($id) > 0 && array_any($check->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key))));
+        $checks->method('ofItem')->willReturnCallback(fn (ItemKey $key): array => array_values(array_filter($this->checks, static fn (StockCheck $check): bool => array_any($check->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key)))));
         $orders = $stub(OrderRepository::class);
         $orders->method('selling')->willReturnCallback(fn (): array => array_values($this->orders));
         $orders->method('using')->willReturnCallback(fn (): array => array_values($this->orders));
-        $this->keeper = new StockKeeper($stock, $checks, $products);
+        $this->keeper = new StockKeeper($stock, $checks, $products, new WithdrawalUndoing($checks));
         $this->parcelStock = new SupplierOrderStock($products, $stock, new MissingCosts($orders), new RevisedLotCosts($orders));
     }
 
@@ -207,11 +218,6 @@ final class Shelf
         }
 
         return $contents;
-    }
-
-    public function wasCountedAfter(int $order): bool
-    {
-        return isset($this->countedSince[$order]);
     }
 
     private function nameOf(Product $product, ?string $variant): string
@@ -328,7 +334,7 @@ final class Shelf
             ? Order::imported("CMD-{$number}", $this->channel->workspace(), null, null, $items, new ImportedReceipt('website', "W-{$number}", "W-{$number}", $this->now, Money::cents(1_000_000), Money::zero(), null, null, [], 'Remise', 'Frais'), [])
             : Order::place("CMD-{$number}", $this->events[$event]->workspace(), new EventReference($this->events[$event]->id(), $this->events[$event]->name(), $this->events[$event]->period()), new \DateTimeImmutable('Lyon' === $event ? '2026-07-10 12:00' : '2026-08-10 12:00'), new Basket($items), $this->channel->id(), []);
         if ($explained > 0) {
-            $this->countedSince[$number] = true;
+            $this->explained[$number][$name] = $explained;
         }
     }
 
@@ -360,7 +366,7 @@ final class Shelf
         $explained = $before - $this->unexplained($event, 'sleeve');
         $this->book('sleeve', $explained - $quantity);
         if ($explained > 0) {
-            $this->countedSince[$number] = true;
+            $this->explained[$number]['sleeve'] = ($this->explained[$number]['sleeve'] ?? 0) + $explained;
         }
     }
 
@@ -371,8 +377,9 @@ final class Shelf
             return;
         }
         $supply = $order->returnSupply($order->supplies()[0]->id());
-        $this->keeper->giveBack($supply);
-        $this->book('sleeve', $supply->quantity());
+        $this->keeper->giveBack($order, $supply);
+        $this->book('sleeve', $this->givenBack($number, 'sleeve', $supply->quantity(), false));
+        unset($this->explained[$number]['sleeve'], $this->reflected[$number]['sleeve']);
     }
 
     private function refund(int $number): void
@@ -395,13 +402,38 @@ final class Shelf
             return;
         }
         $this->keeper->cancelSale($order);
-        foreach ($order->isRefunded() ? [] : $order->lines() as $line) {
-            $this->book($this->nameOf($this->productOf($line->productId()), $line->variant()), $line->quantity());
+        foreach ($this->soldUnits($order) as $name => $units) {
+            $this->book($name, $this->givenBack($number, $name, $units, $order->isRefunded()));
+            $this->deletedWhatACountReflected = $this->deletedWhatACountReflected || isset($this->reflected[$number][$name]);
+        }
+        unset($this->orders[$number], $this->explained[$number], $this->reflected[$number], $this->returnReflected[$number]);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function soldUnits(Order $order): array
+    {
+        $units = [];
+        foreach ($order->lines() as $line) {
+            $name = $this->nameOf($this->productOf($line->productId()), $line->variant());
+            $units[$name] = ($units[$name] ?? 0) + $line->quantity();
         }
         foreach ($order->supplies() as $supply) {
-            $this->book('sleeve', $supply->quantity());
+            $units['sleeve'] = ($units['sleeve'] ?? 0) + $supply->quantity();
         }
-        unset($this->orders[$number]);
+
+        return $units;
+    }
+
+    private function givenBack(int $number, string $name, int $units, bool $refunded): int
+    {
+        $withdrawn = isset($this->reflected[$number][$name]) ? 0 : $units - ($this->explained[$number][$name] ?? 0);
+        if (!$refunded) {
+            return $withdrawn;
+        }
+
+        return isset($this->returnReflected[$number][$name]) ? 0 : $withdrawn - $units;
     }
 
     private function productOf(Ulid $id): Product
@@ -417,7 +449,12 @@ final class Shelf
         $this->checks[] = StockCheck::take($this->events[$event]->workspace(), $this->events[$event]->id(), $this->now, [new StockCount($this->item($name), $counted, Money::cents(50))]);
         $this->expected[$name] = $counted;
         foreach ($this->orders as $number => $order) {
-            $this->countedSince[$number] = true;
+            if (isset($this->soldUnits($order)[$name])) {
+                $this->reflected[$number][$name] = true;
+                if ($order->isRefunded()) {
+                    $this->returnReflected[$number][$name] = true;
+                }
+            }
         }
     }
 
@@ -431,6 +468,18 @@ final class Shelf
         $this->productMoved = true;
         foreach ($this->orders as $order) {
             $order->moveSales(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
+        }
+        foreach ($this->orders as $number => $order) {
+            foreach (['reflected', 'returnReflected'] as $flags) {
+                if (isset($this->{$flags}[$number][$from])) {
+                    $this->{$flags}[$number][$to] = true;
+                    unset($this->{$flags}[$number][$from]);
+                }
+            }
+            if (isset($this->explained[$number][$from])) {
+                $this->explained[$number][$to] = ($this->explained[$number][$to] ?? 0) + $this->explained[$number][$from];
+                unset($this->explained[$number][$from]);
+            }
         }
         $this->keeper->move($this->products[$source], $variant, $this->products[$target], $targetVariant);
         $this->products[$source]->removeVariant($variant);

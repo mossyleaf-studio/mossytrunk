@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Stock\Infrastructure\Persistence\Doctrine;
 
 use App\Shared\Domain\Exception\NotFound;
+use App\Shared\Domain\ItemKey;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckRepository;
@@ -15,6 +16,8 @@ use Symfony\Component\Uid\Ulid;
 
 final readonly class DoctrineStockCheckRepository implements StockCheckRepository
 {
+    private const string COUNTING = "EXISTS (SELECT 1 FROM App\\Stock\\Domain\\StockCheckLine x WHERE x.check = c AND x.productId = :product AND COALESCE(x.variant, '') = :variant)";
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private WorkspaceScope $scope,
@@ -42,6 +45,31 @@ final readonly class DoctrineStockCheckRepository implements StockCheckRepositor
         return $this->checks()
             ->andWhere('c.eventId = :event')
             ->setParameter('event', $eventId, UlidType::NAME)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countedAfter(Ulid $movementId, ItemKey $key): bool
+    {
+        $found = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('c.id')->from(StockCheck::class, 'c'), 'c')
+            ->andWhere('c.id > :movement')
+            ->andWhere(self::COUNTING)
+            ->setParameter('movement', $movementId, UlidType::NAME)
+            ->setParameter('product', $key->productId, UlidType::NAME)
+            ->setParameter('variant', $key->variant ?? '')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getResult();
+
+        return [] !== $found;
+    }
+
+    public function ofItem(ItemKey $key): array
+    {
+        return $this->checks()
+            ->andWhere(self::COUNTING)
+            ->setParameter('product', $key->productId, UlidType::NAME)
+            ->setParameter('variant', $key->variant ?? '')
             ->getQuery()
             ->getResult();
     }

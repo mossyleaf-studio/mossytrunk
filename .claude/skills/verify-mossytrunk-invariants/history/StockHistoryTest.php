@@ -30,14 +30,7 @@ final class StockHistoryTest extends TestCase
 
     public function testDeletingAnOrderLeavesTheStockAsIfItHadNeverBeenPlaced(): void
     {
-        $this->assertNoFailure(Generated::firstFailure($this->historyThatDeletes(...), fn (array $steps): ?string => $this->deletionProblem($steps, false)));
-    }
-
-    public function testKnownFindingDeletingAnOrderAfterAnInventory(): void
-    {
-        $finding = Generated::firstFailure($this->historyThatDeletes(...), fn (array $steps): ?string => $this->deletionProblem($steps, true));
-        self::assertNotNull($finding, 'MENDED: deleting an order after an inventory now leaves the right stock. Remove this test and the second argument of deletionProblem().');
-        fwrite(\STDOUT, "\nKNOWN FINDING, deleting an order after an inventory\n{$finding}\n");
+        $this->assertNoFailure(Generated::firstFailure($this->historyThatDeletes(...), $this->deletionProblem(...)));
     }
 
     /**
@@ -98,9 +91,6 @@ final class StockHistoryTest extends TestCase
     {
         $shelf = $this->shelf();
         foreach ($steps as $step) {
-            if (\in_array($step[0], ['delete', 'take the sleeves off'], true) && $shelf->wasCountedAfter($step[1])) {
-                continue;
-            }
             $shelf->apply($step);
             if ($shelf->parcelMergedAfterAMove !== $afterAMove) {
                 if ($shelf->parcelMergedAfterAMove) {
@@ -140,7 +130,7 @@ final class StockHistoryTest extends TestCase
     /**
      * @param list<array<mixed>> $steps
      */
-    private function deletionProblem(array $steps, bool $afterAnInventory): ?string
+    private function deletionProblem(array $steps): ?string
     {
         $last = $steps[\count($steps) - 1] ?? null;
         if ('delete' !== ($last[0] ?? null)) {
@@ -149,9 +139,6 @@ final class StockHistoryTest extends TestCase
         $number = $last[1];
         $with = $this->shelf();
         foreach ($steps as $step) {
-            if ('delete' === $step[0] && $with->wasCountedAfter($number) !== $afterAnInventory) {
-                return null;
-            }
             $with->apply($step);
         }
         $without = $this->shelf();
@@ -160,7 +147,7 @@ final class StockHistoryTest extends TestCase
                 $without->apply($step);
             }
         }
-        $lots = [] === array_filter($steps, static fn (array $step): bool => \in_array($step[0], ['receive parcel', 'correct parcel', 'merge parcels', 'move'], true));
+        $lots = !$with->deletedWhatACountReflected && [] === array_filter($steps, static fn (array $step): bool => \in_array($step[0], ['receive parcel', 'correct parcel', 'merge parcels', 'move'], true));
 
         return $with->contents($lots) == $without->contents($lots) ? null : 'stock '.json_encode($with->contents($lots)).', but '.json_encode($without->contents($lots)).' if the order had never been placed';
     }

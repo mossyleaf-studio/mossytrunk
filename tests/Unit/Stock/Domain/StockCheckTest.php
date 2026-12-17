@@ -55,6 +55,17 @@ final class StockCheckTest extends TestCase
         self::assertSame(0, $check->unexplainedUnits());
     }
 
+    public function testUnexplainingPutsExplainedUnitsBackWithoutExceedingWhatWasExplained(): void
+    {
+        $check = $this->check(7);
+        $key = new ItemKey($this->sticker->id(), null);
+        $check->explain($key, 2);
+
+        self::assertSame(2, $check->unexplain($key, 5));
+        self::assertSame(3, $check->unexplainedUnits());
+        self::assertSame(0, $check->unexplain($key, 1));
+    }
+
     public function testSurplusIsNotAMissingOrder(): void
     {
         $check = $this->check(12);

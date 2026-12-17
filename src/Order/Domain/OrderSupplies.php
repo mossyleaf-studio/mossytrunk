@@ -23,14 +23,14 @@ final readonly class OrderSupplies
     ) {
     }
 
-    public function add(SellableItem $supply, int $quantity, Money $cost): void
+    public function add(SellableItem $supply, int $quantity, Money $cost, int $explained = 0): void
     {
         $key = $supply->key() ?? throw new SupplyNotOnChannel($supply->label(), $this->order->reference());
         $twin = $this->supplies->findFirst(static fn (int $position, OrderSupply $held): bool => $held->isFor($key));
         if (null === $twin) {
-            $this->supplies->add(new OrderSupply($this->order, $key->productId, $supply, $quantity, $cost));
+            $this->supplies->add(new OrderSupply($this->order, $key->productId, $supply, $quantity, $cost, $explained));
         } else {
-            $twin->add($quantity, $cost);
+            $twin->add($quantity, $cost, $explained);
         }
     }
 
@@ -44,7 +44,7 @@ final readonly class OrderSupplies
             if (null === $twin) {
                 $this->supplies->add($supply->copyInto($this->order));
             } else {
-                $twin->add($supply->quantity(), $supply->cost());
+                $twin->add($supply->quantity(), $supply->cost(), $supply->explained());
             }
         }
     }

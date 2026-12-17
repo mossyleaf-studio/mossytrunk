@@ -40,7 +40,7 @@ final readonly class AddOrderSuppliesHandler
                 if (null === $channel || null === $productId || !$channel->offers($productId)) {
                     throw new SupplyNotOnChannel($used->item->label(), $order->reference());
                 }
-                $order->useSupply($used->item, $used->quantity, $used->cost());
+                $order->useSupply($used->item, $used->quantity, $used->cost(), $used->explained);
             }
         }
         $this->transaction->commit();

@@ -74,6 +74,14 @@ class StockCheckLine
         return new LotConsumption($taken, $this->lossOfFirst($explainedBefore + $taken)->subtract($this->lossOfFirst($explainedBefore)));
     }
 
+    public function unexplain(int $wanted): int
+    {
+        $restored = min($wanted, $this->missing() - $this->unexplained);
+        $this->unexplained += $restored;
+
+        return $restored;
+    }
+
     public function dismiss(): void
     {
         if (0 === $this->flagged()) {
@@ -87,6 +95,12 @@ class StockCheckLine
     public function isFor(ItemKey $key): bool
     {
         return new ItemKey($this->productId, $this->variant)->equals($key);
+    }
+
+    public function reassign(ItemKey $key): void
+    {
+        $this->productId = $key->productId;
+        $this->variant = $key->variant;
     }
 
     public function missing(): int

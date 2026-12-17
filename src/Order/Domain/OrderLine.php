@@ -49,7 +49,10 @@ class OrderLine
     #[ORM\Embedded(class: Money::class, columnPrefix: 'discount_')]
     private Money $discount;
 
-    public function __construct(Order $order, SellableItem $item, int $quantity, ?Money $cost)
+    #[ORM\Column(options: ['default' => 0])]
+    private int $explained;
+
+    public function __construct(Order $order, SellableItem $item, int $quantity, ?Money $cost, int $explained = 0)
     {
         if ($quantity < 1) {
             throw new InvalidOrderQuantity();
@@ -64,6 +67,7 @@ class OrderLine
         $this->costCents = $cost?->amount();
         $this->quantity = $quantity;
         $this->discount = Money::zero();
+        $this->explained = $explained;
     }
 
     public function isFor(ItemKey $key): bool
@@ -145,13 +149,14 @@ class OrderLine
         return $raise;
     }
 
-    public function add(int $quantity, ?Money $cost): void
+    public function add(int $quantity, ?Money $cost, int $explained = 0): void
     {
         if ($quantity < 1) {
             throw new InvalidOrderQuantity();
         }
 
         $this->quantity += $quantity;
+        $this->explained += $explained;
         $costs = [$this->costCents, $cost?->amount()];
         $this->costCents = [null, null] === $costs ? null : array_sum($costs);
     }
@@ -229,5 +234,10 @@ class OrderLine
     public function quantity(): int
     {
         return $this->quantity;
+    }
+
+    public function explained(): int
+    {
+        return $this->explained;
     }
 }

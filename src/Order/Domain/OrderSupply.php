@@ -40,7 +40,10 @@ class OrderSupply
     #[ORM\Embedded(class: Money::class, columnPrefix: 'cost_')]
     private Money $cost;
 
-    public function __construct(Order $order, Ulid $productId, SellableItem $item, int $quantity, Money $cost)
+    #[ORM\Column(options: ['default' => 0])]
+    private int $explained;
+
+    public function __construct(Order $order, Ulid $productId, SellableItem $item, int $quantity, Money $cost, int $explained = 0)
     {
         if ($quantity < 1) {
             throw new InvalidOrderQuantity();
@@ -53,6 +56,7 @@ class OrderSupply
         $this->label = $item->label();
         $this->quantity = $quantity;
         $this->cost = $cost;
+        $this->explained = $explained;
     }
 
     public function isFor(ItemKey $key): bool
@@ -60,13 +64,14 @@ class OrderSupply
         return new ItemKey($this->productId, $this->variant)->equals($key);
     }
 
-    public function add(int $quantity, Money $cost): void
+    public function add(int $quantity, Money $cost, int $explained = 0): void
     {
         if ($quantity < 1) {
             throw new InvalidOrderQuantity();
         }
 
         $this->quantity += $quantity;
+        $this->explained += $explained;
         $this->cost = $this->cost->add($cost);
     }
 
@@ -121,5 +126,10 @@ class OrderSupply
     public function cost(): Money
     {
         return $this->cost;
+    }
+
+    public function explained(): int
+    {
+        return $this->explained;
     }
 }

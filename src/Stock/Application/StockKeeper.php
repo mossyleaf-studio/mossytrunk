@@ -15,6 +15,7 @@ use App\Shared\Domain\Money;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockItem;
+use App\Stock\Domain\StockLot;
 use App\Stock\Domain\StockRepository;
 use Symfony\Component\Uid\Ulid;
 
@@ -24,6 +25,7 @@ final readonly class StockKeeper
         private StockRepository $stock,
         private StockCheckRepository $checks,
         private ProductRepository $products,
+        private WithdrawalUndoing $undoing,
     ) {
     }
 
@@ -54,11 +56,14 @@ final readonly class StockKeeper
                 $priced = $priced || $explained->quantity > 0;
             }
 
+            $explainedUnits = $ordered->quantity - $quantity;
             if ($quantity > 0) {
                 $stock = $this->stock->for($this->products->get($productId), $item->variant);
                 $priced = $priced || $stock->hasKnownUnitCost() || !$item->buyingPrice->isZero();
                 $cost = $cost->add($stock->withdraw($quantity, $item->buyingPrice));
             }
+
+            $ordered = $ordered->explaining($explainedUnits);
 
             return $priced ? $ordered->costing($cost) : $ordered;
         }, $items);
@@ -81,21 +86,34 @@ final readonly class StockKeeper
 
     public function cancelSale(Order $order): void
     {
+        $checks = $this->checksAt($order->eventId());
         foreach ($this->soldStock($order) as [$line, $stock]) {
-            $stock->cancelReturnOf($order->id());
-            $stock->cancelWithdrawal($line->quantity());
+            $this->cancelLine($order, $line, $stock, $checks);
         }
         foreach ($order->supplies() as $supply) {
-            $this->giveBack($supply);
+            $this->giveBack($order, $supply);
         }
     }
 
-    public function giveBack(OrderSupply $supply): void
+    public function giveBack(Order $order, OrderSupply $supply): void
     {
         $product = $this->products->find($supply->productId());
         if (null !== $product && $product->sells($supply->variant())) {
-            $this->stock->for($product, $supply->variant())->cancelWithdrawal($supply->quantity());
+            ($this->undoing)($this->stock->for($product, $supply->variant()), new ItemKey($supply->productId(), $supply->variant()), $supply->id(), $supply->quantity(), $supply->explained(), $this->checksAt($order->eventId()));
         }
+    }
+
+    /**
+     * @param list<StockCheck> $checks
+     */
+    private function cancelLine(Order $order, OrderLine $line, StockItem $stock, array $checks): void
+    {
+        $key = new ItemKey($stock->product()->id(), $stock->variant());
+        $returned = array_find($stock->lots(), static fn (StockLot $lot): bool => $lot->isReturnOf($order->id()));
+        if (null === $returned || !$this->checks->countedAfter($returned->id(), $key)) {
+            $stock->cancelReturnOf($order->id());
+        }
+        ($this->undoing)($stock, $key, $line->id(), $line->quantity(), $line->explained(), $checks);
     }
 
     /**
@@ -156,6 +174,10 @@ final readonly class StockKeeper
 
         $this->stock->for($target, $targetVariant)->absorb($from);
         $this->stock->remove($from);
+        $moved = new ItemKey($target->id(), $targetVariant);
+        foreach ($this->checks->ofItem(new ItemKey($source->id(), $variant)) as $check) {
+            $check->reassign(new ItemKey($source->id(), $variant), $moved);
+        }
     }
 
     private function switchedBetweenUniqueAndVariants(Product $product, ?string $variant): bool

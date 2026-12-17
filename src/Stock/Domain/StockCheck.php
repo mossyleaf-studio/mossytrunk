@@ -90,6 +90,27 @@ class StockCheck
         return new LotConsumption($taken, $cost);
     }
 
+    public function unexplain(ItemKey $key, int $quantity): int
+    {
+        $restored = 0;
+        foreach ($this->lines as $line) {
+            if ($restored < $quantity && $line->isFor($key)) {
+                $restored += $line->unexplain($quantity - $restored);
+            }
+        }
+
+        return $restored;
+    }
+
+    public function reassign(ItemKey $from, ItemKey $to): void
+    {
+        foreach ($this->lines as $line) {
+            if ($line->isFor($from)) {
+                $line->reassign($to);
+            }
+        }
+    }
+
     public function dismiss(Ulid $lineId): void
     {
         foreach ($this->lines as $line) {

@@ -13,12 +13,18 @@ final readonly class OrderedItem
         public SellableItem $item,
         public int $quantity,
         private ?Money $cost = null,
+        public int $explained = 0,
     ) {
     }
 
     public function costing(Money $cost): self
     {
-        return new self($this->item, $this->quantity, $cost);
+        return new self($this->item, $this->quantity, $cost, $this->explained);
+    }
+
+    public function explaining(int $units): self
+    {
+        return new self($this->item, $this->quantity, $this->cost, $units);
     }
 
     public function cost(): Money

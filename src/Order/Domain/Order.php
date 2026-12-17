@@ -430,10 +430,10 @@ class Order implements Referenced
         return $this->lineSet()->unidentified();
     }
 
-    public function useSupply(SellableItem $supply, int $quantity, Money $cost): void
+    public function useSupply(SellableItem $supply, int $quantity, Money $cost, int $explained = 0): void
     {
         $this->assertOpen();
-        $this->supplySet()->add($supply, $quantity, $cost);
+        $this->supplySet()->add($supply, $quantity, $cost, $explained);
         $this->record();
     }
 

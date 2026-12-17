@@ -26,12 +26,12 @@ final readonly class OrderLines
     {
         $twin = $this->twinOf($ordered->item);
         if (null === $twin) {
-            $this->lines->add(new OrderLine($this->order, $ordered->item, $ordered->quantity, $ordered->knownCost()));
+            $this->lines->add(new OrderLine($this->order, $ordered->item, $ordered->quantity, $ordered->knownCost(), $ordered->explained));
 
             return;
         }
 
-        $twin->add($ordered->quantity, $ordered->knownCost());
+        $twin->add($ordered->quantity, $ordered->knownCost(), $ordered->explained);
     }
 
     /**
@@ -45,7 +45,7 @@ final readonly class OrderLines
                 $this->lines->add($line->copyInto($this->order));
                 continue;
             }
-            $twin->add($line->quantity(), $line->knownCost());
+            $twin->add($line->quantity(), $line->knownCost(), $line->explained());
         }
     }
 
@@ -60,7 +60,7 @@ final readonly class OrderLines
                 $line->reassign($to);
                 continue;
             }
-            $twin->add($line->quantity(), $line->knownCost());
+            $twin->add($line->quantity(), $line->knownCost(), $line->explained());
             $this->lines->removeElement($line);
         }
     }
