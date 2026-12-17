@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormError from '../ui/FormError.vue';
+import LoadFailure from '../ui/LoadFailure.vue';
 import FormSection from '../ui/FormSection.vue';
 import StepListEditor from './StepListEditor.vue';
 import TargetPicker from './TargetPicker.vue';
@@ -20,17 +21,19 @@ const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
 
 const { plan, replan } = usePlanning();
-const { load: loadSettings } = usePlanningSettings();
+const { loadError: settingsError, load: loadSettings } = usePlanningSettings();
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
 
 const { moment, day, eventId, payload: target } = useTarget(props.release);
 const steps = ref(props.release?.steps.map(({ label, days, perDesign, waiting, done }) => ({ label, days, perDesign, waiting, done })) ?? []);
 
-onMounted(async () => {
-    const settings = props.release ? null : await loadSettings();
+async function loadDefaultSteps() {
+    const settings = await loadSettings();
     if (settings) steps.value = settings.steps.map((step) => ({ ...step }));
     settle();
-});
+}
+
+onMounted(() => (props.release ? settle() : loadDefaultSteps()));
 
 const onSubmit = () => run(async () => {
     const payload = { ...target(), steps: steps.value };
@@ -46,6 +49,7 @@ const { settle } = useFormDirty(dirty, () => [moment.value, day.value, eventId.v
     <form class="release-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <LoadFailure v-if="settingsError" :error="settingsError" @retry="loadDefaultSteps" />
             <FormSection>
                 <TargetPicker v-model:moment="moment" v-model:day="day" v-model:event-id="eventId" :event="release?.event" :label="t('planning.form.moment')" :day-label="t('planning.form.day')" />
             </FormSection>

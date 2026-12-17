@@ -69,7 +69,7 @@ onMounted(reload);
                 <BaseButton :href="stockCheckUrl">{{ t('check.toStockCheck') }}</BaseButton>
             </section>
 
-            <BaseCard>
+            <BaseCard v-if="!ordersError">
                 <p class="order-check-page__intro">{{ t('check.intro') }}</p>
                 <div class="order-check-page__progress">
                     <ProgressBar :percent="percent" :label="t('check.progressLabel')" class="order-check-page__bar" />

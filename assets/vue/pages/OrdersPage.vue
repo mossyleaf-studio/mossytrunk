@@ -26,11 +26,14 @@ import { useProducts } from '../composables/useProducts.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useSaved } from '../composables/useSaved.js';
 import { useMutation } from '../composables/useMutation.js';
+import { firstError } from '../composables/loadErrors.ts';
 
 const dirty = reactive({});
 
 const { orders, loadError, eventFilter, load, place, removeSelected, addSupplies, recomputeCharges, fillMissingCosts, missingCosts } = useOrders();
-const { channels, load: loadChannels } = useSalesChannels();
+const { channels, loadError: channelsError, load: loadChannels } = useSalesChannels();
+const listError = firstError(loadError, channelsError);
+const reloadList = () => Promise.all([load(), loadChannels()]);
 const { search, unassigned, channel, unassignedCount, visible, filtering } = useOrderSearch(orders);
 const { articles: products, load: loadProducts } = useProducts();
 const { events, load: loadEvents } = useEvents();
@@ -104,7 +107,7 @@ onMounted(async () => {
                 <EventFilter v-model="eventFilter" :events="events" />
             </template>
             <OrderFilters v-model:search="search" v-model:unassigned="unassigned" v-model:channel="channel" :unassigned-count="unassignedCount" :channels="channels" />
-            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="loadError" @retry="load" />
+            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="listError" @retry="reloadList" />
         </BaseCard>
         <SelectionBar :count="checkedIds.length" :summary="t('orders.selection.count', checkedIds.length)" @clear="clearChecked">
             <BaseButton variant="secondary" @click="recomputeChecked">{{ t('orders.selection.recompute') }}</BaseButton>

@@ -56,7 +56,7 @@ onMounted(reload);
                 <BaseButton v-if="session.accountsUrl" :href="session.accountsUrl" variant="secondary">{{ t('settings.manageAccount') }}</BaseButton>
             </div>
             <ConnectedServicesSettings />
-            <BaseCard :title="t('settings.references.title')">
+            <BaseCard v-if="!references.loadError.value" :title="t('settings.references.title')">
                 <p class="settings-page__intro">{{ t('settings.references.intro') }}</p>
                 <ReferenceFormats :formats="references.formats.value" @edit="openFormat" />
             </BaseCard>

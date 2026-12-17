@@ -55,7 +55,7 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
         <BaseCard>
             <p class="channels-page__intro">{{ t('channels.intro') }}</p>
             <SalesChannels v-if="salesChannels.channels.value.length" :channels="salesChannels.channels.value" @edit="open" @remove="onRemoved" />
-            <EmptyState v-else>{{ t('channels.empty') }}</EmptyState>
+            <EmptyState v-else-if="!loadError">{{ t('channels.empty') }}</EmptyState>
         </BaseCard>
 
         <BaseModal v-model:open="modalOpen" :dirty="dirty.modalOpen" :title="editing ? t('channels.editTitle', { name: editing.name }) : t('channels.add')">

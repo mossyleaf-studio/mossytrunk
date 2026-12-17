@@ -31,7 +31,7 @@ const emit = defineEmits(['retry']);
                         </div>
                         <div class="app-layout__actions"><slot name="actions" /></div>
                     </header>
-                    <LoadFailure v-if="failure" :error="failure" @retry="emit('retry')"><slot name="back" /></LoadFailure>
+                    <LoadFailure v-if="failure" :error="failure" :linked="Boolean($slots.back)" @retry="emit('retry')" />
                     <slot />
                 </main>
 

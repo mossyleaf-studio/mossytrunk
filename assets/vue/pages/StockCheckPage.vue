@@ -66,7 +66,7 @@ onMounted(async () => {
             <BaseButton :loading="busy" :disabled="saved || counted.length === 0" @click="onSubmit">{{ t('stock.check.save') }}</BaseButton>
         </template>
 
-        <BaseCard>
+        <BaseCard v-if="!sheetError">
             <p class="stock-check-page__intro">
                 {{ t('stock.check.intro') }}
             </p>

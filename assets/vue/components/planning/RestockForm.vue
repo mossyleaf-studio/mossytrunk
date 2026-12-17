@@ -6,6 +6,7 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormError from '../ui/FormError.vue';
+import LoadFailure from '../ui/LoadFailure.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import SupplierSelect from '../purchasing/SupplierSelect.vue';
@@ -23,7 +24,7 @@ const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
 
 const { planRestock, reviseRestock } = usePlanning();
-const { suppliers, load: loadSuppliers, save: saveSupplier } = useSuppliers();
+const { suppliers, loadError: suppliersError, load: loadSuppliers, save: saveSupplier } = useSuppliers();
 const { saving, errors, run } = useFormSubmit('form');
 
 const supplierId = ref(props.restock?.supplier.id ?? '');
@@ -65,6 +66,7 @@ useFormDirty(dirty, () => [supplierId.value, note.value, leadDays.value, eventId
     <form class="restock-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <LoadFailure v-if="suppliersError" :error="suppliersError" @retry="loadSuppliers" />
             <FormSection>
                 <FormField as="group" :label="t('purchasing.form.supplier')" :error="errors.supplierId">
                     <SupplierSelect v-model="supplierId" :suppliers="suppliers" :save="createSupplier" />

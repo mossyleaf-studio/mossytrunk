@@ -72,8 +72,9 @@ for (const [name, path, , back, list] of details) {
         const notice = page.getByRole('alert');
         await expect(notice).toContainText('introuvable');
         await expect(notice.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
+        await expect(notice.getByRole('link')).toHaveCount(0);
 
-        await notice.getByRole('link', { name: back }).click();
+        await page.getByRole('main').getByRole('link', { name: back }).click();
 
         await expect(page).toHaveURL(new RegExp(`${list}$`));
     });
