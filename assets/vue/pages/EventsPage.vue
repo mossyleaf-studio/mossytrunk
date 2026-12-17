@@ -1,10 +1,10 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import BaseModal from '../components/ui/BaseModal.vue';
+import FormModal from '../components/ui/FormModal.vue';
 import LoadFailure from '../components/ui/LoadFailure.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import EventComparison from '../components/events/EventComparison.vue';
@@ -13,8 +13,6 @@ import EventForm from '../components/events/EventForm.vue';
 import { useEvents } from '../composables/useEvents.js';
 import { takeQuery } from '../composables/useQueryState.js';
 import { useSaved } from '../composables/useSaved.js';
-
-const dirty = reactive({});
 
 const { loadError, upcoming, past, load, create } = useEvents();
 const { t } = useI18n();
@@ -47,9 +45,9 @@ onMounted(load);
             </BaseCard>
         </div>
 
-        <BaseModal v-model:open="modalOpen" :dirty="dirty.modalOpen" :title="t('events.page.new')">
-            <EventForm v-model:dirty="dirty.modalOpen" :submit="create" @saved="onSaved" @cancel="modalOpen = false" />
-        </BaseModal>
+        <FormModal v-model:open="modalOpen" :title="t('events.page.new')">
+            <EventForm :submit="create" @saved="onSaved" @cancel="modalOpen = false" />
+        </FormModal>
     </AppLayout>
 </template>
 

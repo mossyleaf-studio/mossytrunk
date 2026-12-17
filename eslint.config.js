@@ -37,6 +37,12 @@ const formReset = {
     'assets/vue/components/products/ProductForm.vue': 'follows the kind chosen by the page only while creating, before anything is typed',
 };
 
+const formChild = '^(form|[A-Za-z]*Form|[A-Za-z]*Manager)$';
+const formModalGuard = [{
+    selector: `VElement[rawName='BaseModal']:has(VElement[rawName=/${formChild}/])`,
+    message: 'A modal around a form is a FormModal: it asks before closing on unsaved input and tells the leave guard, which a bare BaseModal does not.',
+}];
+
 const moneyRounding = 'Round money through composables/cents.ts (roundHalfAwayFromZero, toCents, prorate, equally), as PHP does.';
 const moneyRoundingGuard = [
     ...['round', 'floor', 'ceil'].map((property) => ({ object: 'Math', property, message: moneyRounding })),
@@ -154,6 +160,10 @@ export default [
     {
         files: ['assets/vue/pages/**/*.{js,ts,vue}'],
         rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['**/useImport.js'], message: 'Pages go through useServiceImporters.' }] }] },
+    },
+    {
+        files: ['assets/vue/pages/**/*.vue'],
+        rules: { 'vue/no-restricted-syntax': ['error', ...formModalGuard] },
     },
     {
         files: ['assets/vue/components/**/*.vue'],

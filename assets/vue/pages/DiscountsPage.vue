@@ -1,10 +1,10 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import BaseModal from '../components/ui/BaseModal.vue';
+import FormModal from '../components/ui/FormModal.vue';
 import LoadFailure from '../components/ui/LoadFailure.vue';
 import DiscountRuleForm from '../components/discounts/DiscountRuleForm.vue';
 import DiscountRuleList from '../components/discounts/DiscountRuleList.vue';
@@ -15,8 +15,6 @@ import { takeQuery } from '../composables/useQueryState.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 import { useSaved } from '../composables/useSaved.js';
-
-const dirty = reactive({});
 
 const { rules, loadError, currentRules, pastRules, load, create, update, setActive, remove } = useDiscountRules();
 const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
@@ -108,10 +106,10 @@ onMounted(async () => {
             </BaseCard>
         </div>
 
-        <BaseModal v-model:open="modalOpen" :dirty="dirty.modalOpen" :title="modalTitle">
+        <FormModal v-model:open="modalOpen" :title="modalTitle">
             <LoadFailure v-if="productsError" class="discounts-page__form-error" :error="productsError" @retry="loadProducts" />
-            <DiscountRuleForm v-model:dirty="dirty.modalOpen" :rule="editing" :products="products" :types="types" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
-        </BaseModal>
+            <DiscountRuleForm :rule="editing" :products="products" :types="types" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
+        </FormModal>
     </AppLayout>
 </template>
 

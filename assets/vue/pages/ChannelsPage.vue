@@ -1,11 +1,11 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import BaseModal from '../components/ui/BaseModal.vue';
+import FormModal from '../components/ui/FormModal.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
 import SalesChannels from '../components/channels/SalesChannels.vue';
@@ -13,8 +13,6 @@ import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useServices } from '../composables/useServices.js';
 import { useSaved } from '../composables/useSaved.js';
 import { useMutation } from '../composables/useMutation.js';
-
-const dirty = reactive({});
 
 const { t } = useI18n();
 const salesChannels = useSalesChannels();
@@ -58,9 +56,8 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
             <EmptyState v-else-if="!loadError">{{ t('channels.empty') }}</EmptyState>
         </BaseCard>
 
-        <BaseModal v-model:open="modalOpen" :dirty="dirty.modalOpen" :title="editing ? t('channels.editTitle', { name: editing.name }) : t('channels.add')">
+        <FormModal v-model:open="modalOpen" :title="editing ? t('channels.editTitle', { name: editing.name }) : t('channels.add')">
             <SalesChannelForm
-                v-model:dirty="dirty.modalOpen"
                 v-if="modalOpen"
                 :key="editing?.id ?? 'new'"
                 :channel="editing"
@@ -69,7 +66,7 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
                 @saved="onSaved"
                 @cancel="modalOpen = false"
             />
-        </BaseModal>
+        </FormModal>
     </AppLayout>
 </template>
 

@@ -12,7 +12,7 @@ import { useEvent } from '../composables/useEvents.js';
 import { useStock } from '../composables/useStock.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useStockCountDraft } from '../composables/useStockCountDraft.js';
-import { visit } from '../composables/useNavigation.js';
+import { leaveAfterSave } from '../composables/useNavigation.js';
 import BackLink from '../components/ui/BackLink.vue';
 
 const props = defineProps({
@@ -47,7 +47,7 @@ async function onSubmit() {
     if (!(await run(() => takeStockCheck(props.eventId, payload), t('stock.check.saved', payload.length)))) return;
     saved.value = true;
     draft.forget();
-    visit(`/events/${props.eventId}`);
+    leaveAfterSave(`/events/${props.eventId}`);
 }
 
 const reload = () => Promise.all([stockSheet(props.eventId, sheet, sheetError), load()]);

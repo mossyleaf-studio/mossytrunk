@@ -1,5 +1,6 @@
 import { nextTick, ref } from 'vue';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { anyFormDirty, clearDirtyForms } from './dirtyForms.ts';
 import { useFormFrom } from './useFormFrom.ts';
 
 const setup = () => {
@@ -9,6 +10,18 @@ const setup = () => {
 };
 
 describe('useFormFrom', () => {
+    beforeEach(clearDirtyForms);
+
+    it('registers its edits in the leave guard registry', async () => {
+        const { form } = setup();
+        expect(anyFormDirty()).toBe(false);
+
+        form.name = 'typed';
+        await nextTick();
+
+        expect(anyFormDirty()).toBe(true);
+    });
+
     it('fills the form from the source', () => {
         const { form, dirty } = setup();
 

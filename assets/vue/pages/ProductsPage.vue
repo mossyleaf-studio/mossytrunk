@@ -1,11 +1,12 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { Download, Tags } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
+import FormModal from '../components/ui/FormModal.vue';
 import ProductBatchForm from '../components/products/ProductBatchForm.vue';
 import ProductFilters from '../components/products/ProductFilters.vue';
 import MoveVariantForm from '../components/products/MoveVariantForm.vue';
@@ -29,8 +30,6 @@ import { useModalTarget } from '../composables/useModalTarget.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useSaved } from '../composables/useSaved.js';
 import { typeColors } from '../composables/useTypeColor.js';
-
-const dirty = reactive({});
 
 const { products, activeProducts, loadError, load, create, update, batchUpdate, removeSelected, moveVariant, remove, archive, restore } = useProducts();
 const { types, activeTypes, load: loadTypes, allVariantsOf } = useProductTypes();
@@ -195,22 +194,22 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
             />
         </SelectionBar>
 
-        <BaseModal v-model:open="modalOpen" :dirty="dirty.modalOpen" :title="modalTitle">
-            <ProductForm v-model:dirty="dirty.modalOpen" :product="editing" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
-        </BaseModal>
-        <BaseModal v-model:open="moveOpen" :dirty="dirty.moveOpen" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
-            <MoveVariantForm v-model:dirty="dirty.moveOpen" v-if="moving" :product="moving" :products="activeProducts" :submit="(payload) => moveVariant(moving.id, payload)" @moved="onMoved" @cancel="moving = null" />
-        </BaseModal>
-        <BaseModal v-model:open="restockOpen" :dirty="dirty.restockOpen" :title="t('products.page.restockTitle', { name: restocking?.displayName ?? '' })">
-            <RestockForm v-model:dirty="dirty.restockOpen" v-if="restocking" :product="restocking" :submit="restock" @saved="onRestocked" @cancel="restocking = null" />
-        </BaseModal>
+        <FormModal v-model:open="modalOpen" :title="modalTitle">
+            <ProductForm :product="editing" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
+        </FormModal>
+        <FormModal v-model:open="moveOpen" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
+            <MoveVariantForm v-if="moving" :product="moving" :products="activeProducts" :submit="(payload) => moveVariant(moving.id, payload)" @moved="onMoved" @cancel="moving = null" />
+        </FormModal>
+        <FormModal v-model:open="restockOpen" :title="t('products.page.restockTitle', { name: restocking?.displayName ?? '' })">
+            <RestockForm v-if="restocking" :product="restocking" :submit="restock" @saved="onRestocked" @cancel="restocking = null" />
+        </FormModal>
         <BaseModal v-model:open="historyOpen" :title="t('products.page.stockTitle', { name: viewingStock?.displayName ?? '' })">
             <StockHistory v-if="viewingStock" :product="viewingStock" />
         </BaseModal>
         <ProductTypesModal v-model:open="typesOpen" @saved="onTypeSaved" @renamed="load" @changed="load" />
-        <BaseModal v-model:open="batchOpen" :dirty="dirty.batchOpen" :title="t('products.page.batchTitle')" :focus-field="false">
-            <ProductBatchForm v-model:dirty="dirty.batchOpen" :count="filters.selectedIds.value.length" :products="selectedProducts" :channels="channels" :submit="submitBatch" @saved="onBatchSaved" @cancel="batchOpen = false" />
-        </BaseModal>
+        <FormModal v-model:open="batchOpen" :title="t('products.page.batchTitle')" :focus-field="false">
+            <ProductBatchForm :count="filters.selectedIds.value.length" :products="selectedProducts" :channels="channels" :submit="submitBatch" @saved="onBatchSaved" @cancel="batchOpen = false" />
+        </FormModal>
     </AppLayout>
 </template>
 

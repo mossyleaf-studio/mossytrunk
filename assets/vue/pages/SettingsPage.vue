@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -9,14 +9,12 @@ import ConnectedServicesSettings from '../components/settings/ConnectedServicesS
 import ReferenceFormats from '../components/settings/ReferenceFormats.vue';
 import ReferenceFormatForm from '../components/settings/ReferenceFormatForm.vue';
 import PlanningSettingsForm from '../components/settings/PlanningSettingsForm.vue';
-import BaseModal from '../components/ui/BaseModal.vue';
+import FormModal from '../components/ui/FormModal.vue';
 import { firstError } from '../composables/loadErrors.ts';
 import { useSaved } from '../composables/useSaved.js';
 import { useSession } from '../composables/useSession.js';
 import { useReferenceFormats } from '../composables/useReferenceFormats.js';
 import { usePlanningSettings } from '../composables/usePlanningSettings.js';
-
-const dirty = reactive({});
 
 const { t } = useI18n();
 
@@ -75,9 +73,8 @@ onMounted(reload);
             </BaseCard>
             <p class="settings-page__changelog"><a href="/settings/changelog">{{ t('settings.changelog') }}</a></p>
         </div>
-        <BaseModal v-model:open="formatModalOpen" :dirty="dirty.formatModalOpen" :title="t('settings.references.edit', { kind: formatKind })">
+        <FormModal v-model:open="formatModalOpen" :title="t('settings.references.edit', { kind: formatKind })">
             <ReferenceFormatForm
-                v-model:dirty="dirty.formatModalOpen"
                 v-if="editingFormat"
                 :key="editingFormat.kind"
                 :format="editingFormat"
@@ -86,7 +83,7 @@ onMounted(reload);
                 @saved="onFormatSaved"
                 @cancel="formatModalOpen = false"
             />
-        </BaseModal>
+        </FormModal>
     </AppLayout>
 </template>
 
