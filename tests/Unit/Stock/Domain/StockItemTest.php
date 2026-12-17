@@ -180,6 +180,17 @@ final class StockItemTest extends TestCase
         self::assertSame(600, $stock->remainingValue()->amount());
     }
 
+    public function testAReceptionAfterACountAddsToTheCountedUnits(): void
+    {
+        $stock = $this->stock();
+        $stock->correctTo(6, Money::cents(90), self::at('2026-04-01'));
+
+        $lot = $stock->restate(new Ulid(), 7, Money::cents(686), self::at('2026-04-02'));
+
+        self::assertSame([13, 7], [$stock->onHand(), $lot?->remaining()]);
+        self::assertSame(13, array_sum(array_map(static fn (StockLot $lot): int => $lot->remaining(), $stock->lots())));
+    }
+
     public function testCountingFixesANegativeStock(): void
     {
         $stock = $this->stock();
