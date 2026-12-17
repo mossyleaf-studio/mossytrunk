@@ -34,6 +34,7 @@ use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\PaymentMethod;
 use App\Planning\Domain\PlacedOrder;
+use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\PlanningSettings;
 use App\Planning\Domain\Release;
 use App\Planning\Domain\Restock;
@@ -146,7 +147,7 @@ final class ConventionSeasonStory extends Story
                 ValidityPeriod::between(new \DateTimeImmutable('-45 days'), new \DateTimeImmutable('-44 days')),
             ),
         ];
-        DiscountRuleFactory::createOne(['workspace' => $workspace, 'name' => 'Cadeau', 'action' => DiscountAction::percentOff(10_000), 'trigger' => DiscountTrigger::manual()]);
+        DiscountRuleFactory::createOne(['workspace' => $workspace, 'name' => 'Cadeau', 'action' => DiscountAction::percentOff(10_000), 'trigger' => DiscountTrigger::Manual]);
 
         $events = [
             EventFactory::new()->withExpenses(['Stand' => 18_000, 'Train' => 9_400, 'Hôtel (2 nuits)' => 16_000, 'Repas' => 4_500])
@@ -325,16 +326,15 @@ final class ConventionSeasonStory extends Story
         $cepe->tick($cepeSticker->id(), 'Contour de découpe', true);
 
         $steps = [
-            ['label' => 'Finaliser les fichiers', 'days' => 0.5, 'perDesign' => true],
-            ['label' => 'Commander l\'impression', 'days' => 10, 'waiting' => true],
-            ['label' => 'Contrôler et conditionner', 'days' => 2],
-            ['label' => 'Photos et annonce', 'days' => 2],
+            new PlannedStep('Finaliser les fichiers', 0.5, perDesign: true),
+            new PlannedStep('Commander l\'impression', 10, waiting: true),
+            new PlannedStep('Contrôler et conditionner', 2),
+            new PlannedStep('Photos et annonce', 2),
         ];
         $template = PlanningSettings::of($this->workspace);
         $template->define($steps, PlanningSettings::DEFAULT_READY_DAYS_BEFORE, PlanningSettings::DEFAULT_REST_DAY);
         $this->persisted($template);
-        $steps[0]['done'] = true;
-        $this->persisted(Release::ofCollection($this->workspace, $undergrowth->id(), null, $upcoming->id(), $steps));
+        $this->persisted(Release::ofCollection($this->workspace, $undergrowth->id(), null, $upcoming->id(), [$steps[0]->withDone(true), ...\array_slice($steps, 1)]));
 
         $this->persisted(Design::start($this->workspace, 'Héron', new \DateTimeImmutable(), null, 'Idée de la brocante de Lyon.'))->workOn(false);
         $this->persisted(Design::start($this->workspace, $moss->name(), new \DateTimeImmutable(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $glossy->type()->offerVariants($moss->variants()), new \DateTimeImmutable('-30 days'));

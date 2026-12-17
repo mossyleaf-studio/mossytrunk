@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
 use App\Identity\Domain\Workspace;
 use App\Identity\Infrastructure\Security\SecurityUser;
@@ -24,7 +25,7 @@ trait ActsAsUser
             $entityManager->persist(SalesChannel::main($workspace, 'Marchés', TestMoment::get()));
         }
         $id = strtolower((string) new Ulid());
-        $user = User::join($id, $email ?? \sprintf('%s@mossytrunk.test', $id), $workspace, TestMoment::get());
+        $user = User::join($id, Email::of($email ?? \sprintf('%s@mossytrunk.test', $id)), $workspace, TestMoment::get());
         $entityManager->persist($workspace);
         $entityManager->persist($user);
         $entityManager->flush();

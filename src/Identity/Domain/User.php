@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Identity\Domain;
 
 use App\Identity\Domain\Exception\EmailAlreadyUsed;
-use App\Identity\Domain\Exception\InvalidEmail;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -40,30 +39,20 @@ class User
     #[ORM\Column(length: 7, nullable: true)]
     private ?string $themeAccent = null;
 
-    private function __construct(Ulid $id, string $email, Workspace $workspace, \DateTimeImmutable $now)
+    private function __construct(Ulid $id, Email $email, Workspace $workspace, \DateTimeImmutable $now)
     {
         $this->id = $id;
         $this->createdAt = $now;
-        $this->email = self::normalizeEmail($email);
+        $this->email = $email->value;
         $this->workspace = $workspace;
     }
 
-    public static function join(string $accountId, string $email, Workspace $workspace, \DateTimeImmutable $now): self
+    public static function join(string $accountId, Email $email, Workspace $workspace, \DateTimeImmutable $now): self
     {
         $user = new self(new Ulid(), $email, $workspace, $now);
         $user->linkAccount($accountId);
 
         return $user;
-    }
-
-    public static function normalizeEmail(string $email): string
-    {
-        $email = mb_strtolower(trim($email));
-        if (false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
-            throw new InvalidEmail($email);
-        }
-
-        return $email;
     }
 
     public function linkAccount(string $accountId): void
@@ -74,9 +63,9 @@ class User
         $this->accountId = $accountId;
     }
 
-    public function changeEmail(string $email): void
+    public function changeEmail(Email $email): void
     {
-        $this->email = self::normalizeEmail($email);
+        $this->email = $email->value;
     }
 
     public function speak(Language $language): void

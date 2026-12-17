@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Planning\Domain;
 
+use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\ReleaseSchedule;
 use App\Planning\Domain\ScheduledStep;
 use App\Planning\Domain\StepState;
@@ -15,9 +16,9 @@ final class ReleaseScheduleTest extends TestCase
     public function testTheStepsChainBackwardEndingOnTheGivenDay(): void
     {
         $schedule = ReleaseSchedule::endingOn(BusinessTime::at('2026-07-08 15:30'), [
-            ['label' => 'Dessin', 'days' => 3, 'perDesign' => false, 'waiting' => false, 'done' => false],
-            ['label' => 'Impression', 'days' => 2, 'perDesign' => false, 'waiting' => false, 'done' => true],
-            ['label' => 'Emballage', 'days' => 1, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            new PlannedStep('Dessin', 3, perDesign: false, waiting: false, done: false),
+            new PlannedStep('Impression', 2, perDesign: false, waiting: false, done: true),
+            new PlannedStep('Emballage', 1, perDesign: false, waiting: false, done: false),
         ], 1, null);
 
         self::assertSame([
@@ -30,8 +31,8 @@ final class ReleaseScheduleTest extends TestCase
     public function testOneDayStepsTakeOneDayEach(): void
     {
         $schedule = ReleaseSchedule::endingOn(BusinessTime::at('2026-07-08'), [
-            ['label' => 'Relecture', 'days' => 1, 'perDesign' => false, 'waiting' => false, 'done' => false],
-            ['label' => 'Envoi', 'days' => 1, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            new PlannedStep('Relecture', 1, perDesign: false, waiting: false, done: false),
+            new PlannedStep('Envoi', 1, perDesign: false, waiting: false, done: false),
         ], 1, null);
 
         self::assertSame([
@@ -43,10 +44,10 @@ final class ReleaseScheduleTest extends TestCase
     public function testHalfDayStepsShareADay(): void
     {
         $schedule = ReleaseSchedule::endingOn(BusinessTime::at('2026-07-08'), [
-            ['label' => 'Dessin', 'days' => 1, 'perDesign' => false, 'waiting' => false, 'done' => false],
-            ['label' => 'Croquis', 'days' => 1.5, 'perDesign' => false, 'waiting' => false, 'done' => false],
-            ['label' => 'Relecture', 'days' => 0.5, 'perDesign' => false, 'waiting' => false, 'done' => false],
-            ['label' => 'Envoi', 'days' => 0.5, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            new PlannedStep('Dessin', 1, perDesign: false, waiting: false, done: false),
+            new PlannedStep('Croquis', 1.5, perDesign: false, waiting: false, done: false),
+            new PlannedStep('Relecture', 0.5, perDesign: false, waiting: false, done: false),
+            new PlannedStep('Envoi', 0.5, perDesign: false, waiting: false, done: false),
         ], 1, null);
 
         self::assertSame([
@@ -60,8 +61,8 @@ final class ReleaseScheduleTest extends TestCase
     public function testAPerDesignStepLastsItsDaysForEachDesign(): void
     {
         $schedule = ReleaseSchedule::endingOn(BusinessTime::at('2026-07-08'), [
-            ['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true, 'waiting' => false, 'done' => false],
-            ['label' => 'Impression', 'days' => 2, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            new PlannedStep('Croquis', 0.5, perDesign: true, waiting: false, done: false),
+            new PlannedStep('Impression', 2, perDesign: false, waiting: false, done: false),
         ], 5, null);
 
         self::assertSame([
@@ -74,7 +75,7 @@ final class ReleaseScheduleTest extends TestCase
     public function testAPerDesignStepWithoutDesignsCountsOneDesign(): void
     {
         $schedule = ReleaseSchedule::endingOn(BusinessTime::at('2026-07-08'), [
-            ['label' => 'Croquis', 'days' => 2, 'perDesign' => true, 'waiting' => false, 'done' => false],
+            new PlannedStep('Croquis', 2, perDesign: true, waiting: false, done: false),
         ], 0, null);
 
         self::assertSame([['Croquis', 2, '2026-07-07', '2026-07-08']], self::durations($schedule));
@@ -83,8 +84,8 @@ final class ReleaseScheduleTest extends TestCase
     public function testAWaitingStepKeepsItsPlaceInTheChainAndIsWaitingOnceStarted(): void
     {
         [$order, $photos] = ReleaseSchedule::endingOn(BusinessTime::at('2026-07-08'), [
-            ['label' => 'Impression', 'days' => 3, 'perDesign' => false, 'waiting' => true, 'done' => false],
-            ['label' => 'Photos', 'days' => 1, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            new PlannedStep('Impression', 3, perDesign: false, waiting: true, done: false),
+            new PlannedStep('Photos', 1, perDesign: false, waiting: false, done: false),
         ], 1, null);
 
         self::assertSame([['Impression', 3, '2026-07-05', '2026-07-07'], ['Photos', 1, '2026-07-08', '2026-07-08']], self::durations([$order, $photos]));
@@ -99,9 +100,9 @@ final class ReleaseScheduleTest extends TestCase
     public function testWorkStepsSkipTheRestDayWhileWaitingStepsGoOn(): void
     {
         $schedule = ReleaseSchedule::endingOn(BusinessTime::at('2026-07-07'), [
-            ['label' => 'Dessin', 'days' => 4, 'perDesign' => false, 'waiting' => false, 'done' => false],
-            ['label' => 'Impression', 'days' => 4, 'perDesign' => false, 'waiting' => true, 'done' => false],
-            ['label' => 'Photos', 'days' => 1, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            new PlannedStep('Dessin', 4, perDesign: false, waiting: false, done: false),
+            new PlannedStep('Impression', 4, perDesign: false, waiting: true, done: false),
+            new PlannedStep('Photos', 1, perDesign: false, waiting: false, done: false),
         ], 1, 1);
 
         self::assertSame([
@@ -114,7 +115,7 @@ final class ReleaseScheduleTest extends TestCase
     public function testAWorkStepEndingOnTheRestDayEndsTheDayBefore(): void
     {
         $schedule = ReleaseSchedule::endingOn(BusinessTime::at('2026-07-06'), [
-            ['label' => 'Photos', 'days' => 0.5, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            new PlannedStep('Photos', 0.5, perDesign: false, waiting: false, done: false),
         ], 1, 1);
 
         self::assertSame([['Photos', 0.5, '2026-07-05', '2026-07-05']], self::durations($schedule));
@@ -123,7 +124,7 @@ final class ReleaseScheduleTest extends TestCase
     public function testDaysStayParisMidnightsAcrossTheSpringClockChange(): void
     {
         $schedule = ReleaseSchedule::endingOn(BusinessTime::at('2026-03-30'), [
-            ['label' => 'Dessin', 'days' => 5, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            new PlannedStep('Dessin', 5, perDesign: false, waiting: false, done: false),
         ], 1, null);
 
         self::assertSame('2026-03-26 00:00 Europe/Paris', $schedule[0]->start->format('Y-m-d H:i e'));
@@ -133,7 +134,7 @@ final class ReleaseScheduleTest extends TestCase
     public function testDaysStayParisMidnightsAcrossTheAutumnClockChange(): void
     {
         $schedule = ReleaseSchedule::endingOn(BusinessTime::at('2026-10-26'), [
-            ['label' => 'Dessin', 'days' => 4, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            new PlannedStep('Dessin', 4, perDesign: false, waiting: false, done: false),
         ], 1, null);
 
         self::assertSame('2026-10-23 00:00 Europe/Paris', $schedule[0]->start->format('Y-m-d H:i e'));
@@ -143,7 +144,7 @@ final class ReleaseScheduleTest extends TestCase
     public function testAStepStateDependsOnToday(): void
     {
         [$step] = ReleaseSchedule::endingOn(BusinessTime::at('2026-07-08'), [
-            ['label' => 'Impression', 'days' => 3, 'perDesign' => false, 'waiting' => false, 'done' => false],
+            new PlannedStep('Impression', 3, perDesign: false, waiting: false, done: false),
         ], 1, null);
 
         self::assertSame(StepState::Upcoming, $step->stateOn(BusinessTime::at('2026-07-05 23:00')));
@@ -155,7 +156,7 @@ final class ReleaseScheduleTest extends TestCase
     public function testADoneStepIsDoneWhateverTheDay(): void
     {
         [$step] = ReleaseSchedule::endingOn(BusinessTime::at('2026-07-08'), [
-            ['label' => 'Impression', 'days' => 3, 'perDesign' => false, 'waiting' => false, 'done' => true],
+            new PlannedStep('Impression', 3, perDesign: false, waiting: false, done: true),
         ], 1, null);
 
         self::assertSame(StepState::Done, $step->stateOn(BusinessTime::at('2026-07-01')));

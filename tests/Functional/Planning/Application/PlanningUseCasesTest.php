@@ -35,6 +35,7 @@ use App\Planning\Application\ReplanRelease\ReplanReleaseHandler;
 use App\Planning\Application\TickReleaseStep\TickReleaseStepHandler;
 use App\Planning\Domain\Exception\DayAndEvent;
 use App\Planning\Domain\Exception\ReleaseAlreadyPlanned;
+use App\Planning\Domain\PlannedStep;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
 use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
 use App\Purchasing\Application\UpdateSupplier\UpdateSupplier;
@@ -42,6 +43,7 @@ use App\Purchasing\Application\UpdateSupplier\UpdateSupplierHandler;
 use App\Shared\Domain\Exception\NegativeReadyMargin;
 use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
@@ -63,11 +65,11 @@ final class PlanningUseCasesTest extends KernelTestCase
 
         self::assertSame([[], 3, null], [$get()->steps, $get()->readyDaysBefore, $get()->restDay]);
 
-        $this->defineSettings([['label' => ' Dessins ', 'days' => 5], ['label' => 'Impression', 'days' => 3]], 5, 7);
+        $this->defineSettings([new PlannedStep(' Dessins ', 5), new PlannedStep('Impression', 3)], 5, 7);
         $this->clear();
         self::assertSame([[['label' => 'Dessins', 'days' => 5, 'perDesign' => false, 'waiting' => false], ['label' => 'Impression', 'days' => 3, 'perDesign' => false, 'waiting' => false]], 5, 7], [$get()->steps, $get()->readyDaysBefore, $get()->restDay]);
 
-        $this->defineSettings([['label' => 'Photos', 'days' => 2]], 0);
+        $this->defineSettings([new PlannedStep('Photos', 2)], 0);
         $this->clear();
         self::assertSame([[['label' => 'Photos', 'days' => 2, 'perDesign' => false, 'waiting' => false]], 0], [$get()->steps, $get()->readyDaysBefore]);
     }
@@ -83,8 +85,8 @@ final class PlanningUseCasesTest extends KernelTestCase
         $collectionId = $this->collection('Sous-bois');
 
         $releaseId = $this->planCollection(new PlanCollectionRelease($collectionId, new \DateTimeImmutable('2026-11-20'), null, [
-            ['label' => 'Dessins', 'days' => 5],
-            ['label' => 'Impression', 'days' => 3],
+            new PlannedStep('Dessins', 5),
+            new PlannedStep('Impression', 3),
         ]));
         $this->clear();
 
@@ -103,7 +105,7 @@ final class PlanningUseCasesTest extends KernelTestCase
     public function testAReleaseOnAnEventFollowsItsReschedule(): void
     {
         $eventId = (string) self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Marché de Noël', 'Lyon', new \DateTimeImmutable('2026-12-05'), new \DateTimeImmutable('2026-12-06')));
-        $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), null, $eventId, [['label' => 'Impression', 'days' => 3]]));
+        $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), null, $eventId, [new PlannedStep('Impression', 3)]));
         $this->clear();
 
         $release = $this->releases()[0];
@@ -125,8 +127,8 @@ final class PlanningUseCasesTest extends KernelTestCase
         $supplierId = (string) self::getContainer()->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie du Lac'))->id();
         $collectionId = $this->collection('Sous-bois');
         $designId = $this->design('Héron');
-        $this->planCollection(new PlanCollectionRelease($collectionId, null, $eventId, [['label' => 'Impression', 'days' => 3]]));
-        $this->planDesign(new PlanDesignRelease($designId, null, $eventId, [['label' => 'Photos', 'days' => 1]]));
+        $this->planCollection(new PlanCollectionRelease($collectionId, null, $eventId, [new PlannedStep('Impression', 3)]));
+        $this->planDesign(new PlanDesignRelease($designId, null, $eventId, [new PlannedStep('Photos', 1)]));
         self::getContainer()->get(PlanRestockHandler::class)(new PlanRestock($supplierId, null, $eventId, 5));
         $this->clear();
 
@@ -148,7 +150,7 @@ final class PlanningUseCasesTest extends KernelTestCase
     {
         $this->defineSettings([], 5);
         $eventId = $this->event();
-        $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), null, $eventId, [['label' => 'Impression', 'days' => 3]]));
+        $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), null, $eventId, [new PlannedStep('Impression', 3)]));
         $this->clear();
 
         self::assertSame(['2026-11-28', '2026-11-30'], [$this->releases()[0]->steps[0]['start'], $this->releases()[0]->steps[0]['end']]);
@@ -162,7 +164,7 @@ final class PlanningUseCasesTest extends KernelTestCase
     public function testAReleaseOnADayIgnoresTheMargin(): void
     {
         $this->defineSettings([], 5);
-        $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [['label' => 'Impression', 'days' => 3]]));
+        $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Impression', 3)]));
         $this->clear();
 
         self::assertSame(['2026-11-17', '2026-11-19'], [$this->releases()[0]->steps[0]['start'], $this->releases()[0]->steps[0]['end']]);
@@ -200,11 +202,11 @@ final class PlanningUseCasesTest extends KernelTestCase
     public function testAReleaseIsReplannedOnAnotherMomentAndSteps(): void
     {
         $eventId = (string) self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Marché de Noël', 'Lyon', new \DateTimeImmutable('2026-12-05'), new \DateTimeImmutable('2026-12-06')));
-        $releaseId = $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [['label' => 'Dessins', 'days' => 5]]));
+        $releaseId = $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Dessins', 5)]));
 
         self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($releaseId, null, $eventId, [
-            ['label' => 'Photos', 'days' => 2, 'done' => true],
-            ['label' => 'Annonce', 'days' => 1],
+            new PlannedStep('Photos', 2, done: true),
+            new PlannedStep('Annonce', 1),
         ]));
         $this->clear();
 
@@ -229,7 +231,7 @@ final class PlanningUseCasesTest extends KernelTestCase
 
     public function testAStepIsTickedThenUnticked(): void
     {
-        $releaseId = $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [['label' => 'Dessins', 'days' => 5]]));
+        $releaseId = $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Dessins', 5)]));
         $tick = self::getContainer()->get(TickReleaseStepHandler::class);
 
         $tick($releaseId, 'Dessins', true);
@@ -272,7 +274,7 @@ final class PlanningUseCasesTest extends KernelTestCase
         $fern = $this->design('Fougère', $collectionId);
         $this->design('Mousse', $collectionId);
         $this->design('Lichen', $collectionId);
-        $steps = [['label' => 'Croquis', 'days' => 0.5, 'perDesign' => true, 'waiting' => false], ['label' => 'Impression', 'days' => 2]];
+        $steps = [new PlannedStep('Croquis', 0.5, perDesign: true, waiting: false), new PlannedStep('Impression', 2)];
         $this->planCollection(new PlanCollectionRelease($collectionId, new \DateTimeImmutable('2026-11-20'), null, $steps));
         $this->clear();
 
@@ -292,18 +294,18 @@ final class PlanningUseCasesTest extends KernelTestCase
     public function testThePlanningGroupsTheStepsLeftToDo(): void
     {
         $woods = $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [
-            ['label' => 'Dessins', 'days' => 5],
-            ['label' => 'Impression', 'days' => 3],
-            ['label' => 'Photos', 'days' => 2],
-            ['label' => 'Annonce', 'days' => 1],
+            new PlannedStep('Dessins', 5),
+            new PlannedStep('Impression', 3),
+            new PlannedStep('Photos', 2),
+            new PlannedStep('Annonce', 1),
         ]));
         $fern = $this->design('Fougère');
         $fernRelease = $this->planDesign(new PlanDesignRelease($fern, new \DateTimeImmutable('2026-11-10'), null, [
-            ['label' => 'Croquis', 'days' => 2, 'done' => true],
-            ['label' => 'Encrage', 'days' => 1],
-            ['label' => 'Vernis', 'days' => 1],
+            new PlannedStep('Croquis', 2, done: true),
+            new PlannedStep('Encrage', 1),
+            new PlannedStep('Vernis', 1),
         ]));
-        $this->planDesign(new PlanDesignRelease($this->design('Mousse'), new \DateTimeImmutable('2026-11-01'), null, [['label' => 'Tirage', 'days' => 2]]));
+        $this->planDesign(new PlanDesignRelease($this->design('Mousse'), new \DateTimeImmutable('2026-11-01'), null, [new PlannedStep('Tirage', 2)]));
         $this->clear();
 
         $planning = $this->planning();
@@ -324,8 +326,8 @@ final class PlanningUseCasesTest extends KernelTestCase
     {
         $this->defineSettings([], 3, 1);
         $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-18'), null, [
-            ['label' => 'Dessins', 'days' => 5],
-            ['label' => 'Impression', 'days' => 4, 'waiting' => true],
+            new PlannedStep('Dessins', 5),
+            new PlannedStep('Impression', 4, waiting: true),
         ]));
         $this->clear();
 
@@ -335,11 +337,11 @@ final class PlanningUseCasesTest extends KernelTestCase
     public function testAStartedWaitingStepIsWaitingInsteadOfToDoThisWeek(): void
     {
         $releaseId = $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-14'), null, [
-            ['label' => 'Impression', 'days' => 4, 'waiting' => true],
-            ['label' => 'Photos', 'days' => 2],
+            new PlannedStep('Impression', 4, waiting: true),
+            new PlannedStep('Photos', 2),
         ]));
         $this->planDesign(new PlanDesignRelease($this->design('Fougère'), new \DateTimeImmutable('2026-11-25'), null, [
-            ['label' => 'Envoi chez l\'imprimeur', 'days' => 10, 'waiting' => true],
+            new PlannedStep('Envoi chez l\'imprimeur', 10, waiting: true),
         ]));
         $this->clear();
 
@@ -353,7 +355,7 @@ final class PlanningUseCasesTest extends KernelTestCase
 
     public function testReleasesOfAnotherWorkspaceAreHidden(): void
     {
-        $releaseId = $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [['label' => 'Dessins', 'days' => 5]]));
+        $releaseId = $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Dessins', 5)]));
 
         self::actAsMemberOf('Autre atelier');
 
@@ -460,8 +462,19 @@ final class PlanningUseCasesTest extends KernelTestCase
         return (string) self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Marché de Noël', 'Lyon', new \DateTimeImmutable('2026-12-05'), new \DateTimeImmutable('2026-12-06')));
     }
 
+    public function testTheStepsKeepTheirOnDiskFormat(): void
+    {
+        $this->defineSettings([new PlannedStep('Dessins', 5, waiting: true, done: true)], 3);
+        $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Impression', 3, perDesign: true, done: true)]));
+
+        $connection = self::getContainer()->get(Connection::class);
+
+        self::assertSame('[{"label":"Dessins","days":5,"perDesign":false,"waiting":true}]', $connection->fetchOne('SELECT steps FROM planning_settings'));
+        self::assertSame('[{"label":"Impression","days":3,"perDesign":true,"waiting":false,"done":true}]', $connection->fetchOne('SELECT steps FROM release_plan'));
+    }
+
     /**
-     * @param list<array{label: string, days: int|float, perDesign?: bool}> $steps
+     * @param list<PlannedStep> $steps
      */
     private function defineSettings(array $steps, int $readyDaysBefore, ?int $restDay = null): void
     {

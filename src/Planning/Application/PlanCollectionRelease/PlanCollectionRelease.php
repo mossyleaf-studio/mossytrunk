@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\PlanCollectionRelease;
 
+use App\Planning\Domain\PlannedStep;
+
 final readonly class PlanCollectionRelease
 {
     /**
-     * @param list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool}> $steps
+     * @param list<PlannedStep> $steps
      */
     public function __construct(
         public string $collectionId,

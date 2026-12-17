@@ -69,6 +69,7 @@ identity:
     workspace_name_taken: 'L''invitation nomme l''espace de travail « {name} », auquel personne n''a été invité : demandez un autre nom d''espace de travail.'
     empty_workspace_name: 'Le nom de l''espace de travail est obligatoire.'
     invalid_email: 'Adresse email invalide « {email} ».'
+    email_too_long: 'L''adresse email ne peut pas dépasser {max} caractères.'
     invalid_secret_name: 'Nom de clé invalide « {name} ».'
     invalid_theme_color: 'Couleur invalide « {color} » : utilisez un code hexadécimal comme #5b7f3a.'
 integration:
@@ -179,6 +180,7 @@ reference:
     unknown_token: '« {token} » n''est pas une balise disponible ici.'
 sales:
     empty_cost_label: 'Le nom du frais est obligatoire.'
+    rate_above_hundred_percent: 'Le pourcentage ne peut pas dépasser 100 %.'
     not_a_supply: '« {product} » n''est pas une fourniture.'
     channel_has_orders_without_event: '« {channel} » a {count, plural, one {# commande} other {# commandes}} sans événement : un canal de marché n''en accepte pas.'
     channel_name_taken: 'Le canal « {name} » existe déjà.'

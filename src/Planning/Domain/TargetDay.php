@@ -22,9 +22,4 @@ final class TargetDay
 
         return null === $day ? null : BusinessTime::midnightOf($day);
     }
-
-    public static function of(?\DateTimeImmutable $day, ?EventDays $days): \DateTimeImmutable
-    {
-        return BusinessTime::midnightOf($day ?? $days->start ?? throw new DayOrEventMissing());
-    }
 }

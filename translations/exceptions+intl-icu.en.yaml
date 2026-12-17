@@ -69,6 +69,7 @@ identity:
     empty_workspace_name: 'The workspace name is required.'
     workspace_name_taken: 'The invitation names the workspace “{name}”, which nobody was invited to: ask for another workspace name.'
     invalid_email: 'Invalid email address “{email}”.'
+    email_too_long: 'The email address cannot be longer than {max} characters.'
     invalid_secret_name: 'Invalid key name “{name}”.'
     invalid_theme_color: 'Invalid color “{color}”: use a hexadecimal code such as #5b7f3a.'
 integration:
@@ -179,6 +180,7 @@ reference:
     unknown_token: '“{token}” is not a tag available here.'
 sales:
     empty_cost_label: 'The cost name is required.'
+    rate_above_hundred_percent: 'The percentage cannot be above 100%.'
     not_a_supply: '“{product}” is not a supply.'
     channel_has_orders_without_event: '“{channel}” has {count, plural, one {# order} other {# orders}} without an event: a market channel accepts none.'
     channel_name_taken: 'The channel “{name}” already exists.'

@@ -33,7 +33,7 @@ final class DiscountConditionsTest extends TestCase
 
     public function testAnAutomaticRuleNeverLosesItsLastCondition(): void
     {
-        $conditions = new DiscountConditions(new ArrayCollection($this->rule->conditions()), DiscountTrigger::automatic());
+        $conditions = new DiscountConditions(new ArrayCollection($this->rule->conditions()), DiscountTrigger::Automatic);
 
         self::assertTrue($conditions->onlyTargets(TargetKind::Product, $this->sticker->id()));
         self::assertFalse($conditions->onlyTargets(TargetKind::Product, $this->holo->id()));
@@ -46,7 +46,7 @@ final class DiscountConditionsTest extends TestCase
 
     public function testAManualRuleIsNeverProtected(): void
     {
-        $conditions = new DiscountConditions(new ArrayCollection(), DiscountTrigger::manual());
+        $conditions = new DiscountConditions(new ArrayCollection(), DiscountTrigger::Manual);
 
         self::assertFalse($conditions->onlyTargets(TargetKind::Product, $this->sticker->id()));
         self::assertFalse($conditions->lacksAny());
@@ -55,7 +55,7 @@ final class DiscountConditionsTest extends TestCase
     public function testReplacingAProductMergesIntoTheConditionAlreadyOnIt(): void
     {
         $rule = DiscountRule::create(TestWorkspace::get(), 'Remise', [DiscountTargets::on(1, $this->sticker), DiscountTargets::on(2, $this->holo)], DiscountAction::fixedPrice(Money::cents(1_000)));
-        $conditions = new DiscountConditions(new ArrayCollection($rule->conditions()), DiscountTrigger::automatic());
+        $conditions = new DiscountConditions(new ArrayCollection($rule->conditions()), DiscountTrigger::Automatic);
 
         $conditions->replaceProduct($this->sticker->id(), null, $this->holo->id(), null, $this->holo->variants());
 

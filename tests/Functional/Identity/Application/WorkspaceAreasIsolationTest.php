@@ -20,6 +20,7 @@ use App\Planning\Application\PlanCollectionRelease\PlanCollectionRelease;
 use App\Planning\Application\PlanCollectionRelease\PlanCollectionReleaseHandler;
 use App\Planning\Application\PlanRestock\PlanRestock;
 use App\Planning\Application\PlanRestock\PlanRestockHandler;
+use App\Planning\Domain\PlannedStep;
 use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
 use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
@@ -67,7 +68,7 @@ final class WorkspaceAreasIsolationTest extends KernelTestCase
         $this->channelId = (string) $container->get(CreateChannelHandler::class)('Boutique', ChannelKind::Online, null);
         $collectionId = (string) $container->get(CreateCollectionHandler::class)('Automne', null);
         $this->designId = (string) $container->get(CreateDesignHandler::class)(new CreateDesign('Feuilles', $collectionId));
-        $container->get(PlanCollectionReleaseHandler::class)(new PlanCollectionRelease($collectionId, null, $this->eventId, [['label' => 'Print', 'days' => 2]]));
+        $container->get(PlanCollectionReleaseHandler::class)(new PlanCollectionRelease($collectionId, null, $this->eventId, [new PlannedStep('Print', 2)]));
         $supplierId = (string) $container->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie'))->id();
         $container->get(PlanRestockHandler::class)(new PlanRestock($supplierId, null, $this->eventId, 5));
         $container->get(RestockHandler::class)(new Restock($this->productId, null, 10, 5_000));

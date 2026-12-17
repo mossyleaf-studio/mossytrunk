@@ -7,20 +7,10 @@ namespace App\Discount\Domain;
 use App\Discount\Domain\Exception\NoDiscountCondition;
 use App\Discount\Domain\Exception\NotAManualDiscount;
 
-enum DiscountTrigger
+enum DiscountTrigger: string
 {
-    case Automatic;
-    case Manual;
-
-    public static function automatic(): self
-    {
-        return self::Automatic;
-    }
-
-    public static function manual(): self
-    {
-        return self::Manual;
-    }
+    case Automatic = 'automatic';
+    case Manual = 'manual';
 
     public function isManual(): bool
     {

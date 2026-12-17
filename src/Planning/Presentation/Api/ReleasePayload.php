@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Planning\Presentation\Api;
 
+use App\Planning\Domain\PlannedStep;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class ReleasePayload
@@ -21,7 +22,7 @@ final readonly class ReleasePayload
     }
 
     /**
-     * @return list<array{label: string, days: float, perDesign: bool, waiting: bool, done: bool}>
+     * @return list<PlannedStep>
      */
     public function steps(): array
     {

@@ -142,11 +142,12 @@ def signatures(text):
         yield match.group(1), line_of(text, match.start()), text[match.end():end - 1]
 
 
-def methods(text):
+def methods(text, signed=False):
     for match in re.finditer(r"\bfunction\s+(\w+)\s*\(", text):
         tail = re.compile(r"[^{;]*([{;])").match(text, closing(text, match.end()))
         if tail and tail.group(1) == "{":
-            yield match.group(1), tail.end(), text[tail.end():closing(text, tail.end(), "{}") - 1]
+            start = match.start() if signed else tail.end()
+            yield match.group(1), start, text[start:closing(text, tail.end(), "{}") - 1]
 
 
 def counted(name, signature):
@@ -274,7 +275,7 @@ def rule_restricted(root, files, config):
         for path, text in files:
             if not within(path, entry["paths"]) or within(path, entry.get("allow", [])):
                 continue
-            scopes = methods(text) if entry.get("perMethod") else [("", 0, text)]
+            scopes = methods(text, entry.get("withSignature", False)) if entry.get("perMethod") else [("", 0, text)]
             for name, offset, body in scopes:
                 hit = pattern.search(body)
                 if hit and not (unless and re.search(unless, body, re.M)):

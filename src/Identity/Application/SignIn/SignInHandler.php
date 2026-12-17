@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Identity\Application\SignIn;
 
 use App\Identity\Application\Workspace\WorkspaceOpening;
+use App\Identity\Domain\Email;
 use App\Identity\Domain\Exception\EmailAlreadyUsed;
 use App\Identity\Domain\Exception\InvalidEmail;
 use App\Identity\Domain\Exception\WorkspaceNameTaken;
@@ -45,7 +46,7 @@ final readonly class SignInHandler
             return null;
         }
 
-        $user = $this->users->findByEmail(User::normalizeEmail($command->email));
+        $user = $this->users->findByEmail(Email::of($command->email)->value);
         if (null === $user) {
             return null;
         }
@@ -59,8 +60,8 @@ final readonly class SignInHandler
 
     private function join(SignIn $command): User
     {
-        $email = User::normalizeEmail($command->email ?? throw new InvalidEmail(''));
-        $user = User::join($command->accountId, $email, $this->workspaceToJoin($command, $email), $this->clock->now());
+        $email = Email::of($command->email ?? throw new InvalidEmail(''));
+        $user = User::join($command->accountId, $email, $this->workspaceToJoin($command, $email->value), $this->clock->now());
         $this->users->add($user);
 
         return $user;
@@ -91,16 +92,16 @@ final readonly class SignInHandler
         return $this->opening->openForInvitation($name);
     }
 
-    private function followEmail(User $user, string $email): void
+    private function followEmail(User $user, string $address): void
     {
-        $email = User::normalizeEmail($email);
-        if ($email === $user->email()) {
+        $email = Email::of($address);
+        if ($email->value === $user->email()) {
             return;
         }
 
-        $holder = $this->users->findByEmail($email);
+        $holder = $this->users->findByEmail($email->value);
         if (null !== $holder && $holder !== $user) {
-            throw new EmailAlreadyUsed($email);
+            throw new EmailAlreadyUsed($email->value);
         }
         $user->changeEmail($email);
     }

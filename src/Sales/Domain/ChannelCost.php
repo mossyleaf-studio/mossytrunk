@@ -7,7 +7,6 @@ namespace App\Sales\Domain;
 use App\Sales\Domain\Exception\EmptyCostLabel;
 use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\ChannelRate;
-use App\Shared\Domain\Exception\NegativeAmount;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -46,13 +45,11 @@ class ChannelCost
         if ('' === $label) {
             throw new EmptyCostLabel();
         }
-        if ($amount < 0) {
-            throw new NegativeAmount('channel_cost');
-        }
+        $rate = Rate::of($kind, $amount);
 
         $this->label = $label;
-        $this->kind = $kind;
-        $this->amount = $amount;
+        $this->kind = $rate->kind;
+        $this->amount = $rate->amount;
     }
 
     public function rate(): ChannelRate

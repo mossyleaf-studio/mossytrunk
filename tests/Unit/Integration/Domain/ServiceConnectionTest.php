@@ -26,12 +26,22 @@ final class ServiceConnectionTest extends TestCase
         self::assertSame(UnknownItems::CreateProduct, $connection->unknownItems());
     }
 
-    public function testConfigureTellsWhetherTheSettingsChanged(): void
+    public function testItTellsWhetherNewSettingsWouldChangeThem(): void
     {
         $connection = $this->connection(['merchant_code' => 'MC42']);
 
-        self::assertFalse($connection->configure(['merchant_code' => 'MC42 ']));
-        self::assertTrue($connection->configure(['merchant_code' => 'MC43']));
+        self::assertFalse($connection->wouldChangeWith(['merchant_code' => 'MC42 ']));
+        self::assertTrue($connection->wouldChangeWith(['merchant_code' => 'MC43']));
+        self::assertSame(['merchant_code' => 'MC42'], $connection->settings());
+    }
+
+    public function testConfigureReplacesTheSettings(): void
+    {
+        $connection = $this->connection(['merchant_code' => 'MC42']);
+
+        $connection->configure(['merchant_code' => 'MC43 ', 'note' => ' ']);
+
+        self::assertSame(['merchant_code' => 'MC43'], $connection->settings());
     }
 
     public function testOptionsCanBeChosenAgain(): void

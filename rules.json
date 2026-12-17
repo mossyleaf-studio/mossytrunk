@@ -225,7 +225,7 @@
         "ratchet": {
             "App\\Order\\Domain\\Order": 89,
             "App\\Product\\Domain\\Product": 58,
-            "App\\Discount\\Domain\\DiscountRule": 39
+            "App\\Discount\\Domain\\DiscountRule": 38
         }
     },
     "onlyCallers": [
@@ -300,10 +300,41 @@
     "uniqueColumns": {
         "src/Identity/Domain/User.php": "email and account id are claimed at sign-in, where a duplicate is a plain conflict: the generic message is enough",
         "src/Identity/Domain/Workspace.php": "a workspace name is claimed once at opening: the generic message is enough",
-        "src/Planning/Domain/Release.php": "a collection or a design has one release, planned by an idempotent use case: the generic message is enough",
+        "src/Planning/Domain/ReleaseSubject.php": "a collection or a design has one release, planned by an idempotent use case: the generic message is enough",
         "src/Planning/Domain/PlanningSettings.php": "one settings row per workspace, created with the workspace: the generic message is enough"
     },
     "restricted": [
+        {
+            "paths": ["src/*/Domain/*"],
+            "pattern": "(?s)(?:\\?[\\w\\\\]+|[\\w\\\\]+\\|null)\\s+\\$(\\w+)\\b.*?if \\(null === \\$\\1\\)\\s*\\{\\s*throw",
+            "perMethod": true,
+            "withSignature": true,
+            "reason": "a method that takes a nullable parameter only to throw when it is null turns a caller bug into a domain error: make the parameter non-null and let the caller decide",
+            "allow": [],
+            "allowReasons": {}
+        },
+        {
+            "paths": ["src/*/Domain/*"],
+            "pattern": "@var (?:list|array)<array\\{",
+            "reason": "a stored shape gets a value object or a Doctrine type, so the array shape is built and read in one place",
+            "allow": [
+                "src/Order/Domain/Order.php"
+            ],
+            "allowReasons": {
+                "src/Order/Domain/Order.php": "the order's channel charges are still a JSON array of label and amount: they get their own value object when the order's stored shapes are reworked"
+            }
+        },
+        {
+            "paths": ["src/*/Domain/*"],
+            "pattern": "public static function normalize",
+            "reason": "a value that is normalized and validated is a value object (Email), so the entity and its callers never repeat the normalization",
+            "allow": [
+                "src/Product/Domain/ProductType.php"
+            ],
+            "allowReasons": {
+                "src/Product/Domain/ProductType.php": "normalizedCode trims and uppercases a product type code: it moves into a code value object with the rest of the type's codes"
+            }
+        },
         {
             "paths": [
                 "assets/vue/**/*.vue"

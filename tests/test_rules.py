@@ -181,6 +181,32 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Design/Domain/Declination.php", "    public function assertAdapted(): void\n"))
         self.assertEqual([], self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", public))
 
+    def test_a_stored_shape_in_the_domain_is_a_value_object_or_a_doctrine_type(self):
+        path = "src/Planning/Domain/Release.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "    /** @var list<array{label: string, days: int}> */\n    private array $steps = [];\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "    /** @var array<array{label: string}> */\n    private array $steps = [];\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "    /** @var list<PlannedStep> */\n    private array $steps = [];\n"))
+        self.assertEqual([], self.restricted_in_repo(path, "    /**\n     * @return list<array{label: string}>\n     */\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Domain/Order.php", "    /** @var list<array{label: string, amount: int}> */\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/Type/ChannelRatesType.php", "    /** @var list<array{label: string}>|null $decoded */\n"))
+
+    def test_a_domain_method_does_not_take_a_nullable_parameter_only_to_throw_on_it(self):
+        path = "src/Planning/Domain/Release.php"
+        nullable = "    public function releaseDay(?EventDays $days): \\DateTimeImmutable\n    {\n        if (null === $days) {\n            throw new DayOrEventMissing();\n        }\n\n        return $days->start;\n    }\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, nullable)))
+        self.assertEqual(1, len(self.restricted_in_repo(path, nullable.replace("?EventDays", "EventDays|null"))))
+        self.assertEqual([], self.restricted_in_repo(path, nullable.replace("?EventDays", "EventDays")))
+        self.assertEqual([], self.restricted_in_repo(path, nullable.replace("if (null === $days)", "if (null === $other)")))
+        self.assertEqual([], self.restricted_in_repo(path, "    public function a(?Ulid $id): void\n    {\n    }\n\n    public function b(): void\n    {\n        if (null === $id) {\n            throw new X();\n        }\n    }\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Planning/Application/PlanRestock/PlanRestockHandler.php", nullable))
+
+    def test_a_domain_entity_does_not_expose_a_static_normalizer(self):
+        path = "src/Identity/Domain/User.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "    public static function normalizeEmail(string $email): string\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "    public static function join(string $accountId, Email $email): self\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Identity/Domain/Email.php", "    public static function of(string $address): self\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Product/Domain/ProductType.php", "    public static function normalizedCode(string $code): string\n"))
+
     def test_a_channel_a_design_and_a_supplier_order_are_removed_through_their_removal_service(self):
         self.assertEqual(1, len(self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", "$this->channels->remove($channel);\n")))
         self.assertEqual(1, len(self.restricted_in_repo("src/Design/Application/DeleteDesign/DeleteDesignHandler.php", "$this->designs->remove($design);\n")))

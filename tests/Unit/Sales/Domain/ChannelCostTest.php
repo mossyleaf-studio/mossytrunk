@@ -16,6 +16,7 @@ use App\Order\Domain\OrderMerge;
 use App\Product\Domain\Product;
 use App\Reporting\Domain\SalesFigures;
 use App\Sales\Domain\Exception\EmptyCostLabel;
+use App\Sales\Domain\Exception\RateAboveHundredPercent;
 use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\ChannelRate;
@@ -87,6 +88,12 @@ final class ChannelCostTest extends TestCase
     {
         $this->expectException(NegativeAmount::class);
         $this->etsy()->addCost('Remise', ChannelCostKind::Fixed, -10);
+    }
+
+    public function testAPercentCostIsNeverAboveAHundredPercent(): void
+    {
+        $this->expectException(RateAboveHundredPercent::class);
+        $this->etsy()->addCost('Commission', ChannelCostKind::Percent, 10_001);
     }
 
     public function testPostageIsNeverNegative(): void

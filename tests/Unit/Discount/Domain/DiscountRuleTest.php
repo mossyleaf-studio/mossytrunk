@@ -58,7 +58,7 @@ final class DiscountRuleTest extends TestCase
 
     public function testAManualRuleHasNoConditionAndIsLeftAloneWhenTheCatalogueChanges(): void
     {
-        $rule = DiscountRule::create(TestWorkspace::get(), 'Cadeau', [DiscountTargets::on(1, $this->sticker)], DiscountAction::percentOff(10_000), null, DiscountTrigger::manual());
+        $rule = DiscountRule::create(TestWorkspace::get(), 'Cadeau', [DiscountTargets::on(1, $this->sticker)], DiscountAction::percentOff(10_000), null, DiscountTrigger::Manual);
 
         $rule->withdrawProduct($this->sticker->id(), $this->sticker->displayName());
         $rule->withdrawType($this->print->id(), $this->print->name());
