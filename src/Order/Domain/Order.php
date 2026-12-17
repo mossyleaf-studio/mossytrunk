@@ -177,7 +177,6 @@ class Order implements Referenced
         $order->importedSet()->add($receipt);
         $order->paymentMethod = $receipt->paymentMethod;
         $order->shipping = $receipt->shipping;
-
         $gap = $order->linesTotal()->subtract($receipt->charged);
         if (!$gap->isZero()) {
             $order->applyDiscounts(OrderDiscounts::explaining($gap, $receipt->ruleDiscounts, $receipt->discountLabel));
@@ -314,6 +313,8 @@ class Order implements Referenced
      */
     public function takeIn(self $other, array $rates): void
     {
+        $this->assertOpen();
+        $other->assertOpen();
         $this->lineSet()->absorb($other->lines());
         $this->supplySet()->absorb($other->supplies());
         $this->importedSet()->absorb($other->importedSet());
@@ -508,7 +509,6 @@ class Order implements Referenced
         if (array_any($discounts, static fn (AppliedDiscount $discount): bool => $discount->isManual() && null !== $granted->ruleId && $granted->ruleId->equals($discount->ruleId))) {
             throw new DiscountAlreadyGranted($granted->label, $this->reference);
         }
-
         $this->settleDiscounts([...$discounts, $granted]);
     }
 
