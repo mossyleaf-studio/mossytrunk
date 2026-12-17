@@ -81,6 +81,35 @@ final class QueryCountTest extends WebTestCase
         self::assertSame($queriesForFew, $queriesForMany);
     }
 
+    public function testPublishingTheCatalogueDoesNotQueryOncePerProduct(): void
+    {
+        $client = self::signedInClient();
+        $type = ProductTypesApi::create($client, 'Print', ['A4']);
+        $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
+        self::assertResponseStatusCodeSame(201);
+        $this->newPrints($client, $type, 1);
+        $this->queriesOfPublication($client);
+
+        $few = $this->queriesOfPublication($client);
+        $this->newPrints($client, $type, 3);
+        $many = $this->queriesOfPublication($client);
+
+        self::assertSame($few, $many);
+    }
+
+    private function queriesOfPublication(KernelBrowser $client): int
+    {
+        $client->enableProfiler();
+        $client->jsonRequest('POST', '/api/services/website/catalogue/publish');
+        self::assertResponseIsSuccessful();
+        $profile = $client->getProfile();
+        self::assertInstanceOf(Profile::class, $profile);
+        $collector = $profile->getCollector('db');
+        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+
+        return $collector->getQueryCount();
+    }
+
     /**
      * @return list<string>
      */

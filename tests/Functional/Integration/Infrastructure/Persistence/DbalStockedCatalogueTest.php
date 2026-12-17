@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Integration\Infrastructure\Persistence;
+
+use App\Design\Application\CreateCollection\CreateCollectionHandler;
+use App\Design\Application\CreateGabarit\CreateGabarit;
+use App\Design\Application\CreateGabarit\CreateGabaritHandler;
+use App\Design\Application\DesignProduct\DesignProductHandler;
+use App\Design\Domain\DesignCollectionRepository;
+use App\Identity\Domain\User;
+use App\Integration\Application\StockedCatalogue;
+use App\Product\Application\ArchiveProduct\ArchiveProductHandler;
+use App\Product\Application\CreateProduct\CreateProduct;
+use App\Product\Application\CreateProduct\CreateProductHandler;
+use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\SetChannelPrice\SetChannelPriceHandler;
+use App\Product\Domain\Product;
+use App\Product\Domain\ProductKind;
+use App\Product\Domain\ProductRepository;
+use App\Product\Domain\Sku;
+use App\Sales\Application\CreateChannel\CreateChannelHandler;
+use App\Sales\Domain\ChannelKind;
+use App\Shared\Domain\VariantLabel;
+use App\Stock\Application\Restock\Restock;
+use App\Stock\Application\Restock\RestockHandler;
+use App\Stock\Domain\StockItem;
+use App\Stock\Domain\StockRepository;
+use App\Tests\Support\ActsAsUser;
+use App\Tests\Support\CreatesProducts;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Ulid;
+
+final class DbalStockedCatalogueTest extends KernelTestCase
+{
+    use ActsAsUser;
+    use CreatesProducts;
+
+    private User $member;
+    private Ulid $channel;
+
+    protected function setUp(): void
+    {
+        $this->member = self::actAsMemberOf();
+        $types = self::getContainer()->get(CreateProductTypeHandler::class);
+        $printType = (string) $types('Print', variants: ['A4', 'A3', 'A2'])->id();
+        $stickerType = (string) $types('Sticker')->id();
+        $plainType = (string) $types('Carte', prefixesNames: false)->id();
+        $archivedType = (string) $types('Ancien')->id();
+
+        $print = self::createProduct('Forêt', 1_800, variants: ['A4', 'A3', 'A2'], typeId: $printType, reference: 'P-PRINT');
+        $sticker = self::createProduct('Mousse', 400, typeId: $stickerType, reference: 'P-STICKER');
+        $plain = self::createProduct('Lichen', 250, typeId: $plainType, reference: 'P-PLAIN');
+        $gone = self::createProduct('Fanée', 100, typeId: $stickerType, reference: 'P-GONE');
+        $oldTypeProduct = self::createProduct('Vieille', 100, typeId: $archivedType, reference: 'P-OLD');
+        self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, kind: ProductKind::Supply));
+
+        $this->channel = self::getContainer()->get(CreateChannelHandler::class)('Boutique', ChannelKind::Online, 'website');
+        self::getContainer()->get(SetChannelPriceHandler::class)($print, (string) $this->channel, 2_000);
+        self::getContainer()->get(ArchiveProductHandler::class)($gone);
+
+        self::restock($print, 'A3', 4);
+        self::restock($print, 'A4', 7);
+        self::restock($sticker, null, 12);
+
+        $products = self::getContainer()->get(ProductRepository::class);
+        $products->get(Ulid::fromString($print))->type()->archiveVariants(['A2']);
+        $products->get(Ulid::fromString($oldTypeProduct))->type()->archive(new \DateTimeImmutable());
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $gabarit = (string) self::getContainer()->get(CreateGabaritHandler::class)(new CreateGabarit('Sticker 5 cm', $stickerType, 400, [], []))->id();
+        self::getContainer()->get(DesignProductHandler::class)($sticker, $gabarit, (string) self::getContainer()->get(CreateCollectionHandler::class)('Forêt de mousse', null));
+    }
+
+    public function testTheMainChannelSeesTheSameCatalogueAsTheEntities(): void
+    {
+        self::assertSame($this->expected(null), $this->fromSql(null));
+        self::assertSame(['P-PLAIN', 'P-PRINT', 'P-STICKER'], array_column($this->fromSql(null), 1));
+    }
+
+    public function testAChannelOverridesThePriceOfTheProductsThatHaveOne(): void
+    {
+        self::assertSame($this->expected($this->channel), $this->fromSql($this->channel));
+        self::assertSame(['P-PLAIN' => 250, 'P-PRINT' => 2_000, 'P-STICKER' => 400], array_column($this->fromSql($this->channel), 5, 1));
+        self::assertSame(['P-PLAIN' => 250, 'P-PRINT' => 1_800, 'P-STICKER' => 400], array_column($this->fromSql(null), 5, 1));
+    }
+
+    public function testAnotherWorkspaceSeesOnlyItsOwnCatalogue(): void
+    {
+        self::actAsMemberOf('Autre atelier');
+        $type = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
+        self::createProduct('Ailleurs', 400, typeId: $type, reference: 'P-ELSEWHERE');
+
+        self::assertSame(['P-ELSEWHERE'], array_column($this->fromSql(null), 1));
+        self::actAs($this->member);
+        self::assertNotContains('P-ELSEWHERE', array_column($this->fromSql(null), 1));
+    }
+
+    private static function restock(string $productId, ?string $variant, int $quantity): void
+    {
+        self::getContainer()->get(RestockHandler::class)(new Restock($productId, $variant, $quantity, $quantity * 100));
+    }
+
+    /**
+     * @return list<array{string, string, string, string, string, int, list<array{?string, string, int}>, ?array{string, string}}>
+     */
+    private function fromSql(?Ulid $channel): array
+    {
+        return array_map(
+            static fn ($product): array => [
+                $product->id,
+                $product->reference,
+                $product->name,
+                $product->category,
+                $product->displayName,
+                $product->price->amount(),
+                array_map(static fn ($item): array => [$item->variant, $item->sku, $item->available], $product->items),
+                null === $product->collection ? null : [$product->collection->id, $product->collection->name],
+            ],
+            self::getContainer()->get(StockedCatalogue::class)->pricedOn($channel),
+        );
+    }
+
+    /**
+     * @return list<array{string, string, string, string, string, int, list<array{?string, string, int}>, ?array{string, string}}>
+     */
+    private function expected(?Ulid $channel): array
+    {
+        $stock = self::getContainer()->get(StockRepository::class)->byProduct();
+        $collections = self::getContainer()->get(DesignCollectionRepository::class)->byProduct();
+        $expected = [];
+        foreach (self::getContainer()->get(ProductRepository::class)->articles() as $product) {
+            $items = $product->isArchived() ? [] : self::itemsOf($product, $stock[(string) $product->id()] ?? []);
+            $collection = $collections[(string) $product->id()] ?? null;
+            if ([] !== $items) {
+                $expected[] = [(string) $product->id(), $product->reference(), $product->name(), $product->type()->name(), $product->displayName(), $product->priceOn($channel)->amount(), $items, null === $collection ? null : [(string) $collection->id(), $collection->name()]];
+            }
+        }
+
+        return $expected;
+    }
+
+    /**
+     * @param list<StockItem> $stock
+     *
+     * @return list<array{?string, string, int}>
+     */
+    private static function itemsOf(Product $product, array $stock): array
+    {
+        return array_map(
+            static fn (?string $variant): array => [$variant, Sku::of($product->reference(), $variant), max(0, array_find($stock, static fn (StockItem $item): bool => VariantLabel::same($item->variant(), $variant))?->onHand() ?? 0)],
+            $product->hasVariants() ? $product->activeVariants() : [null],
+        );
+    }
+}
