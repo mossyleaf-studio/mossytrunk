@@ -186,6 +186,19 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo("src/Stock/Domain/StockLots.php", "            if (!$counted($lot->id())) {\n")))
         self.assertEqual([], self.restricted_in_repo(path, "        if (!$stock->countedAfter($line->takenWith())) {\n"))
         self.assertEqual([], self.restricted_in_repo("src/Stock/Domain/StockLots.php", "            if (!$counted($lot->receivedWith())) {\n"))
+        keeper = "src/Stock/Application/StockKeeper.php"
+        self.assertEqual(1, len(self.restricted_in_repo(keeper, "            $this->cancellation->cancel($stock, $order->eventId(), $line->id(), $line->quantity());\n")))
+        self.assertEqual([], self.restricted_in_repo(keeper, "            $this->cancellation->cancel($stock, $order->eventId(), $line->takenWith(), $line->quantity());\n"))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "                if ($line->isFor($key) && $line->id()->compare($check->id()) > 0) {\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "                if ($line->isFor($key) && $line->takenWith()->compare($check->id()) > 0) {\n"))
+
+    def test_a_lot_copy_built_with_new_self_keeps_the_marker_of_its_original(self):
+        path = "src/Stock/Domain/StockLot.php"
+        lost = "    public function copyFor(StockItem $item): self\n    {\n        $copy = new self($item, $this->quantity);\n\n        return $copy;\n    }\n"
+        kept = "    public function copyFor(StockItem $item): self\n    {\n        $copy = new self($item, $this->quantity);\n        $copy->receivedWith = $this->receivedWith;\n\n        return $copy;\n    }\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, lost)))
+        self.assertEqual([], self.restricted_in_repo(path, kept))
+        self.assertEqual([], self.restricted_in_repo(path, "    public function received(StockItem $item): self\n    {\n        return new self($item, 1);\n    }\n"))
 
     def test_a_copy_with_a_fresh_id_keeps_the_marker_of_its_original(self):
         path = "src/Order/Domain/OrderLine.php"
