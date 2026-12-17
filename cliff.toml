@@ -1,0 +1,33 @@
+[changelog]
+header = ""
+body = """
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}{% if commit.breaking %} (**BREAKING**){% endif %}
+{%- endfor %}
+{% endfor %}
+"""
+footer = ""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+split_commits = false
+protect_breaking_commits = true
+tag_pattern = "v[0-9]*"
+sort_commits = "oldest"
+commit_parsers = [
+  { message = "^feat", group = "<!-- a -->Features" },
+  { message = "^fix", group = "<!-- b -->Bug Fixes" },
+  { message = "^perf", group = "<!-- c -->Performance Improvements" },
+  { message = "^revert", group = "<!-- d -->Reverts" },
+  { message = "^refactor", group = "<!-- e -->Code Refactoring" },
+  { message = "^docs", group = "<!-- f -->Documentation" },
+  { message = "^test", group = "<!-- g -->Tests" },
+  { message = "^(build|chore\\(deps)", group = "<!-- h -->Build System" },
+  { message = "^ci", group = "<!-- i -->Continuous Integration" },
+  { message = "^style", group = "<!-- j -->Styles" },
+  { message = "^chore", group = "<!-- k -->Chores" },
+]

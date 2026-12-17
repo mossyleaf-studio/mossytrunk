@@ -9,6 +9,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Page | Covers |
 |---|---|
 | [accounts.md](accounts.md) | Users, workspaces, sign-in with mossyleaf accounts |
+| [changelog.md](changelog.md) | « Nouveautés » page: the GitHub releases of the repository, read server-side, cached one hour |
 | [products.md](products.md) | Catalogue, variants, the (product, variant) tuple, buying price = last purchase price (0 = never bought) |
 | [channels.md](channels.md) | Sales channels (markets, online shops) with their own prices and orders, main channel = selling price, batch pricing between channels |
 | [supplies.md](supplies.md) | Supplies (packaging, flyers): stocked like products, never sold |

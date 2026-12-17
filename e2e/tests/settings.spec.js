@@ -60,3 +60,15 @@ test('Escape on a service form with a typed key asks before dropping it', async 
     await confirm.getByRole('button', { name: 'Abandonner' }).click();
     await expect(form).toHaveCount(0);
 });
+
+test('the changelog is reached from the settings and lists the releases', async ({ page }) => {
+    await page.goto('/settings');
+    await page.getByRole('link', { name: 'Nouveautés' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Nouveautés' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /v2030\.01\.15\.0900/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /v2030\.01\.15\.0900.*15 janv\. 2030/ })).toBeVisible();
+    await expect(page.getByText('Ship the order check')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Voir la demande de fusion n° 12' })).toHaveAttribute('href', 'https://github.com/mossyleaf-studio/mossytrunk/pull/12');
+    await expect(page.getByText('Tidy the fixtures')).toBeHidden();
+    await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Nouveautés' })).toHaveCount(0);
+});

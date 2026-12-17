@@ -1,0 +1,8 @@
+{
+    "title": "What's new",
+    "back": "Back to settings",
+    "unavailable": "The release notes are unavailable right now. Try again later.",
+    "empty": "No release published yet.",
+    "intro": "What each deploy changed. The notes are written in English.",
+    "pullRequest": "Open pull request #{number}"
+}

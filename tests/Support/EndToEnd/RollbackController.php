@@ -7,6 +7,7 @@ namespace App\Tests\Support\EndToEnd;
 use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
+use App\Integration\Infrastructure\Github\FakeGithubReleases;
 use App\Shared\Application\OwnTransaction;
 use DAMA\DoctrineTestBundle\Doctrine\DBAL\StaticDriver;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +21,7 @@ final class RollbackController
         private readonly FakeSumUpGateway $sumUp,
         private readonly FakeEtsyGateway $etsy,
         private readonly FakeWebsiteGateway $website,
+        private readonly FakeGithubReleases $releases,
     ) {
     }
 
@@ -28,6 +30,7 @@ final class RollbackController
         $this->sumUp->reset();
         $this->etsy->reset();
         $this->website->reset();
+        $this->releases->reset();
         StaticDriver::rollBack();
         StaticDriver::beginTransaction();
 
