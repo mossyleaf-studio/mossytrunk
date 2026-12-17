@@ -159,6 +159,19 @@ final class AccountUseCasesTest extends KernelTestCase
         self::assertNull($this->signIn(new SignIn('account-1', 'owner@example.com'))->email());
     }
 
+    public function testARefusedVerifiedSignInLeavesTheUnverifiedHolderItsAddress(): void
+    {
+        self::openTransaction();
+        $this->signIn(new SignIn('account-1', 'owner@example.com', 'Owner'));
+
+        try {
+            $this->signIn(new SignIn('account-2', 'owner@example.com', 'Owner', 'Owner', emailVerified: true));
+            self::fail('The invitation named like a personal workspace must be refused.');
+        } catch (WorkspaceNameTaken) {
+            self::assertSame('owner@example.com', $this->signIn(new SignIn('account-1', 'owner@example.com'))->email());
+        }
+    }
+
     public function testAVerifiedAccountKeepsItsAddressAgainstANewVerifiedAccount(): void
     {
         self::openTransaction();
