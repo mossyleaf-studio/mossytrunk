@@ -160,8 +160,7 @@
         "variant": 53
     },
     "paramLimits": {
-        "src/Order/Application/PlaceOrder/PlaceOrderHandler.php::__construct": 8,
-        "src/Product/Application/MoveVariant/MoveVariantHandler.php::__construct": 9
+        "src/Order/Application/PlaceOrder/PlaceOrderHandler.php::__construct": 8
     },
     "classCrap": {
         "max": 40,
