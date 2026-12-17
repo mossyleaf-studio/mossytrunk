@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Order\Domain;
 
-use App\Shared\Domain\ChannelRate;
+use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OrderCharge;
 use Doctrine\DBAL\Types\Types;
@@ -35,19 +35,24 @@ final readonly class RecordedFigures
     }
 
     /**
-     * @param list<ChannelRate> $rates
+     * @param list<OrderLine>       $lines
+     * @param list<OrderSupply>     $supplies
+     * @param list<AppliedDiscount> $discounts
      */
-    public static function of(OrderFigures $figures, Money $postage, array $rates, ?string $feeLabel, ?Money $fees): self
+    public static function of(array $lines, array $supplies, array $discounts, Money $shipping, ChannelBilling $billing): self
     {
-        $charges = ChannelCharges::on($rates, $figures->total, $feeLabel, $fees);
+        $subtotal = Money::sum(array_map(static fn (OrderLine $line): Money => $line->total(), $lines));
+        $discountTotal = AppliedDiscount::total($discounts);
+        $total = $subtotal->subtract($discountTotal)->add($shipping);
+        $charges = ChannelCharges::on($billing->rates, $total, $billing->feeLabel, $billing->fees);
 
         return new self(
-            $figures->subtotal,
-            $figures->discountTotal,
-            $figures->total,
-            $figures->costOfGoods,
-            $figures->suppliesCost,
-            Money::sum(array_map(static fn (OrderCharge $charge): Money => $charge->amount, $charges))->add($postage),
+            $subtotal,
+            $discountTotal,
+            $total,
+            Money::sum(array_map(static fn (OrderLine $line): Money => $line->cost(), $lines)),
+            Money::sum(array_map(static fn (OrderSupply $supply): Money => $supply->cost(), $supplies)),
+            Money::sum(array_map(static fn (OrderCharge $charge): Money => $charge->amount, $charges))->add($billing->postage),
             array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $charges),
         );
     }
