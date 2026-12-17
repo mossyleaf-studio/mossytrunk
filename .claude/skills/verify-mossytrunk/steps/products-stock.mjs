@@ -1,0 +1,156 @@
+export default async ({ page, shot, fillDate, choose }) => {
+    page.setDefaultTimeout(30000);
+    const mainPrice = /^Prix .+ \(canal principal\)$/;
+    const dayAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+
+    const said = async (text) => {
+        const toast = page.getByTestId('toast').filter({ hasText: text }).first();
+        await toast.waitFor();
+        console.log(`proof: toast "${(await toast.textContent()).trim()}"`);
+    };
+    const search = async (text) => {
+        await page.goto(`/products?search=${encodeURIComponent(text)}`);
+        await page.getByRole('heading', { name: 'Produits', exact: true }).first().waitFor();
+    };
+    const newProductForm = async () => {
+        await page.getByRole('button', { name: 'Nouveau produit' }).click();
+        const form = page.getByRole('dialog', { name: 'Nouveau produit' }).locator('form');
+        await form.waitFor();
+        return form;
+    };
+
+    await page.goto('/products');
+    await page.getByRole('heading', { name: 'Produits', exact: true }).first().waitFor();
+    await shot('list');
+    await page.goto('/products?stock=low');
+    await page.getByRole('link', { name: /^Sticker / }).first().waitFor();
+    console.log(`proof: low-stock filter shows ${(await page.getByRole('row').count()) - 1} rows`);
+    await shot('filter-low-stock');
+
+    await page.goto('/products');
+    let form = await newProductForm();
+    await choose(form.getByRole('combobox', { name: 'Type' }), 'Print');
+    await form.getByRole('textbox', { name: 'Nom', exact: true }).fill('Lierre');
+    await form.getByLabel(mainPrice).fill('15');
+    await form.getByRole('button', { name: 'A4', exact: true }).click();
+    await form.getByRole('button', { name: 'Référence et stock' }).click();
+    await form.getByLabel('Référence').fill('VERIFY-LIERRE');
+    await form.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('3');
+    await shot('create-lierre-filled');
+    await form.getByRole('button', { name: 'Ajouter le produit' }).click();
+    await said('Produit « Print Lierre » ajouté.');
+    await shot('create-lierre-saved');
+
+    form = await newProductForm();
+    await choose(form.getByRole('combobox', { name: 'Type' }), '＋ Créer un type…');
+    await form.getByRole('textbox', { name: 'Nom du nouveau type' }).fill('Verify');
+    await form.getByRole('button', { name: 'Créer', exact: true }).click();
+    await form.getByRole('combobox', { name: 'Type' }).filter({ hasText: 'Verify' }).waitFor();
+    await form.getByRole('textbox', { name: 'Nom', exact: true }).fill('Ortie');
+    await form.getByLabel(mainPrice).fill('4');
+    await form.getByRole('button', { name: 'Référence et stock' }).click();
+    await form.getByLabel('Référence').fill('VERIFY-ORTIE');
+    await shot('create-ortie-filled');
+    await form.getByRole('button', { name: 'Ajouter le produit' }).click();
+    await said('Produit « Verify Ortie » ajouté.');
+    await shot('create-ortie-saved');
+
+    await search('Lierre');
+    await page.getByRole('button', { name: 'Modifier Print Lierre' }).click();
+    let dialog = page.getByRole('dialog', { name: 'Modifier le produit' });
+    await dialog.getByLabel(mainPrice).fill('18');
+    await shot('edit-lierre-filled');
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    await said('Produit « Print Lierre » mis à jour.');
+    await shot('edit-lierre-saved');
+
+    await search('Brume');
+    await page.getByRole('button', { name: 'Réapprovisionner Sticker Brume' }).click();
+    dialog = page.getByRole('dialog', { name: 'Réapprovisionner Sticker Brume' });
+    await dialog.getByRole('spinbutton', { name: 'Quantité reçue' }).fill('5');
+    await dialog.getByRole('spinbutton', { name: 'Total payé' }).fill('15');
+    await shot('restock-filled');
+    await dialog.getByRole('button', { name: 'Ajouter au stock' }).click();
+    await said('5 unités ajoutées au stock de « Sticker Brume ».');
+    await shot('restock-saved');
+    await page.getByRole('button', { name: 'Historique de la réserve de Sticker Brume' }).click();
+    dialog = page.getByRole('dialog', { name: 'Réserve de Sticker Brume' });
+    await dialog.waitFor();
+    await shot('stock-history');
+    await dialog.getByRole('button', { name: 'Fermer', exact: true }).click();
+
+    await search('VERIFY-');
+    await page.getByRole('checkbox', { name: 'Sélectionner Print Lierre' }).check();
+    await page.getByRole('checkbox', { name: 'Sélectionner Verify Ortie' }).check();
+    await page.getByRole('region', { name: 'Sélection' }).getByText('2 produits sélectionnés').waitFor();
+    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    dialog = page.getByRole('dialog', { name: 'Modifier la sélection' });
+    await dialog.waitFor();
+    await shot('batch-opened');
+    await dialog.getByRole('button', { name: 'Annuler' }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    await dialog.getByLabel(mainPrice).fill('6');
+    await dialog.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('4');
+    await shot('batch-filled');
+    await dialog.getByRole('button', { name: 'Appliquer à 2 produits' }).click();
+    await said('2 produits mis à jour.');
+    await shot('batch-saved');
+
+    await search('Lierre');
+    await page.getByRole('link', { name: 'Print Lierre' }).first().click();
+    await page.getByRole('heading', { level: 1, name: 'Print Lierre' }).waitFor();
+    const prices = page.getByRole('region', { name: mainPrice });
+    await prices.getByRole('button', { name: 'Ajouter un prix passé' }).click();
+    await prices.getByLabel('Prix', { exact: true }).fill('2');
+    await fillDate(prices.getByRole('group', { name: 'Depuis le' }), dayAgo(120));
+    await shot('price-past-filled');
+    await prices.getByRole('button', { name: 'Ajouter le prix' }).click();
+    await said('Historique des prix mis à jour.');
+    await shot('price-past-saved');
+    await prices.getByRole('button', { name: /^Supprimer le prix du / }).last().click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await said("Prix supprimé de l'historique.");
+    await shot('price-past-deleted');
+
+    const design = page.getByRole('region', { name: 'Design', exact: true });
+    await design.getByRole('button', { name: 'Créer son design' }).click();
+    await shot('design-form');
+    await design.getByRole('button', { name: 'Créer le design' }).click();
+    await said('Design enregistré.');
+    await page.waitForURL(/\/designs\/[0-9A-Z]{26}$/);
+    await page.getByRole('link', { name: 'Voir le produit' }).first().waitFor();
+    await shot('design-created');
+    await page.getByRole('link', { name: 'Voir le produit' }).first().click();
+    await page.waitForURL(/\/products\/[0-9A-Z]{26}$/);
+    await design.getByText('Ouvrir le design').waitFor();
+    await shot('design-linked');
+
+    await search('Ortie');
+    await page.getByRole('button', { name: 'Archiver Verify Ortie' }).click();
+    await said('Produit « Verify Ortie » archivé');
+    await shot('archived');
+    await page.reload();
+    await page.getByRole('heading', { name: 'Produits', exact: true }).first().waitFor();
+    console.log(`proof: after reload, active list holds ${await page.getByRole('row').filter({ hasText: 'Verify Ortie' }).count()} Ortie rows`);
+    await page.getByRole('button', { name: /archivé/ }).click();
+    await page.getByRole('button', { name: 'Désarchiver Verify Ortie' }).click();
+    await said('Produit « Verify Ortie » désarchivé.');
+    await shot('restored');
+
+    await search('Ortie');
+    await page.getByRole('button', { name: 'Supprimer Verify Ortie' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await said('Produit « Verify Ortie » supprimé.');
+    await shot('deleted');
+
+    await search('Forêt');
+    await page.getByRole('button', { name: 'Déplacer une variante de Print Forêt' }).click();
+    dialog = page.getByRole('dialog', { name: 'Déplacer une variante' });
+    await dialog.getByRole('group', { name: 'Variante', exact: true }).getByRole('button', { name: 'A3', exact: true }).click();
+    await dialog.getByLabel('Nom du produit').fill('Forêt A3');
+    await shot('move-variant-filled');
+    await dialog.getByRole('button', { name: 'Déplacer', exact: true }).click();
+    await said('Déplacé vers « Forêt A3 — A3 ».');
+    await shot('move-variant-saved');
+};

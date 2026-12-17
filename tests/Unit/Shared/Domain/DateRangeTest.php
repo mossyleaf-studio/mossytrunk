@@ -24,6 +24,16 @@ final class DateRangeTest extends TestCase
         self::assertTrue($range->covers(new \DateTimeImmutable('2026-05-10 23:59:59', new \DateTimeZone('Europe/Paris'))));
     }
 
+    public function testDatesLoadedInAnEasternZoneKeepTheirCalendarDays(): void
+    {
+        $tokyo = new \DateTimeZone('Asia/Tokyo');
+
+        $range = DateRange::fromDates(new \DateTimeImmutable('2026-03-10', $tokyo), new \DateTimeImmutable('2026-03-12', $tokyo));
+
+        self::assertSame('2026-03-10', $range->start()->format('Y-m-d'));
+        self::assertSame('2026-03-12', $range->end()->format('Y-m-d'));
+    }
+
     public function testYearCoversItsParisCalendarDays(): void
     {
         $range = DateRange::year(2026);

@@ -26,7 +26,7 @@ final readonly class ReportPeriod
 
         return match (true) {
             1 === preg_match('/^\d{4}$/', $choice) => DateRange::year((int) $choice),
-            self::SINCE_THE_START === $choice => DateRange::fromDates(min($this->sales->firstSaleAt() ?? $today, $today), max($this->sales->lastSaleAt() ?? $today, $today)),
+            self::SINCE_THE_START === $choice => DateRange::fromDates(min(BusinessTime::local($this->sales->firstSaleAt() ?? $today), $today), max(BusinessTime::local($this->sales->lastSaleAt() ?? $today), $today)),
             default => DateRange::fromDates($today->modify('first day of this month')->modify('-11 months'), $today),
         };
     }

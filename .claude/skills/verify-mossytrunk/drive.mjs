@@ -48,8 +48,8 @@ let failure = null;
 try {
     await page.goto('/login');
     await page.locator('input[name="username"]').fill(process.env.VERIFY_ACCOUNT);
-    await page.getByRole('button', { name: 'Sign-in' }).click();
-    await page.waitForURL(/\/dashboard$/);
+    await Promise.all([page.waitForURL(/\/dashboard$/, { waitUntil: 'commit', timeout: 90000 }), page.getByRole('button', { name: 'Sign-in' }).click({ noWaitAfter: true })]);
+    await page.getByRole('navigation').first().waitFor({ timeout: 90000 });
     const steps = (await import(process.env.VERIFY_STEPS)).default;
     await steps({ page, shot, fillDate, choose, app, ports });
 } catch (error) {
