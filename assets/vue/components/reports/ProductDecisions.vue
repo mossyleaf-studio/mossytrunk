@@ -212,7 +212,7 @@ const judgedTypes = computed(() => props.analysis.types.filter((type) => type.po
 
 .product-decisions__product:hover { color: var(--color-accent-strong); }
 .product-decisions__type { color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 400; }
-.product-decisions__row--selected { box-shadow: inset 0.125rem 0 0 var(--color-accent); }
+.product-decisions__row--selected { background: var(--color-accent-soft); }
 .product-decisions__quadrant { color: var(--color-muted); white-space: nowrap; }
 .product-decisions__unknown { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; min-height: 1.5rem; margin-right: var(--space-1); color: var(--color-warning); vertical-align: middle; cursor: help; }
 .product-decisions__stock { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 0.125rem; }

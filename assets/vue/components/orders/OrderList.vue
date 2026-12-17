@@ -170,7 +170,6 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
 .order-list__day-count { color: var(--color-muted); font-size: var(--font-size-md); }
 
 .order-list__time { font-variant-numeric: tabular-nums; }
-.order-list__row--unassigned > td:first-child { box-shadow: inset 0.1875rem 0 0 var(--color-warning); }
 .order-list__row--unassigned { background: var(--color-warning-soft); }
 .order-list__unassigned { margin-right: var(--space-1); color: var(--color-warning); vertical-align: -0.125rem; }
 .order-list__payment { color: var(--color-muted); font-size: var(--font-size-md); }
