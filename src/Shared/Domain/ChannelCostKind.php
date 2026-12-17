@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Sales\Domain;
-
-use App\Shared\Domain\Money;
+namespace App\Shared\Domain;
 
 enum ChannelCostKind: string
 {

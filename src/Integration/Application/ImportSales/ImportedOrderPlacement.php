@@ -6,7 +6,6 @@ namespace App\Integration\Application\ImportSales;
 
 use App\Event\Domain\Event;
 use App\Integration\Application\ExternalSale;
-use App\Order\Application\OrderCharges;
 use App\Order\Application\OrderPricing;
 use App\Order\Domain\EventReference;
 use App\Order\Domain\ImportedReceipt;
@@ -21,7 +20,7 @@ use App\Stock\Application\StockKeeper;
 final readonly class ImportedOrderPlacement
 {
     public function __construct(
-        private OrderCharges $charges,
+        private ReportedFeeLabel $feeLabel,
         private OrderRepository $orders,
         private OrderPricing $pricing,
         private StockKeeper $stock,
@@ -36,11 +35,12 @@ final readonly class ImportedOrderPlacement
     public function place(ExternalSale $sale, ?Event $event, array $items, SalesImport $import): void
     {
         $items = $this->stock->withdraw($event?->id(), $items, $import->checksAt($event));
+        $channel = $import->channelAt($event);
         $order = Order::imported(
             $this->references->next(ReferenceKind::Order, ReferenceSubject::at($sale->placedAt)),
             $import->connection->workspace(),
             null === $event ? null : new EventReference($event->id(), $event->name(), $event->period()),
-            $import->channelAt($event)?->id(),
+            $channel?->id(),
             $items,
             new ImportedReceipt(
                 $import->service,
@@ -53,8 +53,9 @@ final readonly class ImportedOrderPlacement
                 $sale->fee,
                 null === $import->rules ? [] : $this->pricing->discounts($items, $sale->placedAt, $import->rules),
                 $import->discountLabel,
+                $this->feeLabel->of($import->service),
             ),
-            $this->charges,
+            $channel?->rates() ?? [],
         );
         $this->orders->add($order);
         if (null !== $sale->cancelledAt) {

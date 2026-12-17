@@ -184,6 +184,18 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->transaction->commit();\n"))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php", "$this->entityManager->wrapInTransaction($change);\n"))
 
+    def test_an_invitation_never_finds_a_workspace_by_its_free_text_name(self):
+        path = "src/Identity/Application/SignIn/SignInHandler.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "return $this->workspaces->findByName($invited);\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "return $this->workspaces->findInvitedByName($invited);\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/ShowEtsyReceiptCommand.php", "$this->workspaces->findByName($workspace);\n"))
+
+    def test_a_file_reading_the_email_claim_reads_whether_it_is_verified(self):
+        path = "src/Identity/Infrastructure/Security/Accounts/AccountsClient.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "self::text($claims, 'email');\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "self::text($claims, 'email');\n$claims['email_verified'];\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Identity/Infrastructure/Security/SecurityUser.php", "'email' => $this->email,\n"))
+
     def test_a_repository_method_that_finds_then_persists_needs_a_unique_index(self):
         method = "public function for(Product $product): Item\n    {\n        $item = $this->find($product);\n        if (null === $item) {\n            $this->entityManager->persist($item = Item::open($product));\n        }\n\n        return $item;\n    }\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Shop/Infrastructure/Persistence/Doctrine/DoctrineItemRepository.php", method)))
@@ -329,6 +341,12 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual(1, len(self.repo("single-writer", [(path, "function other() { %s }" % write)], {"singleWriter": [{**entry, "writers": []}]})))
         self.assertEqual([], self.repo("single-writer", [(path, "function addLine() { $this->lines[] = $l; }\nfunction read() { return $this->lines; }")], {"singleWriter": [entry]}))
 
+    def test_single_writer_watches_every_property_of_an_entry(self):
+        path = "src/Design/Domain/Design.php"
+        entry = {"file": path, "props": ["status", "validatedAt", "current"], "writers": ["markValidated"], "reason": "together"}
+        self.assertEqual(1, len(self.repo("single-writer", [(path, "function markValidated() {}\nfunction workOn() { $this->current = true; }")], {"singleWriter": [entry]})))
+        self.assertEqual([], self.repo("single-writer", [(path, "function markValidated() { $this->validatedAt = $at; $this->current = false; }")], {"singleWriter": [entry]}))
+
     def test_single_writer_can_require_a_guard_call(self):
         path = "src/Order/Domain/Order.php"
         entry = {"file": path, "props": ["lines"], "writers": ["addLine"], "mustCall": "assertOpen", "reason": "guarded"}
@@ -454,6 +472,45 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual([], self.repo("only-callers", [("tests/Unit/Product/Domain/ProductTest.php", call)], config))
             outside = [glob for glob in entry["allowed"] if not glob.startswith(("src/Product/Application/", "tests/"))]
             self.assertEqual([], [glob for glob in outside if glob not in entry["allowReasons"]])
+
+    def test_the_channels_current_rates_are_read_only_by_a_merge_and_a_recalculation(self):
+        entry = self.configured("onlyCallers", method="chargesOn")
+        config = {"onlyCallers": [entry]}
+        call = "$charges->chargesOn($this);\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Order/Application/GrantOrderDiscount/GrantOrderDiscountHandler.php", call)], config)))
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Integration/Application/ImportSales/ImportedOrderPlacement.php", call)], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/Order.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/ChannelChargePolicy.php", "public function chargesOn(Order $order): array;\n")], config))
+        self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry["allowReasons"]])
+
+    def test_an_order_method_takes_the_channel_policy_only_to_merge_or_recompute(self):
+        path = "src/Order/Domain/Order.php"
+        sneaky = "public function grantDiscount(callable $grantOn, ChannelChargePolicy $charges): void\n{\n}\n"
+        multiline = "public static function place(\n    string $reference,\n    ChannelChargePolicy $charges,\n): self\n{\n}\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, sneaky)))
+        self.assertEqual(1, len(self.restricted_in_repo(path, multiline)))
+        self.assertEqual([], self.restricted_in_repo(path, "public function absorb(self $other, ChannelChargePolicy $charges): void\n{\n}\n"))
+        self.assertEqual([], self.restricted_in_repo(path, "public function recomputeCharges(ChannelChargePolicy $charges): void\n{\n}\n"))
+        self.assertEqual([], self.restricted_in_repo(path, "use App\\Order\\Domain\\ChannelChargePolicy;\n"))
+
+    def test_the_channel_rates_of_an_order_change_only_when_it_is_placed_merged_or_recomputed(self):
+        entry = self.configured("singleWriter", file="src/Order/Domain/Order.php")
+        config = {"singleWriter": [entry]}
+        path = entry["file"]
+        writers = "".join("function %s() { $this->channelRates = $rates; }\n" % name for name in entry["writers"])
+        self.assertEqual(["__construct", "absorb", "recomputeCharges"], entry["writers"])
+        self.assertEqual([], self.repo("single-writer", [(path, writers + "function channelCharges() { return $this->channelRates; }\n")], config))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function grantDiscount() { $this->channelRates = []; }\n")], config)))
+        self.assertEqual([], [name for name in entry["writers"] if name not in ("absorb", "recomputeCharges") and name not in entry["writerReasons"]])
+
+    def test_an_order_source_is_labelled_through_connectors_label_of(self):
+        entry = self.configured("restricted", pattern=r"connectors->get\(\$\w+->source\(\)\)")
+        call = "$service = $this->connectors->get($order->source())->describe()->label;\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/OrderCharges.php", call)))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Application/OrderCharges.php", "$label = $this->connectors->labelOf($order->source());\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Application/ServiceTokens.php", "$this->connectors->get($connection->service());\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Product/Application/MoveVariant/MovedSales.php", call))
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
 
     def test_restricted_patterns_are_refused_in_their_paths(self):
         entry = {"paths": ["src/*"], "pattern": r"\bexit\(", "allow": ["src/Kernel.php"], "reason": "no exit"}

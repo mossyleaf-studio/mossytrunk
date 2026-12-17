@@ -29,6 +29,15 @@
     },
     "singleWriter": [
         {
+            "file": "src/Order/Domain/Order.php",
+            "props": ["channelRates"],
+            "writers": ["__construct", "absorb", "recomputeCharges"],
+            "writerReasons": {
+                "__construct": "the rates are snapshotted once, when the order is placed or imported"
+            },
+            "reason": "an order's channel rates change only with a merge or a recalculation, never when its total changes"
+        },
+        {
             "file": "src/Stock/Domain/StockItem.php",
             "props": ["onHand"],
             "writers": ["receive", "withdraw", "restate", "cancelWithdrawal", "cancelReturnOf", "absorb"],
@@ -48,9 +57,18 @@
         },
         {
             "file": "src/Design/Domain/Design.php",
-            "props": ["status"],
-            "writers": ["markValidated", "markInProgress"],
+            "props": ["status", "validatedAt", "current"],
+            "writers": ["markValidated", "markInProgress", "workOn"],
+            "writerReasons": {
+                "workOn": "puts the design on or off the bench, which only a design still in progress can be on"
+            },
             "reason": "a design's status changes only with the fields that go with it (validation date, bench)"
+        },
+        {
+            "file": "src/Design/Domain/Design.php",
+            "props": ["declinations"],
+            "writers": ["__construct"],
+            "reason": "a design's declinations change only through Declinations, built per call over the mapped collection"
         },
         {
             "file": "src/Product/Domain/Product.php",
@@ -69,9 +87,8 @@
     ],
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
-        "src/Design/Domain/Design.php": 299,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 720,
+        "src/Order/Domain/Order.php": 715,
         "src/Product/Domain/Product.php": 397
     },
     "unconvertedJs": {
@@ -157,16 +174,13 @@
     "bareStrings": {
         "variant": 53
     },
-    "paramLimits": {
-        "src/Order/Application/PlaceOrder/PlaceOrderHandler.php::__construct": 8
-    },
+    "paramLimits": {},
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 115,
+            "App\\Order\\Domain\\Order": 108,
             "App\\Product\\Domain\\Product": 58,
-            "App\\Discount\\Domain\\DiscountRule": 40,
-            "App\\Design\\Domain\\Design": 48
+            "App\\Discount\\Domain\\DiscountRule": 40
         }
     },
     "onlyCallers": [
@@ -216,6 +230,14 @@
             }
         },
         {
+            "method": "chargesOn",
+            "allowed": ["src/Order/Domain/Order.php", "tests/*"],
+            "reason": "the channel's current rates are read again only by a merge or by « Recalculer les frais du canal »: every other mutation recomputes from the rates the order stored when it was placed",
+            "allowReasons": {
+                "src/Order/Domain/Order.php": "absorb (merge) and recomputeCharges (recalculation) are the two methods that take the channel's current rates"
+            }
+        },
+        {
             "method": "priceIn",
             "allowed": ["src/Purchasing/Application/SupplierOrderStock.php", "tests/*"],
             "reason": "repricing changes the landed costs of the received lots: go through SupplierOrderStock::reprice, which follows the stock in the same step"
@@ -228,6 +250,31 @@
         "src/Planning/Domain/PlanningSettings.php": "one settings row per workspace, created with the workspace: the generic message is enough"
     },
     "restricted": [
+        {
+            "paths": ["src/Order/Domain/Order.php"],
+            "pattern": "function (?!absorb\\b|recomputeCharges\\b)\\w+\\([^)]*ChannelChargePolicy",
+            "reason": "an order sees the channel's current rates only through its merge and its recalculation: any other method takes the rates the order stored"
+        },
+        {
+            "paths": ["src/*"],
+            "pattern": "connectors->get\\(\\$\\w+->source\\(\\)\\)",
+            "reason": "an order's source can be 'manual', which no connector describes: read its label through Connectors::labelOf",
+            "allow": ["src/Product/Application/MoveVariant/MovedSales.php"],
+            "allowReasons": {
+                "src/Product/Application/MoveVariant/MovedSales.php": "checks connectors->has() on the same source first, so 'manual' never reaches get()"
+            }
+        },
+        {
+            "paths": ["src/Identity/Application/*"],
+            "pattern": "workspaces->findByName\\(",
+            "reason": "an invitation joins a workspace an invitation opened (findInvitedByName), and a name is only checked for being taken (nameTaken): a workspace is never found by a free-text name"
+        },
+        {
+            "paths": ["src/Identity/Infrastructure/Security/*"],
+            "pattern": "\\$claims[^\\n]*'email'",
+            "unless": "email_verified",
+            "reason": "an account's email only identifies a user once the account says it is verified: a file reading the email claim reads email_verified too"
+        },
         {
             "paths": ["src/*"],
             "pattern": "catch \\(UniqueConstraintViolationException",

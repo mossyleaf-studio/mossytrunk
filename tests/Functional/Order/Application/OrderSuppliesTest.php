@@ -20,7 +20,6 @@ use App\Order\Domain\Basket;
 use App\Order\Domain\EventReference;
 use App\Order\Domain\Exception\OrdersOnSeveralChannels;
 use App\Order\Domain\Exception\SupplyNotOnChannel;
-use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderRepository;
@@ -105,7 +104,7 @@ final class OrderSuppliesTest extends KernelTestCase
         $stand = $container->get(SalesChannelRepository::class)->get($container->get(CreateChannelHandler::class)('Stand', ChannelKind::Market, null));
         $event = $container->get(EventRepository::class)->get(Ulid::fromString($this->event));
         $item = $container->get(ProductRepository::class)->get(Ulid::fromString($this->sticker))->sellableOn(null, null);
-        $elsewhere = Order::place('EXT-1', $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2030-03-14 15:00'), new Basket([new OrderedItem($item, 1)]), $stand->id(), new NoChannelCharges());
+        $elsewhere = Order::place('EXT-1', $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2030-03-14 15:00'), new Basket([new OrderedItem($item, 1)]), $stand->id(), []);
         $container->get(OrderRepository::class)->add($elsewhere);
         $container->get(EntityManagerInterface::class)->flush();
 

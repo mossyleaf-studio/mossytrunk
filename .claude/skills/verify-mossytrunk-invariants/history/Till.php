@@ -16,9 +16,9 @@ use App\Order\Domain\OrderLine;
 use App\Order\Domain\OrderSupply;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductType;
-use App\Sales\Domain\ChannelCostKind;
 use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\CoveredUnits;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Exception\DomainException;
@@ -141,8 +141,8 @@ final class Till
         $before = $order->total();
 
         return match ($step[0]) {
-            'grant' => $this->quietly(fn () => $order->grantDiscount($this->manual[$step[2]]->grantOn(...), $this->charges())),
-            'withdraw' => $this->quietly(fn () => $order->withdrawDiscount($this->manual[$step[2]]->id(), $this->charges())),
+            'grant' => $this->quietly(fn () => $order->grantDiscount($this->manual[$step[2]]->grantOn(...))),
+            'withdraw' => $this->quietly(fn () => $order->withdrawDiscount($this->manual[$step[2]]->id())),
             'identify' => $this->identify($order, $step[2], $step[3]),
             'split' => $this->split($order, $step[2], $step[3]),
             'merge' => $this->merge($step[1], $step[2]),
@@ -153,7 +153,7 @@ final class Till
             'correct a lot' => $this->kept($before, $order, 'correcting a parcel', fn () => $order->recost(new ItemKey($this->products[$step[2]]->id(), null), (new LotRevision(Money::cents(1_000), 10, Money::cents($step[3]), 10))->newCostOf(...))),
             'fill costs' => $this->kept($before, $order, 'filling costs', fn () => $order->fillMissingCosts(new ItemKey($this->products[$step[2]]->id(), null), Money::cents($step[3]))),
             'cover discounts' => $this->kept($before, $order, 'covering discounts', fn () => $order->coverDiscounts([$this->automatic(Money::cents(1), $step[2])])),
-            'charge' => $this->kept($before, $order, 'charging the channel costs', fn () => $order->chargeChannelCosts($this->charges())),
+            'charge' => $this->kept($before, $order, 'charging the channel costs', fn () => $order->recomputeCharges($this->charges())),
             'refund' => $this->kept($before, $order, 'refunding', fn () => $order->refund($this->now)),
         };
     }
@@ -178,7 +178,7 @@ final class Till
 
             public function chargesOn(Order $order): array
             {
-                return $this->channel->chargesOn($order->total());
+                return $this->channel->rates();
             }
         };
     }
@@ -206,7 +206,7 @@ final class Till
             return null;
         }
         $discounts = null === $covered || !isset($quantities[$covered]) ? [] : [$this->automatic(Money::cents(min($saved, $this->products[$covered]->sellingPrice()->multiply($quantities[$covered])->amount())), $covered, $quantities[$covered])];
-        $this->orders[$number] = Order::placeOn("CMD-{$number}", $this->channel->id(), $this->workspace, $this->now, new Basket($this->items($quantities), $discounts), $this->charges());
+        $this->orders[$number] = Order::placeOn("CMD-{$number}", $this->channel->id(), $this->workspace, $this->now, new Basket($this->items($quantities), $discounts), $this->channel->rates());
 
         return null;
     }
@@ -222,7 +222,7 @@ final class Till
         $items = [...$this->items($quantities), new OrderedItem(SellableItem::unknown('Divers', Money::cents($unknown)), 1)];
         $worth = Money::sum(array_map(static fn (OrderedItem $ordered): Money => $ordered->item->sellingPrice->multiply($ordered->quantity), $items))->amount();
         $charged = min($charged, $worth);
-        $this->orders[$number] = Order::imported("CMD-{$number}", $this->workspace, null, $this->channel->id(), $items, new ImportedReceipt('website', "W-{$number}", "W-{$number}", $this->now, Money::cents($charged), Money::cents($shipping), null, null, [], 'Remise'), $this->charges());
+        $this->orders[$number] = Order::imported("CMD-{$number}", $this->workspace, null, $this->channel->id(), $items, new ImportedReceipt('website', "W-{$number}", "W-{$number}", $this->now, Money::cents($charged), Money::cents($shipping), null, null, [], 'Remise', 'Frais'), $this->channel->rates());
 
         return $this->orders[$number]->total()->amount() === $charged + $shipping ? null : "imported for {$this->orders[$number]->total()->amount()} cents, ".($charged + $shipping).' charged';
     }
@@ -250,7 +250,7 @@ final class Till
         $explained = $worth->subtract($unknown->total())->add(Money::cents(1));
         $byRule = $byRule && !$explained->greaterThan($this->products[$covered]->sellingPrice()->multiply($quantities[$covered]));
         $rule = $byRule ? [$this->automatic($explained, $covered, $quantities[$covered])] : [];
-        $order->splitLine($unknown->id(), $items, $rule, 'Remise', [], $this->charges());
+        $order->splitLine($unknown->id(), $items, $rule, 'Remise', []);
 
         return abs($order->total()->subtract($before)->amount()) <= ($byRule ? self::ROUNDING_TOLERANCE_CENTS : 0) ? null : "splitting a line changed the total from {$before->amount()} to {$order->total()->amount()} cents";
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Sales\Presentation\Api;
 
-use App\Sales\Domain\ChannelCostKind;
+use App\Shared\Domain\ChannelCostKind;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class ChannelCostPayload

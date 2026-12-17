@@ -27,8 +27,17 @@ final readonly class WorkspaceOpening
 
     public function open(string $name): Workspace
     {
+        return $this->register(Workspace::create($name, $this->clock->now()));
+    }
+
+    public function openForInvitation(string $name): Workspace
+    {
+        return $this->register(Workspace::openForInvitation($name, $this->clock->now()));
+    }
+
+    private function register(Workspace $workspace): Workspace
+    {
         $now = $this->clock->now();
-        $workspace = Workspace::create($name, $now);
         $this->workspaces->add($workspace);
         $this->channels->add(SalesChannel::main($workspace, $this->translator->trans('sales.main_channel'), $now));
         foreach (ReferenceKind::cases() as $kind) {

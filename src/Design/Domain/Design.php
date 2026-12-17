@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Design\Domain;
 
-use App\Design\Domain\Exception\AlreadyDeclined;
 use App\Design\Domain\Exception\DesignHasProducts;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\NothingToValidate;
-use App\Design\Domain\Exception\SameProductTwice;
 use App\Identity\Domain\Workspace;
 use App\Product\Domain\ProductType;
-use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -98,10 +95,10 @@ class Design
 
     public function decline(Gabarit $gabarit, \DateTimeImmutable $now): Declination
     {
-        $this->assertNotDeclinedOn($gabarit);
+        $this->declinationSet()->assertNotDeclinedOn($gabarit);
 
         $declination = new Declination($this, $gabarit, $now);
-        $this->declinations->add($declination);
+        $this->declinationSet()->add($declination);
         $this->markInProgress();
 
         return $declination;
@@ -112,12 +109,12 @@ class Design
      */
     public function adopt(Gabarit $gabarit, Ulid $productId, string $productName, Money $sellingPrice, array $variants, \DateTimeImmutable $at): Declination
     {
-        $this->assertNotDeclinedOn($gabarit);
+        $this->declinationSet()->assertNotDeclinedOn($gabarit);
 
         $declination = new Declination($this, $gabarit, $at);
         $declination->adopt($productId, $productName, $sellingPrice, $variants);
-        $this->declinations->add($declination);
-        if ([] === $this->pendingDeclinations()) {
+        $this->declinationSet()->add($declination);
+        if ($this->declinationSet()->isComplete()) {
             $this->markValidated($at);
         }
 
@@ -126,8 +123,8 @@ class Design
 
     public function withdraw(Ulid $declinationId, \DateTimeImmutable $now): void
     {
-        $this->declinations->removeElement($this->declination($declinationId));
-        if (!$this->isValidated() && [] === $this->pendingDeclinations() && [] !== $this->declinations()) {
+        $this->declinationSet()->remove($declinationId);
+        if (!$this->isValidated() && $this->declinationSet()->isComplete()) {
             $this->markValidated($now);
         }
     }
@@ -155,14 +152,7 @@ class Design
             throw new NothingToValidate($this->name);
         }
 
-        $names = [];
-        foreach ($this->declinations() as $declination) {
-            $key = mb_strtolower($declination->displayName());
-            if (isset($names[$key])) {
-                throw new SameProductTwice($declination->displayName());
-            }
-            $names[$key] = true;
-        }
+        $this->declinationSet()->assertDistinctNames();
         foreach ($pending as $declination) {
             $declination->assertAdapted();
         }
@@ -177,24 +167,17 @@ class Design
      */
     public function pendingDeclinations(): array
     {
-        return array_values(array_filter($this->declinations(), static fn (Declination $declination): bool => !$declination->isProduced()));
+        return $this->declinationSet()->pending();
     }
 
     public function isReadyToValidate(): bool
     {
-        $pending = $this->pendingDeclinations();
-
-        return [] !== $pending && [] === array_filter($pending, static fn (Declination $declination): bool => [] !== $declination->pendingAdaptations());
-    }
-
-    public function hasProducts(): bool
-    {
-        return \count($this->pendingDeclinations()) < \count($this->declinations());
+        return $this->declinationSet()->isReadyToValidate();
     }
 
     public function assertRemovable(): void
     {
-        if ($this->hasProducts()) {
+        if ($this->declinationSet()->hasProducts()) {
             throw new DesignHasProducts($this->name);
         }
     }
@@ -212,36 +195,19 @@ class Design
         $this->current = false;
     }
 
-    public function isDeclinedOn(Gabarit $gabarit): bool
-    {
-        return $this->declinations->exists(static fn (int $key, Declination $declination): bool => $declination->isOn($gabarit));
-    }
-
-    private function assertNotDeclinedOn(Gabarit $gabarit): void
-    {
-        if ($this->isDeclinedOn($gabarit)) {
-            throw new AlreadyDeclined($gabarit->name());
-        }
-    }
-
     public function renameVariant(ProductType $type, string $from, string $to): void
     {
-        foreach ($this->declinations as $declination) {
-            if ($declination->gabarit()->type() === $type) {
-                $declination->renameVariant($from, $to);
-            }
-        }
+        $this->declinationSet()->renameVariant($type, $from, $to);
     }
 
     public function usesVariant(ProductType $type, string $variant): bool
     {
-        return $this->declinations->exists(static fn (int $key, Declination $declination): bool => $declination->gabarit()->type() === $type && $declination->usesVariant($variant));
+        return $this->declinationSet()->usesVariant($type, $variant);
     }
 
     public function declination(Ulid $declinationId): Declination
     {
-        return $this->declinations->findFirst(static fn (int $key, Declination $declination): bool => $declination->id()->equals($declinationId))
-            ?? throw new NotFound('adaptation', (string) $declinationId);
+        return $this->declinationSet()->declination($declinationId);
     }
 
     public function isValidated(): bool
@@ -289,7 +255,12 @@ class Design
      */
     public function declinations(): array
     {
-        return array_values($this->declinations->toArray());
+        return $this->declinationSet()->all();
+    }
+
+    private function declinationSet(): Declinations
+    {
+        return Declinations::of($this->declinations);
     }
 
     public function workspace(): Workspace

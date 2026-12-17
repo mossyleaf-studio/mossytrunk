@@ -30,4 +30,14 @@ final readonly class DoctrineWorkspaceRepository implements WorkspaceRepository
     {
         return $this->entityManager->getRepository(Workspace::class)->findOneBy(['name' => trim($name)]);
     }
+
+    public function findInvitedByName(string $name): ?Workspace
+    {
+        return $this->entityManager->getRepository(Workspace::class)->findOneBy(['name' => trim($name), 'invited' => true]);
+    }
+
+    public function nameTaken(string $name): bool
+    {
+        return null !== $this->findByName($name);
+    }
 }

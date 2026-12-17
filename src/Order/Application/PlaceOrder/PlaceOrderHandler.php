@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Order\Application\PlaceOrder;
 
 use App\Event\Domain\EventRepository;
-use App\Order\Application\OrderCharges;
 use App\Order\Application\OrderPricing;
 use App\Order\Domain\Basket;
 use App\Order\Domain\EventReference;
@@ -30,7 +29,6 @@ final readonly class PlaceOrderHandler
         private ReferenceGenerator $references,
         private Transaction $transaction,
         private SalesChannelRepository $channels,
-        private OrderCharges $charges,
     ) {
     }
 
@@ -48,8 +46,8 @@ final readonly class PlaceOrderHandler
         $discounts = $this->pricing->discounts($items, $command->placedAt, null, $command->discountRuleIds);
         $basket = new Basket($items, $discounts);
         $order = null === $event
-            ? Order::placeOn($reference, $channel->id(), $channel->workspace(), $command->placedAt, $basket, $this->charges)
-            : Order::place($reference, $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), $command->placedAt, $basket, $channel->id(), $this->charges);
+            ? Order::placeOn($reference, $channel->id(), $channel->workspace(), $command->placedAt, $basket, $channel->rates())
+            : Order::place($reference, $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), $command->placedAt, $basket, $channel->id(), $channel->rates());
         $order->annotate($command->note);
 
         $this->orders->add($order);

@@ -9,10 +9,10 @@ use App\Product\Domain\Product;
 use App\Sales\Domain\Exception\EmptyChannelName;
 use App\Sales\Domain\Exception\MainChannelKept;
 use App\Sales\Domain\Exception\NotASupply;
+use App\Shared\Domain\ChannelCostKind;
+use App\Shared\Domain\ChannelRate;
 use App\Shared\Domain\Exception\NotFound;
-use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
-use App\Shared\Domain\OrderCharge;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -149,11 +149,11 @@ class SalesChannel
     }
 
     /**
-     * @return list<OrderCharge>
+     * @return list<ChannelRate>
      */
-    public function chargesOn(Money $orderTotal): array
+    public function rates(): array
     {
-        return array_map(static fn (ChannelCost $cost): OrderCharge => $cost->on($orderTotal), $this->costs());
+        return array_map(static fn (ChannelCost $cost): ChannelRate => $cost->rate(), $this->costs());
     }
 
     private function cost(Ulid $costId): ChannelCost

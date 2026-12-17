@@ -91,7 +91,7 @@ final class AuthenticationTest extends WebTestCase
         $user = self::createMemberFromBeforeAccounts('Atelier', 'louis@example.com');
         $client->request('GET', '/login');
 
-        $client->request('GET', '/login/check', ['state' => $this->authorizeQuery($client)['state'], 'code' => FakeAccounts::code(['sub' => 'account-1', 'email' => 'louis@example.com'])]);
+        $client->request('GET', '/login/check', ['state' => $this->authorizeQuery($client)['state'], 'code' => FakeAccounts::code(['sub' => 'account-1', 'email' => 'louis@example.com', 'email_verified' => true])]);
 
         self::assertResponseRedirects('/dashboard');
         self::assertSame((string) $user->id(), (string) self::getContainer()->get(UserRepository::class)->findByAccountId('account-1')?->id());

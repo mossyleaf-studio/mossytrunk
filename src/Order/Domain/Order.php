@@ -17,6 +17,7 @@ use App\Order\Domain\Exception\SupplyNotOnChannel;
 use App\Reference\Domain\Referenced;
 use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\ChannelRate;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\ItemKey;
@@ -101,6 +102,13 @@ class Order implements Referenced
     #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
     private array $channelCharges = [];
 
+    /** @var list<ChannelRate> */
+    #[ORM\Column(type: 'channel_rates', options: ['default' => '[]'])]
+    private array $channelRates;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $saleFeeLabel = null;
+
     #[ORM\Embedded(class: Money::class, columnPrefix: 'postage_')]
     private Money $postage;
 
@@ -125,7 +133,10 @@ class Order implements Referenced
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $note = null;
 
-    private function __construct(string $reference, Workspace $workspace, ?EventReference $event, \DateTimeImmutable $placedAt, string $source, ?Ulid $channelId)
+    /**
+     * @param list<ChannelRate> $channelRates
+     */
+    private function __construct(string $reference, Workspace $workspace, ?EventReference $event, \DateTimeImmutable $placedAt, string $source, ?Ulid $channelId, array $channelRates)
     {
         if (null !== $event && !$event->covers($placedAt)) {
             throw new OrderOutsideEvent($event->name, $placedAt);
@@ -135,6 +146,7 @@ class Order implements Referenced
         $this->reference = $reference;
         $this->eventId = $event?->id;
         $this->channelId = $channelId;
+        $this->channelRates = $channelRates;
         $this->workspace = $workspace;
         $this->shipping = Money::zero();
         $this->postage = Money::zero();
@@ -146,18 +158,24 @@ class Order implements Referenced
         $this->importedSales = new ArrayCollection();
     }
 
-    public static function place(string $reference, Workspace $workspace, EventReference $event, \DateTimeImmutable $placedAt, Basket $basket, ?Ulid $channelId, ChannelChargePolicy $charges): self
+    /**
+     * @param list<ChannelRate> $rates
+     */
+    public static function place(string $reference, Workspace $workspace, EventReference $event, \DateTimeImmutable $placedAt, Basket $basket, ?Ulid $channelId, array $rates): self
     {
-        $order = new self($reference, $workspace, $event, $placedAt, self::MANUAL, $channelId);
-        $order->fillWith($basket, $charges);
+        $order = new self($reference, $workspace, $event, $placedAt, self::MANUAL, $channelId, $rates);
+        $order->fillWith($basket);
 
         return $order;
     }
 
-    public static function placeOn(string $reference, Ulid $channelId, Workspace $workspace, \DateTimeImmutable $placedAt, Basket $basket, ChannelChargePolicy $charges): self
+    /**
+     * @param list<ChannelRate> $rates
+     */
+    public static function placeOn(string $reference, Ulid $channelId, Workspace $workspace, \DateTimeImmutable $placedAt, Basket $basket, array $rates): self
     {
-        $order = new self($reference, $workspace, null, $placedAt, self::MANUAL, $channelId);
-        $order->fillWith($basket, $charges);
+        $order = new self($reference, $workspace, null, $placedAt, self::MANUAL, $channelId, $rates);
+        $order->fillWith($basket);
 
         return $order;
     }
@@ -174,10 +192,12 @@ class Order implements Referenced
 
     /**
      * @param list<OrderedItem> $items
+     * @param list<ChannelRate> $rates
      */
-    public static function imported(string $reference, Workspace $workspace, ?EventReference $event, ?Ulid $channelId, array $items, ImportedReceipt $receipt, ChannelChargePolicy $charges): self
+    public static function imported(string $reference, Workspace $workspace, ?EventReference $event, ?Ulid $channelId, array $items, ImportedReceipt $receipt, array $rates): self
     {
-        $order = new self($reference, $workspace, $event, $receipt->placedAt, $receipt->source, $channelId);
+        $order = new self($reference, $workspace, $event, $receipt->placedAt, $receipt->source, $channelId, $rates);
+        $order->saleFeeLabel = $receipt->feeLabel;
         $order->stock($items);
         $order->importedSales->add(new ImportedSale($order, $receipt->source, $receipt->externalId, $receipt->reference, $receipt->paymentMethod, $receipt->fee));
         $order->paymentMethod = $receipt->paymentMethod;
@@ -187,7 +207,7 @@ class Order implements Referenced
         if ($gap->isPositive()) {
             $order->applyDiscounts(OrderDiscounts::explaining($gap, $receipt->ruleDiscounts, $receipt->discountLabel));
         }
-        $order->chargeChannelCosts($charges);
+        $order->chargeChannelCosts();
 
         return $order;
     }
@@ -265,7 +285,7 @@ class Order implements Referenced
         return array_values($this->importedSales->toArray());
     }
 
-    public function settleSaleFee(string $source, string $externalId, Money $fee, ChannelChargePolicy $charges): void
+    public function settleSaleFee(string $source, string $externalId, Money $fee, string $feeLabel): void
     {
         if ($fee->isNegative()) {
             throw new NegativeAmount('payment_fee');
@@ -276,7 +296,8 @@ class Order implements Referenced
                 $sale->settleFee($fee);
             }
         }
-        $this->chargeChannelCosts($charges);
+        $this->saleFeeLabel = $feeLabel;
+        $this->chargeChannelCosts();
     }
 
     public function saleFees(): ?Money
@@ -342,7 +363,7 @@ class Order implements Referenced
         }
 
         $this->lineSet()->absorb($other->lines());
-        $this->absorbSuppliesOf($other);
+        $this->supplySet()->absorb($other->supplies());
         foreach ($other->importedSales() as $sale) {
             $sale->joinOrder($this);
             $this->importedSales->add($sale);
@@ -354,25 +375,21 @@ class Order implements Referenced
         $this->placedAt = min($this->placedAt, $other->placedAt);
         $this->paymentMethod = PaymentMethod::combined($this->paymentMethod, $other->paymentMethod);
         $this->postage = $this->postage->add($other->postage);
-        $this->chargeChannelCosts($charges);
+        $this->saleFeeLabel ??= $other->saleFeeLabel;
+        $this->channelRates = $charges->chargesOn($this);
+        $this->chargeChannelCosts();
     }
 
-    private function absorbSuppliesOf(self $other): void
+    public function recomputeCharges(ChannelChargePolicy $charges): void
     {
-        foreach ($other->supplies() as $supply) {
-            $twin = $this->supplies->findFirst(static fn (int $key, OrderSupply $held): bool => $held->isFor(new ItemKey($supply->productId(), $supply->variant())));
-            if (null === $twin) {
-                $this->supplies->add($supply->copyInto($this));
-            } else {
-                $twin->add($supply->quantity(), $supply->cost());
-            }
-        }
+        $this->channelRates = $charges->chargesOn($this);
+        $this->chargeChannelCosts();
     }
 
-    public function chargeChannelCosts(ChannelChargePolicy $charges): void
+    private function chargeChannelCosts(): void
     {
         $this->recordSales();
-        $this->channelCharges = array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $charges->chargesOn($this));
+        $this->channelCharges = array_map(static fn (OrderCharge $charge): array => $charge->toArray(), ChannelCharges::on($this->channelRates, $this->total, $this->saleFeeLabel, $this->saleFees()));
         $this->recordChannelCosts();
     }
 
@@ -414,13 +431,7 @@ class Order implements Referenced
         if ($unitCost->isZero()) {
             return 0;
         }
-        $filled = 0;
-        foreach ($this->lines as $line) {
-            if ($line->hasUnknownCost() && $line->isFor($key)) {
-                $line->costAt($unitCost);
-                ++$filled;
-            }
-        }
+        $filled = $this->lineSet()->fillMissingCosts($key, $unitCost);
         $this->recordSales();
 
         return $filled;
@@ -459,21 +470,14 @@ class Order implements Referenced
         $this->assertOpen();
         $key = $supply->key() ?? throw new SupplyNotOnChannel($supply->label(), $this->reference);
 
-        $twin = $this->supplies->findFirst(static fn (int $position, OrderSupply $held): bool => $held->isFor($key));
-        if (null === $twin) {
-            $this->supplies->add(new OrderSupply($this, $key->productId, $supply, $quantity, $cost));
-        } else {
-            $twin->add($quantity, $cost);
-        }
+        $this->supplySet()->add($key, $supply, $quantity, $cost);
         $this->recordSales();
     }
 
     public function returnSupply(Ulid $supplyLineId): OrderSupply
     {
         $this->assertOpen();
-        $supply = $this->supplies->findFirst(static fn (int $key, OrderSupply $supply): bool => $supply->id()->equals($supplyLineId))
-            ?? throw new NotFound('order_supply', (string) $supplyLineId);
-        $this->supplies->removeElement($supply);
+        $supply = $this->supplySet()->remove($supplyLineId);
         $this->recordSales();
 
         return $supply;
@@ -557,31 +561,17 @@ class Order implements Referenced
      * @param list<AppliedDiscount> $ruleDiscounts
      * @param list<Ulid>            $alongWith
      */
-    public function splitLine(Ulid $lineId, array $items, array $ruleDiscounts, string $discountLabel, array $alongWith, ChannelChargePolicy $charges): void
+    public function splitLine(Ulid $lineId, array $items, array $ruleDiscounts, string $discountLabel, array $alongWith): void
     {
-        $split = $this->linesToSplit($lineId, $alongWith);
+        $this->assertOpen();
+        $split = $this->lineSet()->toSplit($lineId, $alongWith);
         $gap = LineSplit::gap($split, $items);
 
         $this->lineSet()->replace($split, $items);
         if ($gap->isPositive()) {
             $this->appliedDiscounts = OrderDiscounts::withGap($this->appliedDiscounts, $gap, $ruleDiscounts, $discountLabel);
         }
-        $this->chargeChannelCosts($charges);
-    }
-
-    /**
-     * @param list<Ulid> $alongWith
-     *
-     * @return non-empty-list<OrderLine>
-     */
-    private function linesToSplit(Ulid $lineId, array $alongWith): array
-    {
-        $lines = [(string) $lineId => $this->lineToIdentify($lineId)];
-        foreach ($alongWith as $otherId) {
-            $lines[(string) $otherId] ??= $this->lineSet()->find($otherId);
-        }
-
-        return array_values($lines);
+        $this->chargeChannelCosts();
     }
 
     public function itemCount(): int
@@ -600,7 +590,7 @@ class Order implements Referenced
     /**
      * @param callable(\DateTimeImmutable): AppliedDiscount $grantOn
      */
-    public function grantDiscount(callable $grantOn, ChannelChargePolicy $charges): void
+    public function grantDiscount(callable $grantOn): void
     {
         $this->assertOpen();
         $granted = $grantOn($this->placedAt);
@@ -609,10 +599,10 @@ class Order implements Referenced
             throw new DiscountAlreadyGranted($granted->label, $this->reference);
         }
 
-        $this->settleDiscounts([...$discounts, $granted], $charges);
+        $this->settleDiscounts([...$discounts, $granted]);
     }
 
-    public function withdrawDiscount(Ulid $ruleId, ChannelChargePolicy $charges): void
+    public function withdrawDiscount(Ulid $ruleId): void
     {
         $this->assertOpen();
         $discounts = $this->appliedDiscounts();
@@ -621,23 +611,23 @@ class Order implements Referenced
             throw new NotFound('discount', (string) $ruleId);
         }
 
-        $this->settleDiscounts($kept, $charges);
+        $this->settleDiscounts($kept);
     }
 
     /**
      * @param list<AppliedDiscount> $discounts
      */
-    private function settleDiscounts(array $discounts, ChannelChargePolicy $charges): void
+    private function settleDiscounts(array $discounts): void
     {
         $this->applyDiscounts(AppliedDiscount::settle($discounts, $this->linesTotal()));
-        $this->chargeChannelCosts($charges);
+        $this->chargeChannelCosts();
     }
 
-    private function fillWith(Basket $basket, ChannelChargePolicy $charges): void
+    private function fillWith(Basket $basket): void
     {
         $this->stock($basket->items);
         $this->applyDiscounts($basket->discounts);
-        $this->chargeChannelCosts($charges);
+        $this->chargeChannelCosts();
     }
 
     /**
@@ -663,6 +653,11 @@ class Order implements Referenced
     private function lineSet(): OrderLines
     {
         return new OrderLines($this, $this->lines);
+    }
+
+    private function supplySet(): OrderSupplies
+    {
+        return new OrderSupplies($this, $this->supplies);
     }
 
     /**

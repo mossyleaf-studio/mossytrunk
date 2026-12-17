@@ -16,6 +16,6 @@ final readonly class ChannelCharges implements ChannelChargePolicy
 
     public function chargesOn(Order $order): array
     {
-        return $this->channel->chargesOn($order->total());
+        return $this->channel->rates();
     }
 }

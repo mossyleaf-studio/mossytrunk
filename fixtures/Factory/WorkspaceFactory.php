@@ -26,7 +26,7 @@ final class WorkspaceFactory extends PersistentObjectFactory
 
     protected function initialize(): static
     {
-        return $this->instantiateWith(Instantiator::namedConstructor('create')->disableHydration())
+        return $this->instantiateWith(Instantiator::namedConstructor('openForInvitation')->disableHydration())
             ->afterPersist(static function (Workspace $workspace): void {
                 save(SalesChannel::main($workspace, 'Marchés', new \DateTimeImmutable()));
             });
