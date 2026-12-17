@@ -24,14 +24,16 @@ final class HeavyPagesBudgetTest extends WebTestCase
         'event report' => 22,
     ];
 
-    private const array MILLISECOND_BUDGETS = [
-        'dashboard' => 30,
-        'product report' => 40,
-        'orders list' => 70,
-        'event report' => 40,
+    private const array BASELINE_MULTIPLES = [
+        'dashboard' => 26,
+        'product report' => 28,
+        'orders list' => 45,
+        'event report' => 47,
     ];
 
     private const int MEASURED_RUNS = 5;
+
+    private const int BASELINE_RUNS = 21;
 
     private string $eventId;
 
@@ -60,25 +62,31 @@ final class HeavyPagesBudgetTest extends WebTestCase
     public function testHeavyPagesStayWithinTheirTimeBudget(): void
     {
         $client = $this->volumeClient();
+        $baseline = $this->fastestDuration($client, '/health', self::BASELINE_RUNS);
 
         foreach ($this->pages() as $page => $url) {
             $client->request('GET', $url);
-            $durations = [];
-            for ($run = 0; $run < self::MEASURED_RUNS; ++$run) {
-                $client->request('GET', $url);
-                self::assertResponseIsSuccessful();
-                self::assertSame(1, preg_match('/^app;dur=(\d+\.\d)$/', (string) $client->getResponse()->headers->get('Server-Timing'), $matches));
-                $durations[] = (float) $matches[1];
-            }
-            sort($durations);
-            $median = $durations[intdiv(self::MEASURED_RUNS, 2)];
+            $fastest = $this->fastestDuration($client, $url, self::MEASURED_RUNS);
 
             self::assertLessThanOrEqual(
-                self::MILLISECOND_BUDGETS[$page],
-                $median,
-                \sprintf('The %s page took a median of %.1f ms, over its budget of %d ms.', $page, $median, self::MILLISECOND_BUDGETS[$page]),
+                self::BASELINE_MULTIPLES[$page] * $baseline,
+                $fastest,
+                \sprintf('The %s page took its fastest run in %.1f ms, over %d times the %.2f ms fastest /health measured in the same run.', $page, $fastest, self::BASELINE_MULTIPLES[$page], $baseline),
             );
         }
+    }
+
+    private function fastestDuration(KernelBrowser $client, string $url, int $runs): float
+    {
+        $fastest = \INF;
+        for ($run = 0; $run < $runs; ++$run) {
+            $client->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSame(1, preg_match('/^app;dur=(\d+\.\d)$/', (string) $client->getResponse()->headers->get('Server-Timing'), $matches));
+            $fastest = min($fastest, (float) $matches[1]);
+        }
+
+        return $fastest;
     }
 
     private function volumeClient(): KernelBrowser

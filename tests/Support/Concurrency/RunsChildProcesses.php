@@ -11,6 +11,7 @@ use Doctrine\DBAL\Tools\DsnParser;
 trait RunsChildProcesses
 {
     private const string TOKEN = 'concurrency';
+    private const int CHILD_SECONDS = 240;
 
     private static function database(): string
     {
@@ -67,8 +68,27 @@ trait RunsChildProcesses
     private static function finish(array $started): string
     {
         [$process, $output, $errors] = $started;
-        $text = (string) stream_get_contents($output);
-        $failure = $text.stream_get_contents($errors);
+        $collected = [(int) $output => '', (int) $errors => ''];
+        $open = [$output, $errors];
+        $deadline = microtime(true) + self::CHILD_SECONDS;
+        while ([] !== $open && microtime(true) < $deadline) {
+            $readable = $open;
+            $none = null;
+            stream_select($readable, $none, $none, 1);
+            foreach ($readable as $stream) {
+                $chunk = (string) fread($stream, 8192);
+                $collected[(int) $stream] .= $chunk;
+                if (feof($stream)) {
+                    $open = array_values(array_filter($open, static fn ($candidate): bool => $candidate !== $stream));
+                }
+            }
+        }
+        $text = $collected[(int) $output];
+        $failure = $text.$collected[(int) $errors];
+        if ([] !== $open) {
+            proc_terminate($process, 9);
+            self::fail(\sprintf("A child process was still running after %d seconds.\n%s", self::CHILD_SECONDS, $failure));
+        }
         self::assertSame(0, proc_close($process), $failure);
 
         return $text;
