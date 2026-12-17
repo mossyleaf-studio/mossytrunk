@@ -54,7 +54,7 @@ Each feature file starts with an H1 and one paragraph on what the user sees. The
 
 ## Tour
 
-`.claude/skills/verify-mossytrunk/verify run .claude/skills/verify-mossytrunk/steps/tour.mjs` walks every page of the menu, opens the dialogs and menus reachable from them, asserts a handle on each and saves a screenshot. It confirms nothing that deletes or sends; it only changes the appearance theme and the URSSAF periodicity, and puts both back. Run `verify reset` first if earlier journeys mutated data, and expect one console error: the 404 of the deliberate unknown-page step. It takes about 3 minutes. Until the app fixes it, it fails on `channels` and `products`: their batch dialogs ("Modifier les prix de …", "Modifier la sélection") ask "Abandonner la saisie ?" when closed untouched. That is an app bug, not the harness: do not weaken the steps.
+`.claude/skills/verify-mossytrunk/verify run .claude/skills/verify-mossytrunk/steps/tour.mjs` walks every page of the menu, opens the dialogs and menus reachable from them, asserts a handle on each and saves a screenshot. It confirms nothing that deletes or sends; it only changes the appearance theme and the URSSAF periodicity, and puts both back. Run `verify reset` first if earlier journeys mutated data, and expect one console error: the 404 of the deliberate unknown-page step. It takes about 3 minutes.
 
 ## Not driven
 
