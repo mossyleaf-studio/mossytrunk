@@ -7,6 +7,7 @@ namespace App\Integration\Infrastructure\Connector;
 use App\Integration\Application\Exception\InvalidServicePayload;
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\UnreadableSale;
+use App\Shared\Domain\Exception\InvalidDecimalAmount;
 use App\Shared\Infrastructure\Http\Json;
 
 final class ReadableSale
@@ -19,7 +20,7 @@ final class ReadableSale
     {
         try {
             return $map($payload);
-        } catch (InvalidServicePayload) {
+        } catch (InvalidServicePayload|InvalidDecimalAmount) {
             return new UnreadableSale(trim(Json::string($payload[$referenceField] ?? '')));
         }
     }
