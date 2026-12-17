@@ -24,8 +24,8 @@ class OrderLine
     #[ORM\Column(type: UlidType::NAME, unique: true)]
     private Ulid $id;
 
-    #[ORM\Column(type: UlidType::NAME)]
-    private Ulid $takenWith;
+    #[ORM\Column(type: 'takings')]
+    private Takings $takings;
 
     #[ORM\ManyToOne(targetEntity: Order::class, inversedBy: 'lines')]
     #[ORM\JoinColumn(name: 'order_id', nullable: false, onDelete: 'CASCADE')]
@@ -58,14 +58,15 @@ class OrderLine
             throw new InvalidOrderQuantity();
         }
 
-        $this->id = $this->takenWith = new Ulid();
+        $this->id = new Ulid();
+        $this->takings = Takings::at(new Ulid(), $quantity);
         $this->order = $order;
         $this->productId = $item->productId;
         $this->variant = $item->variant;
         $this->productName = $item->productName;
         $this->unitPrice = $item->sellingPrice;
         $this->costCents = $cost?->amount();
-        $this->quantity = $quantity;
+        $this->quantity = $this->takings->quantity();
         $this->discount = Money::zero();
     }
 
@@ -95,7 +96,7 @@ class OrderLine
     {
         $copy = clone $this;
         $copy->id = new Ulid();
-        $copy->takenWith = $this->takenWith;
+        $copy->takings = $this->takings;
         $copy->order = $order;
 
         return $copy;
@@ -149,13 +150,14 @@ class OrderLine
         return $raise;
     }
 
-    public function add(int $quantity, ?Money $cost): void
+    public function add(Takings $taken, ?Money $cost): void
     {
-        if ($quantity < 1) {
+        if ($taken->quantity() < 1) {
             throw new InvalidOrderQuantity();
         }
 
-        $this->quantity += $quantity;
+        $this->takings = $this->takings->plus($taken);
+        $this->quantity = $this->takings->quantity();
         $this->costCents = null === $cost ? null : $this->knownCost()?->add($cost)->amount();
     }
 
@@ -194,9 +196,9 @@ class OrderLine
         return $this->id;
     }
 
-    public function takenWith(): Ulid
+    public function takings(): Takings
     {
-        return $this->takenWith;
+        return $this->takings;
     }
 
     public function productId(): ?Ulid

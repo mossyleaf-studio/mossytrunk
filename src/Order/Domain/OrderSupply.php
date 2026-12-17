@@ -21,8 +21,8 @@ class OrderSupply
     #[ORM\Column(type: UlidType::NAME, unique: true)]
     private Ulid $id;
 
-    #[ORM\Column(type: UlidType::NAME)]
-    private Ulid $takenWith;
+    #[ORM\Column(type: 'takings')]
+    private Takings $takings;
 
     #[ORM\ManyToOne(targetEntity: Order::class, inversedBy: 'supplies')]
     #[ORM\JoinColumn(name: 'order_id', nullable: false, onDelete: 'CASCADE')]
@@ -49,12 +49,13 @@ class OrderSupply
             throw new InvalidOrderQuantity();
         }
 
-        $this->id = $this->takenWith = new Ulid();
+        $this->id = new Ulid();
+        $this->takings = Takings::at(new Ulid(), $quantity);
         $this->order = $order;
         $this->productId = $productId;
         $this->variant = $item->variant;
         $this->label = $item->label();
-        $this->quantity = $quantity;
+        $this->quantity = $this->takings->quantity();
         $this->cost = $cost;
     }
 
@@ -63,13 +64,14 @@ class OrderSupply
         return new ItemKey($this->productId, $this->variant)->equals($key);
     }
 
-    public function add(int $quantity, Money $cost): void
+    public function add(Takings $taken, Money $cost): void
     {
-        if ($quantity < 1) {
+        if ($taken->quantity() < 1) {
             throw new InvalidOrderQuantity();
         }
 
-        $this->quantity += $quantity;
+        $this->takings = $this->takings->plus($taken);
+        $this->quantity = $this->takings->quantity();
         $this->cost = $this->cost->add($cost);
     }
 
@@ -91,7 +93,7 @@ class OrderSupply
     {
         $copy = clone $this;
         $copy->id = new Ulid();
-        $copy->takenWith = $this->takenWith;
+        $copy->takings = $this->takings;
         $copy->order = $order;
 
         return $copy;
@@ -102,9 +104,9 @@ class OrderSupply
         return $this->id;
     }
 
-    public function takenWith(): Ulid
+    public function takings(): Takings
     {
-        return $this->takenWith;
+        return $this->takings;
     }
 
     public function productId(): Ulid
