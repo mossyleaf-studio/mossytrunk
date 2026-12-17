@@ -54,8 +54,8 @@ const suggestedVariant = computed(() => {
     return lastWord(props.product.name);
 });
 
-watch([suggestedVariant, targetVariants], ([suggestion, variants]) => {
-    form.targetVariant = variants.find((variant) => sameVariant(variant, suggestion)) ?? '';
+watch([suggestedVariant, () => form.mode, () => form.targetProductId], ([suggestion]) => {
+    form.targetVariant = targetVariants.value.find((variant) => sameVariant(variant, suggestion)) ?? '';
 }, { immediate: true });
 
 function onSubmit() {
