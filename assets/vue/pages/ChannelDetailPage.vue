@@ -23,7 +23,7 @@ import { useProducts } from '../composables/useProducts.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useServices } from '../composables/useServices.js';
 import { useMutation } from '../composables/useMutation.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
 import { normalize } from '../composables/useSearch.js';
 
 const props = defineProps({
@@ -31,9 +31,9 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
-const toast = useToast();
 const salesChannels = useSalesChannels();
 const { run } = useMutation({ reload: () => loadChannel() });
+const done = useSaved({ reload: () => loadChannel() });
 const services = useServices();
 const { activeArticles, activeSupplies, load: loadProducts, batchUpdate } = useProducts();
 
@@ -59,12 +59,11 @@ const loadChannel = () => salesChannels.loadOne(props.channelId, channel);
 
 async function onSaved(name) {
     editOpen.value = false;
-    toast.success(t('channels.updated', { name }));
-    await Promise.all([loadChannel(), salesChannels.load()]);
+    await done(t('channels.updated', { name }), () => Promise.all([loadChannel(), salesChannels.load()]));
 }
 
 async function onRemoved() {
-    if (await toast.attempt(() => salesChannels.remove(props.channelId), t('channels.removed', { name: channel.value.name }))) visit(listUrl('/channels'));
+    if (await useMutation().run(() => salesChannels.remove(props.channelId), t('channels.removed', { name: channel.value.name }))) visit(listUrl('/channels'));
 }
 
 const editingCost = ref(null);
@@ -79,8 +78,7 @@ const saveCost = (payload) => (editingCost.value ? salesChannels.reviseCost(prop
 
 async function onCostSaved(label) {
     costOpen.value = false;
-    toast.success(t(editingCost.value ? 'channels.costs.updated' : 'channels.costs.added', { label }));
-    await loadChannel();
+    await done(t(editingCost.value ? 'channels.costs.updated' : 'channels.costs.added', { label }));
 }
 
 async function onCostRemoved(cost) {
@@ -93,14 +91,12 @@ async function onSuppliesChanged(supplyIds) {
 
 async function onPriceSaved(name) {
     priceOpen.value = false;
-    toast.success(t('channels.prices.saved', { name }));
-    await loadProducts();
+    await done(t('channels.prices.saved', { name }), loadProducts);
 }
 
 async function onBatchSaved(count) {
     batchOpen.value = false;
-    toast.success(t('channels.prices.batchSaved', count));
-    await loadProducts();
+    await done(t('channels.prices.batchSaved', count), loadProducts);
 }
 
 onMounted(() => Promise.all([loadChannel(), salesChannels.load(), loadProducts(), services.load()]));

@@ -28,7 +28,7 @@ import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../composables/useChannelPrices.js';
 import { useStock } from '../composables/useStock.js';
 import { useMutation } from '../composables/useMutation.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
 
 const props = defineProps({
     productId: { type: String, required: true },
@@ -40,8 +40,9 @@ const { gabarits, load: loadGabarits } = useGabarits();
 const { board, load: loadBoard } = useDesignBoard();
 const { load: loadTypes } = useProductTypes();
 const { channels, load: loadChannels, setPrice } = useSalesChannels();
-const toast = useToast();
 const { run } = useMutation({ reload: () => load() });
+const done = useSaved({ reload: () => load() });
+const announced = useSaved();
 const { t } = useI18n();
 
 const detail = ref(null);
@@ -70,25 +71,21 @@ async function load() {
 
 async function onSaved(name) {
     editOpen.value = false;
-    toast.success(t('products.toast.updated', { name }));
-    await load();
+    await done(t('products.toast.updated', { name }));
 }
 
 async function onChannelPriceSaved(name) {
-    toast.success(t('channels.prices.saved', { name }));
     channelPriceOpen.value = false;
-    await load();
+    await done(t('channels.prices.saved', { name }));
 }
 
 async function onRestocked({ quantity }) {
     restockOpen.value = false;
-    toast.success(t('products.toast.restocked', quantity));
-    await load();
+    await done(t('products.toast.restocked', quantity));
 }
 
 async function onPriceSaved() {
-    toast.success(t('products.toast.priceSaved'));
-    await load();
+    await done(t('products.toast.priceSaved'));
 }
 
 async function onPriceForgotten(changeId) {
@@ -96,7 +93,7 @@ async function onPriceForgotten(changeId) {
 }
 
 function onDesigned(designId) {
-    toast.success(t('products.toast.designed'));
+    announced(t('products.toast.designed'));
     visit(`/designs/${designId}`);
 }
 

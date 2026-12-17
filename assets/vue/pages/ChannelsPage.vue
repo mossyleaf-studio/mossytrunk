@@ -11,12 +11,15 @@ import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
 import SalesChannels from '../components/channels/SalesChannels.vue';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useServices } from '../composables/useServices.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
+import { useMutation } from '../composables/useMutation.js';
 
 const { t } = useI18n();
-const toast = useToast();
 const salesChannels = useSalesChannels();
 const services = useServices();
+const reload = () => salesChannels.load();
+const { run } = useMutation({ reload });
+const done = useSaved({ reload });
 
 const editing = ref(null);
 const modalOpen = ref(false);
@@ -29,14 +32,12 @@ function open(channel) {
 const save = (payload) => (editing.value ? salesChannels.update(editing.value.id, payload) : salesChannels.create(payload));
 
 async function onSaved(name) {
-    toast.success(t(editing.value ? 'channels.updated' : 'channels.created', { name }));
     modalOpen.value = false;
-    await salesChannels.load();
+    await done(t(editing.value ? 'channels.updated' : 'channels.created', { name }));
 }
 
 async function onRemoved(channel) {
-    await toast.attempt(() => salesChannels.remove(channel.id), t('channels.removed', { name: channel.name }));
-    await salesChannels.load();
+    await run(() => salesChannels.remove(channel.id), t('channels.removed', { name: channel.name }));
 }
 
 onMounted(() => Promise.all([salesChannels.load(), services.load()]));

@@ -109,6 +109,9 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    toast.success(t('x'));\n")))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    const archive = useMutation(archiveProduct, t('x'));\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useMutation.js", "    if (message) toast.success(message);\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useSaved.js", "        toast.success(message);\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    await done(t('x'));\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    await run(() => archive(id), t('x'));\n"))
 
     def test_a_page_shows_no_success_message_through_toast_attempt(self):
         path = "assets/vue/pages/ProductsPage.vue"

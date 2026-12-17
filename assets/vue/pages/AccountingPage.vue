@@ -13,15 +13,12 @@ import PeriodLedger from '../components/accounting/PeriodLedger.vue';
 import StockPotential from '../components/stock/StockPotential.vue';
 import { periodLabel, useAccounting } from '../composables/useAccounting.js';
 import { useMutation } from '../composables/useMutation.js';
-import { useToast } from '../composables/useToast.js';
 
 const { t } = useI18n();
 const { overview, potential, load, loadPotential, setPeriodicity, declare, withdraw, exportUrl } = useAccounting();
-const toast = useToast();
-const { run } = useMutation({ reload: () => reload() });
+const { run, busy: saving } = useMutation({ reload: () => reload() });
 
 const selectedKey = ref(null);
-const saving = ref(false);
 
 const yearOptions = computed(() => (overview.value?.years ?? []).map((year) => ({ value: String(year), label: String(year) })));
 const allPeriods = computed(() => [...(overview.value?.pending ?? []), ...(overview.value?.periods ?? [])]);
@@ -44,12 +41,7 @@ async function onPeriodicity(periodicity) {
 }
 
 async function onDeclare(period) {
-    saving.value = true;
-    if (await toast.attempt(() => declare(period.key), t('accounting.toast.declared', { period: periodLabel(period) }))) {
-        selectedKey.value = null;
-        await reload();
-    }
-    saving.value = false;
+    if (await run(() => declare(period.key), t('accounting.toast.declared', { period: periodLabel(period) }))) selectedKey.value = null;
 }
 
 async function onWithdraw(period) {

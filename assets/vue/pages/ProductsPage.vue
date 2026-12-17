@@ -26,14 +26,14 @@ import { useServices } from '../composables/useServices.js';
 import { useStock } from '../composables/useStock.js';
 import { useModalTarget } from '../composables/useModalTarget.js';
 import { useMutation } from '../composables/useMutation.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
 import { typeColors } from '../composables/useTypeColor.js';
 
 const { products, activeProducts, load, create, update, batchUpdate, removeSelected, moveVariant, remove, archive, restore } = useProducts();
 const { types, activeTypes, load: loadTypes, allVariantsOf } = useProductTypes();
 const filters = useProductFilters(products, types, activeTypes);
-const toast = useToast();
 const { run } = useMutation({ reload: () => load() });
+const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const { restock } = useStock();
 const { channels, load: loadChannels } = useSalesChannels();
@@ -68,22 +68,19 @@ function openEdit(product) {
 }
 
 async function onSaved(name) {
-    toast.success(t(editing.value ? 'products.toast.updated' : 'products.toast.added', { name }));
     modalOpen.value = false;
-    await load();
+    await done(t(editing.value ? 'products.toast.updated' : 'products.toast.added', { name }));
 }
 
 async function onMoved({ variant, target }) {
-    toast.success(t(variant ? 'products.toast.movedToVariant' : 'products.toast.moved', { target, variant }));
     moving.value = null;
-    await load();
+    await done(t(variant ? 'products.toast.movedToVariant' : 'products.toast.moved', { target, variant }));
 }
 
 async function onRestocked({ quantity, variant }) {
     const name = restocking.value.displayName;
-    toast.success(t('products.toast.restockedInto', { name: variant ? `${name} — ${variant}` : name }, quantity));
     restocking.value = null;
-    await load();
+    await done(t('products.toast.restockedInto', { name: variant ? `${name} — ${variant}` : name }, quantity));
 }
 
 async function onRemove(product) {
@@ -109,15 +106,13 @@ async function onRestore(product) {
 }
 
 async function onTypeSaved(name, created) {
-    toast.success(t(created ? 'products.toast.typeCreated' : 'products.toast.typeUpdated', { name }));
-    await load();
+    await done(t(created ? 'products.toast.typeCreated' : 'products.toast.typeUpdated', { name }));
 }
 
 async function onBatchSaved(count) {
-    toast.success(t('products.toast.batchUpdated', count));
     batchOpen.value = false;
     filters.clearSelection();
-    await load();
+    await done(t('products.toast.batchUpdated', count));
 }
 
 const services = useServices();

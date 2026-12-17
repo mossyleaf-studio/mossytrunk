@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import FieldError from '../ui/FieldError.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
+import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { sameVariant } from '../../composables/useVariantStock.js';
 
 const props = defineProps({
@@ -17,7 +18,7 @@ const { t } = useI18n();
 const draft = ref('');
 const editing = ref(null);
 const newLabel = ref('');
-const renaming = ref(false);
+const { saving: renaming, errors: renameErrors, run } = useFormSubmit('rename', { byField: false });
 const error = ref(null);
 const renameInput = ref(null);
 
@@ -76,17 +77,13 @@ async function confirmRenaming() {
         error.value = t('products.types.variants.duplicate', { variant: to });
         return;
     }
-    renaming.value = true;
-    try {
+    const renamed = await run(async () => {
         await props.rename(from, to);
         variants.value = variants.value.map((variant) => (variant === from ? to : variant));
         archived.value = archived.value.map((variant) => (variant === from ? to : variant));
-        stopRenaming();
-    } catch (e) {
-        error.value = e.message;
-    } finally {
-        renaming.value = false;
-    }
+    });
+    if (renamed) stopRenaming();
+    else error.value = renameErrors.value.rename;
 }
 </script>
 

@@ -14,7 +14,7 @@ import { useProducts } from '../composables/useProducts.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { useSupplierOrders, useSuppliers } from '../composables/usePurchasing.js';
 import { queryText, takeQuery } from '../composables/useQueryState.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
 
 const { t } = useI18n();
 
@@ -22,7 +22,8 @@ const { orders, load, create } = useSupplierOrders();
 const { suppliers, load: loadSuppliers, save: saveSupplier } = useSuppliers();
 const { products, load: loadProducts } = useProducts();
 const { load: loadTypes } = useProductTypes();
-const toast = useToast();
+
+const done = useSaved({ reload: () => load() });
 
 const restock = ref(takeQuery('restock'));
 const restockSupplier = ref(takeQuery('supplier') ?? '');
@@ -56,14 +57,12 @@ function place(payload) {
 
 async function onOrderSaved() {
     formOpen.value = false;
-    toast.success(t('purchasing.page.orderPlaced'));
     status.value = 'ordered';
-    await load();
+    await done(t('purchasing.page.orderPlaced'));
 }
 
 async function onSupplierSaved(name) {
-    toast.success(t('purchasing.page.supplierSaved', { name }));
-    await Promise.all([loadSuppliers(), load()]);
+    await done(t('purchasing.page.supplierSaved', { name }), () => Promise.all([loadSuppliers(), load()]));
 }
 
 onMounted(async () => {
