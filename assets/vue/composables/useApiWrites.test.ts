@@ -51,19 +51,14 @@ describe('writes', () => {
     it('does not cache a GET that started before a write', async () => {
         const stale = deferred();
         env.fetchMock.mockImplementationOnce(() => stale.promise);
-        const loading = env.api.load('/a', { value: null });
+        const target = { value: null };
+        const loading = env.api.load('/a', target);
 
         await env.api.post('/w', {});
         stale.resolve(reply({ stale: true }));
         await loading;
 
-        const refresh = deferred();
-        env.fetchMock.mockImplementationOnce(() => refresh.promise);
-        const target = { value: null };
-        const loadingAgain = env.api.load('/a', target);
-        expect(target.value).toBeNull();
-        refresh.resolve(reply({ ok: true }));
-        await loadingAgain;
+        expect(target.value).toEqual({ ok: true });
     });
 
     it('keeps the cache when a write fails', async () => {

@@ -67,6 +67,35 @@ describe('load', () => {
         expect(target.value).toEqual({ from: 'after' });
     });
 
+    it('fills a ref whose first load was overtaken by a write', async () => {
+        const pending = deferred();
+        env.fetchMock.mockImplementationOnce(() => pending.promise);
+        const target = { value: null };
+        const failure = { value: null };
+
+        const loading = env.api.load('/a', target, failure);
+        await env.api.post('/w', { x: 1 });
+        pending.resolve(reply({ from: 'a' }));
+        await loading;
+
+        expect(target.value).toEqual({ ok: true });
+    });
+
+    it('takes the data a write refreshed when it overtook the load', async () => {
+        const pending = deferred();
+        env.fetchMock.mockImplementationOnce(() => pending.promise);
+        const target = { value: null };
+
+        const loading = env.api.load('/a', target);
+        env.fetchMock.mockImplementationOnce(async () => reply({ data: null, refreshed: { '/a': { from: 'refreshed' } } }, { headers: { 'X-Refreshed': '1' } }));
+        await env.api.post('/w', {});
+        pending.resolve(reply({ from: 'before' }));
+        await loading;
+
+        expect(target.value).toEqual({ from: 'refreshed' });
+        expect(env.fetchMock).toHaveBeenCalledTimes(2);
+    });
+
     it('shares one fetch between concurrent loads of the same url', async () => {
         await Promise.all([env.api.load('/a', { value: null }), env.api.load('/a', { value: null })]);
 
