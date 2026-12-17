@@ -100,6 +100,28 @@ final class SettleChargeCommandTest extends KernelTestCase
         self::assertStringContainsString('remboursée', $this->output->fetch());
     }
 
+    public function testTheOrderIsSettledAsItIsInTheDatabaseWhenTheWriteStarts(): void
+    {
+        $this->importAndRaiseTheChargeTo(450);
+        $order = $this->order();
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement('UPDATE "order" SET status = ?', ['refunded']);
+
+        self::assertSame(Command::FAILURE, $this->settle($order->reference()));
+        self::assertStringContainsString('remboursée', $this->output->fetch());
+        self::assertSame(0, $this->order()->figures()->discountTotal()->amount());
+    }
+
+    public function testTheLinesAreSettledAsTheyAreInTheDatabaseWhenTheWriteStarts(): void
+    {
+        $this->importAndRaiseTheChargeTo(450);
+        $order = $this->order();
+        self::assertCount(1, $order->lines());
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement('UPDATE order_line SET quantity = 3');
+
+        self::assertSame(Command::SUCCESS, $this->settle($order->reference()));
+        self::assertSame(1200, $this->order()->figures()->subtotal()->amount());
+    }
+
     private function importAndRaiseTheChargeTo(int $unitPrice): void
     {
         $gateway = self::getContainer()->get(FakeEtsyGateway::class);

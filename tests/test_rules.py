@@ -799,6 +799,17 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("only-callers", [("tests/Unit/Identity/Domain/UserTest.php", call)], config))
         self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry.get("allowReasons", {})])
 
+    def test_a_service_token_is_refreshed_remotely_only_by_token_rotation(self):
+        entry = self.configured("onlyCallers", method="refresh")
+        config = {"onlyCallers": [entry]}
+        call = "$tokens = $connector->refresh($credentials);\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Integration/Application/ServiceCredentials.php", call)], config)))
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Integration/Application/ImportSales/ImportSalesHandler.php", call)], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Integration/Application/TokenRotation.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("tests/Functional/Integration/Application/ImportEtsySalesTest.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("src/Integration/Application/AuthorizingConnector.php", "public function refresh(Credentials $credentials): Tokens;\n")], config))
+        self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry["allowReasons"]])
+
     def test_the_channels_current_rates_are_read_only_by_a_merge_and_a_recalculation(self):
         entry = self.configured("onlyCallers", method="chargesOn")
         config = {"onlyCallers": [entry]}

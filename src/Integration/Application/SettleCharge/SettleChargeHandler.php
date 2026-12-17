@@ -12,6 +12,7 @@ use App\Order\Domain\ImportedSale;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderRepository;
 use App\Shared\Application\AtomicChange;
+use App\Shared\Application\Reloading;
 use App\Shared\Application\Transaction;
 use App\Shared\Domain\Money;
 
@@ -22,6 +23,7 @@ final readonly class SettleChargeHandler
         private ConnectionOpening $opening,
         private ImportDiscountLabel $discountLabel,
         private AtomicChange $atomically,
+        private Reloading $reloading,
         private Transaction $transaction,
     ) {
     }
@@ -40,6 +42,7 @@ final readonly class SettleChargeHandler
     private function settle(string $reference, Money $charged): void
     {
         $order = $this->orders->getByReference($reference);
+        $this->reloading->reload($order);
         $order->settleCharge($charged, $this->discountLabel->of($order->source()));
         $this->transaction->commit();
     }

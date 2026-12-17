@@ -12,4 +12,10 @@ $kernel = new ConcurrencyKernel('test', true);
 $kernel->boot();
 $shop = new ConcurrentShop($kernel);
 
-echo json_encode('setup' === $argv[1] ? $shop->open() : $shop->order($argv[2], $argv[3], (int) $argv[4]), \JSON_THROW_ON_ERROR);
+echo json_encode(match ($argv[1]) {
+    'setup' => $shop->open(),
+    'order' => $shop->order($argv[2], $argv[3], (int) $argv[4]),
+    'connect-etsy' => $shop->connectEtsy($argv[2]),
+    'authorize-etsy' => $shop->authorizeEtsy($argv[2]),
+    default => throw new InvalidArgumentException($argv[1]),
+}, \JSON_THROW_ON_ERROR);

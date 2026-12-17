@@ -8,7 +8,9 @@ use App\Integration\Domain\ServiceConnection;
 use App\Integration\Domain\ServiceConnectionRepository;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
+use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bridge\Doctrine\Types\UlidType;
 
 final readonly class DoctrineServiceConnectionRepository implements ServiceConnectionRepository
 {
@@ -36,6 +38,16 @@ final readonly class DoctrineServiceConnectionRepository implements ServiceConne
     public function get(string $service): ServiceConnection
     {
         return $this->find($service) ?? throw new NotFound('service', $service);
+    }
+
+    public function storedTokenExpiry(ServiceConnection $connection): ?\DateTimeImmutable
+    {
+        $query = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('c.authorization.tokenExpiresAt')->from(ServiceConnection::class, 'c'), 'c')
+            ->andWhere('c.id = :id')
+            ->setParameter('id', $connection->id(), UlidType::NAME);
+        $expiry = $query->getQuery()->getOneOrNullResult(AbstractQuery::HYDRATE_SCALAR_COLUMN);
+
+        return \is_string($expiry) ? new \DateTimeImmutable($expiry) : null;
     }
 
     public function all(): array

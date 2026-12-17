@@ -57,12 +57,12 @@ class Order implements Referenced
     private \DateTimeImmutable $placedAt;
 
     /** @var Collection<int, OrderLine> */
-    #[ORM\OneToMany(targetEntity: OrderLine::class, mappedBy: 'order', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: OrderLine::class, mappedBy: 'order', cascade: ['persist', 'refresh'], orphanRemoval: true)]
     #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $lines;
 
     /** @var Collection<int, OrderSupply> */
-    #[ORM\OneToMany(targetEntity: OrderSupply::class, mappedBy: 'order', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: OrderSupply::class, mappedBy: 'order', cascade: ['persist', 'refresh'], orphanRemoval: true)]
     #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $supplies;
 
@@ -74,7 +74,7 @@ class Order implements Referenced
     private string $source;
 
     /** @var Collection<int, ImportedSale> */
-    #[ORM\OneToMany(targetEntity: ImportedSale::class, mappedBy: 'order', cascade: ['persist'])]
+    #[ORM\OneToMany(targetEntity: ImportedSale::class, mappedBy: 'order', cascade: ['persist', 'refresh'])]
     #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $importedSales;
 
