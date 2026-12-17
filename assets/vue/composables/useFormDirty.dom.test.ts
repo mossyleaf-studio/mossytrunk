@@ -93,3 +93,33 @@ describe('useFormDirty in a modal', () => {
         expect(modals.map((modal) => modal.dirty.value)).toEqual([true, false]);
     });
 });
+
+describe('useFormDirty with a child that fills the form while mounting', () => {
+    it('stays clean when the form mounts inside a scheduled update', async () => {
+        const dirty = ref(false);
+        const show = ref(false);
+        const form = reactive({ name: '', source: null as string | null });
+        const Child = defineComponent({
+            setup() {
+                form.source = 'default';
+                return () => h('span');
+            },
+        });
+        const Form = defineComponent({
+            setup() {
+                useFormDirty(dirty, () => form);
+                return () => h(Child);
+            },
+        });
+        createApp({ render: () => (show.value ? h(Form) : null) }).mount(document.createElement('div'));
+
+        show.value = true;
+        await nextTick();
+        await nextTick();
+        expect(dirty.value).toBe(false);
+
+        form.name = 'typed';
+        await nextTick();
+        expect(dirty.value).toBe(true);
+    });
+});

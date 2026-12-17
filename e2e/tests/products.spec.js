@@ -334,4 +334,24 @@ test('archiving a product offers an undo that brings it back', async ({ page, re
     await toast.getByRole('button', { name: 'Annuler' }).click();
     await expect(page.getByTestId('toast').filter({ hasText: 'désarchivé' })).toBeVisible();
     await expect(page.getByRole('row').filter({ hasText: product.name })).toBeVisible();
+
+test('the batch edit dialog closes at once when nothing was typed and asks before dropping typed input', async ({ page, request }) => {
+    const type = await createType(request, unique('Sticker'));
+    await createProduct(request, { name: 'Mousse', sellingPrice: 400, type });
+
+    await page.goto('/products');
+    await page.getByRole('group', { name: 'Filtrer par type' }).getByRole('button', { name: type.name }).click();
+    await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
+    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Modifier la sélection' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    await dialog.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('3');
+    await dialog.getByRole('spinbutton', { name: 'Alerte stock bas' }).press('Tab');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' })).toBeVisible();
 });
