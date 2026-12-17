@@ -40,7 +40,9 @@ use App\Stock\Application\TakeStockCheck\TakeStockCheck;
 use App\Stock\Application\TakeStockCheck\TakeStockCheckHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class StockUseCasesTest extends KernelTestCase
 {
@@ -196,6 +198,17 @@ final class StockUseCasesTest extends KernelTestCase
         self::assertSame(3, $small->onHand);
         self::assertSame(1, $small->soldAtEvent);
         self::assertCount(3, $sheet);
+    }
+
+    public function testRestockingAVariantUnderAnotherSpellingFeedsTheSameItem(): void
+    {
+        $this->restock($this->tshirt, 'S', 2, 1_000);
+        $this->clear();
+        $this->restock($this->tshirt, 's ', 3, 1_500);
+        $this->clear();
+
+        self::assertSame(1, self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM stock_item WHERE product_id = ? AND variant = ?', [Ulid::fromString($this->tshirt)->toRfc4122(), 'S']));
+        self::assertSame(5, $this->product($this->tshirt)->stock[0]['onHand']);
     }
 
     public function testMovingAVariantMovesItsStock(): void
