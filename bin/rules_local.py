@@ -278,6 +278,52 @@ def rule_restricted(root, files, config):
                     yield path, line_of(text, offset + hit.start()), "%s: %s" % (entry["pattern"], why)
 
 
+def conflict_keys(root, language):
+    path = os.path.join(root, "translations", "exceptions+intl-icu.%s.yaml" % language)
+    if not os.path.isfile(path):
+        return set()
+    with open(path, encoding="utf-8") as handle:
+        block = re.search(r"^conflict:\n((?:[ \t]+[^\n]*\n|\n)*)", handle.read(), re.M)
+    return set(re.findall(r"^    (\w+):", block.group(1), re.M)) if block else set()
+
+
+def unique_constraints(path, text):
+    for match in re.finditer(r"#\[ORM\\(UniqueConstraint|Index)\((.*?)\)\]", text, re.S):
+        if match.group(1) == "UniqueConstraint" or re.search(r"'unique'\s*=>\s*true", match.group(2)):
+            name = re.search(r"\bname:\s*'(\w+)'", match.group(2))
+            yield line_of(text, match.start()), name.group(1) if name else None
+
+
+def unique_columns(text):
+    lines = text.split("\n")
+    for index, line in enumerate(lines):
+        block = []
+        for above in range(index, -1, -1):
+            if not lines[above].lstrip().startswith("#["):
+                break
+            block.append(lines[above])
+        if "unique: true" in line and not any("ORM\\Id" in attribute for attribute in block):
+            yield index + 1
+
+
+def rule_unique_conflicts(root, files, config):
+    keys = {language: conflict_keys(root, language) for language in ("fr", "en")}
+    columns = config.get("uniqueColumns", {})
+    for path, text in files:
+        if not path.startswith("src/"):
+            continue
+        for number, name in unique_constraints(path, text):
+            if name is None:
+                yield path, number, "unique constraint without a name: name it so it can carry a conflict message"
+                continue
+            for language, present in keys.items():
+                if name not in present:
+                    yield path, number, "unique constraint %s has no conflict.%s message in translations/exceptions+intl-icu.%s.yaml: the 409 would show the generic one" % (name, name, language)
+        if path not in columns:
+            for number in unique_columns(text):
+                yield path, number, "unique column outside the id: add a named UniqueConstraint with its conflict message, or list the file in uniqueColumns with the reason the generic message is enough"
+
+
 PER_FILE = {
     "silent-mutation": rule_silent_mutation,
     "toast-outside-mutation": rule_toast_outside_mutation,
@@ -302,4 +348,5 @@ PER_REPO = {
     "single-writer": rule_single_writer,
     "only-callers": rule_only_callers,
     "restricted": rule_restricted,
+    "unique-conflict-messages": rule_unique_conflicts,
 }

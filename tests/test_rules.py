@@ -347,6 +347,55 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("only-callers", [("src/Order/Application/Recompute/RecomputeHandler.php", call)], config))
         self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/Order.php", "public function chargesOn($event) {}\n")], config))
 
+    def test_only_the_listener_catches_a_unique_violation(self):
+        catch = "try {\n} catch (UniqueConstraintViolationException $violation) {\n}\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", catch)))
+        self.assertEqual([], self.restricted_in_repo("src/Shared/Presentation/Api/UniqueConstraintViolationListener.php", catch))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "use Doctrine\\DBAL\\Exception\\UniqueConstraintViolationException;\n"))
+
+    def unique_conflicts(self, text, keys, config=None, path="src/Supply/Domain/Supplier.php"):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for language, present in keys.items():
+                body = "conflict:\n" + "".join("    %s: 'm'\n" % key for key in present) + "design:\n    empty: 'm'\n"
+                (root / "translations").mkdir(exist_ok=True)
+                (root / "translations" / ("exceptions+intl-icu.%s.yaml" % language)).write_text(body, encoding="utf-8")
+            return [why for _, _, why in rules_local.PER_REPO["unique-conflict-messages"](str(root), [(path, text)], config or {})]
+
+    def test_a_unique_constraint_needs_its_conflict_message_in_both_languages(self):
+        text = "#[ORM\\UniqueConstraint(name: 'supplier_workspace_name', columns: ['workspace_id', 'name'])]\nclass Supplier {}\n"
+        self.assertEqual([], self.unique_conflicts(text, {"fr": ["supplier_workspace_name"], "en": ["supplier_workspace_name"]}))
+        missing = self.unique_conflicts(text, {"fr": ["supplier_workspace_name"], "en": ["generic"]})
+        self.assertEqual(1, len(missing))
+        self.assertIn("exceptions+intl-icu.en.yaml", missing[0])
+        self.assertEqual(2, len(self.unique_conflicts(text, {})))
+
+    def test_a_unique_index_needs_its_conflict_message(self):
+        text = "#[ORM\\Index(name: 'line_uniq', columns: ['a'], options: ['unique' => true])]\nclass Line {}\n"
+        self.assertEqual(2, len(self.unique_conflicts(text, {"fr": [], "en": []})))
+        self.assertEqual([], self.unique_conflicts("#[ORM\\Index(name: 'line_idx', columns: ['a'])]\nclass Line {}\n", {"fr": [], "en": []}))
+
+    def test_a_unique_constraint_is_found_whatever_its_layout_and_must_be_named(self):
+        keys = {"fr": [], "en": []}
+        unnamed = "#[ORM\\UniqueConstraint(columns: ['workspace_id', 'name'])]\nclass Supplier {}\n"
+        self.assertEqual(1, len(self.unique_conflicts(unnamed, keys)))
+        self.assertIn("name", self.unique_conflicts(unnamed, keys)[0])
+        self.assertEqual(2, len(self.unique_conflicts("#[ORM\\UniqueConstraint(columns: ['x'], name: 'a_b')]\nclass A {}\n", keys)))
+        self.assertEqual(2, len(self.unique_conflicts("#[ORM\\UniqueConstraint(\n    name: 'a_b',\n    columns: ['x'],\n)]\nclass A {}\n", keys)))
+        self.assertEqual(2, len(self.unique_conflicts("#[ORM\\Index(name: 'a_c', columns: ['x'],\n    options: ['unique' => true])]\nclass A {}\n", keys)))
+        self.assertEqual([], self.unique_conflicts("#[ORM\\UniqueConstraint(columns: ['x'], name: 'a_b')]\nclass A {}\n", {"fr": ["a_b"], "en": ["a_b"]}))
+
+    def test_a_unique_column_outside_the_id_is_listed_with_a_reason(self):
+        column = "    #[ORM\\Column(length: 180, unique: true)]\n    private string $email;\n"
+        identifier = "    #[ORM\\Id]\n    #[ORM\\Column(type: UlidType::NAME, unique: true)]\n    private Ulid $id;\n"
+        self.assertEqual(1, len(self.unique_conflicts(column, {})))
+        self.assertEqual([], self.unique_conflicts(column, {}, {"uniqueColumns": {"src/Supply/Domain/Supplier.php": "claimed once"}}))
+        self.assertEqual([], self.unique_conflicts(identifier, {}))
+
+    def test_every_unique_column_exception_carries_a_reason(self):
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) and reason for path, reason in config["uniqueColumns"].items()))
+
     def configured(self, key, **match):
         entries = json.loads((Path(__file__).parents[1] / "rules.json").read_text())[key]
         return next(entry for entry in entries if all(entry.get(name) == value for name, value in match.items()))
@@ -421,6 +470,15 @@ class LocalRulesTest(unittest.TestCase):
         code = "return intdiv($a, $b);\n"
         self.assertEqual(1, len(self.repo("restricted", [("src/Order/Domain/DiscountShares.php", code)], config)))
         self.assertEqual([], self.repo("restricted", [("src/Shared/Domain/CostAllocation.php", code)], config))
+
+    def test_secrets_are_not_sealed_with_secretbox_or_with_empty_associated_data(self):
+        entries = json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"]
+        config = {"restricted": [next(entry for entry in entries if "secretbox" in entry["pattern"]), next(entry for entry in entries if "aead" in entry["pattern"])]}
+        path = "src/Identity/Infrastructure/Crypto/SodiumSecretCipher.php"
+        self.assertEqual(1, len(self.repo("restricted", [(path, "$a = sodium_crypto_secretbox($text, $nonce, $key);\n")], config)))
+        self.assertEqual([], self.repo("restricted", [(path, "$a = sodium_crypto_secretbox_open($text, $nonce, $key);\n$k = sodium_crypto_secretbox_keygen();\n")], config))
+        self.assertEqual(1, len(self.repo("restricted", [(path, "sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($text, '', $nonce, $key);\n")], config)))
+        self.assertEqual([], self.repo("restricted", [(path, "sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($text, $binding, $nonce, $key);\n")], config))
 
     def test_a_busy_flag_is_not_set_by_hand_in_pages_and_components(self):
         entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"] if "saving" in entry["pattern"])

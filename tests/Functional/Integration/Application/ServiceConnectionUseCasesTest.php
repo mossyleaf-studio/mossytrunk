@@ -77,7 +77,7 @@ final class ServiceConnectionUseCasesTest extends KernelTestCase
 
         $stored = self::getContainer()->get(Connection::class)->fetchOne("SELECT ciphertext FROM workspace_secret WHERE name = 'sumup_api_key'");
         self::assertIsString($stored);
-        self::assertStringStartsWith('v1:', $stored);
+        self::assertStringStartsWith('v2:', $stored);
         self::assertStringNotContainsString('sup_sk_abcdef1234', $stored);
     }
 

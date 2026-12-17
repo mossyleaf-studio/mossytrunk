@@ -224,7 +224,22 @@
             "reason": "repricing changes the landed costs of the received lots: go through SupplierOrderStock::reprice, which follows the stock in the same step"
         }
     ],
+    "uniqueColumns": {
+        "src/Identity/Domain/User.php": "email and account id are claimed at sign-in, where a duplicate is a plain conflict: the generic message is enough",
+        "src/Identity/Domain/Workspace.php": "a workspace name is claimed once at opening: the generic message is enough",
+        "src/Planning/Domain/Release.php": "a collection or a design has one release, planned by an idempotent use case: the generic message is enough",
+        "src/Planning/Domain/PlanningSettings.php": "one settings row per workspace, created with the workspace: the generic message is enough"
+    },
     "restricted": [
+        {
+            "paths": ["src/*"],
+            "pattern": "catch \\(UniqueConstraintViolationException",
+            "reason": "a swallowed unique violation turns a conflict into a silent success or a 500: let it reach the listener that answers 409",
+            "allow": ["src/Shared/Presentation/Api/UniqueConstraintViolationListener.php"],
+            "allowReasons": {
+                "src/Shared/Presentation/Api/UniqueConstraintViolationListener.php": "maps the violation to a 409 problem response"
+            }
+        },
         {
             "paths": ["src/*/Infrastructure/Persistence/*"],
             "pattern": "(?s)(?=.*\\b(?:find|findOneBy|getOneOrNullResult)\\()(?=.*persist\\()",
@@ -247,6 +262,20 @@
             "allowReasons": {
                 "src/Planning/Domain/Restock.php": "followOrder is idempotent: a restock that is not linked to this order has nothing to follow"
             }
+        },
+        {
+            "pattern": "\\bsodium_crypto_secretbox\\(",
+            "paths": ["src/*"],
+            "allow": [],
+            "allowReasons": {},
+            "reason": "sealing with secretbox binds nothing to the secret: use the AEAD calls with the workspace and name as associated data (secretbox_open stays to read the old v1 format)"
+        },
+        {
+            "pattern": "\\bsodium_crypto_aead_\\w+_encrypt\\([^;]*,\\s*''\\s*,",
+            "paths": ["src/*"],
+            "allow": [],
+            "allowReasons": {},
+            "reason": "an AEAD call with empty associated data binds the ciphertext to nothing: pass the context it belongs to"
         },
         {
             "pattern": "\\bintdiv\\(",
