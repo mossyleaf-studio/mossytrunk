@@ -31,8 +31,7 @@ final readonly class CoverRuleDiscountsHandler
         $rules = $this->pricing->rules();
         $covered = 0;
         foreach ($this->orders->withRuleDiscounts() as $order) {
-            if (array_any($order->appliedDiscounts(), static fn (AppliedDiscount $discount): bool => $discount->awaitsItsCovers())
-                && $order->coverDiscounts($this->pricing->discounts($this->itemsOf($order), $order->placedAt(), self::rulesAppliedTo($order, $rules)))) {
+            if ($order->coverDiscounts($this->pricing->discounts($this->itemsOf($order), $order->placedAt(), self::rulesAppliedTo($order, $rules)))) {
                 ++$covered;
             }
         }
