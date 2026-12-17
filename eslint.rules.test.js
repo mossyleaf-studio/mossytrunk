@@ -193,3 +193,56 @@ describe('service importer guard', { timeout: 60000 }, () => {
         expect(messages).toHaveLength(0);
     });
 });
+
+describe('index key guard', { timeout: 60000 }, () => {
+    const lintKeys = async (code, filePath = 'assets/vue/components/some/Some.vue') => {
+        const [result] = await new ESLint().lintText(code, { filePath });
+        return result.messages.filter((message) => message.ruleId === 'vue/no-restricted-syntax');
+    };
+    const rows = (key, child = '<input v-model="line.name">') => `<template><ul><li v-for="(line, index) in lines" :key="${key}">${child}</li></ul></template>\n`;
+
+    it.each(['index', 'i', 'idx'])('refuses a row with inputs keyed by %s', async (name) => {
+        const code = `<template><ul><li v-for="(line, ${name}) in lines" :key="${name}"><input v-model="line.name"></li></ul></template>\n`;
+
+        expect(await lintKeys(code)).toHaveLength(1);
+    });
+
+    it('refuses a component row keyed by its index', async () => {
+        const code = '<template><ConditionEditor v-for="(condition, index) in conditions" :key="index" v-model="conditions[index]" /></template>\n';
+
+        expect(await lintKeys(code)).toHaveLength(1);
+    });
+
+    it('refuses an index key above a nested field component', async () => {
+        expect(await lintKeys(rows('index', '<div><BaseNumberField v-model="line.quantity" /></div>'))).toHaveLength(1);
+    });
+
+    it('accepts a row keyed by a stable key', async () => {
+        expect(await lintKeys(rows('rowKey(line)'))).toHaveLength(0);
+    });
+
+    it('accepts an index key on a row without inputs', async () => {
+        expect(await lintKeys(rows('index', '<span>{{ line.name }}</span>'))).toHaveLength(0);
+    });
+});
+
+describe('URL state guard', { timeout: 60000 }, () => {
+    const lintQueryState = async (code, filePath) => {
+        const [result] = await new ESLint().lintText(code, { filePath });
+        return result.messages.filter((message) => message.ruleId === 'no-restricted-imports');
+    };
+    const code = '<script setup>\nimport { queryText } from "../../composables/useQueryState.js";\nconst q = queryText("q");\n</script>\n<template><p>{{ q }}</p></template>\n';
+
+    it('refuses a component reading the query string through useQueryState', async () => {
+        expect(await lintQueryState(code, 'assets/vue/components/reports/Some.vue')).toHaveLength(1);
+    });
+
+    it('lets a page and a composable use useQueryState', async () => {
+        expect(await lintQueryState(code, 'assets/vue/pages/Some.vue')).toHaveLength(0);
+        expect(await lintQueryState('import { queryText } from "./useQueryState.js";\nexport const f = queryText;\n', 'assets/vue/composables/useSome.js')).toHaveLength(0);
+    });
+
+    it('lets DataTable keep its page in the URL', async () => {
+        expect(await lintQueryState(code, 'assets/vue/components/ui/DataTable.vue')).toHaveLength(0);
+    });
+});
