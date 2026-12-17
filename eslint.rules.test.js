@@ -134,27 +134,27 @@ describe('TypeScript components', { timeout: 60000 }, () => {
     const typedProps = '<script setup lang="ts">\nconst props = defineProps<{ name: string }>();\n</script>\n<template><p>{{ props.name }}</p></template>\n';
 
     it('refuses runtime props in a component written in TypeScript', async () => {
-        expect(await lintRule('converted/define-props-declaration', runtimeProps(' lang="ts"'), 'assets/vue/components/Some.vue')).toHaveLength(1);
+        expect(await lintRule('vue/define-props-declaration', runtimeProps(' lang="ts"'), 'assets/vue/components/Some.vue')).toHaveLength(1);
     });
 
     it('accepts type-based props in a component written in TypeScript', async () => {
-        expect(await lintRule('converted/define-props-declaration', typedProps, 'assets/vue/components/Some.vue')).toHaveLength(0);
+        expect(await lintRule('vue/define-props-declaration', typedProps, 'assets/vue/components/Some.vue')).toHaveLength(0);
     });
 
     it('leaves a component not converted yet with its runtime props', async () => {
-        expect(await lintRule('converted/define-props-declaration', runtimeProps(''), 'assets/vue/components/Some.vue')).toHaveLength(0);
+        expect(await lintRule('vue/define-props-declaration', runtimeProps(''), 'assets/vue/components/Some.vue')).toHaveLength(0);
     });
 
     it('refuses an untyped ref in a TypeScript component', async () => {
         const code = '<script setup lang="ts">\nimport { ref } from "vue";\nconst name = ref();\n</script>\n<template><p>{{ name }}</p></template>\n';
 
-        expect(await lintRule('converted/require-typed-ref', code, 'assets/vue/components/Some.vue')).toHaveLength(1);
+        expect(await lintRule('vue/require-typed-ref', code, 'assets/vue/components/Some.vue')).toHaveLength(1);
     });
 
     it('accepts a typed ref in a TypeScript component', async () => {
         const code = '<script setup lang="ts">\nimport { ref } from "vue";\nconst name = ref<string>();\n</script>\n<template><p>{{ name }}</p></template>\n';
 
-        expect(await lintRule('converted/require-typed-ref', code, 'assets/vue/components/Some.vue')).toHaveLength(0);
+        expect(await lintRule('vue/require-typed-ref', code, 'assets/vue/components/Some.vue')).toHaveLength(0);
     });
 
     it('refuses any in a TypeScript module and accepts unknown', async () => {

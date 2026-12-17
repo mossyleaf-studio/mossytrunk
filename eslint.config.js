@@ -44,18 +44,6 @@ const rawStorage = {
     'assets/vue/composables/storage.js': 'the one place browser storage is read and written, keyed by workspace',
 };
 
-const typeScriptSource = /<script[^>]*\blang=["']ts["']/;
-const inTypeScript = (rule) => ({
-    ...rule,
-    create: (context) => (context.filename.endsWith('.ts') || typeScriptSource.test(context.sourceCode.text) ? rule.create(context) : {}),
-});
-const converted = {
-    rules: {
-        'define-props-declaration': inTypeScript(pluginVue.rules['define-props-declaration']),
-        'require-typed-ref': inTypeScript(pluginVue.rules['require-typed-ref']),
-    },
-};
-
 export default [
     {
         ignores: ['node_modules/**', 'vendor/**', 'public/**', 'var/**'],
@@ -110,11 +98,11 @@ export default [
     },
     {
         files: ['assets/**/*.{ts,vue}'],
-        plugins: { '@typescript-eslint': tseslint.plugin, converted },
+        plugins: { '@typescript-eslint': tseslint.plugin },
         rules: {
             '@typescript-eslint/no-explicit-any': 'error',
-            'converted/define-props-declaration': ['error', 'type-based'],
-            'converted/require-typed-ref': 'error',
+            'vue/define-props-declaration': ['error', 'type-based'],
+            'vue/require-typed-ref': 'error',
         },
     },
     {
