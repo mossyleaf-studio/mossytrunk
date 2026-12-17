@@ -104,6 +104,13 @@ def rule_own_transaction(path, text, config):
     yield from scan(text, r"^\s*#\[OwnTransaction\b", "list the file in rules.json allow.own-transaction: a route that skips the request transaction must hold no transaction across its remote calls and save through AtomicChange")
 
 
+def rule_own_transaction_listed(root, files, config):
+    texts = dict(files)
+    for path in config.get("allow", {}).get("own-transaction", []):
+        if not re.search(r"^\s*#\[OwnTransaction\b", texts.get(path, ""), re.M):
+            yield path, 1, "listed in rules.json allow.own-transaction but carries no #[OwnTransaction]: put the attribute back or take the file off the list"
+
+
 def rule_variant_equality(path, text, config):
     if not path.startswith("src/") or not path.endswith(".php"):
         return
@@ -352,5 +359,6 @@ PER_REPO = {
     "single-writer": rule_single_writer,
     "only-callers": rule_only_callers,
     "restricted": rule_restricted,
+    "own-transaction-listed": rule_own_transaction_listed,
     "unique-conflict-messages": rule_unique_conflicts,
 }

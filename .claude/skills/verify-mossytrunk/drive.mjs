@@ -33,7 +33,7 @@ const fillDate = async (group, iso) => {
     const [hour, minute] = time.split(':');
     const values = [day, month, year, hour, minute];
     const segments = group.getByRole('spinbutton');
-    for (const index of [2, 1, 0, 3, 4].filter((i) => values[i] !== undefined)) {
+    for (const index of [2, 1, 0, 3, 4].filter((i) => values[i])) {
         await segments.nth(index).click();
         await segments.nth(index).pressSequentially(values[index]);
     }

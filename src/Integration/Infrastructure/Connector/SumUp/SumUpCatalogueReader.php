@@ -147,7 +147,7 @@ final readonly class SumUpCatalogueReader
     {
         $number = str_replace(',', '.', preg_replace('/[^\d,.\-]/', '', $price) ?? '');
 
-        return is_numeric($number) ? (int) round((float) $number * 100) : 0;
+        return is_numeric($number) ? Money::fromDecimal($number)->amount() : 0;
     }
 
     private static function normalized(string $label): string

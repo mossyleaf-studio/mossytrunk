@@ -12,7 +12,7 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 - `detail`: `/events/{id}`: header with place and dates; buttons "Modifier", "Ajouter un don", "Ajouter une dépense" and the links "Vérifier les commandes" and "Faire l'inventaire".
 - `edit`: dialog "Modifier l'événement" with the same fields.
 - `preparation`: card "Préparation": "Prêt le {jour}", "Sorties", "Réassorts", "Préparer un réassort", "Rien à préparer pour cet événement pour l'instant."
-- `report`: receipt "Résultat": Chiffre d'affaires, Coût d'achat, Dépenses, Fournitures, Frais des canaux, Fournitures consommées (inventaire), Dons reçus; "Ventes brutes", "Remises accordées", "{n} commandes", link "Voir les commandes".
+- `report`: an upcoming event without orders shows "Dépenses engagées" (amount, "Pas encore de ventes…") instead; otherwise receipt "Résultat": Chiffre d'affaires, Coût d'achat, Dépenses, Fournitures, Frais des canaux, Fournitures consommées (inventaire), Dons reçus; "Ventes brutes", "Remises accordées", "{n} commandes", link "Voir les commandes".
 - `target`: card "Objectif de ventes": Par jour, Sur l'événement, "Ventes médianes par jour", Déjà vendu, Reste à vendre, "Objectif atteint", or "Objectif hors d'atteinte".
 - `recap`: sold items by type, checkbox "Afficher le détail des articles", "Coût d'achat inconnu (0 €)".
 - `expenses`: table "Dépenses" (Libellé, Montant, Actions, Total); "Ajouter une dépense" (Libellé "Stand, train, hôtel…", Montant, switch "Répartir sur plusieurs événements" with Nombre d'événements / Jusqu'au); edit and delete per row; "partagée sur N événements".
@@ -26,7 +26,7 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 
 - Menu "Marchés & salons"; a row or a name link in either card; the dashboard's event bars; an order's event link.
 - "Vérifier les commandes" and "Faire l'inventaire" are buttons on the event page; "Prêt le…" and the restock button only when preparation applies.
-- The target card needs past events with sales; the missing-order banner needs a stock check that found fewer items than expected.
+- The target card shows only on an event not yet past with expenses, and its history needs past events with sales; the missing-order banner needs a stock check that found fewer items than expected.
 
 ## Driving it with verify
 

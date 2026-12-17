@@ -19,7 +19,7 @@ Orders placed with suppliers (in euros or dollars). Unpacking the parcel checks 
 ## How to get to it (user POV)
 
 - Menu "Fournisseurs"; a reference link opens the detail; the planning's "Passer la commande" on a restock leads to ordering.
-- "Déballer le colis" and "Supprimer" only on an order still "Commandée"; "Fusionner" needs another order of the same supplier and status.
+- "Déballer le colis" and "Supprimer" only on an order still "Commandée"; "Fusionner" is always shown; without another order of the same supplier and status its dialog says "Aucune autre commande de ce fournisseur avec le même statut."
 
 ## Driving it with verify
 

@@ -10,8 +10,8 @@ Where products are sold (a market stall, an online shop, direct sales), each wit
 - `detail`: `/channels/{id}`: "Réglages" (Type, Service lié), "Modifier", "Supprimer {nom}" (not on the main channel).
 - `costs`: card "Frais par commande": "Ajouter un frais" (Nom "Commission Etsy", Montant "€ par commande" or "% de la commande"), edit, delete; empty "Aucun frais."
 - `supplies`: card "Fournitures": chips of the supplies offered on this channel (they can be added to its orders).
-- `prices`: card "Prix": search "Rechercher un produit", table Produit, Prix {principal}, Prix {canal} ("Suit le prix …"), edit pencil (dialog "Prix de {nom} sur {canal}", "Suivre le prix …").
-- `prices-batch`: "Modifier les prix affichés": new price fixed, derived from another price with an adjustment in % or €, or follow the main price; preview; "Appliquer à n produits".
+- `prices`: card "Prix": search "Rechercher un produit", table Produit, Prix {principal} (not on the main channel), Prix {canal} ("Suit le prix …"), edit pencil (dialog "Prix de {nom} sur {canal}", "Suivre le prix …").
+- `prices-batch`: button "Modifier les prix affichés" (dialog "Modifier les prix de {canal}", on the products the search shows): new price fixed, derived from another price with an adjustment in % or €, or follow the main price; preview; "Appliquer à n produits".
 - `main`: on the main channel the card says its prices are the product prices.
 
 ## How to get to it (user POV)
@@ -22,7 +22,7 @@ Where products are sold (a market stall, an online shop, direct sales), each wit
 ## Driving it with verify
 
 - Handles: heading "Canaux de vente", button "Ajouter un canal", dialog titles above.
-- Tour: the list, the add dialog, the "Marchés" detail (headings "Frais par commande", "Fournitures", "Prix"; dialogs "Modifier", "Ajouter un frais", "Modifier les prix affichés", a price pencil), each closed.
+- Tour: the list, the add dialog, the "Marchés" detail (headings "Frais par commande", "Fournitures", "Prix"; dialogs "Modifier {canal}", "Ajouter un frais", "Modifier les prix de {canal}", a price pencil), each closed.
 - Stored: `verify sql "select name, kind, main from sales_channel where workspace_id = (select id from workspace where name = 'Atelier Mousse') order by name"`.
 
 ## Gotchas

@@ -14,6 +14,6 @@ final class EtsyMoney
         $amount = Json::object($amount);
         $divisor = (int) Json::number($amount['divisor'] ?? 100);
 
-        return Money::cents((int) round((float) Json::number($amount['amount'] ?? 0) * 100 / max(1, $divisor)));
+        return Money::cents((int) Json::number($amount['amount'] ?? 0))->prorate(100, max(1, $divisor));
     }
 }
