@@ -30,7 +30,7 @@ final readonly class RequestTransaction
     public function begin(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || self::managesItsOwn($request)) {
+        if (!$event->isMainRequest() || false === $request->attributes->get('transactional') || self::managesItsOwn($request)) {
             return;
         }
 

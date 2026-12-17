@@ -51,6 +51,9 @@ RUN composer dump-autoload --no-dev --classmap-authoritative \
     && mkdir -p var/cache var/log var/share \
     && chown -R www-data:www-data var
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD curl -fsS http://localhost/health || exit 1
+
 ENTRYPOINT ["app-entrypoint"]
 CMD ["--config", "/etc/frankenphp/Caddyfile", "--adapter", "caddyfile"]
 
