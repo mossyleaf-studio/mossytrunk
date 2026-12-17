@@ -675,6 +675,13 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("only-callers", [("src/Order/Application/Recompute/RecomputeHandler.php", call)], config))
         self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/Order.php", "public function chargesOn($event) {}\n")], config))
 
+    def test_an_event_is_rescheduled_only_through_the_scheduler(self):
+        config = {"onlyCallers": [self.configured("onlyCallers", method="reschedule")]}
+        call = "$event->reschedule($period);\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Planning/Application/Release/ReleaseHandler.php", call)], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Event/Domain/EventScheduler.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("tests/Unit/Event/Domain/EventTest.php", call)], config))
+
     def test_only_the_listener_catches_a_unique_violation(self):
         catch = "try {\n} catch (UniqueConstraintViolationException $violation) {\n}\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", catch)))

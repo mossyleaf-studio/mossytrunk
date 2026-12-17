@@ -254,6 +254,15 @@
     },
     "onlyCallers": [
         {
+            "method": "reschedule",
+            "allowed": ["src/Event/Domain/EventScheduler.php", "src/Event/Application/UpdateEvent/UpdateEventHandler.php", "tests/*"],
+            "reason": "an event moves through EventScheduler, which refuses an overlap with another event and orders left outside the new dates",
+            "allowReasons": {
+                "src/Event/Domain/EventScheduler.php": "the only caller of Event::reschedule",
+                "src/Event/Application/UpdateEvent/UpdateEventHandler.php": "calls EventScheduler::reschedule, not Event::reschedule"
+            }
+        },
+        {
             "method": "changeEmail",
             "allowed": ["src/Identity/Application/SignIn/SignInHandler.php", "tests/*"],
             "reason": "an address is taken from the account only at sign-in, and only when the account says it is verified: elsewhere it would let someone claim an address its owner has not proved",
