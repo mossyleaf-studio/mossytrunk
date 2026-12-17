@@ -55,7 +55,7 @@ final class SalesLedgerTest extends KernelTestCase
         $ref = new EventReference($this->event->id(), $this->event->name(), $this->event->period());
         $entityManager->persist($this->event);
         $orders = [
-            Order::place('CMD-1', $this->event->workspace(), $ref, self::paris('2026-04-30 18:00'), new Basket([new OrderedItem($print->sellable('A4'), 2), (new OrderedItem($sticker->sellable(null), 1))->costing(Money::zero())], [new AppliedDiscount('Lot', Money::cents(340))]), null, []),
+            Order::place('CMD-1', $this->event->workspace(), $ref, self::paris('2026-04-30 18:00'), new Basket([new OrderedItem($print->sellable('A4'), 2), new OrderedItem($sticker->sellable(null), 1)], [new AppliedDiscount('Lot', Money::cents(340))]), null, []),
             Order::place('CMD-2', $this->event->workspace(), $ref, new \DateTimeImmutable('2026-04-30T22:30:00+00:00'), new Basket([new OrderedItem($print->sellable('A3'), 1)]), null, []),
             Order::place('CMD-3', $this->event->workspace(), $ref, self::paris('2026-05-01 10:00'), new Basket([new OrderedItem(SellableItem::unknown('Badge', Money::cents(500)), 1)]), null, []),
             Order::place('CMD-4', $this->event->workspace(), $ref, self::paris('2026-05-01 11:00'), new Basket([new OrderedItem($print->sellable('A4'), 5)]), null, []),

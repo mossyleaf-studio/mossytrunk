@@ -56,7 +56,7 @@ final readonly class StockKeeper
 
             if ($quantity > 0) {
                 $stock = $this->stock->for($this->products->get($productId), $item->variant);
-                $priced = $priced || $stock->pricesUnits($item->buyingPrice);
+                $priced = $priced || $stock->hasKnownUnitCost() || !$item->buyingPrice->isZero();
                 $cost = $cost->add($stock->withdraw($quantity, $item->buyingPrice));
             }
 

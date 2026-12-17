@@ -76,9 +76,9 @@ class StockItem
         return $lot;
     }
 
-    public function pricesUnits(Money $fallbackUnitCost): bool
+    public function hasKnownUnitCost(): bool
     {
-        return $this->ledger()->hasUnits() || null !== $this->lastUnitCostCents || !$fallbackUnitCost->isZero();
+        return null !== $this->lastUnitCostCents;
     }
 
     public function withdraw(int $quantity, Money $fallbackUnitCost): Money

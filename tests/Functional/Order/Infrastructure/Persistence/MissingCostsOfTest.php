@@ -36,9 +36,9 @@ final class MissingCostsOfTest extends KernelTestCase
         $stickerItem = $products->get($sticker)->sellable(null);
         $badgeItem = $products->get($badge)->sellable(null);
         $orders = [
-            'uncosted' => Order::placeOn('CMD-1', self::mainChannel(), $workspace, BusinessTime::at('2026-05-01 10:00'), new Basket([(new OrderedItem($stickerItem, 1))->costing(Money::zero()), (new OrderedItem($badgeItem, 2))->costing(Money::cents(100))]), []),
+            'uncosted' => Order::placeOn('CMD-1', self::mainChannel(), $workspace, BusinessTime::at('2026-05-01 10:00'), new Basket([new OrderedItem($stickerItem, 1), (new OrderedItem($badgeItem, 2))->costing(Money::cents(100))]), []),
             'costed' => Order::placeOn('CMD-2', self::mainChannel(), $workspace, BusinessTime::at('2026-05-01 11:00'), new Basket([(new OrderedItem($stickerItem, 1))->costing(Money::cents(50))]), []),
-            'other product' => Order::placeOn('CMD-3', self::mainChannel(), $workspace, BusinessTime::at('2026-05-01 12:00'), new Basket([(new OrderedItem($badgeItem, 1))->costing(Money::zero())]), []),
+            'other product' => Order::placeOn('CMD-3', self::mainChannel(), $workspace, BusinessTime::at('2026-05-01 12:00'), new Basket([new OrderedItem($badgeItem, 1)]), []),
         ];
         foreach ($orders as $order) {
             $entityManager->persist($order);
