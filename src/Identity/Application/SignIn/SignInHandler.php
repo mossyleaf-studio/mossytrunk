@@ -32,7 +32,7 @@ final readonly class SignInHandler
     public function __invoke(SignIn $command): User
     {
         $user = $this->users->findByAccountId($command->accountId) ?? $this->linkByEmail($command) ?? $this->join($command);
-        if (null !== $command->email) {
+        if ($command->emailVerified && null !== $command->email) {
             $this->followEmail($user, $command->email);
         }
         $this->transaction->commit();
