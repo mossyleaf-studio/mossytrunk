@@ -120,6 +120,13 @@
             "reason": "a design's declinations change only through Declinations, built per call over the mapped collection"
         },
         {
+            "file": "src/Design/Domain/Declination.php",
+            "props": ["variants"],
+            "writers": ["adjust", "renameVariant"],
+            "mustCall": "variantSet",
+            "reason": "a declination's variants change only through ProductVariants, which refuses empty and duplicate labels"
+        },
+        {
             "file": "src/Product/Domain/Product.php",
             "props": ["variants"],
             "writers": ["addVariant", "removeVariant", "renameVariant", "replaceVariants"],

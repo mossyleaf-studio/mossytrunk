@@ -8,6 +8,7 @@ use App\Design\Domain\Exception\AdaptationsPending;
 use App\Design\Domain\Exception\DeclinationAlreadyProduced;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\UnknownAdaptation;
+use App\Product\Domain\ProductVariants;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\VariantLabel;
@@ -113,7 +114,7 @@ class Declination
 
         $this->productName = $productName;
         $this->sellingPrice = $sellingPrice;
-        $this->variants = $variants;
+        $this->variants = $this->variantSet()->replacedBy($variants)->labels();
     }
 
     public function tick(string $adaptation, bool $done): void
@@ -142,7 +143,12 @@ class Declination
 
     public function renameVariant(string $from, string $to): void
     {
-        $this->variants = VariantLabel::renamed($this->variants, $from, $to);
+        $this->variants = $this->variantSet()->renamed($from, $to)->labels();
+    }
+
+    private function variantSet(): ProductVariants
+    {
+        return ProductVariants::of($this->variants);
     }
 
     public function usesVariant(string $variant): bool

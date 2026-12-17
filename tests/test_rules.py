@@ -655,6 +655,14 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.repo("single-writer", [(path, "function addLine() { $this->lines[] = $l; }")], {"singleWriter": [entry]})))
         self.assertEqual([], self.repo("single-writer", [(path, "function addLine() { $this->assertOpen(); $this->lines[] = $l; }")], {"singleWriter": [entry]}))
 
+    def test_single_writer_guard_covers_variant_writers_of_a_declination(self):
+        path = "src/Design/Domain/Declination.php"
+        entry = {"file": path, "props": ["variants"], "writers": ["adjust", "renameVariant"], "mustCall": "variantSet", "reason": "checked labels"}
+        unchecked = "function adjust($v) { $this->variants = $v; }\nfunction renameVariant() { $this->variants = $this->variantSet()->renamed($a, $b)->labels(); }"
+        checked = "function adjust($v) { $this->variants = $this->variantSet()->replacedBy($v)->labels(); }\nfunction renameVariant() { $this->variants = $this->variantSet()->renamed($a, $b)->labels(); }"
+        self.assertEqual(1, len(self.repo("single-writer", [(path, unchecked)], {"singleWriter": [entry]})))
+        self.assertEqual([], self.repo("single-writer", [(path, checked)], {"singleWriter": [entry]}))
+
     def test_single_writer_entries_follow_the_code(self):
         entry = {"file": "src/Order/Domain/Order.php", "props": ["lines"], "writers": ["addLine"], "reason": "guarded"}
         self.assertEqual(1, len(self.repo("single-writer", [], {"singleWriter": [entry]})))
