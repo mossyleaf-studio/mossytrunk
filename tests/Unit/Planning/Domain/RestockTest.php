@@ -96,7 +96,7 @@ final class RestockTest extends TestCase
         $textile = Supplier::create(TestWorkspace::get(), 'Atelier Textile');
         $event = self::event('2026-09-08', '2026-09-09');
 
-        $restock->revise($textile->id(), 'tote bags', $event->id(), 20);
+        $restock->revise($textile->id(), 'tote bags', $event->id(), 20, 'Imprimerie du Lac');
 
         self::assertSame($textile->id(), $restock->supplierId());
         self::assertSame('tote bags', $restock->note());
@@ -111,20 +111,29 @@ final class RestockTest extends TestCase
 
         $this->expectException(NonPositiveLeadTime::class);
 
-        $restock->revise($this->printer->id(), null, $this->event->id(), -2);
+        $restock->revise($this->printer->id(), null, $this->event->id(), -2, 'Imprimerie du Lac');
     }
 
-    public function testAnOrderedRestockOnlyAcceptsItsOrdersSupplier(): void
+    public function testAnOrderedRestockRefusesAnotherSupplierWhenRevised(): void
     {
         $restock = $this->restock();
         $textile = Supplier::create(TestWorkspace::get(), 'Atelier Textile');
-
-        self::assertTrue($restock->acceptsSupplier($textile->id()));
-
         $restock->orderedThrough($this->order($this->printer, '2026-06-28'), 'Imprimerie du Lac');
 
-        self::assertFalse($restock->acceptsSupplier($textile->id()));
-        self::assertTrue($restock->acceptsSupplier($this->printer->id()));
+        $this->expectExceptionObject(new RestockFromAnotherSupplier('Imprimerie du Lac'));
+
+        $restock->revise($textile->id(), null, $this->event->id(), 10, 'Imprimerie du Lac');
+    }
+
+    public function testAnOrderedRestockStillRevisesWithItsOrdersSupplier(): void
+    {
+        $restock = $this->restock();
+        $restock->orderedThrough($this->order($this->printer, '2026-06-28'), 'Imprimerie du Lac');
+
+        $restock->revise($this->printer->id(), 'stickers holo', $this->event->id(), 12, 'Imprimerie du Lac');
+
+        self::assertSame('stickers holo', $restock->note());
+        self::assertSame(12, $restock->leadDays());
     }
 
     public function testTickingMarksItOrderedOnThatDayThenUntickingClearsIt(): void
@@ -192,7 +201,7 @@ final class RestockTest extends TestCase
 
         self::assertNull($restock->supplierOrderId());
         self::assertSame('2026-06-27', $restock->orderedOn()?->format('Y-m-d'));
-        $restock->revise($this->printer->id(), 'stickers holo', $this->event->id(), 10);
+        $restock->revise($this->printer->id(), 'stickers holo', $this->event->id(), 10, 'Imprimerie du Lac');
         self::assertSame('stickers holo', $restock->note());
     }
 

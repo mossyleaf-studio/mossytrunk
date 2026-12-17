@@ -56,13 +56,12 @@ class Restock
         return new self($workspace, $supplierId, $note, $eventId, $leadDays);
     }
 
-    public function acceptsSupplier(Ulid $supplierId): bool
+    public function revise(Ulid $supplierId, ?string $note, Ulid $eventId, int $leadDays, string $currentSupplierName): void
     {
-        return null === $this->supplierOrderId || $this->supplierId->equals($supplierId);
-    }
+        if (null !== $this->supplierOrderId && !$this->supplierId->equals($supplierId)) {
+            throw new RestockFromAnotherSupplier($currentSupplierName);
+        }
 
-    public function revise(Ulid $supplierId, ?string $note, Ulid $eventId, int $leadDays): void
-    {
         $this->apply($supplierId, $note, $eventId, $leadDays);
     }
 
