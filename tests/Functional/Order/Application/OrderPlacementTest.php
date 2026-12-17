@@ -17,6 +17,8 @@ use App\Order\Domain\OrderedItem;
 use App\Product\Domain\ProductRepository;
 use App\Sales\Domain\SalesChannelRepository;
 use App\Shared\Domain\Money;
+use App\Stock\Application\Restock\Restock;
+use App\Stock\Application\Restock\RestockHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
@@ -66,6 +68,20 @@ final class OrderPlacementTest extends KernelTestCase
         self::assertSame(['3 stickers pour 10 €'], array_map(static fn ($discount) => $discount->label, $discounted->appliedDiscounts()));
         self::assertSame(['Remise'], array_map(static fn ($discount) => $discount->label, $plain->appliedDiscounts()));
         self::assertNotSame($discounted->reference(), $plain->reference());
+    }
+
+    public function testAGiftReceivedAtZeroSellsWithAKnownZeroCostWhileAnUnpricedProductDoesNot(): void
+    {
+        $event = self::getContainer()->get(EventRepository::class)->get(Ulid::fromString($this->eventId));
+        $gift = self::createProduct('Gift', 300);
+        $unpriced = self::createProduct('Unpriced', 300);
+        self::getContainer()->get(RestockHandler::class)(new Restock($gift, null, 5, 0));
+        $command = new PlaceOrder(new \DateTimeImmutable('2026-07-10 15:30'), [new RequestedLine($gift, null, 1), new RequestedLine($unpriced, null, 1)]);
+
+        $order = $this->placement()->manual($command, self::getContainer()->get(SalesChannelRepository::class)->main(), $event);
+
+        self::assertSame(1, $order->unknownCostLines());
+        self::assertSame([0, 0], array_map(static fn ($line): int => $line->cost()->amount(), $order->lines()));
     }
 
     private function placement(): OrderPlacement

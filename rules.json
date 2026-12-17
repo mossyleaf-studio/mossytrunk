@@ -299,6 +299,13 @@
     },
     "restricted": [
         {
+            "paths": ["src/*/Domain/*"],
+            "pattern": "->cost(\\(\\))?->isZero\\(\\)",
+            "reason": "a zero cost is a real cost (a gift, an own production): an unknown cost is null, never 0",
+            "allow": [],
+            "allowReasons": {}
+        },
+        {
             "paths": ["src/*/Fake*.php"],
             "pattern": "^\\s*(?:private|protected|public)\\s+(?!readonly\\b|const\\b|function\\b|static\\b)[\\w?\\\\|]+\\s+\\$",
             "unless": "implements[^{]*\\bResetInterface\\b",
