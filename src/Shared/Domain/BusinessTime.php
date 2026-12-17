@@ -33,6 +33,11 @@ final class BusinessTime
         return self::local($moment)->format(\DATE_ATOM);
     }
 
+    public static function midnightOfDate(\DateTimeImmutable $date): \DateTimeImmutable
+    {
+        return self::at($date->format('Y-m-d'));
+    }
+
     public static function midnightOf(\DateTimeImmutable $moment): \DateTimeImmutable
     {
         return self::at(self::day($moment));

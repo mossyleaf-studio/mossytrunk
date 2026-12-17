@@ -120,12 +120,12 @@ class Release
 
     public function releaseDayOn(EventDays $days): \DateTimeImmutable
     {
-        return BusinessTime::midnightOf($this->day ?? $days->start);
+        return BusinessTime::midnightOfDate($this->day ?? $days->start);
     }
 
     public function releaseDay(?EventDays $days): \DateTimeImmutable
     {
-        return null === $days ? BusinessTime::midnightOf($this->day ?? throw new \LogicException('A release on an event needs the days of its event.')) : $this->releaseDayOn($days);
+        return null === $days ? BusinessTime::midnightOfDate($this->day ?? throw new \LogicException('A release on an event needs the days of its event.')) : $this->releaseDayOn($days);
     }
 
     public function isPastOn(\DateTimeImmutable $today, ?EventDays $days): bool

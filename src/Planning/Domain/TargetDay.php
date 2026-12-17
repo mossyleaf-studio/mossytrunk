@@ -20,6 +20,6 @@ final class TargetDay
             throw new DayAndEvent();
         }
 
-        return null === $day ? null : BusinessTime::midnightOf($day);
+        return null === $day ? null : BusinessTime::midnightOfDate($day);
     }
 }
