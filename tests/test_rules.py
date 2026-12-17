@@ -199,7 +199,9 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual(1, len(self.restricted_in_repo(mapper, line)), line)
         self.assertEqual([], self.restricted_in_repo(mapper, "        $code = Required::string('Fnac', $transaction, 'transaction_code');\n"))
         self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyConnector.php", "        $id = Json::string($receipt['receipt_id'] ?? '');\n"))
-        self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php", "        $tip = Json::number($transaction['tip_amount'] ?? 0);\n"))
+        sumup = "src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php"
+        self.assertEqual(1, len(self.restricted_in_repo(sumup, "        $code = Json::string($transaction['transaction_code'] ?? '');\n")))
+        self.assertEqual([], self.restricted_in_repo(sumup, "        $tip = Json::number($transaction['tip_amount'] ?? 0);\n"))
 
     def test_every_ordering_ends_with_the_id_of_its_rows(self):
         repository = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignRepository.php"

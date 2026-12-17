@@ -904,19 +904,13 @@
             "paths": [
                 "src/Integration/Infrastructure/Connector/*/*Mapper.php"
             ],
-            "pattern": "\\?\\? ''|\\?\\? 0\\b|\\?\\? '0'|new \\\\DateTimeImmutable\\(Json::string\\(",
+            "pattern": "\\['(?:transaction_code|timestamp|amount|receipt_id|create_timestamp|created_timestamp|update_timestamp|updated_timestamp|listing_id)'\\]\\s*\\?\\?|new \\\\DateTimeImmutable\\(Json::string\\(",
             "reason": "a field a sale cannot do without (code, amount, timestamp, receipt id) is read through RequiredField, which refuses the sale: a default would book it today at 0 EUR",
             "allow": [
-                "src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php",
-                "src/Integration/Infrastructure/Connector/Etsy/EtsyPayloadMapper.php",
-                "src/Integration/Infrastructure/Connector/Etsy/EtsyCatalogueMapper.php",
-                "src/Integration/Infrastructure/Connector/Website/WebsitePayloadMapper.php"
+                "src/Integration/Infrastructure/Connector/Etsy/EtsyCatalogueMapper.php"
             ],
             "allowReasons": {
-                "src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php": "the tip, the payout fee, a product's price and name and the payment type are optional in a SumUp transaction (a keypad amount has no name, an unpaid transaction no payout); the code, timestamp and amount go through RequiredField",
-                "src/Integration/Infrastructure/Connector/Etsy/EtsyPayloadMapper.php": "the status, a line's SKU, title and variations are optional on an Etsy receipt; the receipt id, its timestamps and each listing id go through RequiredField",
-                "src/Integration/Infrastructure/Connector/Etsy/EtsyCatalogueMapper.php": "reads listings for the catalogue, not sales: a listing without id or title is skipped, a missing SKU or price means none",
-                "src/Integration/Infrastructure/Connector/Website/WebsitePayloadMapper.php": "the id and date are checked right after being read and refused when blank; the reference, SKU, name and variant are optional"
+                "src/Integration/Infrastructure/Connector/Etsy/EtsyCatalogueMapper.php": "reads listings for the catalogue, not sales: a listing without id or title is skipped, a missing SKU or price means none"
             }
         }
     ]
