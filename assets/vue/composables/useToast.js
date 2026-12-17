@@ -3,7 +3,7 @@ import { reactive } from 'vue';
 const state = reactive({ toasts: [] });
 let nextId = 1;
 
-const DURATION = { success: 3500, error: 7000, info: 4000 };
+const DURATION = { success: 3500, error: 7000, warning: 7000, info: 4000 };
 
 function push(type, message) {
     state.toasts.push({ id: nextId++, type, message, duration: DURATION[type] });
@@ -37,6 +37,7 @@ export function useToast() {
         toasts: state.toasts,
         success: (message) => push('success', message),
         error: (message) => push('error', message),
+        warning: (message) => push('warning', message),
         info: (message) => push('info', message),
         attempt,
         dismiss,

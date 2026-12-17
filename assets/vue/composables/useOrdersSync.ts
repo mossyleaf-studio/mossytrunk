@@ -23,9 +23,12 @@ export function useOrdersSync(services: Services, reloads: Array<() => Promise<u
             for (const importer of readyImporters.value) {
                 await importer.run();
             }
-            await Promise.all([...reloads.map((reload) => reload()), services.load()]);
         } finally {
-            syncing.value = false;
+            try {
+                await Promise.all([...reloads.map((reload) => reload()), services.load()]);
+            } finally {
+                syncing.value = false;
+            }
         }
     }
 

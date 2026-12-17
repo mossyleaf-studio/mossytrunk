@@ -14,7 +14,7 @@ export function useConnectedServicesSettings() {
     const { t } = useI18n();
     const services = useServices();
     const toast = useToast();
-    const { articles: products, load: loadProducts } = useProducts();
+    const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
     const { importers, importerOf, importingSales } = useServiceImporters(services.added);
     const modal = useServiceModal();
     const catalogue = useCatalogueSync({ services, importerOf, loadProducts });
@@ -28,7 +28,7 @@ export function useConnectedServicesSettings() {
 
     async function importSales(service) {
         const importer = importerOf(service);
-        if (await importer.run()) {
+        if (await importer?.run()) {
             await Promise.all([services.load(), loadProducts()]);
         }
         return importer;
@@ -86,6 +86,8 @@ export function useConnectedServicesSettings() {
         onRemove,
         onSaved,
         products,
+        productsError,
+        loadProducts,
         reimport,
         services,
     };

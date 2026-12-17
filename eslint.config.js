@@ -24,6 +24,15 @@ const formResetGuard = {
     message: 'A form reset from a prop wipes what the user is typing on every refresh: fill the form with useFormFrom(source, read), which skips the reset while it is dirty.',
 };
 
+const attemptGuard = {
+    selector: "CallExpression[callee.object.name='toast'][callee.property.name='attempt']",
+    message: 'Run a write through useMutation().run or useFormSubmit: a bare toast.attempt has no busy lock, so a double click posts twice.',
+};
+
+const bareAttempt = {
+    'assets/vue/components/settings/AppearanceSettings.vue': 'saves the theme in one call with no list to reload; the swatches stay clickable while it saves',
+};
+
 const formReset = {
     'assets/vue/components/products/ProductForm.vue': 'follows the kind chosen by the page only while creating, before anything is typed',
 };
@@ -152,7 +161,7 @@ export default [
     },
     {
         files: ['assets/vue/components/**/*.vue'],
-        rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, formResetGuard] },
+        rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, formResetGuard, attemptGuard] },
     },
     {
         files: ['assets/vue/components/**/*.{js,ts,vue}'],
@@ -167,7 +176,8 @@ export default [
     ...Object.keys(nonMoneyRounding).map((file) => ({ files: [file], rules: { 'no-restricted-properties': 'off' } })),
     ...Object.keys(rawNetwork).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...storageGlobals] } })),
     ...Object.keys(rawStorage).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...networkGlobals] } })),
-    ...Object.keys(formReset).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard] } })),
+    ...Object.keys(formReset).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, attemptGuard] } })),
+    ...Object.keys(bareAttempt).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, formResetGuard] } })),
     ...Object.keys(currentTime).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard] } })),
     {
         files: ['assets/vue/composables/responseCache.ts'],

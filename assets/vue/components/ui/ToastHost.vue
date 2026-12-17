@@ -61,6 +61,7 @@ function onOpenChange(id, open) {
 }
 
 .toast--error { border-left-color: var(--color-danger); }
+.toast--warning { border-left-color: var(--color-warning); }
 .toast--info { border-left-color: var(--color-muted); }
 
 .toast__message { flex: 1; }

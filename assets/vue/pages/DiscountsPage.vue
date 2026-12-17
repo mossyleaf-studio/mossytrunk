@@ -19,7 +19,7 @@ import { useSaved } from '../composables/useSaved.js';
 const dirty = reactive({});
 
 const { rules, loadError, currentRules, pastRules, load, create, update, setActive, remove } = useDiscountRules();
-const { articles: products, load: loadProducts } = useProducts();
+const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
 const { types, load: loadTypes } = useProductTypes();
 const toast = useToast();
 const { run } = useMutation({ reload: () => load() });
@@ -109,6 +109,7 @@ onMounted(async () => {
         </div>
 
         <BaseModal v-model:open="modalOpen" :dirty="dirty.modalOpen" :title="modalTitle">
+            <LoadFailure v-if="productsError" :error="productsError" @retry="loadProducts" />
             <DiscountRuleForm v-model:dirty="dirty.modalOpen" :rule="editing" :products="products" :types="types" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
         </BaseModal>
     </AppLayout>

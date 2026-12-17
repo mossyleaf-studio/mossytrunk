@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetToastsForTests, useToast } from './useToast.js';
 import { useMutation, useMutationBusy } from './useMutation.js';
 
+vi.mock('../i18n/index.js', () => ({ t: (key) => key }));
+
 const { toasts } = useToast();
 
 describe('useMutation', () => {
@@ -54,10 +56,10 @@ describe('useMutation', () => {
         expect(await mutation.run(async () => {})).toBe(true);
     });
 
-    it('reports success without an error toast when the reload fails after the write', async () => {
+    it('reports success and warns that the list is stale when the reload fails after the write', async () => {
         const reload = vi.fn(async () => { throw new Error('Offline'); });
         expect(await useMutation({ reload }).run(async () => {}, 'Saved')).toBe(true);
-        expect(toasts.map((toast) => toast.type)).toEqual(['success']);
+        expect(toasts.map((toast) => [toast.type, toast.message])).toEqual([['success', 'Saved'], ['warning', 'common.savedNotRefreshed']]);
     });
 
     it('hands its busy flag to the components below and defaults to idle elsewhere', async () => {
