@@ -25,6 +25,7 @@ trait RunsChildProcesses
         $maintenance->executeStatement(\sprintf('CREATE DATABASE %s', self::database()));
         $maintenance->close();
         self::finish(self::start(['bin/console', 'doctrine:migrations:migrate', '--no-interaction', '--env=test'], []));
+        self::finish(self::start(['tests/Support/Concurrency/child.php', 'boot'], []));
     }
 
     private static function dropDatabase(): void

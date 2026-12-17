@@ -21,10 +21,11 @@ final class Barrier
         self::$passed = true;
         touch($directory.'/'.$name);
         $connection = $args->getObjectManager()->getConnection();
-        for ($deadline = microtime(true) + 200; microtime(true) < $deadline; usleep(10_000)) {
+        for ($deadline = microtime(true) + 30; microtime(true) < $deadline; usleep(10_000)) {
             if (2 <= \count(glob($directory.'/*') ?: [])) {
                 return;
             }
+            $connection->executeQuery('SELECT pg_stat_clear_snapshot()');
             $waiting = $connection->fetchOne("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND wait_event = 'advisory'");
             if (is_numeric($waiting) && $waiting > 0) {
                 self::$sawWaiter = true;
