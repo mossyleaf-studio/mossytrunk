@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Design\Domain;
 
+use App\Design\Domain\Exception\AdaptationsPending;
 use App\Design\Domain\Exception\DeclinationAlreadyProduced;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\UnknownAdaptation;
@@ -81,7 +82,15 @@ class Declination
         return null !== $this->productId;
     }
 
-    public function assertEditable(): void
+    public function assertAdapted(): void
+    {
+        $count = \count($this->pendingAdaptations());
+        if ($count > 0) {
+            throw new AdaptationsPending($this->displayName(), $count);
+        }
+    }
+
+    private function assertEditable(): void
     {
         if ($this->isProduced()) {
             throw new DeclinationAlreadyProduced($this->displayName());
@@ -93,6 +102,7 @@ class Declination
      */
     public function adjust(string $productName, Money $sellingPrice, array $variants): void
     {
+        $this->assertEditable();
         $productName = trim($productName);
         if ('' === $productName) {
             throw new EmptyDesignName('product');
@@ -108,6 +118,7 @@ class Declination
 
     public function tick(string $adaptation, bool $done): void
     {
+        $this->assertEditable();
         if (!\in_array($adaptation, $this->adaptations, true)) {
             throw new UnknownAdaptation($adaptation);
         }

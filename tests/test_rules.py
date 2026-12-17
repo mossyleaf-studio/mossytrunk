@@ -350,6 +350,18 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual([], self.repo("only-callers", [("src/Stock/Domain/StockLots.php", call)], config))
             self.assertEqual([], self.repo("only-callers", [("tests/Unit/Stock/Domain/StockLotsTest.php", call)], config))
 
+    def test_a_type_changes_its_variants_only_through_type_variants(self):
+        entry = self.configured("singleWriter", file="src/Product/Domain/ProductType.php")
+        config = {"singleWriter": [entry]}
+        path = entry["file"]
+        guarded = "".join("function %s() { $this->variants = $this->variantSet()->labels(); $this->archivedVariants = $this->variantSet()->archivedLabels(); }\n" % name for name in entry["writers"])
+        sneaky = "function classify() { $this->archivedVariants[] = $v; }\n"
+        forgetful = "function defineVariants() { $this->variants = array_values($v); }\n"
+        self.assertEqual([], self.repo("single-writer", [(path, guarded)], config))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + sneaky)], config)))
+        unguarded = guarded.replace("function defineVariants() { $this->variants = $this->variantSet()->labels(); $this->archivedVariants = $this->variantSet()->archivedLabels(); }", forgetful.strip())
+        self.assertEqual(1, len(self.repo("single-writer", [(path, unguarded)], config)))
+
     def test_only_product_use_cases_offer_variants_to_a_type(self):
         for method in ("offerVariant", "offerVariants"):
             entry = self.configured("onlyCallers", method=method)

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Design\Domain;
 
-use App\Design\Domain\Exception\AdaptationsPending;
 use App\Design\Domain\Exception\AlreadyDeclined;
 use App\Design\Domain\Exception\DesignHasProducts;
 use App\Design\Domain\Exception\EmptyDesignName;
@@ -103,8 +102,7 @@ class Design
 
         $declination = new Declination($this, $gabarit, $now);
         $this->declinations->add($declination);
-        $this->status = DesignStatus::InProgress;
-        $this->current = true;
+        $this->markInProgress();
 
         return $declination;
     }
@@ -126,11 +124,11 @@ class Design
         return $declination;
     }
 
-    public function withdraw(Ulid $declinationId): void
+    public function withdraw(Ulid $declinationId, \DateTimeImmutable $now): void
     {
         $this->declinations->removeElement($this->declination($declinationId));
-        if ([] === $this->pendingDeclinations() && [] !== $this->declinations()) {
-            $this->status = DesignStatus::Validated;
+        if (!$this->isValidated() && [] === $this->pendingDeclinations() && [] !== $this->declinations()) {
+            $this->markValidated($now);
         }
     }
 
@@ -139,16 +137,12 @@ class Design
      */
     public function adjust(Ulid $declinationId, string $productName, Money $sellingPrice, array $variants): void
     {
-        $declination = $this->declination($declinationId);
-        $declination->assertEditable();
-        $declination->adjust($productName, $sellingPrice, $variants);
+        $this->declination($declinationId)->adjust($productName, $sellingPrice, $variants);
     }
 
     public function tick(Ulid $declinationId, string $adaptation, bool $done): void
     {
-        $declination = $this->declination($declinationId);
-        $declination->assertEditable();
-        $declination->tick($adaptation, $done);
+        $this->declination($declinationId)->tick($adaptation, $done);
     }
 
     /**
@@ -170,10 +164,7 @@ class Design
             $names[$key] = true;
         }
         foreach ($pending as $declination) {
-            $count = \count($declination->pendingAdaptations());
-            if ($count > 0) {
-                throw new AdaptationsPending($declination->displayName(), $count);
-            }
+            $declination->assertAdapted();
         }
 
         $this->markValidated($validatedAt);
@@ -206,6 +197,12 @@ class Design
         if ($this->hasProducts()) {
             throw new DesignHasProducts($this->name);
         }
+    }
+
+    private function markInProgress(): void
+    {
+        $this->status = DesignStatus::InProgress;
+        $this->current = true;
     }
 
     private function markValidated(\DateTimeImmutable $at): void
