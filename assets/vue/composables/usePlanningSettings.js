@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 
 const SETTINGS_URL = '/api/planning-settings';
 

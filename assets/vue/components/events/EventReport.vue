@@ -5,7 +5,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import ResultReceipt from '../reporting/ResultReceipt.vue';
 import OrderRecap from './OrderRecap.vue';
 import SalesTarget from './SalesTarget.vue';
-import { formatPercent } from '../../composables/useMoney.js';
+import { formatPercent } from '../../composables/useMoney.ts';
 import { resultLines } from '../../composables/useResultLines.js';
 
 const props = defineProps({

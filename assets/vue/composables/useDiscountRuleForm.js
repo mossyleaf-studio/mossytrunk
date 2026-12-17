@@ -1,5 +1,5 @@
 import { computed, reactive } from 'vue';
-import { toBasisPoints } from './cents.js';
+import { toBasisPoints } from './cents.ts';
 import { pricingDay, regularPrice, savingOn } from './useRulePrice.js';
 
 export const emptyTarget = () => ({ kind: 'type', id: '', variant: '', collectionId: '' });

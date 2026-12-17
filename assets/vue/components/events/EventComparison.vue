@@ -6,9 +6,9 @@ import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import SortableHeader from '../ui/SortableHeader.vue';
 import KeptShareTrack from '../reporting/KeptShareTrack.vue';
-import { prorate } from '../../composables/cents.js';
+import { prorate } from '../../composables/cents.ts';
 import { formatDate } from '../../composables/useDate.js';
-import { formatRatio } from '../../composables/useMoney.js';
+import { formatRatio } from '../../composables/useMoney.ts';
 import { useSort } from '../../composables/useSort.js';
 
 const props = defineProps({

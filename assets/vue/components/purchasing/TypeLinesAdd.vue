@@ -10,7 +10,7 @@ import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import FieldError from '../ui/FieldError.vue';
 import VariantPicker from '../products/VariantPicker.vue';
 import PurchaseLineField from './PurchaseLineField.vue';
-import { equally } from '../../composables/cents.js';
+import { equally } from '../../composables/cents.ts';
 import { lineLabel } from '../../composables/usePurchasing.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 import { sameVariant } from '../../composables/useVariantStock.js';

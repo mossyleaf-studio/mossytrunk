@@ -15,7 +15,7 @@ import EventStrip from './EventStrip.vue';
 import StockStateBadge from './StockStateBadge.vue';
 import VerdictBadge from './VerdictBadge.vue';
 import VerdictTiles from './VerdictTiles.vue';
-import { formatCents } from '../../composables/useMoney.js';
+import { formatCents } from '../../composables/useMoney.ts';
 import { QUADRANTS, VERDICTS, formatRate, orDash, reasonSentence } from '../../composables/useProductAnalysis.js';
 import { queryText } from '../../composables/useQueryState.js';
 import { normalize } from '../../composables/useSearch.js';

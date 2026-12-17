@@ -1,27 +1,29 @@
-import { request, send } from './http.js';
+import { request, send } from './http.ts';
 
 const MAX_RESPONSES = 50;
-const responses = new Map();
-const fetching = new Map();
-const loadedOnPage = new Map();
+const responses = new Map<string, unknown>();
+const fetching = new Map<string, Promise<unknown>>();
+const loadedOnPage = new Map<object, string>();
 let generation = 0;
-let preloaded = new Map();
+let preloaded = new Map<string, unknown>();
+
+type Preloaded = { found: false } | { found: true; data: unknown };
 
 document.addEventListener('turbo:visit', () => {
     loadedOnPage.clear();
     preloaded = new Map();
 });
 
-function remember(url, data) {
+function remember(url: string, data: unknown): void {
     responses.delete(url);
     responses.set(url, data);
-    if (responses.size > MAX_RESPONSES) responses.delete(responses.keys().next().value);
+    if (responses.size > MAX_RESPONSES) responses.delete(responses.keys().next().value as string);
 }
 
-function takePreloaded(url) {
+function takePreloaded(url: string): Preloaded {
     const element = document.getElementById('app-preload');
     if (element) {
-        preloaded = new Map(Object.entries(JSON.parse(element.textContent)));
+        preloaded = new Map(Object.entries(JSON.parse(element.textContent ?? '{}')));
         element.remove();
     }
     if (!preloaded.has(url)) return { found: false };
@@ -30,10 +32,10 @@ function takePreloaded(url) {
     return { found: true, data };
 }
 
-function fresh(url, quietly) {
+function fresh(url: string, quietly: boolean): Promise<unknown> {
     if (!fetching.has(url)) {
         const startedAt = generation;
-        const pending = (quietly ? send('GET', url) : request('GET', url))
+        const pending: Promise<unknown> = (quietly ? send<unknown>('GET', url) : request<unknown>('GET', url))
             .then((data) => {
                 if (startedAt === generation) remember(url, data);
                 return data;
@@ -43,30 +45,30 @@ function fresh(url, quietly) {
             });
         fetching.set(url, pending);
     }
-    return fetching.get(url);
+    return fetching.get(url) as Promise<unknown>;
 }
 
-export async function load(url, target) {
+export async function load<T>(url: string, target: { value: T }): Promise<T> {
     loadedOnPage.set(target, url);
     const preload = takePreloaded(url);
     if (preload.found) {
         remember(url, preload.data);
-        target.value = preload.data;
-        return preload.data;
+        target.value = preload.data as T;
+        return preload.data as T;
     }
     const cached = responses.has(url);
-    if (cached) target.value = responses.get(url);
+    if (cached) target.value = responses.get(url) as T;
     const startedAt = generation;
-    const data = await fresh(url, cached);
+    const data = (await fresh(url, cached)) as T;
     if (loadedOnPage.get(target) === url && startedAt === generation) target.value = data;
     return data;
 }
 
-export function loadedUrls() {
+export function loadedUrls(): string[] {
     return [...new Set(loadedOnPage.values())];
 }
 
-export function writeSucceeded(refreshed) {
+export function writeSucceeded(refreshed: Record<string, unknown>): void {
     generation += 1;
     responses.clear();
     fetching.clear();

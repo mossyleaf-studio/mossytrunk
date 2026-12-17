@@ -1,5 +1,5 @@
 import { perLocale } from '../i18n/locale.js';
-import { formatCents } from './useMoney.js';
+import { formatCents } from './useMoney.ts';
 
 export const VERDICTS = ['restock', 'discontinue', 'reprice', 'watch', 'keep', 'too_early'];
 

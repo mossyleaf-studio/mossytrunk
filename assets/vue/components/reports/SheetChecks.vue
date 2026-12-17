@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { formatCents } from '../../composables/useMoney.js';
+import { formatCents } from '../../composables/useMoney.ts';
 import { POPULAR_QUADRANTS, formatRate } from '../../composables/useProductAnalysis.js';
 
 const props = defineProps({

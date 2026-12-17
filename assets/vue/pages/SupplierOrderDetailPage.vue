@@ -14,7 +14,7 @@ import MergeSupplierOrderForm from '../components/purchasing/MergeSupplierOrderF
 import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderReception from '../components/purchasing/SupplierOrderReception.vue';
 import { formatDate, formatDateTime } from '../composables/useDate.js';
-import { formatCents } from '../composables/useMoney.js';
+import { formatCents } from '../composables/useMoney.ts';
 import { visit } from '../composables/useNavigation.js';
 import { listUrl } from '../composables/useQueryState.js';
 import { useProducts } from '../composables/useProducts.js';

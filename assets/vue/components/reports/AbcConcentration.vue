@@ -7,7 +7,7 @@ import ChartTip from '../ui/ChartTip.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
 import { CLASSES, classTone } from '../../composables/useProductAnalysis.js';
-import { formatCents, formatPercent, formatRatio } from '../../composables/useMoney.js';
+import { formatCents, formatPercent, formatRatio } from '../../composables/useMoney.ts';
 
 const props = defineProps({
     analysis: { type: Object, required: true },

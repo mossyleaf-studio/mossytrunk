@@ -14,7 +14,7 @@ import StatusBadge from '../ui/StatusBadge.vue';
 import StockBadge from './StockBadge.vue';
 import TypeMark from '../ui/TypeMark.vue';
 import { localDay } from '../../composables/useDate.js';
-import { formatRatio } from '../../composables/useMoney.js';
+import { formatRatio } from '../../composables/useMoney.ts';
 import { useCheckedRange } from '../../composables/useCheckedRange.js';
 import { useSort } from '../../composables/useSort.js';
 import { variantStock } from '../../composables/useVariantStock.js';

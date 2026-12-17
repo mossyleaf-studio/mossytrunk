@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { ChevronRight } from '@lucide/vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatRatio } from '../../composables/useMoney.js';
+import { formatRatio } from '../../composables/useMoney.ts';
 
 const props = defineProps({
     title: { type: String, required: true },

@@ -1,4 +1,4 @@
-import { formatCents, formatPercent } from './useMoney.js';
+import { formatCents, formatPercent } from './useMoney.ts';
 
 export const COST_KINDS = { fixed: 'fixed', percent: 'percent' };
 

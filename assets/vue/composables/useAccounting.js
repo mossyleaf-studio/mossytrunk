@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 import { t } from '../i18n/index.js';
 import { capitalize, formatLongMonth, formatMonth } from './useDate.js';
 

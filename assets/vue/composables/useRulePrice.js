@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.js';
-import { prorate } from './cents.js';
-import { formatCents, formatPercent, formatSignedCents } from './useMoney.js';
+import { prorate } from './cents.ts';
+import { formatCents, formatPercent, formatSignedCents } from './useMoney.ts';
 import { formatDate, localDay } from './useDate.js';
 import { sameVariant } from './useVariantStock.js';
 

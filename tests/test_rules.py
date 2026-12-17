@@ -268,6 +268,26 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.sizes(big, {"assets/vue/pages/Big.vue": 320})))
 
 
+    def test_a_typescript_file_above_the_default_size_is_rejected(self):
+        self.assertEqual(1, len(self.sizes([("assets/vue/composables/big.ts", "x\n" * 151)])))
+        self.assertEqual([], self.sizes([("assets/vue/composables/small.ts", "x\n" * 150)]))
+
+    def converted(self, paths, listed=None):
+        files = [(path, "") for path in paths]
+        return [path for path, _, _ in rules_local.PER_REPO["converted-folder"](".", files, {"unconvertedJs": listed or {}})]
+
+    def test_a_new_js_file_in_a_converted_folder_is_rejected(self):
+        folder = "assets/vue/composables/"
+        self.assertEqual([folder + "new.js"], self.converted([folder + "cents.ts", folder + "new.js"]))
+        self.assertEqual([folder + "new.test.js"], self.converted([folder + "cents.ts", folder + "new.test.js"]))
+        self.assertEqual([], self.converted([folder + "cents.ts", folder + "old.js"], {folder + "old.js": "moves with its form"}))
+        self.assertEqual([], self.converted([folder + "cents.ts", folder + "cents.test.ts"]))
+        self.assertEqual([], self.converted(["assets/vue/pages/new.js", folder + "cents.ts"]))
+
+    def test_the_unconverted_js_list_only_shrinks(self):
+        folder = "assets/vue/composables/"
+        self.assertEqual(["rules.json"], self.converted([folder + "cents.ts"], {folder + "gone.js": "moves with its form"}))
+
     def test_variants_are_not_compared_strictly(self):
         self.assertEqual(1, len(self.scan("variant-equality", "src/Order/Domain/OrderLine.php", "return $this->variant === $variant;\n")))
         self.assertEqual(1, len(self.scan("variant-equality", "src/Stock/Application/ProductStock.php", "fn (StockItem $item): bool => $item->variant() !== $line->variant;\n")))

@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
-import { useApi } from './useApi.js';
-import { equally, proportionally } from './cents.js';
+import { useApi } from './useApi.ts';
+import { equally, proportionally } from './cents.ts';
 
 export const SUPPLIER_ORDER_STATUSES = {
     ordered: { label: 'purchasing.status.ordered', tone: 'warning' },
