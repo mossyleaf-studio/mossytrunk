@@ -79,7 +79,7 @@ final readonly class DoctrineProductSalesLedger implements ProductSalesLedger
                     (ARRAY_AGG(l.product_name ORDER BY o.placed_at DESC))[1] AS product_name,
                     SUM(l.quantity) AS quantity, SUM(l.unit_price_cents * l.quantity) AS gross,
                     SUM(l.unit_price_cents * l.quantity - l.discount_cents) AS sales,
-                    SUM(l.cost_cents) AS cost, BOOL_OR(l.cost_cents = 0) AS unknown_cost,
+                    SUM(COALESCE(l.cost_cents, 0)) AS cost, BOOL_OR(l.cost_cents IS NULL) AS unknown_cost,
                     SUM(CASE WHEN l.discount_cents > 0 THEN l.quantity ELSE 0 END) AS discounted_units,
                     SUM(CASE WHEN l.discount_cents > 0 THEN l.unit_price_cents * l.quantity ELSE 0 END) AS discounted_gross
                 FROM order_line l

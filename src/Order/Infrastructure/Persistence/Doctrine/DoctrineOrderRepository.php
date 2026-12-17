@@ -86,7 +86,7 @@ final readonly class DoctrineOrderRepository implements OrderRepository
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'l')->from(Order::class, 'o'), 'o')
             ->join('o.lines', 'l')
-            ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.OrderLine::class.' s WHERE s.productId = :product AND s.cost.cents = 0)')
+            ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.OrderLine::class.' s WHERE s.productId = :product AND s.costCents IS NULL)')
             ->setParameter('product', $productId, UlidType::NAME)
             ->getQuery()
             ->getResult();
