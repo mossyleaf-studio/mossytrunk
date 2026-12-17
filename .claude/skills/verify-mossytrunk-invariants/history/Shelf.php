@@ -101,6 +101,7 @@ final class Shelf
         }
         $products = $stub(ProductRepository::class);
         $products->method('get')->willReturnCallback(static fn (Ulid $id): Product => $byId[(string) $id]);
+        $products->method('findByIds')->willReturnCallback(static fn (array $ids): array => array_intersect_key($byId, array_flip(array_map('strval', $ids))));
         $products->method('find')->willReturnCallback(static fn (Ulid $id): ?Product => $byId[(string) $id] ?? null);
         $stock = $stub(StockRepository::class);
         $stock->method('for')->willReturnCallback(fn (Product $product, ?string $variant): StockItem => $this->stock[$this->nameOf($product, $variant)] ??= StockItem::open($product, $variant));
