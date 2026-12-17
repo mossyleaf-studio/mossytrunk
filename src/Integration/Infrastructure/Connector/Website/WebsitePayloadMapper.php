@@ -5,25 +5,32 @@ declare(strict_types=1);
 namespace App\Integration\Infrastructure\Connector\Website;
 
 use App\Integration\Application\CatalogueChanges;
+use App\Integration\Application\Exception\InvalidServicePayload;
 use App\Integration\Application\ExternalLine;
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
+use App\Integration\Application\UnreadableSale;
+use App\Integration\Infrastructure\Connector\ReadableSale;
+use App\Integration\Infrastructure\Connector\RequiredField;
 use App\Order\Domain\PaymentMethod;
 use App\Shared\Domain\Money;
 use App\Shared\Infrastructure\Http\Json;
 
 final class WebsitePayloadMapper
 {
+    private const string SERVICE = 'Website';
     private const int MAX_REASON = 300;
     private const string NO_REASON = 'HTTP 422';
 
     /**
-     * @return list<ExternalSale>
+     * @return list<ExternalSale|UnreadableSale>
      */
     public function sales(mixed $orders): array
     {
-        return array_map($this->sale(...), self::objects($orders));
+        $list = self::objects($orders) ?? throw new \UnexpectedValueException('The website answered something else than a list of objects.');
+
+        return array_map(fn (array $order): ExternalSale|UnreadableSale => ReadableSale::of($this->sale(...), $order, 'id'), $list);
     }
 
     /**
@@ -31,23 +38,20 @@ final class WebsitePayloadMapper
      */
     public function sale(array $order): ExternalSale
     {
-        $id = trim(Json::string($order['id'] ?? ''));
+        $id = RequiredField::string(self::SERVICE, $order, 'id');
         $reference = trim(Json::string($order['reference'] ?? ''));
-        $placedAt = self::instant($order['placedAt'] ?? null);
-        if ('' === $id || null === $placedAt) {
-            throw new \UnexpectedValueException('A website order needs an id and a date.');
-        }
+        $cancelledAt = '' === trim(Json::string($order['cancelledAt'] ?? '')) ? null : RequiredField::instant(self::SERVICE, $order, 'cancelledAt');
 
         return new ExternalSale(
             $id,
             '' === $reference ? $id : $reference,
-            $placedAt,
-            array_map(self::line(...), self::objects($order['lines'] ?? null)),
-            Money::cents(self::whole($order['goods'] ?? null, 0)),
-            Money::cents(self::whole($order['shipping'] ?? null, 0)),
+            RequiredField::instant(self::SERVICE, $order, 'placedAt'),
+            array_map(self::line(...), self::objects($order['lines'] ?? null) ?? throw new InvalidServicePayload(self::SERVICE, 'lines')),
+            Money::cents(RequiredField::whole(self::SERVICE, $order, 'goods', 0)),
+            Money::cents(RequiredField::whole(self::SERVICE, $order, 'shipping', 0)),
             PaymentMethod::Card,
             Money::zero(),
-            self::instant($order['cancelledAt'] ?? null),
+            $cancelledAt,
         );
     }
 
@@ -87,16 +91,6 @@ final class WebsitePayloadMapper
         return '' === $reason ? self::NO_REASON : mb_substr($reason, 0, self::MAX_REASON);
     }
 
-    private static function instant(mixed $value): ?\DateTimeImmutable
-    {
-        $text = trim(Json::string($value));
-        if ('' === $text) {
-            return null;
-        }
-
-        return date_create_immutable($text) ?: throw new \UnexpectedValueException('A website order has an unreadable date.');
-    }
-
     /**
      * @param array<string, mixed> $line
      */
@@ -109,20 +103,20 @@ final class WebsitePayloadMapper
         return new ExternalLine(
             $sku,
             '' === $name ? $sku : $name,
-            Money::cents(self::whole($line['unitPrice'] ?? null, 0)),
-            self::whole($line['quantity'] ?? null, 1),
+            Money::cents(RequiredField::whole(self::SERVICE, $line, 'unitPrice', 0)),
+            RequiredField::whole(self::SERVICE, $line, 'quantity', 1),
             '' === $variant ? null : $variant,
             sku: '' === $sku ? null : $sku,
         );
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return list<array<string, mixed>>|null
      */
-    private static function objects(mixed $value): array
+    private static function objects(mixed $value): ?array
     {
         if (!\is_array($value) || !array_is_list($value) || !array_all($value, static fn (mixed $item): bool => \is_array($item))) {
-            throw new \UnexpectedValueException('The website answered something else than a list of objects.');
+            return null;
         }
 
         return array_map(Json::object(...), $value);

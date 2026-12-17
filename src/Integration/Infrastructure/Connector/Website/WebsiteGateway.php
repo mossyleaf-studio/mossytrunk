@@ -7,11 +7,12 @@ namespace App\Integration\Infrastructure\Connector\Website;
 use App\Integration\Application\CatalogueChanges;
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\StockedProduct;
+use App\Integration\Application\UnreadableSale;
 
 interface WebsiteGateway
 {
     /**
-     * @return iterable<ExternalSale>
+     * @return iterable<ExternalSale|UnreadableSale>
      */
     public function paidOrders(WebsiteAccess $access): iterable;
 

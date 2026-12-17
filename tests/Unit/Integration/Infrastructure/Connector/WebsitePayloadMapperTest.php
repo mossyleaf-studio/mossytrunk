@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Integration\Infrastructure\Connector;
 
+use App\Integration\Application\Exception\InvalidServicePayload;
+use App\Integration\Application\ExternalSale;
 use App\Integration\Application\StockedCollection;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
+use App\Integration\Application\UnreadableSale;
 use App\Integration\Infrastructure\Connector\Website\WebsitePayloadMapper;
 use App\Order\Domain\PaymentMethod;
 use App\Shared\Domain\Money;
@@ -64,8 +67,17 @@ final class WebsitePayloadMapperTest extends TestCase
 
         $sales = (new WebsitePayloadMapper())->sales([['id' => 'ML-1'] + $order, ['id' => 'ML-2'] + $order]);
 
-        self::assertSame(['ML-1', 'ML-2'], array_column($sales, 'id'));
+        self::assertSame(['ML-1', 'ML-2'], array_map(static fn (ExternalSale|UnreadableSale $sale): string => $sale instanceof ExternalSale ? $sale->id : '', $sales));
         self::assertSame([], (new WebsitePayloadMapper())->sales([]));
+    }
+
+    public function testAnOrderThatCannotBeReadIsSkippedWithItsIdAloneAndTheOthersAreRead(): void
+    {
+        $order = ['reference' => 'ML', 'placedAt' => '2030-02-04T18:40:00+01:00', 'lines' => [], 'goods' => 0, 'shipping' => 0];
+
+        $sales = (new WebsitePayloadMapper())->sales([['id' => 'ML-1'] + $order, ['id' => 'ML-2', 'goods' => '26.00'] + $order, ['reference' => 'secret'] + $order, ['id' => 'ML-4'] + $order]);
+
+        self::assertEquals(['ML-1', new UnreadableSale('ML-2'), new UnreadableSale(''), 'ML-4'], array_map(static fn (ExternalSale|UnreadableSale $sale): UnreadableSale|string => $sale instanceof ExternalSale ? $sale->id : $sale, $sales));
     }
 
     #[DataProvider('ordersThatAreNotAList')]
@@ -91,9 +103,9 @@ final class WebsitePayloadMapperTest extends TestCase
      * @param array<string, mixed> $order
      */
     #[DataProvider('unreadableOrders')]
-    public function testAnOrderThatCannotBeReadIsRefused(array $order): void
+    public function testAnOrderThatCannotBeReadIsRefusedWithItsFieldAndNoRemoteText(array $order): void
     {
-        $this->expectException(\UnexpectedValueException::class);
+        $this->expectException(InvalidServicePayload::class);
 
         (new WebsitePayloadMapper())->sale($order + ['id' => 'ML-1', 'reference' => 'ML-1', 'placedAt' => '2030-02-04T18:40:00+01:00', 'lines' => [], 'goods' => 0, 'shipping' => 0]);
     }

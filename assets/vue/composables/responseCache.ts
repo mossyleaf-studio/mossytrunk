@@ -5,6 +5,8 @@ const responses = new Map<string, unknown>();
 const fetching = new Map<string, Promise<unknown>>();
 const loadedOnPage = new Map<object, string>();
 let generation = 0;
+let writesStarted = 0;
+let writesApplied = 0;
 let preloaded = new Map<string, unknown>();
 
 type Preloaded = { found: false } | { found: true; data: unknown };
@@ -93,7 +95,11 @@ export function loadedUrls(): string[] {
     return [...new Set(loadedOnPage.values())];
 }
 
-export function writeSucceeded(refreshed: Record<string, unknown>): void {
+export const startWrite = (): number => ++writesStarted;
+
+export function writeSucceeded(order: number, refreshed: Record<string, unknown>): void {
+    if (order < writesApplied) return;
+    writesApplied = order;
     generation += 1;
     responses.clear();
     fetching.clear();
@@ -107,4 +113,6 @@ export function resetResponseCacheForTests(): void {
     loadedOnPage.clear();
     preloaded = new Map();
     generation = 0;
+    writesStarted = 0;
+    writesApplied = 0;
 }

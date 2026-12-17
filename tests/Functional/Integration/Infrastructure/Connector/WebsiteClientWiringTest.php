@@ -54,7 +54,7 @@ final class WebsiteClientWiringTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<\App\Integration\Application\ExternalSale>
+     * @return iterable<\App\Integration\Application\ExternalSale|\App\Integration\Application\UnreadableSale>
      */
     private static function orders(string $address): iterable
     {

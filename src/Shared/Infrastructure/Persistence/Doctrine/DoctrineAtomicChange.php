@@ -6,6 +6,7 @@ namespace App\Shared\Infrastructure\Persistence\Doctrine;
 
 use App\Shared\Application\AtomicChange;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Uid\Ulid;
 
 final readonly class DoctrineAtomicChange implements AtomicChange
 {
@@ -15,10 +16,10 @@ final readonly class DoctrineAtomicChange implements AtomicChange
     ) {
     }
 
-    public function apply(callable $change): mixed
+    public function apply(callable $change, ?Ulid $workspace = null): mixed
     {
-        return $this->entityManager->wrapInTransaction(function () use ($change): mixed {
-            $this->lock->take();
+        return $this->entityManager->wrapInTransaction(function () use ($change, $workspace): mixed {
+            $this->lock->take($workspace);
 
             return $change();
         });

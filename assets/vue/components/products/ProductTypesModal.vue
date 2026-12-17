@@ -10,19 +10,19 @@ import ProductTypeForm from './ProductTypeForm.vue';
 import ProductTypeList from './ProductTypeList.vue';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 import { nextTypeColor } from '../../composables/useTypeColor.js';
-import { useToast } from '../../composables/useToast.js';
+import { useMutation } from '../../composables/useMutation.js';
 
 const emit = defineEmits(['saved', 'renamed', 'changed']);
 const open = defineModel('open', { type: Boolean, required: true });
 const { types, create, update, archive, restore, remove } = useProductTypes();
 const { t } = useI18n();
-const toast = useToast();
+const { run } = useMutation();
 
 const activeTypes = computed(() => types.value.filter((type) => !type.archived));
 const archivedTypes = computed(() => types.value.filter((type) => type.archived));
 
 async function change(action, type, message) {
-    if (await toast.attempt(() => action(type.id), t(message, { name: type.name }))) emit('changed');
+    if (await run(() => action(type.id), t(message, { name: type.name }))) emit('changed');
 }
 
 const onArchive = (type) => change(archive, type, 'products.toast.typeArchived');

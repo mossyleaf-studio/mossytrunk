@@ -257,6 +257,16 @@ class LocalRulesTest(unittest.TestCase):
         sumup = "src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php"
         self.assertEqual(1, len(self.restricted_in_repo(sumup, "        $code = Json::string($transaction['transaction_code'] ?? '');\n")))
         self.assertEqual([], self.restricted_in_repo(sumup, "        $tip = Json::number($transaction['tip_amount'] ?? 0);\n"))
+        website = "src/Integration/Infrastructure/Connector/Website/WebsitePayloadMapper.php"
+        for line in (
+            "        $id = trim(Json::string($order['id'] ?? ''));\n",
+            "        $goods = self::whole($order['goods'] ?? null, 0);\n",
+            "        $price = self::whole($line['unitPrice'] ?? null, 0);\n",
+            "        $placedAt = self::instant($order['placedAt'] ?? null);\n",
+        ):
+            self.assertEqual(1, len(self.restricted_in_repo(website, line)), line)
+        self.assertEqual([], self.restricted_in_repo(website, "        $id = RequiredField::string('Website', $order, 'id');\n"))
+        self.assertEqual([], self.restricted_in_repo(website, "        $reference = trim(Json::string($order['reference'] ?? ''));\n"))
 
     def test_every_ordering_ends_with_the_id_of_its_rows(self):
         repository = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignRepository.php"
