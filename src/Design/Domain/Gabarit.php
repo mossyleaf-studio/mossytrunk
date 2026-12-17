@@ -7,6 +7,7 @@ namespace App\Design\Domain;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Identity\Domain\Workspace;
 use App\Product\Domain\ProductType;
+use App\Product\Domain\ProductVariants;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\VariantLabel;
@@ -99,7 +100,7 @@ class Gabarit
 
     public function renameVariant(string $from, string $to): void
     {
-        $this->variants = VariantLabel::renamed($this->variants, $from, $to);
+        $this->variants = ProductVariants::of($this->variants)->renamed($from, $to)->labels();
     }
 
     public function usesVariant(string $variant): bool

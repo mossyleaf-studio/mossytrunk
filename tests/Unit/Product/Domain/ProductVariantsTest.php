@@ -41,6 +41,24 @@ final class ProductVariantsTest extends TestCase
         self::assertSame(['A4 portrait', 'A3', 'A2'], $variants->renamed('a4', 'A4 portrait')->labels());
     }
 
+    public function testRenamingRefusesAnEmptyLabelAndAnExistingOne(): void
+    {
+        $variants = ProductVariants::of(['Blue', 'Red']);
+
+        self::assertSame(['blue', 'Red'], $variants->renamed('Blue', 'blue')->labels());
+        self::assertSame(['Blue', 'Red'], $variants->renamed('Blue', 'Blue')->labels());
+        self::assertSame(['Blue', 'Red'], $variants->renamed('Green', 'blue')->labels());
+        self::assertSame(['Navy', 'Red'], $variants->renamed('Blue', ' Navy ')->labels());
+        try {
+            $variants->renamed('Red', ' blue ');
+            self::fail('a duplicate label was accepted');
+        } catch (DuplicateVariant $refused) {
+            self::assertSame((new DuplicateVariant('blue'))->getMessage(), $refused->getMessage());
+        }
+        $this->expectException(EmptyVariant::class);
+        $variants->renamed('Red', '  ');
+    }
+
     public function testReplacingStartsOverAndRefusesDuplicates(): void
     {
         $variants = ProductVariants::of(['S', 'M']);
