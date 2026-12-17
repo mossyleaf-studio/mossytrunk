@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Stock\Domain;
 
+use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
+use App\Stock\Domain\Exception\InconsistentLotRemaining;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -42,6 +44,12 @@ class StockLot
 
     private function __construct(StockItem $item, int $quantity, int $remaining, Money $totalCost, \DateTimeImmutable $receivedAt, LotOrigin $origin, ?Ulid $sourceId)
     {
+        if ($remaining < 0 || $remaining > $quantity) {
+            throw new InconsistentLotRemaining();
+        }
+        if ($totalCost->isNegative()) {
+            throw new NegativeAmount('paid_price');
+        }
         $this->id = new Ulid();
         $this->item = $item;
         $this->quantity = $quantity;
@@ -57,9 +65,11 @@ class StockLot
         return new self($item, $quantity, $remaining, $totalCost, $receivedAt, $origin, $sourceId);
     }
 
-    public static function restated(StockItem $item, int $quantity, int $remaining, Money $totalCost, \DateTimeImmutable $receivedAt, Ulid $supplierOrderId): self
+    public static function restated(StockItem $item, self $previous, int $quantity, Money $totalCost, \DateTimeImmutable $receivedAt): self
     {
-        return new self($item, $quantity, $remaining, $totalCost, $receivedAt, LotOrigin::SupplierOrder, $supplierOrderId);
+        $remaining = max(0, min($quantity, $previous->remaining + $quantity - $previous->quantity));
+
+        return new self($item, $quantity, $remaining, $totalCost, $receivedAt, LotOrigin::SupplierOrder, $previous->sourceId);
     }
 
     public static function mergedFrom(StockItem $item, self $moved, ?self $kept, Ulid $supplierOrderId): self
@@ -80,7 +90,7 @@ class StockLot
         return new self($item, $this->quantity, $this->remaining, $this->totalCost, $this->receivedAt, $this->origin, $this->sourceId);
     }
 
-    public function take(int $wanted): LotConsumption
+    public function consume(int $wanted): LotConsumption
     {
         $taken = min($wanted, $this->remaining);
         $consumedBefore = $this->quantity - $this->remaining;

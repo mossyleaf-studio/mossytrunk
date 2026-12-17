@@ -340,6 +340,25 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + others + sneaky)], config)))
         self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + others.replace("function removeVariant() { $this->variants = $this->variantSet()->labels(); }", forgetful.strip()))], config)))
 
+    def test_the_units_on_hand_change_only_in_the_stock_item_moves(self):
+        entry = self.configured("singleWriter", file="src/Stock/Domain/StockItem.php")
+        config = {"singleWriter": [entry]}
+        path = entry["file"]
+        moves = "".join("function %s() { $this->onHand += 1; }\n" % name for name in entry["writers"])
+        sneaky = "function isLowAt() { $this->onHand = 0; }\n"
+        self.assertEqual([], self.repo("single-writer", [(path, moves + "function onHand() { return $this->onHand; }\n")], config))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, moves + sneaky)], config)))
+        self.assertEqual([], [name for name in entry["writers"] if name not in ("receive", "withdraw", "restate") and name not in entry["writerReasons"]])
+
+    def test_only_stock_lots_change_the_lots(self):
+        for method in ("consume", "refill", "restated"):
+            config = {"onlyCallers": [self.configured("onlyCallers", method=method)]}
+            call = "$lot->%s(1);\n" % method
+            self.assertEqual(1, len(self.repo("only-callers", [("src/Stock/Domain/StockItem.php", call)], config)))
+            self.assertEqual(1, len(self.repo("only-callers", [("src/Stock/Application/StockKeeper.php", call)], config)))
+            self.assertEqual([], self.repo("only-callers", [("src/Stock/Domain/StockLots.php", call)], config))
+            self.assertEqual([], self.repo("only-callers", [("tests/Unit/Stock/Domain/StockLotsTest.php", call)], config))
+
     def test_a_type_changes_its_variants_only_through_type_variants(self):
         entry = self.configured("singleWriter", file="src/Product/Domain/ProductType.php")
         config = {"singleWriter": [entry]}

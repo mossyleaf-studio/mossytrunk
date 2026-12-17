@@ -46,6 +46,17 @@
     },
     "singleWriter": [
         {
+            "file": "src/Stock/Domain/StockItem.php",
+            "props": ["onHand"],
+            "writers": ["receive", "withdraw", "restate", "cancelWithdrawal", "cancelReturnOf", "absorb"],
+            "writerReasons": {
+                "cancelWithdrawal": "puts back the units of a deleted sale and rebalances the lots in the same step",
+                "cancelReturnOf": "removes the return lots of a deleted order and rebalances the lots in the same step",
+                "absorb": "adds the lots and the balance of the stock item it merges in the same step"
+            },
+            "reason": "the units on hand change only where the lots are changed with them"
+        },
+        {
             "file": "src/Event/Domain/Event.php",
             "props": ["period"],
             "writers": ["__construct", "reschedule"],
@@ -80,8 +91,7 @@
         "src/Design/Domain/Design.php": 299,
         "src/Discount/Domain/DiscountRule.php": 246,
         "src/Order/Domain/Order.php": 720,
-        "src/Product/Domain/Product.php": 397,
-        "src/Stock/Domain/StockItem.php": 312
+        "src/Product/Domain/Product.php": 397
     },
     "mergeKeys": {
         "src/Order/Domain/Order.php": ["eventId", "source", "channelId"],
@@ -100,11 +110,25 @@
             "App\\Order\\Domain\\Order": 115,
             "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 40,
-            "App\\Stock\\Domain\\StockItem": 58,
             "App\\Design\\Domain\\Design": 48
         }
     },
     "onlyCallers": [
+        {
+            "method": "consume",
+            "allowed": ["src/Stock/Domain/StockLots.php", "tests/*"],
+            "reason": "a lot is consumed through StockLots, which takes the oldest lots first"
+        },
+        {
+            "method": "refill",
+            "allowed": ["src/Stock/Domain/StockLots.php", "tests/*"],
+            "reason": "a lot is refilled through StockLots, which fills the newest lots first"
+        },
+        {
+            "method": "restated",
+            "allowed": ["src/Stock/Domain/StockLots.php", "tests/*"],
+            "reason": "a lot is restated through StockLots, which swaps it in the ledger"
+        },
         {
             "method": "offerVariant",
             "allowed": ["src/Product/Application/*", "src/Product/Domain/ProductType.php", "tests/*"],
