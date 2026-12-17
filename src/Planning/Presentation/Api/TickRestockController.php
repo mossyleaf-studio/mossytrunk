@@ -16,7 +16,7 @@ final class TickRestockController extends AbstractController
 {
     public function __invoke(string $id, #[MapRequestPayload] TickRestockPayload $payload, TickRestockHandler $tick): Response
     {
-        $tick($id, (bool) $payload->ordered);
+        $tick($id, true === $payload->ordered);
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
