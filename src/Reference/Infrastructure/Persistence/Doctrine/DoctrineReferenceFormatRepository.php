@@ -20,9 +20,19 @@ final readonly class DoctrineReferenceFormatRepository implements ReferenceForma
 
     public function of(ReferenceKind $kind): ReferenceFormat
     {
-        return $this->known($kind)
-            ?? $this->scope->findOneBy(ReferenceFormat::class, ['kind' => $kind])
-            ?? $this->standard($kind);
+        $format = $this->stored($kind);
+        if (null !== $format) {
+            return $format;
+        }
+        $format = ReferenceFormat::standard($this->scope->workspace(), $kind);
+        $this->entityManager->persist($format);
+
+        return $format;
+    }
+
+    public function shown(ReferenceKind $kind): ReferenceFormat
+    {
+        return $this->stored($kind) ?? ReferenceFormat::standard($this->scope->workspace(), $kind);
     }
 
     public function add(ReferenceFormat $format): void
@@ -42,11 +52,8 @@ final readonly class DoctrineReferenceFormatRepository implements ReferenceForma
         return null;
     }
 
-    private function standard(ReferenceKind $kind): ReferenceFormat
+    private function stored(ReferenceKind $kind): ?ReferenceFormat
     {
-        $format = ReferenceFormat::standard($this->scope->workspace(), $kind);
-        $this->entityManager->persist($format);
-
-        return $format;
+        return $this->known($kind) ?? $this->scope->findOneBy(ReferenceFormat::class, ['kind' => $kind]);
     }
 }

@@ -339,6 +339,23 @@ def rule_restricted(root, files, config):
                     yield path, line_of(text, offset + hit.start()), "%s: %s" % (entry["pattern"], why)
 
 
+def rule_get_handler_writes(root, files, config):
+    texts = dict(files)
+    allowed = config.get("getHandlersThatWrite", {})
+    for path, text in files:
+        if not within(path, ["src/*/Presentation/*Controller.php"]) or not re.search(r"methods: \['GET'", text):
+            continue
+        for used in re.findall(r"^use App\\([\w\\]+);", text, re.M):
+            handler = "src/%s.php" % used.replace("\\", "/")
+            body = texts.get(handler, "")
+            hit = re.search(r"->(?:commit|apply)\(", body)
+            if hit and handler not in allowed:
+                yield path, 1, "%s calls %s and a GET route uses it: a GET writes nothing, so make the route a POST, PUT, PATCH or DELETE or list the handler in rules.json getHandlersThatWrite with a reason" % (handler, hit.group(0))
+    for handler in allowed:
+        if handler not in texts:
+            yield "rules.json", 1, "%s is gone: remove it from getHandlersThatWrite" % handler
+
+
 def conflict_keys(root, language):
     path = os.path.join(root, "translations", "exceptions+intl-icu.%s.yaml" % language)
     if not os.path.isfile(path):
@@ -458,6 +475,7 @@ PER_REPO = {
     "single-writer": rule_single_writer,
     "only-callers": rule_only_callers,
     "restricted": rule_restricted,
+    "get-handler-writes": rule_get_handler_writes,
     "own-transaction-listed": rule_own_transaction_listed,
     "unique-conflict-messages": rule_unique_conflicts,
     "deploy-env": rule_deploy_env,

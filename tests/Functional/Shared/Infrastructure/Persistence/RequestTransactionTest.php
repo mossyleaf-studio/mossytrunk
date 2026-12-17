@@ -9,6 +9,8 @@ use App\Identity\Domain\Workspace;
 use App\Integration\Presentation\Api\ImportSalesController;
 use App\Shared\Application\Transaction;
 use App\Shared\Infrastructure\Persistence\Doctrine\RequestTransaction;
+use App\Shared\Infrastructure\Persistence\Doctrine\UnsavedChanges;
+use App\Shared\Infrastructure\Persistence\Doctrine\WriteDuringRead;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\TestMoment;
 use Doctrine\DBAL\Connection;
@@ -40,7 +42,7 @@ final class RequestTransactionTest extends KernelTestCase
         $this->connection = $container->get(Connection::class);
         $this->entityManager = $container->get(EntityManagerInterface::class);
         $this->member = self::createMember();
-        $this->listener = new RequestTransaction($this->connection, $container->get(Transaction::class), $container->get(ManagerRegistry::class));
+        $this->listener = new RequestTransaction($this->connection, $container->get(Transaction::class), $container->get(ManagerRegistry::class), $container->get(UnsavedChanges::class));
     }
 
     public function testAnExceptionLeavesNothingBehindEvenForFlushesAndRawStatements(): void
@@ -86,7 +88,7 @@ final class RequestTransactionTest extends KernelTestCase
                 throw new \RuntimeException('flush failed');
             }
         };
-        $listener = new RequestTransaction($this->connection, $failing, self::getContainer()->get(ManagerRegistry::class));
+        $listener = new RequestTransaction($this->connection, $failing, self::getContainer()->get(ManagerRegistry::class), self::getContainer()->get(UnsavedChanges::class));
         $request = Request::create('/api/anything', 'POST');
         $listener->begin(new RequestEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST));
         $this->connection->executeStatement('UPDATE app_user SET email = ? WHERE id = ?', ['changed@mossytrunk.test', $this->member->id()->toRfc4122()]);
@@ -118,6 +120,58 @@ final class RequestTransactionTest extends KernelTestCase
         $this->listener->begin(new RequestEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST));
 
         self::assertFalse($this->connection->isTransactionActive());
+    }
+
+    public function testAReadThatLeavesAnEntityChangedFailsNamingIt(): void
+    {
+        $request = Request::create('/api/anything', 'GET');
+        $this->listener->begin(new RequestEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST));
+        $this->entityManager->persist(Workspace::create('Written by a read', TestMoment::get()));
+
+        try {
+            $this->listener->commit(new ResponseEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST, new Response()));
+            self::fail('A read that changes an entity should fail.');
+        } catch (WriteDuringRead $failure) {
+            self::assertStringContainsString(Workspace::class, $failure->getMessage());
+        }
+
+        self::assertFalse($this->connection->isTransactionActive());
+        self::assertSame(0, $this->workspacesNamed('Written by a read'));
+    }
+
+    public function testAReadThatChangesNothingCommitsWithoutFlushing(): void
+    {
+        $failing = new class implements Transaction {
+            public function commit(): void
+            {
+                throw new \LogicException('A read must not flush.');
+            }
+        };
+        $listener = new RequestTransaction($this->connection, $failing, self::getContainer()->get(ManagerRegistry::class), self::getContainer()->get(UnsavedChanges::class));
+        $request = Request::create('/api/anything', 'HEAD');
+        $listener->begin(new RequestEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST));
+
+        $listener->commit(new ResponseEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST, new Response()));
+
+        self::assertFalse($this->connection->isTransactionActive());
+    }
+
+    public function testAReadThatSavedItsOwnChangesThroughTheTransactionStillCommits(): void
+    {
+        $request = Request::create('/login/check', 'GET');
+        $this->listener->begin(new RequestEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST));
+
+        $this->write();
+        $this->listener->commit(new ResponseEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST, new Response()));
+
+        self::assertSame(['changed@mossytrunk.test', 1], $this->saved());
+    }
+
+    private function workspacesNamed(string $name): int
+    {
+        $count = $this->connection->fetchOne('SELECT COUNT(*) FROM workspace WHERE name = ?', [$name]);
+
+        return \is_numeric($count) ? (int) $count : -1;
     }
 
     private function write(): void
