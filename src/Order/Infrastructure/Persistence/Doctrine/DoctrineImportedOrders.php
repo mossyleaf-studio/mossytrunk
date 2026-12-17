@@ -44,6 +44,7 @@ final readonly class DoctrineImportedOrders implements ImportedOrders
             ->andWhere('i.source = :source')
             ->setParameter('source', $source)
             ->orderBy('o.placedAt', 'DESC')
+            ->addOrderBy('o.id', 'ASC')
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

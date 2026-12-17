@@ -188,6 +188,30 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, "        return round($average * self::POPULAR_PERCENT / 100, 1);\n"))
         self.assertEqual([], self.restricted_in_repo("tests/Unit/Shared/Domain/MoneyTest.php", "        $x = round($y * 100);\n"))
 
+    def test_every_ordering_ends_with_the_id_of_its_rows(self):
+        repository = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignRepository.php"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Event/Domain/Event.php", "    #[ORM\\OrderBy(['createdAt' => 'ASC'])]\n")))
+        self.assertEqual([], self.restricted_in_repo("src/Event/Domain/Event.php", "    #[ORM\\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Domain/Order.php", "    #[ORM\\OrderBy(['id' => 'ASC'])]\n"))
+        self.assertEqual(1, len(self.restricted_in_repo(repository, "            ->orderBy('d.createdAt', 'DESC');\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(repository, "            ->orderBy('r.name', 'ASC')\n            ->addOrderBy('p.name', 'ASC')\n            ->getQuery();\n")))
+        self.assertEqual([], self.restricted_in_repo(repository, "            ->orderBy('d.createdAt', 'DESC')\n            ->addOrderBy('d.id', 'ASC');\n"))
+        self.assertEqual([], self.restricted_in_repo(repository, "        return $q->orderBy('r.leadDays', 'DESC')->addOrderBy('r.id')->getQuery()->getResult();\n"))
+        self.assertEqual([], self.restricted_in_repo(repository, "        return $q->orderBy('r.id')->getQuery()->getResult();\n"))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "                ORDER BY o.placed_at DESC\n")))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "                ORDER BY o.placed_at DESC, o.id\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "JSON_AGG(reference ORDER BY id)\n"))
+        finder = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineGabaritRepository.php"
+        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, orderBy: ['name' => 'ASC']);\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, ['type' => $type], ['name' => 'ASC']);\n")))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);\n"))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, ['type' => $type], ['name' => 'ASC', 'id' => 'ASC']);\n"))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Restock::class, ['supplierOrderId' => $id]);\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Planning/Application/RestockView.php", "BusinessTime::day($restock->orderBy($days)),\n"))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if "ORDER BY" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+
     def test_a_domain_check_the_caller_must_remember_is_refused(self):
         public = "    public function assertRemovable(): void\n    {\n    }\n"
         private = "    private function assertRemovable(): void\n    {\n    }\n"

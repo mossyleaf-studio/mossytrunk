@@ -53,7 +53,7 @@ class Design
 
     /** @var Collection<int, Declination> */
     #[ORM\OneToMany(targetEntity: Declination::class, mappedBy: 'design', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['createdAt' => 'ASC'])]
+    #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
     private Collection $declinations;
 
     private function __construct(Workspace $workspace, string $name, ?DesignCollection $collection, ?string $notes, \DateTimeImmutable $now)

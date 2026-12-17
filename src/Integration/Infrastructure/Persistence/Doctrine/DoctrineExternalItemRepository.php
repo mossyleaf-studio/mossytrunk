@@ -37,6 +37,7 @@ final readonly class DoctrineExternalItemRepository implements ExternalItemRepos
             ->andWhere('item.service = :service')
             ->setParameter('service', $service)
             ->orderBy('item.seenAt', 'DESC')
+            ->addOrderBy('item.id', 'ASC')
             ->getQuery()
             ->getResult();
     }

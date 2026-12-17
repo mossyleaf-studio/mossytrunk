@@ -47,12 +47,12 @@ class Event
 
     /** @var Collection<int, Expense> */
     #[ORM\OneToMany(targetEntity: Expense::class, mappedBy: 'event', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['createdAt' => 'ASC'])]
+    #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
     private Collection $expenses;
 
     /** @var Collection<int, Donation> */
     #[ORM\OneToMany(targetEntity: Donation::class, mappedBy: 'event', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['createdAt' => 'ASC'])]
+    #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
     private Collection $donations;
 
     private function __construct(Ulid $id, Workspace $workspace, string $name, string $location, DateRange $period)

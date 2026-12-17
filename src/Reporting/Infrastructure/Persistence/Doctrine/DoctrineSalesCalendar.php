@@ -34,7 +34,7 @@ final readonly class DoctrineSalesCalendar implements SalesCalendar
                 LEFT JOIN event e ON e.id = o.event_id
                 WHERE o.workspace_id = :workspace AND o.status = 'open' AND o.placed_at >= :from AND o.placed_at < :until
                 GROUP BY day, o.event_id, e.name, e.period_start, e.period_end
-                ORDER BY day, e.period_start NULLS LAST
+                ORDER BY day, e.period_start NULLS LAST, o.event_id
                 SQL,
             $period,
         ));

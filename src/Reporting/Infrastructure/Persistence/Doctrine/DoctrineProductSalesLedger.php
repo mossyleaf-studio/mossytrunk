@@ -76,7 +76,7 @@ final readonly class DoctrineProductSalesLedger implements ProductSalesLedger
         return $this->connection->fetchAllAssociative(
             <<<SQL
                 SELECT l.product_id AS product_id, {$variant} AS variant,
-                    (ARRAY_AGG(l.product_name ORDER BY o.placed_at DESC))[1] AS product_name,
+                    (ARRAY_AGG(l.product_name ORDER BY o.placed_at DESC, l.id))[1] AS product_name,
                     SUM(l.quantity) AS quantity, SUM(l.unit_price_cents * l.quantity) AS gross,
                     SUM(l.unit_price_cents * l.quantity - l.discount_cents) AS sales,
                     SUM(COALESCE(l.cost_cents, 0)) AS cost, BOOL_OR(l.cost_cents IS NULL) AS unknown_cost,

@@ -40,6 +40,6 @@ final readonly class DoctrineSupplierRepository implements SupplierRepository
 
     public function all(): array
     {
-        return $this->scope->findBy(Supplier::class, orderBy: ['name' => 'ASC']);
+        return $this->scope->findBy(Supplier::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);
     }
 }

@@ -136,6 +136,7 @@ final readonly class DoctrineDesignRepository implements DesignRepository
             ->leftJoin('d.declinations', 'x')
             ->leftJoin('x.gabarit', 'g')
             ->leftJoin('g.type', 't')
-            ->orderBy('d.createdAt', 'DESC');
+            ->orderBy('d.createdAt', 'DESC')
+            ->addOrderBy('d.id', 'ASC');
     }
 }

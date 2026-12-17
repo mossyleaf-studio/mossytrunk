@@ -46,6 +46,6 @@ final readonly class DoctrineSalesChannelRepository implements SalesChannelRepos
 
     public function all(): array
     {
-        return $this->scope->findBy(SalesChannel::class, orderBy: ['main' => 'DESC', 'name' => 'ASC']);
+        return $this->scope->findBy(SalesChannel::class, orderBy: ['main' => 'DESC', 'name' => 'ASC', 'id' => 'ASC']);
     }
 }

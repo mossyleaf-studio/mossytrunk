@@ -306,6 +306,17 @@
     "restricted": [
         {
             "paths": ["src/*"],
+            "pattern": "#\\[ORM\\\\OrderBy\\((?![^\\n]*'id' => '\\w+'\\]\\)\\])|->(?:orderBy|addOrderBy)\\((?![^)\\n]*\\.id')[^)\\n]*\\)\\s*(?:;|->(?!addOrderBy))|orderBy: \\[(?![^\\]\\n]*'id' => '\\w+'\\])|findBy\\([^\\n]*\\], \\[(?![^\\]\\n]*'id' => '\\w+'\\])|ORDER BY (?![^\\n]*(?:\\bid|_id)\\b)",
+            "reason": "two rows can share the value an ordering sorts on, so it ends with the id of its rows and a read never changes order between two runs",
+            "allow": [
+                "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php"
+            ],
+            "allowReasons": {
+                "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php": "the ordering is the WITH ORDINALITY position of a JSON array element, unique within its array"
+            }
+        },
+        {
+            "paths": ["src/*"],
             "pattern": "round\\([^;\\n]*\\*\\s*100\\b",
             "reason": "a decimal amount becomes cents through Money::fromDecimal, never through a float multiplied by 100, which loses or gains a cent",
             "allow": [
