@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PriceGroup } from './supplierOrderGroups.ts';
-import { assignLine, balanceOf, effectivePrices, groupLines, moveToNewGroup, removeLine, ungroup } from './supplierOrderGroups.ts';
+import { addLines, assignLine, balanceOf, effectivePrices, groupLines, moveToNewGroup, removeLine, ungroup } from './supplierOrderGroups.ts';
 import type { SupplierOrderFormLine } from './supplierOrderPayload.ts';
 
 const line = (overrides: Partial<SupplierOrderFormLine> = {}): SupplierOrderFormLine => ({ productId: 'p', variant: null, label: 'P', quantity: 5, totalPrice: null, received: null, group: 'g', ...overrides });
@@ -104,5 +104,14 @@ describe('grouping helpers', () => {
         const { lines, groups } = groupLines(saved);
         expect(groups.map(({ name, price }) => [name, price])).toEqual([['Faune', 1000]]);
         expect(lines.map((l) => l.group)).toEqual([groups[0].id, groups[0].id, null]);
+    });
+
+    it('caps a group name at 100 characters and reuses it on the next add', () => {
+        const grouped = { lines: [], groups: [] } as { lines: SupplierOrderFormLine[]; groups: PriceGroup[] };
+        const added = [{ productId: 'a', variant: null, label: 'A', quantity: 1 }, { productId: 'b', variant: null, label: 'B', quantity: 1 }];
+        addLines(grouped, added, 'x'.repeat(150), false);
+        addLines(grouped, [{ productId: 'c', variant: null, label: 'C', quantity: 1 }, { productId: 'd', variant: null, label: 'D', quantity: 1 }], 'x'.repeat(150), false);
+        expect(grouped.groups.map((g) => g.name.length)).toEqual([100]);
+        expect(grouped.lines).toHaveLength(4);
     });
 });

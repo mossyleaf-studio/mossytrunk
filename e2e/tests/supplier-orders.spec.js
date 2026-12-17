@@ -237,3 +237,28 @@ test('an order whose group does not add up is not sent', async ({ page, request 
     await expect(form.getByText('Nommez ce groupe.')).toBeVisible();
     await expect(form.getByText('Indiquez le prix du groupe.')).toBeVisible();
 });
+
+test('a line moved into an existing group keeps the form open, and renaming the group renames it on every line', async ({ page, request }) => {
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
+    const [first, second] = await Promise.all(['Badge', 'Pin'].map((name) => createProduct(request, { name: unique(name), sellingPrice: 500 })));
+
+    await page.goto('/supplier-orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' });
+    const form = dialog.locator('form').first();
+    await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
+    for (const product of [first, second]) {
+        await choose(page, form.getByRole('combobox', { name: 'Produit' }), product.name);
+        await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    }
+    await choose(page, form.getByRole('combobox', { name: `Groupe de ${first.name}` }), 'Nouveau groupe');
+    await choose(page, form.getByRole('combobox', { name: `Groupe de ${second.name}` }), 'Groupe 1');
+    await expect(dialog).toBeVisible();
+
+    await moneyOf(form, 'Prix du groupe').fill('80');
+    await expect(moneyOf(form, 'Prix du groupe')).toHaveValue(/80/);
+    await form.getByLabel('Nom du groupe').fill('Zoo');
+    await expect(form.getByRole('combobox', { name: `Groupe de ${first.name}` })).toContainText('Zoo');
+    await expect(form.getByRole('combobox', { name: `Groupe de ${second.name}` })).toContainText('Zoo');
+});
+

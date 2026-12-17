@@ -31,6 +31,8 @@ const grouped = () => ({ lines: lines.value, groups: groups.value });
 async function move(index, value) {
     if (value !== NEW_GROUP) {
         assignLine(grouped(), index, value || null);
+        await nextTick();
+        root.value.querySelector(`[data-line-group="${index}"]`)?.focus();
         return;
     }
     const group = moveToNewGroup(grouped(), index, (n) => t('purchasing.form.group.defaultName', { n }));

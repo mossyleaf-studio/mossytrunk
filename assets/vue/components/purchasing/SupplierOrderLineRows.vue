@@ -31,6 +31,7 @@ const groupOptions = computed(() => [
     { value: NEW_GROUP, label: t('purchasing.form.group.new') },
 ]);
 
+const groupLabel = (index) => groupOptions.value.find((option) => option.value === (lines.value[index].group ?? ''))?.label;
 const lineError = (index) => props.errors[`lines[${index}].quantity`] ?? props.errors[`lines[${index}].totalPrice`] ?? props.errors[`lines[${index}].received`];
 const isOpen = (index) => Boolean(lines.value[index].group) && lines.value[index].totalPrice === null;
 const share = (index) => (isOpen(index) && props.prices[index] !== null ? formatCents(props.prices[index], props.currency) : null);
@@ -62,7 +63,7 @@ const share = (index) => (isOpen(index) && props.prices[index] !== null ? format
                     <small v-if="share(index)" :id="`line-share-${index}`" class="supplier-order-rows__share">{{ t('purchasing.form.group.share', { amount: share(index) }) }}</small>
                 </td>
                 <td>
-                    <BaseSelect :model-value="lines[index].group ?? ''" :options="groupOptions" :aria-label="t('purchasing.form.group.of', { label: lines[index].label })" @update:model-value="emit('move', index, $event)" />
+                    <BaseSelect :key="groupLabel(index)" :model-value="lines[index].group ?? ''" :options="groupOptions" :data-line-group="index" :title="groupLabel(index)" :aria-label="t('purchasing.form.group.of', { label: lines[index].label })" @update:model-value="emit('move', index, $event)" />
                 </td>
                 <td class="supplier-order-rows__unit-cost"><span aria-hidden="true">{{ t('purchasing.form.unitCost') }}</span> <MoneyAmount class="supplier-order-rows__unit-amount" :cents="unitCosts[index]" /></td>
                 <td><IconButton :icon="X" :label="t('purchasing.form.remove', { label: lines[index].label })" @click="emit('remove', index)" /></td>

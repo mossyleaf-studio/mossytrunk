@@ -52,7 +52,8 @@ const fromOrder = (order) => ({
     exchangeRate: order.exchangeRate,
 });
 const form = reactive(props.order ? fromOrder(props.order) : blank());
-const { saving, errors, run } = useFormSubmit();
+const { saving, errors: serverErrors, run } = useFormSubmit();
+const attempted = ref(false);
 const received = computed(() => props.order?.status === 'received');
 const { adjustBy, paid, prices, subtotal, paidTooHigh, discount, total, dollars, inEuros, unitCosts } = useSupplierOrderPricing(form);
 const { restored: draftRestored, otherKept: otherDraftKept, discard: discardDraft, forget: forgetDraft } = useSupplierOrderDraft({ form, adjustBy, paid, blank, supplierId: props.supplierId, enabled: !props.order });
@@ -80,16 +81,15 @@ const priceMessages = () => ({
     form: t('purchasing.form.errors.unbalanced'),
 });
 
+const errors = computed(() => ({ ...serverErrors.value, ...(attempted.value ? validate(form, priceMessages()) : {}) }));
+const FIRST_FAULT = '.supplier-order-lines [role=alert], .supplier-order-group__status--missing, .supplier-order-group__status--over';
+
 async function onSubmit() {
-    if (paidTooHigh.value) {
-        errors.value = { paid: t('purchasing.form.paidTooHigh') };
-        return;
-    }
-    const invalid = validate(form, priceMessages());
-    if (Object.keys(invalid).length) {
-        errors.value = invalid;
+    if (paidTooHigh.value) return;
+    attempted.value = true;
+    if (Object.keys(validate(form, priceMessages())).length) {
         await nextTick();
-        formElement.value.querySelector('[role=alert]')?.scrollIntoView({ block: 'nearest' });
+        formElement.value.querySelector(FIRST_FAULT)?.scrollIntoView({ block: 'center' });
         return;
     }
     await run(async () => {

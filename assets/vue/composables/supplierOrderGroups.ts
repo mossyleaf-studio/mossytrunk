@@ -73,7 +73,8 @@ export function createGroup(groups: PriceGroup[], name: string): PriceGroup {
 }
 
 export function joinGroup(groups: PriceGroup[], name: string): PriceGroup {
-    return groups.find((group) => sameName(group.name, name)) ?? createGroup(groups, name.trim());
+    const capped = name.trim().slice(0, 100);
+    return groups.find((group) => sameName(group.name, capped)) ?? createGroup(groups, capped);
 }
 
 function prune({ lines, groups }: Grouped): void {

@@ -55,9 +55,10 @@ const selected = computed({
                         :key="item.itemValue"
                         :value="item.itemValue"
                         :disabled="item.disabled"
+                        :title="item.label"
                         class="popover__item"
                     >
-                        <SelectItemText>{{ item.label }}</SelectItemText>
+                        <SelectItemText class="select__item-text">{{ item.label }}</SelectItemText>
                         <SelectItemIndicator class="popover__indicator">
                             <Check size="0.875rem" aria-hidden="true" />
                         </SelectItemIndicator>
@@ -93,11 +94,13 @@ const selected = computed({
 
 .select__content {
     min-width: var(--reka-select-trigger-width);
+    max-width: min(24rem, 90vw);
     max-height: var(--reka-select-content-available-height);
     overflow: hidden;
 }
 
 .select__viewport { padding: var(--space-1); }
+.select__item-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 
 </style>
