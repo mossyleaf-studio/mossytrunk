@@ -125,6 +125,7 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                     <td class="data-table__cell--number">{{ order.itemCount }}</td>
                     <td class="data-table__cell--number">
                         <MoneyAmount v-if="order.discountTotal > 0" :cents="-order.discountTotal" />
+                        <template v-else-if="order.discountTotal < 0">+ <MoneyAmount :cents="-order.discountTotal" /></template>
                         <span v-else class="order-list__none">—</span>
                     </td>
                     <td :class="['data-table__cell--number', 'order-list__total', { 'order-list__total--refunded': order.refundedAt }]"><MoneyAmount :cents="order.total" /></td>

@@ -221,8 +221,6 @@ final class Till
             return null;
         }
         $items = [...$this->items($quantities), new OrderedItem(SellableItem::unknown('Divers', Money::cents($unknown)), 1)];
-        $worth = Money::sum(array_map(static fn (OrderedItem $ordered): Money => $ordered->item->sellingPrice->multiply($ordered->quantity), $items))->amount();
-        $charged = min($charged, $worth);
         $this->orders[$number] = Order::imported("CMD-{$number}", $this->workspace, null, $this->channel->id(), $items, new ImportedReceipt('website', "W-{$number}", "W-{$number}", $this->now, Money::cents($charged), Money::cents($shipping), null, null, [], 'Remise', 'Frais'), $this->channel->rates());
 
         return $this->orders[$number]->total()->amount() === $charged + $shipping ? null : "imported for {$this->orders[$number]->total()->amount()} cents, ".($charged + $shipping).' charged';
