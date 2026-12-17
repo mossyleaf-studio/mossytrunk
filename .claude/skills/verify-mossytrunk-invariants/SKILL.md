@@ -54,7 +54,7 @@ git diff --stat afe4a23c -- src migrations
 **Real bug or mistake of the check?** Read the code along the printed steps.
 
 - An overlap runs the real code, so a lost unit is real. It can only be a false alarm when the two results differ by something nobody reads, such as an order of rows. Then leave that column out in `Database::contents()`, and write why here.
-- A history can be wrong where the check repeats a handler by hand: `Shelf` copies the order of calls of `PlaceOrderHandler`, `RefundOrderHandler`, `SalesHistoryMove` (called by `MoveVariantHandler`), `MergeSupplierOrdersHandler`. If the handler does otherwise, mend `Shelf`. If it does the same, the bug is real.
+- A history can be wrong where the check repeats a handler by hand: `Shelf` copies the order of calls of `OrderPlacement` (used by `PlaceOrderHandler` and the import), `RefundOrderHandler`, `SalesHistoryMove` (called by `MoveVariantHandler`), `MergeSupplierOrdersHandler`. If the handler does otherwise, mend `Shelf`. If it does the same, the bug is real.
 
 Never loosen a promise or add a line to `known.txt` to get a pass. Only the owner decides that a break is acceptable.
 
