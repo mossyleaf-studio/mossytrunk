@@ -334,6 +334,7 @@ test('archiving a product offers an undo that brings it back', async ({ page, re
     await toast.getByRole('button', { name: 'Annuler' }).click();
     await expect(page.getByTestId('toast').filter({ hasText: 'désarchivé' })).toBeVisible();
     await expect(page.getByRole('row').filter({ hasText: product.name })).toBeVisible();
+});
 
 test('the batch edit dialog closes at once when nothing was typed and asks before dropping typed input', async ({ page, request }) => {
     const type = await createType(request, unique('Sticker'));
