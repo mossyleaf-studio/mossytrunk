@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Integration\Infrastructure\Connector;
 
+use App\Integration\Application\Exception\InvalidServicePayload;
 use App\Integration\Application\ExternalLine;
 use App\Integration\Infrastructure\Connector\Etsy\EtsyFees;
 use App\Integration\Infrastructure\Connector\Etsy\EtsyPayloadMapper;
 use App\Order\Domain\PaymentMethod;
 use App\Shared\Domain\Money;
 use App\Tests\Support\Json;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class EtsyPayloadMapperTest extends TestCase
@@ -39,6 +41,36 @@ final class EtsyPayloadMapperTest extends TestCase
         self::assertNull($sale->cancelledAt);
         $line = $sale->lines[0];
         self::assertSame(['7', 'T-shirt Lichen', 'TSH-LICHEN', 'M / Vert', 2, 2_500], [$line->externalRef, $line->name, $line->sku, $line->variant, $line->quantity, $line->unitPrice->amount()]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function incompleteReceipts(): iterable
+    {
+        $line = ['listing_id' => 7, 'title' => 'T-shirt', 'quantity' => 1, 'price' => ['amount' => 100, 'divisor' => 100]];
+
+        yield 'no receipt id' => [['create_timestamp' => 1_893_456_000, 'transactions' => [$line]]];
+        yield 'no timestamp' => [['receipt_id' => 42, 'transactions' => [$line]]];
+        yield 'unreadable timestamp' => [['receipt_id' => 42, 'create_timestamp' => 'soon', 'transactions' => [$line]]];
+        yield 'a line without listing' => [['receipt_id' => 42, 'create_timestamp' => 1_893_456_000, 'transactions' => [['title' => 'T-shirt'] + $line, ['listing_id' => ''] + $line]]];
+    }
+
+    /**
+     * @param array<string, mixed> $receipt
+     */
+    #[DataProvider('incompleteReceipts')]
+    public function testAReceiptMissingARequiredFieldIsRefused(array $receipt): void
+    {
+        $this->expectException(InvalidServicePayload::class);
+        (new EtsyPayloadMapper())->sale($receipt);
+    }
+
+    public function testTheCreatedTimestampSpellingIsAccepted(): void
+    {
+        $sale = (new EtsyPayloadMapper())->sale(['receipt_id' => 42, 'created_timestamp' => 1_893_456_000, 'transactions' => []]);
+
+        self::assertSame('2030-01-01T00:00:00+00:00', $sale->placedAt->format(\DATE_ATOM));
     }
 
     public function testACanceledReceiptIsCancelledWhenEtsyLastUpdatedIt(): void

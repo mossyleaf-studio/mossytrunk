@@ -188,6 +188,21 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, "        return round($average * self::POPULAR_PERCENT / 100, 1);\n"))
         self.assertEqual([], self.restricted_in_repo("tests/Unit/Shared/Domain/MoneyTest.php", "        $x = round($y * 100);\n"))
 
+    def test_a_required_field_of_a_connector_payload_has_no_default(self):
+        mapper = "src/Integration/Infrastructure/Connector/Fnac/FnacPayloadMapper.php"
+        for line in (
+            "        $code = Json::string($transaction['transaction_code'] ?? '');\n",
+            "        $paid = Json::number($transaction['amount'] ?? 0);\n",
+            "        $at = Json::string($receipt['create_timestamp'] ?? '0');\n",
+            "        $placed = new \\DateTimeImmutable(Json::string($transaction['timestamp']));\n",
+        ):
+            self.assertEqual(1, len(self.restricted_in_repo(mapper, line)), line)
+        self.assertEqual([], self.restricted_in_repo(mapper, "        $code = Required::string('Fnac', $transaction, 'transaction_code');\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyConnector.php", "        $id = Json::string($receipt['receipt_id'] ?? '');\n"))
+        sumup = "src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php"
+        self.assertEqual(1, len(self.restricted_in_repo(sumup, "        $code = Json::string($transaction['transaction_code'] ?? '');\n")))
+        self.assertEqual([], self.restricted_in_repo(sumup, "        $tip = Json::number($transaction['tip_amount'] ?? 0);\n"))
+
     def test_every_ordering_ends_with_the_id_of_its_rows(self):
         repository = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignRepository.php"
         self.assertEqual(1, len(self.restricted_in_repo("src/Event/Domain/Event.php", "    #[ORM\\OrderBy(['createdAt' => 'ASC'])]\n")))
@@ -731,6 +746,15 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual([], self.repo("only-callers", [("tests/Unit/Product/Domain/ProductTest.php", call)], config))
             outside = [glob for glob in entry["allowed"] if not glob.startswith(("src/Product/Application/", "tests/"))]
             self.assertEqual([], [glob for glob in outside if glob not in entry["allowReasons"]])
+
+    def test_an_email_changes_only_through_sign_in(self):
+        entry = self.configured("onlyCallers", method="changeEmail")
+        config = {"onlyCallers": [entry]}
+        call = "$user->changeEmail($email);\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Identity/Application/ChooseLanguage/ChooseLanguageHandler.php", call)], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Identity/Application/SignIn/SignInHandler.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("tests/Unit/Identity/Domain/UserTest.php", call)], config))
+        self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry.get("allowReasons", {})])
 
     def test_the_channels_current_rates_are_read_only_by_a_merge_and_a_recalculation(self):
         entry = self.configured("onlyCallers", method="chargesOn")
