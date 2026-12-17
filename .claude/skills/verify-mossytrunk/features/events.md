@@ -4,6 +4,7 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 
 ## Sub-features
 
+- `load-failed`: when the events fail to load, a red notice "Impossible de charger la liste." with the reason and a "Réessayer" button replaces both cards, never "Aucun événement à venir.".
 - `list-upcoming`: card "À venir": each event with "dans N jours" or "En cours", "Dépenses engagées", "Résultat"; empty "Aucun événement à venir. Créez-en un pour y rattacher des commandes."
 - `list-past`: card "Passés": sortable table Événement, Date, Jours, Commandes, CA, Dépenses, Résultat, Marge (share kept bar), Par jour; icon "Commande manquante probable (N)".
 - `new`: button "Nouveau marché ou salon": Nom, Lieu, Dates (range), Préparation (days before; empty keeps the workshop margin), "Créer l'événement"; toast "Événement « … » créé."

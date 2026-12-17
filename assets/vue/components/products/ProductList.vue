@@ -28,8 +28,9 @@ const props = defineProps({
     stockVariants: { type: Array, default: () => [] },
     channels: { type: Array, default: () => [] },
     priced: { type: Boolean, default: true },
+    error: { type: Error, default: null },
 });
-const emit = defineEmits(['edit', 'move', 'remove', 'archive', 'restore', 'toggle-all', 'restock', 'history']);
+const emit = defineEmits(['edit', 'move', 'remove', 'archive', 'restore', 'toggle-all', 'restock', 'history', 'retry']);
 const checkedIds = defineModel('checkedIds', { type: Array, required: true });
 const { t } = useI18n();
 
@@ -65,8 +66,8 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 </script>
 
 <template>
-    <EmptyState v-if="products.length === 0">{{ t('products.list.empty') }}</EmptyState>
-    <DataTable remember-page dense v-else :items="sorted">
+    <EmptyState v-if="products.length === 0 && !error">{{ t('products.list.empty') }}</EmptyState>
+    <DataTable remember-page dense v-else :items="sorted" :error="error" @retry="emit('retry')">
         <template #head>
             <tr>
                 <th class="product-list__check">

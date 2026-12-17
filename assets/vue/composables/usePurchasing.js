@@ -24,13 +24,15 @@ export function useSuppliers() {
 export function useSupplierOrders() {
     const api = useApi();
     const orders = ref([]);
+    const loadError = ref(null);
 
     async function load() {
-        await api.load('/api/supplier-orders', orders);
+        await api.load('/api/supplier-orders', orders, loadError);
     }
 
     return {
         orders,
+        loadError,
         load,
         loadOne: (id, target) => api.load(`/api/supplier-orders/${id}`, target),
         create: (payload) => api.post('/api/supplier-orders', payload),

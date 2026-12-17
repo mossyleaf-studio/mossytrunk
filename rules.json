@@ -299,6 +299,35 @@
     },
     "restricted": [
         {
+            "paths": [
+                "assets/vue/**/*.vue"
+            ],
+            "pattern": "<DataTable\\b(?![^>]*:error\\b)[^>]*:items\\b",
+            "reason": "a paginated table must take :error and emit retry, so a failed load shows a notice with a retry instead of an empty list",
+            "allow": [
+                "assets/vue/components/channels/ChannelPrices.vue",
+                "assets/vue/components/dashboard/ResultsTable.vue",
+                "assets/vue/components/events/DonationList.vue",
+                "assets/vue/components/events/EventComparison.vue",
+                "assets/vue/components/events/ExpenseList.vue",
+                "assets/vue/components/orders/OrderLines.vue",
+                "assets/vue/components/products/ProductMovements.vue",
+                "assets/vue/components/reports/ProductDecisions.vue",
+                "assets/vue/components/stock/StockCountTable.vue"
+            ],
+            "allowReasons": {
+                "assets/vue/components/channels/ChannelPrices.vue": "the products of one channel the page already loaded: a channel that failed to load never reaches this table",
+                "assets/vue/components/dashboard/ResultsTable.vue": "a report table that takes the rows its page computed; its failed load is not yet reported there",
+                "assets/vue/components/events/DonationList.vue": "the donations of one event the page already loaded: an event that failed to load never reaches this table",
+                "assets/vue/components/events/EventComparison.vue": "a report table that takes the rows its page computed; its failed load is not yet reported there",
+                "assets/vue/components/events/ExpenseList.vue": "the expenses of one event the page already loaded: an event that failed to load never reaches this table",
+                "assets/vue/components/orders/OrderLines.vue": "the lines of one order the page already loaded: an order that failed to load never reaches this table",
+                "assets/vue/components/products/ProductMovements.vue": "the stock movements of one product the page already loaded, fetched by the stock history modal",
+                "assets/vue/components/reports/ProductDecisions.vue": "a report table that takes the rows its page computed; its failed load is not yet reported there",
+                "assets/vue/components/stock/StockCountTable.vue": "the lines of a stock count the page already loaded"
+            }
+        },
+        {
             "paths": ["tests/**/*.php"],
             "pattern": "assertSame\\([^;]*array_keys\\(\\$\\w+->(?:findByIds|findBy\\w*|findAll|all)\\(",
             "reason": "ULIDs made in the same millisecond have no order, so a repository result is not in the order the entities were created: compare the keys with assertEqualsCanonicalizing, or read the result by id",

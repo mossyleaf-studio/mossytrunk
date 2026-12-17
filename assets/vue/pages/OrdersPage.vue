@@ -29,7 +29,7 @@ import { useMutation } from '../composables/useMutation.js';
 
 const dirty = reactive({});
 
-const { orders, eventFilter, load, place, removeSelected, addSupplies, recomputeCharges, fillMissingCosts, missingCosts } = useOrders();
+const { orders, loadError, eventFilter, load, place, removeSelected, addSupplies, recomputeCharges, fillMissingCosts, missingCosts } = useOrders();
 const { channels, load: loadChannels } = useSalesChannels();
 const { search, unassigned, channel, unassignedCount, visible, filtering } = useOrderSearch(orders);
 const { articles: products, load: loadProducts } = useProducts();
@@ -104,7 +104,7 @@ onMounted(async () => {
                 <EventFilter v-model="eventFilter" :events="events" />
             </template>
             <OrderFilters v-model:search="search" v-model:unassigned="unassigned" v-model:channel="channel" :unassigned-count="unassignedCount" :channels="channels" />
-            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" />
+            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="loadError" @retry="load" />
         </BaseCard>
         <SelectionBar :count="checkedIds.length" :summary="t('orders.selection.count', checkedIds.length)" @clear="clearChecked">
             <BaseButton variant="secondary" @click="recomputeChecked">{{ t('orders.selection.recompute') }}</BaseButton>
