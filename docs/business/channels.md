@@ -27,7 +27,7 @@ own price on a channel, kept by the channel's id; its foreign key is declared in
 | C8 | Deleting a channel forgets its prices (products keep their selling price); its orders keep their lines and lose their channel | FK `ON DELETE CASCADE` / `SET NULL` | `SalesChannelUseCasesTest` |
 | C9 | A product's price can be set **on one channel at a time** (an amount, or « Suivre le prix » of the main channel again); on the main channel it reprices the product today (P17) | `SetChannelPriceHandler` → `ChannelPricing::assign()` | `SalesChannelApiTest` |
 | C10 | A channel **offers supplies** (only supplies): those are the supplies its orders can use (O17). Deleting the supply or the channel forgets the offer | `SalesChannel::offerSupplies()` (`NotASupply`), `offers()` | `OrderSuppliesTest`, `OrderApiTest` |
-| C11 | A channel has **costs per order** (taxes, commissions, packaging fees): a label and a fixed amount in cents or a percentage of the order total in basis points, never negative. They are charged on its orders as a snapshot (O18) | `SalesChannel::addCost()`, `reviseCost()`, `removeCost()`, `ChannelCost::rate()` | `ChannelCostTest`, `SalesChannelApiTest` |
+| C11 | A channel has **costs per order** (taxes, commissions, packaging fees): a label and a fixed amount in cents or a percentage of the order total in basis points (at most 10000, i.e. 100 %), never negative. They are charged on its orders as a snapshot (O18) | `SalesChannel::addCost()`, `reviseCost()`, `removeCost()`, `ChannelCost::rate()`, `Rate` | `ChannelCostTest`, `RateTest`, `SalesChannelApiTest` |
 
 ## Use cases & API
 
