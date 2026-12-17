@@ -19,21 +19,25 @@ final readonly class MissingCosts
      */
     public function fill(array $items): int
     {
-        $byProduct = [];
+        $costs = [];
+        $productIds = [];
         foreach ($items as $item) {
             $unitCost = $item->firstPurchaseUnitCost();
             if (null !== $unitCost) {
-                $byProduct[(string) $item->product()->id()][] = [$item, $unitCost];
+                $productId = $item->product()->id();
+                $productIds[(string) $productId] = $productId;
+                $costs[] = [new ItemKey($productId, $item->variant()), $unitCost];
             }
         }
 
+        if ([] === $costs) {
+            return 0;
+        }
+
         $filled = 0;
-        foreach ($byProduct as $costs) {
-            $productId = $costs[0][0]->product()->id();
-            foreach ($this->orders->missingCostsOf($productId) as $order) {
-                foreach ($costs as [$item, $unitCost]) {
-                    $filled += $order->fillMissingCosts(new ItemKey($productId, $item->variant()), $unitCost);
-                }
+        foreach ($this->orders->missingCostsOf(array_values($productIds)) as $order) {
+            foreach ($costs as [$key, $unitCost]) {
+                $filled += $order->fillMissingCosts($key, $unitCost);
             }
         }
 
