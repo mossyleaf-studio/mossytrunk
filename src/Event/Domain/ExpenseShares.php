@@ -21,7 +21,7 @@ final readonly class ExpenseShares
      */
     public static function among(array $events): self
     {
-        usort($events, static fn (Event $a, Event $b): int => [$a->period()->start(), (string) $a->id()] <=> [$b->period()->start(), (string) $b->id()]);
+        usort($events, static fn (Event $a, Event $b): int => [$a->period()->start()->format('Y-m-d'), (string) $a->id()] <=> [$b->period()->start()->format('Y-m-d'), (string) $b->id()]);
 
         $byEvent = [];
         foreach ($events as $index => $event) {
