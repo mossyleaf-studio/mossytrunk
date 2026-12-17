@@ -29,7 +29,7 @@ export function useProducts() {
         const query = new URLSearchParams({ name, typeId: typeId ?? '' });
         return (await api.peek(`/api/products/reference-suggestion?${query}`)).reference;
     };
-    const designProduct = (id, { designId, ...payload }) => (designId ? api.post(`/api/products/${id}/attach-design`, { designId, ...payload }) : api.post(`/api/products/${id}/design`, payload));
+    const designProduct = (id, { designId, ...payload }) => (designId != null ? api.post(`/api/products/${id}/attach-design`, { designId, ...payload }) : api.post(`/api/products/${id}/design`, payload));
     const savePrice = (id, changeId, payload) => (changeId ? api.put(`/api/products/${id}/prices/${changeId}`, payload) : api.post(`/api/products/${id}/prices`, payload));
     const forgetPrice = (id, changeId) => api.del(`/api/products/${id}/prices/${changeId}`);
 
