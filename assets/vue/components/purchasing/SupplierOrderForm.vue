@@ -71,12 +71,10 @@ function onProductCreated(id) {
 const currencyOptions = computed(() => ['EUR', 'USD'].map((code) => ({ value: code, label: t(`purchasing.form.currencies.${code}`) })));
 const rateFormat = { maximumFractionDigits: 6 };
 
-const onAdd = ({ lines, group }) => addLines(form, lines, group, received.value);
+const onAdd = ({ lines, grouped }) => addLines(form, lines, grouped, received.value);
 
 const priceMessages = () => ({
     linePrice: t('purchasing.form.errors.linePrice'),
-    groupName: t('purchasing.form.errors.groupName'),
-    duplicateName: t('purchasing.form.errors.duplicateName'),
     groupPrice: t('purchasing.form.errors.groupPrice'),
     form: t('purchasing.form.errors.unbalanced'),
 });

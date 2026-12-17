@@ -212,6 +212,34 @@ class LocalRulesTest(unittest.TestCase):
         entry = next(entry for entry in config["restricted"] if "ORDER BY" in entry["pattern"])
         self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
 
+    def test_a_repeated_row_grid_has_no_content_sized_track(self):
+        path = "assets/vue/components/purchasing/NewRows.vue"
+        grid = ".a__line {\n    display: grid;\n    grid-template-columns: %s;\n}\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, grid % "6.5rem auto")))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "<style scoped>\n.a__row--x { grid-template-columns: 1fr max-content; }\n</style>")))
+        self.assertEqual(1, len(self.restricted_in_repo(path, grid % "minmax(7rem, 1fr) fit-content(8rem)")))
+        self.assertEqual([], self.restricted_in_repo(path, grid % "1.5rem 6.5rem minmax(7rem, 1fr) 9.5rem 2rem"))
+        self.assertEqual([], self.restricted_in_repo(path, grid % "repeat(auto-fill, minmax(10rem, 1fr))"))
+        self.assertEqual([], self.restricted_in_repo(path, ".a__rows { grid-template-columns: 1fr auto; }\n"))
+        self.assertEqual([], self.restricted_in_repo(path, ".a__grid { grid-template-columns: 1fr auto; }\n"))
+        self.assertEqual([], self.restricted_in_repo("assets/vue/components/settings/ConnectedServices.vue", grid % "6.5rem auto"))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if "grid-template-columns" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+
+    def test_an_action_is_a_button_not_an_option_of_a_select(self):
+        path = "assets/vue/components/purchasing/NewRows.vue"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "    { value: NEW_GROUP, label: t('x') },\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "const options = [{ value: '__create__', label }];\n")))
+        self.assertEqual(1, len(self.restricted_in_repo("assets/vue/composables/useThing.ts", "{ value: ADD_ONE, label: 'x' }\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "    { value: ANY, label: t('x') },\n"))
+        self.assertEqual([], self.restricted_in_repo(path, "    { value: '__all__', label: t('x') },\n"))
+        self.assertEqual([], self.restricted_in_repo("assets/vue/components/products/PriceHistory.vue", "const NEW = '__new__';\n"))
+        self.assertEqual([], self.restricted_in_repo("assets/vue/components/ui/CreatableSelect.vue", "[{ value: CREATE, label: props.createOption }]\n"))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if "NEW" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+
     def test_a_domain_check_the_caller_must_remember_is_refused(self):
         public = "    public function assertRemovable(): void\n    {\n    }\n"
         private = "    private function assertRemovable(): void\n    {\n    }\n"

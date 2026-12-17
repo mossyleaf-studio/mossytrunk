@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SupplierOrderForm } from './supplierOrderPayload.ts';
+import { moveLines } from './supplierOrderGroups.ts';
 import { toPayload } from './supplierOrderPayload.ts';
 
 const form = (overrides: Partial<SupplierOrderForm> = {}): SupplierOrderForm => ({
@@ -47,15 +48,16 @@ describe('toPayload', () => {
         expect(payload.supplierReference).toBeNull();
     });
 
-    it('sends the computed price of each line and the trimmed name of its group', () => {
+    it('sends the computed price of each line and the key of its group, in display order', () => {
         const grouped = form({
             lines: [
+                { productId: 'c', variant: null, label: 'C', quantity: 1, totalPrice: 70, received: null, group: null },
                 { productId: 'a', variant: null, label: 'A', quantity: 10, totalPrice: null, received: null, group: 'g' },
                 { productId: 'b', variant: null, label: 'B', quantity: 5, totalPrice: 500, received: null, group: 'g' },
-                { productId: 'c', variant: null, label: 'C', quantity: 1, totalPrice: 70, received: null, group: null },
             ],
-            groups: [{ id: 'g', name: ' Faune ', price: 2500 }],
+            groups: [{ id: 'g', price: 2500 }],
         });
-        expect(toPayload(grouped, { received: false, discount: 0 }).lines.map(({ totalPrice, group }) => [totalPrice, group])).toEqual([[2000, 'Faune'], [500, 'Faune'], [70, null]]);
+        moveLines(grouped, [1, 2], 'g');
+        expect(toPayload(grouped, { received: false, discount: 0 }).lines.map(({ totalPrice, group }) => [totalPrice, group])).toEqual([[2000, 'g'], [500, 'g'], [70, null]]);
     });
 });

@@ -13,7 +13,7 @@ const { t } = useI18n();
 <template>
     <Transition name="selection-bar">
         <div v-if="count > 0" class="selection-bar" role="region" :aria-label="t('ui.selection.label')">
-            <span class="selection-bar__count">{{ summary }}</span>
+            <span class="selection-bar__count" role="status">{{ summary }}</span>
             <slot />
             <BaseButton variant="inverse" @click="emit('clear')">{{ t('ui.selection.clear') }}</BaseButton>
         </div>
