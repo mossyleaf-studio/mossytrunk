@@ -719,6 +719,15 @@ class LocalRulesTest(unittest.TestCase):
             outside = [glob for glob in entry["allowed"] if not glob.startswith(("src/Product/Application/", "tests/"))]
             self.assertEqual([], [glob for glob in outside if glob not in entry["allowReasons"]])
 
+    def test_an_email_changes_only_through_sign_in(self):
+        entry = self.configured("onlyCallers", method="changeEmail")
+        config = {"onlyCallers": [entry]}
+        call = "$user->changeEmail($email);\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Identity/Application/ChooseLanguage/ChooseLanguageHandler.php", call)], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Identity/Application/SignIn/SignInHandler.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("tests/Unit/Identity/Domain/UserTest.php", call)], config))
+        self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry.get("allowReasons", {})])
+
     def test_the_channels_current_rates_are_read_only_by_a_merge_and_a_recalculation(self):
         entry = self.configured("onlyCallers", method="chargesOn")
         config = {"onlyCallers": [entry]}
