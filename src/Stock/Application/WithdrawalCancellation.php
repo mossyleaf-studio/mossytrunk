@@ -36,7 +36,7 @@ final readonly class WithdrawalCancellation
                 continue;
             }
             if ($stock->countedAfter($taking->countedSince())) {
-                $moments[] = [$taking->takenWith, $toStock];
+                $moments[] = [$taking->countedSince(), $toStock];
                 continue;
             }
             $stock->cancelWithdrawal($toStock);

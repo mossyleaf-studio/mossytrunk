@@ -142,6 +142,18 @@ final class StockHistoryTest extends TestCase
         self::assertSame(1, $shelf->contents(false)['print'][0]);
     }
 
+    public function testDeletingAnOrderOfAMovedItemWidensTheFirstInventoryThatCountedItAfterTheMove(): void
+    {
+        $shelf = $this->played([
+            ['restock', 'print', 5, 1_000], ['restock', 'shirt S', 3, 1_000],
+            ['place', 0, 'Lyon', 'shirt S', 1], ['count', 'Lyon', 'print', 5],
+            ['move', 'shirt S', 'print'], ['count', 'Lyon', 'print', 4],
+            ['place', 1, 'Lyon', 'print', 3], ['delete', 0],
+        ]);
+
+        self::assertSame(4, $shelf->contents(false)['print'][0]);
+    }
+
     /**
      * @param list<array<mixed>> $steps
      */

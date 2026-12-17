@@ -67,7 +67,7 @@ final readonly class CountedGap
                 break;
             }
             if ($stock->countedAfter($laterTaking->countedSince())) {
-                $this->shift($stock, $key, [[$laterTaking->takenWith, $share]], $own);
+                $this->shift($stock, $key, [[$laterTaking->countedSince(), $share]], $own);
                 continue;
             }
             $stock->cancelWithdrawal($share);
@@ -92,7 +92,7 @@ final readonly class CountedGap
                 continue;
             }
             if ($stock->countedAfter($laterTaking->countedSince())) {
-                $this->shift($stock, $key, [[$laterTaking->takenWith, -$share]], $own);
+                $this->shift($stock, $key, [[$laterTaking->countedSince(), -$share]], $own);
                 continue;
             }
             $stock->withdraw($share, $stock->product()->buyingPrice());
