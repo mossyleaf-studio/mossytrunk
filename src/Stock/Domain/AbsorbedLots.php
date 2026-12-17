@@ -27,7 +27,7 @@ final readonly class AbsorbedLots
             }
             $this->ledger->remove($kept);
             $joined = StockLot::mergedFrom($this->item, $copy, $kept, $orderId);
-            $joined->countedFrom($copy->receivedWith()->compare($kept->receivedWith()) <= 0 ? $copy->receivedWith() : $kept->receivedWith());
+            $joined->countedFrom(min($copy->receivedWith(), $kept->receivedWith()));
             $this->ledger->add($joined);
         }
     }

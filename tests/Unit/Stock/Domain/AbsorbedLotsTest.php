@@ -35,7 +35,7 @@ final class AbsorbedLotsTest extends TestCase
         $order = new Ulid();
         $this->lots->add($this->lot(3, 3, 300, '2026-02-01', $order));
 
-        new AbsorbedLots($this->lots, $this->item)->add([$this->lot(2, 1, 400, '2026-01-01', $order), $this->lot(1, 1, 50, '2026-01-02', null, LotOrigin::Purchase)]);
+        new AbsorbedLots($this->lots, $this->item)->add([$this->lot(1, 1, 50, '2026-01-02', null, LotOrigin::Purchase), $this->lot(2, 1, 400, '2026-01-01', $order)]);
 
         $joined = $this->lots->lotFrom($order);
         self::assertSame([5, 4, 700], [$joined?->quantity(), $joined?->remaining(), $joined?->totalCost()->amount()]);
