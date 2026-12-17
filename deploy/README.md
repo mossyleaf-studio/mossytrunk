@@ -42,7 +42,7 @@ docker compose up -d
 docker compose logs -f app
 ```
 
-On every start the app waits for the database, runs pending migrations, warms the cache, then serves HTTP on `APP_PORT`.
+On every start the container first checks that `APP_SECRET`, `APP_ENCRYPTION_KEY`, `OIDC_CLIENT_SECRET` and `DEFAULT_URI` are set: when one is empty or missing it exits 1 (with `restart: unless-stopped` it restarts in a loop) and logs `NAME is empty: set it in the server's .env (deploy/.env.dist lists every variable).` for each one (`docker compose logs app`). Then the app waits for the database, runs pending migrations, warms the cache, then serves HTTP on `APP_PORT`.
 
 ## Accounts
 
