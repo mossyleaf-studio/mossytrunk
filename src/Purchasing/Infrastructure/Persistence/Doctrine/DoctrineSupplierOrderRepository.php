@@ -45,6 +45,7 @@ final readonly class DoctrineSupplierOrderRepository implements SupplierOrderRep
             ->leftJoin('o.lines', 'l')
             ->orderBy('o.orderedOn', 'DESC')
             ->addOrderBy('o.reference', 'DESC')
+            ->addOrderBy('o.id', 'ASC')
             ->getQuery()
             ->getResult();
     }
