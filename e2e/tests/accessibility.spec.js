@@ -35,18 +35,18 @@ test('product form and its type select', async ({ page, request }) => {
     await expectAccessible(page, 'product form type select');
 });
 
-test('order drawer and its product combobox', async ({ page, request }) => {
+test('order modal and its product combobox', async ({ page, request }) => {
     const product = await createProduct(request, { sellingPrice: 400 });
 
     await page.goto('/orders');
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
     const dialog = page.getByRole('dialog', { name: 'Nouvelle commande' });
     await expect(dialog).toBeVisible();
-    await expectAccessible(page, 'order drawer');
+    await expectAccessible(page, 'order modal');
 
     await dialog.getByRole('combobox', { name: 'Produit' }).click();
     await expect(page.getByRole('option', { name: `${product.name} — 4,00 €` })).toBeVisible();
-    await expectAccessible(page, 'order drawer product combobox');
+    await expectAccessible(page, 'order modal product combobox');
 });
 
 test('delete confirmation', async ({ page, request }) => {

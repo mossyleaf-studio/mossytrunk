@@ -29,10 +29,10 @@ export default async ({ page, shot, fillDate, choose }) => {
     await shot('orders-list');
 
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
-    const drawer = page.getByRole('dialog', { name: 'Nouvelle commande' });
-    const form = drawer.locator('form');
+    const modal = page.getByRole('dialog', { name: 'Nouvelle commande' });
+    const form = modal.locator('form');
     await page.keyboard.press('Escape');
-    await drawer.waitFor({ state: 'hidden' });
+    await modal.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
     await choose(form.getByRole('combobox', { name: 'Produit' }), /^Sticker Mousse/);
     await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
@@ -65,8 +65,8 @@ export default async ({ page, shot, fillDate, choose }) => {
     const refC = await place({ time: '11:00', product: /^Sticker Fougère/, note: 'Verify remboursée' });
     const refD = await place({ time: '11:30', product: /^Sticker Champignon/, note: 'Verify supprimée' });
     console.log(`proof: placed A=${refA} (2 x Sticker Brume), B=${refB} (Escargot, Cadeau), C=${refC}, D=${refD}`);
-    await drawer.getByRole('button', { name: 'Fermer' }).click();
-    await drawer.waitFor({ state: 'hidden' });
+    await modal.getByRole('button', { name: 'Fermer' }).click();
+    await modal.waitFor({ state: 'hidden' });
 
     const hrefs = {};
     for (const reference of [refA, refB, refC, refD]) {

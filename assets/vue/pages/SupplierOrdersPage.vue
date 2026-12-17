@@ -91,7 +91,7 @@ onMounted(async () => {
             <SupplierOrderList :orders="visible" :error="listError" @retry="reloadList" />
         </BaseCard>
 
-        <BaseModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="drawer">
+        <BaseModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="large">
             <SupplierOrderForm :products="products" :suppliers="suppliers" :supplier-id="restockSupplier" :save-supplier="saveAndReload" :submit="place" :reload-products="loadProducts" @saved="onOrderSaved" @cancel="formOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="suppliersOpen" :dirty="supplierDirty" :title="t('purchasing.page.suppliers')">

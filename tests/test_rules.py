@@ -192,6 +192,11 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo(path, "                if ($line->isFor($key) && $line->id()->compare($check->id()) > 0) {\n")))
         self.assertEqual([], self.restricted_in_repo(path, "                if ($line->isFor($key) && $line->takenWith()->compare($check->id()) > 0) {\n"))
 
+    def test_a_form_never_opens_in_a_side_drawer(self):
+        path = "assets/vue/pages/OrdersPage.vue"
+        self.assertEqual(1, len(self.restricted_in_repo(path, '<BaseModal v-model:open="formOpen" :title="t(\'x\')" variant="drawer">\n')))
+        self.assertEqual([], self.restricted_in_repo(path, '<BaseModal v-model:open="formOpen" :title="t(\'x\')" variant="large">\n'))
+
     def test_a_lot_copy_built_with_new_self_keeps_the_marker_of_its_original(self):
         path = "src/Stock/Domain/StockLot.php"
         lost = "    public function copyFor(StockItem $item): self\n    {\n        $copy = new self($item, $this->quantity);\n\n        return $copy;\n    }\n"
