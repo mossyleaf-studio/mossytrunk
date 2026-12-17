@@ -6,9 +6,9 @@ Every page shares one frame (left menu, account block, language). Sign-in goes t
 
 - `sign-in`: opening any page signed out goes to the mock, then back to the page; `/` lands on the Carnet de bord.
 - `mock-form`: the mock's form (field `username`, optional `claims` box, button "Sign-in"): `demo`, `autre`, `volume` are fixture accounts, any other name creates a new account (claim `mossytrunk_workspace` joins the workspace an invitation opened with that name, or opens it; a name already held by a personal workspace is refused; claim `email_verified: true` is needed to link a user from before accounts by email).
-- `login-error`: when sign-in fails, `/login` shows "Se connecter", the reason and the button "Se connecter avec mossyleaf" to retry.
+- `login-error`: when sign-in fails, `/login` shows heading "Connexion", the intro "MossyTrunk utilise votre compte mossyleaf…", the reason and the button "Se connecter avec mossyleaf" to retry.
 - `sign-out`: "Se déconnecter" in the sidebar account block ends the session and goes through the mock's end-session.
-- `account-block`: workspace name, e-mail, link "Gérer mon compte mossyleaf" (opens the accounts site), language select.
+- `account-block`: workspace name, e-mail, "Se déconnecter", language select "Langue" (workspace and e-mail hidden below 53.75rem). The "Gérer mon compte mossyleaf" link is in Paramètres, not here.
 - `language`: dropdown "Langue" ("Language" in English) at the bottom of the menu, options "Français" and "English"; the page reloads in that language and the choice is saved with the account.
 - `menu`: group Ventes (Commandes, Marchés & salons, Remises, Canaux de vente), Atelier (Créations, Planning, Produits, Fournisseurs), Bureau (Bilan produits, Comptabilité), Paramètres, and the entry Carnet de bord on top; the current entry is highlighted.
 - `brand`: "mossytrunk" logo at the top left links to `/`.
@@ -37,3 +37,4 @@ Every page shares one frame (left menu, account block, language). Sign-in goes t
 - Sign-out goes mock `endsession` then `/login`; the browser ends on the mock form again.
 - The dev stack shows the Symfony debug toolbar; the harness blocks it.
 - Not driven: a failed sign-in page (needs the mock to reject), the real accounts site, the phone menu strip, the loading bar.
+- "Se déconnecter" goes through the mock's end-session to its sign-in page, whose `load` event can hang in the container: click with `{ noWaitAfter: true }` and wait for the URL with `waitUntil: 'commit'`, then for `input[name="username"]` (as `steps/switch-account.mjs`).

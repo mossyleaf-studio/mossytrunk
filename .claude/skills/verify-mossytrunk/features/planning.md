@@ -8,10 +8,10 @@ What to prepare before events and releases: restock orders to place with supplie
 - `overview`: card "Vue d'ensemble": week timeline with "Aujourd'hui"; empty "Aucun événement ni sortie à venir."
 - `agenda`: card "À faire": blocks "En retard", "Cette semaine" ("Rien à faire cette semaine."), "En attente", "Plus tard"; each row ticks, shows "Pour {nom}", "J 1/3", "dans n j".
 - `restock-new`: "Préparer un réassort": Fournisseur, Note, Événement, "Délai de commande (jours)", "Préparer"; toast "Réassort chez … préparé."
-- `restock-row`: "Commander chez {fournisseur}", "À commander avant le …", "Pour le …", "Passer la commande" (sets "Commandé le …"), edit, "Supprimer le réassort".
+- `restock-row`: "Commander chez {fournisseur}", "À commander avant le …", "Pour le …", badge "En retard", "À commander" or "Commandé le …"; link "Passer la commande" opens `/supplier-orders?restock=<id>&supplier=<id>` with a prefilled supplier order; checkbox to tick it ordered by hand; edit, "Supprimer le réassort".
 - `release-steps`: rows of a release plan (see designs.md) with their dates; "Fait", "En retard", "En cours", "À venir", "En attente".
 - `event-prep`: the event page's "Préparation" card shows the same tasks for one event.
-- `margin`: "Jours de marge avant l'événement" default in Paramètres, override per event.
+- `margin`: default "Marge" in Paramètres › Planning (with "Jour de repos" and default release steps), override "Jours de marge avant l'événement" per event.
 
 ## How to get to it (user POV)
 
