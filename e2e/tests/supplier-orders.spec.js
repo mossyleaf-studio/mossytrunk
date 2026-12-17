@@ -491,5 +491,5 @@ test('the selection bar stays at the top of the lines and never covers the produ
     await form.getByRole('checkbox', { name: `Sélectionner ${products[1].name}` }).click();
 
     await expect(form.getByRole('region', { name: 'Sélection' })).toBeInViewport();
-    await expect(form.getByText('Produits', { exact: true })).toBeInViewport();
+    await expect(form.locator('.supplier-order-lines__subtotal')).toBeInViewport();
 });

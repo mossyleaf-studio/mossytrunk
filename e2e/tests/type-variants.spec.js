@@ -25,7 +25,7 @@ test('a type owns its variants: rename one everywhere, then filter products by v
     await expect(creation.getByText(`Ses produits s'affichent « ${print} Forêt ».`)).toBeVisible();
     await creation.getByRole('button', { name: 'Créer le type' }).click();
     await expect(page.getByTestId('toast')).toContainText(`Type « ${print} » créé.`);
-    await expect(types.getByRole('listitem').filter({ hasText: print })).toContainText('A5 · A4 · A3');
+    await expect(types.getByRole('row').filter({ hasText: print })).toContainText('A5 · A4 · A3');
 
     await rowAction(page, print, 'Modifier', types);
     const edit = page.getByRole('dialog', { name: `Modifier le type ${print}` });
@@ -36,7 +36,7 @@ test('a type owns its variants: rename one everywhere, then filter products by v
     await expect(edit.getByRole('button', { name: 'Renommer A4+' })).toBeVisible();
     await expect(edit.getByRole('button', { name: 'Renommer A4', exact: true })).toHaveCount(0);
     await edit.getByRole('button', { name: 'Tous les types' }).click();
-    await expect(types.getByRole('listitem').filter({ hasText: print })).toContainText('A5 · A4+ · A3');
+    await expect(types.getByRole('row').filter({ hasText: print })).toContainText('A5 · A4+ · A3');
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Nouveau produit' }).click();

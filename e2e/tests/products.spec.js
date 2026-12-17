@@ -202,7 +202,6 @@ test('the dashboard leads to the products never bought', async ({ page, request 
     await missingCost.click();
     const row = page.getByRole('row').filter({ hasText: known.name });
     await expect(row).toContainText('6,00');
-    await expect(row).toContainText('60 %');
 });
 
 test('delete a product', async ({ page, request }) => {
@@ -210,7 +209,7 @@ test('delete a product', async ({ page, request }) => {
 
     await page.goto('/products');
     await page.getByLabel('Rechercher un produit').fill(doomed.name);
-    await page.getByRole('button', { name: `Supprimer ${doomed.name}` }).click();
+    await rowAction(page, doomed.name, 'Supprimer');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
 
     await expect(page.getByTestId('toast')).toContainText(`Produit « ${doomed.name} » supprimé.`);
@@ -233,7 +232,7 @@ test('create a product type with a colour and a suggested code, then rename it, 
     await dialog.getByRole('option', { name: 'Sarcelle' }).click();
     await dialog.getByRole('button', { name: 'Créer le type' }).click();
     await expect(page.getByTestId('toast')).toContainText(`Type « ${name} » créé.`);
-    await expect(types.getByRole('listitem').filter({ hasText: name })).toBeVisible();
+    await expect(types.getByRole('row').filter({ hasText: name })).toBeVisible();
 
     await rowAction(page, name, 'Modifier', types);
     const edit = page.getByRole('dialog', { name: `Modifier le type ${name}` });

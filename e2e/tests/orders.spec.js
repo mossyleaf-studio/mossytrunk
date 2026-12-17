@@ -99,7 +99,7 @@ test('place a gift on a channel without events with a comment, then edit the com
     const reference = (await toast.textContent()).match(/CMD-\d{8}-\w{6}/)[0];
     await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
     const row = page.getByRole('row').filter({ hasText: reference });
-    await expect(row).toContainText('Cadeau pour Léa');
+    await expect(row.getByRole('img', { name: 'Cadeau pour Léa' })).toBeVisible();
 
     await row.getByRole('link', { name: reference }).click();
     await expect(page.locator('.order-detail-page__meta')).toContainText(`canal ${gifts}`);
@@ -137,7 +137,7 @@ test('search orders by number, date and time', async ({ page, request }) => {
     await expect(rows(morning)).toHaveCount(0);
 
     await search.fill('pas une commande');
-    await expect(page.getByText('Aucune commande ne correspond.')).toBeVisible();
+    await expect(page.getByText('Aucune commande ne correspond aux filtres.')).toBeVisible();
 });
 
 test('delete an order from its detail page', async ({ page, request }) => {

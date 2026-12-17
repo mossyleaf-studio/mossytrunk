@@ -77,5 +77,5 @@ test('find a design by searching, then open its collection alone', async ({ page
     await expect(page).toHaveURL(new RegExp(`collection=${id}`));
 
     await page.getByRole('group', { name: 'Statut des designs' }).getByRole('button', { name: /Sortis de l'atelier/ }).click();
-    await expect(page.getByText('Aucun design ne correspond à la recherche.')).toBeVisible();
+    await expect(page.getByText('Aucun motif ne correspond aux filtres.')).toBeVisible();
 });
