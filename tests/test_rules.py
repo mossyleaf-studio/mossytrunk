@@ -201,6 +201,12 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "                ORDER BY o.placed_at DESC\n")))
         self.assertEqual([], self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "                ORDER BY o.placed_at DESC, o.id\n"))
         self.assertEqual([], self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "JSON_AGG(reference ORDER BY id)\n"))
+        finder = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineGabaritRepository.php"
+        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, orderBy: ['name' => 'ASC']);\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, ['type' => $type], ['name' => 'ASC']);\n")))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);\n"))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, ['type' => $type], ['name' => 'ASC', 'id' => 'ASC']);\n"))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Restock::class, ['supplierOrderId' => $id]);\n"))
         self.assertEqual([], self.restricted_in_repo("src/Planning/Application/RestockView.php", "BusinessTime::day($restock->orderBy($days)),\n"))
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         entry = next(entry for entry in config["restricted"] if "ORDER BY" in entry["pattern"])

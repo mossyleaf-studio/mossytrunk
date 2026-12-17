@@ -40,6 +40,6 @@ final readonly class DoctrineServiceConnectionRepository implements ServiceConne
 
     public function all(): array
     {
-        return $this->scope->findBy(ServiceConnection::class, orderBy: ['createdAt' => 'ASC']);
+        return $this->scope->findBy(ServiceConnection::class, orderBy: ['createdAt' => 'ASC', 'id' => 'ASC']);
     }
 }
