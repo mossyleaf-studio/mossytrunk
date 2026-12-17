@@ -12,6 +12,7 @@ The workspace's own configuration: connected selling services, order, supplier o
 - `connect-callback`: after the outside sign-in the browser returns to the settings with a banner ("… connecté", "La connexion à … a été annulée", "n'a pas pu confirmer la connexion").
 - `references`: card "Références": formats of orders, supplier orders and products, each with an example and "Modifier le format des {kind}": Format, Balises (Date, Année, Mois, Jour, Heure et minute, Numéro croissant, Code aléatoire, Code du type, Début du nom), "Revenir au format d'origine", scope "Prochaines créations seulement" / "Renuméroter aussi l'existant".
 - `planning-settings`: card "Planning": "Marge" (days), "Jour de repos", "Étapes de sortie" ("Ajouter une étape", rename, days, per design, waiting, move, remove), "Enregistrer".
+- `discard-guard`: in a service form, a typed key then Esc, a click outside or "Fermer" opens "Abandonner la saisie ?" ("Continuer la saisie" / "Abandonner"); "Annuler" leaves without asking.
 - `appearance`: card "Apparence": themes Mousse, Terre cuite, Fjord, Prune, Nuit and custom "Fond" and "Accent" colours; saved with the account.
 
 ## How to get to it (user POV)
@@ -21,15 +22,31 @@ The workspace's own configuration: connected selling services, order, supplier o
 
 ## Driving it with verify
 
-- `discard-guard`: in the "Ajouter SumUp" form, a typed key then Esc, a click outside or "Fermer" opens "Abandonner la saisie ?"; the service picker closes at once.
-- Handles: heading "Paramètres", button "Ajouter un service", dialog names above, theme radios by name.
-- Tour: the page, the add-service picker, the "Modifier Etsy" and "Modifier Site web" forms (nothing typed), the first "Articles" linker dialog, the order reference format dialog, the planning card, then the theme "Fjord" clicked (toast "Apparence enregistrée.") and "Mousse" restored. Themes are radios: `getByRole('radio', { name: 'Fjord' })`.
-- Connect, callback and any import need a service the verify stack cannot reach: only the fakes of the project's own e2e suite are safe, never a real key.
-- The rest-day dropdown ("lundi") traps the page's accessibility tree while open: close it before reaching other controls.
+Preconditions:
+
+- Stack healthy (`verify doctor` ok), fixtures just loaded (`verify reset`), signed in as `demo`.
+- The workspace "Atelier Mousse" has the two fixture services "Etsy" and "Site web" (fake keys) and no SumUp. Never type a real key: nothing below saves a service.
+
+- **Open the page.** `await page.goto('/settings')`. Heading "Paramètres", "Espace de travail" with "Atelier Mousse", the link "Gérer mon compte mossyleaf", cards "Services connectés", "Références", "Planning", "Apparence".
+- **Service form, guarded then cancelled.** "Ajouter un service", pick SumUp, type a key, press Esc. `await page.getByRole('button', { name: 'Ajouter un service' }).click()`, `await page.getByRole('dialog', { name: 'Ajouter un service' }).getByRole('button', { name: /^SumUp/ }).click()`, `await sumup.getByLabel('Clé API').fill('sup_verify_typed_never_saved')`, `await page.keyboard.press('Escape')`. The picker closes at once, the form "Ajouter SumUp" opens, Esc shows "Abandonner la saisie ?". "Continuer la saisie" keeps the typed key; `await sumup.getByRole('button', { name: 'Annuler', exact: true }).click()` leaves without asking.
+- **Edit form opened and cancelled.** `await page.getByRole('button', { name: 'Modifier Etsy' }).click()`. Dialog "Modifier Etsy" with "Adresse de retour" and "Copier l'adresse de retour"; "Annuler" closes it.
+- **Items linker.** `await page.getByRole('button', { name: 'Articles', exact: true }).first().click()`. Dialog "Articles …" with "Articles à associer"; Esc closes it. Nothing is linked.
+- **Edit a reference format.** In "Références" open "Modifier le format des commandes", type `VRF-{date}-{random}`, keep "Prochaines créations seulement", "Enregistrer". `await references.getByRole('button', { name: 'Modifier le format des commandes', exact: true }).click()`, `await dialog.getByLabel('Format').fill('VRF-{date}-{random}')`, `await dialog.getByRole('radio', { name: /Prochaines créations seulement/ }).click()`, `await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()`. The "Exemple" line follows the typing, toast "Format des commandes enregistré.", the card lists `VRF-{date}-{random}`.
+- **Restore the format.** Reopen the dialog, click "Revenir au format d'origine", save. `await dialog.getByRole('button', { name: /^Revenir au format d'origine/ }).click()`. Toast again, the card lists `CMD-{date}-{random}`.
+- **Planning margin.** In the card "Planning" raise "Marge" (the field named "Jours de marge avant l'événement") by 2 days and save. `await margin.fill('5'); await margin.press('Tab'); await planning.getByRole('button', { name: 'Enregistrer', exact: true }).click()`. Toast "Réglages du planning enregistrés."; after a reload the field still reads 5. The journey then puts the original value back the same way.
+- **Appearance.** Click the theme "Fjord", reload, then "Mousse". `await page.getByRole('radio', { name: 'Fjord' }).click()`. Toast "Apparence enregistrée.", the page turns blue-grey (`<html style>` carries `--theme-accent: #2f6a8f`), the radio stays checked after a reload; "Mousse" brings the default back.
+- **Proof.** `verify run .claude/skills/verify-mossytrunk/steps/settings.mjs` saves shots `settings`, `service-discard-guard`, `service-form-etsy`, `items-linker`, `reference-format-edited`, `reference-format-saved`, `reference-format-restored`, `planning-margin-<n>-before-save`, `planning-margin-<n>-saved`, `theme-fjord`, `theme-mousse-restored` and prints `proof:` lines (the intermediate values are read back after a reload inside the journey). Then, for the restored state:
+  - `verify sql "select kind, template from reference_format where workspace_id = (select id from workspace where name = 'Atelier Mousse') order by kind"` returns `order|CMD-{date}-{random}` (the row exists once a format was saved).
+  - `verify sql "select count(*) from \"order\" where reference like 'VRF-%'"` returns `0`: "Prochaines créations seulement" renumbered nothing.
+  - `verify sql "select ready_days_before, rest_day from planning_settings where workspace_id = (select id from workspace where name = 'Atelier Mousse')"` returns `3|1`.
+  - `verify sql "select theme_background, theme_accent from app_user where email = 'demo@mossytrunk.local'"` returns `#f5f5f3|#5b7f3a` (Mousse; Fjord is `#eef2f5|#2f6a8f`).
+  - `verify sql "select service from service_connection where workspace_id = (select id from workspace where name = 'Atelier Mousse') order by service"` returns `etsy` then `website`: the cancelled forms added nothing.
+  - End with `verify reset`.
 
 ## Gotchas
 
 - The fixture workspace has two connected services, "Etsy" and "Site web" (fake keys), with "1 article à associer" on one of them; there is no SumUp service, but the product list still offers "Exporter pour SumUp".
-- Nothing in the tour presses "Importer les ventes" or "Publier le catalogue": they would call the service.
-- Appearance changes persist: the tour restores the default theme.
-- Not driven: any service connection, import or publish; saving a reference format; saving the planning card.
+- The rest-day dropdown ("lundi") traps the page's accessibility tree while open: close it before reaching other controls (the journey never opens it).
+- The user's theme is empty until a first choice; after the run it holds Mousse's two colours, not null.
+- The `reference_format` row of orders may not exist before the first save; the proof query then returns a row it did not return before.
+- Not driven, missing precondition: adding or editing a service with a key, "Importer les ventes", "Importer le catalogue", "Publier le catalogue", "Écrire les références sur {service}", "Connecter la boutique" and its callback banners, "Associer" in the linker (all call, or store a key for, a real service; only the e2e suite's fake gateways are safe: `make e2e`); "Renuméroter aussi l'existant" (rewrites every order reference, definitive); the custom "Fond" and "Accent" colour pickers (hex entry, covered by the e2e `theme.spec.js`); the rest day, step list and per-design/waiting options of the planning card (only the margin is saved).
