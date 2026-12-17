@@ -109,6 +109,20 @@ final class StockUseCasesTest extends KernelTestCase
         self::assertSame(['purchase'], array_column(self::getContainer()->get(GetProductHandler::class)($this->sticker)->movements, 'kind'));
     }
 
+    public function testDeletingAnOrderAfterAnInventoryGivesAllItsUnitsBack(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $order = $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 5)]));
+        $this->clear();
+        self::assertSame(5, $this->product($this->sticker)->onHand);
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $order->id());
+        $this->clear();
+
+        self::assertSame(7, $this->product($this->sticker)->onHand);
+    }
+
     public function testRefundingAnOrderKeepsTheSaleAndTakesItsUnitsBackAsAReturn(): void
     {
         $this->restock($this->sticker, null, 10, 1_000);
