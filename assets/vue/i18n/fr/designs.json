@@ -80,7 +80,10 @@
         "start": "Commencer le design"
     },
     "rows": {
-        "empty": "Aucun design."
+        "empty": "Aucun design.",
+        "name": "Nom",
+        "gabarits": "Gabarits",
+        "status": "État"
     },
     "gabarits": {
         "empty": "Aucun gabarit. Un gabarit décrit un support (tirage 15×15, sticker brillant…) et ce qu'il faut adapter pour y poser un design.",
@@ -114,7 +117,8 @@
             "open": "En cours",
             "validated": "Sortis de l'atelier",
             "all": "Tous"
-        }
+        },
+        "count": "{count} motif | {count} motifs"
     },
     "index": {
         "label": "Collections",
@@ -127,7 +131,7 @@
         "tallyHint": "{open} design en cours sur {total} | {open} designs en cours sur {total}"
     },
     "shelf": {
-        "nothingFound": "Aucun design ne correspond à la recherche.",
+        "nothingFound": "Aucun motif ne correspond aux filtres.",
         "none": {
             "open": "Aucun design en cours ici.",
             "validated": "Aucun design sorti de l'atelier ici.",

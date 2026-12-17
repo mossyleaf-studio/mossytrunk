@@ -80,7 +80,10 @@
         "start": "Start design"
     },
     "rows": {
-        "empty": "No designs."
+        "empty": "No designs.",
+        "name": "Name",
+        "gabarits": "Gabarits",
+        "status": "Status"
     },
     "gabarits": {
         "empty": "No templates. A template describes a format (15×15 print, glossy sticker…) and what must be adapted to put a design on it.",
@@ -114,7 +117,8 @@
             "open": "In progress",
             "validated": "Out of the workshop",
             "all": "All"
-        }
+        },
+        "count": "{count} design | {count} designs"
     },
     "index": {
         "label": "Collections",
@@ -127,7 +131,7 @@
         "tallyHint": "{open} design in progress out of {total} | {open} designs in progress out of {total}"
     },
     "shelf": {
-        "nothingFound": "No design matches the search.",
+        "nothingFound": "No design matches the filters.",
         "none": {
             "open": "No design in progress here.",
             "validated": "No design out of the workshop here.",

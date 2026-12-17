@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RefreshCw } from '@lucide/vue';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -8,18 +8,20 @@ import BaseCard from '../components/ui/BaseCard.vue';
 import FormModal from '../components/ui/FormModal.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import LoadFailure from '../components/ui/LoadFailure.vue';
+import FilterTags from '../components/ui/FilterTags.vue';
 import SelectionBar from '../components/ui/SelectionBar.vue';
-import EventFilter from '../components/orders/EventFilter.vue';
 import OrderForm from '../components/orders/OrderForm.vue';
 import OrderFilters from '../components/orders/OrderFilters.vue';
 import OrderList from '../components/orders/OrderList.vue';
 import SupplyForm from '../components/orders/SupplyForm.vue';
 import ImportProblem from '../components/import/ImportProblem.vue';
 import ExternalItemsNotice from '../components/import/ExternalItemsNotice.vue';
+import { formatCents } from '../composables/useMoney.ts';
 import { useServices } from '../composables/useServices.js';
 import { useEvents } from '../composables/useEvents.js';
 import { useOrderSearch } from '../composables/useOrderSearch.js';
 import { useOrders } from '../composables/useOrders.js';
+import { sumOrders } from '../composables/orderTotals.ts';
 import { useOrderSelection } from '../composables/useOrderSelection.ts';
 import { useOrdersSync } from '../composables/useOrdersSync.ts';
 import { useDiscountRules } from '../composables/useDiscountRules.js';
@@ -33,7 +35,7 @@ const { orders, loadError, eventFilter, load, place, removeSelected, addSupplies
 const { channels, loadError: channelsError, load: loadChannels } = useSalesChannels();
 const listError = firstError(loadError, channelsError);
 const reloadList = () => Promise.all([load(), loadChannels()]);
-const { search, unassigned, channel, unassignedCount, visible, filtering } = useOrderSearch(orders);
+const { search, unassigned, channel, unassignedCount, visible, filtering, channelOptions, channelTags, removeChannel, reset } = useOrderSearch(orders, channels);
 const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
 const { events, loadError: eventsError, load: loadEvents } = useEvents();
 const { rules: discountRules, loadError: rulesError, load: loadDiscountRules } = useDiscountRules();
@@ -44,7 +46,7 @@ const { t } = useI18n();
 const { run, busy: filling } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { importers, readyImporters, syncing, sync } = useOrdersSync(services, [load, loadProducts]);
-const { checkedIds, checkedChannel, supplyBlocker, clear: clearChecked, deleteChecked, recomputeChecked } = useOrderSelection({
+const { checkedIds, checkedChannel, checkedTotals, supplyBlocker, clear: clearChecked, deleteChecked, recomputeChecked } = useOrderSelection({
     orders,
     channels,
     clearOn: [eventFilter, search, unassigned, channel],
@@ -52,6 +54,14 @@ const { checkedIds, checkedChannel, supplyBlocker, clear: clearChecked, deleteCh
     removeSelected,
     recomputeCharges,
 });
+const shownTotal = computed(() => sumOrders(visible.value).total);
+const countLabel = computed(() => t('orders.list.count', { count: visible.value.length, total: formatCents(shownTotal.value) }, visible.value.length));
+const resultLabel = computed(() => t('orders.list.dayCount', visible.value.length));
+const selectionSummary = computed(() => t('orders.selection.summary', {
+    count: checkedIds.value.length,
+    total: formatCents(checkedTotals.value.total),
+    profit: formatCents(checkedTotals.value.profit),
+}, checkedIds.value.length));
 const formOpen = ref(false);
 const lastPlacedId = ref(null);
 const supplyOpen = ref(false);
@@ -104,23 +114,32 @@ onMounted(async () => {
         </template>
 
         <BaseCard>
-            <template #actions>
-                <EventFilter v-model="eventFilter" :events="events" />
-            </template>
-            <OrderFilters v-model:search="search" v-model:unassigned="unassigned" v-model:channel="channel" :unassigned-count="unassignedCount" :channels="channels" />
-            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="listError" @retry="reloadList" />
-        </BaseCard>
-        <SelectionBar :count="checkedIds.length" :summary="t('orders.selection.count', checkedIds.length)" @clear="clearChecked">
-            <BaseButton variant="secondary" @click="recomputeChecked">{{ t('orders.selection.recompute') }}</BaseButton>
-            <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlocker" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>
-            <ConfirmButton
-                variant="danger"
-                :label="t('orders.selection.delete')"
-                :confirm-label="t('orders.selection.confirmDelete', checkedIds.length)"
-                :message="t('orders.selection.deleteMessage', checkedIds.length)"
-                @confirm="deleteChecked"
+            <SelectionBar v-if="checkedIds.length > 0" :summary="selectionSummary" @clear="clearChecked">
+                <BaseButton variant="secondary" @click="recomputeChecked">{{ t('orders.selection.recompute') }}</BaseButton>
+                <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlocker" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>
+                <ConfirmButton
+                    variant="danger"
+                    :label="t('orders.selection.delete')"
+                    :confirm-label="t('orders.selection.confirmDelete', checkedIds.length)"
+                    :message="t('orders.selection.deleteMessage', checkedIds.length)"
+                    @confirm="deleteChecked"
+                />
+            </SelectionBar>
+            <OrderFilters
+                v-else
+                v-model:search="search"
+                v-model:unassigned="unassigned"
+                v-model:channel="channel"
+                v-model:event="eventFilter"
+                :unassigned-count="unassignedCount"
+                :channel-options="channelOptions"
+                :events="events"
+                :count="countLabel"
+                :result-label="resultLabel"
             />
-        </SelectionBar>
+            <FilterTags :tags="channelTags" @remove="removeChannel" @clear="channel = []" />
+            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="listError" @retry="reloadList" @reset="reset" />
+        </BaseCard>
 
         <FormModal v-model:open="supplyOpen" :title="t('orders.supplies.add')">
             <SupplyForm

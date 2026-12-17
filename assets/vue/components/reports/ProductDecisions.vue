@@ -2,11 +2,13 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TriangleAlert } from '@lucide/vue';
+import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import ChartTip from '../ui/ChartTip.vue';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
+import ListToolbar from '../ui/ListToolbar.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import Notice from '../ui/Notice.vue';
 import SortableHeader from '../ui/SortableHeader.vue';
@@ -51,6 +53,12 @@ const verdict = computed({
 const search = defineModel('search', { type: String, default: '' });
 const sort = defineModel('sort', { type: String, default: 'margin' });
 const dir = defineModel('dir', { type: String, default: 'desc' });
+
+const blankIfNone = (value, format) => (value === null || value === undefined ? '' : format(value));
+const resetFilters = () => {
+    search.value = '';
+    verdict.value = ALL;
+};
 
 const current = computed(() => props.analysis.period.current);
 const filtered = computed(() => {
@@ -112,9 +120,11 @@ const judgedTypes = computed(() => props.analysis.types.filter((type) => type.po
                     </div>
                 </template>
             </FormDisclosure>
-            <input v-model="search" class="control control--compact product-decisions__search" type="search" :placeholder="t('reports-decisions.search')" :aria-label="t('reports-decisions.search')">
+            <ListToolbar :count="t('reports-decisions.count', sorted.length)">
+                <input v-model="search" class="control control--compact" type="search" :placeholder="t('reports-decisions.search')" :aria-label="t('reports-decisions.search')">
+            </ListToolbar>
 
-            <DataTable dense remember-page :page-size="100" :items="sorted">
+            <DataTable remember-page :page-size="100" :items="sorted">
                 <template #head>
                     <tr>
                         <SortableHeader :sort="ariaSort('name')" @sort="sortBy('name')">{{ t('reports-decisions.columns.product') }}</SortableHeader>
@@ -155,9 +165,9 @@ const judgedTypes = computed(() => props.analysis.types.filter((type) => type.po
                         </td>
                         <td v-if="current"><VerdictBadge :verdict="product.verdict" :reason="reasonSentence(product, analysis, t)" /></td>
                         <td><ClassChip :abc-class="product.class" /></td>
-                        <td class="product-decisions__quadrant">{{ orDash(product.quadrant, (quadrant) => t(`reports.analysis.quadrants.${quadrant}`)) }}</td>
+                        <td class="product-decisions__quadrant">{{ blankIfNone(product.quadrant, (quadrant) => t(`reports.analysis.quadrants.${quadrant}`)) }}</td>
                         <td class="data-table__cell--number">{{ product.units }}</td>
-                        <td class="data-table__cell--number">{{ orDash(product.per100Orders, formatRate) }}</td>
+                        <td class="data-table__cell--number">{{ blankIfNone(product.per100Orders, formatRate) }}</td>
                         <td class="data-table__cell--number">
                             <ChartTip v-if="product.unknownCost">
                                 <span class="product-decisions__unknown" tabindex="0">
@@ -167,18 +177,21 @@ const judgedTypes = computed(() => props.analysis.types.filter((type) => type.po
                             </ChartTip>
                             <MoneyAmount :cents="product.margin" />
                         </td>
-                        <td class="data-table__cell--number"><template v-if="product.unitMargin === null">—</template><MoneyAmount v-else :cents="product.unitMargin" /></td>
+                        <td class="data-table__cell--number"><MoneyAmount v-if="product.unitMargin !== null" :cents="product.unitMargin" /></td>
                         <template v-if="current">
                             <td class="data-table__cell--number">
                                 <span class="product-decisions__stock">{{ product.onHand }}<StockStateBadge :state="product.stock" /></span>
                             </td>
-                            <td class="data-table__cell--number">{{ orDash(product.coverOrders, String) }}</td>
+                            <td class="data-table__cell--number">{{ blankIfNone(product.coverOrders, String) }}</td>
                         </template>
                         <td class="product-decisions__strip"><EventStrip :slots="slots(product)" /></td>
                     </tr>
                 </template>
             </DataTable>
-            <EmptyState v-if="sorted.length === 0" inline>{{ t('reports-decisions.noMatch') }}</EmptyState>
+            <EmptyState v-if="sorted.length === 0" inline>
+                {{ t('reports-decisions.noMatch') }}
+                <BaseButton variant="ghost" @click="resetFilters">{{ t('ui.filter.reset') }}</BaseButton>
+            </EmptyState>
         </div>
     </BaseCard>
 </template>
@@ -193,7 +206,6 @@ const judgedTypes = computed(() => props.analysis.types.filter((type) => type.po
 .product-decisions__meaning { margin: 0; }
 .product-decisions__heading { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
 .product-decisions__unit { max-width: 5.5rem; color: var(--color-muted); white-space: normal; text-align: right; font-size: var(--font-size-2xs); font-weight: 400; text-transform: none; letter-spacing: normal; }
-.product-decisions__search { width: 100%; max-width: 20rem; }
 
 .product-decisions__product {
     display: flex;

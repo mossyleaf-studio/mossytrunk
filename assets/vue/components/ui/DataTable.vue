@@ -42,6 +42,9 @@ const showPagination = computed(() => !props.error && paginated.value && paginat
             <ScrollAreaScrollbar class="data-table__scrollbar" orientation="horizontal">
                 <ScrollAreaThumb class="data-table__thumb" />
             </ScrollAreaScrollbar>
+            <ScrollAreaScrollbar class="data-table__scrollbar data-table__scrollbar--vertical" orientation="vertical">
+                <ScrollAreaThumb class="data-table__thumb" />
+            </ScrollAreaScrollbar>
         </ScrollAreaRoot>
         <TablePagination
             v-if="showPagination"
@@ -57,7 +60,7 @@ const showPagination = computed(() => !props.error && paginated.value && paginat
 
 <style scoped>
 .data-table__scroll { position: relative; overflow: hidden; }
-.data-table__viewport { width: 100%; }
+.data-table__viewport { width: 100%; max-height: calc(100vh - 8rem); scroll-padding-top: 2.5rem; }
 
 .data-table__scrollbar {
     display: flex;
@@ -66,6 +69,8 @@ const showPagination = computed(() => !props.error && paginated.value && paginat
     user-select: none;
     touch-action: none;
 }
+
+.data-table__scrollbar--vertical { flex-direction: column; width: 0.5rem; height: auto; }
 
 .data-table__thumb {
     position: relative;
@@ -80,7 +85,8 @@ const showPagination = computed(() => !props.error && paginated.value && paginat
 
 .data-table :deep(th),
 .data-table :deep(td) {
-    padding: 0.4375rem var(--space-3);
+    height: 3rem;
+    padding: 0 var(--space-4);
     text-align: left;
     border-bottom: 0.0625rem solid var(--color-border);
     vertical-align: middle;
@@ -94,14 +100,54 @@ const showPagination = computed(() => !props.error && paginated.value && paginat
     border-bottom-color: var(--color-border-strong);
 }
 
+.data-table__head :deep(th) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 2.5rem;
+    background: var(--color-surface);
+    box-shadow: inset 0 -0.0625rem 0 var(--color-border-strong);
+}
+
 .data-table--dense :deep(th),
-.data-table--dense :deep(td) { padding-inline: var(--space-2); }
+.data-table--dense :deep(td) { height: auto; padding: 0.4375rem var(--space-2); }
 
 .data-table__body :deep(tr) { transition: background var(--transition); }
 .data-table__body :deep(tr:hover) { background: var(--color-hover); }
 
+.data-table :deep(.data-table__band > *) {
+    height: 2.5rem;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    white-space: normal;
+}
+
+.data-table__body :deep(.data-table__band:hover) { background: var(--color-bg); }
+
 .data-table :deep(.data-table__cell--number) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .data-table :deep(.data-table__cell--actions) { text-align: right; white-space: nowrap; }
+.data-table :deep(.data-table__cell--actions > * + *) { margin-left: var(--space-3); }
+
+.data-table :deep(.data-table__cell--truncate) {
+    max-width: var(--column-max, 16rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.data-table :deep(.data-table__name),
+.data-table :deep(.data-table__code) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.2;
+}
+
+.data-table :deep(.data-table__name) { font-size: var(--font-size-md); font-weight: 500; }
+.data-table :deep(.data-table__code) { color: var(--color-muted); font-size: 0.6875rem; letter-spacing: 0.02rem; }
 
 .data-table__foot :deep(td) { font-weight: 700; border-bottom: none; }
 </style>

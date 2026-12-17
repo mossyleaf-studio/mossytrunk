@@ -14,7 +14,7 @@ const { t } = useI18n();
 
 <template>
     <EmptyState v-if="movements.length === 0">{{ t('products.movements.empty') }}</EmptyState>
-    <DataTable v-else dense fit :items="movements" class="product-movements">
+    <DataTable v-else fit :items="movements" class="product-movements">
         <template #head>
             <tr>
                 <th>{{ t('products.movements.date') }}</th>
@@ -32,7 +32,7 @@ const { t } = useI18n();
                     <template v-else>{{ movementLabel(movement.kind) }}</template>
                     <span v-if="movement.label" class="product-movements__label">{{ movement.label }}</span>
                 </td>
-                <td>{{ movement.variant ?? '—' }}</td>
+                <td>{{ movement.variant }}</td>
                 <td :class="['data-table__cell--number', movement.quantity > 0 ? 'product-movements__in' : 'product-movements__out']">
                     {{ movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity }}
                 </td>

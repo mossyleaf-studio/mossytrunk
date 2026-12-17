@@ -1,5 +1,5 @@
 <script setup>
-import { PackageSearch, Split } from '@lucide/vue';
+import { PackageSearch, Split, TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import IconButton from '../ui/IconButton.vue';
@@ -29,9 +29,9 @@ const { t } = useI18n();
             <tr v-for="(line, index) in rows" :key="`${line.productId}-${line.label}-${index}`">
                 <td>
                     <span v-if="line.productId === null" class="order-lines__unknown">
-                        <StatusBadge tone="warning" :title="t('orders.lines.unknownProductHint')">{{ line.label }}</StatusBadge>
-                        <IconButton v-if="identifiable" :icon="PackageSearch" :label="t('orders.lines.identify')" @click="emit('identify', line)" />
-                        <IconButton v-if="identifiable" :icon="Split" :label="t('orders.lines.split')" @click="emit('split', line)" />
+                        <StatusBadge tone="warning" :icon="TriangleAlert" :title="t('orders.lines.unknownProductHint')">{{ line.label }}</StatusBadge>
+                        <IconButton v-if="identifiable" :icon="PackageSearch" :label="t('orders.lines.identify', { label: line.label })" @click="emit('identify', line)" />
+                        <IconButton v-if="identifiable" :icon="Split" :label="t('orders.lines.split', { label: line.label })" @click="emit('split', line)" />
                     </span>
                     <template v-else>{{ line.label }}</template>
                 </td>

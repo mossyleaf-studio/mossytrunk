@@ -21,18 +21,21 @@ afterEach(() => {
 });
 
 describe('ProductTypesModal', () => {
-    it('posts an archive once when the button is clicked twice', async () => {
+    it('posts an archive once when the menu item is chosen twice', async () => {
         host = document.createElement('div');
         document.body.append(host);
         const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
         createApp({ render: () => h(TooltipProvider, null, () => h(ProductTypesModal, { open: true })) }).use(i18n).mount(host);
         await nextTick();
-        const button = document.querySelector('button[aria-label="products.types.archive"]');
+        const trigger = document.querySelector('button[aria-label="ui.rowActions.label"]');
 
-        button.click();
-        await nextTick();
-        button.click();
-        await nextTick();
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+            await nextTick();
+            await nextTick();
+            [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent.includes('products.types.menu.archive'))?.click();
+            await nextTick();
+        }
 
         expect(archive).toHaveBeenCalledOnce();
     });

@@ -75,7 +75,11 @@
         "kinds": {
             "article": "Articles",
             "supply": "Supplies"
-        }
+        },
+        "type": "Type",
+        "allTypes": "All types",
+        "variant": "Variant",
+        "allVariants": "All variants"
     },
     "list": {
         "empty": "No products.",
@@ -104,7 +108,18 @@
         "archive": "Archive {name}",
         "restore": "Unarchive {name}",
         "typeArchived": "Type archived",
-        "followsSellingPrice": "Follows the {channel} price"
+        "followsSellingPrice": "Follows the {channel} price",
+        "count": "{count} product | {count} products",
+        "noMatch": "No product matches the filters.",
+        "menu": {
+            "restock": "Restock",
+            "moveVariant": "Move a variant",
+            "makeVariant": "Make a variant",
+            "edit": "Edit",
+            "archive": "Archive",
+            "restore": "Restore",
+            "remove": "Delete"
+        }
     },
     "form": {
         "type": "Type",
@@ -167,8 +182,8 @@
     },
     "selection": {
         "count": "{count} product selected | {count} products selected",
-        "edit": "Edit selection",
-        "delete": "Delete selection",
+        "edit": "Edit products",
+        "delete": "Delete products",
         "confirmDelete": "Delete {count} product? | Delete {count} products?",
         "deleteMessage": "Past orders keep their lines; discount conditions on these products are removed. This cannot be undone."
     },
@@ -296,7 +311,12 @@
         "remove": "Delete the type {name}",
         "removeMessage": "Only possible when no product or template uses it. Discounts targeting it lose that condition.",
         "archivedTitle": "Archived types",
-        "archivedHint": "They are no longer offered, and their products are archived with them."
+        "archivedHint": "They are no longer offered, and their products are archived with them.",
+        "menu": {
+            "edit": "Edit",
+            "archive": "Archive",
+            "remove": "Delete"
+        }
     },
     "colors": {
         "label": "Type color",

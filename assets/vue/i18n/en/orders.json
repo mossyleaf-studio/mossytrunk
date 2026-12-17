@@ -32,7 +32,7 @@
     },
     "eventFilter": {
         "label": "Event",
-        "all": "All"
+        "all": "All markets"
     },
     "draft": {
         "quantityOf": "Quantity {line}",
@@ -62,8 +62,8 @@
         "unitPrice": "Unit price",
         "total": "Total",
         "unknownProductHint": "Amount typed on the terminal without a product: it counts in the turnover, not in the stock.",
-        "identify": "Choose the product",
-        "split": "Split into several products"
+        "identify": "Identify {label}",
+        "split": "Split {label}"
     },
     "list": {
         "empty": "No orders.",
@@ -73,18 +73,22 @@
         "total": "Total",
         "payment": "Payment",
         "reference": "Reference",
-        "count": "{count} order | {count} orders",
+        "count": "{count} order · {total} | {count} orders · {total}",
         "source": "Source",
         "selectAll": "Select all",
         "select": "Select order {reference}",
         "refunded": "Refunded",
-        "noMatch": "No order matches.",
+        "noMatch": "No order matches the filters.",
         "unassigned": "{count} item to link to a product | {count} items to link to a product",
         "profit": "Real profit",
         "profitHint": "Total collected − buying cost − supplies − channel costs.",
         "unknownCost": "Unknown buying cost for {count} line | Unknown buying cost for {count} lines",
         "selectDay": "Select the orders of {day} · {place}",
-        "cancelled": "Cancelled"
+        "cancelled": "Cancelled",
+        "dayCount": "{count} order | {count} orders",
+        "toLink": "{count} to link",
+        "unknownCostBadge": "Unknown cost",
+        "note": "Note"
     },
     "margin": {
         "collected": "Collected",
@@ -124,20 +128,21 @@
     },
     "selection": {
         "count": "{count} order selected | {count} orders selected",
-        "delete": "Delete selection",
+        "delete": "Delete orders",
         "confirmDelete": "Delete {count} order? | Delete {count} orders?",
         "deleteMessage": "For an order entered by mistake: it disappears along with its stock withdrawal. This cannot be undone. | For orders entered by mistake: they disappear along with their stock withdrawals. This cannot be undone.",
         "deleted": "{count} order deleted. | {count} orders deleted.",
         "addSupply": "Add a supply",
         "recompute": "Recompute channel costs",
-        "recomputed": "Costs recomputed for {count} order. | Costs recomputed for {count} orders."
+        "recomputed": "Costs recomputed for {count} order. | Costs recomputed for {count} orders.",
+        "summary": "{count} order selected · {total} · profit {profit} | {count} orders selected · {total} · profit {profit}"
     },
     "filters": {
         "searchLabel": "Search orders",
         "searchPlaceholder": "Order number, date, time…",
         "unassigned": "{count} order with an item without a product | {count} orders with items without a product",
         "allChannels": "All channels",
-        "channel": "Sales channel"
+        "channel": "Channel"
     },
     "supplies": {
         "title": "Supplies",
