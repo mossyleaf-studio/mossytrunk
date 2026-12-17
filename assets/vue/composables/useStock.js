@@ -25,9 +25,9 @@ export function useStock() {
 
     return {
         restock: (payload) => api.post('/api/stock/restock', payload),
-        productStock: (productId, target) => api.load(`/api/products/${productId}/stock`, target),
-        stockSheet: (eventId, target) => api.load(`/api/events/${eventId}/stock-sheet`, target),
-        stockChecks: (eventId, target) => api.load(`/api/events/${eventId}/stock-checks`, target),
+        productStock: (productId, target, failure) => api.load(`/api/products/${productId}/stock`, target, failure),
+        stockSheet: (eventId, target, failure) => api.load(`/api/events/${eventId}/stock-sheet`, target, failure),
+        stockChecks: (eventId, target, failure) => api.load(`/api/events/${eventId}/stock-checks`, target, failure),
         takeStockCheck: (eventId, items) => api.post(`/api/events/${eventId}/stock-checks`, { items }),
         dismiss: (checkId, lineId) => api.post(`/api/stock-checks/${checkId}/lines/${lineId}/dismissal`),
     };

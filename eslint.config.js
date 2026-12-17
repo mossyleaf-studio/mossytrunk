@@ -8,6 +8,17 @@ const staleAnswerGuard = {
     message: 'Load through useApi().load, which drops stale answers; never assign an awaited result to .value.',
 };
 
+const loadFailureGuard = {
+    selector: "CallExpression[callee.object.name='api'][callee.property.name='load'][arguments.length<3]",
+    message: 'Pass the load a failure ref as its third argument and show it with LoadFailure: without one, a failed load leaves an empty page behind a toast with no retry.',
+};
+
+const unreportedLoad = {
+    'assets/vue/composables/useProductTypes.js': 'types are shared by every page for colours and pickers, never the data a page is about: a failed load toasts',
+    'assets/vue/composables/useServices.js': 'connected services only decorate pages (badges, import buttons): a failed load toasts',
+    'assets/vue/composables/useImport.js': 'the items of one service are listed inside the connected services settings: a failed load toasts',
+};
+
 const formResetGuard = {
     selector: "CallExpression[callee.name='watch'][arguments.0.body.object.name='props']:has(CallExpression[callee.object.name='Object'][callee.property.name='assign'][arguments.0.name='form'], AssignmentExpression[left.object.name='form'])",
     message: 'A form reset from a prop wipes what the user is typing on every refresh: fill the form with useFormFrom(source, read), which skips the reset while it is dirty.',
@@ -147,6 +158,11 @@ export default [
         files: ['assets/vue/components/**/*.{js,ts,vue}'],
         rules: { 'no-restricted-imports': ['error', queryStateGuard] },
     },
+    {
+        files: ['assets/vue/composables/**/*.{js,ts}'],
+        rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, loadFailureGuard] },
+    },
+    ...Object.keys(unreportedLoad).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard] } })),
     ...Object.keys(queryStateInComponents).map((file) => ({ files: [file], rules: { 'no-restricted-imports': 'off' } })),
     ...Object.keys(nonMoneyRounding).map((file) => ({ files: [file], rules: { 'no-restricted-properties': 'off' } })),
     ...Object.keys(rawNetwork).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...storageGlobals] } })),
@@ -154,7 +170,7 @@ export default [
     ...Object.keys(formReset).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard] } })),
     ...Object.keys(currentTime).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard] } })),
     {
-        files: ['assets/vue/composables/responseCache.ts', 'assets/vue/components/orders/MergeOrderForm.vue'],
+        files: ['assets/vue/composables/responseCache.ts'],
         rules: { 'no-restricted-syntax': 'off' },
     },
 ];

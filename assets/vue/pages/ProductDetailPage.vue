@@ -21,6 +21,7 @@ import StockHistory from '../components/products/StockHistory.vue';
 import { useDesignBoard, useGabarits } from '../composables/useDesigns.js';
 import { formatRatio } from '../composables/useMoney.ts';
 import { visit } from '../composables/useNavigation.js';
+import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.js';
 import { useProducts } from '../composables/useProducts.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
@@ -38,16 +39,18 @@ const props = defineProps({
 
 const { loadOne, update, designProduct, savePrice, forgetPrice } = useProducts();
 const { restock } = useStock();
-const { gabarits, load: loadGabarits } = useGabarits();
-const { board, load: loadBoard } = useDesignBoard();
+const { gabarits, loadError: gabaritsError, load: loadGabarits } = useGabarits();
+const { board, loadError: boardError, load: loadBoard } = useDesignBoard();
 const { load: loadTypes } = useProductTypes();
-const { channels, load: loadChannels, setPrice } = useSalesChannels();
+const { channels, loadError: channelsError, load: loadChannels, setPrice } = useSalesChannels();
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const announced = useSaved();
 const { t } = useI18n();
 
 const detail = ref(null);
+const detailError = ref(null);
+const failure = firstError(detailError, gabaritsError, boardError, channelsError);
 const version = ref(0);
 const editOpen = ref(false);
 const restockOpen = ref(false);
@@ -67,7 +70,7 @@ const margin = computed(() => (product.value && !supply.value && product.value.s
 const designs = computed(() => [...(board.value?.collections.flatMap((c) => c.designs) ?? []), ...(board.value?.standalone ?? [])]);
 
 async function load() {
-    await loadOne(props.productId, detail);
+    await loadOne(props.productId, detail, detailError);
     version.value += 1;
 }
 
@@ -100,14 +103,16 @@ function onDesigned(designId) {
 }
 
 async function loadDesignChoices() {
-    if (!supply.value && !detail.value?.design) await Promise.all([loadGabarits(), loadBoard()]);
+    if (product.value && !supply.value && !detail.value.design) await Promise.all([loadGabarits(), loadBoard()]);
 }
 
-onMounted(() => Promise.all([load().then(loadDesignChoices), loadTypes(), loadChannels()]));
+const reload = () => Promise.all([load().then(loadDesignChoices), loadTypes(), loadChannels()]);
+
+onMounted(reload);
 </script>
 
 <template>
-    <AppLayout :title="product?.displayName ?? t('products.detail.fallbackTitle')">
+    <AppLayout :title="product?.displayName ?? t('products.detail.fallbackTitle')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="listUrl('/products')">{{ t('products.detail.back') }}</BackLink></template>
         <template #actions>
             <template v-if="product">

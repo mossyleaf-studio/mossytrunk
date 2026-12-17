@@ -15,7 +15,7 @@ import { periodLabel, useAccounting } from '../composables/useAccounting.js';
 import { useMutation } from '../composables/useMutation.js';
 
 const { t } = useI18n();
-const { overview, potential, load, loadPotential, setPeriodicity, declare, withdraw, exportUrl } = useAccounting();
+const { overview, potential, loadError, load, loadPotential, setPeriodicity, declare, withdraw, exportUrl } = useAccounting();
 const { run, busy: saving } = useMutation({ reload: () => reload() });
 
 const selectedKey = ref(null);
@@ -48,11 +48,13 @@ async function onWithdraw(period) {
     await run(() => withdraw(period.key), t('accounting.toast.withdrawn', { period: periodLabel(period), periodLower: periodLabel(period).toLowerCase() }));
 }
 
-onMounted(() => Promise.all([load(), loadPotential()]));
+const loadAll = () => Promise.all([load(), loadPotential()]);
+
+onMounted(loadAll);
 </script>
 
 <template>
-    <AppLayout :title="t('accounting.title')">
+    <AppLayout :title="t('accounting.title')" :failure="loadError" @retry="loadAll">
         <template #actions>
             <template v-if="overview">
                 <ChoiceGroup :model-value="overview.periodicity" class="accounting-page__periodicity" :aria-label="t('accounting.periodicity.label')" @update:model-value="onPeriodicity">

@@ -19,6 +19,7 @@ const dirty = reactive({});
 const { t } = useI18n();
 const salesChannels = useSalesChannels();
 const services = useServices();
+const { loadError } = salesChannels;
 const reload = () => salesChannels.load();
 const { run } = useMutation({ reload });
 const done = useSaved({ reload });
@@ -46,7 +47,7 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
 </script>
 
 <template>
-    <AppLayout :title="t('channels.title')">
+    <AppLayout :title="t('channels.title')" :failure="loadError" @retry="reload">
         <template #actions>
             <BaseButton @click="open(null)"><Plus size="1rem" aria-hidden="true" /> {{ t('channels.add') }}</BaseButton>
         </template>
@@ -54,7 +55,7 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
         <BaseCard>
             <p class="channels-page__intro">{{ t('channels.intro') }}</p>
             <SalesChannels v-if="salesChannels.channels.value.length" :channels="salesChannels.channels.value" @edit="open" @remove="onRemoved" />
-            <EmptyState v-else>{{ t('channels.empty') }}</EmptyState>
+            <EmptyState v-else-if="!loadError">{{ t('channels.empty') }}</EmptyState>
         </BaseCard>
 
         <BaseModal v-model:open="modalOpen" :dirty="dirty.modalOpen" :title="editing ? t('channels.editTitle', { name: editing.name }) : t('channels.add')">

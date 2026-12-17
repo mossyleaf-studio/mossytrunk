@@ -32,6 +32,7 @@ import { useMutation } from '../composables/useMutation.js';
 import { useSaved } from '../composables/useSaved.js';
 import { formatDate, formatDateTime } from '../composables/useDate.js';
 import { visit } from '../composables/useNavigation.js';
+import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.js';
 
 const dirty = reactive({});
@@ -41,10 +42,11 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
-const { order, load, remove, refund, identifyLine, splitLine, mergeWith, candidates, addSupply, removeSupply, stamp, annotate, grantDiscount, withdrawDiscount } = useOrder(props.orderId);
-const { rules: discountRules, load: loadDiscountRules } = useDiscountRules();
-const { channels, load: loadChannels } = useSalesChannels();
-const { articles: products, load: loadProducts } = useProducts();
+const { order, loadError: orderError, load, remove, refund, identifyLine, splitLine, mergeWith, candidates, addSupply, removeSupply, stamp, annotate, grantDiscount, withdrawDiscount } = useOrder(props.orderId);
+const { rules: discountRules, loadError: rulesError, load: loadDiscountRules } = useDiscountRules();
+const { channels, loadError: channelsError, load: loadChannels } = useSalesChannels();
+const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
+const failure = firstError(orderError, rulesError, channelsError, productsError);
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const postageOpen = ref(false);
@@ -110,11 +112,13 @@ async function onDelete() {
     visit(listUrl('/orders'));
 }
 
-onMounted(() => Promise.all([load(), loadProducts(), loadChannels(), loadDiscountRules()]));
+const reload = () => Promise.all([load(), loadProducts(), loadChannels(), loadDiscountRules()]);
+
+onMounted(reload);
 </script>
 
 <template>
-    <AppLayout :title="order ? t('orders.detail.title', { reference: order.reference }) : t('orders.detail.titleFallback')">
+    <AppLayout :title="order ? t('orders.detail.title', { reference: order.reference }) : t('orders.detail.titleFallback')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="listUrl('/orders')">{{ t('orders.detail.back') }}</BackLink></template>
         <template #actions>
             <BaseButton v-if="order && !order.refundedAt" variant="secondary" @click="mergeOpen = true">{{ t('orders.merge.open') }}</BaseButton>

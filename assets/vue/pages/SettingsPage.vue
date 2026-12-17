@@ -10,6 +10,7 @@ import ReferenceFormats from '../components/settings/ReferenceFormats.vue';
 import ReferenceFormatForm from '../components/settings/ReferenceFormatForm.vue';
 import PlanningSettingsForm from '../components/settings/PlanningSettingsForm.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
+import { firstError } from '../composables/loadErrors.ts';
 import { useSaved } from '../composables/useSaved.js';
 import { useSession } from '../composables/useSession.js';
 import { useReferenceFormats } from '../composables/useReferenceFormats.js';
@@ -24,6 +25,7 @@ const references = useReferenceFormats();
 const done = useSaved({ reload: () => references.load() });
 const planningSaved = useSaved();
 const planningSettings = usePlanningSettings();
+const failure = firstError(references.loadError, planningSettings.loadError);
 
 const editingFormat = ref(null);
 const formatModalOpen = ref(false);
@@ -41,20 +43,20 @@ async function onFormatSaved(renamed) {
         : t('settings.references.saved', { kind: formatKind.value }));
 }
 
-onMounted(async () => {
-    await Promise.all([references.load(), planningSettings.load()]);
-});
+const reload = () => Promise.all([references.load(), planningSettings.load()]);
+
+onMounted(reload);
 </script>
 
 <template>
-    <AppLayout :title="t('settings.title')">
+    <AppLayout :title="t('settings.title')" :failure="failure" @retry="reload">
         <div class="settings-page">
             <div class="settings-page__account">
                 <p class="settings-page__workspace">{{ t('settings.workspace') }} <strong>{{ session.workspace }}</strong></p>
                 <BaseButton v-if="session.accountsUrl" :href="session.accountsUrl" variant="secondary">{{ t('settings.manageAccount') }}</BaseButton>
             </div>
             <ConnectedServicesSettings />
-            <BaseCard :title="t('settings.references.title')">
+            <BaseCard v-if="!references.loadError.value" :title="t('settings.references.title')">
                 <p class="settings-page__intro">{{ t('settings.references.intro') }}</p>
                 <ReferenceFormats :formats="references.formats.value" @edit="openFormat" />
             </BaseCard>

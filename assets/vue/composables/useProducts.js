@@ -24,7 +24,7 @@ export function useProducts() {
     const remove = (id) => api.del(`/api/products/${id}`);
     const archive = (id) => api.put(`/api/products/${id}/archive`);
     const restore = (id) => api.del(`/api/products/${id}/archive`);
-    const loadOne = (id, target) => api.load(`/api/products/${id}`, target);
+    const loadOne = (id, target, failure) => api.load(`/api/products/${id}`, target, failure);
     const suggestReference = async (name, typeId) => {
         if (name.trim() === '') return '';
         const query = new URLSearchParams({ name, typeId: typeId ?? '' });

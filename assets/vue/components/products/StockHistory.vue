@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '../ui/EmptyState.vue';
+import LoadFailure from '../ui/LoadFailure.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StockBadge from './StockBadge.vue';
 import LotStrip from '../stock/LotStrip.vue';
@@ -13,16 +14,18 @@ const props = defineProps({
 });
 
 const items = ref(null);
+const failure = ref(null);
 const { productStock } = useStock();
 const { t } = useI18n();
 
-onMounted(async () => {
-    await productStock(props.product.id, items);
-});
+const load = () => productStock(props.product.id, items, failure);
+
+onMounted(load);
 </script>
 
 <template>
     <div class="stock-history">
+        <LoadFailure v-if="failure" :error="failure" @retry="load" />
         <section v-for="item in items ?? []" :key="item.variant ?? ''" class="stock-history__item">
             <header class="stock-history__header">
                 <h3 class="stock-history__title">{{ item.variant ?? t('products.stockHistory.onHand') }}</h3>

@@ -22,6 +22,7 @@ import { KINDS, useProductFilters } from '../composables/useProductFilters.js';
 import { useProducts } from '../composables/useProducts.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
+import { firstError } from '../composables/loadErrors.ts';
 import { useServices } from '../composables/useServices.js';
 import { useStock } from '../composables/useStock.js';
 import { useModalTarget } from '../composables/useModalTarget.js';
@@ -38,7 +39,9 @@ const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const { restock } = useStock();
-const { channels, load: loadChannels } = useSalesChannels();
+const { channels, loadError: channelsError, load: loadChannels } = useSalesChannels();
+const listError = firstError(loadError, channelsError);
+const reloadList = () => Promise.all([load(), loadChannels()]);
 
 const colors = computed(() => typeColors(types.value));
 const modalOpen = ref(false);
@@ -167,9 +170,9 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
                 :priced="filters.kind.value === KINDS.article"
                 :all-selected="filters.allVisibleSelected.value"
                 :type-colors="colors"
-                :error="loadError"
+                :error="listError"
                 :selected-id="modalOpen ? editing?.id ?? null : null"
-                @retry="load"
+                @retry="reloadList"
                 @toggle-all="filters.toggleAllVisible"
                 @edit="openEdit"
                 @move="moving = $event"

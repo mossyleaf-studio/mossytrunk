@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { firstError } from './loadErrors.ts';
 import { useApi } from './useApi.ts';
 import { t } from '../i18n/index.js';
 import { capitalize, formatLongMonth, formatMonth } from './useDate.js';
@@ -32,16 +33,20 @@ export function useAccounting() {
     const api = useApi();
     const overview = ref(null);
     const potential = ref(null);
+    const overviewError = ref(null);
+    const potentialError = ref(null);
+    const loadError = firstError(overviewError, potentialError);
 
     async function load(year = null) {
-        await api.load(`/api/accounting/urssaf${year ? `?year=${year}` : ''}`, overview);
+        await api.load(`/api/accounting/urssaf${year ? `?year=${year}` : ''}`, overview, overviewError);
     }
 
-    const loadPotential = () => api.load('/api/accounting/stock-potential', potential);
+    const loadPotential = () => api.load('/api/accounting/stock-potential', potential, potentialError);
 
     return {
         overview,
         potential,
+        loadError,
         load,
         loadPotential,
         setPeriodicity: (periodicity) => api.put('/api/accounting/urssaf/periodicity', { periodicity }),

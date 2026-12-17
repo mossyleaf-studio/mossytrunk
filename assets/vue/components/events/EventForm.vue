@@ -5,6 +5,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseDateRangePicker from '../ui/BaseDateRangePicker.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormError from '../ui/FormError.vue';
+import LoadFailure from '../ui/LoadFailure.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import ReadyMarginField from '../planning/ReadyMarginField.vue';
@@ -24,7 +25,7 @@ const fromEvent = (event) => ({ name: event.name, location: event.location, star
 const form = reactive(props.event ? fromEvent(props.event) : emptyForm());
 const { saving, errors, run } = useFormSubmit();
 const isEditing = computed(() => props.event !== null);
-const { settings, load: loadSettings } = usePlanningSettings();
+const { settings, loadError: settingsError, load: loadSettings } = usePlanningSettings();
 const workspaceMargin = computed(() => settings.value?.readyDaysBefore ?? null);
 
 onMounted(loadSettings);
@@ -47,6 +48,7 @@ useFormDirty(dirty, () => form);
     <form class="event-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <LoadFailure v-if="settingsError" :error="settingsError" @retry="loadSettings" />
 
             <FormSection>
                 <FormField :label="t('events.form.name')" :error="errors.name">
