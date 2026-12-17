@@ -291,7 +291,7 @@ test('a supply is stocked like a product but never priced nor sold', async ({ pa
     await expect(form.getByLabel(/^Prix /)).toHaveCount(0);
     await choose(page, form.getByRole('combobox', { name: 'Type' }), type.name);
     await form.getByLabel('Nom').fill(name);
-    await form.getByRole('button', { name: 'Ajouter le produit' }).click();
+    await form.getByRole('button', { name: 'Ajouter la fourniture' }).click();
     await expect(page.getByTestId('toast')).toContainText(name);
 
     await page.getByLabel('Rechercher un produit').fill(name);

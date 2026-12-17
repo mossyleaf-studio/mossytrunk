@@ -135,7 +135,7 @@ test('a channel charges its costs on each order, and an order gets its postage',
     const dialog = page.getByRole('dialog', { name: 'Ajouter un frais' });
     await dialog.getByLabel('Nom').fill(label);
     await dialog.getByRole('spinbutton').fill('10');
-    await dialog.getByRole('button', { name: 'Ajouter un frais' }).click();
+    await dialog.getByRole('button', { name: 'Ajouter le frais' }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Frais « ${label} » ajouté.`);
     await expect(costs).toContainText('10 %');
 

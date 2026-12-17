@@ -30,7 +30,7 @@ function requestOpen(value) {
     open.value = value;
 }
 
-const FIELD = '.modal__body :is(input:not([type="hidden"]), textarea, [role="combobox"]):not(:disabled)';
+const FIELD = '.modal__body :is(input:not([type="hidden"], [aria-hidden="true"]), textarea, [role="combobox"]):not(:disabled)';
 const SUBMIT = '.modal__body button[type="submit"]:not(:disabled)';
 
 function focusFirstField(event) {

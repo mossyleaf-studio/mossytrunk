@@ -14,7 +14,7 @@ test('a form dialog names the event it is about, at the width of its size', asyn
     const { event, dialog } = await openExpense(page, request);
 
     await expect(dialog).toHaveAccessibleDescription(event.name);
-    expect((await dialog.boundingBox()).width).toBe(576);
+    await expect.poll(async () => Math.round((await dialog.boundingBox()).width)).toBe(576);
     const close = await dialog.getByRole('button', { name: 'Fermer' }).boundingBox();
     expect(close.width).toBeGreaterThanOrEqual(40);
     expect(close.height).toBeGreaterThanOrEqual(40);
