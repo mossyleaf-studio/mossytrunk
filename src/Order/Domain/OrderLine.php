@@ -152,7 +152,7 @@ class OrderLine
         }
 
         $this->quantity += $quantity;
-        $this->costCents = null === $this->costCents || null === $cost ? null : $this->costCents + $cost->amount();
+        $this->costCents = null === $cost ? null : $this->knownCost()?->add($cost)->amount();
     }
 
     public function total(): Money

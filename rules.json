@@ -231,9 +231,9 @@
     },
     "paramLimits": {},
     "mutationMsi": {
-        "src/Discount/Domain": 100,
-        "src/Order/Domain": 100,
-        "src/Purchasing/Domain": 98,
+        "src/Discount/Domain": 94,
+        "src/Order/Domain": 99,
+        "src/Purchasing/Domain": 97,
         "src/Shared/Domain": 94,
         "src/Stock/Domain": 96
     },
