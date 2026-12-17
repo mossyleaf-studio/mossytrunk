@@ -14,10 +14,12 @@ import QuadrantMatrix from '../components/reports/QuadrantMatrix.vue';
 import StockCover from '../components/reports/StockCover.vue';
 import { formatCents } from '../composables/useMoney.ts';
 import { LAST_TWELVE_MONTHS, SINCE_THE_START, VIEWS, useProductReports } from '../composables/useProductReports.js';
+import { useProductReportFilters } from '../composables/useProductReportFilters.ts';
 import { useSheetFocus } from '../composables/useSheetFocus.js';
 
 const { t } = useI18n();
 const { period, productId, view, report, analysis, loadAll } = useProductReports();
+const { verdict, search, sort, dir, stockSort } = useProductReportFilters();
 const loading = ref(0);
 const busy = computed(() => loading.value > 0);
 
@@ -64,10 +66,10 @@ onMounted(loadAll);
                 </div>
             </template>
             <div v-else-if="analysis" :class="['product-reports__wide', { 'product-reports__wide--sheet': sheet }]">
-                <ProductDecisions v-if="view === 'decisions'" :analysis="analysis" :selected-id="productId" @select="select" />
+                <ProductDecisions v-if="view === 'decisions'" v-model:verdict="verdict" v-model:search="search" v-model:sort="sort" v-model:dir="dir" :analysis="analysis" :selected-id="productId" @select="select" />
                 <AbcConcentration v-else-if="view === 'concentration'" :analysis="analysis" :selected-id="productId" @select="select" />
                 <QuadrantMatrix v-else-if="view === 'matrix'" :analysis="analysis" :selected-id="productId" @select="select" />
-                <StockCover v-else-if="view === 'stock'" :analysis="analysis" :selected-id="productId" @select="select" />
+                <StockCover v-else-if="view === 'stock'" v-model="stockSort" :analysis="analysis" :selected-id="productId" @select="select" />
                 <EventHeat v-else-if="view === 'events'" :analysis="analysis" :selected-id="productId" @select="select" />
                 <ProductSheet v-if="sheet" :key="sheet.id" :product="sheet" :analysis="analysed ? analysis : null" class="product-reports__sheet" @close="closeSheet" />
             </div>

@@ -1,13 +1,13 @@
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useToast } from './useToast.js';
+import { resetToastsForTests, useToast } from './useToast.js';
 import { useMutation, useMutationBusy } from './useMutation.js';
 
 const { toasts } = useToast();
 
 describe('useMutation', () => {
-    beforeEach(() => toasts.splice(0));
+    beforeEach(resetToastsForTests);
 
     it('runs the action, toasts the success and reloads', async () => {
         const reload = vi.fn();

@@ -8,7 +8,6 @@ import EmptyState from '../ui/EmptyState.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
 import Notice from '../ui/Notice.vue';
 import StockStateBadge from './StockStateBadge.vue';
-import { queryText } from '../../composables/useQueryState.js';
 
 const props = defineProps({
     analysis: { type: Object, required: true },
@@ -27,7 +26,7 @@ const ORDERS = {
     onHand: (a, b) => b.onHand - a.onHand,
 };
 
-const chosenSort = queryText('stockSort', SHORTEST);
+const chosenSort = defineModel({ type: String, default: SHORTEST });
 const sort = computed({
     get: () => (Object.hasOwn(ORDERS, chosenSort.value) ? chosenSort.value : SHORTEST),
     set: (value) => { chosenSort.value = value; },

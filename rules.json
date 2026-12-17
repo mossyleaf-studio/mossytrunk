@@ -29,6 +29,17 @@
     },
     "singleWriter": [
         {
+            "file": "src/Integration/Domain/ExternalItem.php",
+            "props": ["components"],
+            "writers": ["__construct", "unlink", "place", "relink"],
+            "writerReasons": {
+                "__construct": "an item starts with no components",
+                "unlink": "empties the bundle before it is linked again",
+                "relink": "takes the moved component out; place() puts it back, merged into its twin"
+            },
+            "reason": "a bundle holds one component per product and variant: components are added only where twins are merged"
+        },
+        {
             "file": "src/Order/Domain/Order.php",
             "props": ["channelRates"],
             "writers": ["__construct", "takeIn", "recomputeCharges"],
@@ -514,6 +525,48 @@
             ],
             "allowReasons": {
                 "assets/vue/pages/OrderCheckPage.vue": "tracks a set of order ids saving at once, one flag per row"
+            }
+        },
+        {
+            "paths": [
+                "src/*/Presentation/*"
+            ],
+            "pattern": "getPayload\\(\\)|\\$request->toArray\\(|request->request->get\\(|json_decode\\([^\\n]*getContent",
+            "reason": "a request body is read through a #[MapRequestPayload] DTO with constraints, so a missing or malformed field answers 422 with a translated message instead of reaching a handler as an empty string"
+        },
+        {
+            "paths": [
+                "src/*/Presentation/Api/*"
+            ],
+            "pattern": "\\((?:bool|int)\\)",
+            "reason": "a DTO property already has the type it is used with, so \"false\" can never become true: declare the type on the DTO instead of casting",
+            "allow": [
+                "src/Design/Presentation/Api/DeclinationPayload.php",
+                "src/Design/Presentation/Api/GabaritPayload.php",
+                "src/Product/Presentation/Api/AmendSellingPriceController.php",
+                "src/Product/Presentation/Api/BatchChannelPricePayload.php",
+                "src/Product/Presentation/Api/CreateProductController.php",
+                "src/Product/Presentation/Api/RecordSellingPriceController.php",
+                "src/Product/Presentation/Api/UpdateProductController.php",
+                "src/Purchasing/Presentation/Api/PurchaseLinePayload.php",
+                "src/Purchasing/Presentation/Api/SupplierOrderPayload.php",
+                "src/Sales/Presentation/Api/AddChannelCostController.php",
+                "src/Sales/Presentation/Api/ReviseChannelCostController.php",
+                "src/Stock/Presentation/Api/RestockPayload.php"
+            ],
+            "allowReasons": {
+                "src/Design/Presentation/Api/DeclinationPayload.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
+                "src/Design/Presentation/Api/GabaritPayload.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
+                "src/Product/Presentation/Api/AmendSellingPriceController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
+                "src/Product/Presentation/Api/BatchChannelPricePayload.php": "converts a validated float to integer cents with round()",
+                "src/Product/Presentation/Api/CreateProductController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
+                "src/Product/Presentation/Api/RecordSellingPriceController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
+                "src/Product/Presentation/Api/UpdateProductController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
+                "src/Purchasing/Presentation/Api/PurchaseLinePayload.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
+                "src/Purchasing/Presentation/Api/SupplierOrderPayload.php": "converts a validated float to integer cents with round()",
+                "src/Sales/Presentation/Api/AddChannelCostController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
+                "src/Sales/Presentation/Api/ReviseChannelCostController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
+                "src/Stock/Presentation/Api/RestockPayload.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read"
             }
         }
     ]

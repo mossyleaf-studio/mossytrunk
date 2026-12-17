@@ -101,7 +101,8 @@ UI: trash icon on each row of `/products`, with a confirmation.
 | `BatchUpdateProducts` | `POST /api/products/batch` `{productIds[], sellingPrice?, priceSince? (YYYY-MM-DD), lowStockThreshold?, channelPrice?, changeType, typeId?, addVariants[], removeVariants[]}` → `{updated}` |
 | `GetProduct` | `GET /api/products/{id}` → product figures, all-time units sold, movements (purchases, supplier receptions, returns, inventory surplus, sales, inventory losses; newest first), selling price history, design |
 | `RecordSellingPrice`, `AmendSellingPrice`, `ForgetSellingPrice` | `POST /api/products/{id}/prices`, `PUT` / `DELETE /api/products/{id}/prices/{changeId}` `{price, since: YYYY-MM-DD}` |
-| `DesignProduct` | `POST /api/products/{id}/design` `{gabaritId, designId?, collectionId?}` → `{designId}` (see [designs.md](designs.md) D8) |
+| `DesignProduct` | `POST /api/products/{id}/design` `{gabaritId, collectionId?}` → `{designId}` (see [designs.md](designs.md) D8) |
+| `AttachProductToDesign` | `POST /api/products/{id}/attach-design` `{gabaritId, designId}` → `{designId}` (see [designs.md](designs.md) D8) |
 | `MoveVariant` | `POST /api/products/{id}/move-variant` `{variant?, targetProductId? \| newProductName?, targetVariant?}` → `{targetProductId}` |
 | `DeleteProduct` | `DELETE /api/products/{id}` → 204 |
 | `ArchiveProduct` / `RestoreProduct` | `PUT` / `DELETE /api/products/{id}/archive` → 204 |

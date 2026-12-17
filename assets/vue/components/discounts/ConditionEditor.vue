@@ -5,6 +5,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import IconButton from '../ui/IconButton.vue';
 import TargetRow from './TargetRow.vue';
+import { rowKey } from '../../composables/useRowKey.ts';
 import { emptyTarget, targetError } from '../../composables/useDiscountRuleForm.js';
 
 const props = defineProps({
@@ -30,7 +31,7 @@ const targetNumber = (position) => (position === 0 ? `${props.index + 1}` : t('d
             <ol class="condition-editor__targets">
                 <TargetRow
                     v-for="(target, position) in condition.targets"
-                    :key="position"
+                    :key="rowKey(target)"
                     v-model="condition.targets[position]"
                     :products="products"
                     :types="types"

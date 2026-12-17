@@ -45,6 +45,11 @@ class ExternalItemComponent
         return $this->productId->equals($productId) && VariantLabel::same($this->variant, $variant);
     }
 
+    public function absorb(int $quantity): void
+    {
+        $this->quantity += $quantity;
+    }
+
     public function productId(): Ulid
     {
         return $this->productId;
