@@ -9,6 +9,7 @@ use App\Fixtures\Story\ProductionVolumeStory;
 use App\Identity\Domain\User;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -25,15 +26,17 @@ final class HeavyPagesBudgetTest extends WebTestCase
     ];
 
     private const array BASELINE_MULTIPLES = [
-        'dashboard' => 26,
-        'product report' => 28,
-        'orders list' => 45,
-        'event report' => 47,
+        'dashboard' => 1.0,
+        'product report' => 1.4,
+        'orders list' => 3.2,
+        'event report' => 1.5,
     ];
 
-    private const int MEASURED_RUNS = 5;
+    private const int MEASURED_RUNS = 15;
 
-    private const int BASELINE_RUNS = 21;
+    private const int BASELINE_RUNS = 11;
+
+    private const float BUSY_LOAD_PER_PROCESSOR = 0.5;
 
     private string $eventId;
 
@@ -61,19 +64,40 @@ final class HeavyPagesBudgetTest extends WebTestCase
     #[Group('timing')]
     public function testHeavyPagesStayWithinTheirTimeBudget(): void
     {
+        $processors = max(1, \count(preg_grep('/^processor/', file('/proc/cpuinfo') ?: []) ?: []));
+        if ((sys_getloadavg()[0] ?? 0.0) > $processors * self::BUSY_LOAD_PER_PROCESSOR) {
+            self::markTestSkipped('The machine is busy: wall-clock budgets only mean something on a quiet one.');
+        }
         $client = $this->volumeClient();
-        $baseline = $this->fastestDuration($client, '/health', self::BASELINE_RUNS);
 
         foreach ($this->pages() as $page => $url) {
             $client->request('GET', $url);
+            $baseline = $this->fastestCalibration();
             $fastest = $this->fastestDuration($client, $url, self::MEASURED_RUNS);
 
             self::assertLessThanOrEqual(
                 self::BASELINE_MULTIPLES[$page] * $baseline,
                 $fastest,
-                \sprintf('The %s page took its fastest run in %.1f ms, over %d times the %.2f ms fastest /health measured in the same run.', $page, $fastest, self::BASELINE_MULTIPLES[$page], $baseline),
+                \sprintf('The %s page took its fastest run in %.1f ms, over %.2f times the %.1f ms calibration measured just before it in the same run.', $page, $fastest, self::BASELINE_MULTIPLES[$page], $baseline),
             );
         }
+    }
+
+    private function fastestCalibration(): float
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $fastest = \INF;
+        for ($run = 0; $run < self::BASELINE_RUNS; ++$run) {
+            $startedAt = hrtime(true);
+            $hash = '';
+            for ($step = 0; $step < 100_000; ++$step) {
+                $hash = md5($hash.$step);
+            }
+            $connection->fetchOne('SELECT SUM(step) FROM generate_series(1, 500000) AS step');
+            $fastest = min($fastest, (hrtime(true) - $startedAt) / 1_000_000);
+        }
+
+        return $fastest;
     }
 
     private function fastestDuration(KernelBrowser $client, string $url, int $runs): float
