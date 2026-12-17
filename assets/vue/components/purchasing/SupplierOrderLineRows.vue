@@ -59,6 +59,7 @@ const share = (index) => (isOpen(index) && props.prices[index] !== null ? format
 
 <style scoped>
 .supplier-order-rows,
+.supplier-order-rows thead,
 .supplier-order-rows tbody { display: block; }
 .supplier-order-rows { font-size: var(--font-size-md); line-height: 1.25; }
 .supplier-order-rows :deep(.control) { min-height: 2rem; padding-block: 0; }
@@ -73,7 +74,6 @@ const share = (index) => (isOpen(index) && props.prices[index] !== null ? format
     white-space: nowrap;
 }
 
-.supplier-order-rows__head,
 .supplier-order-rows__head tr { display: grid; grid-template-columns: var(--supplier-order-tracks); column-gap: var(--space-2); }
 .supplier-order-rows__head { padding-bottom: var(--space-1); border-bottom: 0.0625rem solid var(--color-border); }
 .supplier-order-rows__heading { padding: 0; color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 500; letter-spacing: 0.06em; text-align: left; text-transform: uppercase; }

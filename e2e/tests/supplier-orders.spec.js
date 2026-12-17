@@ -6,6 +6,12 @@ import { SIZES } from './support/layout.js';
 
 const moneyOf = (scope, label) => scope.getByLabel(label, { exact: true }).getByRole('spinbutton');
 
+async function expectHeadingOver(heading, field) {
+    const [head, input] = await Promise.all([heading.boundingBox(), field.boundingBox()]);
+    expect(head.x).toBeLessThan(input.x + input.width);
+    expect(head.x + head.width).toBeGreaterThan(input.x);
+}
+
 async function expectFieldsApart(fields) {
     const boxes = await Promise.all(fields.map((field) => field.boundingBox()));
     boxes.forEach((first, i) => boxes.slice(i + 1).forEach((second) => {
@@ -432,4 +438,38 @@ test('the quantity and price fields of a line show what they are on desktop and 
         await expect(titles.getByText('Quantité', { exact: true })).toBeVisible();
         await expect(titles.getByText('Prix total', { exact: true })).toBeVisible();
     }
+    await page.setViewportSize(SIZES.desktop);
+    await expectHeadingOver(rows.locator('.supplier-order-rows__heading--quantity'), quantity);
+    await expectHeadingOver(rows.locator('.supplier-order-rows__heading--price'), price);
+});
+
+test('the received quantity of a line of a received order shows what it is on desktop and on a phone', async ({ page, request }) => {
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
+    const product = await createProduct(request, { name: unique('Autocollant') });
+    const order = await (await request.post('/api/supplier-orders', { data: {
+        supplierId: supplier.id,
+        orderedOn: '2026-09-01',
+        receivedOn: '2026-09-05',
+        lines: [{ productId: product.id, variant: null, quantity: 10, totalPrice: 500, received: 10 }],
+    } })).json();
+    const { lines } = await (await request.get(`/api/supplier-orders/${order.id}`)).json();
+    await request.post(`/api/supplier-orders/${order.id}/reception`, { data: { lines: lines.map((line) => ({ lineId: line.id, received: 10 })) } });
+
+    await page.goto(`/supplier-orders/${order.id}`);
+    await page.getByRole('button', { name: 'Modifier' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Modifier la commande fournisseur' });
+    const quantity = dialog.getByRole('spinbutton', { name: `Quantité de ${product.name}` });
+    const received = dialog.getByRole('spinbutton', { name: `Quantité reçue de ${product.name}` });
+    const price = moneyOf(dialog, `Prix total de ${product.name}`);
+    const rows = dialog.locator('.supplier-order-rows');
+    const visibleTexts = { desktop: rows.locator('.supplier-order-rows__heading'), phone: rows.locator('.supplier-order-rows__caption') };
+    for (const [size, titles] of Object.entries(visibleTexts)) {
+        await page.setViewportSize(SIZES[size]);
+        await expect(received).toBeVisible();
+        for (const text of ['Quantité', 'Reçu', 'Prix total']) await expect(titles.getByText(text, { exact: true })).toBeVisible();
+    }
+    await page.setViewportSize(SIZES.desktop);
+    await expectHeadingOver(rows.locator('.supplier-order-rows__heading--quantity'), quantity);
+    await expectHeadingOver(rows.locator('.supplier-order-rows__heading--received'), received);
+    await expectHeadingOver(rows.locator('.supplier-order-rows__heading--price'), price);
 });
