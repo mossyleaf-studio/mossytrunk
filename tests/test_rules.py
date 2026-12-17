@@ -618,6 +618,33 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.bare(text, {"variant": 1})))
         self.assertEqual(1, len(self.bare(text, {"variant": 3})))
 
+    def spacing(self, css, limits=None, path="assets/vue/components/a/A.vue"):
+        text = css if path.endswith(".css") else "<template><div /></template>\n<style scoped>\n%s</style>\n" % css
+        return [why for _, _, why in rules_local.PER_REPO["spacing-scale"](".", [(path, text)], {"spacingScale": limits or {}})]
+
+    def test_spacing_uses_the_scale_tokens(self):
+        self.assertEqual(1, len(self.spacing(".a { padding: 0.4375rem; }\n")))
+        self.assertEqual(1, len(self.spacing(".a { margin: 0 var(--space-2) 0.5rem; }\n")))
+        self.assertEqual(1, len(self.spacing(".a { gap: 8px; }\n")))
+        self.assertEqual(1, len(self.spacing(".a { bottom: calc(2.375rem + var(--space-2)); }\n")))
+        self.assertEqual(1, len(self.spacing(".a { padding-block: 1.5vh; }\n", path="assets/styles/base.css")))
+        for allowed in ("padding: var(--space-2) 0;", "margin: 0 auto;", "padding: 50%;", "margin-left: calc(-1 * var(--space-2));", "border-top: 0.0625rem solid red;", "padding: 0.0625rem;", "gap: 0.125rem var(--space-1);", "font-size: 0.875rem;", "width: 6rem;", "text-align: left;"):
+            self.assertEqual([], self.spacing(".a { %s }\n" % allowed), allowed)
+
+    def test_spacing_tokens_stay_on_the_scale(self):
+        self.assertEqual(1, len(self.spacing(":root { --space-9: 5rem; }\n", path="assets/styles/tokens.css")))
+        self.assertEqual([], self.spacing(":root { --space-6: 2rem; --space-7: 3rem; --space-8: 4rem; }\n", path="assets/styles/tokens.css"))
+
+    def test_spacing_offenders_are_a_ratchet(self):
+        css = ".a { padding: 0.4375rem; }\n.b { margin: 5px; }\n"
+        path = "assets/vue/components/a/A.vue"
+        self.assertEqual([], self.spacing(css, {path: 2}))
+        self.assertEqual(1, len(self.spacing(css, {path: 1})))
+        self.assertEqual(1, len(self.spacing(css, {path: 3})))
+        self.assertEqual(1, len(self.spacing(css)))
+        self.assertEqual([], self.spacing(".a { margin: 0; }\n", path="assets/styles/base.css"))
+        self.assertEqual(1, len(self.spacing(".a { margin: 0; }\n", {"assets/styles/gone.css": 1})))
+
     def merge_keys(self, body):
         files = [("src/Order/Domain/Order.php", "class Order {\n    private function mergeObstacleWith(self $other): ?string\n    {\n%s    }\n}\n" % body)]
         config = {"mergeKeys": {"src/Order/Domain/Order.php": ["eventId", "source", "channelId"]}}

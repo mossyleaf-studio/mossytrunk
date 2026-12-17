@@ -122,20 +122,21 @@ test('an order being written survives closing the drawer, and its discount can c
     await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await form.getByRole('checkbox', { name: `Sélectionner ${product.name}` }).click();
     await form.getByRole('button', { name: 'Nouveau groupe' }).click();
-    await expect(form.getByRole('region', { name: 'Groupe 1' })).toBeVisible();
+    await expect(form.getByRole('group', { name: 'Groupe 1' })).toBeVisible();
     await moneyOf(form, 'Prix du groupe').fill('60');
     await moneyOf(form, 'Prix du groupe').press('Tab');
-    await expect(form.getByText('Les lignes font bien 60,00')).toBeVisible();
+    await expect(form.getByRole('group', { name: 'Groupe 1' })).not.toHaveClass(/supplier-order-group--red/);
     await form.getByRole('button', { name: 'Annuler' }).click();
 
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
     form = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).locator('form').first();
     await expect(form.getByRole('status')).toContainText('Commande reprise');
     await expect(form.getByRole('row').filter({ hasText: product.name })).toBeVisible();
-    await expect(form.getByRole('region', { name: 'Groupe 1' })).toBeVisible();
+    await expect(form.getByRole('group', { name: 'Groupe 1' })).toBeVisible();
     await expect(moneyOf(form, 'Prix du groupe')).toHaveValue(/60,00/);
     await expect(moneyOf(form, `Prix total de ${product.name}`)).toHaveValue('');
-    await expect(form.getByText('Part du groupe : 60,00')).toBeVisible();
+    await expect(moneyOf(form, `Prix total de ${product.name}`)).toHaveAttribute('placeholder', /60,00/);
+    await expect(form.getByText('Part du groupe : 60,00')).toBeAttached();
 
     await form.getByRole('button', { name: 'Par le total payé' }).click();
     await form.getByLabel('Total réellement payé').fill('50');
@@ -165,22 +166,24 @@ test('a type billed as one group is split between its lines, saved, and comes ba
     await expect(form.getByLabel('Prix', { exact: true })).toHaveCount(0);
     await form.getByRole('spinbutton', { name: 'Quantité par article' }).fill('5');
     await form.getByRole('button', { name: 'Ajouter 3 lignes' }).click();
-    await expect(form.getByRole('region', { name: 'Groupe 1' })).toBeVisible();
+    await expect(form.getByRole('group', { name: 'Groupe 1' })).toBeVisible();
     await expect(form.getByLabel('Nom du groupe')).toHaveCount(0);
-    await expect(form.getByText('Indiquez ce que le fournisseur a facturé')).toBeVisible();
+    await expect(form.getByText('3 lignes · 15 articles')).toBeVisible();
+    await expect(moneyOf(form, `Prix total de ${designs[0].name}`)).toHaveAttribute('placeholder', 'auto');
 
     await moneyOf(form, 'Prix du groupe').fill('100');
     await moneyOf(form, 'Prix du groupe').press('Tab');
-    await expect(form.getByText('Les lignes font bien 100,00')).toBeVisible();
+    await expect(form.getByRole('group', { name: 'Groupe 1' })).not.toHaveClass(/supplier-order-group--red/);
     await form.getByRole('spinbutton', { name: `Quantité de ${designs[0].name}` }).fill('10');
     await form.getByRole('spinbutton', { name: `Quantité de ${designs[0].name}` }).press('Tab');
     await expect(moneyOf(form, `Prix total de ${designs[0].name}`)).toHaveValue('');
-    await expect(form.getByText('Part du groupe : 50,00')).toBeVisible();
+    await expect(moneyOf(form, `Prix total de ${designs[0].name}`)).toHaveAttribute('placeholder', /50,00/);
+    await expect(form.getByText('3 lignes · 20 articles')).toBeVisible();
     await moneyOf(form, `Prix total de ${designs[1].name}`).fill('40');
     await moneyOf(form, `Prix total de ${designs[1].name}`).press('Tab');
-    await expect(form.getByText('Part du groupe : 40,00')).toBeVisible();
-    await expect(form.getByText('Part du groupe : 20,00')).toBeVisible();
-    await expect(form.getByText('Les lignes font bien 100,00')).toBeVisible();
+    await expect(moneyOf(form, `Prix total de ${designs[0].name}`)).toHaveAttribute('placeholder', /40,00/);
+    await expect(moneyOf(form, `Prix total de ${designs[2].name}`)).toHaveAttribute('placeholder', /20,00/);
+    await expect(form.getByRole('group', { name: 'Groupe 1' })).not.toHaveClass(/supplier-order-group--red/);
 
     await form.getByRole('button', { name: 'Un produit' }).click();
     await choose(page, form.getByRole('combobox', { name: 'Produit' }), badge.name);
@@ -205,10 +208,10 @@ test('a type billed as one group is split between its lines, saved, and comes ba
     await expect(page.getByRole('row').filter({ hasText: designs[1].name })).toContainText('40,00');
     await page.getByRole('button', { name: 'Modifier' }).click();
     const edit = page.getByRole('dialog', { name: 'Modifier la commande fournisseur' });
-    await expect(edit.getByRole('region', { name: 'Groupe 1' })).toBeVisible();
+    await expect(edit.getByRole('group', { name: 'Groupe 1' })).toBeVisible();
     await expect(moneyOf(edit, 'Prix du groupe')).toHaveValue(/100,00/);
     await expect(moneyOf(edit, `Prix total de ${designs[2].name}`)).toHaveValue(/20,00/);
-    await expect(edit.getByText('Les lignes font bien 100,00')).toBeVisible();
+    await expect(edit.getByRole('group', { name: 'Groupe 1' })).not.toHaveClass(/supplier-order-group--red/);
 });
 
 test('an order whose group does not add up is not sent', async ({ page, request }) => {
@@ -228,7 +231,16 @@ test('an order whose group does not add up is not sent', async ({ page, request 
         await moneyOf(form, `Prix total de ${design.name}`).fill('30');
         await moneyOf(form, `Prix total de ${design.name}`).press('Tab');
     }
-    await expect(form.getByText('Reste 40,00')).toBeVisible();
+    const group = form.getByRole('group', { name: 'Groupe 1' });
+    await expect(group).toHaveClass(/supplier-order-group--red/);
+    await expect(group.getByText('Les lignes font 60,00 € : il manque 40,00 €.')).toBeVisible();
+    await expect(group.getByText('Les lignes font bien')).toHaveCount(0);
+    await moneyOf(form, 'Prix du groupe').fill('55');
+    await moneyOf(form, 'Prix du groupe').press('Tab');
+    await expect(group.getByText('Les lignes font 60,00 € : 5,00 € de trop.')).toBeVisible();
+    await moneyOf(form, 'Prix du groupe').fill('100');
+    await moneyOf(form, 'Prix du groupe').press('Tab');
+    await expect(group).toHaveClass(/supplier-order-group--red/);
 
     await form.getByRole('button', { name: 'Passer la commande' }).click();
     await expect(form.getByRole('alert').first()).toContainText('Des prix ne tombent pas juste');
@@ -238,6 +250,12 @@ test('an order whose group does not add up is not sent', async ({ page, request 
     await moneyOf(form, 'Prix du groupe').fill('');
     await form.getByRole('button', { name: 'Passer la commande' }).click();
     await expect(form.getByText('Indiquez le prix du groupe.')).toBeVisible();
+    await expect(group).toHaveClass(/supplier-order-group--red/);
+    await expect(group).toBeInViewport();
+
+    await moneyOf(form, 'Prix du groupe').fill('60');
+    await moneyOf(form, 'Prix du groupe').press('Tab');
+    await expect(group).not.toHaveClass(/supplier-order-group--red/);
 });
 
 test('lines are grouped, completed and released with checkboxes, saved, and come back as Groupe 1', async ({ page, request }) => {
@@ -253,7 +271,7 @@ test('lines are grouped, completed and released with checkboxes, saved, and come
         await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
     }
     const tick = (product) => form.getByRole('checkbox', { name: `Sélectionner ${product.name}` });
-    const group = form.getByRole('region', { name: 'Groupe 1' });
+    const group = form.getByRole('group', { name: 'Groupe 1' });
     await expect(form.getByRole('combobox', { name: /^Groupe de / })).toHaveCount(0);
 
     await tick(fox).click();
@@ -284,16 +302,32 @@ test('lines are grouped, completed and released with checkboxes, saved, and come
     await moneyOf(form, `Prix total de ${fox.name}`).fill('10');
     await moneyOf(form, `Prix total de ${badge.name}`).fill('5');
     await moneyOf(form, `Prix total de ${badge.name}`).press('Tab');
-    await expect(group.getByText('Part du groupe : 60,00')).toBeVisible();
-    await expect(group.getByText('Les lignes font bien 100,00')).toBeVisible();
+    await expect(moneyOf(group, `Prix total de ${owl.name}`)).toHaveAttribute('placeholder', /60,00/);
+    await expect(group.getByText('Part du groupe : 60,00')).toBeAttached();
+    await expect(group.getByText('2 lignes · 2 articles')).toBeVisible();
+    await expect(group).not.toHaveClass(/supplier-order-group--red/);
 
-    const right = async (locator) => { const box = await locator.boundingBox(); return box.x + box.width; };
-    const left = async (locator) => (await locator.boundingBox()).x;
+    const box = async (locator) => locator.boundingBox();
     const rowOf = (scope, product) => scope.getByRole('row').filter({ hasText: product.name });
-    expect(await left(moneyOf(group, `Prix total de ${wolf.name}`))).toBeCloseTo(await left(moneyOf(group, `Prix total de ${owl.name}`)), 0);
-    expect(await right(rowOf(group, wolf).locator('.supplier-order-rows__unit-cost'))).toBeCloseTo(await right(rowOf(group, owl).locator('.supplier-order-rows__unit-cost')), 0);
-    expect(await left(group.getByRole('button', { name: `Retirer ${wolf.name}` }))).toBeCloseTo(await left(group.getByRole('button', { name: `Retirer ${owl.name}` })), 0);
-    expect((await group.getByText('Part du groupe : 60,00').boundingBox()).height).toBeLessThan(28);
+    const [wolfPrice, owlPrice, groupPrice, wolfRemove, owlRemove, frame, ungroup] = await Promise.all([
+        box(moneyOf(group, `Prix total de ${wolf.name}`)),
+        box(moneyOf(group, `Prix total de ${owl.name}`)),
+        box(group.locator('[data-group-price]')),
+        box(group.getByRole('button', { name: `Retirer ${wolf.name}` })),
+        box(group.getByRole('button', { name: `Retirer ${owl.name}` })),
+        box(group),
+        box(group.getByRole('button', { name: 'Défaire Groupe 1' })),
+    ]);
+    expect(wolfPrice.x).toBeCloseTo(owlPrice.x, 0);
+    expect(wolfRemove.x).toBeCloseTo(owlRemove.x, 0);
+    expect(groupPrice.x).toBeCloseTo(wolfPrice.x, 0);
+    expect(groupPrice.x + groupPrice.width).toBeCloseTo(wolfRemove.x + wolfRemove.width, 0);
+    expect(ungroup.y).toBeLessThan(frame.y + 4);
+    const wolfRow = rowOf(group, wolf);
+    expect((await box(wolfRow)).height).toBeLessThanOrEqual(52);
+    expect((await box(wolfRow.getByText(wolf.name))).height).toBeLessThan(24);
+    expect((await box(wolfRow.getByText(/l'unité/))).x).toBeCloseTo((await box(rowOf(group, owl).getByText(/l'unité/))).x, 0);
+    expect((await box(wolfRow.getByText(/l'unité/))).y).toBeGreaterThan((await box(wolfRow.getByText(wolf.name))).y);
 
     await tick(badge).click();
     await form.getByRole('button', { name: 'Passer la commande' }).click();
@@ -309,7 +343,7 @@ test('lines are grouped, completed and released with checkboxes, saved, and come
     await page.goto(`/supplier-orders/${order.id}`);
     await page.getByRole('button', { name: 'Modifier' }).click();
     const edit = page.getByRole('dialog', { name: 'Modifier la commande fournisseur' });
-    await expect(edit.getByRole('region', { name: 'Groupe 1' })).toContainText(wolf.name);
-    await expect(edit.getByRole('region', { name: 'Groupe 1' })).toContainText(owl.name);
+    await expect(edit.getByRole('group', { name: 'Groupe 1' })).toContainText(wolf.name);
+    await expect(edit.getByRole('group', { name: 'Groupe 1' })).toContainText(owl.name);
     await expect(moneyOf(edit, 'Prix du groupe')).toHaveValue(/100,00/);
 });
