@@ -93,7 +93,7 @@ final class OrderManualDiscountTest extends TestCase
 
     private function manual(string $name, DiscountAction $action, ?ValidityPeriod $validity = null): DiscountRule
     {
-        return DiscountRule::create(TestWorkspace::get(), $name, [], $action, $validity, DiscountTrigger::manual());
+        return DiscountRule::create(TestWorkspace::get(), $name, [], $action, $validity, DiscountTrigger::Manual);
     }
 
     /**

@@ -46,8 +46,8 @@ class DiscountRule
     #[ORM\Embedded(class: ValidityPeriod::class, columnPrefix: 'valid_')]
     private ValidityPeriod $validity;
 
-    #[ORM\Column(options: ['default' => false])]
-    private bool $manual = false;
+    #[ORM\Column(length: 16, enumType: DiscountTrigger::class, options: ['default' => 'automatic'])]
+    private DiscountTrigger $trigger = DiscountTrigger::Automatic;
 
     /**
      * @param list<ConditionSpec> $conditions
@@ -82,7 +82,7 @@ class DiscountRule
         $this->name = $name;
         $this->action = $action;
         $this->validity = $validity ?? ValidityPeriod::always();
-        $this->manual = $trigger->isManual();
+        $this->trigger = $trigger;
     }
 
     /**
@@ -187,12 +187,12 @@ class DiscountRule
 
     public function isManual(): bool
     {
-        return $this->manual;
+        return $this->trigger->isManual();
     }
 
     public function trigger(): DiscountTrigger
     {
-        return $this->manual ? DiscountTrigger::manual() : DiscountTrigger::automatic();
+        return $this->trigger;
     }
 
     public function id(): Ulid

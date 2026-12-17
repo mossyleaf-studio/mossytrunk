@@ -62,7 +62,7 @@ final class DiscountCalculatorTest extends TestCase
 
     public function testAManualRuleIsNeverAppliedAutomatically(): void
     {
-        $gift = DiscountRule::create(TestWorkspace::get(), 'Cadeau', [], DiscountAction::percentOff(10_000), null, DiscountTrigger::manual());
+        $gift = DiscountRule::create(TestWorkspace::get(), 'Cadeau', [], DiscountAction::percentOff(10_000), null, DiscountTrigger::Manual);
 
         self::assertSame([], $this->calculator->calculate([$this->line($this->forest, 1)], [$gift], $this->now));
     }

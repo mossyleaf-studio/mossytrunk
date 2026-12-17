@@ -18,37 +18,35 @@ use PHPUnit\Framework\TestCase;
 
 final class DiscountTriggerTest extends TestCase
 {
-    public function testNamedConstructorsGiveTheCases(): void
+    public function testTheCasesTellHowTheyApply(): void
     {
-        self::assertSame(DiscountTrigger::Automatic, DiscountTrigger::automatic());
-        self::assertSame(DiscountTrigger::Manual, DiscountTrigger::manual());
-        self::assertTrue(DiscountTrigger::manual()->isManual());
-        self::assertFalse(DiscountTrigger::automatic()->isManual());
-        self::assertTrue(DiscountTrigger::automatic()->appliesAutomatically());
-        self::assertFalse(DiscountTrigger::manual()->appliesAutomatically());
+        self::assertTrue(DiscountTrigger::Manual->isManual());
+        self::assertFalse(DiscountTrigger::Automatic->isManual());
+        self::assertTrue(DiscountTrigger::Automatic->appliesAutomatically());
+        self::assertFalse(DiscountTrigger::Manual->appliesAutomatically());
     }
 
     public function testAManualTriggerDropsConditions(): void
     {
         $specs = [DiscountTargets::on(1, $this->sticker())];
 
-        self::assertSame([], DiscountTrigger::manual()->conditionsFrom($specs));
-        self::assertSame([], DiscountTrigger::manual()->conditionsFrom([]));
+        self::assertSame([], DiscountTrigger::Manual->conditionsFrom($specs));
+        self::assertSame([], DiscountTrigger::Manual->conditionsFrom([]));
     }
 
     public function testAnAutomaticTriggerKeepsConditionsAndNeedsOne(): void
     {
         $specs = [DiscountTargets::on(1, $this->sticker())];
 
-        self::assertSame($specs, DiscountTrigger::automatic()->conditionsFrom($specs));
-        DomainExceptions::assertThrown(new NoDiscountCondition(), fn () => DiscountTrigger::automatic()->conditionsFrom([]));
+        self::assertSame($specs, DiscountTrigger::Automatic->conditionsFrom($specs));
+        DomainExceptions::assertThrown(new NoDiscountCondition(), fn () => DiscountTrigger::Automatic->conditionsFrom([]));
     }
 
     public function testOnlyAManualTriggerCanBeGranted(): void
     {
-        DiscountTrigger::manual()->assertManual('Cadeau');
+        DiscountTrigger::Manual->assertManual('Cadeau');
 
-        DomainExceptions::assertThrown(new NotAManualDiscount('Cadeau'), fn () => DiscountTrigger::automatic()->assertManual('Cadeau'));
+        DomainExceptions::assertThrown(new NotAManualDiscount('Cadeau'), fn () => DiscountTrigger::Automatic->assertManual('Cadeau'));
     }
 
     private function sticker(): Product

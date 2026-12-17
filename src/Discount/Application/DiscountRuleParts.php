@@ -40,7 +40,7 @@ final readonly class DiscountRuleParts
 
     public function trigger(DiscountRuleDefinition $definition): DiscountTrigger
     {
-        return $definition->manual ? DiscountTrigger::manual() : DiscountTrigger::automatic();
+        return $definition->manual ? DiscountTrigger::Manual : DiscountTrigger::Automatic;
     }
 
     public function action(DiscountRuleDefinition $definition): DiscountAction

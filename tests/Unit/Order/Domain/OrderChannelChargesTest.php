@@ -147,6 +147,6 @@ final class OrderChannelChargesTest extends TestCase
 
     private function manualRule(DiscountAction $action): DiscountRule
     {
-        return DiscountRule::create(TestWorkspace::get(), 'Fidélité', [], $action, null, DiscountTrigger::manual());
+        return DiscountRule::create(TestWorkspace::get(), 'Fidélité', [], $action, null, DiscountTrigger::Manual);
     }
 }
