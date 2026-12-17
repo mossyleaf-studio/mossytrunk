@@ -20,7 +20,6 @@ use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
-use App\Shared\Domain\OrderCharge;
 use App\Shared\Domain\SellableItem;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -95,10 +94,6 @@ class Order implements Referenced
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $checkedAt = null;
 
-    /** @var list<array{label: string, amount: int}> */
-    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
-    private array $channelCharges = [];
-
     /** @var list<ChannelRate> */
     #[ORM\Column(type: 'channel_rates', options: ['default' => '[]'])]
     private array $channelRates;
@@ -109,23 +104,8 @@ class Order implements Referenced
     #[ORM\Embedded(class: Money::class, columnPrefix: 'postage_')]
     private Money $postage;
 
-    #[ORM\Embedded(class: Money::class, columnPrefix: 'subtotal_')]
-    private Money $subtotal;
-
-    #[ORM\Embedded(class: Money::class, columnPrefix: 'discount_total_')]
-    private Money $discountTotal;
-
-    #[ORM\Embedded(class: Money::class, columnPrefix: 'total_')]
-    private Money $total;
-
-    #[ORM\Embedded(class: Money::class, columnPrefix: 'cost_of_goods_')]
-    private Money $costOfGoods;
-
-    #[ORM\Embedded(class: Money::class, columnPrefix: 'supplies_cost_')]
-    private Money $suppliesCost;
-
-    #[ORM\Embedded(class: Money::class, columnPrefix: 'channel_costs_')]
-    private Money $channelCosts;
+    #[ORM\Embedded(class: RecordedFigures::class, columnPrefix: false)]
+    private RecordedFigures $figures;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $note = null;
@@ -208,29 +188,14 @@ class Order implements Referenced
         return $order;
     }
 
-    public function subtotal(): Money
+    public function figures(): RecordedFigures
     {
-        return $this->subtotal;
-    }
-
-    public function discountTotal(): Money
-    {
-        return $this->discountTotal;
-    }
-
-    public function total(): Money
-    {
-        return $this->total;
+        return $this->figures;
     }
 
     public function shipping(): Money
     {
         return $this->shipping;
-    }
-
-    public function costOfGoods(): Money
-    {
-        return $this->costOfGoods;
     }
 
     public function id(): Ulid
@@ -364,14 +329,6 @@ class Order implements Referenced
         $this->record();
     }
 
-    /**
-     * @return list<OrderCharge>
-     */
-    public function channelCharges(): array
-    {
-        return array_map(OrderCharge::fromArray(...), $this->channelCharges);
-    }
-
     public function stamp(Money $postage): void
     {
         if ($postage->isNegative()) {
@@ -385,16 +342,6 @@ class Order implements Referenced
     public function postage(): Money
     {
         return $this->postage;
-    }
-
-    public function channelCosts(): Money
-    {
-        return $this->channelCosts;
-    }
-
-    public function profit(): Money
-    {
-        return $this->total->subtract($this->costOfGoods)->subtract($this->suppliesCost)->subtract($this->channelCosts);
     }
 
     public function fillMissingCosts(ItemKey $key, Money $unitCost): int
@@ -452,11 +399,6 @@ class Order implements Referenced
     public function supplies(): array
     {
         return array_values($this->supplies->toArray());
-    }
-
-    public function suppliesCost(): Money
-    {
-        return $this->suppliesCost;
     }
 
     public function paymentMethod(): ?PaymentMethod
@@ -653,18 +595,10 @@ class Order implements Referenced
     private function record(): void
     {
         $lines = $this->lines();
-        $figures = OrderFigures::of($lines, $this->supplies(), $this->appliedDiscounts(), $this->shipping);
-        $this->subtotal = $figures->subtotal;
-        $this->discountTotal = $figures->discountTotal;
-        $this->total = $figures->total;
-        $this->costOfGoods = $figures->costOfGoods;
-        $this->suppliesCost = $figures->suppliesCost;
-        foreach ($lines as $index => $line) {
-            $line->shareDiscount($figures->shares[$index]);
+        $discounts = $this->appliedDiscounts();
+        foreach (DiscountShares::of($discounts, $lines) as $index => $share) {
+            $lines[$index]->shareDiscount($share);
         }
-
-        $charges = ChannelCharges::on($this->channelRates, $this->total, $this->saleFeeLabel, $this->saleFees());
-        $this->channelCharges = array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $charges);
-        $this->channelCosts = Money::sum(array_map(static fn (OrderCharge $charge): Money => $charge->amount, $charges))->add($this->postage);
+        $this->figures = RecordedFigures::of($lines, $this->supplies(), $discounts, $this->shipping, new ChannelBilling($this->postage, $this->channelRates, $this->saleFeeLabel, $this->saleFees()));
     }
 }

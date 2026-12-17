@@ -46,10 +46,37 @@ final class MissingCostsOfTest extends KernelTestCase
         $entityManager->flush();
         $entityManager->clear();
 
-        $found = self::getContainer()->get(OrderRepository::class)->missingCostsOf($sticker);
+        $found = self::getContainer()->get(OrderRepository::class)->missingCostsOf([$sticker]);
 
         self::assertSame(['CMD-1'], array_map(static fn (Order $order): string => $order->reference(), $found));
         self::assertCount(2, $found[0]->lines());
+    }
+
+    public function testOrdersMissingACostOfSeveralProductsAreReturnedOnce(): void
+    {
+        self::actAsMemberOf();
+        $workspace = self::getContainer()->get(WorkspaceContext::class)->current();
+        $products = self::getContainer()->get(ProductRepository::class);
+        $sticker = Ulid::fromString(self::createProduct('Mousse', 400));
+        $badge = Ulid::fromString(self::createProduct('Badge', 500));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+
+        $stickerItem = $products->get($sticker)->sellable(null);
+        $badgeItem = $products->get($badge)->sellable(null);
+        $both = Order::placeOn('CMD-1', self::mainChannel(), $workspace, BusinessTime::at('2026-05-01 10:00'), new Basket([new OrderedItem($stickerItem, 1), new OrderedItem($badgeItem, 1)]), []);
+        $badgeOnly = Order::placeOn('CMD-2', self::mainChannel(), $workspace, BusinessTime::at('2026-05-01 11:00'), new Basket([new OrderedItem($badgeItem, 1)]), []);
+        $costed = Order::placeOn('CMD-3', self::mainChannel(), $workspace, BusinessTime::at('2026-05-01 12:00'), new Basket([(new OrderedItem($stickerItem, 1))->costing(Money::cents(50))]), []);
+        foreach ([$both, $badgeOnly, $costed] as $order) {
+            $entityManager->persist($order);
+        }
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $found = self::getContainer()->get(OrderRepository::class)->missingCostsOf([$sticker, $badge]);
+
+        $references = array_map(static fn (Order $order): string => $order->reference(), $found);
+        sort($references);
+        self::assertSame(['CMD-1', 'CMD-2'], $references);
     }
 
     private static function mainChannel(): Ulid

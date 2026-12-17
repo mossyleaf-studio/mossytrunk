@@ -17,12 +17,12 @@ final class RecordedSales
     {
         return new SalesTotals(
             \count($orders),
-            Money::sum(array_map(static fn (Order $order): Money => $order->subtotal(), $orders)),
-            Money::sum(array_map(static fn (Order $order): Money => $order->discountTotal(), $orders)),
+            Money::sum(array_map(static fn (Order $order): Money => $order->figures()->subtotal(), $orders)),
+            Money::sum(array_map(static fn (Order $order): Money => $order->figures()->discountTotal(), $orders)),
             Money::sum(array_map(static fn (Order $order): Money => $order->shipping(), $orders)),
-            Money::sum(array_map(static fn (Order $order): Money => $order->costOfGoods(), $orders)),
-            Money::sum(array_map(static fn (Order $order): Money => $order->suppliesCost(), $orders)),
-            Money::sum(array_map(static fn (Order $order): Money => $order->channelCosts(), $orders)),
+            Money::sum(array_map(static fn (Order $order): Money => $order->figures()->costOfGoods(), $orders)),
+            Money::sum(array_map(static fn (Order $order): Money => $order->figures()->suppliesCost(), $orders)),
+            Money::sum(array_map(static fn (Order $order): Money => $order->figures()->channelCosts(), $orders)),
         );
     }
 }

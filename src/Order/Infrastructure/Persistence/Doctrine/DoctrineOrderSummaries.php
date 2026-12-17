@@ -44,7 +44,7 @@ final readonly class DoctrineOrderSummaries implements OrderSummaries
                     SELECT JSON_AGG(reference ORDER BY id) AS sale_references FROM order_imported_sale WHERE order_id = o.id
                 ) s ON TRUE
                 WHERE o.workspace_id = :workspace AND (CAST(:event AS uuid) IS NULL OR o.event_id = CAST(:event AS uuid))
-                ORDER BY o.placed_at DESC
+                ORDER BY o.placed_at DESC, o.id
                 SQL,
             ['workspace' => $this->workspace->current()->id()->toRfc4122(), 'event' => $eventId?->toRfc4122()],
         );

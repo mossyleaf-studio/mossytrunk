@@ -49,7 +49,7 @@ final class OrderPlacementTest extends KernelTestCase
 
         $order = $this->placement()->manual($command, self::getContainer()->get(SalesChannelRepository::class)->main(), $event);
 
-        self::assertSame(1_000, $order->total()->amount());
+        self::assertSame(1_000, $order->figures()->total()->amount());
         self::assertSame('gift', $order->note());
         self::assertSame($this->eventId, (string) $order->eventId());
         self::assertNotSame('', $order->reference());

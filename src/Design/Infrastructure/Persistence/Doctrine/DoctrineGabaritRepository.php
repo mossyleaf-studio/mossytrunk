@@ -41,11 +41,11 @@ final readonly class DoctrineGabaritRepository implements GabaritRepository
 
     public function ofType(ProductType $type): array
     {
-        return $this->scope->findBy(Gabarit::class, ['type' => $type], ['name' => 'ASC']);
+        return $this->scope->findBy(Gabarit::class, ['type' => $type], ['name' => 'ASC', 'id' => 'ASC']);
     }
 
     public function all(): array
     {
-        return $this->scope->findBy(Gabarit::class, orderBy: ['name' => 'ASC']);
+        return $this->scope->findBy(Gabarit::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);
     }
 }

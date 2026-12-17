@@ -53,7 +53,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
                 JOIN product_type t ON t.id = p.type_id
                 LEFT JOIN product_channel_price cp ON cp.product_id = p.id AND cp.channel_id = CAST(:channel AS uuid)
                 WHERE p.workspace_id = :workspace AND p.kind = 'article' AND p.archived_at IS NULL AND t.archived_at IS NULL
-                ORDER BY t.name, p.name
+                ORDER BY t.name, p.name, p.id
                 SQL,
             ['workspace' => $this->workspace->current()->id()->toRfc4122(), 'channel' => $channelId?->toRfc4122()],
         );

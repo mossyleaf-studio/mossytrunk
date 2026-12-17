@@ -134,6 +134,7 @@ final readonly class DoctrineProductRepository implements ProductRepository
             ->leftJoin('p.type', 't')
             ->leftJoin('p.channelPrices', 'cp')
             ->orderBy('t.name', 'ASC')
-            ->addOrderBy('p.name', 'ASC');
+            ->addOrderBy('p.name', 'ASC')
+            ->addOrderBy('p.id', 'ASC');
     }
 }

@@ -96,12 +96,12 @@ final class Till
         $subtotal = Money::sum(array_map(static fn (OrderLine $line): Money => $line->unitPrice()->multiply($line->quantity()), $order->lines()));
         $discount = AppliedDiscount::total($order->appliedDiscounts());
         $figures = [
-            'subtotal' => [$order->subtotal(), $subtotal],
-            'discounts' => [$order->discountTotal(), $discount],
-            'total' => [$order->total(), $subtotal->subtract($discount)->add($order->shipping())],
-            'cost of goods' => [$order->costOfGoods(), Money::sum(array_map(static fn (OrderLine $line): Money => $line->cost(), $order->lines()))],
-            'supplies cost' => [$order->suppliesCost(), Money::sum(array_map(static fn (OrderSupply $supply): Money => $supply->cost(), $order->supplies()))],
-            'channel costs' => [$order->channelCosts(), Money::sum(array_map(static fn ($charge): Money => $charge->amount, $order->channelCharges()))->add($order->postage())],
+            'subtotal' => [$order->figures()->subtotal(), $subtotal],
+            'discounts' => [$order->figures()->discountTotal(), $discount],
+            'total' => [$order->figures()->total(), $subtotal->subtract($discount)->add($order->shipping())],
+            'cost of goods' => [$order->figures()->costOfGoods(), Money::sum(array_map(static fn (OrderLine $line): Money => $line->cost(), $order->lines()))],
+            'supplies cost' => [$order->figures()->suppliesCost(), Money::sum(array_map(static fn (OrderSupply $supply): Money => $supply->cost(), $order->supplies()))],
+            'channel costs' => [$order->figures()->channelCosts(), Money::sum(array_map(static fn ($charge): Money => $charge->amount, $order->figures()->channelCharges()))->add($order->postage())],
             'discounts shared between the lines' => [Money::sum(array_map(static fn (OrderLine $line): Money => $line->discount(), $order->lines())), $discount],
         ];
         foreach ($figures as $name => [$recorded, $real]) {
@@ -139,7 +139,7 @@ final class Till
         if (null === $order) {
             return null;
         }
-        $before = $order->total();
+        $before = $order->figures()->total();
 
         return match ($step[0]) {
             'grant' => $this->quietly(fn () => $order->grantDiscount($this->manual[$step[2]]->grantOn(...))),
@@ -195,7 +195,7 @@ final class Till
     {
         $change();
 
-        return $order->total()->equals($before) ? null : "{$what} changed the total from {$before->amount()} to {$order->total()->amount()} cents";
+        return $order->figures()->total()->equals($before) ? null : "{$what} changed the total from {$before->amount()} to {$order->figures()->total()->amount()} cents";
     }
 
     /**
@@ -223,14 +223,14 @@ final class Till
         $items = [...$this->items($quantities), new OrderedItem(SellableItem::unknown('Divers', Money::cents($unknown)), 1)];
         $this->orders[$number] = Order::imported("CMD-{$number}", $this->workspace, null, $this->channel->id(), $items, new ImportedReceipt('website', "W-{$number}", "W-{$number}", $this->now, Money::cents($charged), Money::cents($shipping), null, null, [], 'Remise', 'Frais'), $this->channel->rates());
 
-        return $this->orders[$number]->total()->amount() === $charged + $shipping ? null : "imported for {$this->orders[$number]->total()->amount()} cents, ".($charged + $shipping).' charged';
+        return $this->orders[$number]->figures()->total()->amount() === $charged + $shipping ? null : "imported for {$this->orders[$number]->figures()->total()->amount()} cents, ".($charged + $shipping).' charged';
     }
 
     private function identify(Order $order, string $name, int $cost): ?string
     {
         $unknown = $this->unknownLine($order);
 
-        return null === $unknown ? null : $this->kept($order->total(), $order, 'linking a line', fn () => $order->identifyLine($unknown->id(), $this->item($name)->at($unknown->unitPrice()), Money::cents($cost)));
+        return null === $unknown ? null : $this->kept($order->figures()->total(), $order, 'linking a line', fn () => $order->identifyLine($unknown->id(), $this->item($name)->at($unknown->unitPrice()), Money::cents($cost)));
     }
 
     /**
@@ -242,7 +242,7 @@ final class Till
         if (null === $unknown) {
             return null;
         }
-        $before = $order->total();
+        $before = $order->figures()->total();
         $items = $this->items($quantities);
         $worth = Money::sum(array_map(static fn (OrderedItem $ordered): Money => $ordered->item->sellingPrice->multiply($ordered->quantity), $items));
         $covered = array_key_first($quantities);
@@ -251,7 +251,7 @@ final class Till
         $rule = $byRule ? [$this->automatic($explained, $covered, $quantities[$covered])] : [];
         $order->splitLine($unknown->id(), $items, $rule, 'Remise', []);
 
-        return abs($order->total()->subtract($before)->amount()) <= ($byRule ? self::ROUNDING_TOLERANCE_CENTS : 0) ? null : "splitting a line changed the total from {$before->amount()} to {$order->total()->amount()} cents";
+        return abs($order->figures()->total()->subtract($before)->amount()) <= ($byRule ? self::ROUNDING_TOLERANCE_CENTS : 0) ? null : "splitting a line changed the total from {$before->amount()} to {$order->figures()->total()->amount()} cents";
     }
 
     private function merge(int $number, int $other): ?string
@@ -261,11 +261,11 @@ final class Till
         if (null === $absorbed || !(new OrderMerge())->canAbsorb($kept, $absorbed)) {
             return null;
         }
-        $both = static fn (): array => [$kept->total()->add($absorbed->total())->amount(), $kept->costOfGoods()->add($absorbed->costOfGoods())->amount(), $kept->suppliesCost()->add($absorbed->suppliesCost())->amount(), $kept->itemCount() + $absorbed->itemCount()];
+        $both = static fn (): array => [$kept->figures()->total()->add($absorbed->figures()->total())->amount(), $kept->figures()->costOfGoods()->add($absorbed->figures()->costOfGoods())->amount(), $kept->figures()->suppliesCost()->add($absorbed->figures()->suppliesCost())->amount(), $kept->itemCount() + $absorbed->itemCount()];
         $before = $both();
         (new OrderMerge())->absorb($kept, $absorbed, $this->charges());
         unset($this->orders[$other]);
-        $after = [$kept->total()->amount(), $kept->costOfGoods()->amount(), $kept->suppliesCost()->amount(), $kept->itemCount()];
+        $after = [$kept->figures()->total()->amount(), $kept->figures()->costOfGoods()->amount(), $kept->figures()->suppliesCost()->amount(), $kept->itemCount()];
 
         return $before === $after ? null : 'merging changed [total, cost of goods, supplies, units] from '.json_encode($before).' to '.json_encode($after);
     }

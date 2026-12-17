@@ -46,7 +46,7 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
                 FROM product p
                 JOIN product_type t ON t.id = p.type_id
                 WHERE p.workspace_id = :workspace AND p.kind = :article
-                ORDER BY t.name, p.name
+                ORDER BY t.name, p.name, p.id
                 SQL,
             $parameters,
         );

@@ -23,12 +23,29 @@ Orders placed with suppliers (in euros or dollars). Unpacking the parcel checks 
 
 ## Driving it with verify
 
-- `steps/unpack-supplier-order.mjs` unpacks the first order to receive (all four lines of T-shirt Lichen); stored: `verify sql "select o.status, i.variant, l.quantity, l.total_cost_cents from supplier_order o join stock_lot l on l.source_id = o.id join stock_item i on i.id = l.item_id order by o.received_at desc nulls last, i.variant limit 4"` (received, 6 units each at 6300).
-- Handles: heading "Commandes fournisseurs", `getByRole('row').getByRole('link', { name: /^CMF-/ })`, buttons by the labels above.
-- Tour: list, the three filters, the new-order drawer, the "Fournisseurs" dialog (closes with "Fermer", not Escape), the detail of the order to receive (heading is the "CMF-…" reference; buttons "Supprimer", "Fusionner", "Modifier", "Déballer le colis"), "Modifier la commande fournisseur" dialog, and the unpack stepper up to "Ligne 1 sur N" (then leaves without validating).
+Preconditions:
+
+- Stack healthy (`verify doctor` ok), fixtures just loaded (`verify reset`), signed in as `demo`.
+- The fixture holds one order to receive (supplier "Atelier Textile", four lines of "T-shirt Lichen", 6 units each at 63,00 €) and one received order of "Imprimerie du Lac"; their `CMF-` references carry a random suffix, so the recipe reads them from the page.
+- Run `verify run .claude/skills/verify-mossytrunk/steps/supplier-orders.mjs` for the whole journey; the bullets below are its steps in order. It mutates data and unpacks the fixture order (single use): `verify reset` afterwards.
+
+- **Filter.** Open `/supplier-orders`, click `getByRole('button', { name: 'Reçues' })`, `Toutes`, then `/^À réceptionner/`. Each chip lists its orders; the default chip shows only the order to receive.
+- **Unpack.** Open the first `getByRole('row').getByRole('link', { name: /^CMF-/ })`, `getByRole('button', { name: 'Déballer le colis' })`, then four times `getByRole('button', { name: /^Tout est arrivé/ })` until "Vérifier le déballage", then `getByRole('button', { name: 'Valider le déballage' })`. Toast "Commande CMF-… déballée : la réserve est à jour." and the status becomes "Reçue".
+- **Add a supplier.** Back on the list, `getByRole('button', { name: 'Fournisseurs' })`; in the dialog fill "Nom" `Verify Papeterie`, "Contact" `verify@papeterie.test`, "Délai de commande (jours)" `7`, click "Ajouter le fournisseur". Toast "Fournisseur « Verify Papeterie » enregistré." and the supplier is listed with "Délai de commande : 7 jours"; close with "Fermer".
+- **Create orders.** `getByRole('button', { name: 'Nouvelle commande' })` opens the drawer "Nouvelle commande fournisseur". Choose the supplier `Verify Papeterie` (combobox "Fournisseur"), choose "Sticker Mousse" (combobox "Produit"), "Quantité commandée" `20`, `getByLabel('Prix total', { exact: true })` `10`, "Ajouter", "Frais de livraison" `2` then Tab, "Référence fournisseur" `VF-001`, "Passer la commande". Toast "Commande fournisseur passée." and the list shows "Réf. fournisseur VF-001". A second order `VF-002` holds "Sticker Fougère" 10 for 5 and "Sticker Mousse" 5 for 2.
+- **Edit.** Open `VF-001` from the list ("Toutes" chip, row with the reference), `getByRole('button', { name: 'Modifier', exact: true })`; in "Modifier la commande fournisseur" set the spinbutton "Quantité de Sticker Mousse" to `25`, "Enregistrer". Toast "Commande CMF-… mise à jour." and the detail shows 25.
+- **Merge.** On `VF-001`, `getByRole('button', { name: 'Fusionner', exact: true })`, in "Fusionner avec une autre commande" choose the only radio (`VF-002`), click "Fusionner" inside the dialog. Toast "Commande CMF-… fusionnée dans CMF-…." and the table shows "Sticker Mousse" 30 and "Sticker Fougère" 10.
+- **Delete.** Create a third order `VF-003` ("Sticker Champignon" 3 for 1,50), open it, `getByRole('button', { name: 'Supprimer', exact: true })`, alert dialog "Confirmer ?". Toast "Commande CMF-… supprimée." and the list returns without it.
+- **Proof.** Screenshots saved by the script, in order: `to-receive`, `filter-received`, `filter-all`, `unpack-review`, `unpack-saved`, `supplier-filled`, `supplier-saved`, `new-order-VF-001-filled`, `new-order-VF-001-saved`, `new-order-VF-002-filled`, `new-order-VF-002-saved`, `order-detail`, `order-edit-filled`, `order-edit-saved`, `merge-filled`, `merge-saved`, `new-order-VF-003-filled`, `new-order-VF-003-saved`, `delete-before`, `delete-after`. Then, each returning the expected rows:
+  - `verify sql "select o.status, i.variant, l.quantity, l.total_cost_cents from supplier_order o join stock_lot l on l.source_id = o.id join stock_item i on i.id = l.item_id order by o.received_at desc nulls last, i.variant limit 4"` returns the four unpacked sizes: `received`, 6 units each at 6300 (unpack).
+  - `verify sql "select name, contact, lead_days from supplier where name = 'Verify Papeterie'"` returns `Verify Papeterie|verify@papeterie.test|7`.
+  - `verify sql "select l.label, l.ordered_quantity, l.total_price_cents from supplier_order_line l join supplier_order o on o.id = l.order_id where o.supplier_reference like 'VF-001%' order by l.label"` returns `Sticker Fougère|10|500` and `Sticker Mousse|30|1200` (create, edit, merge: 25 + 5 units, 1000 + 200).
+  - `verify sql "select o.supplier_reference, o.status, o.delivery_fees_cents, o.currency from supplier_order o join supplier s on s.id = o.supplier_id where s.name = 'Verify Papeterie' order by 1"` returns only `VF-001, VF-002|ordered|200|EUR`: the merge keeps the order it was opened from and appends the absorbed order's reference to it and `VF-003` deleted.
 
 ## Gotchas
 
 - Single use: after unpacking, `verify reset` restores the fixture (new random reference).
 - Unpacking cannot be undone from the UI ("La commande ne pourra plus être supprimée").
-- Not driven to the end: placing, editing, merging, deleting, the supplier form.
+- Merge only lists orders of the same supplier and status: the recipe unpacks the fixture order first and uses its own supplier, so `VF-002` is the only candidate.
+- Closing the edit drawer or the merge dialog after a change asks "Abandonner la saisie ?"; the recipe leaves both through their save. The "Fournisseurs" dialog closes with "Fermer", not Escape.
+- Not driven: orders in dollars (the "Devise" and "Taux de change" fields), "Tout un type" lines, "Nouveau produit" from the drawer, "Par le total payé", the restock links from the planning ("Passer la commande"), and the edit of a received order (its "Reçu" quantities). They need no precondition the fixtures lack; add them to the recipe when a change touches them.

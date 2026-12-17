@@ -45,6 +45,6 @@ final readonly class DoctrineProductTypeRepository implements ProductTypeReposit
 
     public function all(): array
     {
-        return $this->scope->findBy(ProductType::class, orderBy: ['name' => 'ASC']);
+        return $this->scope->findBy(ProductType::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);
     }
 }

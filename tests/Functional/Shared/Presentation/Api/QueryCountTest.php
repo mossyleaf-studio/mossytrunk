@@ -301,11 +301,27 @@ final class QueryCountTest extends WebTestCase
         $client = self::signedInClient();
         $type = ProductTypesApi::create($client, 'Print', ['A4']);
         $supplier = $this->post($client, '/api/suppliers', ['name' => 'Imprimerie']);
+        $this->post($client, '/api/events', ['name' => 'Salon', 'location' => 'Lille', 'startDate' => '2026-07-10', 'endDate' => '2026-07-10']);
 
-        $few = $this->productAndStockReadsOfReception($client, $supplier, $this->newPrints($client, $type, 1));
-        $many = $this->productAndStockReadsOfReception($client, $supplier, $this->newPrints($client, $type, 4));
+        $few = $this->productAndStockReadsOfReception($client, $supplier, $this->soldUncostedPrints($client, $type, 1));
+        $many = $this->productAndStockReadsOfReception($client, $supplier, $this->soldUncostedPrints($client, $type, 4));
 
         self::assertSame($few, $many);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function soldUncostedPrints(KernelBrowser $client, string $type, int $count): array
+    {
+        return array_map(function (int $i) use ($client, $type): string {
+            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'variants' => ['A4'], 'typeId' => $type]);
+            $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+            $client->jsonRequest('POST', '/api/orders', ['placedAt' => \sprintf('2026-07-10T1%d:00', $i), 'lines' => [['productId' => $product, 'variant' => 'A4', 'quantity' => 1]]]);
+            self::assertResponseStatusCodeSame(201);
+
+            return $product;
+        }, range(1, $count));
     }
 
     /**
@@ -330,7 +346,7 @@ final class QueryCountTest extends WebTestCase
         foreach ($collector->getQueries() as $queries) {
             foreach (\is_array($queries) ? $queries : [] as $query) {
                 $sql = \is_array($query) ? ($query['sql'] ?? null) : null;
-                $reads += \is_string($sql) && 1 === preg_match('/^\s*SELECT .* FROM (product|stock_item) /is', $sql) ? 1 : 0;
+                $reads += \is_string($sql) && 1 === preg_match('/^\s*SELECT .* FROM (product|stock_item|"order") /is', $sql) ? 1 : 0;
             }
         }
 
