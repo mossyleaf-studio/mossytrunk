@@ -854,6 +854,15 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual([], self.repo("only-callers", [("src/Stock/Domain/StockLots.php", call)], config))
             self.assertEqual([], self.repo("only-callers", [("tests/Unit/Stock/Domain/StockLotsTest.php", call)], config))
 
+    def test_a_declination_records_its_product_only_through_the_design(self):
+        entry = self.configured("onlyCallers", method="linkProduct")
+        config = {"onlyCallers": [entry]}
+        call = "$declination->linkProduct($productId);\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Design/Application/DesignProduction.php", call)], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Design/Domain/Design.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("tests/Unit/Design/Domain/DesignTest.php", call)], config))
+        self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry["allowReasons"]])
+
     def test_a_type_changes_its_variants_only_through_type_variants(self):
         entry = self.configured("singleWriter", file="src/Product/Domain/ProductType.php")
         config = {"singleWriter": [entry]}

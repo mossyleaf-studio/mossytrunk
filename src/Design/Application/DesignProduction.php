@@ -21,7 +21,7 @@ final readonly class DesignProduction
         $declinations = $design->validate($this->clock->now());
         foreach ($declinations as $declination) {
             $product = $this->newProducts->create($declination->productName(), $declination->sellingPrice(), $declination->gabarit()->type(), $declination->variants());
-            $declination->linkProduct($product->id());
+            $design->produced($declination->id(), $product->id());
         }
 
         return \count($declinations);
