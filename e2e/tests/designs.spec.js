@@ -46,6 +46,20 @@ test('a gabarit needs a type', async ({ page }) => {
     await expect(page.getByTestId('toast')).toHaveCount(0);
 });
 
+test('one Escape closes the gabarits modal while a pencil has keyboard focus', async ({ page, request }) => {
+    const type = await createType(request, unique('Carte'));
+    const gabarit = unique('Carte');
+    await request.post('/api/gabarits', { data: { name: gabarit, typeId: type.id, sellingPrice: 250, adaptations: [] } });
+
+    await page.goto('/designs');
+    await page.getByRole('button', { name: 'Gabarits' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Gabarits' });
+    await dialog.getByRole('button', { name: /Modifier/ }).first().focus();
+    await page.keyboard.press('Escape');
+
+    await expect(dialog).toBeHidden();
+});
+
 test('find a design by searching, then open its collection alone', async ({ page, request }) => {
     const collection = unique('Sous-bois');
     const design = unique('Mycelium');

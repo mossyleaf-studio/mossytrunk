@@ -1,10 +1,18 @@
 <script setup>
+import { ref } from 'vue';
 import { useMutationBusy } from '../../composables/useMutation.js';
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 
 defineOptions({ inheritAttrs: false });
 
 const busy = useMutationBusy();
+const button = ref(null);
+const open = ref(false);
+
+function toggle(value) {
+    const focusedInDialog = document.activeElement === button.value && button.value.closest('[role="dialog"]');
+    open.value = value && !focusedInDialog;
+}
 
 defineProps({
     icon: { type: [Object, Function], required: true },
@@ -14,9 +22,9 @@ defineProps({
 </script>
 
 <template>
-    <TooltipRoot>
+    <TooltipRoot :open="open" @update:open="toggle">
         <TooltipTrigger as-child>
-            <button type="button" :class="['icon-button', `icon-button--${variant}`]" :aria-label="label" v-bind="$attrs" :disabled="busy || $attrs.disabled">
+            <button ref="button" type="button" :class="['icon-button', `icon-button--${variant}`]" :aria-label="label" v-bind="$attrs" :disabled="busy || $attrs.disabled">
                 <component :is="icon" size="1.0625rem" :stroke-width="1.75" aria-hidden="true" />
             </button>
         </TooltipTrigger>
