@@ -8,6 +8,15 @@ const staleAnswerGuard = {
     message: 'Load through useApi().load, which drops stale answers; never assign an awaited result to .value.',
 };
 
+const formResetGuard = {
+    selector: "CallExpression[callee.name='watch'][arguments.0.body.object.name='props']:has(CallExpression[callee.object.name='Object'][callee.property.name='assign'][arguments.0.name='form'], AssignmentExpression[left.object.name='form'])",
+    message: 'A form reset from a prop wipes what the user is typing on every refresh: fill the form with useFormFrom(source, read), which skips the reset while it is dirty.',
+};
+
+const formReset = {
+    'assets/vue/components/products/ProductForm.vue': 'follows the kind chosen by the page only while creating, before anything is typed',
+};
+
 const moneyRounding = 'Round money through composables/cents.ts (roundHalfAwayFromZero, toCents, prorate, equally), as PHP does.';
 const moneyRoundingGuard = [
     ...['round', 'floor', 'ceil'].map((property) => ({ object: 'Math', property, message: moneyRounding })),
@@ -131,6 +140,10 @@ export default [
         rules: { 'vue/no-restricted-syntax': ['error', ...indexKeyedRowGuard] },
     },
     {
+        files: ['assets/vue/components/**/*.vue'],
+        rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, formResetGuard] },
+    },
+    {
         files: ['assets/vue/components/**/*.{js,ts,vue}'],
         rules: { 'no-restricted-imports': ['error', queryStateGuard] },
     },
@@ -138,6 +151,7 @@ export default [
     ...Object.keys(nonMoneyRounding).map((file) => ({ files: [file], rules: { 'no-restricted-properties': 'off' } })),
     ...Object.keys(rawNetwork).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...storageGlobals] } })),
     ...Object.keys(rawStorage).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...networkGlobals] } })),
+    ...Object.keys(formReset).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard] } })),
     ...Object.keys(currentTime).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard] } })),
     {
         files: ['assets/vue/composables/responseCache.ts', 'assets/vue/components/orders/MergeOrderForm.vue'],

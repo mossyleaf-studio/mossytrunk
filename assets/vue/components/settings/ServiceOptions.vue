@@ -8,6 +8,7 @@ const { t } = useI18n();
 defineProps({
     label: { type: String, required: true },
     options: { type: Array, required: true },
+    disabled: { type: Boolean, default: false },
 });
 const model = defineModel({ type: String, required: true });
 
@@ -15,7 +16,7 @@ const describe = (option) => (option.count === undefined ? t(option.description)
 </script>
 
 <template>
-    <RadioGroupRoot v-model="model" class="service-options" :aria-label="label">
+    <RadioGroupRoot v-model="model" class="service-options" :aria-label="label" :disabled="disabled">
         <RadioCard v-for="option in options" :key="option.value" :value="option.value">
             <span class="service-options__text">
                 <span class="service-options__name">{{ t(option.label) }}</span>

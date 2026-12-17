@@ -246,3 +246,44 @@ describe('URL state guard', { timeout: 60000 }, () => {
         expect(await lintQueryState(code, 'assets/vue/components/ui/DataTable.vue')).toHaveLength(0);
     });
 });
+
+describe('form reset guard', { timeout: 60000 }, () => {
+    const script = (body) => `<script setup>\nimport { reactive, watch } from 'vue';\nconst props = defineProps({ item: Object });\nconst form = reactive({ name: '' });\n${body}\n</script>\n<template><p /></template>\n`;
+    const path = 'assets/vue/components/designs/Some.vue';
+
+    it('refuses a prop watcher that overwrites the form with Object.assign', async () => {
+        const code = script('watch(() => props.item, (item) => { Object.assign(form, { name: item.name }); }, { immediate: true });');
+
+        expect(await lint(code, path)).toHaveLength(1);
+    });
+
+    it('refuses a prop watcher that assigns a form field', async () => {
+        const code = script('watch(() => props.item, (item) => { form.name = item.name; });');
+
+        expect(await lint(code, path)).toHaveLength(1);
+    });
+
+    it('accepts a prop watcher that leaves the form alone', async () => {
+        const code = script('const seen = []; watch(() => props.item, (item) => { seen.push(item); });');
+
+        expect(await lint(code, path)).toHaveLength(0);
+    });
+
+    it('accepts a watcher on something else assigning the form', async () => {
+        const code = script('watch(() => form.name, (name) => { form.name = name.trim(); });');
+
+        expect(await lint(code, path)).toHaveLength(0);
+    });
+
+    it('still refuses a stale answer in a component', async () => {
+        const code = script('async function go(fetchAll) { form.items.value = await fetchAll(); }');
+
+        expect(await lint(code, path)).toHaveLength(1);
+    });
+
+    it('lets ProductForm follow its kind', async () => {
+        const code = script('watch(() => props.item, (item) => { form.name = item; });');
+
+        expect(await lint(code, 'assets/vue/components/products/ProductForm.vue')).toHaveLength(0);
+    });
+});

@@ -44,8 +44,8 @@ async function onSubmit() {
                 <FormField :label="t('channels.name')" :error="errors.name">
                     <input v-model="form.name" type="text" required maxlength="100" :placeholder="t('channels.namePlaceholder')">
                 </FormField>
-                <FormField as="group" :label="t('channels.kind')" :error="errors.kind">
-                    <ServiceOptions v-model="form.kind" :options="KINDS" :label="t('channels.kind')" />
+                <FormField as="group" :label="t('channels.kind')" :error="errors.kind" :hint="channel?.main ? t('channels.mainKindHint') : undefined">
+                    <ServiceOptions v-model="form.kind" :options="KINDS" :label="t('channels.kind')" :disabled="channel?.main === true" />
                 </FormField>
                 <FormField as="group" :label="t('channels.service')" :error="errors.service" :hint="t('channels.serviceHint')">
                     <BaseSelect v-model="form.service" :options="serviceOptions" :aria-label="t('channels.service')" />
