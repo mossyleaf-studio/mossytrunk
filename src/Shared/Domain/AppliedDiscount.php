@@ -25,6 +25,11 @@ final readonly class AppliedDiscount
         return new self($label, Money::zero(), $ruleId, $action);
     }
 
+    public function withAmount(Money $amount): self
+    {
+        return new self($this->label, $amount, $this->ruleId, $this->manualAction, $this->covers);
+    }
+
     public function isManual(): bool
     {
         return null !== $this->manualAction;

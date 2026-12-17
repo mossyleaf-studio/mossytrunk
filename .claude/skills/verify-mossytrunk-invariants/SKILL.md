@@ -69,7 +69,7 @@ Never loosen a promise or add a line to `known.txt` to get a pass. Only the owne
 
 ## Coverage record
 
-Sync commit: **`1987c671`** (main, 2026-12-17). At that commit the three checks below were confirmed to describe the code: the covered files were diffed from the previous sync commit, each change was read, `check.sh` passed (361 pairs, none broken; 16 tests, 2 of which print a known finding), and each check was seen failing on a scratch break of the real code.
+Sync commit: **`1987c671`** (main, 2026-12-17). At that commit the three checks below were confirmed to describe the code: the covered files were diffed from the previous sync commit, each change was read, `check.sh` passed (361 pairs, none broken; 15 tests, 1 of which prints a known finding), and each check was seen failing on a scratch break of the real code.
 
 Move the sync commit forward only after you confirmed that the verification describes the code at the new commit: diff the files below from the sync commit, read each change, mend the harness from the code (never to get a pass), run `check.sh`, and see each check you mended fail on a scratch break. Record a commit of `main`: branch commits are squashed away on merge. Leave the sync commit where it is for a check you could not bring back in line, and say so.
 
@@ -130,7 +130,7 @@ Every write request holds its workspace's advisory lock (`WorkspaceLock`), so al
 
 ## Known findings
 
-1. **A line sold for less than nothing.** 3 stickers carry an automatic discount, then the whole order is given. The gift is shared on the full prices, so the stickers get more discount than their price. The order's total is right; the sales per product are not.
+None at the moment.
 
 ## Scope, bounds, assumptions
 

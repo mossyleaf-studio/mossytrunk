@@ -40,7 +40,7 @@
         "OIDC_TOKEN_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
         "OIDC_USERINFO_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
         "OIDC_LOGOUT_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
-        "ASSETS_DIR": "defaults to build in config/services.yaml parameters; only e2e overrides it"
+        "ASSETS_DIR": "defaults to build in config/services.yaml parameters; e2e and .env.test override it"
     },
     "singleWriter": [
         {
@@ -173,7 +173,7 @@
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 603,
+        "src/Order/Domain/Order.php": 599,
         "src/Product/Domain/Product.php": 397,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 137,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 122
@@ -300,11 +300,19 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 80,
+            "App\\Order\\Domain\\Order": 79,
             "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 38
         }
     },
+    "mustCall": [
+        {
+            "file": "src/Order/Domain/Order.php",
+            "call": "assertOpen",
+            "methods": ["settleCharge", "recost", "useSupply", "returnSupply", "lineToIdentify", "splitLine", "grantDiscount", "withdrawDiscount", "takeIn"],
+            "reason": "what the user changes by hand about a sale is refused on a refunded order (O25); identifyLine is guarded through lineToIdentify"
+        }
+    ],
     "onlyCallers": [
         {
             "method": "reschedule",
