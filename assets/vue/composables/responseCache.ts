@@ -48,6 +48,13 @@ function fresh(url: string, quietly: boolean): Promise<unknown> {
     return fetching.get(url) as Promise<unknown>;
 }
 
+function resume<T>(url: string, target: { value: T }, failure?: { value: Error | null }): Promise<T> {
+    if (!responses.has(url)) return load(url, target, failure);
+    target.value = responses.get(url) as T;
+    if (failure) failure.value = null;
+    return Promise.resolve(target.value);
+}
+
 export async function load<T>(url: string, target: { value: T }, failure?: { value: Error | null }): Promise<T> {
     loadedOnPage.set(target, url);
     const preload = takePreloaded(url);
@@ -67,11 +74,15 @@ export async function load<T>(url: string, target: { value: T }, failure?: { val
     try {
         data = (await fresh(url, cached)) as T;
     } catch (error) {
+        const current = loadedOnPage.get(target) === url;
+        if (startedAt !== generation && current) return resume(url, target, failure);
         if (!failure || cached) throw error;
-        if (loadedOnPage.get(target) === url && startedAt === generation) failure.value = error as Error;
+        if (current) failure.value = error as Error;
         return target.value;
     }
-    if (loadedOnPage.get(target) === url && startedAt === generation) {
+    const current = loadedOnPage.get(target) === url;
+    if (startedAt !== generation && current) return resume(url, target, failure);
+    if (current) {
         target.value = data;
         if (failure) failure.value = null;
     }
