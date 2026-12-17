@@ -7,6 +7,7 @@ namespace App\Purchasing\Application\PlaceSupplierOrder;
 use App\Planning\Application\OrderRestock\RestockOrdering;
 use App\Purchasing\Application\PurchasedItems;
 use App\Purchasing\Application\SupplierOrderDraft;
+use App\Purchasing\Application\SupplierOrderStock;
 use App\Purchasing\Domain\ExchangeRate;
 use App\Purchasing\Domain\SupplierOrder;
 use App\Purchasing\Domain\SupplierOrderRepository;
@@ -26,6 +27,7 @@ final readonly class PlaceSupplierOrderHandler
         private PurchasedItems $items,
         private ReferenceGenerator $references,
         private RestockOrdering $restockOrdering,
+        private SupplierOrderStock $stock,
         private Transaction $transaction,
     ) {
     }
@@ -34,7 +36,7 @@ final readonly class PlaceSupplierOrderHandler
     {
         $order = SupplierOrder::place($this->references->next(ReferenceKind::SupplierOrder, ReferenceSubject::at($draft->orderedOn)), $this->suppliers->get(Ulid::fromString($draft->supplierId)), $draft->orderedOn, $this->items->of($draft->lines), Money::cents($draft->discountCents), Money::cents($draft->deliveryFeesCents));
         $order->referToSupplierOrder($draft->supplierReference);
-        $order->priceIn(ExchangeRate::of($draft->currency, $draft->exchangeRateMicros));
+        $this->stock->reprice($order, ExchangeRate::of($draft->currency, $draft->exchangeRateMicros));
         $this->orders->add($order);
         if (null !== $draft->restockId) {
             $this->restockOrdering->link($draft->restockId, $order);

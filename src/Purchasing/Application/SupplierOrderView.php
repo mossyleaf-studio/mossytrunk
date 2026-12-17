@@ -55,7 +55,7 @@ final readonly class SupplierOrderView
             $order->exchangeRate()->rate(),
             $order->inEuros($order->total())->amount(),
             $order->orderedUnits(),
-            $order->receivedUnits(),
+            $order->isReceived() ? $order->receivedUnits() : null,
             array_map(static fn (SupplierOrderLine $line): array => [
                 'id' => (string) $line->id(),
                 'productId' => (string) $line->productId(),

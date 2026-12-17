@@ -76,3 +76,50 @@ describe('raw network guard', { timeout: 60000 }, () => {
         expect(messages).toHaveLength(0);
     });
 });
+
+describe('storage guard', { timeout: 60000 }, () => {
+    const lintStorage = async (code, filePath) => {
+        const [result] = await new ESLint().lintText(code, { filePath });
+        return result.messages.filter((message) => message.ruleId === 'no-restricted-globals');
+    };
+
+    it.each(['localStorage.getItem("a")', 'sessionStorage.setItem("a", "b")'])('refuses %s in a page', async (expression) => {
+        const messages = await lintStorage(`export const f = () => ${expression};\n`, 'assets/vue/pages/Some.js');
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('accepts storage through the keyed wrapper', async () => {
+        const messages = await lintStorage('import { readStored } from "./storage.js";\nexport const f = () => readStored("localStorage", "a", null);\n', 'assets/vue/pages/Some.js');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('lets storage.js reach the browser storage but not the network', async () => {
+        expect(await lintStorage('export const f = () => localStorage.getItem("a");\n', 'assets/vue/composables/storage.js')).toHaveLength(0);
+        expect(await lintStorage('export const f = () => fetch("/a");\n', 'assets/vue/composables/storage.js')).toHaveLength(1);
+    });
+
+    it('keeps refusing storage in http.js', async () => {
+        expect(await lintStorage('export const f = () => localStorage.getItem("a");\n', 'assets/vue/composables/http.js')).toHaveLength(1);
+    });
+});
+
+describe('current time guard', { timeout: 60000 }, () => {
+    it('refuses new Date() without arguments in a component', async () => {
+        const messages = await lint('export const f = () => new Date();\n', 'assets/vue/components/Some.js');
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('accepts a date built from a value', async () => {
+        const messages = await lint('export const f = (iso) => new Date(iso);\n', 'assets/vue/components/Some.js');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('lets useDate.js read the clock but still refuses a stale answer there', async () => {
+        expect(await lint('export const f = () => new Date();\n', 'assets/vue/composables/useDate.js')).toHaveLength(0);
+        expect(await lint('const items = {};\nasync function go(load) { items.value = await load(); }\n', 'assets/vue/composables/useDate.js')).toHaveLength(1);
+    });
+});

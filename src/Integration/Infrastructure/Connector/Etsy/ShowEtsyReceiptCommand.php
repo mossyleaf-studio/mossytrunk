@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Integration\Infrastructure\Connector\Etsy;
 
+use App\Identity\Domain\User;
 use App\Identity\Domain\WorkspaceRepository;
+use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Integration\Application\ServiceCredentials;
 use App\Integration\Domain\ServiceConnection;
 use App\Shared\Domain\Exception\DomainException;
@@ -15,6 +17,8 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 #[AsCommand(name: 'app:etsy:receipt', description: 'Prints everything Etsy returns for one order (receipt, payments, ledger entries tied to it) and the fee the import reads from them')]
 final readonly class ShowEtsyReceiptCommand
@@ -24,6 +28,7 @@ final readonly class ShowEtsyReceiptCommand
         private EntityManagerInterface $entityManager,
         private ServiceCredentials $credentials,
         private EtsyShopApi $gateway,
+        private TokenStorageInterface $tokens,
     ) {
     }
 
@@ -47,6 +52,16 @@ final readonly class ShowEtsyReceiptCommand
 
             return Command::FAILURE;
         }
+
+        $member = $this->entityManager->getRepository(User::class)->findOneBy(['workspace' => $found]);
+        if (null === $member) {
+            $io->error('This workspace has no member.');
+
+            return Command::FAILURE;
+        }
+
+        $security = SecurityUser::fromUser($member);
+        $this->tokens->setToken(new UsernamePasswordToken($security, 'main', $security->getRoles()));
 
         $receiptId = (string) preg_replace('/^ETSY-/i', '', trim($number));
         try {

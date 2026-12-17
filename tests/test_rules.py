@@ -181,6 +181,17 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->transaction->commit();\n"))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php", "$this->entityManager->wrapInTransaction($change);\n"))
 
+    def test_only_the_workspace_lock_takes_a_database_lock(self):
+        for call in ("$connection->executeStatement('SELECT pg_advisory_xact_lock(1)');", "$query->setLockMode(LockMode::PESSIMISTIC_WRITE);", "'SELECT id FROM stock_item FOR UPDATE'"):
+            self.assertEqual(1, len(self.restricted_in_repo("src/Stock/Application/Restock/RestockHandler.php", call + "\n")), call)
+            self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php", call + "\n"), call)
+
+    def test_a_handler_of_a_route_with_its_own_transaction_writes_through_atomic_change(self):
+        path = "src/Integration/Application/ImportSales/ImportSalesHandler.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "public function __invoke(string $service): ImportReport\n{\n    return $this->import($service);\n}\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "public function __invoke(string $service): ImportReport\n{\n    return $this->atomically->apply(fn () => $this->import($service));\n}\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Application/PublishReferences/PublishReferencesHandler.php", "public function __invoke(string $service): PublishedReferences\n{\n}\n"))
+
     def params(self, text, limits=None):
         files = [("src/Shop/Application/Service.php", text)]
         return [why for _, _, why in rules_local.PER_REPO["params"](".", files, {"paramLimits": limits or {}})]
@@ -310,6 +321,16 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.repo("restricted", [("src/Order/Domain/DiscountShares.php", code)], config)))
         self.assertEqual([], self.repo("restricted", [("src/Shared/Domain/CostAllocation.php", code)], config))
 
+    def test_a_busy_flag_is_not_set_by_hand_in_pages_and_components(self):
+        entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"] if "saving" in entry["pattern"])
+        config = {"restricted": [entry]}
+        code = "saving.value = true;\n"
+        self.assertEqual(1, len(self.repo("restricted", [("assets/vue/pages/StockCheckPage.vue", code)], config)))
+        self.assertEqual(1, len(self.repo("restricted", [("assets/vue/components/stock/Form.vue", "busy.value = false;\n")], config)))
+        self.assertEqual([], self.repo("restricted", [("assets/vue/pages/OrderCheckPage.vue", code)], config))
+        self.assertEqual([], self.repo("restricted", [("assets/vue/composables/useFormSubmit.js", code)], config))
+        self.assertEqual([], self.repo("restricted", [("assets/vue/pages/StockCheckPage.vue", "const { run, busy } = useMutation();\n")], config))
+
     def test_a_sort_comparing_one_key_must_break_ties(self):
         entry = {"paths": ["src/*/Domain/*"], "pattern": r"\bu[a]?sort\([^\n<?|]* <=> (?!\[)[^\n<?|]*\n", "allow": ["src/Purchasing/Domain/SupplierOrder.php"], "reason": "break ties on the id"}
         config = {"restricted": [entry]}
@@ -330,6 +351,26 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", "mb_strlen($joined) > 100;\n")], config))
         self.assertEqual([], self.repo("restricted", [("src/Integration/Domain/ExternalItem.php", cut)], config))
         self.assertEqual([], self.repo("restricted", [("src/Integration/Application/Cut.php", cut)], config))
+
+    def test_a_public_domain_method_never_returns_silently_first(self):
+        entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"] if "return;" in entry["pattern"])
+        config = {"restricted": [entry]}
+        silent = "    public function redate(\\DateTimeImmutable $at): void\n    {\n        if (!$this->isReceived()) {\n            return;\n        }\n        $this->at = $at;\n    }\n"
+        throwing = silent.replace("return;", "throw new NotReceived();")
+        guarded = "    private function redate(): void\n    {\n        if (!$this->isReceived()) {\n            return;\n        }\n    }\n"
+        self.assertEqual(1, len(self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", silent)], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", throwing)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", guarded)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Planning/Domain/Restock.php", silent)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Application/SupplierOrderStock.php", silent)], config))
+
+    def test_a_supplier_order_is_repriced_only_through_its_stock(self):
+        entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["onlyCallers"] if "priceIn" == entry["method"])
+        config = {"onlyCallers": [entry]}
+        call = "$order->priceIn($rate);\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Purchasing/Application/ReviseSupplierOrder/ReviseSupplierOrderHandler.php", call)], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Purchasing/Application/SupplierOrderStock.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("src/Purchasing/Domain/SupplierOrder.php", "public function priceIn($rate) {}\n")], config))
 
     def test_restricted_patterns_can_work_per_method(self):
         entry = {"paths": ["src/*"], "pattern": r"->findOneBy\(", "unless": r"->persist\(", "perMethod": True, "reason": "look up then persist"}

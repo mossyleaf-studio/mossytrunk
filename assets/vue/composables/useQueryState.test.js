@@ -13,8 +13,9 @@ beforeEach(() => {
             return location;
         },
         history: { state: null, replaceState: (_state, _title, url) => { location = new URL(url); } },
-        sessionStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     });
+    vi.stubGlobal('document', { getElementById: () => null });
+    vi.stubGlobal('sessionStorage', { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) });
 });
 
 afterEach(() => vi.unstubAllGlobals());

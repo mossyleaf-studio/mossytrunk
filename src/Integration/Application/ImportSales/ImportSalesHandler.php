@@ -25,9 +25,10 @@ final readonly class ImportSalesHandler
 
     public function __invoke(string $service): ImportReport
     {
-        $fetched = $this->serviceSales->of($this->opening->ofService($service));
+        $opened = $this->opening->ofService($service);
+        $sales = $this->serviceSales->read($opened);
 
-        return $this->atomically->apply(fn (): ImportReport => $this->import($service, $fetched));
+        return $this->atomically->apply(fn (): ImportReport => $this->import($service, $this->serviceSales->settle($opened, $sales)));
     }
 
     private function import(string $service, FetchedSales $fetched): ImportReport

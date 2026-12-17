@@ -3,6 +3,8 @@ import { perLocale } from '../i18n/locale.js';
 
 const collator = perLocale((locale) => new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }));
 
+const isMissing = (value) => value === null || value === undefined;
+
 export function useSort(items, columns, initialKey, initialDirection = 'descending') {
     const key = toRef(initialKey);
     const direction = toRef(initialDirection);
@@ -14,7 +16,8 @@ export function useSort(items, columns, initialKey, initialDirection = 'descendi
         return [...items.value].sort((a, b) => {
             const left = value(a);
             const right = value(b);
-            const order = typeof left === 'string' ? compare(left, right) : (left ?? -Infinity) - (right ?? -Infinity);
+            if (isMissing(left) || isMissing(right)) return Number(isMissing(left)) - Number(isMissing(right));
+            const order = typeof left === 'string' ? compare(left, right) : left - right;
             return order * factor;
         });
     });

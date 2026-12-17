@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Integration\Application\ImportSales;
 
+use App\Integration\Application\ExternalSale;
 use App\Integration\Application\OpenedConnection;
 use App\Order\Domain\ImportedOrders;
 
@@ -17,10 +18,20 @@ final readonly class ServiceSales
     ) {
     }
 
-    public function of(OpenedConnection $opened): FetchedSales
+    /**
+     * @return array<string, ExternalSale>
+     */
+    public function read(OpenedConnection $opened): array
+    {
+        return $this->sales->recent($opened);
+    }
+
+    /**
+     * @param array<string, ExternalSale> $sales
+     */
+    public function settle(OpenedConnection $opened, array $sales): FetchedSales
     {
         $service = $opened->connection->service();
-        $sales = $this->sales->recent($opened);
         $alreadyImported = array_flip($this->orders->importedExternalIds($service, array_map(strval(...), array_keys($sales))));
 
         return new FetchedSales(

@@ -58,22 +58,25 @@ export function formatDateTime(iso) {
 
 const relativeFormatter = perLocale((locale) => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }));
 
-export function fromToday(isoDate) {
-    const today = new Date();
-    const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-    const [year, month, day] = isoDate.split('-').map(Number);
-    const days = Math.round((Date.UTC(year, month - 1, day) - todayUtc) / 86_400_000);
+const businessClock = new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+function businessParts(now) {
+    return Object.fromEntries(businessClock.formatToParts(now).map(({ type, value }) => [type, value]));
+}
+
+export function localDay(now = new Date()) {
+    const { year, month, day } = businessParts(now);
+    return `${year}-${month}-${day}`;
+}
+
+export function nowForInput(now = new Date()) {
+    const { hour, minute } = businessParts(now);
+    return `${localDay(now)}T${hour}:${minute}`;
+}
+
+export function fromToday(isoDate, now = new Date()) {
+    const days = Math.round((Date.parse(`${isoDate}T00:00:00Z`) - Date.parse(`${localDay(now)}T00:00:00Z`)) / 86_400_000);
     return relativeFormatter().format(days, 'day');
-}
-
-export function nowForInput() {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    return now.toISOString().slice(0, 16);
-}
-
-export function localDay(date = new Date()) {
-    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }
 
 const dayMonthFormatter = perLocale((locale) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }));

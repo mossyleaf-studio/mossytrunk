@@ -38,11 +38,10 @@ final readonly class ReviseSupplierOrderHandler
             Money::cents($draft->deliveryFeesCents),
         );
         $order->referToSupplierOrder($draft->supplierReference);
-        $order->priceIn(ExchangeRate::of($draft->currency, $draft->exchangeRateMicros));
-        if (null !== $draft->receivedOn) {
+        if ($order->isReceived() && null !== $draft->receivedOn) {
             $order->redateReception($draft->receivedOn);
         }
-        $this->stock->follow($order);
+        $this->stock->reprice($order, ExchangeRate::of($draft->currency, $draft->exchangeRateMicros));
         $this->restocks->follow($order);
         $this->transaction->commit();
     }

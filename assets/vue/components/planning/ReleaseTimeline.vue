@@ -1,6 +1,7 @@
 <script setup>
 import { CalendarClock, Pencil } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
+import { useMutationBusy } from '../../composables/useMutation.js';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
@@ -14,6 +15,7 @@ defineProps({
 });
 const emit = defineEmits(['tick', 'edit', 'cancel']);
 const { t } = useI18n();
+const busy = useMutationBusy();
 
 const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 'success', upcoming: 'neutral' };
 </script>
@@ -38,7 +40,7 @@ const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 's
         </header>
         <ol v-if="release.steps.length" class="release-timeline__steps">
             <li v-for="step in release.steps" :key="step.label" :class="['release-timeline__step', { 'release-timeline__step--done': step.done }]">
-                <BaseCheckbox :model-value="step.done" :aria-label="step.label" :disabled="readonly" @update:model-value="emit('tick', step.label, $event)" />
+                <BaseCheckbox :model-value="step.done" :aria-label="step.label" :disabled="readonly || busy" @update:model-value="emit('tick', step.label, $event)" />
                 <span class="release-timeline__label">
                     {{ step.label }}
                     <span v-if="step.waiting" class="release-timeline__hint">{{ t('planning.timeline.waiting') }}</span>
