@@ -215,6 +215,21 @@
             }
         },
         {
+            "pattern": "executeStatement\\(",
+            "paths": [
+                "src/*"
+            ],
+            "allow": [
+                "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php",
+                "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php"
+            ],
+            "reason": "a raw SQL write skips the unit of work and every repository's workspace scope: write through the entities, or allow the file here with its reason",
+            "allowReasons": {
+                "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php": "takes the workspace advisory lock, writes nothing",
+                "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php": "relabels seven tables in set-based statements inside the caller's transaction (RenameTypeVariantHandler runs it in an AtomicChange)"
+            }
+        },
+        {
             "pattern": "function __invoke\\(",
             "paths": [
                 "src/Integration/Application/ImportSales/ImportSalesHandler.php",
