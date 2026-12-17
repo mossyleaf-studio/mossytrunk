@@ -1,10 +1,10 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import BaseModal from '../components/ui/BaseModal.vue';
+import FormModal from '../components/ui/FormModal.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import MoneyAmount from '../components/ui/MoneyAmount.vue';
 import QuantityGap from '../components/ui/QuantityGap.vue';
@@ -23,8 +23,6 @@ import { useProductTypes } from '../composables/useProductTypes.js';
 import { SUPPLIER_ORDER_STATUSES, useSupplierOrders, useSuppliers } from '../composables/usePurchasing.js';
 import { useSaved } from '../composables/useSaved.js';
 import { useMutation } from '../composables/useMutation.js';
-
-const dirty = reactive({});
 
 const { t } = useI18n();
 
@@ -153,9 +151,8 @@ onMounted(reload);
             </BaseCard>
         </div>
 
-        <BaseModal v-model:open="editOpen" :dirty="dirty.editOpen" :title="t('purchasing.detail.editTitle')" variant="large">
+        <FormModal v-model:open="editOpen" :title="t('purchasing.detail.editTitle')" variant="large">
             <SupplierOrderForm
-                v-model:dirty="dirty.editOpen"
                 v-if="order"
                 :order="order"
                 :products="products"
@@ -166,10 +163,10 @@ onMounted(reload);
                 @saved="onSaved"
                 @cancel="editOpen = false"
             />
-        </BaseModal>
-        <BaseModal v-model:open="mergeOpen" :dirty="dirty.mergeOpen" :title="t('purchasing.detail.mergeTitle')">
-            <MergeSupplierOrderForm v-model:dirty="dirty.mergeOpen" v-if="mergeOpen && order" :order="order" :orders="list" :submit="(absorbedId) => merge(orderId, absorbedId)" @merged="onMerged" @cancel="mergeOpen = false" />
-        </BaseModal>
+        </FormModal>
+        <FormModal v-model:open="mergeOpen" :title="t('purchasing.detail.mergeTitle')">
+            <MergeSupplierOrderForm v-if="mergeOpen && order" :order="order" :orders="list" :submit="(absorbedId) => merge(orderId, absorbedId)" @merged="onMerged" @cancel="mergeOpen = false" />
+        </FormModal>
     </AppLayout>
 </template>
 

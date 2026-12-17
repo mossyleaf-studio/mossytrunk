@@ -1,10 +1,10 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import BaseModal from '../components/ui/BaseModal.vue';
+import FormModal from '../components/ui/FormModal.vue';
 import AgendaBlock from '../components/planning/AgendaBlock.vue';
 import PlanningSummary from '../components/planning/PlanningSummary.vue';
 import PlanningTimeline from '../components/planning/PlanningTimeline.vue';
@@ -12,8 +12,6 @@ import RestockForm from '../components/planning/RestockForm.vue';
 import { agendaOf, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
 import { useSaved } from '../composables/useSaved.js';
 import { useMutation } from '../composables/useMutation.js';
-
-const dirty = reactive({});
 
 const { planning, loadError, load, cancelRestock } = usePlanning();
 const { tickedItem: onTick } = useReleaseActions({ reload: load });
@@ -104,9 +102,9 @@ onMounted(load);
             </BaseCard>
         </div>
 
-        <BaseModal v-model:open="restockOpen" :dirty="dirty.restockOpen" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
-            <RestockForm v-model:dirty="dirty.restockOpen" :restock="editingRestock" @saved="onRestockSaved" @cancel="restockOpen = false" />
-        </BaseModal>
+        <FormModal v-model:open="restockOpen" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
+            <RestockForm :restock="editingRestock" @saved="onRestockSaved" @cancel="restockOpen = false" />
+        </FormModal>
     </AppLayout>
 </template>
 

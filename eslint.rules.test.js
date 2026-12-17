@@ -342,3 +342,29 @@ describe('bare toast.attempt guard', { timeout: 60000 }, () => {
         expect(messages).toHaveLength(0);
     });
 });
+
+describe('form modal guard', { timeout: 60000 }, () => {
+    const page = (inner) => `<script setup>\n</script>\n<template>\n    <div>\n${inner}\n    </div>\n</template>\n`;
+    const lintVue = async (code) => {
+        const [result] = await new ESLint().lintText(code, { filePath: 'assets/vue/pages/Some.vue' });
+        return result.messages.filter((message) => message.ruleId === 'vue/no-restricted-syntax');
+    };
+
+    it('refuses a BaseModal around a form', async () => {
+        const messages = await lintVue(page('<BaseModal v-model:open="open" title="x"><OrderForm /></BaseModal>'));
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('accepts a FormModal around a form', async () => {
+        const messages = await lintVue(page('<FormModal v-model:open="open" title="x"><OrderForm /></FormModal>'));
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('accepts a BaseModal around something that is not a form', async () => {
+        const messages = await lintVue(page('<BaseModal v-model:open="open" title="x"><StockHistory /></BaseModal>'));
+
+        expect(messages).toHaveLength(0);
+    });
+});

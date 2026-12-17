@@ -287,3 +287,21 @@ test('on a phone the order form is a bottom sheet with its header and actions in
     await expect(dialog.getByRole('button', { name: 'Fermer' })).toBeInViewport();
     await expect(dialog.getByRole('button', { name: 'Enregistrer la commande' })).toBeInViewport();
 });
+
+test('asks before a reload drops a half-typed order, and keeps it when refused', async ({ page, request }) => {
+    const sticker = await createProduct(request, { name: unique('Sticker') });
+
+    await page.goto('/orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouvelle commande' }).locator('form');
+    await choose(page, form.getByRole('combobox', { name: 'Produit' }), `${sticker.name} — 4,00 €`);
+    await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+
+    const prompted = page.waitForEvent('dialog');
+    page.reload({ waitUntil: 'commit' }).catch(() => {});
+    const dialog = await prompted;
+    expect(dialog.type()).toBe('beforeunload');
+    await dialog.dismiss();
+
+    await expect(form.getByText(sticker.name)).toBeVisible();
+});

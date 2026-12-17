@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import BaseModal from '../components/ui/BaseModal.vue';
+import FormModal from '../components/ui/FormModal.vue';
 import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
 import SupplierManager from '../components/purchasing/SupplierManager.vue';
 import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
@@ -30,7 +30,6 @@ const done = useSaved({ reload: () => load() });
 
 const restock = ref(takeQuery('restock'));
 const restockSupplier = ref(takeQuery('supplier') ?? '');
-const supplierDirty = ref(false);
 const formOpen = ref(restock.value !== null);
 const suppliersOpen = ref(false);
 const status = queryText('status', 'ordered');
@@ -91,12 +90,12 @@ onMounted(async () => {
             <SupplierOrderList :orders="visible" :error="listError" @retry="reloadList" />
         </BaseCard>
 
-        <BaseModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="large">
+        <FormModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="large">
             <SupplierOrderForm :products="products" :suppliers="suppliers" :supplier-id="restockSupplier" :save-supplier="saveAndReload" :submit="place" :reload-products="loadProducts" @saved="onOrderSaved" @cancel="formOpen = false" />
-        </BaseModal>
-        <BaseModal v-model:open="suppliersOpen" :dirty="supplierDirty" :title="t('purchasing.page.suppliers')">
-            <SupplierManager v-model:dirty="supplierDirty" :suppliers="suppliers" :save="saveSupplier" @saved="onSupplierSaved" />
-        </BaseModal>
+        </FormModal>
+        <FormModal v-model:open="suppliersOpen" :title="t('purchasing.page.suppliers')">
+            <SupplierManager :suppliers="suppliers" :save="saveSupplier" @saved="onSupplierSaved" />
+        </FormModal>
     </AppLayout>
 </template>
 
