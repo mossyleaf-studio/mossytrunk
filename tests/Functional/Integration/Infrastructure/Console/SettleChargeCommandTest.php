@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Infrastructure\Console;
 
+use App\Identity\Domain\Language;
+use App\Identity\Domain\User;
 use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
@@ -12,6 +14,7 @@ use App\Integration\Infrastructure\Console\SettleChargeCommand;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderLine;
 use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Shared\Domain\AppliedDiscount;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\ExternalSales;
@@ -30,10 +33,12 @@ final class SettleChargeCommandTest extends KernelTestCase
 
     private BufferedOutput $output;
 
+    private User $member;
+
     protected function setUp(): void
     {
         self::getContainer()->get(LocaleSwitcher::class)->setLocale('en');
-        self::actAsMemberOf('Atelier');
+        $this->member = self::actAsMemberOf('Atelier');
         $types = self::getContainer()->get(CreateProductTypeHandler::class);
         self::createProduct('Mousse', 400, 60, typeId: (string) $types('Sticker')->id());
         ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']);
@@ -61,6 +66,16 @@ final class SettleChargeCommandTest extends KernelTestCase
         self::assertSame([900, -100], [$this->order()->figures()->total()->amount(), $this->order()->figures()->discountTotal()->amount()]);
     }
 
+    public function testTheDiscountIsLabelledInTheLanguageOfTheMember(): void
+    {
+        $this->member->speak(Language::French);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->importAndRaiseTheChargeTo(450);
+        self::assertSame(Command::SUCCESS, $this->settle($this->order()->reference()));
+
+        self::assertSame(['Remise Etsy'], array_map(static fn (AppliedDiscount $discount): string => $discount->label, $this->order()->appliedDiscounts()));
+    }
+
     public function testAnOrderRecordedAboveWhatTheServiceChargedGetsAPositiveDiscount(): void
     {
         $this->importAndRaiseTheChargeTo(350);
@@ -82,7 +97,7 @@ final class SettleChargeCommandTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::getContainer()->get(FakeEtsyGateway::class)->willReturn([ExternalSales::etsy('S1', new \DateTimeImmutable('2030-01-01T10:00:00Z'), [ExternalSales::listing('1500000001', 'Sticker Mousse', 450, 2)])]);
         self::assertSame(Command::FAILURE, $this->settle($reference));
-        self::assertStringContainsString('refunded', $this->output->fetch());
+        self::assertStringContainsString('remboursée', $this->output->fetch());
     }
 
     private function importAndRaiseTheChargeTo(int $unitPrice): void

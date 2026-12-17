@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Integration\Infrastructure\Console;
 
+use App\Identity\Domain\Language;
 use App\Identity\Domain\User;
 use App\Identity\Domain\WorkspaceRepository;
 use App\Identity\Infrastructure\Security\SecurityUser;
@@ -18,6 +19,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[AsCommand(name: 'app:orders:settle-charge', description: 'Records on an imported order what its service charged for the goods, as a Remise {service} line (negative when the service charged more)')]
@@ -29,6 +31,7 @@ final readonly class SettleChargeCommand
         private SettleChargeHandler $handler,
         private TokenStorageInterface $tokens,
         private TranslatorInterface $translator,
+        private LocaleSwitcher $locales,
     ) {
     }
 
@@ -48,6 +51,8 @@ final readonly class SettleChargeCommand
 
             return Command::INVALID;
         }
+
+        $this->locales->setLocale(($member->language() ?? Language::French)->value);
 
         $security = SecurityUser::fromUser($member);
         $this->tokens->setToken(new UsernamePasswordToken($security, 'main', $security->getRoles()));
