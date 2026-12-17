@@ -9,6 +9,7 @@ use App\Identity\Domain\SecretName;
 use App\Identity\Domain\Workspace;
 use App\Identity\Domain\WorkspaceSecret;
 use App\Identity\Domain\WorkspaceSecretRepository;
+use App\Shared\Application\Reloading;
 use Psr\Clock\ClockInterface;
 
 final readonly class WorkspaceSecrets
@@ -17,6 +18,7 @@ final readonly class WorkspaceSecrets
         private WorkspaceSecretRepository $secrets,
         private SecretCipher $cipher,
         private ClockInterface $clock,
+        private Reloading $reloading,
     ) {
     }
 
@@ -25,6 +27,14 @@ final readonly class WorkspaceSecrets
         $secret = $this->secrets->find($workspace, $name);
 
         return null === $secret ? null : $this->cipher->decrypt($secret->ciphertext(), $workspace, $name);
+    }
+
+    public function reload(Workspace $workspace, SecretName $name): void
+    {
+        $secret = $this->secrets->find($workspace, $name);
+        if (null !== $secret) {
+            $this->reloading->reload($secret);
+        }
     }
 
     public function keep(Workspace $workspace, SecretName $name, string $plaintext): void
