@@ -6,6 +6,7 @@ namespace App\Planning\Domain;
 
 use App\Identity\Domain\Workspace;
 use App\Planning\Domain\Exception\UnknownRestDay;
+use App\Shared\Domain\ReadyMargin;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -53,7 +54,7 @@ class PlanningSettings
     public function define(array $steps, int $readyDaysBefore, ?int $restDay): void
     {
         $this->steps = array_map(static fn (array $step): array => ['label' => $step['label'], 'days' => $step['days'], 'perDesign' => $step['perDesign'], 'waiting' => $step['waiting']], StepList::clean($steps));
-        $this->readyDaysBefore = $readyDaysBefore;
+        $this->readyDaysBefore = ReadyMargin::days($readyDaysBefore);
         $this->restDay = null === $restDay || ($restDay >= 1 && $restDay <= 7) ? $restDay : throw new UnknownRestDay($restDay);
     }
 

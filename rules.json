@@ -791,6 +791,44 @@
                 "src/Sales/Presentation/Api/ReviseChannelCostController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
                 "src/Stock/Presentation/Api/RestockPayload.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read"
             }
+        },
+        {
+            "paths": [
+                "src/*/Domain/*"
+            ],
+            "pattern": "^\\s*public function (?:assert|ensure)\\w*\\(",
+            "reason": "a check the caller must remember is a check somebody forgets: make it private and call it from the method that mutates, or from a domain service that wraps the mutation (EventScheduler, ChannelRemoval, DesignRemoval, SupplierOrderRemoval)",
+            "allow": [
+                "src/Design/Domain/Declination.php",
+                "src/Design/Domain/Declinations.php",
+                "src/Discount/Domain/DiscountTrigger.php",
+                "src/Product/Domain/Product.php",
+                "src/Product/Domain/ProductVariants.php",
+                "src/Purchasing/Domain/SupplierOrderMerge.php"
+            ],
+            "allowReasons": {
+                "src/Design/Domain/Declination.php": "called by Design::validate() on each declination it owns: only the aggregate reaches a Declination, so a handler cannot skip it",
+                "src/Design/Domain/Declinations.php": "called by Design on the declination set it owns (assertDistinctNames before validating, assertNotDeclinedOn before declining or adopting): no handler holds a Declinations",
+                "src/Discount/Domain/DiscountTrigger.php": "called by DiscountRule on the trigger it owns: no handler holds a DiscountTrigger",
+                "src/Product/Domain/Product.php": "the product handlers (create, update, batch update) still call assertVariantChosen before persisting: folding it into the mutating methods is not part of #161",
+                "src/Product/Domain/ProductVariants.php": "called by Product::assertVariantChosen on the variants it owns: no handler holds a ProductVariants",
+                "src/Purchasing/Domain/SupplierOrderMerge.php": "called by SupplierOrder::absorb, which builds the merge itself: no handler holds a SupplierOrderMerge"
+            }
+        },
+        {
+            "paths": [
+                "src/Sales/Application/*",
+                "src/Design/Application/*",
+                "src/Purchasing/Application/*"
+            ],
+            "pattern": "\\$this->(?:channels|designs|orders)->remove\\(",
+            "reason": "a channel, a design or a supplier order is removed through ChannelRemoval, DesignRemoval or SupplierOrderRemoval, which refuse the main channel, a design with products and a received order",
+            "allow": [
+                "src/Purchasing/Application/MergeSupplierOrders/MergeSupplierOrdersHandler.php"
+            ],
+            "allowReasons": {
+                "src/Purchasing/Application/MergeSupplierOrders/MergeSupplierOrdersHandler.php": "the absorbed order's lines have moved into the order that absorbs it, received or not: this is a merge, not a deletion"
+            }
         }
     ]
 }

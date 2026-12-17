@@ -27,15 +27,13 @@ final readonly class UpdateEventHandler
         $event = $this->events->get(Ulid::fromString($command->eventId));
         $period = DateRange::fromDates($command->startDate, $command->endDate);
 
-        $this->scheduler->ensureFree($period, $event->id());
-
         $ordersOutside = $this->orders->countOutside($event->id(), $period);
         if ($ordersOutside > 0) {
             throw new OrdersOutsidePeriod($ordersOutside);
         }
 
         $event->describe($command->name, $command->location);
-        $event->reschedule($period);
+        $this->scheduler->reschedule($event, $period);
         $event->planReadiness($command->readyDaysBefore);
         $this->transaction->commit();
     }

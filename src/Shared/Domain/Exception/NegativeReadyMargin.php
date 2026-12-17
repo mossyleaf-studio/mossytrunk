@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Event\Domain\Exception;
+namespace App\Shared\Domain\Exception;
 
-final class NegativeReadyMargin extends InvalidEvent
+final class NegativeReadyMargin extends DomainException
 {
     public function __construct()
     {

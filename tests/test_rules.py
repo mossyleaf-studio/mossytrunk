@@ -172,6 +172,23 @@ class LocalRulesTest(unittest.TestCase):
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         return self.repo("restricted", [(path, text)], config)
 
+    def test_a_domain_check_the_caller_must_remember_is_refused(self):
+        public = "    public function assertRemovable(): void\n    {\n    }\n"
+        private = "    private function assertRemovable(): void\n    {\n    }\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Sales/Domain/SalesChannel.php", public)))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Event/Domain/EventScheduler.php", "    public function ensureFree(DateRange $period): void\n")))
+        self.assertEqual([], self.restricted_in_repo("src/Sales/Domain/SalesChannel.php", private))
+        self.assertEqual([], self.restricted_in_repo("src/Design/Domain/Declination.php", "    public function assertAdapted(): void\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", public))
+
+    def test_a_channel_a_design_and_a_supplier_order_are_removed_through_their_removal_service(self):
+        self.assertEqual(1, len(self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", "$this->channels->remove($channel);\n")))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Design/Application/DeleteDesign/DeleteDesignHandler.php", "$this->designs->remove($design);\n")))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Purchasing/Application/DeleteSupplierOrder/DeleteSupplierOrderHandler.php", "$this->orders->remove($order);\n")))
+        self.assertEqual([], self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", "$this->removal->remove($channel);\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Purchasing/Application/MergeSupplierOrders/MergeSupplierOrdersHandler.php", "$this->orders->remove($absorbed);\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Application/OrderDeletion.php", "$this->orders->remove($order);\n"))
+
     def test_a_zero_cost_is_never_read_as_an_unknown_one_in_the_domain(self):
         path = "src/Order/Domain/OrderLine.php"
         self.assertEqual(1, len(self.restricted_in_repo(path, "return $this->cost->isZero();\n")))

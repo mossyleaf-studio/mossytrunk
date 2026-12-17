@@ -7,7 +7,6 @@ namespace App\Sales\Domain;
 use App\Identity\Domain\Workspace;
 use App\Product\Domain\Product;
 use App\Sales\Domain\Exception\EmptyChannelName;
-use App\Sales\Domain\Exception\MainChannelKept;
 use App\Sales\Domain\Exception\MainChannelNotAMarket;
 use App\Sales\Domain\Exception\NotASupply;
 use App\Shared\Domain\ChannelCostKind;
@@ -172,13 +171,6 @@ class SalesChannel
     public function isMain(): bool
     {
         return $this->main;
-    }
-
-    public function assertRemovable(): void
-    {
-        if ($this->main) {
-            throw new MainChannelKept($this->name);
-        }
     }
 
     private function assertKindAllowed(ChannelKind $kind): void

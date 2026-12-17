@@ -10,6 +10,7 @@ use App\Planning\Domain\Exception\NonPositiveStepDuration;
 use App\Planning\Domain\Exception\StepDurationNotInHalfDays;
 use App\Planning\Domain\Exception\UnknownRestDay;
 use App\Planning\Domain\PlanningSettings;
+use App\Shared\Domain\Exception\NegativeReadyMargin;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
@@ -33,6 +34,13 @@ final class PlanningSettingsTest extends TestCase
 
         self::assertSame([['label' => 'Dessin', 'days' => 3, 'perDesign' => false, 'waiting' => false], ['label' => 'Impression', 'days' => 2, 'perDesign' => false, 'waiting' => false]], $settings->steps());
         self::assertSame(5, $settings->readyDaysBefore());
+    }
+
+    public function testANegativeMarginIsRefused(): void
+    {
+        $this->expectException(NegativeReadyMargin::class);
+
+        PlanningSettings::of(TestWorkspace::get())->define([], -1, null);
     }
 
     public function testAStepLastsHalfDaysAndCanCountPerDesign(): void

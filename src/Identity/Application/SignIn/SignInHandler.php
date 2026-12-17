@@ -49,7 +49,7 @@ final readonly class SignInHandler
         if (null === $user) {
             return null;
         }
-        if (null !== $user->accountId() || !$command->emailVerified) {
+        if (!$command->emailVerified) {
             throw new EmailAlreadyUsed($user->email());
         }
         $user->linkAccount($command->accountId);
