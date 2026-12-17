@@ -25,11 +25,27 @@ final readonly class Takings
         $merged = [];
         foreach ([...$this->all, ...$other->all] as $taking) {
             $moment = (string) $taking->takenWith;
-            $merged[$moment] = new Taking($taking->takenWith, ($merged[$moment]->quantity ?? 0) + $taking->quantity);
+            $merged[$moment] = new Taking($taking->takenWith, ($merged[$moment]->quantity ?? 0) + $taking->quantity, $merged[$moment]->countedFrom ?? $taking->countedFrom);
         }
         ksort($merged);
 
         return new self(array_values($merged));
+    }
+
+    public static function of(Taking $taking): self
+    {
+        return new self([$taking]);
+    }
+
+    /**
+     * @param callable(Ulid): bool $uncounted
+     */
+    public function countedFrom(callable $uncounted, Ulid $moment): self
+    {
+        return new self(array_map(
+            static fn (Taking $taking): Taking => $uncounted($taking->countedSince()) ? new Taking($taking->takenWith, $taking->quantity, $moment) : $taking,
+            $this->all,
+        ));
     }
 
     /**

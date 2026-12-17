@@ -64,10 +64,11 @@
         {
             "file": "src/Order/Domain/OrderLine.php",
             "props": ["takings", "quantity"],
-            "writers": ["__construct", "add", "identify"],
+            "writers": ["__construct", "add", "identify", "countedFrom"],
             "mustCall": "takings->quantity",
             "writerReasons": {
                 "__construct": "the line starts with one taking of all its units",
+                "countedFrom": "moving a product onto another restamps the moment from which an inventory counts the takings the other item's inventory would wrongly cover, and the quantity is read back from them",
                 "add": "units join the takings with their own moment, and the quantity is read back from them",
                 "identify": "linking an unknown line to a product takes all its units from stock at that moment, which replaces the import's taking"
             },

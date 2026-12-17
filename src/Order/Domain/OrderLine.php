@@ -132,12 +132,9 @@ class OrderLine
     public function recost(callable $newCost): bool
     {
         $recosted = $newCost($this->quantity, $this->cost());
-        if (null === $recosted) {
-            return false;
-        }
-        $this->costCents = $recosted->amount();
+        $this->costCents = $recosted?->amount() ?? $this->costCents;
 
-        return true;
+        return null !== $recosted;
     }
 
     public function raiseTo(Money $unitPrice): Money
@@ -195,6 +192,15 @@ class OrderLine
     public function id(): Ulid
     {
         return $this->id;
+    }
+
+    /**
+     * @param callable(Ulid): bool $uncounted
+     */
+    public function countedFrom(callable $uncounted, Ulid $moment): void
+    {
+        $this->takings = $this->takings->countedFrom($uncounted, $moment);
+        $this->quantity = $this->takings->quantity();
     }
 
     public function takings(): Takings

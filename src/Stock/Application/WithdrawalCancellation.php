@@ -7,6 +7,7 @@ namespace App\Stock\Application;
 use App\Order\Domain\Taking;
 use App\Order\Domain\Takings;
 use App\Shared\Domain\ItemKey;
+use App\Stock\Domain\ReturnedUnits;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockItem;
@@ -21,25 +22,43 @@ final readonly class WithdrawalCancellation
     ) {
     }
 
-    public function cancel(StockItem $stock, ?Ulid $eventId, Takings $takings, int $returnedAndKept = 0): void
+    /**
+     * @param list<ReturnedUnits> $keptReturns
+     */
+    public function cancel(StockItem $stock, ?Ulid $eventId, Takings $takings, array $keptReturns = []): void
     {
         $key = new ItemKey($stock->product()->id(), $stock->variant());
         $others = array_map(static fn (Taking $taking): string => (string) $taking->takenWith, $takings->entries());
+        $moments = [];
         foreach ($takings->newestFirst() as $taking) {
             $toStock = $taking->quantity - $this->release($stock, $eventId, $key, $taking, $others);
             if ($toStock < 1) {
                 continue;
             }
-            if (!$stock->countedAfter($taking->takenWith)) {
-                $stock->cancelWithdrawal($toStock);
+            if ($stock->countedAfter($taking->countedSince())) {
+                $moments[] = [$taking->takenWith, $toStock];
                 continue;
             }
-            $kept = min($toStock, $returnedAndKept);
-            $returnedAndKept -= $kept;
-            if ($toStock > $kept) {
-                $this->countedGap->widen($stock, $key, $taking, $toStock - $kept, $others);
-            }
+            $stock->cancelWithdrawal($toStock);
         }
+        $this->countedGap->shift($stock, $key, [...$moments, ...$this->narrowings($keptReturns, array_sum(array_column($moments, 1)))], $others);
+    }
+
+    /**
+     * @param list<ReturnedUnits> $keptReturns
+     *
+     * @return list<array{Ulid, int}>
+     */
+    private function narrowings(array $keptReturns, int $capacity): array
+    {
+        $narrowings = [];
+        foreach ($keptReturns as $return) {
+            $units = min($return->quantity, $capacity);
+            $capacity -= $units;
+            $narrowings[] = [$return->receivedWith, -$units];
+        }
+
+        return $narrowings;
     }
 
     /**

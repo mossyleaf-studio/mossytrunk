@@ -124,6 +124,68 @@ final class StockCheckTest extends TestCase
         self::assertSame(1, $check->unexplainedUnits());
     }
 
+    public function testNarrowingAGapShrinksTheUnexplainedUnitsFirst(): void
+    {
+        $check = $this->check(6);
+        $key = new ItemKey($this->sticker->id(), null);
+        $check->explain($key, 1);
+
+        $narrowing = $check->narrow($key, 2);
+
+        self::assertSame([1, 0], [$narrowing->stillExplained, $narrowing->released]);
+        self::assertSame(1, $check->unexplainedUnits());
+    }
+
+    public function testNarrowingAGapReleasesTheUnitsLaterOrdersExplainedOnceNothingIsLeftUnexplained(): void
+    {
+        $check = $this->check(6);
+        $key = new ItemKey($this->sticker->id(), null);
+        $check->explain($key, 3);
+
+        $narrowing = $check->narrow($key, 3);
+
+        self::assertSame([1, 2], [$narrowing->stillExplained, $narrowing->released]);
+        self::assertSame(0, $check->unexplainedUnits());
+    }
+
+    public function testNarrowingAClassedGapLowersTheUnitsTheClassCovers(): void
+    {
+        $check = $this->check(6);
+        $key = new ItemKey($this->sticker->id(), null);
+        $check->dismiss($check->lines()[0]->id());
+
+        $narrowing = $check->narrow($key, 3);
+
+        self::assertSame([0, 0], [$narrowing->stillExplained, $narrowing->released]);
+        self::assertSame(1, $check->lines()[0]->missing());
+        self::assertSame(0, $check->lines()[0]->explainable());
+    }
+
+    public function testNarrowingAClassedGapTakesFromTheUnexplainedThenExplainedThenCoveredUnits(): void
+    {
+        $check = $this->check(4);
+        $key = new ItemKey($this->sticker->id(), null);
+        $check->explain($key, 3);
+        $check->dismiss($check->lines()[0]->id());
+        $check->widen($key, 2, 0);
+
+        $narrowing = $check->narrow($key, 6);
+
+        self::assertSame([0, 3], [$narrowing->stillExplained, $narrowing->released]);
+        self::assertSame([2, 0, 0], [$check->lines()[0]->missing(), $check->lines()[0]->explainable(), $check->unexplainedUnits()]);
+    }
+
+    public function testNarrowingASurplusOrAnUnknownItemChangesNothing(): void
+    {
+        $check = $this->check(12);
+        $key = new ItemKey($this->sticker->id(), null);
+
+        self::assertSame([0, 0], [$check->narrow($key, 1)->stillExplained, $check->narrow($key, 1)->released]);
+        $unknown = $check->narrow(new ItemKey($this->sticker->id(), 'unknown'), 1);
+        self::assertSame([0, 0], [$unknown->stillExplained, $unknown->released]);
+        self::assertSame(0, $check->unexplainedUnits());
+    }
+
     public function testAWideningNeverMakesAGapOfASurplus(): void
     {
         $check = $this->check(12);

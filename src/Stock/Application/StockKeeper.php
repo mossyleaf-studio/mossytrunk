@@ -25,6 +25,7 @@ final readonly class StockKeeper
         private StockCheckRepository $checks,
         private ProductRepository $products,
         private WithdrawalCancellation $cancellation,
+        private MovedTakings $movedTakings,
     ) {
     }
 
@@ -152,6 +153,7 @@ final readonly class StockKeeper
     {
         $key = new ItemKey($source->id(), $variant);
         $to = $target->sellable($targetVariant);
+        $this->movedTakings->beforeAbsorbing($key, new ItemKey($target->id(), $targetVariant));
         foreach ($this->checks->countingProduct($source->id()) as $check) {
             $check->move($key, $to, $target->isSupply());
         }

@@ -30,14 +30,7 @@ final class StockHistoryTest extends TestCase
 
     public function testDeletingAnOrderLeavesTheStockAsIfItHadNeverBeenPlaced(): void
     {
-        $this->assertNoFailure(Generated::firstFailure($this->historyThatDeletes(...), fn (array $steps): ?string => $this->deletionProblem($steps, false)));
-    }
-
-    public function testKnownFindingDeletingAnOrderAfterAnInventoryThatCountedAnItemMovedOntoIt(): void
-    {
-        $finding = Generated::firstFailure($this->historyThatDeletes(...), fn (array $steps): ?string => $this->deletionProblem($steps, true));
-        self::assertNotNull($finding, 'MENDED: deleting an order after an inventory that counted an item moved onto it now leaves the right stock. Remove this test and the second argument of deletionProblem().');
-        fwrite(\STDOUT, "\nKNOWN FINDING, deleting an order after an inventory that counted an item moved onto it\n{$finding}\n");
+        $this->assertNoFailure(Generated::firstFailure($this->historyThatDeletes(...), $this->deletionProblem(...)));
     }
 
     public function testDeletingAnOrderThatExplainedAClassedGapReopensItsUnits(): void
@@ -129,6 +122,26 @@ final class StockHistoryTest extends TestCase
         self::assertSame(10, $shelf->contents(false)['shirt M'][0]);
     }
 
+    public function testDeletingARefundedOrderBetweenTwoInventoriesNarrowsTheSecondGap(): void
+    {
+        $shelf = $this->played([
+            ['place', 0, 'Lyon', 'shirt S', 5], ['count', 'Lyon', 'shirt S', 2], ['refund', 0],
+            ['count', 'Lyon', 'shirt S', 5], ['place', 1, 'Lyon', 'shirt S', 5], ['delete', 0],
+        ]);
+
+        self::assertSame(0, $shelf->contents(false)['shirt S'][0]);
+    }
+
+    public function testDeletingAnOrderAfterAnInventoryThatCountedAnItemMovedOntoItGivesItsUnitBack(): void
+    {
+        $shelf = $this->played([
+            ['place', 0, 'Lyon', 'shirt S', 1], ['count', 'Lyon', 'print', 1],
+            ['move', 'shirt S', 'print'], ['delete', 0],
+        ]);
+
+        self::assertSame(1, $shelf->contents(false)['print'][0]);
+    }
+
     /**
      * @param list<array<mixed>> $steps
      */
@@ -149,7 +162,7 @@ final class StockHistoryTest extends TestCase
      */
     private function history(?array $kinds = null): array
     {
-        $kinds ??= ['restock', 'place', 'place', 'place', 'use sleeves on', 'take the sleeves off', 'refund', 'delete', 'count', 'receive parcel', 'correct parcel', 'merge parcels', 'move'];
+        $kinds ??= ['restock', 'place', 'place', 'place', 'use sleeves on', 'take the sleeves off', 'refund', 'delete', 'count', 'class the gap', 'receive parcel', 'correct parcel', 'merge parcels', 'move'];
         $steps = [];
         for ($length = mt_rand(2, 12), $number = 0; $number < $length; ++$number) {
             $steps[] = $this->step($kinds[mt_rand(0, \count($kinds) - 1)], $number);
@@ -245,7 +258,7 @@ final class StockHistoryTest extends TestCase
     /**
      * @param list<array<mixed>> $steps
      */
-    private function deletionProblem(array $steps, bool $afterAnInventoryThatChangedTheShelf): ?string
+    private function deletionProblem(array $steps): ?string
     {
         $last = $steps[\count($steps) - 1] ?? null;
         if ('delete' !== ($last[0] ?? null)) {
@@ -255,9 +268,6 @@ final class StockHistoryTest extends TestCase
         $with = $this->shelf();
         foreach ($steps as $step) {
             $with->apply($step);
-        }
-        if ($with->deletionIsMuddled($number) !== $afterAnInventoryThatChangedTheShelf) {
-            return null;
         }
         $without = $this->shelf();
         foreach ($steps as $step) {

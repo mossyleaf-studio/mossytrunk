@@ -112,14 +112,16 @@ class StockItem
         $this->receive($quantity, $totalCost, LotOrigin::Return, $returnedAt, $orderId);
     }
 
-    public function cancelReturnOf(Ulid $orderId): int
+    /**
+     * @return list<ReturnedUnits>
+     */
+    public function cancelReturnOf(Ulid $orderId): array
     {
-        $returned = $this->ledger()->returnedBy($orderId);
         $erased = $this->ledger()->removeReturnsOf($orderId, $this->countedAfter(...));
         $this->onHand -= $erased;
         $this->ledger()->rebalance($this->onHand);
 
-        return $returned - $erased;
+        return $this->ledger()->returnsOf($orderId);
     }
 
     public function countedAfter(Ulid $id): bool
@@ -148,6 +150,11 @@ class StockItem
 
     public function absorb(self $other): void
     {
+        $moment = new Ulid();
+        $mine = new LastCount($this->lastCountId);
+        $theirs = new LastCount($other->lastCountId);
+        $this->ledger()->countedFrom($moment, $theirs, $mine);
+        $other->ledger()->countedFrom($moment, $mine, $theirs);
         $this->ledger()->addCopiesOf($other->lots(), $this);
         $this->onHand += $other->onHand;
         $this->lastUnitCostCents ??= $other->lastUnitCostCents;

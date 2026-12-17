@@ -93,6 +93,20 @@ class StockCheckLine
         return $this->explain($fromStock)->quantity;
     }
 
+    public function narrow(int $units): Narrowing
+    {
+        $explainedBefore = $this->explained();
+        $missingBefore = $this->missing();
+        $this->expected -= $units;
+        $dropped = $missingBefore - $this->missing();
+        $fromUnexplained = min($dropped, $this->unexplained);
+        $this->unexplained -= $fromUnexplained;
+        $released = min($dropped - $fromUnexplained, $explainedBefore);
+        $this->dismissedUnits -= $dropped - $fromUnexplained - $released;
+
+        return new Narrowing($explainedBefore - $released, $released);
+    }
+
     public function dismiss(): void
     {
         if (0 === $this->flagged()) {

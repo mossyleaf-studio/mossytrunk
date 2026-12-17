@@ -17,6 +17,11 @@ final readonly class LastCount
         return null !== $this->checkId && $this->checkId->compare($id) > 0;
     }
 
+    public function countsAlone(Ulid $id, self $other): bool
+    {
+        return $this->isAfter($id) && !$other->isAfter($id);
+    }
+
     public function orLater(?Ulid $other): ?Ulid
     {
         return null !== $other && !$this->isAfter($other) ? $other : $this->checkId;

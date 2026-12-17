@@ -120,6 +120,13 @@ class StockCheck
         return $line?->widen($units, $takenLater) ?? 0;
     }
 
+    public function narrow(ItemKey $key, int $units): Narrowing
+    {
+        $line = array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key));
+
+        return $line?->narrow($units) ?? new Narrowing(0, 0);
+    }
+
     public function counts(ItemKey $key): bool
     {
         return null !== array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key));
