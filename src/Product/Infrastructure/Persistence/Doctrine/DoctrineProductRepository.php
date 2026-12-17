@@ -57,9 +57,7 @@ final readonly class DoctrineProductRepository implements ProductRepository
 
     public function find(Ulid $id): ?Product
     {
-        $product = $this->entityManager->find(Product::class, $id);
-
-        return null !== $product && $product->workspace()->id()->equals($this->scope->workspace()->id()) ? $product : null;
+        return $this->scope->find(Product::class, $id);
     }
 
     public function findByReference(string $reference): ?Product
@@ -121,11 +119,9 @@ final readonly class DoctrineProductRepository implements ProductRepository
     private function withPriceHistory(array $products): void
     {
         if ([] !== $products) {
-            $this->entityManager->createQueryBuilder()
-                ->select('p', 'h')
-                ->from(Product::class, 'p')
+            $this->scope->restrict($this->entityManager->createQueryBuilder()->select('p', 'h')->from(Product::class, 'p'), 'p')
                 ->leftJoin('p.priceHistory', 'h')
-                ->where('p.id IN (:ids)')
+                ->andWhere('p.id IN (:ids)')
                 ->setParameter('ids', array_map(static fn (Product $product): string => $product->id()->toRfc4122(), $products))
                 ->getQuery()
                 ->getResult();

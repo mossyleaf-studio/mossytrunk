@@ -25,8 +25,10 @@ use App\Design\Application\ValidateDesign\ValidateDesignHandler;
 use App\Design\Application\WithdrawDeclination\WithdrawDeclinationHandler;
 use App\Design\Application\WorkOnCollection\WorkOnCollectionHandler;
 use App\Design\Application\WorkOnDesign\WorkOnDesignHandler;
+use App\Design\Domain\DesignCollectionRepository;
 use App\Design\Domain\Exception\InvalidDesign;
 use App\Design\Domain\GabaritRepository;
+use App\Identity\Domain\User;
 use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\GetProduct\GetProductHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
@@ -42,12 +44,13 @@ final class DesignUseCasesTest extends KernelTestCase
 {
     use ActsAsUser;
     use CreatesProducts;
+    private User $member;
     private string $print;
     private string $sticker;
 
     protected function setUp(): void
     {
-        self::actAsMemberOf();
+        $this->member = self::actAsMemberOf();
         $types = self::getContainer()->get(CreateProductTypeHandler::class);
         $createGabarit = self::getContainer()->get(CreateGabaritHandler::class);
         $this->print = (string) $createGabarit(new CreateGabarit('Tirage 15×15', (string) $types('Print')->id(), 1_200, [], ['Recadrage carré']))->id();
@@ -217,6 +220,19 @@ final class DesignUseCasesTest extends KernelTestCase
 
         $this->expectException(NotFound::class);
         $this->view($designId);
+    }
+
+    public function testTheCollectionsOfProductsAreOnlyThoseOfTheWorkspace(): void
+    {
+        self::actAsMemberOf('Autre atelier');
+        $type = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
+        $elsewhere = (string) Ulid::fromString(self::createProduct('Ailleurs', 400, typeId: $type, reference: 'ELSEWHERE-STICKER'));
+        $gabarit = (string) self::getContainer()->get(CreateGabaritHandler::class)(new CreateGabarit('Sticker 5 cm', $type, 400, [], []))->id();
+        self::getContainer()->get(DesignProductHandler::class)($elsewhere, $gabarit, (string) self::getContainer()->get(CreateCollectionHandler::class)('Ailleurs', null));
+        self::assertArrayHasKey($elsewhere, self::getContainer()->get(DesignCollectionRepository::class)->byProduct());
+        self::actAs($this->member);
+
+        self::assertArrayNotHasKey($elsewhere, self::getContainer()->get(DesignCollectionRepository::class)->byProduct());
     }
 
     private function design(string $name): string

@@ -8,8 +8,6 @@ use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\CreateGabarit\CreateGabarit;
 use App\Design\Application\CreateGabarit\CreateGabaritHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
-use App\Design\Domain\DesignCollectionRepository;
-use App\Identity\Domain\User;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\Exception\EmptyCatalogue;
 use App\Integration\Application\Exception\ServiceLacksCapability;
@@ -44,14 +42,13 @@ final class PublishCatalogueTest extends KernelTestCase
     use ActsAsUser;
     use CreatesProducts;
 
-    private User $member;
     private string $sticker;
     private string $print;
 
     protected function setUp(): void
     {
         self::getContainer()->get(LocaleSwitcher::class)->setLocale('en');
-        $this->member = self::actAsMemberOf();
+        self::actAsMemberOf();
         $types = self::getContainer()->get(CreateProductTypeHandler::class);
         $this->sticker = self::createProduct('Mousse', 400, typeId: (string) $types('Sticker')->id(), reference: 'WEB-STICKER');
         $this->print = self::createProduct('Forêt', 1_800, variants: ['A4', 'A3'], typeId: (string) $types('Print', variants: ['A4', 'A3'])->id(), reference: 'WEB-PRINT');
@@ -155,18 +152,6 @@ final class PublishCatalogueTest extends KernelTestCase
             ['WEB-LICHEN' => null, 'WEB-PRINT' => null, 'WEB-STICKER' => [Ulid::fromString($collection)->toBase32(), 'Forêt de mousse']],
             $this->collections(),
         );
-    }
-
-    public function testTheCollectionsReadForAPublicationAreOnlyThoseOfTheWorkspace(): void
-    {
-        self::actAsMemberOf('Autre atelier');
-        $type = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
-        $elsewhere = (string) Ulid::fromString(self::createProduct('Ailleurs', 400, typeId: $type, reference: 'WEB-STICKER'));
-        self::getContainer()->get(DesignProductHandler::class)($elsewhere, $this->gabarit($type), (string) self::getContainer()->get(CreateCollectionHandler::class)('Ailleurs', null));
-        self::assertArrayHasKey($elsewhere, self::getContainer()->get(DesignCollectionRepository::class)->byProduct());
-        self::actAs($this->member);
-
-        self::assertArrayNotHasKey($elsewhere, self::getContainer()->get(DesignCollectionRepository::class)->byProduct());
     }
 
     public function testTheQueriesOfAPublicationDoNotGrowWithTheProductsOfACollection(): void

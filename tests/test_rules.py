@@ -172,6 +172,18 @@ class LocalRulesTest(unittest.TestCase):
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         return self.repo("restricted", [(path, text)], config)
 
+    def test_a_use_case_reads_through_a_sql_port_not_by_loading_a_whole_repository(self):
+        call = "foreach ($this->products->all() as $product) {}\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php", call)))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Stock/Application/GetStockSheet/NewHandler.php", "$this->stock->findAll();\n")))
+        self.assertEqual([], self.restricted_in_repo("src/Stock/Application/GetStockSheet/GetStockSheetHandler.php", call))
+        self.assertEqual([], self.restricted_in_repo("src/Product/Infrastructure/Persistence/Doctrine/DoctrineProductRepository.php", call))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php", "$this->catalogue->pricedOn($channel);\n"))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if "findAll" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+        self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
+
     def test_a_connector_sends_its_requests_through_its_http_class(self):
         call = "return $this->client->request('GET', $url);\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", call)))
@@ -192,6 +204,30 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, wrapped.replace('v-model:open="typesOpen"', 'v-model:open="typesOpen" :dirty="dirty"')))
         self.assertEqual(1, len(self.restricted_in_repo(path, wrapped.replace('TypeForm', 'SupplierManager'))))
         self.assertEqual([], self.restricted_in_repo(path, '<BaseModal v-model:open="a"><Plain /></BaseModal>\n<BaseModal v-model:open="b" :dirty="d"><NoteForm /></BaseModal>\n'))
+
+    def test_a_repository_reads_through_the_workspace_scope(self):
+        find = "return $this->entityManager->find(Product::class, $id);\n"
+        path = "src/Product/Infrastructure/Persistence/Doctrine/DoctrineProductRepository.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, find)))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "$this->entityManager->createQueryBuilder()->select('p');\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('p'), 'p');\n"))
+        self.assertEqual([], self.restricted_in_repo(path, "return $this->scope->findOneBy(Product::class, ['id' => $id]);\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php", find))
+
+    def test_every_repository_file_references_the_workspace_scope(self):
+        path = "src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "final class DoctrineStockRepository\n{\n}\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "final class DoctrineStockRepository\n{\n    private WorkspaceScope $scope;\n}\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php", "final class DoctrineUserRepository\n{\n}\n"))
+
+    def test_an_order_is_created_only_by_order_placement(self):
+        handler = "src/Order/Application/PlaceOrder/PlaceOrderHandler.php"
+        for call in ("Order::place($reference, $workspace);", "Order::placeOn($reference, $channel);", "Order::imported($reference, $workspace);", "$this->references->next(ReferenceKind::Order, $subject);"):
+            self.assertEqual(1, len(self.restricted_in_repo(handler, call + "\n")), call)
+            self.assertEqual([], self.restricted_in_repo("src/Order/Application/OrderPlacement.php", call + "\n"), call)
+        self.assertEqual([], self.restricted_in_repo("src/Reference/Infrastructure/Persistence/Doctrine/DoctrineOrderReferences.php", "return ReferenceKind::Order;\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Purchasing/Application/PlaceSupplierOrder/PlaceSupplierOrderHandler.php", "SupplierOrder::place($reference, $supplier);\n$this->references->next(ReferenceKind::SupplierOrder, $subject);\n"))
+        self.assertEqual([], self.restricted_in_repo("tests/Unit/Order/Domain/OrderTest.php", "Order::place('CMD-1', $workspace);\n"))
 
     def test_a_date_from_a_request_is_parsed_in_the_business_zone(self):
         call = "return new \\DateTimeImmutable($this->startDate);\n"
