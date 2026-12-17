@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Trash2 } from '@lucide/vue';
 import { useMutationBusy } from '../../composables/useMutation.js';
@@ -13,6 +13,7 @@ import FormSection from '../ui/FormSection.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import ProductTag from '../products/ProductTag.vue';
 import VariantPicker from '../products/VariantPicker.vue';
+import { useFormFrom } from '../../composables/useFormFrom.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 
@@ -26,23 +27,22 @@ const { t } = useI18n();
 const busy = useMutationBusy();
 const { types, variantsOf } = useProductTypes();
 
-const form = reactive({ productName: '', sellingPrice: null, variants: [] });
+const { form, dirty, settle } = useFormFrom(() => props.declination, (declination) => ({
+    productName: declination.productName,
+    sellingPrice: declination.sellingPrice,
+    variants: [...declination.variants],
+}));
 const { saving, errors, run } = useFormSubmit('productName');
 
-watch(() => props.declination, (declination) => {
-    Object.assign(form, { productName: declination.productName, sellingPrice: declination.sellingPrice, variants: [...declination.variants] });
-}, { immediate: true });
-
-const dirty = computed(() => form.productName !== props.declination.productName
-    || form.sellingPrice !== props.declination.sellingPrice
-    || form.variants.join('|') !== props.declination.variants.join('|'));
 const done = (adaptation) => props.declination.doneAdaptations.includes(adaptation);
 const typePrefix = computed(() => (props.declination.gabarit.prefixesNames ? props.declination.gabarit.typeName : null));
 const typeColor = computed(() => types.value.find((type) => type.id === props.declination.gabarit.typeId)?.color ?? null);
 const displayName = computed(() => (form.productName.trim() ? [typePrefix.value, form.productName.trim()].filter(Boolean).join(' ') : ''));
 
 async function onSubmit() {
-    if (await run(() => props.submit({ ...form }))) emit('saved');
+    if (!(await run(() => props.submit({ ...form })))) return;
+    settle();
+    emit('saved');
 }
 </script>
 
