@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Order\Domain;
 
-use App\Order\Domain\OrderFigures;
+use App\Order\Domain\ChannelBilling;
+use App\Order\Domain\Order;
+use App\Order\Domain\OrderLine;
+use App\Order\Domain\OrderSupply;
 use App\Order\Domain\RecordedFigures;
+use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\ChannelRate;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OrderCharge;
+use App\Shared\Domain\SellableItem;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class RecordedFiguresTest extends TestCase
 {
@@ -18,7 +24,7 @@ final class RecordedFiguresTest extends TestCase
     {
         $rates = [new ChannelRate('Commission', ChannelCostKind::Percent, 200)];
 
-        $figures = RecordedFigures::of($this->computed(), Money::cents(150), $rates, 'Frais SumUp', Money::cents(30));
+        $figures = $this->recorded(new ChannelBilling(Money::cents(150), $rates, 'Frais SumUp', Money::cents(30)));
 
         self::assertSame(10_000, $figures->subtotal()->amount());
         self::assertSame(1_000, $figures->discountTotal()->amount());
@@ -31,21 +37,29 @@ final class RecordedFiguresTest extends TestCase
 
     public function testProfitIsTheTotalLessEveryCost(): void
     {
-        $figures = RecordedFigures::of($this->computed(), Money::cents(150), [new ChannelRate('Commission', ChannelCostKind::Percent, 200)], null, null);
+        $figures = $this->recorded(new ChannelBilling(Money::cents(150), [new ChannelRate('Commission', ChannelCostKind::Percent, 200)], null, null));
 
         self::assertSame(9_000 - 2_000 - 300 - 330, $figures->profit()->amount());
     }
 
     public function testWithoutRatesNorFeesOnlyThePostageCosts(): void
     {
-        $figures = RecordedFigures::of($this->computed(), Money::cents(150), [], null, null);
+        $figures = $this->recorded(new ChannelBilling(Money::cents(150), [], null, null));
 
         self::assertSame([], $figures->channelCharges());
         self::assertSame(150, $figures->channelCosts()->amount());
     }
 
-    private function computed(): OrderFigures
+    private function recorded(ChannelBilling $billing): RecordedFigures
     {
-        return new OrderFigures(Money::cents(10_000), Money::cents(1_000), Money::cents(9_000), Money::cents(2_000), Money::cents(300), []);
+        $order = $this->createStub(Order::class);
+        $item = static fn (string $name, int $price): SellableItem => new SellableItem(new Ulid(), null, $name, Money::cents($price), Money::zero(), null);
+        $lines = [
+            new OrderLine($order, $item('Print', 2_000), 3, Money::cents(1_500)),
+            new OrderLine($order, $item('Keychain', 2_000), 2, Money::cents(500)),
+        ];
+        $supplies = [new OrderSupply($order, new Ulid(), $item('Sleeve', 0), 3, Money::cents(300))];
+
+        return RecordedFigures::of($lines, $supplies, [new AppliedDiscount('Pack', Money::cents(1_000))], Money::zero(), $billing);
     }
 }
