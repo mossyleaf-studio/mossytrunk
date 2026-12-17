@@ -29,7 +29,7 @@ final readonly class IdentifyOrderLineHandler
 
         $withdrawn = $this->stock->withdraw($order->eventId(), [new OrderedItem($item, $line->quantity())]);
 
-        $order->identifyLine($line->id(), $item, $withdrawn[0]->cost());
+        $order->identifyLine($line->id(), $item, $withdrawn[0]->knownCost());
         $this->transaction->commit();
     }
 }

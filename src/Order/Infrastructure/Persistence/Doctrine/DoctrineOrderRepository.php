@@ -86,7 +86,7 @@ final readonly class DoctrineOrderRepository implements OrderRepository
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'l')->from(Order::class, 'o'), 'o')
             ->join('o.lines', 'l')
-            ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.OrderLine::class.' s WHERE s.productId = :product AND s.cost.cents = 0)')
+            ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.OrderLine::class.' s WHERE s.productId = :product AND s.costCents IS NULL)')
             ->setParameter('product', $productId, UlidType::NAME)
             ->getQuery()
             ->getResult();
@@ -120,7 +120,7 @@ final readonly class DoctrineOrderRepository implements OrderRepository
                 SELECT id
                 FROM "order"
                 WHERE workspace_id = :workspace
-                    AND jsonb_path_exists(applied_discounts, '$[*] ? (@.ruleId.type() == "string")')
+                    AND jsonb_path_exists(applied_discounts, '$[*] ? (@.ruleId.type() == "string" && !exists(@.manual) && (!exists(@.covers) || @.covers.size() == 0))')
                 ORDER BY id
                 SQL,
             ['workspace' => $this->scope->workspace()->id()->toRfc4122()],
@@ -132,7 +132,8 @@ final readonly class DoctrineOrderRepository implements OrderRepository
     private function orders(?Ulid $eventId): QueryBuilder
     {
         $query = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o')->from(Order::class, 'o'), 'o')
-            ->orderBy('o.placedAt', 'DESC');
+            ->orderBy('o.placedAt', 'DESC')
+            ->addOrderBy('o.id', 'ASC');
 
         if (null !== $eventId) {
             $query->andWhere('o.eventId = :event')->setParameter('event', $eventId, UlidType::NAME);

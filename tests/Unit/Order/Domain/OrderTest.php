@@ -518,6 +518,34 @@ final class OrderTest extends TestCase
         self::assertSame(450, $order->total()->amount());
     }
 
+    public function testALineWhoseCostIsKnownToBeZeroIsNotUnknownAndKeepsIt(): void
+    {
+        $created = Product::create(TestWorkspace::get(), 'BOB', 'Bobcat', Money::cents(250), TestProductType::get(), TestMoment::get());
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
+            new OrderedItem(SellableItem::unknown('Produit inconnu', Money::cents(1_000)), 1),
+            new OrderedItem($created->sellable(null), 1),
+        ]), null, []);
+
+        $order->identifyLine($order->lines()[0]->id(), $created->sellable(null)->at(Money::cents(1_000)), Money::zero());
+
+        $filled = $order->fillMissingCosts(new ItemKey($created->id(), null), Money::cents(80));
+
+        self::assertSame([1, 0, 80], [$filled, $order->unknownCostLines(), $order->costOfGoods()->amount()]);
+        self::assertSame([0, 80], array_map(static fn ($line): int => $line->cost()->amount(), $order->lines()));
+    }
+
+    public function testMergingTwoLinesWithAnUnknownCostKeepsTheCostUnknown(): void
+    {
+        $free = Product::create(TestWorkspace::get(), 'FRE', 'Free', Money::cents(250), TestProductType::get(), TestMoment::get());
+        $receipt = static fn (string $code): ImportedReceipt => new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents(250), Money::zero(), null, null, [], 'Remise SumUp', 'Frais');
+        $first = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($free->sellable(null), 1)], $receipt('TX1'), []);
+        $second = Order::imported('CMD-2', TestWorkspace::get(), $this->event, null, [new OrderedItem($free->sellable(null), 1)], $receipt('TX2'), []);
+
+        (new OrderMerge())->absorb($first, $second, new NoChannelCharges());
+
+        self::assertSame([2, 1, 0], [$first->lines()[0]->quantity(), $first->unknownCostLines(), $first->costOfGoods()->amount()]);
+    }
+
     public function testAmountsWithoutProductStayOnTheirOwnLines(): void
     {
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([

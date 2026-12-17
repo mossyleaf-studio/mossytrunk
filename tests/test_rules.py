@@ -172,6 +172,14 @@ class LocalRulesTest(unittest.TestCase):
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         return self.repo("restricted", [(path, text)], config)
 
+    def test_a_zero_cost_is_never_read_as_an_unknown_one_in_the_domain(self):
+        path = "src/Order/Domain/OrderLine.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "return $this->cost->isZero();\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "return $line->cost()->isZero();\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "return null === $this->costCents;\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Domain/Order.php", "if ($unitCost->isZero()) {\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Application/MissingCosts.php", "$line->cost()->isZero();\n"))
+
     def test_a_use_case_reads_through_a_sql_port_not_by_loading_a_whole_repository(self):
         call = "foreach ($this->products->all() as $product) {}\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php", call)))
@@ -183,6 +191,24 @@ class LocalRulesTest(unittest.TestCase):
         entry = next(entry for entry in config["restricted"] if "findAll" in entry["pattern"])
         self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
         self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
+
+    def test_a_test_does_not_assume_the_order_of_a_repository_result(self):
+        path = "tests/Functional/Event/Application/EventUseCasesTest.php"
+        ordered = "self::assertSame(['a', 'b'], array_keys($events->findByIds([$a, $b])));\n"
+        canonical = "self::assertEqualsCanonicalizing(['a', 'b'], array_keys($events->findByIds([$a, $b])));\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, ordered)))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "self::assertSame(['a'], array_keys($products->all()));\n")))
+        self.assertEqual([], self.restricted_in_repo(path, canonical))
+        self.assertEqual([], self.restricted_in_repo(path, "self::assertSame(['/api/a'], array_keys($preloaded));\n"))
+
+    def test_a_fake_with_state_implements_reset_interface(self):
+        path = "src/Integration/Infrastructure/Connector/Website/FakeWebsiteGateway.php"
+        stateful = "final class FakeWebsiteGateway implements WebsiteGateway\n{\n    private int $calls = 0;\n}\n"
+        resettable = "final class FakeWebsiteGateway implements WebsiteGateway, ResetInterface\n{\n    private int $calls = 0;\n}\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, stateful)))
+        self.assertEqual([], self.restricted_in_repo(path, resettable))
+        self.assertEqual([], self.restricted_in_repo(path, "final class FakeWebsiteGateway implements WebsiteGateway\n{\n    private readonly string $fixture;\n    public const string HOST = 'x';\n}\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Website/WebsiteApiGateway.php", stateful))
 
     def test_a_connector_sends_its_requests_through_its_http_class(self):
         call = "return $this->client->request('GET', $url);\n"
