@@ -305,6 +305,17 @@
     },
     "restricted": [
         {
+            "paths": ["src/*"],
+            "pattern": "round\\([^;\\n]*\\*\\s*100\\b",
+            "reason": "a decimal amount becomes cents through Money::fromDecimal, never through a float multiplied by 100, which loses or gains a cent",
+            "allow": [
+                "src/Reporting/Domain/Analysis/Exposure.php"
+            ],
+            "allowReasons": {
+                "src/Reporting/Domain/Analysis/Exposure.php": "units per hundred orders rounded to one decimal for display: a ratio, not an amount in cents"
+            }
+        },
+        {
             "paths": ["src/*/Domain/*"],
             "pattern": "(?s)(?:\\?[\\w\\\\]+|[\\w\\\\]+\\|null)\\s+\\$(\\w+)\\b.*?if \\(null === \\$\\1\\)\\s*\\{\\s*throw",
             "perMethod": true,

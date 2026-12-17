@@ -180,6 +180,14 @@ class LocalRulesTest(unittest.TestCase):
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         return self.repo("restricted", [(path, text)], config)
 
+    def test_a_decimal_amount_is_not_turned_into_cents_with_a_float(self):
+        path = "src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "        return (int) round((float) $euros * 100);\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "        return (int) round($this->adjustment * 100);\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "        return Money::fromDecimal($euros)->amount();\n"))
+        self.assertEqual([], self.restricted_in_repo(path, "        return round($average * self::POPULAR_PERCENT / 100, 1);\n"))
+        self.assertEqual([], self.restricted_in_repo("tests/Unit/Shared/Domain/MoneyTest.php", "        $x = round($y * 100);\n"))
+
     def test_a_domain_check_the_caller_must_remember_is_refused(self):
         public = "    public function assertRemovable(): void\n    {\n    }\n"
         private = "    private function assertRemovable(): void\n    {\n    }\n"
