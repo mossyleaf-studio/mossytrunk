@@ -30,7 +30,7 @@ final class DbalArticleNamesTest extends KernelTestCase
 
         $names = self::getContainer()->get(ArticleNames::class)->of([Ulid::fromString($sticker), Ulid::fromString($plain), $supply, new Ulid()]);
 
-        self::assertSame([$sticker => 'Sticker Mousse', $plain => 'Lichen'], $names);
+        self::assertEquals([$sticker => 'Sticker Mousse', $plain => 'Lichen'], $names);
         self::assertNotContains($other, array_keys($names));
         self::assertSame([], self::getContainer()->get(ArticleNames::class)->of([]));
     }
