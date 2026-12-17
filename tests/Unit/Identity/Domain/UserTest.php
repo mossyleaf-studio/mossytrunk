@@ -31,6 +31,19 @@ final class UserTest extends TestCase
         self::assertSame(['account', 'lou@example.com'], [$user->accountId(), $user->email()]);
     }
 
+    public function testAnUnverifiedEmailCanBeReleasedAndAVerifiedOneCannot(): void
+    {
+        $user = User::join('account', Email::of('louis@example.com'), Workspace::create('Atelier', TestMoment::get()), TestMoment::get());
+        self::assertTrue($user->holdsUnverifiedEmailOfAnotherAccount('other'));
+        self::assertFalse($user->holdsUnverifiedEmailOfAnotherAccount('account'));
+
+        $user->releaseEmail();
+        self::assertNull($user->email());
+
+        $user->changeEmail(Email::of('louis@example.com'));
+        self::assertFalse($user->holdsUnverifiedEmailOfAnotherAccount('other'));
+    }
+
     public function testALinkedUserKeepsItsAccount(): void
     {
         $user = User::join('account', Email::of('louis@example.com'), Workspace::create('Atelier', TestMoment::get()), TestMoment::get());
