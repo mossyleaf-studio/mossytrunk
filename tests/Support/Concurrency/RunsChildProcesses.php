@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Support\Concurrency;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Tools\DsnParser;
+
+trait RunsChildProcesses
+{
+    private const string TOKEN = 'concurrency';
+
+    private static function database(): string
+    {
+        return 'app_test'.self::TOKEN;
+    }
+
+    private static function createDatabase(): void
+    {
+        self::dropDatabase();
+        $maintenance = self::connect('postgres');
+        $maintenance->executeStatement(\sprintf('CREATE DATABASE %s', self::database()));
+        $maintenance->close();
+        self::finish(self::start(['bin/console', 'doctrine:migrations:migrate', '--no-interaction', '--env=test'], []));
+    }
+
+    private static function dropDatabase(): void
+    {
+        $maintenance = self::connect('postgres');
+        $maintenance->executeStatement(\sprintf('DROP DATABASE IF EXISTS %s WITH (FORCE)', self::database()));
+        $maintenance->close();
+    }
+
+    private static function connect(string $database): Connection
+    {
+        $url = $_SERVER['DATABASE_URL'] ?? '';
+        self::assertIsString($url);
+
+        return DriverManager::getConnection([...(new DsnParser(['postgresql' => 'pdo_pgsql']))->parse($url), 'dbname' => $database]);
+    }
+
+    /**
+     * @param list<string>          $command
+     * @param array<string, string> $environment
+     *
+     * @return array{resource, resource, resource}
+     */
+    private static function start(array $command, array $environment): array
+    {
+        $process = proc_open(
+            [PHP_BINARY, ...$command],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+            \dirname(__DIR__, 3),
+            [...getenv(), 'APP_ENV' => 'test', 'APP_DEBUG' => '1', 'TEST_TOKEN' => self::TOKEN, ...$environment],
+        );
+        self::assertIsResource($process);
+
+        return [$process, $pipes[1], $pipes[2]];
+    }
+
+    /**
+     * @param array{resource, resource, resource} $started
+     */
+    private static function finish(array $started): string
+    {
+        [$process, $output, $errors] = $started;
+        $text = (string) stream_get_contents($output);
+        $failure = $text.stream_get_contents($errors);
+        self::assertSame(0, proc_close($process), $failure);
+
+        return $text;
+    }
+}

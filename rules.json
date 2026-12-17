@@ -317,6 +317,21 @@
             }
         },
         {
+            "method": "refresh",
+            "allowed": [
+                "src/Integration/Application/TokenRotation.php",
+                "src/Integration/Infrastructure/Connector/Etsy/EtsyConnector.php",
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineReloading.php",
+                "tests/*"
+            ],
+            "reason": "a service token is refreshed remotely only by TokenRotation, inside the workspace lock after reading the stored tokens again: two operations with an expired token would otherwise spend the same refresh token twice",
+            "allowReasons": {
+                "src/Integration/Application/TokenRotation.php": "calls the connector's refresh once the lock is held and the token is still expired",
+                "src/Integration/Infrastructure/Connector/Etsy/EtsyConnector.php": "its refresh hands the refresh token to the OAuth gateway",
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineReloading.php": "reloads an entity from the database, not a remote token"
+            }
+        },
+        {
             "method": "priceIn",
             "allowed": ["src/Purchasing/Application/SupplierOrderStock.php", "tests/*"],
             "reason": "repricing changes the landed costs of the received lots: go through SupplierOrderStock::reprice, which follows the stock in the same step"

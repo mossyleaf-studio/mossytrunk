@@ -29,6 +29,12 @@ final readonly class ServiceTokens
         return new Tokens($access, $refresh, $expiresAt);
     }
 
+    public function reload(ServiceConnection $connection): void
+    {
+        $this->secrets->reload($connection, self::ACCESS_TOKEN);
+        $this->secrets->reload($connection, self::REFRESH_TOKEN);
+    }
+
     public function keep(ServiceConnection $connection, Tokens $tokens): void
     {
         $this->secrets->keep($connection, self::ACCESS_TOKEN, $tokens->accessToken);
