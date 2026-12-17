@@ -131,6 +131,14 @@ docker compose down            # stop, data kept
 docker compose down -v         # stop and DELETE the database
 ```
 
+### Re-encrypt legacy secrets
+
+```bash
+docker compose exec app php bin/console app:secrets:reencrypt
+```
+
+Rewrites every workspace secret still stored in the legacy `v1:` format as `v2:` (bound to its workspace and name) and prints only a count. Run it once after deploying, it reports the rows rewritten on the first run and `0` on the following ones; `v1:` values keep decrypting until the v1 path is removed.
+
 ### Audit of stock and order figures
 
 ```bash

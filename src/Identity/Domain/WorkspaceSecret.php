@@ -49,6 +49,11 @@ class WorkspaceSecret
         $this->updatedAt = $now;
     }
 
+    public function workspace(): Workspace
+    {
+        return $this->workspace;
+    }
+
     public function name(): SecretName
     {
         return SecretName::named($this->name);
