@@ -13,4 +13,8 @@ interface WorkspaceRepository
     public function get(Ulid $id): Workspace;
 
     public function findByName(string $name): ?Workspace;
+
+    public function findInvitedByName(string $name): ?Workspace;
+
+    public function nameTaken(string $name): bool;
 }

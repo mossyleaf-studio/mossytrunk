@@ -7,6 +7,7 @@ namespace App\Identity\Application\SignIn;
 use App\Identity\Application\Workspace\WorkspaceOpening;
 use App\Identity\Domain\Exception\EmailAlreadyUsed;
 use App\Identity\Domain\Exception\InvalidEmail;
+use App\Identity\Domain\Exception\WorkspaceNameTaken;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
 use App\Identity\Domain\Workspace;
@@ -48,7 +49,7 @@ final readonly class SignInHandler
         if (null === $user) {
             return null;
         }
-        if (null !== $user->accountId()) {
+        if (null !== $user->accountId() || !$command->emailVerified) {
             throw new EmailAlreadyUsed($user->email());
         }
         $user->linkAccount($command->accountId);
@@ -69,16 +70,25 @@ final readonly class SignInHandler
     {
         $invited = trim($command->workspace ?? '');
         if ('' !== $invited) {
-            return $this->workspaces->findByName($invited) ?? $this->opening->open($invited);
+            return $this->workspaces->findInvitedByName($invited) ?? $this->openInvited($invited);
         }
 
         $base = mb_substr(trim($command->name ?? '') ?: $email, 0, self::OWN_WORKSPACE_NAME_LENGTH);
         $name = $base;
-        for ($rank = 2; null !== $this->workspaces->findByName($name); ++$rank) {
+        for ($rank = 2; $this->workspaces->nameTaken($name); ++$rank) {
             $name = \sprintf('%s (%d)', $base, $rank);
         }
 
         return $this->opening->open($name);
+    }
+
+    private function openInvited(string $name): Workspace
+    {
+        if ($this->workspaces->nameTaken($name)) {
+            throw new WorkspaceNameTaken($name);
+        }
+
+        return $this->opening->openForInvitation($name);
     }
 
     private function followEmail(User $user, string $email): void

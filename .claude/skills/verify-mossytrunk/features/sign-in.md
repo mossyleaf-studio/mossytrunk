@@ -5,7 +5,7 @@ Every page shares one frame (left menu, account block, language). Sign-in goes t
 ## Sub-features
 
 - `sign-in`: opening any page signed out goes to the mock, then back to the page; `/` lands on the Carnet de bord.
-- `mock-form`: the mock's form (field `username`, optional `claims` box, button "Sign-in"): `demo`, `autre`, `volume` are fixture accounts, any other name creates a new account.
+- `mock-form`: the mock's form (field `username`, optional `claims` box, button "Sign-in"): `demo`, `autre`, `volume` are fixture accounts, any other name creates a new account (claim `mossytrunk_workspace` joins the workspace an invitation opened with that name, or opens it; a name already held by a personal workspace is refused; claim `email_verified: true` is needed to link a user from before accounts by email).
 - `login-error`: when sign-in fails, `/login` shows "Se connecter", the reason and the button "Se connecter avec mossyleaf" to retry.
 - `sign-out`: "Se déconnecter" in the sidebar account block ends the session and goes through the mock's end-session.
 - `account-block`: workspace name, e-mail, link "Gérer mon compte mossyleaf" (opens the accounts site), language select.
