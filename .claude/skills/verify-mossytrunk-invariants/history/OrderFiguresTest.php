@@ -18,15 +18,8 @@ final class OrderFiguresTest extends TestCase
 
     public function testAnOrderAlwaysRecordsWhatItsLinesAddUpTo(): void
     {
-        $failure = Generated::firstFailure($this->history(...), static fn (array $steps): ?string => (new Till())->problemAfter($steps, false));
+        $failure = Generated::firstFailure($this->history(...), static fn (array $steps): ?string => (new Till())->problemAfter($steps));
         self::assertNull($failure, (string) $failure);
-    }
-
-    public function testKnownFindingALineDiscountedBelowZero(): void
-    {
-        $finding = Generated::firstFailure($this->history(...), static fn (array $steps): ?string => (new Till())->problemAfter($steps, true));
-        self::assertNotNull($finding, 'MENDED: a line never carries more discounts than its price any more. Remove the second argument of problemAfter() and judge overDiscounted() in the test above.');
-        fwrite(\STDOUT, "\nKNOWN FINDING, a line sold for less than nothing\n{$finding}\n");
     }
 
     public function testEveryWayToChangeAnOrderIsInTheHistories(): void

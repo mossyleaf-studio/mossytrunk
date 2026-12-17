@@ -13,6 +13,22 @@ use App\Shared\Domain\Money;
 final class DiscountShares
 {
     /**
+     * @param list<OrderLine>       $lines
+     * @param list<AppliedDiscount> $discounts
+     *
+     * @return list<AppliedDiscount>
+     */
+    public static function onto(array $lines, array $discounts): array
+    {
+        $shares = self::of($discounts, $lines);
+        foreach ($shares as $index => $share) {
+            $lines[$index]->shareDiscount($share);
+        }
+
+        return self::reducedTo(Money::sum($shares), $discounts);
+    }
+
+    /**
      * @param list<AppliedDiscount> $discounts
      * @param list<OrderLine>       $lines
      *
@@ -32,7 +48,44 @@ final class DiscountShares
             $shares = self::added($shares, CostAllocation::proportionally($discount->amount, $covered));
         }
 
-        return self::added($shares, CostAllocation::proportionally($sharedByAll, $totals));
+        return self::capped(self::added($shares, CostAllocation::proportionally($sharedByAll, $totals)), $totals);
+    }
+
+    /**
+     * @param list<AppliedDiscount> $discounts
+     *
+     * @return list<AppliedDiscount>
+     */
+    private static function reducedTo(Money $shared, array $discounts): array
+    {
+        $excess = AppliedDiscount::total($discounts)->amount() - $shared->amount();
+        $reduced = [];
+        foreach (array_reverse($discounts) as $discount) {
+            $cut = min($excess, $discount->amount->amount());
+            if ($cut > 0) {
+                $discount = $discount->withAmount(Money::cents($discount->amount->amount() - $cut));
+                $excess -= $cut;
+            }
+            $reduced[] = $discount;
+        }
+
+        return array_reverse($reduced);
+    }
+
+    /**
+     * @param list<Money> $shares
+     * @param list<Money> $totals
+     *
+     * @return list<Money>
+     */
+    private static function capped(array $shares, array $totals): array
+    {
+        $capped = array_map(static fn (Money $share, Money $total): Money => $share->greaterThan($total) ? $total : $share, $shares, $totals);
+        $excess = Money::sum($shares)->subtract(Money::sum($capped));
+        $rooms = array_map(static fn (Money $total, Money $share): Money => $total->subtract($share), $totals, $capped);
+        $roomLeft = Money::sum($rooms);
+
+        return self::added($capped, CostAllocation::proportionally($excess->greaterThan($roomLeft) ? $roomLeft : $excess, $rooms));
     }
 
     /**
