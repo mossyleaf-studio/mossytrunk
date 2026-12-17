@@ -69,7 +69,9 @@ test('warns when no event exists at the order date', async ({ page, request }) =
     await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
 
     await expect(form.getByText('Aucun événement à cette date.')).toBeVisible();
+    const refused = page.waitForResponse((response) => response.url().endsWith('/api/orders') && response.request().method() === 'POST');
     await form.getByRole('button', { name: 'Enregistrer la commande' }).click();
+    expect((await refused).status()).toBe(422);
     await expect(form.getByRole('alert').filter({ hasText: 'Créez d\'abord' })).toBeVisible();
 });
 

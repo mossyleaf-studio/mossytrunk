@@ -1,0 +1,136 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "definitions": {
+        "money": {
+            "type": "object",
+            "properties": {
+                "amount": { "type": "integer" },
+                "divisor": { "type": "integer", "minimum": 1 },
+                "currency_code": { "type": "string" }
+            },
+            "required": ["amount", "divisor", "currency_code"]
+        },
+        "receipt": {
+            "type": "object",
+            "properties": {
+                "receipt_id": { "type": "integer" },
+                "create_timestamp": { "type": "integer" },
+                "created_timestamp": { "type": "integer" },
+                "update_timestamp": { "type": "integer" },
+                "updated_timestamp": { "type": "integer" },
+                "status": { "type": "string" },
+                "discount_amt": { "$ref": "#/definitions/money" },
+                "total_shipping_cost": { "$ref": "#/definitions/money" },
+                "transactions": { "type": "array", "items": { "$ref": "#/definitions/receiptTransaction" } }
+            },
+            "required": ["receipt_id", "create_timestamp", "update_timestamp", "status", "discount_amt", "total_shipping_cost", "transactions"]
+        },
+        "receiptTransaction": {
+            "type": "object",
+            "properties": {
+                "transaction_id": { "type": "integer" },
+                "listing_id": { "type": "integer" },
+                "title": { "type": "string" },
+                "sku": { "type": "string" },
+                "quantity": { "type": "integer", "minimum": 1 },
+                "price": { "$ref": "#/definitions/money" },
+                "variations": { "type": "array", "items": { "$ref": "#/definitions/variation" } }
+            },
+            "required": ["transaction_id", "listing_id", "title", "sku", "quantity", "price", "variations"]
+        },
+        "variation": {
+            "type": "object",
+            "properties": {
+                "formatted_value": { "type": "string" }
+            },
+            "required": ["formatted_value"]
+        },
+        "payment": {
+            "type": "object",
+            "properties": {
+                "payment_id": { "type": "integer" },
+                "receipt_id": { "type": "integer" },
+                "amount_fees": { "$ref": "#/definitions/money" },
+                "posted_fees": { "$ref": "#/definitions/money" },
+                "adjusted_fees": { "anyOf": [{ "$ref": "#/definitions/money" }, { "type": "null" }] }
+            },
+            "required": ["payment_id", "receipt_id", "amount_fees", "posted_fees", "adjusted_fees"]
+        },
+        "ledgerEntry": {
+            "type": "object",
+            "properties": {
+                "entry_id": { "type": "integer" },
+                "ledger_type": { "type": "string" },
+                "reference_type": { "type": "string" },
+                "reference_id": { "type": ["integer", "string"] },
+                "parent_entry_id": { "type": ["integer", "string", "null"] },
+                "amount": { "type": "integer" }
+            },
+            "required": ["entry_id", "ledger_type", "reference_type", "reference_id", "amount"]
+        },
+        "listing": {
+            "type": "object",
+            "properties": {
+                "listing_id": { "type": "integer" },
+                "title": { "type": "string" },
+                "language": { "type": "string" },
+                "description": { "type": ["string", "null"] },
+                "translations": {
+                    "type": "object",
+                    "additionalProperties": { "anyOf": [{ "$ref": "#/definitions/translation" }, { "type": "null" }] }
+                },
+                "inventory": { "$ref": "#/definitions/inventory" }
+            },
+            "required": ["listing_id", "title", "inventory"]
+        },
+        "translation": {
+            "type": "object",
+            "properties": {
+                "language": { "type": "string" },
+                "description": { "type": ["string", "null"] }
+            }
+        },
+        "inventory": {
+            "type": "object",
+            "properties": {
+                "products": { "type": "array", "items": { "$ref": "#/definitions/inventoryProduct" } },
+                "price_on_property": { "type": "array", "items": { "type": "integer" } },
+                "quantity_on_property": { "type": "array", "items": { "type": "integer" } },
+                "readiness_state_on_property": { "type": "array", "items": { "type": "integer" } }
+            },
+            "required": ["products"]
+        },
+        "inventoryProduct": {
+            "type": "object",
+            "properties": {
+                "sku": { "type": "string" },
+                "is_deleted": { "type": "boolean" },
+                "property_values": { "type": "array", "items": { "$ref": "#/definitions/propertyValue" } },
+                "offerings": { "type": "array", "items": { "$ref": "#/definitions/offering" } }
+            },
+            "required": ["sku", "is_deleted", "property_values", "offerings"]
+        },
+        "propertyValue": {
+            "type": "object",
+            "properties": {
+                "property_id": { "type": "integer" },
+                "value_ids": { "type": "array", "items": { "type": "integer" } },
+                "scale_id": { "type": ["integer", "null"] },
+                "property_name": { "type": "string" },
+                "values": { "type": "array", "items": { "type": "string" } }
+            },
+            "required": ["property_id", "value_ids", "property_name", "values"]
+        },
+        "offering": {
+            "type": "object",
+            "properties": {
+                "price": { "$ref": "#/definitions/money" },
+                "quantity": { "type": "integer", "minimum": 0 },
+                "is_enabled": { "type": "boolean" },
+                "is_deleted": { "type": "boolean" },
+                "readiness_state_id": { "type": ["integer", "null"] }
+            },
+            "required": ["price", "quantity", "is_enabled", "is_deleted"]
+        }
+    }
+}

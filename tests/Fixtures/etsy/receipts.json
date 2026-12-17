@@ -4,6 +4,8 @@
         {
             "receipt_id": 3100000001,
             "create_timestamp": 1893456000,
+            "update_timestamp": 1893456000,
+            "status": "Completed",
             "discount_amt": { "amount": 100, "divisor": 100, "currency_code": "EUR" },
             "total_shipping_cost": { "amount": 250, "divisor": 100, "currency_code": "EUR" },
             "transactions": [
@@ -14,6 +16,8 @@
         {
             "receipt_id": 3100000002,
             "create_timestamp": 1893542400,
+            "update_timestamp": 1893542400,
+            "status": "Completed",
             "discount_amt": { "amount": 0, "divisor": 100, "currency_code": "EUR" },
             "total_shipping_cost": { "amount": 0, "divisor": 100, "currency_code": "EUR" },
             "transactions": [

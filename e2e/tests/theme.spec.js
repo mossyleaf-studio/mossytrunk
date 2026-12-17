@@ -14,7 +14,9 @@ test('the user picks a theme or their own colours, and keeps them', async ({ pag
     const hex = page.getByLabel('Code hexadécimal');
     await hex.fill('#b0532c');
     await hex.press('Enter');
+    const saved = page.waitForResponse((response) => response.url().endsWith('/api/me/theme') && response.request().method() === 'PUT');
     await page.keyboard.press('Escape');
+    await saved;
     await expect(page.getByRole('radio', { name: 'Nuit' })).toHaveAttribute('aria-checked', 'false');
     await page.reload();
     await expect(html).toHaveAttribute('style', /--theme-background: #1d201b; --theme-accent: #b0532c/);
