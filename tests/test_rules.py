@@ -168,6 +168,14 @@ class LocalRulesTest(unittest.TestCase):
         listed = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))["allow"]["own-transaction"]
         self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in listed))
 
+    def test_a_listed_route_must_still_carry_the_attribute(self):
+        path = "src/Integration/Presentation/Api/ImportController.php"
+        config = {"allow": {"own-transaction": [path]}}
+        carrying = "<?php\n#[OwnTransaction('remote calls')]\nfinal class ImportController {}\n"
+        self.assertEqual(1, len(self.repo("own-transaction-listed", [(path, "<?php\nfinal class ImportController {}\n")], config)))
+        self.assertEqual(1, len(self.repo("own-transaction-listed", [], config)))
+        self.assertEqual([], self.repo("own-transaction-listed", [(path, carrying)], config))
+
     def restricted_in_repo(self, path, text):
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         return self.repo("restricted", [(path, text)], config)
