@@ -23,6 +23,7 @@ import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { toPayload } from '../../composables/supplierOrderPayload.ts';
 import { useSupplierOrderDraft } from '../../composables/useSupplierOrderDraft.js';
 import { BY_DISCOUNT, BY_PAID, useSupplierOrderPricing } from '../../composables/useSupplierOrderPricing.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const { t } = useI18n();
 
@@ -89,6 +90,9 @@ async function onSubmit() {
         emit('saved');
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => [form, adjustBy.value, paid.value]);
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -12,6 +12,8 @@ import EventForm from '../components/events/EventForm.vue';
 import { useEvents } from '../composables/useEvents.js';
 import { takeQuery } from '../composables/useQueryState.js';
 import { useSaved } from '../composables/useSaved.js';
+
+const dirty = reactive({});
 
 const { upcoming, past, load, create } = useEvents();
 const { t } = useI18n();
@@ -43,8 +45,8 @@ onMounted(load);
             </BaseCard>
         </div>
 
-        <BaseModal v-model:open="modalOpen" :title="t('events.page.new')">
-            <EventForm :submit="create" @saved="onSaved" @cancel="modalOpen = false" />
+        <BaseModal v-model:open="modalOpen" :dirty="dirty.modalOpen" :title="t('events.page.new')">
+            <EventForm v-model:dirty="dirty.modalOpen" :submit="create" @saved="onSaved" @cancel="modalOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>

@@ -13,6 +13,12 @@
         "action": "Confirm?",
         "message": "This action cannot be undone."
     },
+    "discard": {
+        "title": "Discard what you typed?",
+        "message": "What you typed will be lost.",
+        "action": "Discard",
+        "keep": "Keep editing"
+    },
     "toast": {
         "label": "Notification"
     },

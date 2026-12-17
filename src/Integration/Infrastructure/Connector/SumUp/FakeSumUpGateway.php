@@ -7,8 +7,9 @@ namespace App\Integration\Infrastructure\Connector\SumUp;
 use App\Integration\Application\ExternalSale;
 use App\Shared\Infrastructure\Http\Json;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Service\ResetInterface;
 
-final class FakeSumUpGateway implements SumUpGateway
+final class FakeSumUpGateway implements SumUpGateway, ResetInterface
 {
     /** @var list<ExternalSale>|null */
     private ?array $transactions = null;
@@ -24,6 +25,14 @@ final class FakeSumUpGateway implements SumUpGateway
         #[Autowire('%kernel.project_dir%/tests/Fixtures/sumup/transactions.json')]
         private readonly string $fixture,
     ) {
+    }
+
+    public function reset(): void
+    {
+        $this->transactions = null;
+        $this->paymentsSince = null;
+        $this->paymentsServed = 0;
+        $this->calls = 0;
     }
 
     /**

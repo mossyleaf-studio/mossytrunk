@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Support\EndToEnd;
 
+use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
+use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
+use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Shared\Application\OwnTransaction;
 use DAMA\DoctrineTestBundle\Doctrine\DBAL\StaticDriver;
 use Symfony\Component\HttpFoundation\Response;
@@ -13,8 +16,18 @@ use Symfony\Component\Routing\Attribute\Route;
 #[OwnTransaction('It moves the static connection itself')]
 final class RollbackController
 {
+    public function __construct(
+        private readonly FakeSumUpGateway $sumUp,
+        private readonly FakeEtsyGateway $etsy,
+        private readonly FakeWebsiteGateway $website,
+    ) {
+    }
+
     public function __invoke(): Response
     {
+        $this->sumUp->reset();
+        $this->etsy->reset();
+        $this->website->reset();
         StaticDriver::rollBack();
         StaticDriver::beginTransaction();
 

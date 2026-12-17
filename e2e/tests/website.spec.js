@@ -65,7 +65,7 @@ test('publish the catalogue to the website after importing the sales of its shop
     await expect(confirmation).toContainText('arrivent masqués');
     await expect(confirmation).toContainText('Les ventes du site sont importées juste avant');
     await confirmation.getByRole('button', { name: 'Publier le catalogue' }).click();
-    await expect(page.getByTestId('toast').last()).toContainText('Catalogue publié sur Site web : 2 nouveaux produits');
+    await expect(page.getByTestId('toast').last()).toContainText('Catalogue publié sur Site web : 2 nouveaux produits, 0 mis à jour, 0 retiré de la boutique.');
     await expect(page.getByTestId('toast').last()).toContainText('2 commandes du site importées avant l\'envoi');
     await expect(page.getByTestId('toast').last()).not.toContainText('Descriptions');
 

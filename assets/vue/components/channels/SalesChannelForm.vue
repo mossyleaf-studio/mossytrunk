@@ -9,6 +9,7 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import ServiceOptions from '../settings/ServiceOptions.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     channel: { type: Object, default: null },
@@ -34,6 +35,9 @@ async function onSubmit() {
         emit('saved', form.name.trim());
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => form);
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -14,6 +14,8 @@ import { useSaved } from '../composables/useSaved.js';
 import { useSession } from '../composables/useSession.js';
 import { useReferenceFormats } from '../composables/useReferenceFormats.js';
 import { usePlanningSettings } from '../composables/usePlanningSettings.js';
+
+const dirty = reactive({});
 
 const { t } = useI18n();
 
@@ -70,8 +72,9 @@ onMounted(async () => {
                 <AppearanceSettings />
             </BaseCard>
         </div>
-        <BaseModal v-model:open="formatModalOpen" :title="t('settings.references.edit', { kind: formatKind })">
+        <BaseModal v-model:open="formatModalOpen" :dirty="dirty.formatModalOpen" :title="t('settings.references.edit', { kind: formatKind })">
             <ReferenceFormatForm
+                v-model:dirty="dirty.formatModalOpen"
                 v-if="editingFormat"
                 :key="editingFormat.kind"
                 :format="editingFormat"

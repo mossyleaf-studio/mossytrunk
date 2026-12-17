@@ -20,6 +20,7 @@ import { rowKey } from '../../composables/useRowKey.ts';
 import { describePeriod, describeRange } from '../../composables/useRulePrice.js';
 import { formatDate } from '../../composables/useDate.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     rule: { type: Object, default: null },
@@ -54,6 +55,9 @@ async function onSubmit() {
         }
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => form);
 </script>
 
 <template>

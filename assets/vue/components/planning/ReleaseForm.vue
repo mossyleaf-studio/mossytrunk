@@ -10,6 +10,7 @@ import TargetPicker from './TargetPicker.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { usePlanning, useTarget } from '../../composables/usePlanning.js';
 import { usePlanningSettings } from '../../composables/usePlanningSettings.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     owner: { type: Object, required: true },
@@ -28,6 +29,7 @@ const steps = ref(props.release?.steps.map(({ label, days, perDesign, waiting, d
 onMounted(async () => {
     const settings = props.release ? null : await loadSettings();
     if (settings) steps.value = settings.steps.map((step) => ({ ...step }));
+    settle();
 });
 
 const onSubmit = () => run(async () => {
@@ -35,6 +37,9 @@ const onSubmit = () => run(async () => {
     await (props.release ? replan(props.release.id, payload) : plan(props.owner, payload));
     emit('saved');
 });
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+const { settle } = useFormDirty(dirty, () => [moment.value, day.value, eventId.value, steps.value]);
 </script>
 
 <template>

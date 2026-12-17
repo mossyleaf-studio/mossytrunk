@@ -13,6 +13,7 @@ import FormSection from '../ui/FormSection.vue';
 import { toBasisPoints } from '../../composables/cents.ts';
 import { COST_KINDS } from '../../composables/useChannelCosts.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     cost: { type: Object, default: null },
@@ -39,6 +40,9 @@ async function onSubmit() {
         emit('saved', form.label.trim());
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => form);
 </script>
 
 <template>

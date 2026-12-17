@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -22,6 +22,8 @@ import { visit } from '../composables/useNavigation.js';
 import { listUrl } from '../composables/useQueryState.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useSaved } from '../composables/useSaved.js';
+
+const dirty = reactive({});
 
 const props = defineProps({
     designId: { type: String, required: true },
@@ -139,11 +141,11 @@ onMounted(() => Promise.all([load(), loadGabarits(), loadBoard(), loadTypes(), l
             </div>
         </div>
 
-        <BaseModal v-model:open="releaseOpen" :title="ownRelease ? t('planning.form.editTitle') : t('planning.form.planTitle')">
-            <ReleaseForm :owner="{ kind: 'design', id: designId }" :release="ownRelease" @saved="onReleaseSaved" @cancel="releaseOpen = false" />
+        <BaseModal v-model:open="releaseOpen" :dirty="dirty.releaseOpen" :title="ownRelease ? t('planning.form.editTitle') : t('planning.form.planTitle')">
+            <ReleaseForm v-model:dirty="dirty.releaseOpen" :owner="{ kind: 'design', id: designId }" :release="ownRelease" @saved="onReleaseSaved" @cancel="releaseOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="editOpen" :title="t('designs.detail.editTitle')">
-            <DesignForm v-if="design" :design="design" :collections="board?.collections ?? []" :submit="update" @saved="onSaved" @cancel="editOpen = false" />
+        <BaseModal v-model:open="editOpen" :dirty="dirty.editOpen" :title="t('designs.detail.editTitle')">
+            <DesignForm v-model:dirty="dirty.editOpen" v-if="design" :design="design" :collections="board?.collections ?? []" :submit="update" @saved="onSaved" @cancel="editOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>
