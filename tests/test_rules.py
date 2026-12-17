@@ -172,6 +172,13 @@ class LocalRulesTest(unittest.TestCase):
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         return self.repo("restricted", [(path, text)], config)
 
+    def test_a_connector_sends_its_requests_through_its_http_class(self):
+        call = "return $this->client->request('GET', $url);\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", call)))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyHttp.php", call))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", "return $this->http->get($app, $token, $url);\n"))
+        self.assertEqual([], self.restricted_in_repo("tests/Support/FakeGateway.php", call))
+
     def test_only_the_transaction_classes_flush(self):
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->entityManager->flush();\n")))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineTransaction.php", "$this->entityManager->flush();\n"))

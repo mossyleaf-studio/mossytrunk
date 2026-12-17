@@ -15,8 +15,8 @@ use App\Integration\Infrastructure\Connector\Etsy\ShowEtsyReceiptCommand;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\ExternalSales;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -106,7 +106,7 @@ final class ShowEtsyReceiptCommandTest extends KernelTestCase
             self::getContainer()->get(WorkspaceRepository::class),
             self::getContainer()->get(EntityManagerInterface::class),
             self::getContainer()->get(ServiceCredentials::class),
-            new EtsyShopApi(new EtsyHttp($client), $clock),
+            new EtsyShopApi(new EtsyHttp($client, $clock), $clock),
             self::getContainer()->get('security.token_storage'),
         );
     }

@@ -1,0 +1,53 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useToast } from './useToast.js';
+
+const api = { put: vi.fn(), del: vi.fn(), load: vi.fn() };
+vi.mock('./useApi.ts', () => ({ useApi: () => api }));
+vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
+
+const { useReleaseActions } = await import('./usePlanning.js');
+const toasts = useToast().toasts as Array<{ type: string; message: string }>;
+const summary = () => toasts.map((toast) => [toast.type, toast.message]);
+
+describe('useReleaseActions', () => {
+    beforeEach(() => {
+        toasts.splice(0);
+        vi.resetAllMocks();
+    });
+
+    it('toasts a planned release then reloads', async () => {
+        const reload = vi.fn();
+        await useReleaseActions({ reload }).saved('Spring', true);
+        expect(summary()).toEqual([['success', 'planning.toast.planned']]);
+        expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it('toasts a replanned release', async () => {
+        await useReleaseActions({ reload: vi.fn() }).saved('Spring', false);
+        expect(summary()).toEqual([['success', 'planning.toast.replanned']]);
+    });
+
+    it('cancels a release, toasts then reloads', async () => {
+        const reload = vi.fn();
+        await useReleaseActions({ reload }).cancelled('Spring', { id: 'r1' });
+        expect(api.del).toHaveBeenCalledWith('/api/releases/r1');
+        expect(summary()).toEqual([['success', 'planning.toast.cancelled']]);
+        expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the release listed when cancelling fails', async () => {
+        api.del.mockRejectedValue(new Error('Refused'));
+        const reload = vi.fn();
+        await useReleaseActions({ reload }).cancelled('Spring', { id: 'r1' });
+        expect(summary()).toEqual([['error', 'Refused']]);
+        expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('reloads after a step is ticked, even when it fails', async () => {
+        api.put.mockRejectedValue(new Error('Refused'));
+        const reload = vi.fn();
+        await useReleaseActions({ reload }).ticked({ id: 'r1' }, 'print', true);
+        expect(api.put).toHaveBeenCalledWith('/api/releases/r1/steps', { step: 'print', done: true });
+        expect(reload).toHaveBeenCalledOnce();
+    });
+});
