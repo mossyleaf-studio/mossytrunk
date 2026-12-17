@@ -9,7 +9,7 @@ description: "Checks mossytrunk's promises on stock and order figures: two reque
 sh .claude/skills/verify-mossytrunk-invariants/check.sh
 ```
 
-About 45 seconds. The first run also fetches the PHP packages. It needs Docker only: it starts its own Postgres with no published port, removes it at the end and keeps one volume (`formal-mossytrunk_vendor`). It reads the project and writes nothing in it. It ends with `PASS` (exit 0) or `FAIL` (exit 1).
+About 45 seconds on an idle machine, three minutes when other Docker stacks are busy. The first run also fetches the PHP packages. It needs Docker only: it starts its own Postgres with no published port, removes it at the end and keeps one volume (`formal-mossytrunk_vendor`). It reads the project and writes nothing in it. It ends with `PASS` (exit 0) or `FAIL` (exit 1).
 
 Run part of it:
 
@@ -20,17 +20,18 @@ sh check.sh overlap "place an order" "import a new sale"   one pair, explained s
 SEED=7 HISTORIES=50000 sh check.sh history              other histories, or more of them
 ```
 
-First see what moved since the last confirmed state (commit `afe4a23c`):
+First see what moved in the covered code since the sync commit `1987c671` (see the coverage record below):
 
 ```
-git diff --stat afe4a23c -- src migrations
+git diff --stat 1987c671 -- src migrations config
+git log --oneline 1987c671.. -- src migrations config
 ```
 
 ## What is promised
 
 | Promise, and the harm if it breaks | Code | Check |
 | --- | --- | --- |
-| **Two requests at the same moment give the same result as one after the other.** Otherwise a sale, a refund or a parcel silently disappears from the stock, or counts twice. | the handlers behind the 19 API calls in `overlap/Shop.php`, their SQL, the indexes | `overlap/`: real requests on a real Postgres |
+| **Two requests at the same moment give the same result as one after the other.** Otherwise a sale, a refund or a parcel silently disappears from the stock, or counts twice. | the 19 routes of `overlap/Shop.php`, listed with their handlers in the coverage record | `overlap/`: real requests on a real Postgres |
 | **The units on hand are what came in minus what went out, and the lots agree.** Otherwise the shops sell units that are gone, or hide units still there. | `StockItem`, `StockLot`, `StockCheck`, `StockKeeper`, `SupplierOrder`, `SupplierOrderStock` | `history/StockHistoryTest` |
 | **What was paid for the stock is the cost of the units sold plus the cost of those left, to the cent, the oldest lot first.** Otherwise every margin and result is wrong. | `StockItem::withdraw`, `StockLot::consume`, `Money::prorate` | same |
 | **Deleting an order leaves the stock as if it had never been placed** (K7). Otherwise correcting a mistake makes a new one. | `StockKeeper::cancelSale`, `StockItem::cancelWithdrawal`, `cancelReturnOf` | same |
@@ -68,16 +69,60 @@ Never loosen a promise or add a line to `known.txt` to get a pass. Only the owne
 
 ## Coverage record
 
-Confirmed at commit `37e9412b` on 2026-12-17: 361 pairs, none known to break; 8 tests, 3 of which print a known finding. Move this line and the commit above forward only after `check.sh` passes on the new commit and the findings were read again.
+Sync commit: **`1987c671`** (main, 2026-12-17). At that commit the three checks below were confirmed to describe the code: the covered files were diffed from the previous sync commit, each change was read, `check.sh` passed (361 pairs, none broken; 8 tests, 3 of which print a known finding), and each check was seen failing on a scratch break of the real code.
 
-Each check was seen failing on a broken copy of the code:
+Move the sync commit forward only after you confirmed that the verification describes the code at the new commit: diff the files below from the sync commit, read each change, mend the harness from the code (never to get a pass), run `check.sh`, and see each check you mended fail on a scratch break. Record a commit of `main`: branch commits are squashed away on merge. Leave the sync commit where it is for a check you could not bring back in line, and say so.
+
+**overlap** (`overlap/`): every table of the database after each pair, on a real Postgres with the real migrations.
+
+| Call in `Shop::calls()` | Controller (`src/<Context>/Presentation/Api/`) | Handler (`src/<Context>/Application/`) |
+| --- | --- | --- |
+| place an order, place an order for a never-stocked product | `Order/…/PlaceOrderController` | `PlaceOrder/PlaceOrderHandler`, `OrderPlacement` |
+| refund an order | `Order/…/RefundOrderController` | `RefundOrder/RefundOrderHandler` |
+| delete an order | `Order/…/DeleteOrderController` | `DeleteOrder/DeleteOrderHandler` |
+| merge two orders | `Order/…/MergeOrdersController` | `MergeOrders/MergeOrdersHandler` |
+| grant a discount | `Order/…/GrantOrderDiscountController` | `GrantOrderDiscount/GrantOrderDiscountHandler` |
+| add supplies to an order | `Order/…/AddOrderSuppliesController` | `AddOrderSupplies/AddOrderSuppliesHandler` |
+| take a supply off an order | `Order/…/RemoveOrderSupplyController` | `RemoveOrderSupply/RemoveOrderSupplyHandler` |
+| link a product to a line | `Order/…/IdentifyOrderLineController` | `IdentifyOrderLine/IdentifyOrderLineHandler` |
+| split a line | `Order/…/SplitOrderLineController` | `SplitOrderLine/SplitOrderLineHandler` |
+| restock by hand | `Stock/…/RestockController` | `Restock/RestockHandler` |
+| count the stock | `Stock/…/TakeStockCheckController` | `TakeStockCheck/TakeStockCheckHandler` |
+| receive a parcel | `Purchasing/…/ReceiveSupplierOrderController` | `ReceiveSupplierOrder/ReceiveSupplierOrderHandler` |
+| correct a received parcel | `Purchasing/…/ReviseSupplierOrderController` | `ReviseSupplierOrder/ReviseSupplierOrderHandler` |
+| merge two received parcels | `Purchasing/…/MergeSupplierOrdersController` | `MergeSupplierOrders/MergeSupplierOrdersHandler` |
+| delete a parcel not received | `Purchasing/…/DeleteSupplierOrderController` | `DeleteSupplierOrder/DeleteSupplierOrderHandler` |
+| import a new sale, import a cancellation | `Integration/…/ImportSalesController` | `ImportSales/ImportSalesHandler` (with `FakeWebsiteGateway`) |
+| move a product onto another | `Product/…/MoveVariantController` | `MoveVariant/MoveVariantHandler`, `SalesHistoryMove` |
+
+And what serializes them, in `src/Shared/Infrastructure/Persistence/Doctrine/`: `RequestTransaction`, `RequestWorkspaceLock::__invoke`, `WorkspaceLock::take`, `DoctrineAtomicChange::apply`; the indexes and foreign keys of `migrations/` and `DeclaredForeignKeys`.
+
+**StockHistoryTest** (`history/Shelf.php`): the real classes, repositories in memory.
+
+- `src/Stock/Application/StockKeeper.php`: `withdraw`, `giveBack`, `takeBack`, `cancelSale`, `move`.
+- `src/Purchasing/Application/SupplierOrderStock.php`: `follow`, `moveInto`, with `src/Order/Application/MissingCosts.php` and `RevisedLotCosts.php`.
+- `src/Stock/Domain/StockItem.php`: `open`, `receive`, `withdraw`, `cancelWithdrawal`, `takeBack`, `cancelReturnOf`, `correctTo`, `absorb`, `restate`, `moveLotsOf`, `remainingValue`; `StockLots.php` (the FIFO ledger behind them); `StockLot.php`: `consume`, `refill`, `revisedAs`, `remainingValue`; `StockCheck.php`: `take`, with `StockCheckLine.php` and `StockCount.php`; `LotRevision.php`.
+- `src/Purchasing/Domain/SupplierOrder.php`: `place`, `receive`, `revise`, `absorb`, with `SupplierOrderLine.php`.
+- `src/Order/Domain/Order.php`: `place`, `imported`, `refund`, `useSupply`, `returnSupply`, `moveSales`, `costOfGoods`, `suppliesCost`.
+- `src/Shared/Domain/Money.php`: `prorate`, `add`, `sum`.
+- The order of calls copied from `src/Order/Application/OrderPlacement.php`, `RefundOrder/RefundOrderHandler.php`, `OrderDeletion.php` (used by `DeleteOrderHandler`), `RemoveOrderSupply/RemoveOrderSupplyHandler.php`, `src/Product/Application/MoveVariant/SalesHistoryMove.php`, `src/Purchasing/Application/MergeSupplierOrders/MergeSupplierOrdersHandler.php`.
+
+**OrderFiguresTest** (`history/Till.php`): the real classes.
+
+- `src/Order/Domain/Order.php`: every public method, sorted in `OrderFiguresTest` into changes, changes with no figure, and reads; those in `CHANGES_IN_THE_HISTORIES` run in `Till::apply()`.
+- `src/Order/Domain/OrderLine.php`, `OrderSupply.php`, `OrderMerge.php` (`canAbsorb`, `absorb`), `DiscountShares.php`, `Basket.php`, `ImportedReceipt.php`, `ImportedSales.php`.
+- `src/Shared/Domain/CostAllocation.php`, `AppliedDiscount.php`, `Money.php`; `src/Stock/Domain/LotRevision.php` (`newCostOf`).
+
+Each check was seen failing on a broken copy of the code (the first three at `1987c671`, the others when the checks were written):
 
 | Break | What failed |
 | --- | --- |
+| `RequestWorkspaceLock` returns before `take()` | 160 of the 361 pairs |
+| `Order::splitLine` without `record()` | order figures (subtotal recorded short) |
+| `StockItem::cancelReturnOf` does nothing | units on hand, deleting an order |
 | the unique index on imported sales dropped | `import a new sale + import a new sale` |
 | `StockItem::absorb` forgets the balance; `restate` does not rebalance; `moveLotsOf` forgets a lot | units on hand |
 | `StockLot::consume` rounds each unit alone | cost of the units |
-| `cancelReturnOf` does nothing | deleting an order |
 | `record()` taken out of `splitLine`; postage not recorded; leftover cents dropped; shipping dropped by a merge | order figures |
 
 Every write request holds its workspace's advisory lock (`WorkspaceLock`), so all 361 pairs pass and `overlap/known.txt` is empty.
@@ -106,3 +151,6 @@ Every write request holds its workspace's advisory lock (`WorkspaceLock`), so al
 - **Order and parcel references**: a unique index refuses a duplicate.
 - **URSSAF periods and rates**: short arithmetic with tests on its edges.
 - **Screens**: nothing there decides a figure.
+- **Console commands**: `app:*` commands that write (`CoverRuleDiscountsCommand`) run their handler through `AtomicChange` since #250, so they take the same lock; a command overlapping a request is not tried here. `WorkspaceLockTest` covers it.
+- **Other write routes** (withdraw a discount, postage, channel charges, missing costs, deleting a selection, dismissing a count line, catalogue imports, linking a service item…): not in `Shop::calls()`. `RequestWorkspaceLock` takes the lock for every signed-in write, which the 19 calls prove, but their own SQL is not tried pair by pair.
+- **Amounts read from SumUp and Etsy** (`Money::fromDecimal`, `EtsyMoney`, #253): the overlap starts from an `ExternalSale` already in cents. Their unit tests cover the parsing.
