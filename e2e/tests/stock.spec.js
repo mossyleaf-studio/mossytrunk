@@ -55,6 +55,39 @@ test('an inventory with missing units flags a missing order until it is dismisse
     await expect(banner).toHaveCount(0);
 });
 
+test('a click on the inventory save while the page is still leaving sends one stock check', async ({ page, request }) => {
+    const product = await createProduct(request, { name: unique('Pin'), sellingPrice: 800 });
+    await restock(request, product, { quantity: 10, totalPaid: 2_000 });
+    const event = await createEvent(request);
+    const saves = [];
+    page.on('request', (sent) => {
+        if (sent.method() === 'POST' && sent.url().endsWith(`/api/events/${event.id}/stock-checks`)) saves.push(sent);
+    });
+
+    await page.goto(`/events/${event.id}/stock-check`);
+    await page.getByLabel('Rechercher un article').fill(product.name);
+    const count = page.getByLabel(`Quantité comptée de ${product.name}`);
+    await count.fill('7');
+    await count.press('Enter');
+
+    let leave;
+    const held = new Promise((resolve) => { leave = resolve; });
+    await page.route(new RegExp(`/events/${event.id}$`), async (route) => {
+        await held;
+        await route.continue();
+    });
+
+    const save = page.getByRole('button', { name: "Enregistrer l'inventaire" });
+    await save.click();
+    await expect(page.getByTestId('toast').last()).toContainText('Inventaire enregistré');
+    await expect(save).toBeDisabled();
+    await save.click({ force: true });
+    leave();
+
+    await expect(page).toHaveURL(new RegExp(`/events/${event.id}$`));
+    expect(saves).toHaveLength(1);
+});
+
 test('flyers missing at the inventory are consumed by the event, not flagged', async ({ page, request }) => {
     const type = await createType(request, unique('Papeterie'), { prefixesNames: false });
     const name = unique('Flyer');
