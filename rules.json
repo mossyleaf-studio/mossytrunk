@@ -105,13 +105,6 @@
         },
         {
             "file": "src/Order/Domain/Order.php",
-            "props": ["paymentMethod"],
-            "writers": ["takeIn"],
-            "mustCall": "assertOpen",
-            "reason": "a merge changes what the user keeps of the sale, which a refunded order refuses (O25): it checks that both orders are open"
-        },
-        {
-            "file": "src/Order/Domain/Order.php",
             "props": ["status", "refundedAt"],
             "writers": ["refund", "cancel"],
             "reason": "an order's status changes only with the date that goes with it, through the methods that refund or cancel it"
@@ -312,6 +305,14 @@
             "App\\Discount\\Domain\\DiscountRule": 38
         }
     },
+    "mustCall": [
+        {
+            "file": "src/Order/Domain/Order.php",
+            "call": "assertOpen",
+            "methods": ["settleCharge", "recost", "useSupply", "returnSupply", "lineToIdentify", "splitLine", "grantDiscount", "withdrawDiscount", "takeIn"],
+            "reason": "what the user changes by hand about a sale is refused on a refunded order (O25); identifyLine is guarded through lineToIdentify"
+        }
+    ],
     "onlyCallers": [
         {
             "method": "reschedule",
