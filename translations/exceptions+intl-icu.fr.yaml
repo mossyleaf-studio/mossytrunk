@@ -110,6 +110,7 @@ order:
     line_already_identified: '« {label} » a déjà un produit.'
     already_refunded: 'La commande {reference} est déjà remboursée.'
     refunded_locked: 'La commande {reference} est remboursée : elle ne peut plus être modifiée.'
+    manual_discount_blocks_settlement: 'Cette commande porte une remise accordée à la main, qu’un ajustement modifierait : retirez-la d’abord.'
     unknown_product_chosen: 'Choisissez un produit du catalogue.'
     discount_exceeds_subtotal: 'Les remises ne peuvent pas dépasser le montant de la commande.'
     empty: 'Une commande doit contenir au moins un produit.'

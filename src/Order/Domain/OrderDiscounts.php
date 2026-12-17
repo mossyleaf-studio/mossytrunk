@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Order\Domain;
 
+use App\Order\Domain\Exception\ManualDiscountBlocksSettlement;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Money;
@@ -20,6 +21,10 @@ final class OrderDiscounts
      */
     public static function chargedAs(array $discounts, Money $recordedGoods, Money $charged, string $label): array
     {
+        if ([] !== array_filter($discounts, static fn (AppliedDiscount $discount): bool => $discount->isManual())) {
+            throw new ManualDiscountBlocksSettlement();
+        }
+
         $gap = $recordedGoods->subtract($charged);
 
         return $gap->isZero() ? $discounts : self::withLabelled($discounts, $label, $gap);

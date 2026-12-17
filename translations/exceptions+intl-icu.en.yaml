@@ -110,6 +110,7 @@ order:
     line_already_identified: '“{label}” already has a product.'
     already_refunded: 'Order {reference} is already refunded.'
     refunded_locked: 'Order {reference} is refunded: it can no longer be changed.'
+    manual_discount_blocks_settlement: 'This order carries a discount granted by hand, which a settlement would change: remove it first.'
     unknown_product_chosen: 'Choose a product from the catalogue.'
     discount_exceeds_subtotal: 'Discounts cannot exceed the order amount.'
     empty: 'An order must contain at least one product.'

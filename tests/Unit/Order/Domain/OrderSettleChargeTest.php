@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Order\Domain;
 
+use App\Discount\Domain\DiscountRule;
+use App\Discount\Domain\DiscountTrigger;
+use App\Order\Domain\Exception\ManualDiscountBlocksSettlement;
 use App\Order\Domain\Exception\RefundedOrderLocked;
 use App\Order\Domain\ImportedReceipt;
 use App\Order\Domain\Order;
@@ -12,6 +15,7 @@ use App\Order\Domain\OrderLine;
 use App\Order\Domain\PaymentMethod;
 use App\Product\Domain\Product;
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Money;
 use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestMoment;
@@ -60,6 +64,14 @@ final class OrderSettleChargeTest extends TestCase
         $order->refund(new \DateTimeImmutable('2026-10-03'));
 
         DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->settleCharge(Money::cents(1_860), 'Remise Etsy'));
+    }
+
+    public function testAnOrderCarryingAManualDiscountIsRefusedBecauseTheDiscountMovesWithTheGap(): void
+    {
+        $order = $this->etsyOrder(1_800);
+        $order->grantDiscount(DiscountRule::create(TestWorkspace::get(), 'Cadeau', [], DiscountAction::percentOff(1_000), null, DiscountTrigger::Manual)->grantOn(...));
+
+        DomainExceptions::assertThrown(new ManualDiscountBlocksSettlement(), fn () => $order->settleCharge(Money::cents(1_700), 'Remise Etsy'));
     }
 
     private function etsyOrder(int $charged): Order
