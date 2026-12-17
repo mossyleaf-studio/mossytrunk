@@ -7,8 +7,8 @@
 ## First install
 
 ```bash
-mkdir -p ~/glitchtip && cd ~/glitchtip
-# copy compose.yaml, .env.dist and README.md here
+mkdir -p /mnt/glitchtip && cd /mnt/glitchtip
+# copy compose.yaml, compose.override.yaml, .env.dist and README.md here
 cp .env.dist .env
 chmod 600 .env
 ```
@@ -35,19 +35,32 @@ docker compose logs -f web
 
 ## Reverse proxy
 
-Give it its own subdomain behind the same proxy as the app, forwarding `Host` and the `X-Forwarded-*` headers. Caddy:
+On duprat.cloud the shared Caddy (`/mnt/proxy`) reaches the apps over the external `web` network. `compose.override.yaml` drops the host port and joins `web` with the alias `glitchtip`, like the apps' overrides. In `/mnt/proxy/conf/Caddyfile`:
 
 ```caddyfile
-glitchtip.duprat.cloud {
-    reverse_proxy 127.0.0.1:8000
+glitchtip.mossyleaf.studio {
+	import app glitchtip:8000 20MB
 }
 ```
 
-The app reaches GlitchTip through this public https address (the DSN), so the DNS record and certificate must exist before the first event.
+then `sudo docker exec caddy caddy reload --config /etc/caddy/Caddyfile`. `*.mossyleaf.studio` already resolves to the server. The app reaches GlitchTip through this public https address (the DSN).
+
+## Sign-in with mossyleaf accounts
+
+GlitchTip signs in through mossyleaf accounts (OIDC application `glitchtip` of the accounts blueprint, open to `authentik Admins`). One client secret, generated on the server, sits in two places: `GLITCHTIP_CLIENT_SECRET` (with `GLITCHTIP_URL=https://glitchtip.mossyleaf.studio`) in `/mnt/mossyleaf-accounts/.env`, and `/mnt/glitchtip/.oidc-client-secret` (mode 600). The provider is registered once in GlitchTip:
+
+```bash
+sudo docker compose exec -T -e OIDC_SECRET="$(cat .oidc-client-secret)" web python manage.py shell -c '
+import os
+from allauth.socialaccount.models import SocialApp
+SocialApp.objects.update_or_create(provider="openid_connect", provider_id="mossyleaf", defaults=dict(name="mossyleaf", client_id="glitchtip", secret=os.environ["OIDC_SECRET"], settings={"server_url": "https://accounts.mossyleaf.studio/application/o/glitchtip/"}))'
+```
+
+The login page then offers « mossyleaf ». While GlitchTip has no user, the first sign-in creates the account; afterwards `ENABLE_USER_REGISTRATION=false` refuses new accounts.
 
 ## First admin and project
 
-1. Open `GLITCHTIP_DOMAIN` and register: the first account is the admin (registration refuses everyone else afterwards while `ENABLE_USER_REGISTRATION=false`).
+1. Open `GLITCHTIP_DOMAIN` and sign in with « mossyleaf »: the first account is the admin.
 2. Create an organization (`ENABLE_ORGANIZATION_CREATION=false` only blocks creation by users other than the first; set it to `true` for this step if GlitchTip refuses, then back to `false` and `docker compose up -d`).
 3. Create a project « MossyTrunk » (platform: Symfony / PHP) and copy its DSN (Project settings › Client Keys).
 4. Put it in the app's `.env` (`/mnt/mossytrunk/.env` on the server): `SENTRY_DSN=https://<key>@glitchtip.duprat.cloud/1`, then `docker compose up -d --force-recreate app` in the app's folder. The DSN is a write-only ingest key, not a login.

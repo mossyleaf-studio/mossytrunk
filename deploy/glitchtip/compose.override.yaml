@@ -1,0 +1,13 @@
+services:
+  web:
+    ports: !reset []
+    networks:
+      default:
+      proxy:
+        aliases:
+          - glitchtip
+
+networks:
+  proxy:
+    name: web
+    external: true
