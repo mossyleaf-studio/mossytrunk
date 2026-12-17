@@ -6,7 +6,6 @@ namespace App\Tests\Unit\Order\Application;
 
 use App\Order\Application\RevisedLotCosts;
 use App\Order\Domain\Basket;
-use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderRepository;
@@ -41,6 +40,6 @@ final class RevisedLotCostsTest extends TestCase
     {
         $item = (new OrderedItem($product->sellable(null), 10))->costing(Money::cents(200));
 
-        return Order::placeOn($reference, new Ulid(), TestWorkspace::get(), new \DateTimeImmutable('2026-07-10'), new Basket([$item]), new NoChannelCharges());
+        return Order::placeOn($reference, new Ulid(), TestWorkspace::get(), new \DateTimeImmutable('2026-07-10'), new Basket([$item]), []);
     }
 }

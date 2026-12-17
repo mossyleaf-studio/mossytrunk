@@ -22,7 +22,6 @@ use App\Integration\Domain\ServiceConnection;
 use App\Integration\Domain\UnknownItems;
 use App\Order\Domain\EventReference;
 use App\Order\Domain\ImportedReceipt;
-use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\PaymentMethod;
@@ -291,7 +290,7 @@ final class ProductionVolumeStory extends Story
         }
         $charged = array_reduce($items, static fn (Money $total, OrderedItem $ordered): Money => $total->add($ordered->item->sellingPrice->multiply($ordered->quantity)), Money::zero());
         $transaction = (string) new Ulid();
-        $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, null === $event ? null : new EventReference($event->id(), $event->name(), $event->period()), (null === $event ? $shop : $market)->id(), $items, new ImportedReceipt('sumup', $transaction, 'TX'.substr($transaction, -10), $placedAt, $charged, Money::zero(), PaymentMethod::Card, $charged->percentage(175), [], 'Remise'), new NoChannelCharges()));
+        $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, null === $event ? null : new EventReference($event->id(), $event->name(), $event->period()), (null === $event ? $shop : $market)->id(), $items, new ImportedReceipt('sumup', $transaction, 'TX'.substr($transaction, -10), $placedAt, $charged, Money::zero(), PaymentMethod::Card, $charged->percentage(175), [], 'Remise', 'Frais SumUp'), []));
         if (null === $event) {
             return;
         }

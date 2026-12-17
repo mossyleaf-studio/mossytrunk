@@ -12,7 +12,6 @@ use App\Order\Domain\Exception\RefundedOrderLocked;
 use App\Order\Domain\Exception\SplitWorthLessThanLine;
 use App\Order\Domain\Exception\UnknownProductChosen;
 use App\Order\Domain\ImportedReceipt;
-use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderLine;
@@ -49,7 +48,7 @@ final class OrderSplitLineTest extends TestCase
         $order->splitLine($this->unknownLine($order)->id(), [
             (new OrderedItem($this->print->sellable(null), 1))->costing(Money::cents(100)),
             (new OrderedItem($this->keychain->sellable(null), 1))->costing(Money::cents(300)),
-        ], [], 'Remise SumUp', [], new NoChannelCharges());
+        ], [], 'Remise SumUp', []);
 
         self::assertSame([['Print', 2, 100], ['Keychain', 1, 300]], array_map(static fn (OrderLine $line): array => [$line->label(), $line->quantity(), $line->cost()->amount()], $order->lines()));
         self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(600))], $order->appliedDiscounts());
@@ -61,7 +60,7 @@ final class OrderSplitLineTest extends TestCase
         $order = $this->typedAmount(1_000);
         $lot = new AppliedDiscount('Print et porte-clés', Money::cents(399), new Ulid());
 
-        $order->splitLine($this->unknownLine($order)->id(), [new OrderedItem($this->print->sellable(null), 1), new OrderedItem($this->keychain->sellable(null), 1)], [$lot], 'Remise SumUp', [], new NoChannelCharges());
+        $order->splitLine($this->unknownLine($order)->id(), [new OrderedItem($this->print->sellable(null), 1), new OrderedItem($this->keychain->sellable(null), 1)], [$lot], 'Remise SumUp', []);
 
         self::assertEquals([$lot], $order->appliedDiscounts());
         self::assertSame(1_001, $order->total()->amount());
@@ -73,14 +72,14 @@ final class OrderSplitLineTest extends TestCase
         $lineId = $this->unknownLine($order)->id();
         $known = $order->lines()[0];
 
-        DomainExceptions::assertThrown(new SplitWorthLessThanLine('Unknown', Money::cents(400), Money::cents(1_000)), fn () => $order->splitLine($lineId, [new OrderedItem($this->print->sellable(null), 1)], [], 'Remise SumUp', [], new NoChannelCharges()));
-        DomainExceptions::assertThrown(new LineAlreadyIdentified('Print'), fn () => $order->splitLine($known->id(), [new OrderedItem($this->keychain->sellable(null), 1)], [], 'Remise SumUp', [], new NoChannelCharges()));
+        DomainExceptions::assertThrown(new SplitWorthLessThanLine('Unknown', Money::cents(400), Money::cents(1_000)), fn () => $order->splitLine($lineId, [new OrderedItem($this->print->sellable(null), 1)], [], 'Remise SumUp', []));
+        DomainExceptions::assertThrown(new LineAlreadyIdentified('Print'), fn () => $order->splitLine($known->id(), [new OrderedItem($this->keychain->sellable(null), 1)], [], 'Remise SumUp', []));
 
-        DomainExceptions::assertThrown(new EmptyOrder(), fn () => $order->splitLine($lineId, [], [], 'Remise SumUp', [], new NoChannelCharges()));
-        DomainExceptions::assertThrown(new UnknownProductChosen(), fn () => $order->splitLine($lineId, [new OrderedItem(SellableItem::unknown('Other', Money::cents(1_000)), 1)], [], 'Remise SumUp', [], new NoChannelCharges()));
+        DomainExceptions::assertThrown(new EmptyOrder(), fn () => $order->splitLine($lineId, [], [], 'Remise SumUp', []));
+        DomainExceptions::assertThrown(new UnknownProductChosen(), fn () => $order->splitLine($lineId, [new OrderedItem(SellableItem::unknown('Other', Money::cents(1_000)), 1)], [], 'Remise SumUp', []));
 
         $order->refund(new \DateTimeImmutable('2026-07-11'));
-        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->splitLine($lineId, [new OrderedItem($this->keychain->sellable(null), 1)], [], 'Remise SumUp', [], new NoChannelCharges()));
+        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->splitLine($lineId, [new OrderedItem($this->keychain->sellable(null), 1)], [], 'Remise SumUp', []));
     }
 
     public function testAmountsTypedForOneBasketAreSplitTogether(): void
@@ -89,8 +88,8 @@ final class OrderSplitLineTest extends TestCase
         $order = $this->typedAmount(400, [new OrderedItem(SellableItem::unknown('Unknown', Money::cents(400)), 1)], 800);
         [$first, $second] = array_map(static fn (OrderLine $line): Ulid => $line->id(), $order->lines());
 
-        DomainExceptions::assertThrown(new SplitWorthLessThanLine('Unknown', Money::cents(600), Money::cents(800)), fn () => $order->splitLine($first, [new OrderedItem($sticker->sellable(null), 2)], [], 'Remise SumUp', [$second], new NoChannelCharges()));
-        $order->splitLine($first, [new OrderedItem($sticker->sellable(null), 3)], [], 'Remise SumUp', [$second, $first], new NoChannelCharges());
+        DomainExceptions::assertThrown(new SplitWorthLessThanLine('Unknown', Money::cents(600), Money::cents(800)), fn () => $order->splitLine($first, [new OrderedItem($sticker->sellable(null), 2)], [], 'Remise SumUp', [$second]));
+        $order->splitLine($first, [new OrderedItem($sticker->sellable(null), 3)], [], 'Remise SumUp', [$second, $first]);
 
         self::assertSame([['Sticker', 3, 300]], array_map(static fn (OrderLine $line): array => [$line->label(), $line->quantity(), $line->unitPrice()->amount()], $order->lines()));
         self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(100))], $order->appliedDiscounts());
@@ -102,7 +101,7 @@ final class OrderSplitLineTest extends TestCase
         $order = $this->typedAmount(1_000, [new OrderedItem($this->print->sellable(null), 1)], 1_400);
         $known = $order->lines()[0];
 
-        DomainExceptions::assertThrown(new LineAlreadyIdentified('Print'), fn () => $order->splitLine($this->unknownLine($order)->id(), [new OrderedItem($this->keychain->sellable(null), 2)], [], 'Remise SumUp', [$known->id()], new NoChannelCharges()));
+        DomainExceptions::assertThrown(new LineAlreadyIdentified('Print'), fn () => $order->splitLine($this->unknownLine($order)->id(), [new OrderedItem($this->keychain->sellable(null), 2)], [], 'Remise SumUp', [$known->id()]));
     }
 
     /**
@@ -113,7 +112,7 @@ final class OrderSplitLineTest extends TestCase
         return Order::imported('CMD-1', TestWorkspace::get(), new EventReference($this->event->id(), $this->event->name(), $this->event->period()), null, [
             ...$others,
             new OrderedItem(SellableItem::unknown('Unknown', Money::cents($amount)), 1),
-        ], new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents($charged ?? $amount), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp'), new NoChannelCharges());
+        ], new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents($charged ?? $amount), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', 'Frais'), []);
     }
 
     private function unknownLine(Order $order): OrderLine

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Sales\Domain;
 
 use App\Sales\Domain\Exception\EmptyCostLabel;
+use App\Shared\Domain\ChannelCostKind;
+use App\Shared\Domain\ChannelRate;
 use App\Shared\Domain\Exception\NegativeAmount;
-use App\Shared\Domain\Money;
-use App\Shared\Domain\OrderCharge;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -55,9 +55,9 @@ class ChannelCost
         $this->amount = $amount;
     }
 
-    public function on(Money $orderTotal): OrderCharge
+    public function rate(): ChannelRate
     {
-        return new OrderCharge($this->label, $this->kind->on($this->amount, $orderTotal));
+        return new ChannelRate($this->label, $this->kind, $this->amount);
     }
 
     public function id(): Ulid
