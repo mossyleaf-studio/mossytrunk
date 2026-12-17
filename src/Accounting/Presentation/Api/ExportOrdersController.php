@@ -8,17 +8,15 @@ use App\Accounting\Application\ExportOrders\ExportOrdersHandler;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/api/accounting/orders.csv', name: 'api_accounting_orders_csv', methods: ['GET'], format: 'csv')]
 final class ExportOrdersController extends AbstractController
 {
-    private const string DAY = '/^\d{4}-\d{2}-\d{2}$/';
-
-    public function __invoke(ExportOrdersHandler $export, #[MapQueryParameter(filter: \FILTER_VALIDATE_REGEXP, options: ['regexp' => self::DAY])] string $from, #[MapQueryParameter(filter: \FILTER_VALIDATE_REGEXP, options: ['regexp' => self::DAY])] string $to): Response
+    public function __invoke(ExportOrdersHandler $export, #[MapQueryString(validationFailedStatusCode: 422)] ExportOrdersQuery $query): Response
     {
-        $csv = $export($from, $to);
+        $csv = $export($query->from, $query->to);
 
         return new Response($csv->content, headers: [
             'Content-Type' => 'text/csv; charset=UTF-8',

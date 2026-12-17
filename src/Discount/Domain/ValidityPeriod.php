@@ -64,7 +64,7 @@ final readonly class ValidityPeriod
     public function endingBefore(\DateTimeImmutable $moment): self
     {
         $yesterday = BusinessTime::midnightOf($moment)->modify('-1 day');
-        if (null !== $this->start && $this->start > $yesterday) {
+        if (null !== $this->start && $this->start->format('Y-m-d') > $yesterday->format('Y-m-d')) {
             throw new DiscountStartedToday();
         }
 

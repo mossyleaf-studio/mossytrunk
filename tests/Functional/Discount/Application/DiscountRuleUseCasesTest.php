@@ -14,6 +14,7 @@ use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Discount\Application\DeleteDiscountRule\DeleteDiscountRuleHandler;
 use App\Discount\Application\DiscountRuleDefinition;
 use App\Discount\Application\ListDiscountRules\ListDiscountRulesHandler;
+use App\Discount\Application\StopDiscountRule\StopDiscountRuleHandler;
 use App\Discount\Application\UpdateDiscountRule\UpdateDiscountRuleHandler;
 use App\Discount\Domain\Exception\OnlyEligibleCollection;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
@@ -29,6 +30,7 @@ use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Product\Application\UpdateProductType\UpdateProductTypeHandler;
 use App\Product\Domain\Exception\UnknownTypeVariant;
+use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -77,6 +79,25 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
 
         self::getContainer()->get(DeleteDiscountRuleHandler::class)($id);
         self::assertSame([], self::getContainer()->get(ListDiscountRulesHandler::class)());
+    }
+
+    public function testAReloadedRuleThatStartedYesterdayCanBeStopped(): void
+    {
+        $sticker = (string) self::createProduct('Sticker', 400);
+        $yesterday = BusinessTime::midnightOf(new \DateTimeImmutable())->modify('-1 day')->format('Y-m-d');
+        $id = (string) self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition(
+            '3 stickers pour 10 €',
+            [DiscountRules::product($sticker, 3)],
+            'fixedPrice',
+            1_000,
+            $yesterday,
+        ));
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        self::getContainer()->get(StopDiscountRuleHandler::class)($id);
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        self::assertSame($yesterday, self::getContainer()->get(ListDiscountRulesHandler::class)()[0]->endsOn);
     }
 
     public function testTwoPrintsAndOneStickerForFifteenEurosDuringItsPeriod(): void
