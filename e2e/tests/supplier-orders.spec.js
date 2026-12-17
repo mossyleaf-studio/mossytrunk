@@ -2,6 +2,7 @@ import { test, expect } from './support/test.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
 import { createProduct, createType } from './support/api.js';
+import { SIZES } from './support/layout.js';
 
 const moneyOf = (scope, label) => scope.getByLabel(label, { exact: true }).getByRole('spinbutton');
 
@@ -407,4 +408,28 @@ test('on a phone a received supplier order with a group fits its sheet without s
         moneyOf(dialog, `Prix total de ${fox.name}`),
     ]);
     await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeInViewport();
+});
+
+test('the quantity and price fields of a line show what they are on desktop and on a phone', async ({ page, request }) => {
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
+    const product = await createProduct(request, { name: unique('Autocollant') });
+
+    await page.goto('/supplier-orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).locator('form').first();
+    await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
+    await choose(page, form.getByRole('combobox', { name: 'Produit' }), product.name);
+    await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+
+    const quantity = form.getByRole('spinbutton', { name: `Quantité de ${product.name}` });
+    const price = moneyOf(form, `Prix total de ${product.name}`);
+    const rows = form.locator('.supplier-order-rows');
+    const visibleTexts = { desktop: rows.locator('.supplier-order-rows__heading'), phone: rows.locator('.supplier-order-rows__caption') };
+    for (const [size, titles] of Object.entries(visibleTexts)) {
+        await page.setViewportSize(SIZES[size]);
+        await expect(quantity).toBeVisible();
+        await expect(price).toBeVisible();
+        await expect(titles.getByText('Quantité', { exact: true })).toBeVisible();
+        await expect(titles.getByText('Prix total', { exact: true })).toBeVisible();
+    }
 });
