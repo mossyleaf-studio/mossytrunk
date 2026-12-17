@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Product\Domain;
 
 use App\Identity\Domain\Workspace;
-use App\Product\Domain\Exception\DuplicateTypeVariant;
 use App\Product\Domain\Exception\EmptyTypeName;
 use App\Product\Domain\Exception\InvalidTypeCode;
 use App\Product\Domain\Exception\InvalidTypeColor;
 use App\Product\Domain\Exception\UnknownTypeVariant;
-use App\Shared\Domain\VariantLabel;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -71,15 +69,11 @@ class ProductType
 
     public function offerVariant(string $variant): string
     {
-        $variant = VariantLabel::clean($variant);
-        $existing = VariantLabel::find($this->variants, $variant);
-        if (null !== $existing) {
-            return $existing;
-        }
+        $offered = $this->variantSet()->offering($variant);
+        $this->variants = $offered->labels();
+        $this->archivedVariants = $offered->archivedLabels();
 
-        $this->variants[] = $variant;
-
-        return $variant;
+        return $offered->spellingOf($variant);
     }
 
     /**
@@ -104,17 +98,9 @@ class ProductType
      */
     public function defineVariants(array $variants): void
     {
-        $defined = [];
-        foreach ($variants as $variant) {
-            $variant = VariantLabel::clean($variant);
-            if (null !== VariantLabel::find($defined, $variant)) {
-                throw new DuplicateTypeVariant($variant);
-            }
-            $defined[] = $variant;
-        }
-
-        $this->variants = $defined;
-        $this->archivedVariants = array_values(array_filter($this->archivedVariants, static fn (string $archived): bool => null !== VariantLabel::find($defined, $archived)));
+        $defined = $this->variantSet()->defining($variants);
+        $this->variants = $defined->labels();
+        $this->archivedVariants = $defined->archivedLabels();
     }
 
     /**
@@ -122,20 +108,14 @@ class ProductType
      */
     public function archiveVariants(array $variants): void
     {
-        $archived = [];
-        foreach ($variants as $variant) {
-            $known = VariantLabel::find($this->variants, $variant) ?? throw new UnknownTypeVariant($this->name, trim($variant));
-            if (null === VariantLabel::find($archived, $known)) {
-                $archived[] = $known;
-            }
-        }
-
-        $this->archivedVariants = $archived;
+        $archived = $this->variantSet()->archiving($variants, $this->name);
+        $this->variants = $archived->labels();
+        $this->archivedVariants = $archived->archivedLabels();
     }
 
     public function isVariantArchived(string $variant): bool
     {
-        return null !== VariantLabel::find($this->archivedVariants, $variant);
+        return $this->variantSet()->isArchived($variant);
     }
 
     public function archive(\DateTimeImmutable $at): void
@@ -155,15 +135,11 @@ class ProductType
 
     public function renameVariant(string $from, string $to): string
     {
-        $current = VariantLabel::find($this->variants, $from) ?? throw new UnknownTypeVariant($this->name, $from);
-        $to = VariantLabel::clean($to);
-        $namesake = VariantLabel::find($this->variants, $to);
-        if (null !== $namesake && $namesake !== $current) {
-            throw new DuplicateTypeVariant($to);
-        }
-
-        $this->variants = array_map(static fn (string $variant): string => $variant === $current ? $to : $variant, $this->variants);
-        $this->archivedVariants = VariantLabel::renamed($this->archivedVariants, $current, $to);
+        $variants = $this->variantSet();
+        $current = $variants->named($from) ?? throw new UnknownTypeVariant($this->name, $from);
+        $renamed = $variants->renaming($current, $to);
+        $this->variants = $renamed->labels();
+        $this->archivedVariants = $renamed->archivedLabels();
 
         return $current;
     }
@@ -248,7 +224,7 @@ class ProductType
      */
     public function variants(): array
     {
-        return $this->variants;
+        return $this->variantSet()->labels();
     }
 
     /**
@@ -256,7 +232,7 @@ class ProductType
      */
     public function archivedVariants(): array
     {
-        return $this->archivedVariants;
+        return $this->variantSet()->archivedLabels();
     }
 
     /**
@@ -264,7 +240,12 @@ class ProductType
      */
     public function activeVariants(): array
     {
-        return array_values(array_filter($this->variants, fn (string $variant): bool => !$this->isVariantArchived($variant)));
+        return $this->variantSet()->activeLabels();
+    }
+
+    private function variantSet(): TypeVariants
+    {
+        return TypeVariants::of($this->variants, $this->archivedVariants);
     }
 
     public function prefixesNames(): bool
