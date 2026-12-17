@@ -1,6 +1,9 @@
 <script setup>
 import { computed } from 'vue';
 import { ScrollAreaRoot, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from 'reka-ui';
+import { useI18n } from 'vue-i18n';
+import BaseButton from './BaseButton.vue';
+import Notice from './Notice.vue';
 import TablePagination from './TablePagination.vue';
 import { PAGE_SIZES, usePagination } from '../../composables/usePagination.js';
 import { queryNumber } from '../../composables/useQueryState.js';
@@ -12,7 +15,10 @@ const props = defineProps({
     dense: { type: Boolean, default: false },
     fit: { type: Boolean, default: false },
     fixed: { type: Boolean, default: false },
+    error: { type: Error, default: null },
 });
+const emit = defineEmits(['retry']);
+const { t } = useI18n();
 
 const pagination = usePagination(
     computed(() => props.items ?? []),
@@ -25,7 +31,11 @@ const showPagination = computed(() => paginated.value && pagination.total.value 
 
 <template>
     <div :class="['data-table', { 'data-table--dense': dense, 'data-table--fit': fit, 'data-table--fixed': fixed }]">
-        <ScrollAreaRoot class="data-table__scroll" type="hover">
+        <Notice v-if="error" tone="danger" role="alert" class="data-table__failure">
+            <span>{{ t('common.loadFailed') }} {{ error.message }}</span>
+            <BaseButton variant="secondary" @click="emit('retry')">{{ t('common.retry') }}</BaseButton>
+        </Notice>
+        <ScrollAreaRoot v-else class="data-table__scroll" type="hover">
             <ScrollAreaViewport class="data-table__viewport">
                 <table class="data-table__table">
                     <thead class="data-table__head"><slot name="head" /></thead>
@@ -54,6 +64,7 @@ const showPagination = computed(() => paginated.value && pagination.total.value 
 
 <style scoped>
 .data-table__scroll { position: relative; overflow: hidden; }
+.data-table__failure { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .data-table__viewport { width: 100%; }
 
 .data-table__scrollbar {

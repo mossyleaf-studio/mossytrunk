@@ -5,11 +5,12 @@ export function useProducts() {
     const api = useApi();
     const products = shallowRef([]);
     const loading = ref(false);
+    const loadError = ref(null);
 
     async function load() {
         loading.value = true;
         try {
-            await api.load('/api/products', products);
+            await api.load('/api/products', products, loadError);
         } finally {
             loading.value = false;
         }
@@ -38,5 +39,5 @@ export function useProducts() {
     const activeArticles = computed(() => articles.value.filter((product) => !product.archived));
     const activeSupplies = computed(() => products.value.filter((product) => product.kind === 'supply' && !product.archived));
 
-    return { products, activeProducts, articles, activeArticles, activeSupplies, loading, load, create, update, batchUpdate, removeSelected, moveVariant, remove, archive, restore, loadOne, suggestReference, designProduct, savePrice, forgetPrice };
+    return { products, activeProducts, articles, activeArticles, activeSupplies, loading, loadError, load, create, update, batchUpdate, removeSelected, moveVariant, remove, archive, restore, loadOne, suggestReference, designProduct, savePrice, forgetPrice };
 }

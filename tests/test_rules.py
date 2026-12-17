@@ -191,6 +191,19 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", "return $this->http->get($app, $token, $url);\n"))
         self.assertEqual([], self.restricted_in_repo("tests/Support/FakeGateway.php", call))
 
+    def test_a_paginated_table_says_when_its_load_failed(self):
+        path = "assets/vue/components/notes/NoteList.vue"
+        bare = '<DataTable remember-page dense v-else :items="notes">\n</DataTable>\n'
+        guarded = '<DataTable remember-page :error="error" :items="notes" @retry="emit(\'retry\')">\n</DataTable>\n'
+        self.assertEqual(1, len(self.restricted_in_repo(path, bare)))
+        self.assertEqual([], self.restricted_in_repo(path, guarded))
+        self.assertEqual([], self.restricted_in_repo(path, "<DataTable fit dense>\n</DataTable>\n"))
+        self.assertEqual([], self.restricted_in_repo("assets/vue/components/orders/OrderLines.vue", bare))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if "DataTable" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+        self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
+
     def test_a_modal_holding_a_form_passes_its_dirty_state(self):
         path = "assets/vue/pages/NotesPage.vue"
         bare = '<BaseModal v-model:open="noteOpen" :title="t(\'note\')">\n    <NoteForm v-model:dirty="dirty.noteOpen" />\n</BaseModal>\n'

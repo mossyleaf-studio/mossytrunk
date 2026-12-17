@@ -8,6 +8,33 @@ vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 beforeEach(setup);
 
 describe('load', () => {
+    it('reports a failed load in the failure ref and clears it on the next success', async () => {
+        env.fetchMock.mockResolvedValueOnce(reply({ detail: 'down' }, { status: 500 }));
+        const target = { value: [] };
+        const failure = { value: null as Error | null };
+
+        await env.api.load('/a', target, failure);
+
+        expect(failure.value?.message).toBe('down');
+        expect(target.value).toEqual([]);
+
+        await env.api.load('/a', target, failure);
+
+        expect(failure.value).toBeNull();
+    });
+
+    it('keeps the shown data and still throws when a quiet refresh fails', async () => {
+        await env.api.load('/a', { value: null });
+        env.fetchMock.mockResolvedValueOnce(reply({ detail: 'down' }, { status: 500 }));
+        const target = { value: null };
+        const failure = { value: null as Error | null };
+
+        await expect(env.api.load('/a', target, failure)).rejects.toThrow('down');
+
+        expect(target.value).toEqual({ ok: true });
+        expect(failure.value).toBeNull();
+    });
+
     it('fills the ref from the preload once and removes it', async () => {
         const element = preloadWith({ '/a': { from: 'preload' } });
         const target = { value: null };

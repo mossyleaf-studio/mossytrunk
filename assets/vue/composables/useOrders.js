@@ -6,11 +6,12 @@ import { queryText } from './useQueryState.js';
 export function useOrders() {
     const api = useApi();
     const orders = shallowRef([]);
+    const loadError = ref(null);
     const eventFilter = queryText('event');
 
     async function load() {
         const query = eventFilter.value ? `?eventId=${encodeURIComponent(eventFilter.value)}` : '';
-        await api.load(`/api/orders${query}`, orders);
+        await api.load(`/api/orders${query}`, orders, loadError);
     }
 
     const place = (payload) => api.post('/api/orders', payload);
@@ -20,7 +21,7 @@ export function useOrders() {
     const fillMissingCosts = () => api.post('/api/orders/missing-costs');
     const missingCosts = computed(() => orders.value.some((order) => order.unknownCosts > 0));
 
-    return { orders, eventFilter, load, place, removeSelected, addSupplies, recomputeCharges, fillMissingCosts, missingCosts };
+    return { orders, loadError, eventFilter, load, place, removeSelected, addSupplies, recomputeCharges, fillMissingCosts, missingCosts };
 }
 
 export function useCheckedChannel(orders, checkedIds, channels) {

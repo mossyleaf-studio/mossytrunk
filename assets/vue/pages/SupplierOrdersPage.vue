@@ -18,7 +18,7 @@ import { useSaved } from '../composables/useSaved.js';
 
 const { t } = useI18n();
 
-const { orders, load, create } = useSupplierOrders();
+const { orders, loadError, load, create } = useSupplierOrders();
 const { suppliers, load: loadSuppliers, save: saveSupplier } = useSuppliers();
 const { products, load: loadProducts } = useProducts();
 const { load: loadTypes } = useProductTypes();
@@ -85,7 +85,7 @@ onMounted(async () => {
             <ChoiceGroup v-model="status" class="supplier-orders-page__filters" :aria-label="t('purchasing.page.filterLabel')">
                 <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
             </ChoiceGroup>
-            <SupplierOrderList :orders="visible" />
+            <SupplierOrderList :orders="visible" :error="loadError" @retry="load" />
         </BaseCard>
 
         <BaseModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="drawer">

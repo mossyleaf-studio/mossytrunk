@@ -15,5 +15,7 @@
     "no": "No",
     "error": "Something went wrong.",
     "offline": "You seem to be offline.",
-    "timeout": "The server is taking too long to respond."
+    "timeout": "The server is taking too long to respond.",
+    "loadFailed": "Could not load the list.",
+    "retry": "Retry"
 }
