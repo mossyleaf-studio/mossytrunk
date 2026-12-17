@@ -2,6 +2,7 @@
 import { computed, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Trash2 } from '@lucide/vue';
+import { useMutationBusy } from '../../composables/useMutation.js';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
@@ -22,6 +23,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['tick', 'withdraw', 'saved']);
 const { t } = useI18n();
+const busy = useMutationBusy();
 const { types, variantsOf } = useProductTypes();
 
 const form = reactive({ productName: '', sellingPrice: null, variants: [] });
@@ -61,7 +63,7 @@ async function onSubmit() {
 
         <section v-if="declination.adaptations.length" class="declination__checklist" :aria-label="t('designs.declination.checklist', { name: declination.gabarit.name })">
             <label v-for="adaptation in declination.adaptations" :key="adaptation" :class="['declination__adaptation', { 'declination__adaptation--done': done(adaptation) }]">
-                <BaseCheckbox :model-value="done(adaptation)" :disabled="locked" @update:model-value="emit('tick', adaptation, $event)" />
+                <BaseCheckbox :model-value="done(adaptation)" :disabled="locked || busy" @update:model-value="emit('tick', adaptation, $event)" />
                 {{ adaptation }}
             </label>
         </section>

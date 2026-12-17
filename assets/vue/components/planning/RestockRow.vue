@@ -1,6 +1,7 @@
 <script setup>
 import { Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
+import { useMutationBusy } from '../../composables/useMutation.js';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
@@ -15,13 +16,14 @@ defineProps({
 });
 const emit = defineEmits(['tick', 'edit', 'cancel']);
 const { t } = useI18n();
+const busy = useMutationBusy();
 
 const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 </script>
 
 <template>
     <li class="restock-row">
-        <BaseCheckbox :model-value="restock.ordered" :aria-label="t('planning.restock.item.ordered')" @update:model-value="emit('tick', restock, $event)" />
+        <BaseCheckbox :model-value="restock.ordered" :aria-label="t('planning.restock.item.ordered')" :disabled="busy" @update:model-value="emit('tick', restock, $event)" />
         <span class="restock-row__what">
             <span class="restock-row__label">{{ t('planning.restock.item.title', { supplier: restock.supplier.name }) }}</span>
             <span v-if="restock.note" class="restock-row__meta">{{ restock.note }}</span>

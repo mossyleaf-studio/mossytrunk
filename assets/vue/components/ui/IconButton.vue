@@ -1,7 +1,10 @@
 <script setup>
+import { useMutationBusy } from '../../composables/useMutation.js';
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 
 defineOptions({ inheritAttrs: false });
+
+const busy = useMutationBusy();
 
 defineProps({
     icon: { type: [Object, Function], required: true },
@@ -13,7 +16,7 @@ defineProps({
 <template>
     <TooltipRoot>
         <TooltipTrigger as-child>
-            <button type="button" :class="['icon-button', `icon-button--${variant}`]" :aria-label="label" v-bind="$attrs">
+            <button type="button" :class="['icon-button', `icon-button--${variant}`]" :aria-label="label" v-bind="$attrs" :disabled="busy || $attrs.disabled">
                 <component :is="icon" size="1.0625rem" :stroke-width="1.75" aria-hidden="true" />
             </button>
         </TooltipTrigger>
