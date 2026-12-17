@@ -215,7 +215,7 @@ class Event
 
     public function startsIn(int $year): bool
     {
-        return DateRange::yearOf($this->period->start()) === $year;
+        return (int) $this->period->start()->format('Y') === $year;
     }
 
     /**

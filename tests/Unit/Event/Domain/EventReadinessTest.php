@@ -35,6 +35,20 @@ final class EventReadinessTest extends TestCase
         self::assertSame('2026-12-10', BusinessTime::day($event->readyBy(3)));
     }
 
+    public function testAnEventLoadedInAnEasternZoneStartsInTheYearOfItsFirstDay(): void
+    {
+        $event = self::event('2027-01-01', '2027-01-02');
+        $tokyo = new \DateTimeZone('Asia/Tokyo');
+        $loaded = new \ReflectionClass(DateRange::class);
+        $range = $loaded->newInstanceWithoutConstructor();
+        $loaded->getProperty('start')->setValue($range, new \DateTimeImmutable('2027-01-01', $tokyo));
+        $loaded->getProperty('end')->setValue($range, new \DateTimeImmutable('2027-01-02', $tokyo));
+        new \ReflectionProperty(Event::class, 'period')->setValue($event, $range);
+
+        self::assertTrue($event->startsIn(2027));
+        self::assertFalse($event->startsIn(2026));
+    }
+
     public function testItsOwnMarginWinsOverTheWorkspaceOne(): void
     {
         $event = self::event('2026-12-13', '2026-12-14');
