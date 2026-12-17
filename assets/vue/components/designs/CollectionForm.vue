@@ -6,6 +6,7 @@ import FormActions from '../ui/FormActions.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     collection: { type: Object, default: null },
@@ -23,6 +24,9 @@ function onSubmit() {
         emit('saved', form.name);
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => form);
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { Pencil } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -29,6 +29,8 @@ import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../composab
 import { useStock } from '../composables/useStock.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useSaved } from '../composables/useSaved.js';
+
+const dirty = reactive({});
 
 const props = defineProps({
     productId: { type: String, required: true },
@@ -186,11 +188,12 @@ onMounted(() => Promise.all([load().then(loadDesignChoices), loadTypes(), loadCh
             </div>
         </div>
 
-        <BaseModal v-model:open="editOpen" :title="t('products.page.editTitle')">
-            <ProductForm v-if="product" :product="product" :channels="channels" :submit="(payload) => update(productId, payload)" @saved="onSaved" @cancel="editOpen = false" />
+        <BaseModal v-model:open="editOpen" :dirty="dirty.editOpen" :title="t('products.page.editTitle')">
+            <ProductForm v-model:dirty="dirty.editOpen" v-if="product" :product="product" :channels="channels" :submit="(payload) => update(productId, payload)" @saved="onSaved" @cancel="editOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="channelPriceOpen" :title="t('channels.prices.editTitle', { name: product?.displayName ?? '', channel: pricingChannel?.name ?? '' })">
+        <BaseModal v-model:open="channelPriceOpen" :dirty="dirty.channelPriceOpen" :title="t('channels.prices.editTitle', { name: product?.displayName ?? '', channel: pricingChannel?.name ?? '' })">
             <ChannelPriceForm
+                v-model:dirty="dirty.channelPriceOpen"
                 v-if="channelPriceOpen && product && pricingChannel && mainChannel"
                 :key="pricingChannel.id"
                 :product="product"
@@ -201,8 +204,8 @@ onMounted(() => Promise.all([load().then(loadDesignChoices), loadTypes(), loadCh
                 @cancel="channelPriceOpen = false"
             />
         </BaseModal>
-        <BaseModal v-model:open="restockOpen" :title="t('products.page.restockTitle', { name: product?.displayName ?? '' })">
-            <RestockForm v-if="product" :product="product" :submit="restock" @saved="onRestocked" @cancel="restockOpen = false" />
+        <BaseModal v-model:open="restockOpen" :dirty="dirty.restockOpen" :title="t('products.page.restockTitle', { name: product?.displayName ?? '' })">
+            <RestockForm v-model:dirty="dirty.restockOpen" v-if="product" :product="product" :submit="restock" @saved="onRestocked" @cancel="restockOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>

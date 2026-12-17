@@ -8,6 +8,7 @@ import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import ProductPicker from '../products/ProductPicker.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     line: { type: Object, required: true },
@@ -33,6 +34,9 @@ async function onSubmit() {
         emit('saved', props.products.find((product) => product.id === productId.value).displayName);
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => [productId.value, variant.value]);
 </script>
 
 <template>

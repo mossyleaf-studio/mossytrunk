@@ -36,6 +36,7 @@ The catalogue (articles and supplies), product types with variants, per-product 
 - Handles: heading "Produits", search `/products?search=Brume`, button names `Réapprovisionner Sticker Brume`, `Modifier …`, dialog names equal to the action; quantity and total are spinbuttons.
 - Tour: the list, the "Fournitures" tab and its "Nouvelle fourniture" dialog, "Nouveau produit", row dialogs for "Sticker Brume" (restock, stock history, edit), "Print Forêt" (move a variant), "Pin's Escargot" (make a variant), the batch dialog on a ticked row, the "Types de produit" dialog; then the "Sticker Brume" detail (headings "Réserve", "Mouvements", restock dialog, both inline price forms, the inline design form).
 - The "Types de produit" dialog closes with its "Fermer" button, not Escape.
+- `discard-guard`: a typed name or variant in the type form, then Esc or "Fermer", opens "Abandonner la saisie ?"; the type list closes at once.
 
 ## Gotchas
 

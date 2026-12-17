@@ -13,6 +13,7 @@ import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useEvents } from '../../composables/useEvents.js';
 import { usePlanning } from '../../composables/usePlanning.js';
 import { useSuppliers } from '../../composables/usePurchasing.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     restock: { type: Object, default: null },
@@ -55,6 +56,9 @@ const onSubmit = () => run(async () => {
     await (props.restock ? reviseRestock(props.restock.id, payload) : planRestock(payload));
     emit('saved', supplierOf(supplierId.value)?.name ?? '');
 });
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => [supplierId.value, note.value, leadDays.value, eventId.value]);
 </script>
 
 <template>

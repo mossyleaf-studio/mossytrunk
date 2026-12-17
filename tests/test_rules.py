@@ -200,6 +200,20 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", "return $this->http->get($app, $token, $url);\n"))
         self.assertEqual([], self.restricted_in_repo("tests/Support/FakeGateway.php", call))
 
+    def test_a_modal_holding_a_form_passes_its_dirty_state(self):
+        path = "assets/vue/pages/NotesPage.vue"
+        bare = '<BaseModal v-model:open="noteOpen" :title="t(\'note\')">\n    <NoteForm v-model:dirty="dirty.noteOpen" />\n</BaseModal>\n'
+        guarded = bare.replace('v-model:open="noteOpen"', 'v-model:open="noteOpen" :dirty="dirty.noteOpen"')
+        self.assertEqual(1, len(self.restricted_in_repo(path, bare)))
+        self.assertEqual([], self.restricted_in_repo(path, guarded))
+        self.assertEqual([], self.restricted_in_repo("assets/vue/pages/SupplierOrdersPage.vue", bare))
+        self.assertEqual([], self.restricted_in_repo(path, '<BaseModal v-model:open="listOpen">\n    <StockHistory />\n</BaseModal>\n'))
+        wrapped = '<BaseModal v-model:open="typesOpen" :title="t(\'types\')">\n    <Transition>\n        <div>\n            <TypeForm />\n        </div>\n    </Transition>\n</BaseModal>\n'
+        self.assertEqual(1, len(self.restricted_in_repo(path, wrapped)))
+        self.assertEqual([], self.restricted_in_repo(path, wrapped.replace('v-model:open="typesOpen"', 'v-model:open="typesOpen" :dirty="dirty"')))
+        self.assertEqual(1, len(self.restricted_in_repo(path, wrapped.replace('TypeForm', 'SupplierManager'))))
+        self.assertEqual([], self.restricted_in_repo(path, '<BaseModal v-model:open="a"><Plain /></BaseModal>\n<BaseModal v-model:open="b" :dirty="d"><NoteForm /></BaseModal>\n'))
+
     def test_a_repository_reads_through_the_workspace_scope(self):
         find = "return $this->entityManager->find(Product::class, $id);\n"
         path = "src/Product/Infrastructure/Persistence/Doctrine/DoctrineProductRepository.php"

@@ -11,6 +11,7 @@ import ReferenceTokens from './ReferenceTokens.vue';
 import ServiceOptions from './ServiceOptions.vue';
 import { useDebouncedQuery } from '../../composables/useDebouncedQuery.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const PREVIEW_DELAY = 250;
 
@@ -63,6 +64,9 @@ async function onSubmit() {
         emit('saved', renamed);
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => [template.value, scope.value]);
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -23,6 +23,8 @@ import { listUrl } from '../composables/useQueryState.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useSaved } from '../composables/useSaved.js';
 import { useTypeColors } from '../composables/useTypeColor.js';
+
+const dirty = reactive({});
 
 const props = defineProps({
     eventId: { type: String, required: true },
@@ -136,17 +138,17 @@ onMounted(() => Promise.all([load(), loadTypes(), loadChecks()]));
             </EventReport>
         </div>
 
-        <BaseModal v-model:open="editOpen" :title="t('events.detail.editTitle')">
-            <EventForm v-if="event" :event="event" :submit="update" @saved="onEventSaved" @cancel="editOpen = false" />
+        <BaseModal v-model:open="editOpen" :dirty="dirty.editOpen" :title="t('events.detail.editTitle')">
+            <EventForm v-model:dirty="dirty.editOpen" v-if="event" :event="event" :submit="update" @saved="onEventSaved" @cancel="editOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="expenseOpen" :title="editingExpense ? t('events.detail.editExpense') : t('events.detail.newExpense')">
-            <ExpenseForm :expense="editingExpense" :submit="submitExpense" @saved="onExpenseSaved" @cancel="expenseOpen = false" />
+        <BaseModal v-model:open="expenseOpen" :dirty="dirty.expenseOpen" :title="editingExpense ? t('events.detail.editExpense') : t('events.detail.newExpense')">
+            <ExpenseForm v-model:dirty="dirty.expenseOpen" :expense="editingExpense" :submit="submitExpense" @saved="onExpenseSaved" @cancel="expenseOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="restockOpen" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
-            <RestockForm v-if="event" :restock="editingRestock" :event="event" @saved="onRestockSaved" @cancel="restockOpen = false" />
+        <BaseModal v-model:open="restockOpen" :dirty="dirty.restockOpen" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
+            <RestockForm v-model:dirty="dirty.restockOpen" v-if="event" :restock="editingRestock" :event="event" @saved="onRestockSaved" @cancel="restockOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="donationOpen" :title="t('events.detail.newDonation')">
-            <DonationForm :submit="receiveDonation" @saved="onDonationSaved" @cancel="donationOpen = false" />
+        <BaseModal v-model:open="donationOpen" :dirty="dirty.donationOpen" :title="t('events.detail.newDonation')">
+            <DonationForm v-model:dirty="dirty.donationOpen" :submit="receiveDonation" @saved="onDonationSaved" @cancel="donationOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>

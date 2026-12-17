@@ -12,6 +12,7 @@ import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { prorate } from '../../composables/cents.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },
@@ -37,6 +38,9 @@ function onSubmit() {
         emit('saved', { quantity: form.quantity, variant: form.variant || null });
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => form);
 </script>
 
 <template>

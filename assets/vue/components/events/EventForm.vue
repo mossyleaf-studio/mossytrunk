@@ -10,6 +10,7 @@ import FormSection from '../ui/FormSection.vue';
 import ReadyMarginField from '../planning/ReadyMarginField.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { usePlanningSettings } from '../../composables/usePlanningSettings.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     event: { type: Object, default: null },
@@ -37,6 +38,9 @@ async function onSubmit() {
         }
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => form);
 </script>
 
 <template>

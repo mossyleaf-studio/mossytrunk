@@ -21,6 +21,7 @@ The workspace's own configuration: connected selling services, order, supplier o
 
 ## Driving it with verify
 
+- `discard-guard`: in the "Ajouter SumUp" form, a typed key then Esc, a click outside or "Fermer" opens "Abandonner la saisie ?"; the service picker closes at once.
 - Handles: heading "Paramètres", button "Ajouter un service", dialog names above, theme radios by name.
 - Tour: the page, the add-service picker, the "Modifier Etsy" and "Modifier Site web" forms (nothing typed), the first "Articles" linker dialog, the order reference format dialog, the planning card, then the theme "Fjord" clicked (toast "Apparence enregistrée.") and "Mousse" restored. Themes are radios: `getByRole('radio', { name: 'Fjord' })`.
 - Connect, callback and any import need a service the verify stack cannot reach: only the fakes of the project's own e2e suite are safe, never a real key.

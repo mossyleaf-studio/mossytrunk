@@ -12,6 +12,7 @@ import ServiceOptions from './ServiceOptions.vue';
 import { SALES_CONTEXTS, UNKNOWN_ITEMS } from '../../composables/useServices.js';
 import { useMutation } from '../../composables/useMutation.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const { t } = useI18n();
 
@@ -29,6 +30,8 @@ const options = reactive({
     unknownItems: connection?.unknownItems ?? props.service.defaultUnknownItems,
 });
 const { saving, errors, run } = useFormSubmit();
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => [fields, options]);
 
 const callbackUrl = computed(() => `${window.location.origin}/settings/${props.service.key}/callback`);
 

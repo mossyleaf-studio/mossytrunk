@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -25,6 +25,8 @@ import { useServices } from '../composables/useServices.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useSaved } from '../composables/useSaved.js';
 import { normalize } from '../composables/useSearch.js';
+
+const dirty = reactive({});
 
 const props = defineProps({
     channelId: { type: String, required: true },
@@ -152,8 +154,9 @@ onMounted(() => Promise.all([loadChannel(), salesChannels.load(), loadProducts()
             </BaseCard>
         </div>
 
-        <BaseModal v-model:open="editOpen" :title="t('channels.editTitle', { name: channel?.name ?? '' })">
+        <BaseModal v-model:open="editOpen" :dirty="dirty.editOpen" :title="t('channels.editTitle', { name: channel?.name ?? '' })">
             <SalesChannelForm
+                v-model:dirty="dirty.editOpen"
                 v-if="editOpen && channel"
                 :channel="channel"
                 :services="services.services.value"
@@ -162,11 +165,12 @@ onMounted(() => Promise.all([loadChannel(), salesChannels.load(), loadProducts()
                 @cancel="editOpen = false"
             />
         </BaseModal>
-        <BaseModal v-model:open="costOpen" :title="editingCost ? t('channels.costs.editTitle') : t('channels.costs.add')">
-            <ChannelCostForm v-if="costOpen" :key="editingCost?.id ?? 'new'" :cost="editingCost" :submit="saveCost" @saved="onCostSaved" @cancel="costOpen = false" />
+        <BaseModal v-model:open="costOpen" :dirty="dirty.costOpen" :title="editingCost ? t('channels.costs.editTitle') : t('channels.costs.add')">
+            <ChannelCostForm v-model:dirty="dirty.costOpen" v-if="costOpen" :key="editingCost?.id ?? 'new'" :cost="editingCost" :submit="saveCost" @saved="onCostSaved" @cancel="costOpen = false" />
         </BaseModal>
-        <BaseModal v-model:open="priceOpen" :title="t('channels.prices.editTitle', { name: pricing?.displayName ?? '', channel: channel?.name ?? '' })">
+        <BaseModal v-model:open="priceOpen" :dirty="dirty.priceOpen" :title="t('channels.prices.editTitle', { name: pricing?.displayName ?? '', channel: channel?.name ?? '' })">
             <ChannelPriceForm
+                v-model:dirty="dirty.priceOpen"
                 v-if="priceOpen && pricing && channel && main"
                 :key="pricing.id"
                 :product="pricing"
@@ -177,8 +181,9 @@ onMounted(() => Promise.all([loadChannel(), salesChannels.load(), loadProducts()
                 @cancel="priceOpen = false"
             />
         </BaseModal>
-        <BaseModal v-model:open="batchOpen" :title="t('channels.prices.batchTitle', { channel: channel?.name ?? '' })">
+        <BaseModal v-model:open="batchOpen" :dirty="dirty.batchOpen" :title="t('channels.prices.batchTitle', { channel: channel?.name ?? '' })">
             <ChannelBatchPriceForm
+                v-model:dirty="dirty.batchOpen"
                 v-if="batchOpen && channel"
                 :channel="channel"
                 :channels="salesChannels.channels.value"

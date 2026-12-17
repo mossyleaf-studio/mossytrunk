@@ -305,6 +305,17 @@
             "reason": "a fake that remembers calls or canned answers is shared by every e2e test of its lane (the php-e2e worker is never restarted): it implements ResetInterface so that the e2e rollback (RollbackController) clears it, and is wired with autoconfigure: false so that it is not also reset after every request"
         },
         {
+            "paths": ["assets/vue/**/*.vue"],
+            "pattern": "<BaseModal\\b(?![^>]*:dirty)[^>]*>(?:(?!</BaseModal>)[\\s\\S])*?<\\w+(?:Form|Manager)\\b",
+            "reason": "a modal holding a form must pass :dirty (the form's v-model:dirty), so closing it by accident asks before dropping what was typed",
+            "allow": [
+                "assets/vue/pages/SupplierOrdersPage.vue"
+            ],
+            "allowReasons": {
+                "assets/vue/pages/SupplierOrdersPage.vue": "the new supplier order form keeps its own draft (useSupplierOrderDraft) and restores it when the drawer reopens: closing it loses nothing"
+            }
+          },
+          {
             "paths": [
                 "src/*/Application/*"
             ],
