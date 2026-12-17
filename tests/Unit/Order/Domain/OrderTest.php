@@ -20,6 +20,7 @@ use App\Order\Domain\OrderLine;
 use App\Order\Domain\OrderMerge;
 use App\Order\Domain\OrderSupply;
 use App\Order\Domain\PaymentMethod;
+use App\Order\Domain\Takings;
 use App\Product\Domain\Product;
 use App\Sales\Domain\ChannelKind;
 use App\Sales\Domain\SalesChannel;
@@ -186,7 +187,7 @@ final class OrderTest extends TestCase
         $line = Order::placeOn('CMD-1', new Ulid(), TestWorkspace::get(), new \DateTimeImmutable('2026-07-10'), new Basket([new OrderedItem($holo->sellable(null), 1)]), [])->lines()[0];
         self::assertTrue($line->hasUnknownCost());
 
-        $line->add(1, Money::cents(500));
+        $line->add(Takings::at(new Ulid(), 1), Money::cents(500));
 
         self::assertTrue($line->hasUnknownCost(), 'one unit still has no known cost');
     }

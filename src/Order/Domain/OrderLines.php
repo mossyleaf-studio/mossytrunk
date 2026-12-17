@@ -31,7 +31,7 @@ final readonly class OrderLines
             return;
         }
 
-        $twin->add($ordered->quantity, $ordered->knownCost());
+        $twin->add(Takings::at(new Ulid(), $ordered->quantity), $ordered->knownCost());
     }
 
     /**
@@ -45,7 +45,7 @@ final readonly class OrderLines
                 $this->lines->add($line->copyInto($this->order));
                 continue;
             }
-            $twin->add($line->quantity(), $line->knownCost());
+            $twin->add($line->takings(), $line->knownCost());
         }
     }
 
@@ -60,7 +60,7 @@ final readonly class OrderLines
                 $line->reassign($to);
                 continue;
             }
-            $twin->add($line->quantity(), $line->knownCost());
+            $twin->add($line->takings(), $line->knownCost());
             $this->lines->removeElement($line);
         }
     }

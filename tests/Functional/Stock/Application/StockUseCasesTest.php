@@ -166,6 +166,65 @@ final class StockUseCasesTest extends KernelTestCase
         self::assertSame(97, $this->product($flyer)->onHand);
     }
 
+    public function testDeletingAnOrderThatAbsorbedALineAfterAnInventoryGivesBackOnlyTheAbsorbedUnit(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $kept = $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 1)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 9)]));
+        $absorbed = $this->place('2026-07-11 10:00', [new RequestedLine($this->sticker, null, 1)]);
+        $this->clear();
+        self::assertSame(8, $this->product($this->sticker)->onHand);
+
+        self::getContainer()->get(MergeOrdersHandler::class)((string) $kept->id(), (string) $absorbed->id());
+        $this->clear();
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $kept->id());
+        $this->clear();
+
+        self::assertSame(9, $this->product($this->sticker)->onHand);
+    }
+
+    public function testDeletingAnOrderThatAbsorbedASupplyAfterAnInventoryGivesBackOnlyTheAbsorbedUnits(): void
+    {
+        $flyer = (string) self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Flyer', 0, typeId: (string) self::getContainer()->get(CreateProductTypeHandler::class)('Papeterie')->id(), kind: ProductKind::Supply));
+        $this->restock($flyer, null, 100, 1_000);
+        $this->restock($this->sticker, null, 10, 1_000);
+        self::getContainer()->get(OfferSuppliesHandler::class)((string) self::getContainer()->get(SalesChannelRepository::class)->main()->id(), [$flyer]);
+        $kept = $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 1)]);
+        $absorbed = $this->place('2026-07-11 10:00', [new RequestedLine($this->sticker, null, 1)]);
+        self::getContainer()->get(AddOrderSuppliesHandler::class)(new AddOrderSupplies([(string) $kept->id()], [new RequestedLine($flyer, null, 3)]));
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($flyer, null, 97), new CountedItem($this->sticker, null, 9)]));
+        self::getContainer()->get(AddOrderSuppliesHandler::class)(new AddOrderSupplies([(string) $absorbed->id()], [new RequestedLine($flyer, null, 2)]));
+        $this->clear();
+        self::assertSame(95, $this->product($flyer)->onHand);
+
+        self::getContainer()->get(MergeOrdersHandler::class)((string) $kept->id(), (string) $absorbed->id());
+        $this->clear();
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $kept->id());
+        $this->clear();
+
+        self::assertSame(97, $this->product($flyer)->onHand);
+    }
+
+    public function testDeletingAnOrderWhoseLineAbsorbedAMovedVariantAfterAnInventoryGivesBackOnlyTheUnitsTakenAfter(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 2_000, 900, ['M']);
+        $this->restock($this->tshirt, 'S', 10, 9_000);
+        $this->restock($hoodie, 'M', 10, 9_000);
+        $order = $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 1)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 9), new CountedItem($hoodie, 'M', 10)]));
+        $late = $this->place('2026-07-11 10:00', [new RequestedLine($hoodie, 'M', 1)]);
+        self::getContainer()->get(MergeOrdersHandler::class)((string) $order->id(), (string) $late->id());
+        $this->clear();
+
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+        self::assertSame(18, $this->product($hoodie)->onHand);
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $order->id());
+        $this->clear();
+
+        self::assertSame(19, $this->product($hoodie)->onHand);
+    }
+
     public function testCancellingAReturnMovedWithItsVariantAfterAnInventoryLeavesTheCount(): void
     {
         $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
