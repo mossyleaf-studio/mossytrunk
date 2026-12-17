@@ -23,6 +23,8 @@ final class DoctrineVariantRelabellingSchemaTest extends KernelTestCase
         'gabarit.variants',
         'order.channel_charges',
         'order.channel_rates',
+        'order_line.takings',
+        'order_supply.takings',
         'planning_settings.steps',
         'product.variants',
         'product_type.archived_variants',

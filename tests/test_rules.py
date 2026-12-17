@@ -203,7 +203,7 @@ class LocalRulesTest(unittest.TestCase):
     def test_a_copy_with_a_fresh_id_keeps_the_marker_of_its_original(self):
         path = "src/Order/Domain/OrderLine.php"
         lost = "    public function copyInto(Order $order): self\n    {\n        $copy = clone $this;\n        $copy->id = new Ulid();\n        return $copy;\n    }\n"
-        kept = "    public function copyInto(Order $order): self\n    {\n        $copy = clone $this;\n        $copy->id = new Ulid();\n        $copy->takenWith = $this->takenWith;\n        return $copy;\n    }\n"
+        kept = "    public function copyInto(Order $order): self\n    {\n        $copy = clone $this;\n        $copy->id = new Ulid();\n        $copy->takings = $this->takings;\n        return $copy;\n    }\n"
         self.assertEqual(1, len(self.restricted_in_repo(path, lost)))
         self.assertEqual([], self.restricted_in_repo(path, kept))
         self.assertEqual([], self.restricted_in_repo("src/Purchasing/Domain/SupplierOrderLine.php", lost))
@@ -716,6 +716,23 @@ class LocalRulesTest(unittest.TestCase):
         checked = "function adjust($v) { $this->variants = $this->variantSet()->replacedBy($v)->labels(); }\nfunction renameVariant() { $this->variants = $this->variantSet()->renamed($a, $b)->labels(); }"
         self.assertEqual(1, len(self.repo("single-writer", [(path, unchecked)], {"singleWriter": [entry]})))
         self.assertEqual([], self.repo("single-writer", [(path, checked)], {"singleWriter": [entry]}))
+
+    def test_a_line_quantity_changes_only_with_its_takings(self):
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        constructor = "    public function __construct()\n    {\n        $this->takings = Takings::at(new Ulid(), $quantity);\n        $this->quantity = $this->takings->quantity();\n    }\n"
+        add = "    public function add(Takings $taken): void\n    {\n        $this->takings = $this->takings->plus($taken);\n        $this->quantity = $this->takings->quantity();\n    }\n"
+        bumped = "    public function add(int $quantity): void\n    {\n        $this->quantity += $quantity;\n    }\n"
+        guarded = "    public function add(Takings $taken): void\n    {\n        if ($taken->quantity() < 1) {\n            throw new InvalidOrderQuantity();\n        }\n        $this->quantity += $taken->quantity();\n    }\n"
+        sneaky = "    public function reprice(): void\n    {\n        $this->takings = $this->takings->plus($taken);\n    }\n"
+
+        def problems(text):
+            files = [("src/Order/Domain/OrderLine.php", text), ("src/Order/Domain/OrderSupply.php", constructor + add)]
+            return [why for why in self.repo("single-writer", files, config) if "OrderLine" in why or "takings" in why]
+
+        self.assertEqual([], problems(constructor + add))
+        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + bumped)))
+        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + guarded)))
+        self.assertTrue(any("reprice() changes takings, quantity" in why for why in problems(constructor + add + sneaky)))
 
     def test_single_writer_entries_follow_the_code(self):
         entry = {"file": "src/Order/Domain/Order.php", "props": ["lines"], "writers": ["addLine"], "reason": "guarded"}

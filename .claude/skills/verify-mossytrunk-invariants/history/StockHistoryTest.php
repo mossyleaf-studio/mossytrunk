@@ -64,6 +64,19 @@ final class StockHistoryTest extends TestCase
         self::assertSame(97, $shelf->contents(false)['sleeve'][0]);
     }
 
+    public function testDeletingAnOrderThatAbsorbedALineAfterAnInventoryGivesBackOnlyTheAbsorbedUnit(): void
+    {
+        $shelf = $this->played([
+            ['restock', 'sticker', 10, 1_000],
+            ['place', 0, 'Lyon', 'sticker', 1],
+            ['count', 'Lyon', 'sticker', 9],
+            ['place', 1, 'Lyon', 'sticker', 1],
+            ['merge orders', 0, 1], ['delete', 0],
+        ]);
+
+        self::assertSame(9, $shelf->contents(false)['sticker'][0]);
+    }
+
     public function testCancellingAReturnMovedWithItsVariantAfterAnInventoryLeavesTheCount(): void
     {
         $shelf = $this->played([

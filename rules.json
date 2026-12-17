@@ -61,6 +61,28 @@
             "reason": "a bundle holds one component per product and variant: components are added only where twins are merged"
         },
         {
+            "file": "src/Order/Domain/OrderLine.php",
+            "props": ["takings", "quantity"],
+            "writers": ["__construct", "add"],
+            "mustCall": "takings->quantity",
+            "writerReasons": {
+                "__construct": "the line starts with one taking of all its units",
+                "add": "units join the takings with their own moment, and the quantity is read back from them"
+            },
+            "reason": "a line's quantity is the sum of its takings, which an inventory compares one by one with its moment (K20)"
+        },
+        {
+            "file": "src/Order/Domain/OrderSupply.php",
+            "props": ["takings", "quantity"],
+            "writers": ["__construct", "add"],
+            "mustCall": "takings->quantity",
+            "writerReasons": {
+                "__construct": "the supply starts with one taking of all its units",
+                "add": "units join the takings with their own moment, and the quantity is read back from them"
+            },
+            "reason": "a supply's quantity is the sum of its takings, which an inventory compares one by one with its moment (K20)"
+        },
+        {
             "file": "src/Order/Domain/Order.php",
             "props": ["channelRates"],
             "writers": ["__construct", "takeIn", "recomputeCharges"],
@@ -391,7 +413,7 @@
         {
             "paths": ["src/*"],
             "pattern": "(?:countedAfter\\([^)\\n]*|\\$counted\\([^)\\n]*|->cancel\\([^;\\n]*)->id\\(\\)|\\$(?:line|supply|lot)->id\\(\\)->compare\\(",
-            "reason": "an inventory is compared with the marker a line, supply or lot was created with (takenWith, receivedWith), which a copy keeps: a row id is fresh on a copy and would count the units again",
+            "reason": "an inventory is compared with the marker a line, supply or lot was created with (takings, receivedWith), which a copy keeps: a row id is fresh on a copy and would count the units again",
             "allow": [],
             "allowReasons": {}
         },
@@ -399,7 +421,7 @@
             "paths": ["src/*/Domain/*"],
             "pattern": "\\$copy->id = new Ulid\\(\\)",
             "perMethod": true,
-            "unless": "\\$copy->(?:takenWith|receivedWith) = \\$this->",
+            "unless": "\\$copy->(?:takings|receivedWith) = \\$this->",
             "reason": "a copy gets a fresh id but keeps the marker that tells when its original was created, which stock compares with inventories (K20)",
             "allow": [
                 "src/Purchasing/Domain/SupplierOrderLine.php"
@@ -413,7 +435,7 @@
             "pattern": "(?s)function copy\\w*\\(.*new self\\(",
             "perMethod": true,
             "withSignature": true,
-            "unless": "\\$copy->(?:takenWith|receivedWith) = \\$this->",
+            "unless": "\\$copy->(?:takings|receivedWith) = \\$this->",
             "reason": "a copy built with new self() gets a fresh id but keeps the marker that tells when its original was created, which stock compares with inventories (K20)",
             "allow": [
                 "src/Purchasing/Domain/SupplierOrderLine.php"

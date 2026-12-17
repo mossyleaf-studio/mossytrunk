@@ -11,6 +11,7 @@ use App\Order\Domain\Exception\UnknownProductChosen;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderSupply;
+use App\Order\Domain\Takings;
 use App\Product\Domain\Product;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\SellableItem;
@@ -33,16 +34,42 @@ final class OrderLineTest extends TestCase
         $copiedSupply = $supply->copyInto($target);
 
         self::assertFalse($line->id()->equals($source->lines()[0]->id()));
-        self::assertTrue($line->takenWith()->equals($source->lines()[0]->takenWith()));
+        self::assertTrue($line->takings()->entries()[0]->takenWith->equals($source->lines()[0]->takings()->entries()[0]->takenWith));
         self::assertFalse($copiedSupply->id()->equals($supply->id()));
-        self::assertTrue($copiedSupply->takenWith()->equals($supply->takenWith()));
+        self::assertTrue($copiedSupply->takings()->entries()[0]->takenWith->equals($supply->takings()->entries()[0]->takenWith));
+    }
+
+    public function testUnitsAddedToALineAndToASupplyKeepTheirOwnMoment(): void
+    {
+        $sticker = $this->sticker();
+        $order = $this->orderOf($sticker);
+        $line = $order->lines()[0];
+        $supply = new OrderSupply($order, new Ulid(), $sticker->sellable(null), 2, Money::cents(10));
+        $later = new Ulid();
+
+        $line->add(Takings::at($later, 3), Money::cents(30));
+        $supply->add(Takings::at($later, 1), Money::cents(5));
+
+        self::assertSame([4, 3], [$line->quantity(), $supply->quantity()]);
+        self::assertSame([1, 3], array_map(static fn ($taking): int => $taking->quantity, $line->takings()->entries()));
+        self::assertSame([2, 1], array_map(static fn ($taking): int => $taking->quantity, $supply->takings()->entries()));
+        self::assertTrue($supply->takings()->entries()[1]->takenWith->equals($later));
     }
 
     public function testAQuantityAddedToALineIsPositive(): void
     {
         $this->expectException(InvalidOrderQuantity::class);
 
-        $this->orderOf($this->sticker())->lines()[0]->add(0, null);
+        $this->orderOf($this->sticker())->lines()[0]->add(Takings::at(new Ulid(), 0), null);
+    }
+
+    public function testAQuantityAddedToASupplyIsPositive(): void
+    {
+        $sticker = $this->sticker();
+        $supply = new OrderSupply($this->orderOf($sticker), new Ulid(), $sticker->sellable(null), 1, Money::cents(10));
+
+        $this->expectException(InvalidOrderQuantity::class);
+        $supply->add(Takings::at(new Ulid(), 0), Money::cents(1));
     }
 
     public function testAKnownLineIsNotIdentifiedAgain(): void

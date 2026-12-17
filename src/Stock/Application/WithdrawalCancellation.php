@@ -6,6 +6,8 @@ namespace App\Stock\Application;
 
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderRepository;
+use App\Order\Domain\Taking;
+use App\Order\Domain\Takings;
 use App\Shared\Domain\ItemKey;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckRepository;
@@ -20,22 +22,28 @@ final readonly class WithdrawalCancellation
     ) {
     }
 
-    public function cancel(StockItem $stock, ?Ulid $eventId, Ulid $withdrawnWith, int $quantity): void
+    public function cancel(StockItem $stock, ?Ulid $eventId, Takings $takings): void
     {
         $key = new ItemKey($stock->product()->id(), $stock->variant());
-        $toStock = $quantity - $this->release($stock, $eventId, $key, $withdrawnWith, $quantity);
-        if ($toStock > 0 && !$stock->countedAfter($withdrawnWith)) {
-            $stock->cancelWithdrawal($toStock);
+        $others = array_map(static fn (Taking $taking): string => (string) $taking->takenWith, $takings->entries());
+        foreach ($takings->newestFirst() as $taking) {
+            $toStock = $taking->quantity - $this->release($stock, $eventId, $key, $taking, $others);
+            if ($toStock > 0 && !$stock->countedAfter($taking->takenWith)) {
+                $stock->cancelWithdrawal($toStock);
+            }
         }
     }
 
-    private function release(StockItem $stock, ?Ulid $eventId, ItemKey $key, Ulid $withdrawnWith, int $quantity): int
+    /**
+     * @param list<string> $own
+     */
+    private function release(StockItem $stock, ?Ulid $eventId, ItemKey $key, Taking $taking, array $own): int
     {
-        $explaining = null === $eventId ? [] : array_filter($this->checks->ofEvent($eventId), static fn (StockCheck $check): bool => $check->id()->compare($withdrawnWith) < 0);
+        $explaining = null === $eventId ? [] : array_filter($this->checks->ofEvent($eventId), static fn (StockCheck $check): bool => $check->id()->compare($taking->takenWith) < 0);
         $orders = [] === $explaining ? [] : $this->ordersOf($stock, $key);
         $released = 0;
         foreach ($explaining as $check) {
-            $released += $check->release($key, $this->unitsAfter($check, $orders, $key, $withdrawnWith), $quantity - $released);
+            $released += $check->release($key, $this->unitsAfter($check, $orders, $key, $own), $taking->quantity - $released);
         }
 
         return $released;
@@ -50,9 +58,10 @@ final readonly class WithdrawalCancellation
     }
 
     /**
-     * @param list<Order> $orders
+     * @param list<Order>  $orders
+     * @param list<string> $own
      */
-    private function unitsAfter(StockCheck $check, array $orders, ItemKey $key, Ulid $except): int
+    private function unitsAfter(StockCheck $check, array $orders, ItemKey $key, array $own): int
     {
         $units = 0;
         foreach ($orders as $order) {
@@ -60,8 +69,13 @@ final readonly class WithdrawalCancellation
                 continue;
             }
             foreach ([...$order->lines(), ...$order->supplies()] as $line) {
-                if ($line->isFor($key) && $line->takenWith()->compare($check->id()) > 0 && !$line->takenWith()->equals($except)) {
-                    $units += $line->quantity();
+                if (!$line->isFor($key)) {
+                    continue;
+                }
+                foreach ($line->takings()->entries() as $taking) {
+                    if ($taking->takenWith->compare($check->id()) > 0 && !\in_array((string) $taking->takenWith, $own, true)) {
+                        $units += $taking->quantity;
+                    }
                 }
             }
         }
