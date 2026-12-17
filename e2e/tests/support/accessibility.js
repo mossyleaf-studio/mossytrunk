@@ -8,7 +8,15 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const IMPACTS = ['serious', 'critical'];
 const TARGETS_SHOWN = 5;
 
-const settle = (page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+const settle = async (page) => {
+    await page.waitForLoadState('load');
+    await page.evaluate(async () => {
+        const running = () => document.getAnimations().filter((animation) => animation.playState !== 'finished');
+        while (running().length > 0) {
+            await Promise.allSettled(running().map((animation) => animation.finished));
+        }
+    });
+};
 
 export async function expectAccessible(page, scan) {
     await settle(page);
