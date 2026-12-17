@@ -40,12 +40,6 @@ const collectionOptions = computed(() => {
 });
 const inCollection = (p) => collectionId.value === ANY || p.collectionId === collectionId.value;
 
-const groupName = computed(() => {
-    const type = activeTypes.value.find((candidate) => candidate.id === typeId.value)?.name ?? '';
-    const collection = collectionId.value === ANY ? null : collectionOptions.value.find((option) => option.value === collectionId.value)?.label;
-    return collection ? `${type} · ${collection}` : type;
-});
-
 const typeItems = computed(() => purchasable.value
     .filter((p) => p.typeId === typeId.value && inCollection(p))
     .flatMap((p) => {
@@ -79,7 +73,7 @@ function add() {
             label: lineLabel(item.product, item.variant),
             quantity: units,
         })),
-        group: groupName.value,
+        grouped: true,
     });
     chooseType('');
     quantity.value = 1;

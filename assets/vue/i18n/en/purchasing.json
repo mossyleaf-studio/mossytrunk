@@ -108,26 +108,25 @@
         "inEuros": "that is {amount}",
         "emptyLines": "Add the products from the invoice. You set prices next, line by line or for a whole group.",
         "group": {
-            "label": "Group",
-            "name": "Group name",
             "price": "Group price",
-            "ungroup": "Ungroup {name}",
-            "of": "Group of {label}",
+            "ungroup": "Ungroup {group}",
             "none": "No group",
             "new": "New group",
             "defaultName": "Group {n}",
-            "unnamed": "Unnamed",
             "auto": "auto",
             "share": "Group share: {amount}",
             "empty": "Enter what the supplier billed for the whole group.",
             "balanced": "Lines add up to {total}.",
             "missing": "{gap} left to split ({sum} of {total}).",
-            "over": "Lines go {gap} over the group price ({sum} of {total})."
+            "over": "Lines go {gap} over the group price ({sum} of {total}).",
+            "select": "Select {label}",
+            "selected": "{count} line selected | {count} lines selected",
+            "addTo": "Add to {group}",
+            "release": "Remove from group",
+            "hint": "Tick the lines billed together to give them one group price."
         },
         "errors": {
             "linePrice": "Enter this line's price (0 if it was free).",
-            "groupName": "Name this group.",
-            "duplicateName": "Another group already has this name.",
             "groupPrice": "Enter the group's price.",
             "unbalanced": "Some prices don't add up: check the groups and lines marked below."
         }

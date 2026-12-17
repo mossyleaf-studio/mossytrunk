@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { PriceGroup } from './supplierOrderGroups.ts';
-import { addLines, assignLine, balanceOf, effectivePrices, groupLines, moveToNewGroup, removeLine, ungroup } from './supplierOrderGroups.ts';
+import { balanceOf, effectivePrices, groupLines, moveLines, moveToNewGroup, removeLine, ungroup } from './supplierOrderGroups.ts';
 import type { SupplierOrderFormLine } from './supplierOrderPayload.ts';
 
 const line = (overrides: Partial<SupplierOrderFormLine> = {}): SupplierOrderFormLine => ({ productId: 'p', variant: null, label: 'P', quantity: 5, totalPrice: null, received: null, group: 'g', ...overrides });
-const faune = (price: number | null = 10_000): PriceGroup[] => [{ id: 'g', name: 'Faune', price }];
+const faune = (price: number | null = 10_000): PriceGroup[] => [{ id: 'g', price }];
 const five = () => [line({ productId: 'fox', quantity: 10 }), ...['a', 'b', 'c', 'd'].map((productId) => line({ productId }))];
 
 describe('effectivePrices', () => {
@@ -87,31 +87,48 @@ describe('grouping helpers', () => {
         expect(grouped).toEqual({ lines: [], groups: [] });
     });
 
-    it('drops a group when its last line leaves', () => {
-        const grouped = { lines: [line(), line({ group: null })], groups: faune() };
-        assignLine(grouped, 0, null);
+    it('drops a group when its last line leaves and renumbers by position', () => {
+        const grouped = { lines: [line({ group: 'a' }), line({ group: 'b' }), line({ group: null })], groups: [{ id: 'a', price: null }, { id: 'b', price: null }] };
+        moveLines(grouped, [0], null);
+        expect(grouped.groups.map((g) => g.id)).toEqual(['b']);
+    });
+
+    it('moves lines to a new group appended last, taking them out of their group and sorting the lines in display order', () => {
+        const lines = [line({ productId: 'a', group: 'x' }), line({ productId: 'b', group: null }), line({ productId: 'c', group: 'x' }), line({ productId: 'd', group: null })];
+        const grouped = { lines, groups: [{ id: 'x', price: null }] };
+        const created = moveToNewGroup(grouped, [1, 3]);
+        expect(grouped.groups.map((g) => g.id)).toEqual(['x', created.id]);
+        expect(lines.map((l) => [l.productId, l.group])).toEqual([['a', 'x'], ['c', 'x'], ['b', created.id], ['d', created.id]]);
+    });
+
+    it('moves lines into an existing group and prunes the group they leave', () => {
+        const lines = [line({ productId: 'a', group: 'x' }), line({ productId: 'b', group: 'y' }), line({ productId: 'c', group: null })];
+        const grouped = { lines, groups: [{ id: 'x', price: null }, { id: 'y', price: null }] };
+        moveLines(grouped, [0, 2], 'y');
+        expect(grouped.groups.map((g) => g.id)).toEqual(['y']);
+        expect(lines.map((l) => [l.productId, l.group])).toEqual([['a', 'y'], ['b', 'y'], ['c', 'y']]);
+    });
+
+    it('releases an open line without a price and keeps a typed one', () => {
+        const lines = [line({ productId: 'a', totalPrice: 700 }), line({ productId: 'b' }), line({ productId: 'c', group: null, totalPrice: 5 })];
+        const grouped = { lines, groups: faune() };
+        moveLines(grouped, [0, 1], null);
         expect(grouped.groups).toEqual([]);
+        expect(lines.map((l) => [l.productId, l.group, l.totalPrice])).toEqual([['a', null, 700], ['b', null, null], ['c', null, 5]]);
     });
 
-    it('moves a line to a new group with the first free default name', () => {
-        const grouped = { lines: [line({ group: null })], groups: [{ id: 'x', name: 'groupe 1', price: null }] };
-        const created = moveToNewGroup(grouped, 0, (n) => `Groupe ${n}`);
-        expect([created.name, created.price, grouped.lines[0].group]).toEqual(['Groupe 2', null, created.id]);
-    });
-
-    it('rebuilds the groups of a saved order with their lines fixed', () => {
-        const saved = [{ ...line({ totalPrice: 600 }), group: 'Faune' }, { ...line({ totalPrice: 400 }), group: ' faune ' }, { ...line({ totalPrice: 50 }), group: null }];
+    it('rebuilds the groups of a saved order in first-appearance order under safe fresh ids, with their lines fixed', () => {
+        const saved = [line({ totalPrice: 600, group: 'Groupe 1' }), line({ totalPrice: 50, group: null }), line({ totalPrice: 400, group: 'a"b\\' }), line({ totalPrice: 100, group: 'Groupe 1' })];
         const { lines, groups } = groupLines(saved);
-        expect(groups.map(({ name, price }) => [name, price])).toEqual([['Faune', 1000]]);
-        expect(lines.map((l) => l.group)).toEqual([groups[0].id, groups[0].id, null]);
+        expect(groups.map((g) => g.price)).toEqual([700, 400]);
+        expect(groups.every((g) => /^[\w-]+$/.test(g.id))).toBe(true);
+        expect(lines.map((l) => l.group)).toEqual([groups[0].id, null, groups[1].id, groups[0].id]);
     });
 
-    it('caps a group name at 100 characters and reuses it on the next add', () => {
-        const grouped = { lines: [], groups: [] } as { lines: SupplierOrderFormLine[]; groups: PriceGroup[] };
-        const added = [{ productId: 'a', variant: null, label: 'A', quantity: 1 }, { productId: 'b', variant: null, label: 'B', quantity: 1 }];
-        addLines(grouped, added, 'x'.repeat(150), false);
-        addLines(grouped, [{ productId: 'c', variant: null, label: 'C', quantity: 1 }, { productId: 'd', variant: null, label: 'D', quantity: 1 }], 'x'.repeat(150), false);
-        expect(grouped.groups.map((g) => g.name.length)).toEqual([100]);
-        expect(grouped.lines).toHaveLength(4);
+    it('leaves the lines in display order when a group that is not last is undone', () => {
+        const lines = [line({ productId: 'a', group: 'x' }), line({ productId: 'b', group: 'y' }), line({ productId: 'c', group: null })];
+        const grouped = { lines, groups: [{ id: 'x', price: null }, { id: 'y', price: null }] };
+        ungroup(grouped, 'x');
+        expect(lines.map((l) => [l.productId, l.group])).toEqual([['b', 'y'], ['a', null], ['c', null]]);
     });
 });

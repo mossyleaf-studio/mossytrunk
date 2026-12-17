@@ -944,6 +944,47 @@
         },
         {
             "paths": [
+                "assets/vue/*.vue",
+                "assets/styles/*.css"
+            ],
+            "pattern": "\\.[\\w-]+__(?:line|row)\\b[^{}]*\\{[^}]*grid-template-columns:[^;}]*(?<![\\w-])(?:auto|min-content|max-content|fit-content)(?![\\w-])",
+            "reason": "a repeated row (__line, __row) lays its columns out on fixed tracks (rem, fr, minmax with a rem floor), never auto or content-sized ones, or the columns drift from one row to the next",
+            "allow": [
+                "assets/vue/components/settings/ConnectedServices.vue",
+                "assets/vue/components/reporting/ResultBars.vue",
+                "assets/vue/components/products/ProductTypeList.vue",
+                "assets/vue/components/designs/DesignRows.vue",
+                "assets/vue/components/orders/OrderDraftLines.vue",
+                "assets/vue/components/reports/StockCover.vue",
+                "assets/vue/components/reports/SheetReceipt.vue"
+            ],
+            "allowReasons": {
+                "assets/vue/components/settings/ConnectedServices.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
+                "assets/vue/components/reporting/ResultBars.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
+                "assets/vue/components/products/ProductTypeList.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
+                "assets/vue/components/designs/DesignRows.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
+                "assets/vue/components/orders/OrderDraftLines.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
+                "assets/vue/components/reports/StockCover.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
+                "assets/vue/components/reports/SheetReceipt.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it"
+            }
+        },
+        {
+            "paths": [
+                "assets/vue/*.vue",
+                "assets/vue/*.js",
+                "assets/vue/*.ts"
+            ],
+            "pattern": "\\{\\s*value:\\s*(?:'__(?:new|create|add)\\w*__'|(?:NEW|CREATE|ADD)\\w*)\\s*[,}]",
+            "reason": "an action is a button, not an option of a select: keep the options to the values the field can hold and put « new », « create » or « add » in a button next to it",
+            "allow": [
+                "assets/vue/components/ui/CreatableSelect.vue"
+            ],
+            "allowReasons": {
+                "assets/vue/components/ui/CreatableSelect.vue": "frozen when the rule came in, #342: the select offers its creation row as an option; move it to a button when the component is touched"
+            }
+        },
+        {
+            "paths": [
                 "src/Integration/Infrastructure/Connector/*/*Mapper.php"
             ],
             "pattern": "\\['(?:transaction_code|timestamp|amount|receipt_id|create_timestamp|created_timestamp|update_timestamp|updated_timestamp|listing_id)'\\]\\s*\\?\\?|new \\\\DateTimeImmutable\\(Json::string\\(",

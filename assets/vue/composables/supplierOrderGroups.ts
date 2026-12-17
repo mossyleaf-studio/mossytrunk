@@ -3,7 +3,6 @@ import type { SupplierOrderFormLine } from './supplierOrderPayload.ts';
 
 export interface PriceGroup {
     id: string;
-    name: string;
     price: number | null;
 }
 
@@ -34,14 +33,12 @@ export interface Balance {
 
 export interface ValidationMessages {
     linePrice: string;
-    groupName: string;
-    duplicateName: string;
     groupPrice: string;
     form: string;
 }
 
 let sequence = 0;
-const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const lineKey = (line: { productId: string; variant: string | null }): string => `${line.productId}|${line.variant ?? ''}`;
 const membersOf = (lines: GroupedLine[], id: string): number[] => lines.flatMap((line, index) => (line.group === id ? [index] : []));
 
 export function effectivePrices(lines: GroupedLine[], groups: PriceGroup[]): (number | null)[] {
@@ -65,16 +62,11 @@ export function balanceOf(group: PriceGroup, lines: GroupedLine[], prices: (numb
     return { state: gap > 0 ? 'missing' : 'over', sum, gap };
 }
 
-export function createGroup(groups: PriceGroup[], name: string): PriceGroup {
+export function createGroup(groups: PriceGroup[]): PriceGroup {
     sequence += 1;
-    const group = { id: `${Date.now().toString(36)}-${sequence}`, name, price: null };
+    const group = { id: `${Date.now().toString(36)}-${sequence}`, price: null };
     groups.push(group);
     return group;
-}
-
-export function joinGroup(groups: PriceGroup[], name: string): PriceGroup {
-    const capped = name.trim().slice(0, 100);
-    return groups.find((group) => sameName(group.name, capped)) ?? createGroup(groups, capped);
 }
 
 function prune({ lines, groups }: Grouped): void {
@@ -83,16 +75,23 @@ function prune({ lines, groups }: Grouped): void {
     }
 }
 
-export function assignLine(grouped: Grouped, index: number, id: string | null): void {
-    grouped.lines[index].group = id;
-    prune(grouped);
+function sortByDisplay({ lines, groups }: Grouped): void {
+    const rank = (line: GroupedLine): number => {
+        const position = groups.findIndex((group) => group.id === line.group);
+        return position < 0 ? groups.length : position;
+    };
+    lines.splice(0, lines.length, ...[...lines].sort((a, b) => rank(a) - rank(b)));
 }
 
-export function moveToNewGroup(grouped: Grouped, index: number, label: (n: number) => string): PriceGroup {
-    let n = 1;
-    while (grouped.groups.some((group) => sameName(group.name, label(n)))) n += 1;
-    const group = createGroup(grouped.groups, label(n));
-    assignLine(grouped, index, group.id);
+export function moveLines(grouped: Grouped, indices: number[], id: string | null): void {
+    indices.forEach((index) => { grouped.lines[index].group = id; });
+    prune(grouped);
+    sortByDisplay(grouped);
+}
+
+export function moveToNewGroup(grouped: Grouped, indices: number[]): PriceGroup {
+    const group = createGroup(grouped.groups);
+    moveLines(grouped, indices, group.id);
     return group;
 }
 
@@ -103,6 +102,7 @@ export function ungroup({ lines, groups }: Grouped, id: string): void {
         lines[index].group = null;
     });
     groups.splice(groups.findIndex((group) => group.id === id), 1);
+    sortByDisplay({ lines, groups });
 }
 
 export function removeLine(grouped: Grouped, index: number): void {
@@ -110,7 +110,7 @@ export function removeLine(grouped: Grouped, index: number): void {
     prune(grouped);
 }
 
-export function addLines(grouped: Grouped, added: AddedLine[], groupName: string | null, received: boolean): void {
+export function addLines(grouped: Grouped, added: AddedLine[], asGroup: boolean, received: boolean): void {
     let target: PriceGroup | null = null;
     for (const item of added) {
         const existing = grouped.lines.find((line) => line.productId === item.productId && line.variant === item.variant);
@@ -119,14 +119,21 @@ export function addLines(grouped: Grouped, added: AddedLine[], groupName: string
             if (received) existing.received = (existing.received ?? 0) + item.quantity;
             continue;
         }
-        if (groupName && added.length > 1) target ??= joinGroup(grouped.groups, groupName);
+        if (asGroup && added.length > 1) target ??= createGroup(grouped.groups);
         grouped.lines.push({ ...item, totalPrice: null, received: received ? item.quantity : null, group: target?.id ?? null });
     }
+    sortByDisplay(grouped);
 }
 
-export function groupLines(saved: (Omit<SupplierOrderFormLine, 'group'> & { group: string | null })[]): Grouped {
+export function groupLines(saved: SupplierOrderFormLine[]): Grouped {
     const groups: PriceGroup[] = [];
-    const lines = saved.map((line) => ({ ...line, group: line.group === null ? null : joinGroup(groups, line.group).id }));
+    const lines = saved.map((line) => ({ ...line }));
+    const ids = new Map<string, string>();
+    lines.forEach((line) => {
+        if (line.group === null) return;
+        if (!ids.has(line.group)) ids.set(line.group, createGroup(groups).id);
+        line.group = ids.get(line.group) ?? null;
+    });
     groups.forEach((group) => { group.price = membersOf(lines, group.id).reduce((sum, index) => sum + (lines[index].totalPrice ?? 0), 0); });
     return { lines, groups };
 }
@@ -135,9 +142,7 @@ export function validate({ lines, groups }: Grouped, text: ValidationMessages): 
     const errors: Record<string, string> = {};
     const prices = effectivePrices(lines, groups);
     lines.forEach((line, index) => { if (!line.group && line.totalPrice === null) errors[`lines[${index}].totalPrice`] = text.linePrice; });
-    groups.forEach((group, index) => {
-        if (!group.name.trim()) errors[`groups.${group.id}.name`] = text.groupName;
-        else if (groups.slice(0, index).some((other) => sameName(other.name, group.name))) errors[`groups.${group.id}.name`] = text.duplicateName;
+    groups.forEach((group) => {
         if (group.price === null) errors[`groups.${group.id}.price`] = text.groupPrice;
         else if (balanceOf(group, lines, prices).state !== 'balanced') errors[`groups.${group.id}.balance`] = text.form;
     });
