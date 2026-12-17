@@ -209,6 +209,16 @@ final class StockLotsTest extends TestCase
         self::assertSame([$first, $second, $third, $fourth], $this->lots->sorted());
     }
 
+    public function testAWithdrawalTakesTheOldestLotFirstWhateverTheOrderTheyWereAdded(): void
+    {
+        $newest = $this->add(1, 300, '2026-03-01');
+        $middle = $this->add(1, 200, '2026-02-01');
+        $oldest = $this->add(1, 100, '2026-01-01');
+
+        self::assertSame([$oldest, $middle, $newest], $this->lots->sorted());
+        self::assertSame(100, $this->lots->draw(1)->cost->amount());
+    }
+
     private function add(int $quantity, int $cents, string $date, LotOrigin $origin = LotOrigin::Purchase, ?Ulid $sourceId = null): StockLot
     {
         $lot = StockLot::received($this->item, $quantity, $quantity, Money::cents($cents), new \DateTimeImmutable($date), $origin, $sourceId);
