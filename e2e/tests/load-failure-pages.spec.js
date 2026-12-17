@@ -5,6 +5,8 @@ const failure = { status: 500, json: { detail: 'Base indisponible' } };
 const missing = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 
 const pages = [
+    ['products', '/products', '**/api/products'],
+    ['supplier orders', '/supplier-orders', '**/api/supplier-orders'],
     ['dashboard', '/dashboard', '**/api/dashboard*'],
     ['planning', '/planning', '**/api/planning'],
     ['accounting', '/accounting', '**/api/accounting/urssaf*'],
