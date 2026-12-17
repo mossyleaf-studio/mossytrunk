@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Integration\Infrastructure\Connector;
 use App\Integration\Application\ExternalLine;
 use App\Integration\Infrastructure\Connector\SumUp\SumUpPayloadMapper;
 use App\Order\Domain\PaymentMethod;
+use App\Tests\Support\Json;
 use PHPUnit\Framework\TestCase;
 
 final class SumUpPayloadMapperTest extends TestCase
@@ -101,5 +102,42 @@ final class SumUpPayloadMapperTest extends TestCase
     private static function fee(array $transaction): ?int
     {
         return (new SumUpPayloadMapper())->sale(['transaction_code' => 'T', 'timestamp' => '2030-03-14T10:00:00Z', 'amount' => 10.0] + $transaction)->fee?->amount();
+    }
+
+    public function testARecordedCardPaymentBecomesTheSaleItWasPaidAs(): void
+    {
+        $sale = (new SumUpPayloadMapper())->sale(self::recorded('card-payment.json'));
+
+        self::assertSame(['TFAKE0101', 'TFAKE0101'], [$sale->id, $sale->reference]);
+        self::assertSame('2026-12-12T15:03:58+00:00', $sale->placedAt->format(\DATE_ATOM));
+        self::assertSame([900, 0], [$sale->charged->amount(), $sale->shipping->amount()]);
+        self::assertSame(PaymentMethod::Card, $sale->paymentMethod);
+        self::assertSame(16, $sale->fee?->amount());
+        self::assertSame(
+            [['sticker alpha', 'Sticker Alpha', 300, 1, null], ['biscuit', 'Biscuit', 300, 2, null]],
+            array_map(static fn (ExternalLine $line): array => [$line->externalRef, $line->name, $line->unitPrice->amount(), $line->quantity, $line->variant], $sale->lines),
+        );
+    }
+
+    public function testARecordedCashPaymentBecomesTheSaleItWasPaidAs(): void
+    {
+        $sale = (new SumUpPayloadMapper())->sale(self::recorded('cash-payment.json'));
+
+        self::assertSame('TFAKE0102', $sale->id);
+        self::assertSame('2026-12-12T16:49:17+00:00', $sale->placedAt->format(\DATE_ATOM));
+        self::assertSame(2_000, $sale->charged->amount());
+        self::assertSame(PaymentMethod::Cash, $sale->paymentMethod);
+        self::assertSame(0, $sale->fee?->amount());
+        self::assertSame(['Print Alpha', 'Print Beta', 'Print Gamma', 'Print Delta', 'Print Epsilon'], array_map(static fn (ExternalLine $line): string => $line->name, $sale->lines));
+        self::assertSame([400, 400, 400, 400, 400], array_map(static fn (ExternalLine $line): int => $line->unitPrice->amount(), $sale->lines));
+        self::assertSame([null, null, null, null, null], array_map(static fn (ExternalLine $line): ?string => $line->variant, $sale->lines), 'a blank description is no variant');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function recorded(string $file): array
+    {
+        return Json::object(Json::decode((string) file_get_contents(__DIR__.'/../../../../Fixtures/sumup/recorded/'.$file)));
     }
 }
