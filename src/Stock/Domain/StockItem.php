@@ -18,7 +18,7 @@ use Symfony\Component\Uid\Ulid;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'stock_item')]
-#[ORM\Index(name: 'stock_item_product_idx', columns: ['product_id'])]
+#[ORM\UniqueConstraint(name: 'stock_item_product_variant_uniq', columns: ['product_id', 'variant'])]
 class StockItem
 {
     #[ORM\Id]
