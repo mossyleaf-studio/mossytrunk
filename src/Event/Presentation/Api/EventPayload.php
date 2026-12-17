@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Event\Presentation\Api;
 
+use App\Shared\Domain\BusinessTime;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class EventPayload
@@ -27,11 +28,11 @@ final readonly class EventPayload
 
     public function start(): \DateTimeImmutable
     {
-        return new \DateTimeImmutable($this->startDate);
+        return BusinessTime::at($this->startDate);
     }
 
     public function end(): \DateTimeImmutable
     {
-        return new \DateTimeImmutable($this->endDate);
+        return BusinessTime::at($this->endDate);
     }
 }
