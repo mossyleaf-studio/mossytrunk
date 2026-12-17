@@ -20,11 +20,26 @@ What to prepare before events and releases: restock orders to place with supplie
 
 ## Driving it with verify
 
-- Handles: heading "Planning", chips by their text, button "Préparer un réassort", dialog "Préparer un réassort".
-- Tour: the page (headings "Vue d'ensemble", "À faire"), the "Préparer un réassort" dialog opened and closed. Ticks are not pressed.
-- Stored: `verify sql "select count(*) from restock where workspace_id = (select id from workspace where name = 'Atelier Mousse')"`.
+Preconditions:
+
+- Stack healthy (`verify doctor` ok), fixtures just loaded (`verify reset`), signed in as `demo`.
+- Fixture "Salon fantastique" (in 20 days) carries two restocks, "Tirages A3 Forêt" (to order) and "Tirages A4 Rivière" (ordered), and a collection release with four steps ("Finaliser les fichiers" done, "Contrôler et conditionner" not). Supplier "Atelier Textile" has no lead time; "Imprimerie du Lac" has 10 days.
+
+- **Open the page.** Menu "Planning". `await page.goto('/planning')`. Heading "Planning", chips, card "Vue d'ensemble" and card "À faire".
+- **Prepare a restock.** Press "Préparer un réassort"; "Fournisseur" `Atelier Textile`, "Note" `Verify réassort`, "Événement" `Salon fantastique`, "Délai de commande (jours)" `30` (late whatever the margin), then `await dialog.getByRole('button', { name: 'Préparer', exact: true }).click()`. Toast "Réassort chez Atelier Textile préparé."; a row "Commander chez Atelier Textile" with badge "En retard" and the link "Passer la commande" (`/supplier-orders?restock=…&supplier=…`).
+- **Edit it.** In that row, `await row.getByRole('button', { name: 'Modifier le réassort' }).click()`, "Note" `Verify réassort modifié`, "Enregistrer". Toast "Réassort chez Atelier Textile modifié."
+- **Tick it ordered.** `await row.getByRole('checkbox', { name: 'Commandé' }).click()`. Its order-by day has passed, so once ordered it is done and leaves "À faire" (`rowOf('Verify réassort modifié')` counts 0 after a reload); an ordered restock whose day is still ahead stays with the badge "Commandé le {date}" and no "Passer la commande", as the fixture "Tirages A4 Rivière".
+- **Tick a release step.** `await page.getByRole('checkbox', { name: 'Contrôler et conditionner' }).click()`, then reload: a done step leaves "À faire" (`rowOf('Contrôler et conditionner')` counts 0) while "Photos et annonce" stays.
+- **See it on the event.** Open "Salon fantastique" from "Marchés & salons": card "Préparation" with "Prêt le …" and the new "Commander chez Atelier Textile".
+- **Delete a restock.** In the row of "Tirages A3 Forêt", the trash icon "Supprimer le réassort", then the same label in the confirm box. Toast "Réassort chez Imprimerie du Lac supprimé." and the row is gone. (The restock the recipe created stays, so its stored state can be read.)
+- **Proof.** `verify run .claude/skills/verify-mossytrunk/steps/planning.mjs` saves shots `planning-page`, `planning-restock-filled`, `planning-restock-prepared`, `planning-restock-edit-filled`, `planning-restock-edited`, `planning-restock-ticked`, `planning-step-ticked`, `planning-event-preparation`, `planning-restock-delete-confirm`, `planning-restock-deleted`. Then:
+  - `verify sql "select note, lead_days, ordered_on is not null from restock where note like 'Verify réassort%'"` returns `Verify réassort modifié|30|t`.
+  - `verify sql "select count(*) from restock where note = 'Tirages A3 Forêt'"` returns `0` (and `Tirages A4 Rivière` is still there).
+  - `verify sql "select s->>'done' from release_plan, jsonb_array_elements(steps::jsonb) s where s->>'label' = 'Contrôler et conditionner'"` returns `true` (labels are stored with escaped accents, so match the parsed JSON, not its text).
 
 ## Gotchas
 
-- The fixture's "Salon fantastique" is 20 days ahead, so its tasks may be "Plus tard".
-- Not driven to the end: ticking a task, placing a restock, editing or deleting.
+- The fixture's "Salon fantastique" is 20 days ahead, so its tasks may be "Plus tard", a collapsed block: the steps file opens it before looking for a row.
+- A restock is "En retard" when its order-by day (the event's ready-by day minus the lead time) has passed; the recipe's 30 days make it so, the fixtures' 10 days do not.
+- Number fields commit on blur: press Tab after typing the lead time.
+- Not driven: "Passer la commande" is read (its link is printed) but not followed (the supplier order form is in supplier-orders.md); ticking a restock from the event page's "Préparation" card (same call as on the page); "Planifier la sortie" of a design or collection (designs.md); the default "Marge" and "Jour de repos" in Paramètres (settings.md); the empty "Aucun événement ni sortie à venir." (needs a workspace without upcoming events: `autre` has none, `VERIFY_ACCOUNT=autre` shows it).

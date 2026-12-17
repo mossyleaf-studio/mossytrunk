@@ -30,12 +30,34 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 
 ## Driving it with verify
 
-- `steps/create-event.mjs` creates "Verify Market" (Lille, 20-21 March 2027); stored: `verify sql "select name, location, period_start, period_end from event where name = 'Verify Market'"`.
-- Handles: heading "Marchés & salons", dialog "Nouveau marché ou salon", labels "Nom" and "Lieu", group "Dates" (6 spinbuttons), buttons by the labels above.
-- Tour: both lists, the new-event dialog, "Salon fantastique" (assert heading "Préparation", links "Vérifier les commandes" and "Faire l'inventaire"; dialogs "Modifier l'événement", add expense, add donation, "Préparer un réassort", button "Modifier le réassort"), "Marché des créateurs" (heading "Résultat", the "Chiffre d'affaires" row, the "Classer l'écart" confirm, "Modifier Emplacement" expense dialog), then `<event>/check` ("Vérification des commandes") and `<event>/stock-check` ("Inventaire" with "Enregistrer l'inventaire"). Every dialog is opened, screenshotted and closed.
+Preconditions:
+
+- Stack healthy (`verify doctor` ok), fixtures just loaded (`verify reset`), signed in as `demo`.
+- Fixture events "Marché des créateurs" (12 days ago, with a stock check that left two missing items) and "Salon fantastique" (in 20 days). The recipe creates "Verify Market" 60 days ahead, so it lands in "À venir".
+
+- **Open the form.** Choose "Nouveau marché ou salon". `await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click()`. The dialog "Nouveau marché ou salon" opens.
+- **Create.** Fill "Nom" `Verify Market`, "Lieu" `Lille`, the 6 segments of the group "Dates" (year, month, day of the start, then of the end), press "Créer l'événement". `await dialog.getByRole('button', { name: "Créer l'événement" }).click()`. Toast "Événement « Verify Market » créé." and the event in "À venir".
+- **Open it from the link.** `await page.goto('/events?new')`. The same dialog opens at once; "Annuler" leaves.
+- **Edit.** Open "Verify Market" from the list, press "Modifier", change "Nom" to `Verify Market 2` and "Jours de marge avant l'événement" to `2`. `await dialog.getByRole('button', { name: 'Enregistrer' }).click()`. Toast "Événement « Verify Market 2 » mis à jour." and the new title.
+- **Add an expense.** "Ajouter une dépense", "Libellé" `Stand verify`, "Montant" `120`, switch "Répartir sur plusieurs événements", "Nombre d'événements" `2`. `await dialog.getByRole('button', { name: 'Ajouter la dépense' }).click()`. Toast "Dépense « Stand verify » ajoutée." and a row in "Dépenses".
+- **Edit the expense.** `await page.getByRole('button', { name: 'Modifier Stand verify' }).click()`, "Montant" `150`, "Enregistrer". Toast "Dépense « Stand verify » modifiée."
+- **Add a donation.** "Ajouter un don", "Montant" `25`, "Libellé" `Boîte à dons verify`, "Ajouter le don". Toast "Don de 25,00 € ajouté." and a row in "Dons".
+- **Tick an order.** On "Marché des créateurs", the link "Vérifier les commandes", then `await tick.click()` on the first unticked "Commande {réf} vérifiée". The tick stays after a reload and the progress counts it.
+- **Save a stock check.** Link "Faire l'inventaire", type one unit less than "Stock attendu" in the first row with stock, `await page.getByRole('button', { name: "Enregistrer l'inventaire" }).click()`. Toast "Inventaire enregistré : 1 article compté." and back on the event, whose banner "Commande manquante probable" now counts that unit.
+- **Classer l'écart.** In the banner, the first line's "Classer l'écart", then "Classer" in the confirm box. Toast "Écart de « … » classé." and the line leaves the banner.
+- **Proof.** `verify run .claude/skills/verify-mossytrunk/steps/events.mjs` saves shots `events-list`, `event-new-filled`, `event-created`, `event-new-from-link`, `event-edit-filled`, `event-edited`, `event-expense-filled`, `event-expense-added`, `event-expense-edited`, `event-donation-filled`, `event-donation-added`, `event-order-check-before`, `event-order-check-after`, `event-stock-check-before`, `event-stock-check-after`, `event-discrepancy-before`, `event-discrepancy-after` and prints `proof:` lines (dates, ticked order, counted line). Then:
+  - `verify sql "select name, location, period_start, period_end, ready_days_before from event where name like 'Verify Market%'"` returns `Verify Market 2|Lille|<today+60>|<today+61>|2`.
+  - `verify sql "select label, amount_cents, shared_over_events from event_expense where label = 'Stand verify'"` returns `Stand verify|15000|2`.
+  - `verify sql "select label, amount_cents from event_donation where label = 'Boîte à dons verify'"` returns `Boîte à dons verify|2500`.
+  - `verify sql "select count(*) from \"order\" where checked_at is not null"` returns `1`, the order printed as `order checked`.
+  - `verify sql "select l.label, l.expected, l.counted, l.unexplained from stock_check_line l join stock_check c on c.id = l.check_id order by c.checked_at desc, l.label limit 1"` returns the printed `stock check` line with `unexplained` 1 (or 0 if that line was the one dismissed).
+  - `verify sql "select label, unexplained, dismissed from stock_check_line where dismissed"` returns one row with `unexplained` 0 and `dismissed` t.
 
 ## Gotchas
 
-- Dates in the dialog are two segmented fields: day, month, year of the start then of the end.
+- Dates in the dialog are two segmented fields: day, month, year of the start then of the end. Type year, month, day (the steps file does) or a clamped day lands wrong.
 - A past-dated event lands in "Passés".
-- Not driven to the end: edit, expense and donation saves, sharing an expense, the stock check save, ticking orders.
+- Money and number fields commit on blur: press Tab after typing, or the save sends the old value.
+- The save of the stock check leaves the page by Turbo visit; if its toast is missed, read the stored row instead.
+- The missing-order banner counts every open line of the event, so "Marché des créateurs" shows the fixture's two lines before the recipe adds a third.
+- Not driven: the load-failed notice (needs the events API to fail), deleting an expense or a donation, an expense shared with an earlier event ("Dépense de …"; needs a shared expense on a previous event) and a refused stock check save (needs a count the server rejects).

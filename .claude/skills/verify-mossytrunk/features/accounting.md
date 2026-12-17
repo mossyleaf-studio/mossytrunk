@@ -19,11 +19,26 @@ URSSAF turnover declarations by month or quarter, and a CSV export of orders for
 
 ## Driving it with verify
 
-- Handles: heading "Comptabilité", combobox "Année", buttons "Chaque mois" / "Chaque trimestre", ledger cells named like "Octobre 2026 : 3 523 €, En retard", link "Télécharger le CSV" (download event; file `commandes-<from>-au-<to>.csv`).
-- Tour: the page, "Chaque trimestre" then back to "Chaque mois", the October ledger cell, the default export (last month) downloaded.
-- Stored: `verify sql "select declaration_periodicity from workspace where name = 'Atelier Mousse'"`.
+Preconditions:
+
+- Stack healthy (`verify doctor` ok), fixtures just loaded (`verify reset`), signed in as `demo`.
+- Workspace "Atelier Mousse" declares monthly and has orders in at least two past months (the fixtures sell from about 80 days ago), so at least two periods are "En retard" or "À déclarer" and none is declared.
+
+- **Open the page.** Menu "Comptabilité". `await page.goto('/accounting')`. Heading "Comptabilité", "Déclarations URSSAF", the first pending period as the declaration slip, "Stock à vendre", "Exporter les commandes".
+- **Switch to quarters.** `await page.getByRole('button', { name: 'Chaque trimestre' }).click()`. Toast "Vous déclarez désormais chaque trimestre."; the ledger shows four cells. After a reload the button stays pressed. Then `await page.getByRole('button', { name: 'Chaque mois' }).click()`, toast "Vous déclarez désormais chaque mois." Wait for each toast before the next click.
+- **Declare a period.** On the first pending period, `await slip.getByRole('button', { name: /^Marquer comme déclarée/ }).click()`. Toast "{période} marquée comme déclarée." and the slip moves to the next pending period.
+- **Declare a second one.** The same button on that next period; its ledger cell now reads "Déclarée".
+- **Withdraw the first one.** Select its ledger cell `await page.getByRole('button', { name: /^{période} :/ }).click()` (slip says "Déclarée le …"), then "Annuler la déclaration" and the same label in the confirm box. Toast "Déclaration de {période en minuscules} annulée." The period is "À déclarer" or "En retard" again; the second stays declared.
+- **Export the orders.** With "Mois dernier" selected, `await page.getByRole('link', { name: 'Télécharger le CSV' }).click()` downloads `commandes-<from>-au-<to>.csv`; then "Cette année", "Trimestre dernier", then "Période personnalisée" with the last 30 days typed into the two date fields.
+- **Proof.** `verify run .claude/skills/verify-mossytrunk/steps/accounting.mjs` saves shots `accounting-page`, `accounting-quarterly`, `accounting-monthly`, `accounting-declare-before`, `accounting-declared-first`, `accounting-declared-second`, `accounting-withdraw-before`, `accounting-withdrawn`, `accounting-export-year`, `accounting-export-custom` and prints `proof:` lines (periods, CSV name and order count). Then:
+  - `verify sql "select declaration_periodicity from workspace where name = 'Atelier Mousse'"` returns `monthly`.
+  - `verify sql "select period, turnover_cents from urssaf_declaration order by period"` returns exactly one row: the second declared period (`YYYY-MM`) with the turnover shown on its slip; the withdrawn one has no row.
+  - `verify sql "select count(*) from \"order\" where workspace_id = (select id from workspace where name = 'Atelier Mousse') and status = 'open' and placed_at >= date_trunc('year', now())"` equals the printed `orders=` of the "Cette année" CSV (the export leaves cancelled orders out); for the custom range, the same count with `placed_at >= current_date - 30 and placed_at < current_date + 1` equals its `orders=`.
 
 ## Gotchas
 
-- The periodicity change is saved at once (toast, one `PUT` per click). A second click made while the first save is still running is dropped, yet the buttons show the second choice: wait for the toast before clicking again, and check `verify sql` afterwards. The tour sets it back to monthly.
-- Not driven: declaring a period ("Marquer comme déclarée"), withdrawing it, the export presets other than the default, the custom range.
+- The periodicity change is saved at once (toast, one `PUT` per click). A second click made while the first save is still running is dropped, yet the buttons show the second choice: wait for the toast before clicking again, and check `verify sql` afterwards. The steps file ends on monthly.
+- "Marquer comme déclarée" only shows for a finished period ("À déclarer", "En retard", "Montant modifié"); the current month and the future ones have none.
+- Declaring stores the turnover shown at that moment: it must be read before a later order change makes the period "Montant modifié".
+- The CSV is a download, not a page: its order count comes from the file the steps file reads, so a mismatch with the SQL count (an order placed near midnight, a refunded order) is read against `docs/business/` before it is called a bug.
+- Not driven: the year select (the fixtures hold one year of orders; a second year needs orders dated last year), the "Montant modifié" status (needs an order changed after declaring) and declaring a quarter (the recipe stays on months; a quarter would be stored with key `YYYY-T1`).

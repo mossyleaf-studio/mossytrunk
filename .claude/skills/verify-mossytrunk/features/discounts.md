@@ -21,11 +21,26 @@ Rules that lower the price of an order: automatic ones apply to orders that meet
 
 ## Driving it with verify
 
-- Handles: heading "Remises", button "Nouvelle remise", dialog "Nouvelle remise", switch "Remise manuelle", toast "Remise « … » créée."
-- Tour: the list, the new-rule dialog, the first rule's "Modifier la remise" dialog, each cancelled. Fixture rules: "2 prints et 1 sticker pour 30 €", "3 stickers pour 10 €", "Cadeau" (manual), "Prints A3 : −10 %", "T-shirt et tote bag : −5 €" and more.
-- Stored: `verify sql "select name, active from discount_rule where workspace_id = (select id from workspace where name = 'Atelier Mousse') order by name"`.
+Preconditions:
+
+- Stack healthy (`verify doctor` ok), fixtures just loaded (`verify reset`), signed in as `demo`.
+- Fixture rules exist ("3 stickers pour 10 €", "Cadeau" (manual) and more); the product type "Sticker" exists. The journey creates its own rules, all named "Verify …".
+
+- **Look at the list.** Menu "Remises". `await page.goto('/discounts')`. Heading "Remises", card "En cours et à venir".
+- **Create an upcoming automatic rule.** `await page.getByRole('button', { name: 'Nouvelle remise' }).click()`; in the dialog `form.getByLabel('Nom').fill('Verify 2 stickers')`, `form.getByLabel('Quantité de la condition 1').fill('2')`, `choose(form.getByRole('combobox', { name: 'Type de la condition 1' }), /^Sticker$/)`, `form.getByRole('group', { name: "Type d'action" }).getByRole('button', { name: 'Remise en €' }).click()`, `form.getByRole('spinbutton', { name: 'Montant', exact: true }).fill('1')`, open `form.getByRole('button', { name: /^Période/ })` and `fillDate(form.getByRole('group', { name: /^Début/ }), '<today + 30 days>')`. The line "Prix client … au lieu de …" appears (`discount-rule-pricing`). "Créer la remise": toast "Remise « Verify 2 stickers » créée." and the rule in "En cours et à venir" marked "À venir".
+- **Edit.** `item.getByRole('button', { name: 'Modifier Verify 2 stickers' })` opens "Modifier la remise"; the amount becomes 2, "Enregistrer": toast "Remise « Verify 2 stickers » mise à jour." and "Économie client" shows 2,00.
+- **Start.** `item.getByRole('switch').click()` on the upcoming rule. Toast "Remise « Verify 2 stickers » lancée à partir d'aujourd'hui." and the status "En cours".
+- **Stop refused the same day.** Click the same switch again. The error toast "Cette remise commence aujourd'hui : modifiez ses dates ou supprimez-la pour l'arrêter." appears and, after a reload, the rule is still "En cours".
+- **Stop a rule that started earlier.** Create "Verify Passé" (type Sticker, "Remise en €" 1, "Début" today - 10 days), then click its switch. Toast "Remise « Verify Passé » arrêtée : elle s'est terminée hier."; the rule moves to the card "Passées", status "Expirée", no switch.
+- **Create a manual rule.** "Nouvelle remise", name "Verify Cadeau 50 %", `form.getByRole('switch', { name: 'Remise manuelle' }).click()` (the "Conditions" section disappears), "Remise en %", `form.getByRole('spinbutton', { name: 'Pourcentage' }).fill('50')`, "Créer la remise". The rule shows "Manuelle · toute la commande".
+- **Delete it.** `item.getByRole('button', { name: 'Supprimer Verify Cadeau 50 %' })`, then `page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' })`. Toast "Remise « Verify Cadeau 50 % » supprimée." and the row is gone.
+- **Open an unknown rule.** `await page.goto('/discounts?rule=inconnue')`. Toast "Cette remise n'existe plus."
+- **Proof.** `verify run .claude/skills/verify-mossytrunk/steps/discounts.mjs` saves `discount-upcoming-filled`/`-created`/`-edit`/`-started`, `discount-stop-refused`, `discount-running-filled`/`-stopped`, `discount-manual-filled`/`-created`, `discount-delete-confirm`, `discount-unknown-rule` and prints the pricing preview. Then `verify sql "select name, \"trigger\", action_kind, action_value, valid_start - current_date as start_offset, valid_end - current_date as end_offset from discount_rule where name like 'Verify%' order by name"` returns `Verify 2 stickers|automatic|amountOff|200|0|` (started today, no end) and `Verify Passé|automatic|amountOff|100|-10|-1` (ended yesterday); `verify sql "select r.name, c.quantity from discount_condition c join discount_rule r on r.id = c.rule_id where r.name like 'Verify%' order by r.name"` returns `Verify 2 stickers|2` and `Verify Passé|1`; `verify sql "select count(*) from discount_rule where name like 'Verify Cadeau%'"` returns `0`. Finish with `verify reset`.
 
 ## Gotchas
 
-- Fixture rules include running and past ones; "Lancer" and "Arrêter" change dates relative to today.
-- Not driven to the end: create, edit, start or stop, delete.
+- The browser log shows one `422 DELETE /api/discount-rules/<id>/activation`: it is the refused stop of the rule started today, which the recipe expects.
+- A rule started today cannot be stopped the same day (its end would precede its start): stop a rule whose "Début" is in the past, or delete the one that started today.
+- Fixture rules include running and past ones; "Lancer" and "Arrêter" change dates relative to today. Offsets in the proof query come from the database date, which can differ by a day from the browser's near midnight.
+- The "Lancer" switch keeps its new position after the refused stop until the page reloads.
+- Not driven: the red notice "Impossible de charger la liste." (needs a failing API); a rule's use on an order (see `orders.md`, where the fixture "Cadeau" is applied and withdrawn); product, variant and collection conditions and the "ou" alternatives (the journey builds only a type condition).

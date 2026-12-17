@@ -21,11 +21,23 @@ Which products earn, which to restock, reprice or drop, read over a period, in s
 
 ## Driving it with verify
 
-- Handles: heading "Bilan produits", combobox "Période", view tabs by name, `Voir le détail de {produit}` buttons, dialog "Fermer le détail".
-- Tour: each of the six views on the default period (screenshot each), then the sheet opened from a "Voir le détail de …" button ("Pourquoi ce verdict" or "D'où vient la marge").
+Read-only page: nothing is saved, so the proof is the figures on screen against `verify sql` on the same orders.
+
+Preconditions:
+
+- Stack healthy (`verify doctor` ok), fixtures just loaded (`verify reset`), signed in as `demo` (about three hundred orders over past events, so the verdicts differ).
+- The period starts on "12 derniers mois" (the page's default).
+
+- **Open the page.** Menu "Bilan produits". `await page.goto('/reports/products')`. Heading "Bilan produits", the summary line "{n} € encaissés pour {m} articles vendus." and the view tabs.
+- **Change the period.** `await choose(page.getByRole('combobox', { name: 'Période' }), 'Depuis le début')`, after "Année {current}". The summary line and every view follow; "12 derniers mois" brings it back.
+- **Palmarès.** "Classer par" "Articles vendus" then "Marge"; "Rechercher un produit" `Brume` leaves "Voir le détail de Sticker Brume"; click the first bar, `await page.getByRole('button', { name: /^Voir le détail de / }).first().click()`. The sheet shows the product's name, "D'où vient la marge", "Où il s'est vendu" and the link "Page du produit"; "Fermer le détail" closes it.
+- **Décisions.** Tab "Décisions": tiles from "Tous", the line "Comment c'est calculé", search `Brume`, then the product's button opens the sheet with "Pourquoi ce verdict" and "Temps en vente".
+- **Concentration, Matrice, Stock, Événements.** One click each on its tab. Concentration shows "Marge cumulée" and "N produits sur M apportent X % de la marge"; Matrice a quadrant name; Stock "Vendus sur la période", "Encore en stock" and the sort "Stock le plus long"; Événements "Teinte : unités vendues pour 100 commandes". After a reload the last tab stays selected (the choice lives in the address).
+- **Proof.** `verify run .claude/skills/verify-mossytrunk/steps/product-report.mjs` saves shots `report-default-period`, `report-period-year`, `report-period-all`, `report-palmares-search`, `report-sheet-from-palmares`, `report-decisions-sheet`, `report-concentration`, `report-matrix`, `report-stock`, `report-events`, `report-back-to-default` and prints the summary of each period. Then `verify sql "select sum(l.quantity), sum(l.unit_price_cents * l.quantity - l.discount_cents) from order_line l join \"order\" o on o.id = l.order_id where o.status = 'open' and l.product_id is not null and o.workspace_id = (select id from workspace where name = 'Atelier Mousse')"` returns units and cents equal to the printed `depuis le début` summary (units as is, cents as euros). Screenshot `report-sheet-from-palmares` names the product whose "Page du produit" link the log prints.
 
 ## Gotchas
 
 - Verdicts need enough orders: the fixture may show many "Trop tôt".
-- Not driven: sorting options, search, tooltips contents, matrix hover.
-- Fixture dates follow today, so `demo` and `volume` usually have sales in the current year only ("Période" offers "12 derniers mois", "Année {current}", "Depuis le début"): the past-period notices are reachable only once an earlier year has orders (in early January, or after adding an order dated last year).
+- The six views are one toggle group (`.product-reports__view`), not ARIA tabs: the steps file clicks them by their text.
+- Fixture dates follow today, so `demo` and `volume` usually have sales in the current year only ("Période" offers "12 derniers mois", "Année {current}", "Depuis le début"). Not driven for that reason: the past-period notices ("Cette période est terminée : choisissez une période qui va jusqu'à aujourd'hui…" in Décisions, Matrice and the sheet, "Le stock se lit à aujourd'hui…" in Stock). They need an earlier year of orders (early January, or an order dated last year added through "Nouvelle commande"); then choose "Année {last year}".
+- Also not driven: the matrix hover and the other sort orders of Stock, the "Afficher les N produits" expander, tooltip contents, the empty "Aucune vente sur cette période." (a workspace without orders: `VERIFY_ACCOUNT=autre` has only a few products).
