@@ -298,7 +298,7 @@ final class ConventionSeasonStory extends Story
             if (null !== $cancelledDaysAgo) {
                 $cancelledAt = new \DateTimeImmutable(\sprintf('%d days 09:00', $cancelledDaysAgo));
                 $order->cancel($cancelledAt);
-                $stock->takeBack($quantity, $order->costOfGoods(), $cancelledAt, $order->id());
+                $stock->takeBack($quantity, $order->figures()->costOfGoods(), $cancelledAt, $order->id());
 
                 continue;
             }

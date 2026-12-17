@@ -47,7 +47,7 @@ final class OrderManualDiscountTest extends TestCase
         $order->grantDiscount($this->manual('Cadeau', DiscountAction::percentOff(10_000))->grantOn(...));
 
         self::assertSame(['3 stickers pour 10 €' => 200, 'Cadeau' => 1_000], $this->amounts($order));
-        self::assertSame(0, $order->total()->amount());
+        self::assertSame(0, $order->figures()->total()->amount());
         self::assertTrue($order->appliedDiscounts()[1]->isManual());
     }
 
@@ -64,7 +64,7 @@ final class OrderManualDiscountTest extends TestCase
         $order->withdrawDiscount($tenPercent->id());
 
         self::assertSame(['Prix ami' => 400, 'Bon d\'achat' => 800], $this->amounts($order));
-        self::assertSame(0, $order->total()->amount());
+        self::assertSame(0, $order->figures()->total()->amount());
     }
 
     public function testOnlyAManualDiscountValidOnTheOrderDateIsGrantedOnceOnAnOrderStillOpen(): void

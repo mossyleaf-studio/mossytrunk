@@ -12,7 +12,7 @@ final readonly class OrderFigures
     /**
      * @param list<Money> $shares
      */
-    private function __construct(
+    public function __construct(
         public Money $subtotal,
         public Money $discountTotal,
         public Money $total,

@@ -47,8 +47,8 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Remise | `Discount\Domain\DiscountRule` | Conditions (quantity of a type or product) + action (prix fixe, remise en € ou en %) + validity period |
 | Condition | `Discount\Domain\DiscountCondition` | `quantity × product` or `quantity × type` |
 | Remise appliquée | `Shared\Domain\AppliedDiscount` | `{label, amount, ruleId}` snapshot stored on an order |
-| Sous-total / Total | `Order::subtotal()` / `total()` | Before / after discounts |
-| Coût d'achat | `Order::costOfGoods()` | Σ line costs (units taken from stock, oldest lot first) |
+| Sous-total / Total | `RecordedFigures::subtotal()` / `total()` | Before / after discounts |
+| Coût d'achat | `RecordedFigures::costOfGoods()` | Σ line costs (units taken from stock, oldest lot first) |
 | Réserve (stock) | `Stock\Domain\StockItem` | Units of one sellable item, in lots |
 | Lot | `Stock\Domain\StockLot` | Units received together at one cost |
 | Canal de vente | `Sales\Domain\SalesChannel` | Where products are sold (Marché, En ligne or Vente directe), with its prices and orders; the main one carries the selling price |

@@ -187,7 +187,7 @@ final class Shelf
                 $younger = $younger || !$lot->isExhausted();
             }
         }
-        $sold = Money::sum(array_map(static fn (Order $order): Money => $order->costOfGoods()->add($order->suppliesCost()), $this->orders));
+        $sold = Money::sum(array_map(static fn (Order $order): Money => $order->figures()->costOfGoods()->add($order->figures()->suppliesCost()), $this->orders));
         if (!$spent->equals($sold->add($left))) {
             return "{$spent->amount()} cents paid for the stock, but {$sold->amount()} cents of sold units + {$left->amount()} cents of units left";
         }

@@ -44,8 +44,8 @@ final class OrderChannelChargesTest extends TestCase
         ];
 
         foreach ($orders as $order) {
-            self::assertSame([['label' => 'Commission', 'amount' => $order->total()->percentage(200)->amount()]], array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $order->channelCharges()));
-            self::assertSame($order->total()->percentage(200)->amount(), $order->channelCosts()->amount());
+            self::assertSame([['label' => 'Commission', 'amount' => $order->figures()->total()->percentage(200)->amount()]], array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $order->figures()->channelCharges()));
+            self::assertSame($order->figures()->total()->percentage(200)->amount(), $order->figures()->channelCosts()->amount());
         }
     }
 
@@ -53,15 +53,15 @@ final class OrderChannelChargesTest extends TestCase
     {
         $channel = new MovingChannel(200);
         $order = $this->priced(10_000, $channel->rates());
-        self::assertSame(200, $order->channelCosts()->amount());
+        self::assertSame(200, $order->figures()->channelCosts()->amount());
         $channel->moveTo(300);
 
         $rule = $this->manualRule(DiscountAction::amountOff(Money::cents(1_000)));
         $order->grantDiscount($rule->grantOn(...));
-        self::assertSame(180, $order->channelCosts()->amount());
+        self::assertSame(180, $order->figures()->channelCosts()->amount());
 
         $order->withdrawDiscount($rule->id());
-        self::assertSame(200, $order->channelCosts()->amount());
+        self::assertSame(200, $order->figures()->channelCosts()->amount());
     }
 
     public function testSplittingALineAndSettlingAFeeKeepTheRatesOfTheOrder(): void
@@ -71,11 +71,11 @@ final class OrderChannelChargesTest extends TestCase
         $channel->moveTo(300);
 
         $order->splitLine($order->lines()[1]->id(), [new OrderedItem($this->sticker()->sellable(null), 3)], [], 'Remise', []);
-        self::assertSame($order->total()->percentage(200)->amount(), $order->channelCosts()->amount());
+        self::assertSame($order->figures()->total()->percentage(200)->amount(), $order->figures()->channelCosts()->amount());
 
         $order->settleSaleFee('sumup', 'TX1', Money::cents(30), 'Frais SumUp');
-        self::assertSame([$order->total()->percentage(200)->amount(), 30], array_map(static fn (OrderCharge $charge): int => $charge->amount->amount(), $order->channelCharges()));
-        self::assertSame('Frais SumUp', $order->channelCharges()[1]->label);
+        self::assertSame([$order->figures()->total()->percentage(200)->amount(), 30], array_map(static fn (OrderCharge $charge): int => $charge->amount->amount(), $order->figures()->channelCharges()));
+        self::assertSame('Frais SumUp', $order->figures()->channelCharges()[1]->label);
     }
 
     public function testRecomputingChargesTheCurrentRatesOfTheChannel(): void
@@ -86,8 +86,8 @@ final class OrderChannelChargesTest extends TestCase
 
         $order->recomputeCharges($channel);
 
-        self::assertSame(300, $order->channelCosts()->amount());
-        self::assertSame(300, $order->channelCharges()[0]->amount->amount());
+        self::assertSame(300, $order->figures()->channelCosts()->amount());
+        self::assertSame(300, $order->figures()->channelCharges()[0]->amount->amount());
     }
 
     public function testMergingChargesTheCurrentRatesOfTheChannelOnTheNewTotal(): void
@@ -98,7 +98,7 @@ final class OrderChannelChargesTest extends TestCase
 
         (new OrderMerge())->absorb($order, $this->priced(10_000, $channel->rates(), $channelId), $channel);
 
-        self::assertSame(600, $order->channelCosts()->amount());
+        self::assertSame(600, $order->figures()->channelCosts()->amount());
     }
 
     public function testRecomputingReplacesTheRatesWithTheOnesOfThePolicy(): void
@@ -107,7 +107,7 @@ final class OrderChannelChargesTest extends TestCase
 
         $order->recomputeCharges(new NoChannelCharges());
 
-        self::assertSame([0, []], [$order->channelCosts()->amount(), $order->channelCharges()]);
+        self::assertSame([0, []], [$order->figures()->channelCosts()->amount(), $order->figures()->channelCharges()]);
     }
 
     public function event(): EventReference

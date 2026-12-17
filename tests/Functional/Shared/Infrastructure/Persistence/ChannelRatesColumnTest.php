@@ -54,6 +54,6 @@ final class ChannelRatesColumnTest extends KernelTestCase
 
         $reloaded = self::getContainer()->get(OrderRepository::class)->get($order->id());
         $reloaded->settleSaleFee('sumup', 'TX1', Money::zero(), 'Frais SumUp');
-        self::assertSame([20, 59], array_map(static fn ($charge): int => $charge->amount->amount(), $reloaded->channelCharges()));
+        self::assertSame([20, 59], array_map(static fn ($charge): int => $charge->amount->amount(), $reloaded->figures()->channelCharges()));
     }
 }

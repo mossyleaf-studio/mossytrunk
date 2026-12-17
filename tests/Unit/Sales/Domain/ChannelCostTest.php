@@ -44,15 +44,15 @@ final class ChannelCostTest extends TestCase
     {
         $etsy = $this->etsy();
         $order = $this->order($etsy, 1);
-        self::assertSame(118, $order->channelCosts()->amount());
+        self::assertSame(118, $order->figures()->channelCosts()->amount());
 
         $etsy->removeCost($etsy->costs()[0]->id());
-        self::assertSame(118, $order->channelCosts()->amount());
+        self::assertSame(118, $order->figures()->channelCosts()->amount());
         $order->recomputeCharges(new ChannelCharges($etsy));
-        self::assertSame(98, $order->channelCosts()->amount());
+        self::assertSame(98, $order->figures()->channelCosts()->amount());
 
         $order->stamp(Money::cents(196));
-        self::assertSame(294, $order->channelCosts()->amount());
+        self::assertSame(294, $order->figures()->channelCosts()->amount());
     }
 
     public function testAnAbsorbedOrderAddsItsPostageAndTheChargesFollowTheNewTotal(): void
@@ -64,7 +64,7 @@ final class ChannelCostTest extends TestCase
 
         (new OrderMerge())->absorb($order, $other, new ChannelCharges($etsy));
 
-        self::assertSame([20, 195, 100], [$order->channelCharges()[0]->amount->amount(), $order->channelCharges()[1]->amount->amount(), $order->postage()->amount()]);
+        self::assertSame([20, 195, 100], [$order->figures()->channelCharges()[0]->amount->amount(), $order->figures()->channelCharges()[1]->amount->amount(), $order->postage()->amount()]);
     }
 
     public function testTheEventResultSubtractsSuppliesAndChannelCosts(): void
