@@ -18,7 +18,7 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 - `donations`: table "Dons"; "Ajouter un don" (Montant, Libellé); delete per row.
 - `discrepancies`: banner "Commande manquante probable : N article (≈ montant de ventes)" with the lines and "Classer l'écart" (a confirm box "Classer l’écart", buttons "Annuler" and "Classer"); the fixture's "Marché des créateurs" shows it.
 - `order-check`: `/events/{id}/check` "Vérification des commandes": progress "Commandes vérifiées" (x / y), switch "Seulement les commandes à vérifier", one row per order with a tick "Commande {réf} vérifiée", "Remboursée", "Produit inconnu", "Arrêter pour l'instant", "Passer à l'inventaire", "Retour à l'événement", "Plus aucune commande à vérifier."
-- `stock-check`: `/events/{id}/stock-check` "Inventaire": search, switch "Seulement les articles vendus à l'événement (et les fournitures)", table Article, Vendus à l'événement, Stock attendu, Compté, Écart, "OK", "{n} articles comptés", "Enregistrer l'inventaire" (a refused save shows an error toast and the page stays on the count).
+- `stock-check`: `/events/{id}/stock-check` "Inventaire": search, switch "Seulement les articles vendus à l'événement (et les fournitures)", table Article, Vendus à l'événement, Stock attendu, Compté, Écart, "OK", "{n} articles comptés", "Enregistrer l'inventaire" (a refused save shows an error toast and the page stays on the count; the counts typed are kept in the browser per event and restored on reload until a save succeeds; the save button stays disabled after a success).
 - `back`: link "← Marchés & salons".
 
 ## How to get to it (user POV)

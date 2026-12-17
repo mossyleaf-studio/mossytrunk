@@ -10,6 +10,7 @@ import { normalize } from '../composables/useSearch.js';
 import { useEvent } from '../composables/useEvents.js';
 import { useStock } from '../composables/useStock.js';
 import { useMutation } from '../composables/useMutation.js';
+import { useStockCountDraft } from '../composables/useStockCountDraft.js';
 import { visit } from '../composables/useNavigation.js';
 import BackLink from '../components/ui/BackLink.vue';
 
@@ -19,15 +20,16 @@ const props = defineProps({
 
 const { event, load } = useEvent(props.eventId);
 const { stockSheet, takeStockCheck } = useStock();
-const { run } = useMutation();
+const { run, busy } = useMutation();
 const { t } = useI18n();
 
 const sheet = ref([]);
 const counts = reactive({});
 const search = ref('');
 const soldOnly = ref(true);
-const saving = ref(false);
+const saved = ref(false);
 
+const draft = useStockCountDraft(props.eventId, counts);
 const keyOf = (line) => `${line.productId}|${line.variant ?? ''}`;
 const updateCount = (key, value) => { counts[key] = value; };
 const counted = computed(() => sheet.value.filter((line) => counts[keyOf(line)] !== null && counts[keyOf(line)] !== undefined));
@@ -38,14 +40,16 @@ const visible = computed(() => {
 });
 
 async function onSubmit() {
-    saving.value = true;
     const payload = counted.value.map((line) => ({ productId: line.productId, variant: line.variant, counted: counts[keyOf(line)] }));
-    if (await run(() => takeStockCheck(props.eventId, payload), t('stock.check.saved', payload.length))) visit(`/events/${props.eventId}`);
-    saving.value = false;
+    if (!(await run(() => takeStockCheck(props.eventId, payload), t('stock.check.saved', payload.length)))) return;
+    saved.value = true;
+    draft.forget();
+    visit(`/events/${props.eventId}`);
 }
 
 onMounted(async () => {
     await Promise.all([stockSheet(props.eventId, sheet), load()]);
+    draft.restore();
     soldOnly.value = sheet.value.some((line) => line.soldAtEvent > 0);
 });
 </script>
@@ -54,7 +58,7 @@ onMounted(async () => {
     <AppLayout :title="t('stock.check.title')">
         <template #back><BackLink :href="`/events/${eventId}`">{{ event?.name ?? t('stock.check.eventFallback') }}</BackLink></template>
         <template #actions>
-            <BaseButton :loading="saving" :disabled="counted.length === 0" @click="onSubmit">{{ t('stock.check.save') }}</BaseButton>
+            <BaseButton :loading="busy" :disabled="saved || counted.length === 0" @click="onSubmit">{{ t('stock.check.save') }}</BaseButton>
         </template>
 
         <BaseCard>

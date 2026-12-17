@@ -11,10 +11,12 @@ import {
 } from 'reka-ui';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useMutationBusy } from '../../composables/useMutation.js';
 import BaseButton from './BaseButton.vue';
 import IconButton from './IconButton.vue';
 
 const { t } = useI18n();
+const busy = useMutationBusy();
 
 defineProps({
     label: { type: String, required: true },
@@ -45,7 +47,7 @@ function refocus(event) {
 
 <template>
     <IconButton v-if="icon" :icon="icon" :label="label" variant="danger" aria-haspopup="dialog" @click="ask" />
-    <BaseButton v-else :variant="variant" :loading="loading" :disabled="disabled" aria-haspopup="dialog" @click="ask">{{ label }}</BaseButton>
+    <BaseButton v-else :variant="variant" :loading="loading" :disabled="disabled || busy" aria-haspopup="dialog" @click="ask">{{ label }}</BaseButton>
     <AlertDialogRoot v-if="used" v-model:open="open">
         <AlertDialogPortal>
             <AlertDialogOverlay class="modal modal--dialog modal--alert">
