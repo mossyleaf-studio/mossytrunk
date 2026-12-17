@@ -6,18 +6,18 @@ Rules that lower the price of an order: automatic ones apply to orders that meet
 
 - `load-failed`: when the rules fail to load, a red notice "Impossible de charger la liste." with the reason and a "Réessayer" button replaces both cards.
 - `list`: `/discounts` "Remises": cards "En cours et à venir" and "Passées", each rule with its status (En cours, À venir, Expirée), period ("Du … au …", "À partir du …", "Jusqu'au …", "Dès maintenant, sans fin"), "Prix normal", "Économie client".
-- `new`: "Nouvelle remise" dialog: Nom ("2 prints et 1 sticker pour 15 €"), Application (switch "Remise manuelle": "Appliquée automatiquement" or "Choisie à la main"), Conditions, Action, Période.
+- `new`: "Nouvelle remise" dialog: Nom ("2 prints et 1 sticker pour 15 €"), Application (switch "Remise manuelle": "Appliquée automatiquement" or "Choisie à la main"), Conditions (hidden for a manual rule), Action, Période (collapsible); "Créer la remise".
 - `conditions`: "Ajouter une condition": quantity and a target (a Type or a Produit with Variante and Collection); "ou" alternatives with "Ajouter un produit ou un type"; "Retirer la condition n".
 - `action`: Type d'action: "Prix fixe" (Prix), "Remise en €" (Montant), "Remise en %" (Pourcentage); live "Prix client … au lieu de …"; for manual rules "Prix de la commande".
 - `period`: "Début" and "Fin" ("Dès maintenant, sans fin").
-- `toggle`: icon "Lancer : la remise commence aujourd'hui" / "Arrêter : dernier jour de la remise fixé à hier".
+- `toggle`: a switch next to the status, tooltip "Lancer : la remise commence aujourd'hui" / "Arrêter : dernier jour de la remise fixé à hier"; an expired rule has no switch, only "Expirée".
 - `edit`: "Modifier {nom}" dialog "Modifier la remise".
 - `delete`: "Supprimer {nom}" with confirmation.
 - `manual-use`: a manual rule shows as a chip under "Remises manuelles" in the new-order drawer and under "Ajouter une remise" on an order.
 
 ## How to get to it (user POV)
 
-- Menu "Remises"; the new-order drawer and the order page use the rules; `/discounts` on a deleted rule shows "Cette remise n'existe plus."
+- Menu "Remises"; the new-order drawer and the order page use the rules; `/discounts?rule=<id>` opens that rule's edit dialog, or toasts "Cette remise n'existe plus." for an unknown id.
 
 ## Driving it with verify
 

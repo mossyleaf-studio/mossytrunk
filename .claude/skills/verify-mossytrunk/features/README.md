@@ -26,7 +26,7 @@ Read this index, grep a word to find its file, then read that file. Each file ha
 - [product-report.md](product-report.md): Bilan produits, period, Palmarès, Décisions, Concentration, Matrice, Stock, Événements, product sheet.
 - [accounting.md](accounting.md): Comptabilité, URSSAF periodicity, declaration ledger, declare, orders CSV export.
 - [settings.md](settings.md): Paramètres, connected services (SumUp, Etsy, website), service form, items linker, connect callback, reference formats, planning defaults, appearance themes.
-- [console-commands.md](console-commands.md): encryption key generator, cover rule discounts. Not driven.
+- [console-commands.md](console-commands.md): encryption key generator, cover rule discounts, SumUp transaction and Etsy receipt debug. Not driven.
 
 ## Tour
 

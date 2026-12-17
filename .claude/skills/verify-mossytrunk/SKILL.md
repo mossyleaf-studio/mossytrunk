@@ -45,7 +45,7 @@ export default async ({ page, shot }) => {
 
 - Write your file anywhere in the worktree (the container sees the repo at `/app`); `steps/` holds the ready-made journeys, one per feature.
 - `shot(name)` saves a viewport screenshot and prints its path. The Symfony debug toolbar is blocked so it cannot cover buttons.
-- `fillDate(group, 'YYYY-MM-DDTHH:mm')` types into a date field's segments; `choose(combobox, nameOrRegex)` opens a select and picks an option.
+- `fillDate(group, 'YYYY-MM-DDTHH:mm')` types into a date field's segments (`'YYYY-MM-DD'` for a date-only field); `choose(combobox, nameOrRegex)` opens a select and picks an option.
 - `data-test` is the test id attribute (`page.getByTestId('toast')`). Prefer roles and French labels, as `e2e/tests`.
 - A failed step saves `NN-failure.png`, prints the error and exits 1. Browser console errors and HTTP 4xx/5xx are listed at the end (`browser log: clean` means none).
 
