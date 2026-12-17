@@ -109,9 +109,10 @@ final class StockItemUniquenessTest extends KernelTestCase
 
     private function insertLot(string $item): void
     {
+        $id = (new Ulid())->toRfc4122();
         $this->connection->executeStatement(
-            "INSERT INTO stock_lot (id, quantity, remaining, received_at, origin, total_cost_cents, item_id) VALUES (?, 1, 1, NOW(), 'purchase', 100, ?)",
-            [(new Ulid())->toRfc4122(), $item],
+            "INSERT INTO stock_lot (id, received_with, quantity, remaining, received_at, origin, total_cost_cents, item_id) VALUES (?, ?, 1, 1, NOW(), 'purchase', 100, ?)",
+            [$id, $id, $item],
         );
     }
 }

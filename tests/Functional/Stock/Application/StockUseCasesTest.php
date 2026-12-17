@@ -9,8 +9,11 @@ use App\Event\Application\ListEvents\EventSummaryView;
 use App\Event\Application\ListEvents\ListEventsHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
+use App\Order\Application\AddOrderSupplies\AddOrderSupplies;
+use App\Order\Application\AddOrderSupplies\AddOrderSuppliesHandler;
 use App\Order\Application\DeleteOrder\DeleteOrderHandler;
 use App\Order\Application\GetOrder\GetOrderHandler;
+use App\Order\Application\MergeOrders\MergeOrdersHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RefundOrder\RefundOrderHandler;
@@ -28,6 +31,8 @@ use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Product\Domain\ProductKind;
 use App\Reporting\Application\ProductMovement;
+use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
+use App\Sales\Domain\SalesChannelRepository;
 use App\Shared\Domain\Exception\NotFound;
 use App\Stock\Application\DismissDiscrepancy\DismissDiscrepancyHandler;
 use App\Stock\Application\GetProductStock\GetProductStockHandler;
@@ -121,6 +126,61 @@ final class StockUseCasesTest extends KernelTestCase
         $this->clear();
 
         self::assertSame(5, $this->product($this->sticker)->onHand);
+    }
+
+    public function testDeletingAMergedOrderCountedByALaterInventoryLeavesTheCount(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $this->restock($this->tshirt, 'S', 10, 9_000);
+        $kept = $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 1)]);
+        $absorbed = $this->place('2026-07-10 16:00', [new RequestedLine($this->tshirt, 'S', 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 9), new CountedItem($this->tshirt, 'S', 8)]));
+        $this->clear();
+
+        self::getContainer()->get(MergeOrdersHandler::class)((string) $kept->id(), (string) $absorbed->id());
+        $this->clear();
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $kept->id());
+        $this->clear();
+
+        self::assertSame(9, $this->product($this->sticker)->onHand, 'control: the line that was not copied');
+        self::assertSame(8, $this->product($this->tshirt)->onHand, 'the units were counted at the inventory');
+    }
+
+    public function testDeletingAMergedOrderWhoseSupplyWasCountedByALaterInventoryLeavesTheCount(): void
+    {
+        $flyer = (string) self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Flyer', 0, typeId: (string) self::getContainer()->get(CreateProductTypeHandler::class)('Papeterie')->id(), kind: ProductKind::Supply));
+        $this->restock($flyer, null, 100, 1_000);
+        $this->restock($this->sticker, null, 10, 1_000);
+        self::getContainer()->get(OfferSuppliesHandler::class)((string) self::getContainer()->get(SalesChannelRepository::class)->main()->id(), [$flyer]);
+        $kept = $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 1)]);
+        $absorbed = $this->place('2026-07-10 16:00', [new RequestedLine($this->sticker, null, 1)]);
+        self::getContainer()->get(AddOrderSuppliesHandler::class)(new AddOrderSupplies([(string) $absorbed->id()], [new RequestedLine($flyer, null, 3)]));
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($flyer, null, 97), new CountedItem($this->sticker, null, 8)]));
+        $this->clear();
+
+        self::getContainer()->get(MergeOrdersHandler::class)((string) $kept->id(), (string) $absorbed->id());
+        $this->clear();
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $kept->id());
+        $this->clear();
+
+        self::assertSame(97, $this->product($flyer)->onHand);
+    }
+
+    public function testCancellingAReturnMovedWithItsVariantAfterAnInventoryLeavesTheCount(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        $this->restock($this->tshirt, 'S', 10, 9_000);
+        $order = $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 4)]);
+        self::getContainer()->get(RefundOrderHandler::class)((string) $order->id());
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 10)]));
+        $this->clear();
+
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $order->id());
+        $this->clear();
+
+        self::assertSame(10, $this->product($hoodie)->onHand);
     }
 
     public function testDeletingAnOrderThatExplainedAnInventoryGapFlagsTheGapAgain(): void
