@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { RovingFocusGroup, RovingFocusItem } from 'reka-ui';
 import ChartTip from '../ui/ChartTip.vue';
 import { QUADRANTS, formatRate } from '../../composables/useProductAnalysis.js';
-import { formatCents } from '../../composables/useMoney.js';
+import { formatCents } from '../../composables/useMoney.ts';
 
 const props = defineProps({
     type: { type: Object, required: true },

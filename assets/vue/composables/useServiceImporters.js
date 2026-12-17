@@ -1,5 +1,5 @@
 import { computed, shallowRef, watch } from 'vue';
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 import { createImporter } from './useImport.js';
 import { useToast } from './useToast.js';
 

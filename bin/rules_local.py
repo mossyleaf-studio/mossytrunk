@@ -5,8 +5,8 @@ import re
 MAX_PARAMS = 7
 MAX_PORT_METHODS = 6
 CONNECTORS = "src/Integration/Infrastructure/Connector/"
-MAX_LINES = {"src/": {".php": 300}, "assets/": {".vue": 250, ".js": 150}}
-SCRIPTS = (".js", ".vue")
+MAX_LINES = {"src/": {".php": 300}, "assets/": {".vue": 250, ".js": 150, ".ts": 150}}
+SCRIPTS = (".js", ".ts", ".vue")
 CONTEXTS = (
     "Accounting", "Design", "Discount", "Event", "Identity", "Integration", "Order", "Planning",
     "Product", "Purchasing", "Reference", "Reporting", "Sales", "Shared", "Stock",
@@ -205,6 +205,17 @@ def rule_file_size(root, files, config):
             yield "rules.json", 1, "%s is gone: remove its fileLimits entry" % path
 
 
+def rule_converted_folder(root, files, config):
+    listed = dict(config.get("unconvertedJs", {}))
+    paths = [path for path, _ in files if path.startswith("assets/")]
+    converted = {os.path.dirname(path) for path in paths if path.endswith(".ts")}
+    for path in paths:
+        if path.endswith(".js") and os.path.dirname(path) in converted and listed.pop(path, None) is None:
+            yield path, 1, "write it in TypeScript: this folder is converted, and only the files in rules.json unconvertedJs are still JavaScript"
+    for path in listed:
+        yield "rules.json", 1, "%s is gone: remove its unconvertedJs entry" % path
+
+
 def rule_merge_keys(root, files, config):
     for path, keys in config.get("mergeKeys", {}).items():
         text = dict(files).get(path)
@@ -285,6 +296,7 @@ PER_REPO = {
     "params": rule_params,
     "port-size": rule_port_size,
     "file-size": rule_file_size,
+    "converted-folder": rule_converted_folder,
     "bare-strings": rule_bare_strings,
     "merge-keys": rule_merge_keys,
     "single-writer": rule_single_writer,

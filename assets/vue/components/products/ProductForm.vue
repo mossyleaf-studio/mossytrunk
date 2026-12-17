@@ -18,7 +18,7 @@ import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 import { useProducts } from '../../composables/useProducts.js';
 import { useSuggestion } from '../../composables/useSuggestion.js';
-import { formatCents } from '../../composables/useMoney.js';
+import { formatCents } from '../../composables/useMoney.ts';
 import { mainChannelOf, otherChannelsOf } from '../../composables/useChannelPrices.js';
 
 const props = defineProps({

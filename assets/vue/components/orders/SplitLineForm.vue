@@ -11,7 +11,7 @@ import OrderDraftLines from './OrderDraftLines.vue';
 import OrderLinePicker from './OrderLinePicker.vue';
 import { useDraftLines } from '../../composables/useOrderDraft.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
-import { formatCents } from '../../composables/useMoney.js';
+import { formatCents } from '../../composables/useMoney.ts';
 
 const props = defineProps({
     line: { type: Object, required: true },

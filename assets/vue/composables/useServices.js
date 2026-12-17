@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 
 export const SALES_CONTEXTS = [
     { value: 'at_event', label: 'settings.salesContexts.atEvent.label', description: 'settings.salesContexts.atEvent.description' },

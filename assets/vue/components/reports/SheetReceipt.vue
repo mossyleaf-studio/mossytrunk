@@ -3,8 +3,8 @@ import { computed } from 'vue';
 import { TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { prorate } from '../../composables/cents.js';
-import { formatCents, formatRatio } from '../../composables/useMoney.js';
+import { prorate } from '../../composables/cents.ts';
+import { formatCents, formatRatio } from '../../composables/useMoney.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },

@@ -1,0 +1,95 @@
+import { begin, end } from '../../progress-bar.js';
+import { visit } from './useNavigation.js';
+import { t } from '../i18n/index.js';
+
+export interface Violation {
+    propertyPath: string;
+    title?: string;
+    message?: string;
+}
+
+export type WriteMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export interface Written<T> {
+    data: T;
+    refreshed?: Record<string, unknown>;
+}
+
+interface ErrorPayload {
+    detail?: string;
+    title?: string;
+    violations?: Violation[];
+}
+
+export class ApiError extends Error {
+    readonly status: number | undefined;
+    readonly violations: Violation[];
+
+    constructor(message: string, status?: number, violations: Violation[] = []) {
+        super(message);
+        this.status = status;
+        this.violations = violations;
+    }
+
+    get fieldErrors(): Record<string, string | undefined> {
+        return Object.fromEntries(this.violations.map((v) => [v.propertyPath, v.title ?? v.message]));
+    }
+}
+
+const REFRESH_HEADER = 'X-Refresh';
+const REFRESHED_HEADER = 'X-Refreshed';
+const TIMEOUT_MS = 30000;
+const SLOW_TIMEOUT_MS = 180000;
+const SLOW_URL = /\/(import|catalogue|references)(\/|$|\?)/;
+
+async function fetchOrFail(url: string, options: RequestInit): Promise<Response> {
+    try {
+        return await fetch(url, { ...options, signal: AbortSignal.timeout(SLOW_URL.test(url) ? SLOW_TIMEOUT_MS : TIMEOUT_MS) });
+    } catch (error) {
+        throw new ApiError(t(error instanceof Error && error.name === 'TimeoutError' ? 'common.timeout' : 'common.offline'));
+    }
+}
+
+export function send<T>(method: 'GET', url: string): Promise<T>;
+export function send<T>(method: WriteMethod, url: string, body?: unknown, refresh?: string[]): Promise<Written<T>>;
+export async function send(method: 'GET' | WriteMethod, url: string, body?: unknown, refresh: string[] = []): Promise<unknown> {
+    const json = body !== undefined && !(body instanceof FormData);
+    const response = await fetchOrFail(url, {
+        method,
+        headers: {
+            Accept: 'application/json',
+            ...(json ? { 'Content-Type': 'application/json' } : {}),
+            ...(refresh.length > 0 ? { [REFRESH_HEADER]: JSON.stringify(refresh) } : {}),
+        },
+        body: json ? JSON.stringify(body) : (body as FormData | undefined),
+    });
+
+    if (response.status === 401) {
+        visit('/login');
+        return new Promise(() => {});
+    }
+
+    const payload: unknown = response.status === 204 ? null : await response.json().catch(() => null);
+
+    if (!response.ok) {
+        const failure = (payload ?? {}) as ErrorPayload;
+        throw new ApiError(failure.detail ?? failure.title ?? t('common.error'), response.status, failure.violations ?? []);
+    }
+
+    if (method === 'GET') {
+        return payload;
+    }
+
+    return response.headers.has(REFRESHED_HEADER) ? payload : { data: payload };
+}
+
+export function request<T>(method: 'GET', url: string): Promise<T>;
+export function request<T>(method: WriteMethod, url: string, body?: unknown, refresh?: string[]): Promise<Written<T>>;
+export async function request(method: 'GET' | WriteMethod, url: string, body?: unknown, refresh: string[] = []): Promise<unknown> {
+    begin();
+    try {
+        return method === 'GET' ? await send('GET', url) : await send(method, url, body, refresh);
+    } finally {
+        end();
+    }
+}

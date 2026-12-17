@@ -8,7 +8,7 @@ import FormError from '../ui/FormError.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import QuantityGap from '../ui/QuantityGap.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { inEuros, prorate } from '../../composables/cents.js';
+import { inEuros, prorate } from '../../composables/cents.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 
 const { t } = useI18n();
