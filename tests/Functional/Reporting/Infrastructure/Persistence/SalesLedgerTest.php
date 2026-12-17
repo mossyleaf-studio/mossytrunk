@@ -140,6 +140,20 @@ final class SalesLedgerTest extends KernelTestCase
         self::assertSame([[], []], [$calendar->days($year), $calendar->unitsByEvent($year)]);
     }
 
+    public function testOrdersListWarnsOnlyForLinesWhoseCostIsUnknown(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $ref = new EventReference($this->event->id(), $this->event->name(), $this->event->period());
+        $order = Order::place('CMD-5', self::getContainer()->get(WorkspaceContext::class)->current(), $ref, self::paris('2026-05-01 12:00'), new Basket([new OrderedItem(SellableItem::unknown('Badge', Money::cents(400)), 1)]), null, []);
+        $order->identifyLine($order->lines()[0]->id(), self::getContainer()->get(ProductRepository::class)->get($this->sticker)->sellable(null), Money::zero());
+        $entityManager->persist($order);
+        $entityManager->flush();
+
+        $summaries = self::getContainer()->get(OrderSummaries::class)->list($this->event->id());
+
+        self::assertSame(['CMD-5' => 0, 'CMD-1' => 1], array_filter(array_column($summaries, 'unknownCosts', 'reference'), static fn (string $reference): bool => \in_array($reference, ['CMD-5', 'CMD-1'], true), ARRAY_FILTER_USE_KEY));
+    }
+
     public function testOrderSummariesReadTheRecordedFigures(): void
     {
         $summaries = self::getContainer()->get(OrderSummaries::class)->list($this->event->id());

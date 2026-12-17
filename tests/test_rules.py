@@ -172,6 +172,14 @@ class LocalRulesTest(unittest.TestCase):
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         return self.repo("restricted", [(path, text)], config)
 
+    def test_a_zero_cost_is_never_read_as_an_unknown_one_in_the_domain(self):
+        path = "src/Order/Domain/OrderLine.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "return $this->cost->isZero();\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "return $line->cost()->isZero();\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "return null === $this->costCents;\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Domain/Order.php", "if ($unitCost->isZero()) {\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Application/MissingCosts.php", "$line->cost()->isZero();\n"))
+
     def test_a_connector_sends_its_requests_through_its_http_class(self):
         call = "return $this->client->request('GET', $url);\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", call)))

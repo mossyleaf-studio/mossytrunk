@@ -299,6 +299,13 @@
     },
     "restricted": [
         {
+            "paths": ["src/*/Domain/*"],
+            "pattern": "->cost(\\(\\))?->isZero\\(\\)",
+            "reason": "a zero cost is a real cost (a gift, an own production): an unknown cost is null, never 0",
+            "allow": [],
+            "allowReasons": {}
+        },
+        {
             "paths": ["src/*"],
             "pattern": "\\bOrder::(place|placeOn|imported)\\(|ReferenceKind::Order\\b",
             "reason": "an order is created, and its reference issued, only by OrderPlacement: the stock is withdrawn, the reference issued and the discounts settled once, for manual orders and imports alike",

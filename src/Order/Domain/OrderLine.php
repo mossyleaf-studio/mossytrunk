@@ -40,8 +40,8 @@ class OrderLine
     #[ORM\Embedded(class: Money::class, columnPrefix: 'unit_price_')]
     private Money $unitPrice;
 
-    #[ORM\Embedded(class: Money::class, columnPrefix: 'cost_')]
-    private Money $cost;
+    #[ORM\Column(name: 'cost_cents', type: 'integer', nullable: true)]
+    private ?int $costCents;
 
     #[ORM\Column]
     private int $quantity;
@@ -49,7 +49,7 @@ class OrderLine
     #[ORM\Embedded(class: Money::class, columnPrefix: 'discount_')]
     private Money $discount;
 
-    public function __construct(Order $order, SellableItem $item, int $quantity, Money $cost)
+    public function __construct(Order $order, SellableItem $item, int $quantity, ?Money $cost)
     {
         if ($quantity < 1) {
             throw new InvalidOrderQuantity();
@@ -61,7 +61,7 @@ class OrderLine
         $this->variant = $item->variant;
         $this->productName = $item->productName;
         $this->unitPrice = $item->sellingPrice;
-        $this->cost = $cost;
+        $this->costCents = $cost?->amount();
         $this->quantity = $quantity;
         $this->discount = Money::zero();
     }
@@ -97,7 +97,7 @@ class OrderLine
         return $copy;
     }
 
-    public function identify(SellableItem $item, Money $cost): void
+    public function identify(SellableItem $item, ?Money $cost): void
     {
         if (!$this->sellsUnknownProduct()) {
             throw new LineAlreadyIdentified($this->label());
@@ -107,17 +107,17 @@ class OrderLine
         }
 
         $this->reassign($item);
-        $this->cost = $cost;
+        $this->costCents = $cost?->amount();
     }
 
     public function hasUnknownCost(): bool
     {
-        return null !== $this->productId && $this->cost->isZero();
+        return null !== $this->productId && null === $this->costCents;
     }
 
     public function costAt(Money $unitCost): void
     {
-        $this->cost = $unitCost->multiply($this->quantity);
+        $this->costCents = $unitCost->multiply($this->quantity)->amount();
     }
 
     /**
@@ -125,11 +125,11 @@ class OrderLine
      */
     public function recost(callable $newCost): bool
     {
-        $recosted = $newCost($this->quantity, $this->cost);
+        $recosted = $newCost($this->quantity, $this->cost());
         if (null === $recosted) {
             return false;
         }
-        $this->cost = $recosted;
+        $this->costCents = $recosted->amount();
 
         return true;
     }
@@ -145,14 +145,14 @@ class OrderLine
         return $raise;
     }
 
-    public function add(int $quantity, Money $cost): void
+    public function add(int $quantity, ?Money $cost): void
     {
         if ($quantity < 1) {
             throw new InvalidOrderQuantity();
         }
 
         $this->quantity += $quantity;
-        $this->cost = $this->cost->add($cost);
+        $this->costCents = null === $this->costCents && null === $cost ? null : ($this->costCents ?? 0) + ($cost?->amount() ?? 0);
     }
 
     public function total(): Money
@@ -162,7 +162,7 @@ class OrderLine
 
     public function cost(): Money
     {
-        return $this->cost;
+        return Money::cents($this->costCents ?? 0);
     }
 
     public function shareDiscount(Money $discount): void
@@ -217,7 +217,7 @@ class OrderLine
 
     public function unitCost(): Money
     {
-        return $this->cost->prorate(1, $this->quantity);
+        return $this->cost()->prorate(1, $this->quantity);
     }
 
     public function quantity(): int

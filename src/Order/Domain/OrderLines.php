@@ -26,12 +26,12 @@ final readonly class OrderLines
     {
         $twin = $this->twinOf($ordered->item);
         if (null === $twin) {
-            $this->lines->add(new OrderLine($this->order, $ordered->item, $ordered->quantity, $ordered->cost()));
+            $this->lines->add(new OrderLine($this->order, $ordered->item, $ordered->quantity, $ordered->knownCost()));
 
             return;
         }
 
-        $twin->add($ordered->quantity, $ordered->cost());
+        $twin->add($ordered->quantity, $ordered->knownCost());
     }
 
     /**
