@@ -50,6 +50,19 @@ final class SalesChannelApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
     }
 
+    public function testTheMainChannelStaysAMarket(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('GET', '/api/sales-channels');
+        $main = Json::string(Json::at(Json::decode((string) $client->getResponse()->getContent()), 0), 'id');
+
+        $client->jsonRequest('PUT', "/api/sales-channels/$main", ['name' => 'Marchés', 'kind' => 'online', 'service' => null]);
+        self::assertResponseStatusCodeSame(422);
+
+        $client->jsonRequest('PUT', "/api/sales-channels/$main", ['name' => 'Marchés', 'kind' => 'market', 'service' => null]);
+        self::assertResponseIsSuccessful();
+    }
+
     public function testAProductIsPricedOnOneChannelAtATime(): void
     {
         $client = self::signedInClient();

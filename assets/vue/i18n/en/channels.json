@@ -28,6 +28,7 @@
         "online": "Sales outside events (online shop…).",
         "direct": "Sales neither at an event nor online (gifts, sales to friends…)."
     },
+    "mainKindHint": "The main channel stays a market.",
     "mainHint": "Main channel: its prices are the products' selling prices.",
     "main": "Main channel",
     "columns": {

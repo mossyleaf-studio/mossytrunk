@@ -29,6 +29,7 @@ use App\Sales\Domain\ChannelKind;
 use App\Sales\Domain\Exception\ChannelHasOrdersWithoutEvent;
 use App\Sales\Domain\Exception\ChannelNameTaken;
 use App\Sales\Domain\Exception\MainChannelKept;
+use App\Sales\Domain\Exception\MainChannelNotAMarket;
 use App\Sales\Domain\Exception\ServiceAlreadyLinked;
 use App\Sales\Domain\Exception\UnknownSalesService;
 use App\Shared\Domain\Exception\InvalidMoney;
@@ -88,6 +89,14 @@ final class SalesChannelUseCasesTest extends KernelTestCase
 
         $this->expectException(MainChannelKept::class);
         self::getContainer()->get(DeleteChannelHandler::class)($main->id);
+    }
+
+    public function testTheMainChannelCannotChangeKind(): void
+    {
+        $main = $this->channels()[0];
+
+        $this->expectException(MainChannelNotAMarket::class);
+        self::getContainer()->get(UpdateChannelHandler::class)($main->id, 'Marchés', ChannelKind::Online, null);
     }
 
     public function testAChannelWithOrdersWithoutEventCannotBecomeAMarket(): void

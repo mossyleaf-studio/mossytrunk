@@ -8,6 +8,7 @@ use App\Identity\Domain\Workspace;
 use App\Product\Domain\Product;
 use App\Sales\Domain\Exception\EmptyChannelName;
 use App\Sales\Domain\Exception\MainChannelKept;
+use App\Sales\Domain\Exception\MainChannelNotAMarket;
 use App\Sales\Domain\Exception\NotASupply;
 use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\ChannelRate;
@@ -68,7 +69,7 @@ class SalesChannel
         $this->supplies = new ArrayCollection();
         $this->costs = new ArrayCollection();
         $this->rename($name);
-        $this->kind = $kind;
+        $this->changeKind($kind);
         $this->linkTo($service);
     }
 
@@ -87,6 +88,7 @@ class SalesChannel
 
     public function changeKind(ChannelKind $kind): void
     {
+        $this->assertKindAllowed($kind);
         $this->kind = $kind;
     }
 
@@ -176,6 +178,13 @@ class SalesChannel
     {
         if ($this->main) {
             throw new MainChannelKept($this->name);
+        }
+    }
+
+    private function assertKindAllowed(ChannelKind $kind): void
+    {
+        if ($this->main && ChannelKind::Market !== $kind) {
+            throw new MainChannelNotAMarket($this->name);
         }
     }
 

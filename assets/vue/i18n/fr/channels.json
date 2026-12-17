@@ -28,6 +28,7 @@
         "online": "Ventes hors événement (boutique en ligne…).",
         "direct": "Ventes sans événement ni boutique en ligne (cadeaux, ventes à des proches…)."
     },
+    "mainKindHint": "Le canal principal reste un marché.",
     "mainHint": "Canal principal : ses prix sont les prix de vente des produits.",
     "main": "Canal principal",
     "columns": {

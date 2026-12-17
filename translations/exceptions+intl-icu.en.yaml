@@ -184,6 +184,7 @@ sales:
     channel_name_taken: 'The channel “{name}” already exists.'
     empty_channel_name: 'The channel name is required.'
     main_channel_kept: '“{channel}” carries the products'' selling price: it cannot be deleted.'
+    main_channel_not_a_market: '“{channel}” is the main channel: it stays a market.'
     market_order_without_event: '“{channel}” is a market channel: its orders always have an event.'
     service_already_linked: '{service} is already linked to the channel “{channel}”.'
     unknown_service: 'Unknown service “{service}”.'

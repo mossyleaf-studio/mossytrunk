@@ -29,6 +29,13 @@
     },
     "singleWriter": [
         {
+            "file": "src/Sales/Domain/SalesChannel.php",
+            "props": ["kind", "main"],
+            "writers": ["changeKind"],
+            "mustCall": "assertKindAllowed",
+            "reason": "a channel's kind changes only where the main channel is kept a market"
+        },
+        {
             "file": "src/Integration/Domain/ExternalItem.php",
             "props": ["components"],
             "writers": ["__construct", "unlink", "place", "relink"],
