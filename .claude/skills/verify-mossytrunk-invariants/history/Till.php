@@ -155,8 +155,20 @@ final class Till
             'fill costs' => $this->kept($before, $order, 'filling costs', fn () => $order->fillMissingCosts(new ItemKey($this->products[$step[2]]->id(), null), Money::cents($step[3]))),
             'cover discounts' => $this->kept($before, $order, 'covering discounts', fn () => $order->coverDiscounts([$this->automatic(Money::cents(1), $step[2])])),
             'charge' => $this->kept($before, $order, 'charging the channel costs', fn () => $order->recomputeCharges($this->charges())),
+            'settle' => $this->settled($order, $step[2]),
             'refund' => $this->kept($before, $order, 'refunding', fn () => $order->refund($this->now)),
         };
+    }
+
+    private function settled(Order $order, int $charged): ?string
+    {
+        if ([] !== array_filter($order->appliedDiscounts(), static fn ($discount): bool => $discount->isManual())) {
+            return null;
+        }
+        $order->settleCharge(Money::cents($charged), 'Remise');
+        $goods = $order->figures()->total()->subtract($order->shipping())->amount();
+
+        return $goods === $charged ? null : "settling the charge recorded {$goods} cents of goods for {$charged} charged";
     }
 
     private function moveSales(Order $order, string $from, string $to, bool $raised): void

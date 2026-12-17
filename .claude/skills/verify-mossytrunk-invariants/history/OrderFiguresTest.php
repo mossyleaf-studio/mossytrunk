@@ -12,7 +12,7 @@ require_once __DIR__.'/Till.php';
 
 final class OrderFiguresTest extends TestCase
 {
-    private const array CHANGES_IN_THE_HISTORIES = ['place', 'placeOn', 'imported', 'refund', 'takeIn', 'recomputeCharges', 'stamp', 'fillMissingCosts', 'recost', 'useSupply', 'returnSupply', 'moveSales', 'raisePricesTo', 'coverDiscounts', 'identifyLine', 'splitLine', 'grantDiscount', 'withdrawDiscount'];
+    private const array CHANGES_IN_THE_HISTORIES = ['place', 'placeOn', 'imported', 'refund', 'takeIn', 'recomputeCharges', 'stamp', 'fillMissingCosts', 'recost', 'useSupply', 'returnSupply', 'moveSales', 'raisePricesTo', 'coverDiscounts', 'identifyLine', 'splitLine', 'grantDiscount', 'withdrawDiscount', 'settleCharge'];
     private const array CHANGES_NO_FIGURE = ['annotate', 'changeReference', 'settleSaleFee', 'cancel', 'check', 'uncheck'];
     private const array READS = ['note', 'figures', 'shipping', 'id', 'reference', 'referenceSubject', 'channelId', 'eventId', 'placedAt', 'source', 'importedSales', 'saleFees', 'isCancelled', 'isRefunded', 'refundedAt', 'checkedAt', 'postage', 'unknownCostLines', 'unidentifiedLines', 'supplies', 'paymentMethod', 'lines', 'lineToIdentify', 'itemCount', 'appliedDiscounts', 'workspace'];
 
@@ -40,7 +40,7 @@ final class OrderFiguresTest extends TestCase
      */
     private function history(): array
     {
-        $kinds = ['grant', 'withdraw', 'identify', 'split', 'merge', 'move sales', 'use supply', 'take supply off', 'stamp', 'correct a lot', 'fill costs', 'cover discounts', 'charge', 'refund'];
+        $kinds = ['grant', 'withdraw', 'identify', 'split', 'merge', 'move sales', 'use supply', 'take supply off', 'stamp', 'correct a lot', 'fill costs', 'cover discounts', 'charge', 'settle', 'refund'];
         $steps = [];
         for ($number = 0, $orders = mt_rand(1, 3); $number < $orders; ++$number) {
             $steps[] = 0 === mt_rand(0, 1)
@@ -59,6 +59,7 @@ final class OrderFiguresTest extends TestCase
                 'move sales' => [$product, ['sticker', 'print', 'shirt'][mt_rand(0, 2)], 0 === mt_rand(0, 1)],
                 'use supply' => [mt_rand(1, 3)],
                 'stamp' => [mt_rand(0, 900)],
+                'settle' => [mt_rand(0, 6_000)],
                 'cover discounts' => [$product],
                 default => [],
             }];

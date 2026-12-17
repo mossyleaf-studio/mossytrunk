@@ -14,6 +14,8 @@ interface OrderRepository
 
     public function get(Ulid $id): Order;
 
+    public function getByReference(string $reference): Order;
+
     /**
      * @param list<Ulid> $ids
      *
