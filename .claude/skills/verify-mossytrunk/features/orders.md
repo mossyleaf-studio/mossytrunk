@@ -1,6 +1,6 @@
 # Orders
 
-Sales recorded as orders, usually attached to a market or fair. Each order records its totals, discounts and margin when written.
+Sales recorded as orders, usually attached to a market or fair. Each order records its totals, discounts and margin when written. An import charged above its lines shows its surplus as « {label} (supplément) » with a + sign.
 
 ## Sub-features
 
