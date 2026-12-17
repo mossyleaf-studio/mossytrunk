@@ -188,6 +188,34 @@ jobs:
           TAG: ${{ needs.image.outputs.tag }}
           DIGEST: ${{ needs.image.outputs.digest }}
 
+  release-notes:
+    needs: [publish]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - id: cliff
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --latest --strip all
+        env:
+          OUTPUT: release-notes.md
+
+      - run: |
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --jq .id > release-id 2>/dev/null; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$(cat release-id)" -F body=@release-notes.md
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" -f name="$GITHUB_REF_NAME" -F body=@release-notes.md
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   gate:
     if: always()
     needs: [preflight, checks, e2e, image]
