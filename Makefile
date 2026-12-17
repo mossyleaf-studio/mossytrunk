@@ -8,7 +8,16 @@ rules-test:
 	python3 -m unittest tests/test_rules.py
 E2E_SERVICES = php-e2e oidc
 E2E_ENV = -e TEST_TOKEN=1
-E2E_RESET = $(EXEC) php-e2e curl -sf -X POST http://localhost:2019/frankenphp/workers/restart
+E2E_RESET = $(DC) --profile e2e restart php-e2e && \
+	lane=1; while [ $$lane -le $(E2E_LANES) ]; do \
+		tries=0; \
+		until $(EXEC) php-e2e curl -sf -o /dev/null --max-time 5 http://localhost:800$$lane/$(E2E_ASSETS_DIR)/entrypoints.json; do \
+			tries=$$((tries + 1)); \
+			[ $$tries -lt 30 ] || { echo "e2e lane $$lane did not answer" >&2; exit 1; }; \
+			sleep 1; \
+		done; \
+		lane=$$((lane + 1)); \
+	done
 E2E_SEED =
 E2E_LANES ?= 4
 RULES_BEFORE = rules-test
