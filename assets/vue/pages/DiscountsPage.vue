@@ -109,13 +109,14 @@ onMounted(async () => {
         </div>
 
         <BaseModal v-model:open="modalOpen" :dirty="dirty.modalOpen" :title="modalTitle">
-            <LoadFailure v-if="productsError" :error="productsError" @retry="loadProducts" />
+            <LoadFailure v-if="productsError" class="discounts-page__form-error" :error="productsError" @retry="loadProducts" />
             <DiscountRuleForm v-model:dirty="dirty.modalOpen" :rule="editing" :products="products" :types="types" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>
 
 <style scoped>
+.discounts-page__form-error { margin-bottom: var(--space-4); }
 .discounts-page__sections { display: flex; flex-direction: column; gap: var(--space-5); }
 .discounts-page__intro { margin: 0 0 var(--space-4); color: var(--color-muted); max-width: 70ch; }
 </style>
