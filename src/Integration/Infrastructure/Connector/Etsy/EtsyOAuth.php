@@ -57,8 +57,13 @@ final readonly class EtsyOAuth implements EtsyOAuthGateway
             throw new ServiceUnreachable('Etsy', EtsyHttp::HOST);
         }
 
+        $accessToken = Json::string($payload['access_token'] ?? '');
+        if ('' === $accessToken) {
+            throw new ServiceUnreachable('Etsy', EtsyHttp::HOST);
+        }
+
         return new Tokens(
-            Json::string($payload['access_token'] ?? ''),
+            $accessToken,
             Json::string($payload['refresh_token'] ?? ''),
             $this->clock->now()->modify(\sprintf('+%d seconds', (int) Json::number($payload['expires_in'] ?? 3600))),
         );
