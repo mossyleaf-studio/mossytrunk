@@ -24,4 +24,7 @@ RULES_BEFORE = rules-test
 
 include common.mk
 
-.PHONY: lint-js rules-test
+.PHONY: lint-js rules-test test-timing
+
+test-timing: db-test ## Wall-clock budgets of the heavy pages (#[Group('timing')]), without coverage
+	$(PHP) php bin/phpunit --group timing
