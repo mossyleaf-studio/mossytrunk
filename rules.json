@@ -95,6 +95,18 @@
     ],
     "restricted": [
         {
+            "paths": ["src/*/Infrastructure/Persistence/*"],
+            "pattern": "(?s)(?=.*\\b(?:find|findOneBy|getOneOrNullResult)\\()(?=.*persist\\()",
+            "perMethod": true,
+            "reason": "a method that looks an item up and persists it when missing lets two requests at once create two: back it with a unique index and allow it here naming that index",
+            "allow": [
+                "src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php"
+            ],
+            "allowReasons": {
+                "src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php": "for() is backed by the unique index stock_item_product_variant_uniq on (product_id, variant) NULLS NOT DISTINCT"
+            }
+        },
+        {
             "paths": ["src/*/Domain/*"],
             "pattern": "public function \\w+\\([^{;]*\\)(?::[^\\n{;]+)?\\n    \\{\\n        if \\([^\\n]*\\) \\{\\n            return;\\n        \\}",
             "reason": "a public method that starts by returning silently does nothing without telling: throw, or allow it as idempotent with that reason",

@@ -181,6 +181,16 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->transaction->commit();\n"))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php", "$this->entityManager->wrapInTransaction($change);\n"))
 
+    def test_a_repository_method_that_finds_then_persists_needs_a_unique_index(self):
+        method = "public function for(Product $product): Item\n    {\n        $item = $this->find($product);\n        if (null === $item) {\n            $this->entityManager->persist($item = Item::open($product));\n        }\n\n        return $item;\n    }\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Shop/Infrastructure/Persistence/Doctrine/DoctrineItemRepository.php", method)))
+        self.assertEqual([], self.restricted_in_repo("src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php", method))
+        separate = "public function of(Ulid $id): ?Item\n    {\n        return $this->find($id);\n    }\n\n    public function add(Item $item): void\n    {\n        $this->entityManager->persist($item);\n    }\n"
+        self.assertEqual([], self.restricted_in_repo("src/Shop/Infrastructure/Persistence/Doctrine/DoctrineItemRepository.php", separate))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if entry.get("perMethod") and "persist" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+
     def test_only_the_workspace_lock_takes_a_database_lock(self):
         for call in ("$connection->executeStatement('SELECT pg_advisory_xact_lock(1)');", "$query->setLockMode(LockMode::PESSIMISTIC_WRITE);", "'SELECT id FROM stock_item FOR UPDATE'"):
             self.assertEqual(1, len(self.restricted_in_repo("src/Stock/Application/Restock/RestockHandler.php", call + "\n")), call)
