@@ -101,4 +101,15 @@ const share = (index) => (isOpen(index) && props.prices[index] !== null ? format
 .supplier-order-rows__price { grid-column: -3; }
 .supplier-order-rows__remove { grid-column: -2; }
 .supplier-order-rows__line .supplier-order-rows__error { grid-row: 3; grid-column: 2 / -1; padding-top: var(--space-1); color: var(--color-danger); font-size: var(--font-size-sm); }
+
+@media (max-width: 40rem) {
+    .supplier-order-rows__line { row-gap: var(--space-2); }
+    .supplier-order-rows__label { grid-area: 1 / 2 / 2 / -1; }
+    .supplier-order-rows__unit-cost { grid-area: 2 / 2 / 3 / -1; }
+    .supplier-order-rows__quantity,
+    .supplier-order-rows__received,
+    .supplier-order-rows__price,
+    .supplier-order-rows__remove { grid-row: 3; }
+    .supplier-order-rows__line .supplier-order-rows__error { grid-row: 4; }
+}
 </style>
