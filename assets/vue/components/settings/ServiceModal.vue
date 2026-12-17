@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BackButton from '../ui/BackButton.vue';
-import BaseModal from '../ui/BaseModal.vue';
+import FormModal from '../ui/FormModal.vue';
 import ServiceForm from './ServiceForm.vue';
 import ServicePicker from './ServicePicker.vue';
 
@@ -18,7 +18,6 @@ const emit = defineEmits(['saved']);
 const open = defineModel('open', { type: Boolean, required: true });
 
 const service = ref(null);
-const dirty = ref(false);
 
 watch(open, (isOpen) => {
     if (isOpen) {
@@ -42,15 +41,15 @@ function onSaved() {
 </script>
 
 <template>
-    <BaseModal v-model:open="open" :dirty="dirty" :title="title">
+    <FormModal v-model:open="open" :title="title">
         <Transition name="step" mode="out-in">
             <ServicePicker v-if="!service" key="picker" :services="services" @choose="service = $event" />
             <div v-else :key="service.key" class="service-modal__step">
                 <BackButton v-if="!editing" @click="service = null">{{ t('settings.modal.otherService') }}</BackButton>
-                <ServiceForm v-model:dirty="dirty" :service="service" :submit="submit" @saved="onSaved" @cancel="open = false" />
+                <ServiceForm :service="service" :submit="submit" @saved="onSaved" @cancel="open = false" />
             </div>
         </Transition>
-    </BaseModal>
+    </FormModal>
 </template>
 
 <style scoped>

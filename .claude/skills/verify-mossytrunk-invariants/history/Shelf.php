@@ -11,6 +11,7 @@ use App\Order\Application\MissingCosts;
 use App\Order\Application\RevisedLotCosts;
 use App\Stock\Application\CountedGap;
 use App\Stock\Application\LaterTakings;
+use App\Stock\Application\MovedTakings;
 use App\Stock\Application\StockKeeper;
 use App\Stock\Application\WithdrawalCancellation;
 use App\Event\Domain\Event;
@@ -61,8 +62,6 @@ final class Shelf
 
     /** @var array<int, true> */
     private array $countedSince = [];
-
-    private bool $movedAfterACount = false;
 
     /** @var array<string, SupplierOrder> */
     private array $parcels = [];
@@ -122,7 +121,7 @@ final class Shelf
         $orders = $stub(OrderRepository::class);
         $orders->method('selling')->willReturnCallback(fn (): array => array_values($this->orders));
         $orders->method('using')->willReturnCallback(fn (): array => array_values($this->orders));
-        $this->keeper = new StockKeeper($stock, $checks, $products, new WithdrawalCancellation($checks, $laterTakings = new LaterTakings($orders), new CountedGap($checks, $laterTakings)));
+        $this->keeper = new StockKeeper($stock, $checks, $products, new WithdrawalCancellation($checks, $laterTakings = new LaterTakings($orders), new CountedGap($checks, $laterTakings)), new MovedTakings($stock, $orders));
         $this->parcelStock = new SupplierOrderStock($products, $stock, new MissingCosts($orders), new RevisedLotCosts($orders));
     }
 
@@ -216,11 +215,6 @@ final class Shelf
         }
 
         return $contents;
-    }
-
-    public function deletionIsMuddled(int $order): bool
-    {
-        return $this->wasCountedAfter($order) && $this->movedAfterACount;
     }
 
     public function wasCountedAfter(int $order): bool
@@ -469,11 +463,10 @@ final class Shelf
             return;
         }
         $this->productMoved = true;
-        $this->movedAfterACount = $this->movedAfterACount || [] !== $this->checks;
+        $this->keeper->move($this->products[$source], $variant, $this->products[$target], $targetVariant);
         foreach ($this->orders as $order) {
             $order->moveSales(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
         }
-        $this->keeper->move($this->products[$source], $variant, $this->products[$target], $targetVariant);
         $this->products[$source]->removeVariant($variant);
         $this->book($to, $this->expected[$from] ?? 0);
         $this->expected[$from] = 0;

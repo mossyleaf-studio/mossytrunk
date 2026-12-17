@@ -17,21 +17,21 @@ final class TakingsType extends JsonbType
     public function convertToDatabaseValue(mixed $value, AbstractPlatform $platform): ?string
     {
         return parent::convertToDatabaseValue(
-            $value instanceof Takings ? array_map(static fn (Taking $taking): array => ['takenWith' => $taking->takenWith->toRfc4122(), 'quantity' => $taking->quantity], $value->entries()) : null,
+            $value instanceof Takings ? array_map(static fn (Taking $taking): array => ['takenWith' => $taking->takenWith->toRfc4122(), 'quantity' => $taking->quantity, 'countedFrom' => $taking->countedFrom?->toRfc4122()], $value->entries()) : null,
             $platform,
         );
     }
 
     public function convertToPHPValue(mixed $value, AbstractPlatform $platform): ?Takings
     {
-        /** @var list<array{takenWith: string, quantity: int}>|null $stored */
+        /** @var list<array{takenWith: string, quantity: int, countedFrom?: string|null}>|null $stored */
         $stored = parent::convertToPHPValue($value, $platform);
         if (null === $stored) {
             return null;
         }
 
         return array_reduce($stored, static function (?Takings $takings, array $row): Takings {
-            $taking = Takings::at(Ulid::fromString($row['takenWith']), $row['quantity']);
+            $taking = Takings::of(new Taking(Ulid::fromString($row['takenWith']), $row['quantity'], isset($row['countedFrom']) ? Ulid::fromString($row['countedFrom']) : null));
 
             return $takings?->plus($taking) ?? $taking;
         });

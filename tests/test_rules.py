@@ -737,6 +737,7 @@ class LocalRulesTest(unittest.TestCase):
         constructor = "    public function __construct()\n    {\n        $this->takings = Takings::at(new Ulid(), $quantity);\n        $this->quantity = $this->takings->quantity();\n    }\n"
         add = "    public function add(Takings $taken): void\n    {\n        $this->takings = $this->takings->plus($taken);\n        $this->quantity = $this->takings->quantity();\n    }\n"
         identify = "    public function identify(): void\n    {\n        $this->takings = Takings::at(new Ulid(), $this->takings->quantity());\n    }\n"
+        counted = "    public function countedFrom(): void\n    {\n        $this->takings = $this->takings->countedFrom($uncounted, $moment);\n        $this->quantity = $this->takings->quantity();\n    }\n"
         bumped = "    public function add(int $quantity): void\n    {\n        $this->quantity += $quantity;\n    }\n"
         guarded = "    public function add(Takings $taken): void\n    {\n        if ($taken->quantity() < 1) {\n            throw new InvalidOrderQuantity();\n        }\n        $this->quantity += $taken->quantity();\n    }\n"
         sneaky = "    public function reprice(): void\n    {\n        $this->takings = $this->takings->plus($taken);\n    }\n"
@@ -745,10 +746,10 @@ class LocalRulesTest(unittest.TestCase):
             files = [("src/Order/Domain/OrderLine.php", text), ("src/Order/Domain/OrderSupply.php", constructor + add)]
             return [why for why in self.repo("single-writer", files, config) if "OrderLine" in why or "takings" in why]
 
-        self.assertEqual([], problems(constructor + add + identify))
-        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + bumped + identify)))
-        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + guarded + identify)))
-        self.assertTrue(any("reprice() changes takings, quantity" in why for why in problems(constructor + add + identify + sneaky)))
+        self.assertEqual([], problems(constructor + add + identify + counted))
+        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + bumped + identify + counted)))
+        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + guarded + identify + counted)))
+        self.assertTrue(any("reprice() changes takings, quantity" in why for why in problems(constructor + add + identify + counted + sneaky)))
 
     def test_single_writer_entries_follow_the_code(self):
         entry = {"file": "src/Order/Domain/Order.php", "props": ["lines"], "writers": ["addLine"], "reason": "guarded"}
@@ -852,6 +853,15 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual(1, len(self.repo("only-callers", [("src/Stock/Application/StockKeeper.php", call)], config)))
             self.assertEqual([], self.repo("only-callers", [("src/Stock/Domain/StockLots.php", call)], config))
             self.assertEqual([], self.repo("only-callers", [("tests/Unit/Stock/Domain/StockLotsTest.php", call)], config))
+
+    def test_a_declination_records_its_product_only_through_the_design(self):
+        entry = self.configured("onlyCallers", method="linkProduct")
+        config = {"onlyCallers": [entry]}
+        call = "$declination->linkProduct($productId);\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Design/Application/DesignProduction.php", call)], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Design/Domain/Design.php", call)], config))
+        self.assertEqual([], self.repo("only-callers", [("tests/Unit/Design/Domain/DesignTest.php", call)], config))
+        self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry["allowReasons"]])
 
     def test_a_type_changes_its_variants_only_through_type_variants(self):
         entry = self.configured("singleWriter", file="src/Product/Domain/ProductType.php")

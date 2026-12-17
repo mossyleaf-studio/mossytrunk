@@ -1,3 +1,4 @@
+import './leave-guard.js';
 import { registerVueControllerComponents } from '@symfony/ux-vue';
 import '@hotwired/turbo';
 import './stimulus_bootstrap.js';
@@ -13,7 +14,6 @@ import './styles/modal.css';
 
 const pages = import.meta.webpackContext('./vue/pages', { recursive: true, regExp: /\.vue$/, mode: 'lazy', prefetch: true });
 registerVueControllerComponents(pages);
-
 
 const report = (error) => {
     console.error(error);

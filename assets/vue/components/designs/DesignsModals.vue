@@ -1,15 +1,13 @@
 <script setup>
-import { reactive, ref } from 'vue';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import BaseModal from '../ui/BaseModal.vue';
+import FormModal from '../ui/FormModal.vue';
 import CollectionForm from './CollectionForm.vue';
 import DesignForm from './DesignForm.vue';
 import GabaritManager from './GabaritManager.vue';
 import ReleaseForm from '../planning/ReleaseForm.vue';
-import { visit } from '../../composables/useNavigation.js';
+import { leaveAfterSave } from '../../composables/useNavigation.js';
 import { useSaved } from '../../composables/useSaved.js';
-
-const dirty = reactive({});
 
 const props = defineProps({
     collections: { type: Array, required: true },
@@ -44,7 +42,7 @@ function openCollection(target = null) {
 function onDesignSaved({ name, id }) {
     designOpen.value = false;
     announced(t('designs.page.started', { name }));
-    visit(`/designs/${id}`);
+    leaveAfterSave(`/designs/${id}`);
 }
 
 async function onCollectionSaved(name) {
@@ -70,23 +68,22 @@ defineExpose({ newDesign, openCollection, openGabarits: () => { gabaritsOpen.val
 </script>
 
 <template>
-    <BaseModal v-model:open="designOpen" :dirty="dirty.designOpen" :title="t('designs.page.newDesign')">
-        <DesignForm v-model:dirty="dirty.designOpen" :collections="collections" :gabarits="gabarits" :collection-id="designCollectionId" :submit="actions.createDesign" @saved="onDesignSaved" @cancel="designOpen = false" />
-    </BaseModal>
-    <BaseModal v-model:open="collectionOpen" :dirty="dirty.collectionOpen" :title="editingCollection ? t('designs.page.editCollection') : t('designs.page.newCollection')">
-        <CollectionForm v-model:dirty="dirty.collectionOpen" :collection="editingCollection" :submit="(payload) => actions.saveCollection(editingCollection?.id, payload)" @saved="onCollectionSaved" @cancel="collectionOpen = false" />
-    </BaseModal>
-    <BaseModal v-model:open="releaseOpen" :dirty="dirty.releaseOpen" :title="release ? t('planning.form.editTitle') : t('planning.form.planTitle')">
+    <FormModal v-model:open="designOpen" :title="t('designs.page.newDesign')">
+        <DesignForm :collections="collections" :gabarits="gabarits" :collection-id="designCollectionId" :submit="actions.createDesign" @saved="onDesignSaved" @cancel="designOpen = false" />
+    </FormModal>
+    <FormModal v-model:open="collectionOpen" :title="editingCollection ? t('designs.page.editCollection') : t('designs.page.newCollection')">
+        <CollectionForm :collection="editingCollection" :submit="(payload) => actions.saveCollection(editingCollection?.id, payload)" @saved="onCollectionSaved" @cancel="collectionOpen = false" />
+    </FormModal>
+    <FormModal v-model:open="releaseOpen" :title="release ? t('planning.form.editTitle') : t('planning.form.planTitle')">
         <ReleaseForm
-            v-model:dirty="dirty.releaseOpen"
             v-if="collection"
             :owner="{ kind: 'collection', id: collection.id }"
             :release="release"
             @saved="onReleaseSaved"
             @cancel="releaseOpen = false"
         />
-    </BaseModal>
-    <BaseModal v-model:open="gabaritsOpen" :dirty="dirty.gabaritsOpen" :title="t('designs.page.gabarits')">
-        <GabaritManager v-model:dirty="dirty.gabaritsOpen" :gabarits="gabarits" :save="actions.saveGabarit" :remove="actions.removeGabarit" @saved="onGabaritSaved" @removed="onGabaritRemoved" />
-    </BaseModal>
+    </FormModal>
+    <FormModal v-model:open="gabaritsOpen" :title="t('designs.page.gabarits')">
+        <GabaritManager :gabarits="gabarits" :save="actions.saveGabarit" :remove="actions.removeGabarit" @saved="onGabaritSaved" @removed="onGabaritRemoved" />
+    </FormModal>
 </template>

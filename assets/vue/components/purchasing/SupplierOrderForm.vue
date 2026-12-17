@@ -98,7 +98,7 @@ async function onSubmit() {
 }
 
 const dirty = defineModel('dirty', { type: Boolean, default: false });
-useFormDirty(dirty, () => [form, adjustBy.value, paid.value]);
+useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props.order });
 </script>
 
 <template>

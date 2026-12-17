@@ -18,8 +18,8 @@ final class ConcurrentTokenRefreshTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         self::createDatabase();
-        self::$user = Json::string(Json::decode(self::finish(self::start(['tests/Support/Concurrency/child.php', 'setup'], []))), 'user');
-        self::finish(self::start(['tests/Support/Concurrency/child.php', 'connect-etsy', self::$user], []));
+        self::$user = Json::string(Json::decode(self::finishSetup(self::start(['tests/Support/Concurrency/child.php', 'setup'], []))), 'user');
+        self::finishSetup(self::start(['tests/Support/Concurrency/child.php', 'connect-etsy', self::$user], []));
     }
 
     public static function tearDownAfterClass(): void

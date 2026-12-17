@@ -190,6 +190,11 @@ class StockLot
         return LotOrigin::Purchase === $this->origin || LotOrigin::SupplierOrder === $this->origin;
     }
 
+    public function countedFrom(Ulid $moment): void
+    {
+        $this->receivedWith = $moment;
+    }
+
     public function isReturnOf(Ulid $orderId): bool
     {
         return LotOrigin::Return === $this->origin && null !== $this->sourceId && $this->sourceId->equals($orderId);

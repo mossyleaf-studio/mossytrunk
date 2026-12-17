@@ -64,10 +64,11 @@
         {
             "file": "src/Order/Domain/OrderLine.php",
             "props": ["takings", "quantity"],
-            "writers": ["__construct", "add", "identify"],
+            "writers": ["__construct", "add", "identify", "countedFrom"],
             "mustCall": "takings->quantity",
             "writerReasons": {
                 "__construct": "the line starts with one taking of all its units",
+                "countedFrom": "moving a product onto another restamps the moment from which an inventory counts the takings the other item's inventory would wrongly cover, and the quantity is read back from them",
                 "add": "units join the takings with their own moment, and the quantity is read back from them",
                 "identify": "linking an unknown line to a product takes all its units from stock at that moment, which replaces the import's taking"
             },
@@ -403,6 +404,14 @@
             "method": "priceIn",
             "allowed": ["src/Purchasing/Application/SupplierOrderStock.php", "tests/*"],
             "reason": "repricing changes the landed costs of the received lots: go through SupplierOrderStock::reprice, which follows the stock in the same step"
+        },
+        {
+            "method": "linkProduct",
+            "allowed": ["src/Design/Domain/Design.php", "tests/*"],
+            "reason": "a declination records its product only through Design::produced, so the design decides when a declination is produced and a produced one is never linked again",
+            "allowReasons": {
+                "src/Design/Domain/Design.php": "produced() is the only caller of Declination::linkProduct"
+            }
         }
     ],
     "uniqueColumns": {

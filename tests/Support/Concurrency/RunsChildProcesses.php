@@ -12,6 +12,7 @@ trait RunsChildProcesses
 {
     private const string TOKEN = 'concurrency';
     private const int CHILD_SECONDS = 120;
+    private const int SETUP_SECONDS = 60;
 
     private static function database(): string
     {
@@ -24,8 +25,8 @@ trait RunsChildProcesses
         $maintenance = self::connect('postgres');
         $maintenance->executeStatement(\sprintf('CREATE DATABASE %s', self::database()));
         $maintenance->close();
-        self::finish(self::start(['bin/console', 'doctrine:migrations:migrate', '--no-interaction', '--env=test'], []));
-        self::finish(self::start(['tests/Support/Concurrency/child.php', 'boot'], []));
+        self::finishSetup(self::start(['bin/console', 'doctrine:migrations:migrate', '--no-interaction', '--env=test'], []));
+        self::finishSetup(self::start(['tests/Support/Concurrency/child.php', 'boot'], []));
     }
 
     private static function dropDatabase(): void
@@ -75,12 +76,20 @@ trait RunsChildProcesses
     /**
      * @param array{resource, resource, resource} $started
      */
-    private static function finish(array $started): string
+    private static function finishSetup(array $started): string
+    {
+        return self::finish($started, self::SETUP_SECONDS);
+    }
+
+    /**
+     * @param array{resource, resource, resource} $started
+     */
+    private static function finish(array $started, int $seconds = self::CHILD_SECONDS): string
     {
         [$process, $output, $errors] = $started;
         $collected = [(int) $output => '', (int) $errors => ''];
         $open = [$output, $errors];
-        $deadline = microtime(true) + self::CHILD_SECONDS;
+        $deadline = microtime(true) + $seconds;
         while ([] !== $open && microtime(true) < $deadline) {
             $readable = $open;
             $none = null;
@@ -97,7 +106,7 @@ trait RunsChildProcesses
         $failure = $text.$collected[(int) $errors];
         if ([] !== $open) {
             proc_terminate($process, 9);
-            self::fail(\sprintf("A child process was still running after %d seconds.\nSessions of %s: %s\n%s", self::CHILD_SECONDS, self::database(), self::sessions(), $failure));
+            self::fail(\sprintf("A child process was still running after %d seconds.\nSessions of %s: %s\n%s", $seconds, self::database(), self::sessions(), $failure));
         }
         self::assertSame(0, proc_close($process), $failure);
 

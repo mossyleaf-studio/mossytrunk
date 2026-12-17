@@ -1,11 +1,11 @@
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RefreshCw } from '@lucide/vue';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import BaseModal from '../components/ui/BaseModal.vue';
+import FormModal from '../components/ui/FormModal.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import LoadFailure from '../components/ui/LoadFailure.vue';
 import SelectionBar from '../components/ui/SelectionBar.vue';
@@ -28,8 +28,6 @@ import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useSaved } from '../composables/useSaved.js';
 import { useMutation } from '../composables/useMutation.js';
 import { firstError } from '../composables/loadErrors.ts';
-
-const dirty = reactive({});
 
 const { orders, loadError, eventFilter, load, place, removeSelected, addSupplies, recomputeCharges, fillMissingCosts, missingCosts } = useOrders();
 const { channels, loadError: channelsError, load: loadChannels } = useSalesChannels();
@@ -124,9 +122,8 @@ onMounted(async () => {
             />
         </SelectionBar>
 
-        <BaseModal v-model:open="supplyOpen" :dirty="dirty.supplyOpen" :title="t('orders.supplies.add')">
+        <FormModal v-model:open="supplyOpen" :title="t('orders.supplies.add')">
             <SupplyForm
-                v-model:dirty="dirty.supplyOpen"
                 v-if="supplyOpen && checkedChannel"
                 :supplies="checkedChannel.supplies"
                 :intro="t('orders.supplies.intro', { channel: checkedChannel.name, count: checkedIds.length }, checkedIds.length)"
@@ -134,11 +131,11 @@ onMounted(async () => {
                 @saved="onSuppliesAdded"
                 @cancel="supplyOpen = false"
             />
-        </BaseModal>
-        <BaseModal v-model:open="formOpen" :dirty="dirty.formOpen" :title="t('orders.page.new')" variant="large">
+        </FormModal>
+        <FormModal v-model:open="formOpen" :title="t('orders.page.new')" variant="large">
             <LoadFailure v-if="formError" class="orders-page__problem" :error="formError" @retry="reloadForm" />
-            <OrderForm v-model:dirty="dirty.formOpen" :products="products" :discount-rules="discountRules" :channels="channels" :events="events" :submit="place" @placed="onPlaced" />
-        </BaseModal>
+            <OrderForm :products="products" :discount-rules="discountRules" :channels="channels" :events="events" :submit="place" @placed="onPlaced" />
+        </FormModal>
     </AppLayout>
 </template>
 

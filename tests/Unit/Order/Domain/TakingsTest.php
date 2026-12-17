@@ -39,6 +39,38 @@ final class TakingsTest extends TestCase
         self::assertSame([[(string) $moment, 3]], $this->shown($takings));
     }
 
+    public function testTakingsNotYetCountedByTheirOwnItemAreCountedFromTheGivenMoment(): void
+    {
+        [$first, $second, $moment] = [new Ulid(), new Ulid(), new Ulid()];
+        $takings = Takings::at($first, 1)->plus(Takings::at($second, 2));
+
+        $restamped = $takings->countedFrom(static fn (Ulid $since): bool => $since->equals($second), $moment);
+
+        self::assertSame([$first, $moment], array_map(static fn (Taking $taking): Ulid => $taking->countedSince(), $restamped->entries()));
+        self::assertSame([$first, $second], array_map(static fn (Taking $taking): Ulid => $taking->takenWith, $restamped->entries()));
+        self::assertSame(3, $restamped->quantity());
+    }
+
+    public function testATakingJudgedAgainstTheMomentItWasRestampedFrom(): void
+    {
+        [$taken, $moment, $later] = [new Ulid(), new Ulid(), new Ulid()];
+        $takings = Takings::at($taken, 2)->countedFrom(static fn (): bool => true, $moment);
+
+        $again = $takings->countedFrom(static fn (Ulid $since): bool => $since->equals($moment), $later);
+
+        self::assertTrue($again->entries()[0]->countedSince()->equals($later));
+        self::assertTrue($takings->entries()[0]->countedSince()->equals($moment));
+    }
+
+    public function testJoiningTakingsOfTheSameMomentKeepsTheMomentTheyAreCountedFrom(): void
+    {
+        [$taken, $moment] = [new Ulid(), new Ulid()];
+        $restamped = Takings::at($taken, 2)->countedFrom(static fn (): bool => true, $moment);
+
+        self::assertTrue($restamped->plus(Takings::at($taken, 1))->entries()[0]->countedSince()->equals($moment));
+        self::assertTrue(Takings::at($taken, 1)->plus($restamped)->entries()[0]->countedSince()->equals($moment));
+    }
+
     public function testTheNewestTakingsComeFirst(): void
     {
         [$first, $second, $third] = [new Ulid(), new Ulid(), new Ulid()];

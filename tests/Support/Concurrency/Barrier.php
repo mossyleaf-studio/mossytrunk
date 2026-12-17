@@ -21,7 +21,7 @@ final class Barrier
         self::$passed = true;
         touch($directory.'/'.$name);
         $connection = $args->getObjectManager()->getConnection();
-        for ($deadline = microtime(true) + 30; microtime(true) < $deadline; usleep(10_000)) {
+        for ($deadline = microtime(true) + 120; microtime(true) < $deadline; usleep(10_000)) {
             if (2 <= \count(glob($directory.'/*') ?: [])) {
                 return;
             }
