@@ -31,6 +31,7 @@ use App\Purchasing\Application\SupplierOrderDraft;
 use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
+use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
 use App\Identity\Domain\Workspace;
 use App\Order\Domain\Order;
@@ -74,7 +75,7 @@ final class Shop
         $c = $request->services();
         $em = $c->get(EntityManagerInterface::class);
         $workspace = Workspace::create('Atelier', new \DateTimeImmutable('2026-06-01 10:00'));
-        $user = User::join('account', 'louis@mossytrunk.test', $workspace, new \DateTimeImmutable('2026-06-01 10:00'));
+        $user = User::join('account', Email::of('louis@mossytrunk.test'), $workspace, new \DateTimeImmutable('2026-06-01 10:00'));
         $em->persist($workspace);
         $em->persist($user);
         $em->persist(SalesChannel::main($workspace, 'Marchés', new \DateTimeImmutable('2026-06-01 10:00')));
