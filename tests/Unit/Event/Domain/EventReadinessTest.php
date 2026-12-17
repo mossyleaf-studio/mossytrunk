@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Event\Domain;
 
 use App\Event\Domain\Event;
-use App\Event\Domain\Exception\NegativeReadyMargin;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\DateRange;
+use App\Shared\Domain\Exception\NegativeReadyMargin;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 

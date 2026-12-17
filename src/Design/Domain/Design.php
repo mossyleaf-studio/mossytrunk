@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Design\Domain;
 
-use App\Design\Domain\Exception\DesignHasProducts;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\NothingToValidate;
 use App\Identity\Domain\Workspace;
@@ -175,11 +174,9 @@ class Design
         return $this->declinationSet()->isReadyToValidate();
     }
 
-    public function assertRemovable(): void
+    public function hasProducts(): bool
     {
-        if ($this->declinationSet()->hasProducts()) {
-            throw new DesignHasProducts($this->name);
-        }
+        return $this->declinationSet()->hasProducts();
     }
 
     private function markInProgress(): void

@@ -8,7 +8,6 @@ use App\Design\Domain\Design;
 use App\Design\Domain\DesignStatus;
 use App\Design\Domain\Exception\AdaptationsPending;
 use App\Design\Domain\Exception\AlreadyDeclined;
-use App\Design\Domain\Exception\DesignHasProducts;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\InvalidDesign;
 use App\Design\Domain\Gabarit;
@@ -157,16 +156,6 @@ final class DesignTest extends TestCase
         self::assertEquals(new \DateTimeImmutable('2026-01-02'), $design->validatedAt());
     }
 
-    public function testADesignWithProductsCannotBeRemoved(): void
-    {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $design->adopt($this->glossy, new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], new \DateTimeImmutable('2026-01-01'));
-
-        $this->expectException(DesignHasProducts::class);
-
-        $design->assertRemovable();
-    }
-
     public function testADesignNeedsAName(): void
     {
         $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
@@ -190,9 +179,7 @@ final class DesignTest extends TestCase
         self::assertEquals($product->id(), $declination->productId());
         self::assertSame(450, $declination->sellingPrice()->amount());
         self::assertSame([], $declination->pendingAdaptations());
-        $this->expectException(DesignHasProducts::class);
-
-        $design->assertRemovable();
+        self::assertTrue($design->hasProducts());
     }
 
     public function testAdoptingOnAGabaritAlreadyDeclinedIsRefused(): void

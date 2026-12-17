@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\DefinePlanningSettings;
 
-use App\Event\Domain\ReadyMargin;
 use App\Planning\Domain\PlanningSettings;
 use App\Planning\Domain\PlanningSettingsRepository;
 use App\Shared\Application\Transaction;
@@ -26,7 +25,7 @@ final readonly class DefinePlanningSettingsHandler
             $settings = PlanningSettings::of($this->workspace->current());
             $this->settings->add($settings);
         }
-        $settings->define($command->steps, ReadyMargin::days($command->readyDaysBefore), $command->restDay);
+        $settings->define($command->steps, $command->readyDaysBefore, $command->restDay);
         $this->transaction->commit();
     }
 }

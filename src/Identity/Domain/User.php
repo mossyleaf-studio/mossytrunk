@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Identity\Domain;
 
+use App\Identity\Domain\Exception\EmailAlreadyUsed;
 use App\Identity\Domain\Exception\InvalidEmail;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -67,6 +68,9 @@ class User
 
     public function linkAccount(string $accountId): void
     {
+        if (null !== $this->accountId) {
+            throw new EmailAlreadyUsed($this->email);
+        }
         $this->accountId = $accountId;
     }
 

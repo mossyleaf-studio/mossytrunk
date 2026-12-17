@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Event\Domain;
+namespace App\Shared\Domain;
 
-use App\Event\Domain\Exception\NegativeReadyMargin;
+use App\Shared\Domain\Exception\NegativeReadyMargin;
 
 final class ReadyMargin
 {

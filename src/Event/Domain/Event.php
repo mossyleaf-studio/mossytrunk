@@ -14,6 +14,7 @@ use App\Identity\Domain\Workspace;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\ReadyMargin;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;

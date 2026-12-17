@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Identity\Domain;
 
+use App\Identity\Domain\Exception\EmailAlreadyUsed;
 use App\Identity\Domain\Exception\InvalidAccount;
 use App\Identity\Domain\Exception\InvalidEmail;
 use App\Identity\Domain\User;
@@ -32,10 +33,18 @@ final class UserTest extends TestCase
         $user = User::join('account', 'louis@example.com', Workspace::create('Atelier', TestMoment::get()), TestMoment::get());
         self::assertSame('account', $user->accountId());
 
-        $user->linkAccount('another-account');
         $user->changeEmail(' Lou@Example.com ');
 
-        self::assertSame(['another-account', 'lou@example.com'], [$user->accountId(), $user->email()]);
+        self::assertSame(['account', 'lou@example.com'], [$user->accountId(), $user->email()]);
+    }
+
+    public function testALinkedUserKeepsItsAccount(): void
+    {
+        $user = User::join('account', 'louis@example.com', Workspace::create('Atelier', TestMoment::get()), TestMoment::get());
+
+        $this->expectExceptionObject(new EmailAlreadyUsed('louis@example.com'));
+
+        $user->linkAccount('another-account');
     }
 
     public function testChangedEmailMustBeValid(): void

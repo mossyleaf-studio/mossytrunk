@@ -200,7 +200,7 @@ class SupplierOrder implements Referenced
         return array_values(array_filter($this->lines(), static fn (SupplierOrderLine $line): bool => $line->receivedQuantity() > 0));
     }
 
-    public function assertStillOrdered(): void
+    private function assertStillOrdered(): void
     {
         if ($this->isReceived()) {
             throw new SupplierOrderAlreadyReceived($this->reference);
