@@ -32,6 +32,7 @@ final readonly class DoctrineStockRepository implements StockRepository
 
     public function for(Product $product, ?string $variant): StockItem
     {
+        $variant = $product->sellable($variant)->variant;
         $item = $this->find($product->id(), $variant);
         if (null === $item) {
             $item = StockItem::open($product, $variant);
