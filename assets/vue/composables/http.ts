@@ -49,19 +49,20 @@ const TIMEOUT_MS = 30000;
 const SLOW_TIMEOUT_MS = 180000;
 const SLOW_URL = /\/(import|catalogue|references)(\/|$|\?)/;
 
-async function fetchOrFail(url: string, options: RequestInit): Promise<Response> {
+async function fetchOrFail(url: string, options: RequestInit, readOnly: boolean): Promise<Response> {
     try {
         return await fetch(url, { ...options, signal: AbortSignal.timeout(SLOW_URL.test(url) ? SLOW_TIMEOUT_MS : TIMEOUT_MS) });
     } catch (error) {
         const timedOut = error instanceof Error && error.name === 'TimeoutError';
-        const timeoutKey = options.method === 'GET' ? 'common.timeout' : 'common.timeoutWrite';
+        const timeoutKey = readOnly ? 'common.timeout' : 'common.timeoutWrite';
         throw new ApiError(t(timedOut ? timeoutKey : 'common.offline'));
     }
 }
 
 export function send<T>(method: 'GET', url: string): Promise<T>;
-export function send<T>(method: WriteMethod, url: string, body?: unknown, refresh?: string[]): Promise<Written<T>>;
-export async function send(method: 'GET' | WriteMethod, url: string, body?: unknown, refresh: string[] = []): Promise<unknown> {
+export function send<T>(method: WriteMethod, url: string, body?: unknown, refresh?: string[], readOnly?: boolean): Promise<Written<T>>;
+export async function send(method: 'GET' | WriteMethod, url: string, body?: unknown, refresh: string[] = [], postedRead = false): Promise<unknown> {
+    const readOnly = method === 'GET' || postedRead;
     const json = body !== undefined && !(body instanceof FormData);
     const response = await fetchOrFail(url, {
         method,
@@ -71,9 +72,9 @@ export async function send(method: 'GET' | WriteMethod, url: string, body?: unkn
             ...(refresh.length > 0 ? { [REFRESH_HEADER]: JSON.stringify(refresh) } : {}),
         },
         body: json ? JSON.stringify(body) : (body as FormData | undefined),
-    });
+    }, readOnly);
 
-    if (response.status === 401 && method !== 'GET') {
+    if (response.status === 401 && !readOnly) {
         throw new ApiError(t('common.sessionExpired'), 401, [], { href: '/login', label: t('common.signIn') });
     }
 
@@ -97,11 +98,11 @@ export async function send(method: 'GET' | WriteMethod, url: string, body?: unkn
 }
 
 export function request<T>(method: 'GET', url: string): Promise<T>;
-export function request<T>(method: WriteMethod, url: string, body?: unknown, refresh?: string[]): Promise<Written<T>>;
-export async function request(method: 'GET' | WriteMethod, url: string, body?: unknown, refresh: string[] = []): Promise<unknown> {
+export function request<T>(method: WriteMethod, url: string, body?: unknown, refresh?: string[], readOnly?: boolean): Promise<Written<T>>;
+export async function request(method: 'GET' | WriteMethod, url: string, body?: unknown, refresh: string[] = [], readOnly = false): Promise<unknown> {
     begin();
     try {
-        return method === 'GET' ? await send('GET', url) : await send(method, url, body, refresh);
+        return method === 'GET' ? await send('GET', url) : await send(method, url, body, refresh, readOnly);
     } finally {
         end();
     }

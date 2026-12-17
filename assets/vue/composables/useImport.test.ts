@@ -40,6 +40,16 @@ describe('createImporter', () => {
         expect(api.load).not.toHaveBeenCalled();
     });
 
+    it('toasts the sign-in link when the import fails on an expired session', async () => {
+        const link = { href: '/login', label: 'Sign in' };
+        const toast = { success: vi.fn(), warning: vi.fn(), error: vi.fn() };
+        const api = { post: vi.fn().mockRejectedValue(Object.assign(new Error('Expired'), { link })), load: vi.fn() };
+
+        await createImporter({ key: 'sumup' }, api, toast).run();
+
+        expect(toast.error).toHaveBeenCalledWith('Expired', link);
+    });
+
     it('ignores a run started while another is pending', async () => {
         let finish: (report: unknown) => void = () => {};
         const api = { post: vi.fn(() => new Promise((resolve) => { finish = resolve; })), load: vi.fn() };
