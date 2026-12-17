@@ -161,6 +161,11 @@ class Design
         return $pending;
     }
 
+    public function produced(Ulid $declinationId, Ulid $productId): void
+    {
+        $this->declination($declinationId)->linkProduct($productId);
+    }
+
     /**
      * @return list<Declination>
      */

@@ -158,6 +158,7 @@ class Declination
 
     public function linkProduct(Ulid $productId): void
     {
+        $this->assertEditable();
         $this->productId = $productId;
     }
 

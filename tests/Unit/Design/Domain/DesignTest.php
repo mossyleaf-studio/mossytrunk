@@ -8,11 +8,13 @@ use App\Design\Domain\Design;
 use App\Design\Domain\DesignStatus;
 use App\Design\Domain\Exception\AdaptationsPending;
 use App\Design\Domain\Exception\AlreadyDeclined;
+use App\Design\Domain\Exception\DeclinationAlreadyProduced;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\InvalidDesign;
 use App\Design\Domain\Gabarit;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductType;
+use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Money;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
@@ -87,9 +89,28 @@ final class DesignTest extends TestCase
 
         self::assertTrue($design->isReadyToValidate());
         foreach ($design->validate(new \DateTimeImmutable()) as $produced) {
-            $produced->linkProduct(new Ulid());
+            $design->produced($produced->id(), new Ulid());
         }
         self::assertFalse($design->isReadyToValidate());
+    }
+
+    public function testADeclinationIsProducedOnlyOnce(): void
+    {
+        $design = $this->readyDesign();
+        $declination = $design->validate(new \DateTimeImmutable())[0];
+        $productId = new Ulid();
+        $design->produced($declination->id(), $productId);
+
+        self::assertSame($productId, $declination->productId());
+        $this->expectException(DeclinationAlreadyProduced::class);
+        $design->produced($declination->id(), new Ulid());
+    }
+
+    public function testOnlyADeclinationOfTheDesignIsProduced(): void
+    {
+        $this->expectException(NotFound::class);
+
+        $this->readyDesign()->produced(new Ulid(), new Ulid());
     }
 
     public function testValidationNeedsADeclination(): void
@@ -105,7 +126,7 @@ final class DesignTest extends TestCase
 
         $declinations = $design->validate(new \DateTimeImmutable());
         foreach ($declinations as $declination) {
-            $declination->linkProduct(new Ulid());
+            $design->produced($declination->id(), new Ulid());
         }
 
         self::assertCount(2, $declinations);
@@ -119,7 +140,7 @@ final class DesignTest extends TestCase
     {
         $design = $this->readyDesign();
         foreach ($design->validate(new \DateTimeImmutable()) as $declination) {
-            $declination->linkProduct(new Ulid());
+            $design->produced($declination->id(), new Ulid());
         }
 
         $card = $design->decline(Gabarit::create(TestWorkspace::get(), 'Carte', TestProductType::get(), Money::cents(300)), TestMoment::get());
@@ -279,7 +300,7 @@ final class DesignTest extends TestCase
         self::assertFalse($design->usesVariant($this->print->type(), '8 cm'));
 
         foreach ($design->validate(new \DateTimeImmutable()) as $declination) {
-            $declination->linkProduct(new Ulid());
+            $design->produced($declination->id(), new Ulid());
         }
 
         self::assertFalse($design->usesVariant($sticker, '8 cm'));
