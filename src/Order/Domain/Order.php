@@ -11,14 +11,11 @@ use App\Order\Domain\Exception\EmptyOrder;
 use App\Order\Domain\Exception\NegativePostage;
 use App\Order\Domain\Exception\OrderAlreadyRefunded;
 use App\Order\Domain\Exception\OrderOutsideEvent;
-use App\Order\Domain\Exception\OrdersNotMergeable;
 use App\Order\Domain\Exception\RefundedOrderLocked;
-use App\Order\Domain\Exception\SupplyNotOnChannel;
 use App\Reference\Domain\Referenced;
 use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\ChannelRate;
-use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
@@ -92,8 +89,8 @@ class Order implements Referenced
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $refundedAt = null;
 
-    #[ORM\Column(options: ['default' => false])]
-    private bool $cancelled = false;
+    #[ORM\Column(length: 16, enumType: OrderStatus::class, options: ['default' => 'open'])]
+    private OrderStatus $status = OrderStatus::Open;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $checkedAt = null;
@@ -150,7 +147,6 @@ class Order implements Referenced
         $this->workspace = $workspace;
         $this->shipping = Money::zero();
         $this->postage = Money::zero();
-        $this->channelCosts = Money::zero();
         $this->placedAt = $placedAt;
         $this->source = $source;
         $this->lines = new ArrayCollection();
@@ -199,7 +195,7 @@ class Order implements Referenced
         $order = new self($reference, $workspace, $event, $receipt->placedAt, $receipt->source, $channelId, $rates);
         $order->saleFeeLabel = $receipt->feeLabel;
         $order->stock($items);
-        $order->importedSales->add(new ImportedSale($order, $receipt->source, $receipt->externalId, $receipt->reference, $receipt->paymentMethod, $receipt->fee));
+        $order->importedSet()->add($receipt);
         $order->paymentMethod = $receipt->paymentMethod;
         $order->shipping = $receipt->shipping;
 
@@ -207,7 +203,7 @@ class Order implements Referenced
         if ($gap->isPositive()) {
             $order->applyDiscounts(OrderDiscounts::explaining($gap, $receipt->ruleDiscounts, $receipt->discountLabel));
         }
-        $order->chargeChannelCosts();
+        $order->record();
 
         return $order;
     }
@@ -282,27 +278,19 @@ class Order implements Referenced
      */
     public function importedSales(): array
     {
-        return array_values($this->importedSales->toArray());
+        return $this->importedSet()->all();
     }
 
     public function settleSaleFee(string $source, string $externalId, Money $fee, string $feeLabel): void
     {
-        if ($fee->isNegative()) {
-            throw new NegativeAmount('payment_fee');
-        }
-
-        foreach ($this->importedSales as $sale) {
-            if ($sale->isFrom($source, $externalId)) {
-                $sale->settleFee($fee);
-            }
-        }
+        $this->importedSet()->settleFee($source, $externalId, $fee);
         $this->saleFeeLabel = $feeLabel;
-        $this->chargeChannelCosts();
+        $this->record();
     }
 
     public function saleFees(): ?Money
     {
-        return SaleFees::total($this->importedSales);
+        return $this->importedSet()->fees();
     }
 
     public function refund(\DateTimeImmutable $refundedAt): void
@@ -311,23 +299,30 @@ class Order implements Referenced
             throw new OrderAlreadyRefunded($this->reference);
         }
 
+        $this->status = OrderStatus::Refunded;
         $this->refundedAt = $refundedAt;
     }
 
     public function cancel(\DateTimeImmutable $cancelledAt): void
     {
         $this->refund($cancelledAt);
-        $this->cancelled = true;
+        $this->status = OrderStatus::Cancelled;
+    }
+
+    public function reopen(): void
+    {
+        $this->status = OrderStatus::Open;
+        $this->refundedAt = null;
     }
 
     public function isCancelled(): bool
     {
-        return $this->cancelled;
+        return OrderStatus::Cancelled === $this->status;
     }
 
     public function isRefunded(): bool
     {
-        return null !== $this->refundedAt;
+        return OrderStatus::Open !== $this->status;
     }
 
     public function refundedAt(): ?\DateTimeImmutable
@@ -350,25 +345,14 @@ class Order implements Referenced
         return $this->checkedAt;
     }
 
-    public function canAbsorb(self $other): bool
+    /**
+     * @param list<ChannelRate> $rates
+     */
+    public function takeIn(self $other, array $rates): void
     {
-        return null === $this->mergeObstacleWith($other);
-    }
-
-    public function absorb(self $other, ChannelChargePolicy $charges): void
-    {
-        $obstacle = $this->mergeObstacleWith($other);
-        if (null !== $obstacle) {
-            throw new OrdersNotMergeable($obstacle);
-        }
-
         $this->lineSet()->absorb($other->lines());
         $this->supplySet()->absorb($other->supplies());
-        foreach ($other->importedSales() as $sale) {
-            $sale->joinOrder($this);
-            $this->importedSales->add($sale);
-        }
-        $other->importedSales->clear();
+        $this->importedSet()->absorb($other->importedSet());
 
         $this->appliedDiscounts = [...$this->appliedDiscounts, ...$other->appliedDiscounts];
         $this->shipping = $this->shipping->add($other->shipping);
@@ -376,21 +360,14 @@ class Order implements Referenced
         $this->paymentMethod = PaymentMethod::combined($this->paymentMethod, $other->paymentMethod);
         $this->postage = $this->postage->add($other->postage);
         $this->saleFeeLabel ??= $other->saleFeeLabel;
-        $this->channelRates = $charges->chargesOn($this);
-        $this->chargeChannelCosts();
+        $this->channelRates = $rates;
+        $this->record();
     }
 
     public function recomputeCharges(ChannelChargePolicy $charges): void
     {
         $this->channelRates = $charges->chargesOn($this);
-        $this->chargeChannelCosts();
-    }
-
-    private function chargeChannelCosts(): void
-    {
-        $this->recordSales();
-        $this->channelCharges = array_map(static fn (OrderCharge $charge): array => $charge->toArray(), ChannelCharges::on($this->channelRates, $this->total, $this->saleFeeLabel, $this->saleFees()));
-        $this->recordChannelCosts();
+        $this->record();
     }
 
     /**
@@ -408,7 +385,7 @@ class Order implements Referenced
         }
 
         $this->postage = $postage;
-        $this->recordChannelCosts();
+        $this->record();
     }
 
     public function postage(): Money
@@ -432,7 +409,7 @@ class Order implements Referenced
             return 0;
         }
         $filled = $this->lineSet()->fillMissingCosts($key, $unitCost);
-        $this->recordSales();
+        $this->record();
 
         return $filled;
     }
@@ -443,42 +420,34 @@ class Order implements Referenced
     public function recost(ItemKey $key, callable $newCost): int
     {
         $this->assertOpen();
-        $recosted = 0;
-        foreach ($this->lines() as $line) {
-            $recosted += (int) ($line->isFor($key) && $line->recost($newCost));
-        }
-        foreach ($this->supplies() as $supply) {
-            $recosted += (int) ($supply->isFor($key) && $supply->recost($newCost));
-        }
-        $this->recordSales();
+        $recosted = $this->lineSet()->recost($key, $newCost) + $this->supplySet()->recost($key, $newCost);
+        $this->record();
 
         return $recosted;
     }
 
     public function unknownCostLines(): int
     {
-        return \count(array_filter($this->lines(), static fn (OrderLine $line): bool => $line->hasUnknownCost()));
+        return $this->lineSet()->unknownCosts();
     }
 
     public function unidentifiedLines(): int
     {
-        return \count(array_filter($this->lines(), static fn (OrderLine $line): bool => $line->sellsUnknownProduct()));
+        return $this->lineSet()->unidentified();
     }
 
     public function useSupply(SellableItem $supply, int $quantity, Money $cost): void
     {
         $this->assertOpen();
-        $key = $supply->key() ?? throw new SupplyNotOnChannel($supply->label(), $this->reference);
-
-        $this->supplySet()->add($key, $supply, $quantity, $cost);
-        $this->recordSales();
+        $this->supplySet()->add($supply, $quantity, $cost);
+        $this->record();
     }
 
     public function returnSupply(Ulid $supplyLineId): OrderSupply
     {
         $this->assertOpen();
         $supply = $this->supplySet()->remove($supplyLineId);
-        $this->recordSales();
+        $this->record();
 
         return $supply;
     }
@@ -511,11 +480,11 @@ class Order implements Referenced
 
     public function raisePricesTo(ItemKey $key, Money $unitPrice, string $discountLabel): void
     {
-        $raised = Money::sum(array_map(static fn (OrderLine $line): Money => $line->raiseTo($unitPrice), $this->lineSet()->matching($key)));
+        $raised = $this->lineSet()->raiseTo($key, $unitPrice);
         if ($raised->isPositive()) {
             $this->appliedDiscounts = OrderDiscounts::withLabelled($this->appliedDiscounts, $discountLabel, $raised);
         }
-        $this->recordSales();
+        $this->record();
     }
 
     public function moveSales(ItemKey $from, SellableItem $to): void
@@ -525,7 +494,7 @@ class Order implements Referenced
         if (null !== $target) {
             $this->appliedDiscounts = array_map(static fn (AppliedDiscount $discount): AppliedDiscount => $discount->withSalesMoved($from, $target), $this->appliedDiscounts);
         }
-        $this->recordSales();
+        $this->record();
     }
 
     /**
@@ -538,7 +507,7 @@ class Order implements Referenced
             return false;
         }
         $this->appliedDiscounts = $covered;
-        $this->recordSales();
+        $this->record();
 
         return true;
     }
@@ -553,7 +522,7 @@ class Order implements Referenced
     public function identifyLine(Ulid $lineId, SellableItem $item, Money $cost): void
     {
         $this->lineToIdentify($lineId)->identify($item, $cost);
-        $this->recordSales();
+        $this->record();
     }
 
     /**
@@ -571,12 +540,12 @@ class Order implements Referenced
         if ($gap->isPositive()) {
             $this->appliedDiscounts = OrderDiscounts::withGap($this->appliedDiscounts, $gap, $ruleDiscounts, $discountLabel);
         }
-        $this->chargeChannelCosts();
+        $this->record();
     }
 
     public function itemCount(): int
     {
-        return array_sum($this->lines->map(static fn (OrderLine $line): int => $line->quantity())->toArray());
+        return $this->lineSet()->itemCount();
     }
 
     /**
@@ -620,14 +589,14 @@ class Order implements Referenced
     private function settleDiscounts(array $discounts): void
     {
         $this->applyDiscounts(AppliedDiscount::settle($discounts, $this->linesTotal()));
-        $this->chargeChannelCosts();
+        $this->record();
     }
 
     private function fillWith(Basket $basket): void
     {
         $this->stock($basket->items);
         $this->applyDiscounts($basket->discounts);
-        $this->chargeChannelCosts();
+        $this->record();
     }
 
     /**
@@ -648,6 +617,11 @@ class Order implements Referenced
         if ($this->isRefunded()) {
             throw new RefundedOrderLocked($this->reference);
         }
+    }
+
+    private function importedSet(): ImportedSales
+    {
+        return new ImportedSales($this, $this->importedSales);
     }
 
     private function lineSet(): OrderLines
@@ -682,7 +656,7 @@ class Order implements Referenced
         return $this->lineSet()->total();
     }
 
-    private function recordSales(): void
+    private function record(): void
     {
         $lines = $this->lines();
         $figures = OrderFigures::of($lines, $this->supplies(), $this->appliedDiscounts(), $this->shipping);
@@ -694,22 +668,9 @@ class Order implements Referenced
         foreach ($lines as $index => $line) {
             $line->shareDiscount($figures->shares[$index]);
         }
-    }
 
-    private function recordChannelCosts(): void
-    {
-        $this->channelCosts = Money::sum(array_map(static fn (OrderCharge $charge): Money => $charge->amount, $this->channelCharges()))->add($this->postage);
-    }
-
-    private function mergeObstacleWith(self $other): ?string
-    {
-        return match (true) {
-            $other === $this => 'same_order',
-            $this->isRefunded() || $other->isRefunded() => 'refunded',
-            (string) $this->eventId !== (string) $other->eventId => 'different_event',
-            $other->source !== $this->source => 'different_source',
-            (string) $this->channelId !== (string) $other->channelId => 'different_channel',
-            default => null,
-        };
+        $charges = ChannelCharges::on($this->channelRates, $this->total, $this->saleFeeLabel, $this->saleFees());
+        $this->channelCharges = array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $charges);
+        $this->channelCosts = Money::sum(array_map(static fn (OrderCharge $charge): Money => $charge->amount, $charges))->add($this->postage);
     }
 }

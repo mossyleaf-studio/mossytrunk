@@ -12,6 +12,7 @@ use App\Order\Domain\ImportedReceipt;
 use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
+use App\Order\Domain\OrderMerge;
 use App\Order\Domain\OrderSupply;
 use App\Order\Domain\PaymentMethod;
 use App\Product\Domain\Product;
@@ -125,7 +126,7 @@ final class OrderRecostTest extends TestCase
     {
         $order = $this->orderUsing([['S', 2, 40], ['M', 1, 10]]);
 
-        $order->absorb($this->orderUsing([['S', 3, 60], ['M', 1, 10]]), new NoChannelCharges());
+        (new OrderMerge())->absorb($order, $this->orderUsing([['S', 3, 60], ['M', 1, 10]]), new NoChannelCharges());
 
         self::assertSame([[5, 100], [2, 20]], array_map(static fn (OrderSupply $supply): array => [$supply->quantity(), $supply->cost()->amount()], $order->supplies()));
     }
