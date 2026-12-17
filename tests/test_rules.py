@@ -199,6 +199,21 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", "return $this->http->get($app, $token, $url);\n"))
         self.assertEqual([], self.restricted_in_repo("tests/Support/FakeGateway.php", call))
 
+    def test_a_repository_reads_through_the_workspace_scope(self):
+        find = "return $this->entityManager->find(Product::class, $id);\n"
+        path = "src/Product/Infrastructure/Persistence/Doctrine/DoctrineProductRepository.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, find)))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "$this->entityManager->createQueryBuilder()->select('p');\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('p'), 'p');\n"))
+        self.assertEqual([], self.restricted_in_repo(path, "return $this->scope->findOneBy(Product::class, ['id' => $id]);\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php", find))
+
+    def test_every_repository_file_references_the_workspace_scope(self):
+        path = "src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "final class DoctrineStockRepository\n{\n}\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "final class DoctrineStockRepository\n{\n    private WorkspaceScope $scope;\n}\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php", "final class DoctrineUserRepository\n{\n}\n"))
+
     def test_an_order_is_created_only_by_order_placement(self):
         handler = "src/Order/Application/PlaceOrder/PlaceOrderHandler.php"
         for call in ("Order::place($reference, $workspace);", "Order::placeOn($reference, $channel);", "Order::imported($reference, $workspace);", "$this->references->next(ReferenceKind::Order, $subject);"):
@@ -207,6 +222,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Reference/Infrastructure/Persistence/Doctrine/DoctrineOrderReferences.php", "return ReferenceKind::Order;\n"))
         self.assertEqual([], self.restricted_in_repo("src/Purchasing/Application/PlaceSupplierOrder/PlaceSupplierOrderHandler.php", "SupplierOrder::place($reference, $supplier);\n$this->references->next(ReferenceKind::SupplierOrder, $subject);\n"))
         self.assertEqual([], self.restricted_in_repo("tests/Unit/Order/Domain/OrderTest.php", "Order::place('CMD-1', $workspace);\n"))
+
     def test_a_date_from_a_request_is_parsed_in_the_business_zone(self):
         call = "return new \\DateTimeImmutable($this->startDate);\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Event/Presentation/Api/EventPayload.php", call)))

@@ -395,6 +395,41 @@
             }
         },
         {
+            "paths": ["src/*/Infrastructure/Persistence/Doctrine/*Repository.php"],
+            "pattern": "entityManager->find\\(|getRepository\\(|(?<!restrict\\(\\$this->entityManager->)createQueryBuilder\\(",
+            "reason": "a repository reads through WorkspaceScope (findOneBy, findBy, get, findByIds, restrict): a query that bypasses it can return another workspace's rows",
+            "allow": [
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineWorkspaceRepository.php",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineWorkspaceSecretRepository.php",
+                "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignRepository.php",
+                "src/Discount/Infrastructure/Persistence/Doctrine/DoctrineDiscountRuleRepository.php"
+            ],
+            "allowReasons": {
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php": "a user is looked up by id, email or account id at sign-in, before any workspace is current",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineWorkspaceRepository.php": "workspaces are the scope itself and are looked up by id or name at sign-in",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineWorkspaceSecretRepository.php": "filters on the workspace it is given, which is not always the current one (sign-in, invitations)",
+                "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignRepository.php": "usingType builds a subquery of ids; the outer designs() query is restricted to the workspace",
+                "src/Discount/Infrastructure/Persistence/Doctrine/DoctrineDiscountRuleRepository.php": "targeting builds two subqueries of rule ids; the outer query is restricted to the workspace"
+            }
+        },
+        {
+            "paths": ["src/*/Infrastructure/Persistence/Doctrine/*Repository.php"],
+            "pattern": "class \\w+Repository",
+            "unless": "WorkspaceScope",
+            "reason": "every Doctrine repository goes through WorkspaceScope, or is listed here as holding workspace-free data",
+            "allow": [
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineWorkspaceRepository.php",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineWorkspaceSecretRepository.php"
+            ],
+            "allowReasons": {
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php": "users are found at sign-in, before a workspace is current",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineWorkspaceRepository.php": "workspaces are the scope itself",
+                "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineWorkspaceSecretRepository.php": "filters on the workspace argument it is given"
+            }
+        },
+        {
             "paths": ["src/Order/Domain/Order.php"],
             "pattern": "function (?!recomputeCharges\\b)\\w+\\([^)]*ChannelChargePolicy",
             "reason": "an order sees the channel's current rates only through its recalculation: any other method takes the rates the order stored"
