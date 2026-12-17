@@ -10,15 +10,16 @@ export const SUPPLIER_ORDER_STATUSES = {
 export function useSuppliers() {
     const api = useApi();
     const suppliers = ref([]);
+    const loadError = ref(null);
 
     async function load() {
-        await api.load('/api/suppliers', suppliers);
+        await api.load('/api/suppliers', suppliers, loadError);
     }
 
     const save = (id, payload) => (id ? api.put(`/api/suppliers/${id}`, payload) : api.post('/api/suppliers', payload));
     const options = computed(() => suppliers.value.map((supplier) => ({ value: supplier.id, label: supplier.name })));
 
-    return { suppliers, options, load, save };
+    return { suppliers, loadError, options, load, save };
 }
 
 export function useSupplierOrders() {
@@ -34,7 +35,7 @@ export function useSupplierOrders() {
         orders,
         loadError,
         load,
-        loadOne: (id, target) => api.load(`/api/supplier-orders/${id}`, target),
+        loadOne: (id, target, failure) => api.load(`/api/supplier-orders/${id}`, target, failure),
         create: (payload) => api.post('/api/supplier-orders', payload),
         update: (id, payload) => api.put(`/api/supplier-orders/${id}`, payload),
         remove: (id) => api.del(`/api/supplier-orders/${id}`),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Integration\Presentation\Web;
 
 use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
+use App\Shared\Application\OwnTransaction;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Presentation\RouteRequirement;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -13,6 +14,7 @@ use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[AsController]
+#[OwnTransaction('Exchanges the code with the service before saving the tokens, so the request holds no transaction across that remote call and a failed exchange saves nothing')]
 #[Route('/settings/{service}/callback', name: 'service_callback', requirements: ['service' => RouteRequirement::SERVICE], methods: ['GET'])]
 final readonly class ServiceCallbackController
 {

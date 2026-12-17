@@ -14,7 +14,7 @@ final class SecurityUser implements UserInterface
 {
     private function __construct(
         public readonly Ulid $id,
-        public readonly string $email,
+        public readonly ?string $email,
         public readonly Ulid $workspaceId,
         public readonly string $workspaceName,
         public readonly ?Language $language,
@@ -49,7 +49,7 @@ final class SecurityUser implements UserInterface
         ];
     }
 
-    /** @param array{id: string, email: string, workspaceId: string, workspaceName: string, language?: ?string, theme?: ?array{string, string}} $data */
+    /** @param array{id: string, email: ?string, workspaceId: string, workspaceName: string, language?: ?string, theme?: ?array{string, string}} $data */
     public function __unserialize(array $data): void
     {
         $this->id = Ulid::fromString($data['id']);

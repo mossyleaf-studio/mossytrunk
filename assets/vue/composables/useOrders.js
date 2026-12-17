@@ -43,9 +43,10 @@ export function useCheckedChannel(orders, checkedIds, channels) {
 export function useOrder(orderId) {
     const api = useApi();
     const order = ref(null);
+    const loadError = ref(null);
 
     async function load() {
-        await api.load(`/api/orders/${orderId}`, order);
+        await api.load(`/api/orders/${orderId}`, order, loadError);
     }
 
     const remove = () => api.del(`/api/orders/${orderId}`);
@@ -62,5 +63,5 @@ export function useOrder(orderId) {
     const grantDiscount = (payload) => api.post(`/api/orders/${orderId}/discounts`, payload);
     const withdrawDiscount = (ruleId) => api.del(`/api/orders/${orderId}/discounts/${ruleId}`);
 
-    return { order, load, remove, refund, identifyLine, splitLine, mergeWith, candidates, addSupply, removeSupply, stamp, annotate, grantDiscount, withdrawDiscount };
+    return { order, loadError, load, remove, refund, identifyLine, splitLine, mergeWith, candidates, addSupply, removeSupply, stamp, annotate, grantDiscount, withdrawDiscount };
 }

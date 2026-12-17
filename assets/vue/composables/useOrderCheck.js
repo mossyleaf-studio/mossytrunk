@@ -4,7 +4,7 @@ export function useOrderCheck(eventId) {
     const api = useApi();
 
     return {
-        load: (target) => api.load(`/api/events/${eventId}/orders-to-check`, target),
+        load: (target, failure) => api.load(`/api/events/${eventId}/orders-to-check`, target, failure),
         check: (orderId) => api.put(`/api/orders/${orderId}/check`),
         uncheck: (orderId) => api.del(`/api/orders/${orderId}/check`),
     };

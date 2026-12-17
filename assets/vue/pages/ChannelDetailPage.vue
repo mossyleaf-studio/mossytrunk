@@ -18,6 +18,7 @@ import ChannelSupplies from '../components/channels/ChannelSupplies.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
 import { mainChannelOf } from '../composables/useChannelPrices.js';
 import { visit } from '../composables/useNavigation.js';
+import { firstError } from '../composables/loadErrors.ts';
 import { listUrl, queryText } from '../composables/useQueryState.js';
 import { useProducts } from '../composables/useProducts.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
@@ -37,9 +38,11 @@ const salesChannels = useSalesChannels();
 const { run } = useMutation({ reload: () => loadChannel() });
 const done = useSaved({ reload: () => loadChannel() });
 const services = useServices();
-const { activeArticles, activeSupplies, load: loadProducts, batchUpdate } = useProducts();
+const { activeArticles, activeSupplies, loadError: productsError, load: loadProducts, batchUpdate } = useProducts();
 
 const channel = ref(null);
+const channelError = ref(null);
+const failure = firstError(channelError, salesChannels.loadError, productsError);
 const search = queryText('q', '');
 const editOpen = ref(false);
 const batchOpen = ref(false);
@@ -57,7 +60,7 @@ const shownProducts = computed(() => {
     return activeArticles.value.filter((product) => needle === '' || normalize(`${product.displayName} ${product.reference}`).includes(needle));
 });
 
-const loadChannel = () => salesChannels.loadOne(props.channelId, channel);
+const loadChannel = () => salesChannels.loadOne(props.channelId, channel, channelError);
 
 async function onSaved(name) {
     editOpen.value = false;
@@ -101,11 +104,13 @@ async function onBatchSaved(count) {
     await done(t('channels.prices.batchSaved', count), loadProducts);
 }
 
-onMounted(() => Promise.all([loadChannel(), salesChannels.load(), loadProducts(), services.load()]));
+const reload = () => Promise.all([loadChannel(), salesChannels.load(), loadProducts(), services.load()]);
+
+onMounted(reload);
 </script>
 
 <template>
-    <AppLayout :title="channel?.name ?? t('channels.detail.fallbackTitle')">
+    <AppLayout :title="channel?.name ?? t('channels.detail.fallbackTitle')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="listUrl('/channels')">{{ t('channels.detail.back') }}</BackLink></template>
         <template #actions>
             <template v-if="channel">

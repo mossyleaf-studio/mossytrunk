@@ -26,6 +26,38 @@ describe('stale answer guard', { timeout: 60000 }, () => {
     });
 });
 
+describe('load failure guard', { timeout: 60000 }, () => {
+    it('refuses a load without a failure ref in a composable', async () => {
+        const messages = await lint('export const useThing = (api, thing) => ({ load: () => api.load("/api/things", thing) });\n', 'assets/vue/composables/useThing.js');
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('accepts a load given a failure ref', async () => {
+        const messages = await lint('export const useThing = (api, thing, loadError) => ({ load: () => api.load("/api/things", thing, loadError) });\n', 'assets/vue/composables/useThing.js');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('accepts a typed load given a failure ref', async () => {
+        const messages = await lint('export const useThing = (api: Api, thing: Ref, loadError: Ref) => api.load<Thing>("/api/things", thing, loadError);\n', 'assets/vue/composables/useThing.ts');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('lets a listed composable load without one', async () => {
+        const messages = await lint('export const useProductTypes = (api, types) => api.load("/api/product-types", types);\n', 'assets/vue/composables/useProductTypes.js');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('does not touch a composable calling the load of another composable', async () => {
+        const messages = await lint('export const f = (services) => services.load();\n', 'assets/vue/composables/useThing.js');
+
+        expect(messages).toHaveLength(0);
+    });
+});
+
 describe('money rounding guard', { timeout: 60000 }, () => {
     const lintRounding = async (code, filePath) => {
         const [result] = await new ESLint().lintText(code, { filePath });

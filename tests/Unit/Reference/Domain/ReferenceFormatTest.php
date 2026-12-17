@@ -38,6 +38,18 @@ final class ReferenceFormatTest extends TestCase
         self::assertSame('C001', $format->issue($subject, $taken));
     }
 
+    public function testASuggestionSkipsTakenReferencesWithoutConsumingTheNumber(): void
+    {
+        $format = ReferenceFormat::standard(TestWorkspace::get(), ReferenceKind::Order);
+        $format->change('C{number:3}');
+        $subject = ReferenceSubject::at(new \DateTimeImmutable('2026-07-10'));
+        $taken = static fn (string $reference): bool => 'C001' === $reference;
+
+        self::assertSame('C002', $format->suggest($subject, $taken));
+        self::assertSame('C002', $format->suggest($subject, $taken));
+        self::assertSame(1, $format->nextNumber());
+    }
+
     public function testATemplateThatNeverVariesIsSuffixedWhenTaken(): void
     {
         $format = ReferenceFormat::standard(TestWorkspace::get(), ReferenceKind::Product);

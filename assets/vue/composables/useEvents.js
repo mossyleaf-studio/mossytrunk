@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { firstError } from './loadErrors.ts';
 import { useApi } from './useApi.ts';
 
 export function useEvents() {
@@ -28,13 +29,15 @@ export function useEvent(eventId) {
     const report = ref(null);
     const target = ref(null);
     const preparation = ref(null);
+    const errors = { event: ref(null), report: ref(null), target: ref(null), preparation: ref(null) };
+    const loadError = firstError(...Object.values(errors));
 
     async function load() {
         await Promise.all([
-            api.load(`/api/events/${eventId}`, event),
-            api.load(`/api/events/${eventId}/report`, report),
-            api.load(`/api/events/${eventId}/target`, target),
-            api.load(`/api/events/${eventId}/preparation`, preparation),
+            api.load(`/api/events/${eventId}`, event, errors.event),
+            api.load(`/api/events/${eventId}/report`, report, errors.report),
+            api.load(`/api/events/${eventId}/target`, target, errors.target),
+            api.load(`/api/events/${eventId}/preparation`, preparation, errors.preparation),
         ]);
     }
 
@@ -46,5 +49,5 @@ export function useEvent(eventId) {
     const receiveDonation = (payload) => api.post(`/api/events/${eventId}/donations`, payload);
     const removeDonation = (donationId) => api.del(`/api/events/${eventId}/donations/${donationId}`);
 
-    return { event, report, target, preparation, load, update, addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation };
+    return { event, report, target, preparation, loadError, load, update, addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation };
 }

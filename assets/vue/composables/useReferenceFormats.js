@@ -6,9 +6,10 @@ const FORMATS_URL = '/api/references/formats';
 export function useReferenceFormats() {
     const api = useApi();
     const formats = ref([]);
+    const loadError = ref(null);
 
     async function load() {
-        await api.load(FORMATS_URL, formats);
+        await api.load(FORMATS_URL, formats, loadError);
     }
 
     async function preview(kind, template) {
@@ -18,5 +19,5 @@ export function useReferenceFormats() {
 
     const change = (kind, template, applyToExisting) => api.put(`${FORMATS_URL}/${kind}`, { template, applyToExisting });
 
-    return { formats, load, preview, change };
+    return { formats, loadError, load, preview, change };
 }

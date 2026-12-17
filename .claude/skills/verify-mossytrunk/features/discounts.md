@@ -4,7 +4,7 @@ Rules that lower the price of an order: automatic ones apply to orders that meet
 
 ## Sub-features
 
-- `load-failed`: when the rules fail to load, a red notice "Impossible de charger la liste." with the reason and a "Réessayer" button replaces both cards.
+- `load-failed`: when the rules fail to load, a red notice "Impossible de charger les données." with the reason and a "Réessayer" button replaces both cards.
 - `list`: `/discounts` "Remises": cards "En cours et à venir" and "Passées", each rule with its status (En cours, À venir, Expirée), period ("Du … au …", "À partir du …", "Jusqu'au …", "Dès maintenant, sans fin"), "Prix normal", "Économie client".
 - `new`: "Nouvelle remise" dialog: Nom ("2 prints et 1 sticker pour 15 €"), Application (switch "Remise manuelle": "Appliquée automatiquement" or "Choisie à la main"), Conditions (hidden for a manual rule), Action, Période (collapsible); "Créer la remise".
 - `conditions`: "Ajouter une condition": quantity and a target (a Type or a Produit with Variante and Collection); "ou" alternatives with "Ajouter un produit ou un type"; "Retirer la condition n".
@@ -43,4 +43,4 @@ Preconditions:
 - A rule started today cannot be stopped the same day (its end would precede its start): stop a rule whose "Début" is in the past, or delete the one that started today.
 - Fixture rules include running and past ones; "Lancer" and "Arrêter" change dates relative to today. Offsets in the proof query come from the database date, which can differ by a day from the browser's near midnight.
 - The "Lancer" switch keeps its new position after the refused stop until the page reloads.
-- Not driven: the red notice "Impossible de charger la liste." (needs a failing API); a rule's use on an order (see `orders.md`, where the fixture "Cadeau" is applied and withdrawn); product, variant and collection conditions and the "ou" alternatives (the journey builds only a type condition).
+- Not driven: the red notice "Impossible de charger les données." (needs a failing API); a rule's use on an order (see `orders.md`, where the fixture "Cadeau" is applied and withdrawn); product, variant and collection conditions and the "ou" alternatives (the journey builds only a type condition).

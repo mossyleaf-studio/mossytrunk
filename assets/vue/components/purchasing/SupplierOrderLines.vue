@@ -26,6 +26,7 @@ const selected = ref([]);
 const rowProps = computed(() => ({ selected: selected.value, prices: props.prices, unitCosts: props.unitCosts, currency: props.currency, received: props.received, errors: props.errors }));
 
 const indicesOf = (id) => lines.value.flatMap((line, index) => (line.group === id ? [index] : []));
+const itemsOf = (id) => indicesOf(id).reduce((sum, index) => sum + (lines.value[index].quantity ?? 0), 0);
 const loose = computed(() => lines.value.flatMap((line, index) => (line.group ? [] : [index])));
 const picked = computed(() => lines.value.flatMap((line, index) => (selected.value.includes(lineKey(line)) ? [index] : [])));
 const joinable = computed(() => groups.value.filter((group) => picked.value.some((index) => lines.value[index].group !== group.id)));
@@ -61,7 +62,7 @@ function dissolve(group) {
 </script>
 
 <template>
-    <div ref="root" class="supplier-order-lines">
+    <div ref="root" :class="['supplier-order-lines', { 'supplier-order-lines--received': received }]">
         <p v-if="!lines.length" class="supplier-order-lines__empty">{{ t('purchasing.form.emptyLines') }}</p>
         <template v-else>
             <p v-if="lines.length > 1" class="supplier-order-lines__hint">{{ t('purchasing.form.group.hint') }}</p>
@@ -72,6 +73,8 @@ function dissolve(group) {
                 v-model:price="group.price"
                 :title="titleOf(group)"
                 :balance="balanceFor(group)"
+                :line-count="indicesOf(group.id).length"
+                :item-count="itemsOf(group.id)"
                 :currency="currency"
                 :price-error="errors[`groups.${group.id}.price`]"
                 @ungroup="dissolve(group)"
@@ -80,7 +83,7 @@ function dissolve(group) {
             </SupplierOrderGroup>
             <p v-if="groups.length && loose.length" class="supplier-order-lines__ungrouped">{{ t('purchasing.form.group.none') }}</p>
             <SupplierOrderLineRows v-if="loose.length" v-model:lines="lines" :indices="loose" v-bind="rowProps" @toggle="toggle" @remove="remove" />
-            <p class="supplier-order-lines__subtotal"><span>{{ t('purchasing.form.products') }}</span> <MoneyAmount :cents="subtotal" :currency="currency" /></p>
+            <p class="supplier-order-lines__subtotal"><span>{{ t('purchasing.form.products') }}</span> <MoneyAmount class="supplier-order-lines__amount" :cents="subtotal" :currency="currency" /></p>
             <SelectionBar class="supplier-order-lines__bar" :count="picked.length" :summary="t('purchasing.form.group.selected', { count: picked.length }, picked.length)" @clear="selected = []">
                 <BaseButton variant="secondary" @click="newGroup">{{ t('purchasing.form.group.new') }}</BaseButton>
                 <BaseButton v-for="group in joinable" :key="group.id" variant="secondary" @click="addTo(group)">{{ t('purchasing.form.group.addTo', { group: titleOf(group) }) }}</BaseButton>
@@ -92,10 +95,17 @@ function dissolve(group) {
 </template>
 
 <style scoped>
-.supplier-order-lines { display: flex; flex-direction: column; gap: var(--space-3); }
+.supplier-order-lines {
+    --supplier-order-tracks: 1.125rem minmax(0, 1fr) 6rem 6.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.supplier-order-lines--received { --supplier-order-tracks: 1.125rem minmax(0, 1fr) 6rem 6rem 6.5rem 2rem; }
 .supplier-order-lines__empty { margin: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--color-bg); color: var(--color-muted); font-size: var(--font-size-md); }
 
-.supplier-order-lines__hint { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
+.supplier-order-lines__hint { margin: 0 0 calc(-1 * var(--space-1)); color: var(--color-muted); font-size: var(--font-size-sm); }
 
 .supplier-order-lines__ungrouped {
     margin: var(--space-2) 0 0;
@@ -107,13 +117,18 @@ function dissolve(group) {
 
 .supplier-order-lines__subtotal {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
     margin: 0;
-    padding: var(--space-2) 0;
-    color: var(--color-muted);
+    padding-top: var(--space-4);
+    border-top: 0.0625rem solid var(--color-border-strong);
+    color: var(--color-ink);
     font-size: var(--font-size-md);
     font-variant-numeric: tabular-nums;
+    font-weight: 600;
 }
+
+.supplier-order-lines__amount { font-size: 1.125rem; }
 
 .supplier-order-lines__error { display: block; margin: 0; color: var(--color-danger); font-size: var(--font-size-sm); }
 

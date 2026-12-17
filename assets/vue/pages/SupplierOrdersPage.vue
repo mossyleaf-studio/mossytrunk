@@ -15,11 +15,14 @@ import { useProductTypes } from '../composables/useProductTypes.js';
 import { useSupplierOrders, useSuppliers } from '../composables/usePurchasing.js';
 import { queryText, takeQuery } from '../composables/useQueryState.js';
 import { useSaved } from '../composables/useSaved.js';
+import { firstError } from '../composables/loadErrors.ts';
 
 const { t } = useI18n();
 
 const { orders, loadError, load, create } = useSupplierOrders();
-const { suppliers, load: loadSuppliers, save: saveSupplier } = useSuppliers();
+const { suppliers, loadError: suppliersError, load: loadSuppliers, save: saveSupplier } = useSuppliers();
+const listError = firstError(loadError, suppliersError);
+const reloadList = () => Promise.all([load(), loadSuppliers()]);
 const { products, load: loadProducts } = useProducts();
 const { load: loadTypes } = useProductTypes();
 
@@ -85,7 +88,7 @@ onMounted(async () => {
             <ChoiceGroup v-model="status" class="supplier-orders-page__filters" :aria-label="t('purchasing.page.filterLabel')">
                 <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
             </ChoiceGroup>
-            <SupplierOrderList :orders="visible" :error="loadError" @retry="load" />
+            <SupplierOrderList :orders="visible" :error="listError" @retry="reloadList" />
         </BaseCard>
 
         <BaseModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="drawer">

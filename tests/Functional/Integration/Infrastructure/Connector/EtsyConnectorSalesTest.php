@@ -6,7 +6,10 @@ namespace App\Tests\Functional\Integration\Infrastructure\Connector;
 
 use App\Integration\Application\Credentials;
 use App\Integration\Application\ExternalSale;
+use App\Integration\Application\UnreadableSale;
 use App\Integration\Infrastructure\Connector\Etsy\EtsyConnector;
+use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
+use App\Tests\Support\ExternalSales;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class EtsyConnectorSalesTest extends KernelTestCase
@@ -29,6 +32,19 @@ final class EtsyConnectorSalesTest extends KernelTestCase
         self::assertNull($sales[0]->fee);
     }
 
+    public function testAReceiptMissingARequiredFieldIsReadAsUnreadableAndTheOthersStillAre(): void
+    {
+        self::getContainer()->get(FakeEtsyGateway::class)->willReturn([
+            ['receipt_id' => 3_100_000_009, 'transactions' => [['listing_id' => '1', 'price' => ['amount' => 100, 'divisor' => 100]]]],
+            ExternalSales::etsy('3100000010', new \DateTimeImmutable('2030-03-14T12:00:00Z'), [ExternalSales::listing('1500000001', 'Mousse', 400)]),
+        ]);
+
+        $read = [...self::getContainer()->get(EtsyConnector::class)->sales(new Credentials(['keystring' => 'keystring123', 'shared_secret' => 'shared-secret'], 'token', null, '42'), null)];
+
+        self::assertEquals(new UnreadableSale('3100000009'), $read[0]);
+        self::assertSame('ETSY-3100000010', $read[1] instanceof ExternalSale ? $read[1]->reference : null);
+    }
+
     /**
      * @return list<ExternalSale>
      */
@@ -36,6 +52,6 @@ final class EtsyConnectorSalesTest extends KernelTestCase
     {
         $credentials = new Credentials(['keystring' => 'keystring123', 'shared_secret' => 'shared-secret'], 'token', null, '42');
 
-        return array_values([...self::getContainer()->get(EtsyConnector::class)->sales($credentials, $since)]);
+        return array_values(array_filter([...self::getContainer()->get(EtsyConnector::class)->sales($credentials, $since)], static fn (ExternalSale|UnreadableSale $sale): bool => $sale instanceof ExternalSale));
     }
 }

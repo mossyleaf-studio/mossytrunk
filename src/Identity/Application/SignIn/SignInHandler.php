@@ -33,11 +33,20 @@ final readonly class SignInHandler
     {
         $user = $this->users->findByAccountId($command->accountId) ?? $this->linkByEmail($command) ?? $this->join($command);
         if ($command->emailVerified && null !== $command->email) {
-            $this->followEmail($user, $command->email);
+            $this->followEmail($user, $command->accountId, $command->email);
         }
         $this->transaction->commit();
 
         return $user;
+    }
+
+    private function releaseUnverifiedHolder(string $accountId, Email $email): void
+    {
+        $holder = $this->users->findByEmail($email->value);
+        if (null !== $holder && $holder->holdsUnverifiedEmailOfAnotherAccount($accountId)) {
+            $holder->releaseEmail();
+            $this->transaction->commit();
+        }
     }
 
     private function linkByEmail(SignIn $command): ?User
@@ -46,12 +55,13 @@ final readonly class SignInHandler
             return null;
         }
 
-        $user = $this->users->findByEmail(Email::of($command->email)->value);
-        if (null === $user) {
+        $address = Email::of($command->email)->value;
+        $user = $this->users->findByEmail($address);
+        if (null === $user || ($command->emailVerified && $user->holdsUnverifiedEmailOfAnotherAccount($command->accountId))) {
             return null;
         }
         if (!$command->emailVerified) {
-            throw new EmailAlreadyUsed($user->email());
+            throw new EmailAlreadyUsed($address);
         }
         $user->linkAccount($command->accountId);
 
@@ -61,7 +71,11 @@ final readonly class SignInHandler
     private function join(SignIn $command): User
     {
         $email = Email::of($command->email ?? throw new InvalidEmail(''));
-        $user = User::join($command->accountId, $email, $this->workspaceToJoin($command, $email->value), $this->clock->now());
+        $workspace = $this->workspaceToJoin($command, $email->value);
+        if ($command->emailVerified) {
+            $this->releaseUnverifiedHolder($command->accountId, $email);
+        }
+        $user = User::join($command->accountId, $email, $workspace, $this->clock->now());
         $this->users->add($user);
 
         return $user;
@@ -92,13 +106,10 @@ final readonly class SignInHandler
         return $this->opening->openForInvitation($name);
     }
 
-    private function followEmail(User $user, string $address): void
+    private function followEmail(User $user, string $accountId, string $address): void
     {
         $email = Email::of($address);
-        if ($email->value === $user->email()) {
-            return;
-        }
-
+        $this->releaseUnverifiedHolder($accountId, $email);
         $holder = $this->users->findByEmail($email->value);
         if (null !== $holder && $holder !== $user) {
             throw new EmailAlreadyUsed($email->value);

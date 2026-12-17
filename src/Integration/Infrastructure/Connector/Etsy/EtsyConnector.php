@@ -17,8 +17,10 @@ use App\Integration\Application\ReferencePublishing;
 use App\Integration\Application\ServiceDescription;
 use App\Integration\Application\ServiceField;
 use App\Integration\Application\Tokens;
+use App\Integration\Application\UnreadableSale;
 use App\Integration\Domain\SalesContext;
 use App\Integration\Domain\UnknownItems;
+use App\Integration\Infrastructure\Connector\ReadableSale;
 use App\Shared\Infrastructure\Http\Json;
 
 final readonly class EtsyConnector implements AuthorizingConnector, CatalogueReading, ReferencePublishing, DescriptionReading
@@ -58,7 +60,7 @@ final readonly class EtsyConnector implements AuthorizingConnector, CatalogueRea
         $paid = $this->shops->paidReceipts(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials), $since);
         $fees = new EtsyFees($paid->receipts, $paid->entries, $paid->payments);
 
-        return array_map(fn (array $receipt): ExternalSale => $this->mapper->sale($receipt, $fees->of(Json::string($receipt['receipt_id'] ?? ''))), $paid->receipts);
+        return array_map(fn (array $receipt): ExternalSale|UnreadableSale => ReadableSale::of(fn (array $each): ExternalSale => $this->mapper->sale($each, $fees->of(Json::string($each['receipt_id'] ?? ''))), $receipt, 'receipt_id'), $paid->receipts);
     }
 
     public function catalogueLines(Credentials $credentials): iterable

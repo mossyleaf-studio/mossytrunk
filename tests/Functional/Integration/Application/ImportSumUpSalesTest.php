@@ -12,6 +12,7 @@ use App\Integration\Application\Exception\ServiceNotAdded;
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\ImportSales\ImportReport;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
+use App\Integration\Application\UnreadableSale;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\GetOrder\OrderView;
@@ -709,6 +710,19 @@ final class ImportSumUpSalesTest extends KernelTestCase
             }
         }
         self::fail("no product named $name");
+    }
+
+    public function testASaleMissingDataIsSkippedAndReportedWhileTheOthersAreImported(): void
+    {
+        $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
+        self::createProduct('Mousse', 400);
+        $good = static fn (string $code): ExternalSale => ExternalSales::sumUp($code, new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(400), [ExternalSales::line('Mousse', Money::cents(400))]);
+        self::getContainer()->get(FakeSumUpGateway::class)->willReturn([$good('TX-GOOD-1'), new UnreadableSale('TX-BAD'), new UnreadableSale(''), $good('TX-GOOD-2')]);
+
+        $report = $this->import();
+
+        self::assertSame([2, 2, ['TX-BAD']], [$report->ordersImported, $report->salesUnreadable, $report->unreadableReferences]);
+        self::assertSame(['TX-GOOD-1', 'TX-GOOD-2'], array_merge(...array_column(self::getContainer()->get(ListOrdersHandler::class)(), 'externalReferences')));
     }
 
     private function import(): ImportReport

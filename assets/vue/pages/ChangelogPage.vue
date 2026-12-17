@@ -9,13 +9,13 @@ import { formatDate } from '../composables/useDate.js';
 import { isUserSection, pullRequestUrl, useChangelog } from '../composables/useChangelog.ts';
 
 const { t } = useI18n();
-const { changelog, load } = useChangelog();
+const { changelog, loadError, load } = useChangelog();
 
 onMounted(load);
 </script>
 
 <template>
-    <AppLayout :title="t('changelog.title')">
+    <AppLayout :title="t('changelog.title')" :failure="loadError" @retry="load">
         <template #back><BackLink href="/settings">{{ t('changelog.back') }}</BackLink></template>
         <div class="changelog-page">
             <p class="changelog-page__intro">{{ t('changelog.intro') }}</p>

@@ -23,6 +23,7 @@ final readonly class RequestTransaction
         private Connection $connection,
         private Transaction $transaction,
         private ManagerRegistry $managers,
+        private UnsavedChanges $unsavedChanges,
     ) {
     }
 
@@ -54,7 +55,11 @@ final readonly class RequestTransaction
 
                 return;
             }
-            $this->transaction->commit();
+            if ($request->isMethodSafe()) {
+                $this->unsavedChanges->refuse();
+            } else {
+                $this->transaction->commit();
+            }
             $this->connection->commit();
         } catch (\Throwable $failure) {
             $this->rollBack();

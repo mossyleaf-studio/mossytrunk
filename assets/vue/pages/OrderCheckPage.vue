@@ -10,6 +10,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import OrderToCheck from '../components/orders/OrderToCheck.vue';
+import { firstError } from '../composables/loadErrors.ts';
 import { useEvent } from '../composables/useEvents.js';
 import { useOrderCheck } from '../composables/useOrderCheck.js';
 import { useToast } from '../composables/useToast.js';
@@ -18,12 +19,14 @@ const props = defineProps({
     eventId: { type: String, required: true },
 });
 
-const { event, load: loadEvent } = useEvent(props.eventId);
+const { event, loadError: eventError, load: loadEvent } = useEvent(props.eventId);
 const orderCheck = useOrderCheck(props.eventId);
 const toast = useToast();
 const { t } = useI18n();
 
 const orders = ref([]);
+const ordersError = ref(null);
+const failure = firstError(ordersError, eventError);
 const toCheckOnly = ref(false);
 const saving = ref(new Set());
 
@@ -46,11 +49,13 @@ async function onToggle(order) {
     saving.value = new Set([...saving.value].filter((id) => id !== order.id));
 }
 
-onMounted(() => Promise.all([orderCheck.load(orders), loadEvent()]));
+const reload = () => Promise.all([orderCheck.load(orders, ordersError), loadEvent()]);
+
+onMounted(reload);
 </script>
 
 <template>
-    <AppLayout :title="t('check.title')">
+    <AppLayout :title="t('check.title')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="`/events/${eventId}`">{{ event?.name ?? t('check.eventFallback') }}</BackLink></template>
         <template #actions>
             <BaseButton variant="secondary" :href="stockCheckUrl">{{ t('check.toStockCheck') }}</BaseButton>
@@ -64,7 +69,7 @@ onMounted(() => Promise.all([orderCheck.load(orders), loadEvent()]));
                 <BaseButton :href="stockCheckUrl">{{ t('check.toStockCheck') }}</BaseButton>
             </section>
 
-            <BaseCard>
+            <BaseCard v-if="!ordersError">
                 <p class="order-check-page__intro">{{ t('check.intro') }}</p>
                 <div class="order-check-page__progress">
                     <ProgressBar :percent="percent" :label="t('check.progressLabel')" class="order-check-page__bar" />

@@ -24,8 +24,12 @@
             "src/Integration/Presentation/Api/ImportSalesController.php",
             "src/Integration/Presentation/Api/PublishCatalogueController.php",
             "src/Integration/Presentation/Api/PublishReferencesController.php",
-            "src/Integration/Presentation/Api/ReadCatalogueController.php"
+            "src/Integration/Presentation/Api/ReadCatalogueController.php",
+            "src/Integration/Presentation/Web/ServiceCallbackController.php"
         ]
+    },
+    "getHandlersThatWrite": {
+        "src/Integration/Application/CompleteAuthorization/CompleteAuthorizationHandler.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing"
     },
     "envOutsideDeploy": {
         "DATABASE_URL": "built by deploy/compose.yaml from POSTGRES_*",
@@ -257,6 +261,30 @@
     },
     "bareStrings": {
         "variant": 53
+    },
+    "spacingScale": {
+        "assets/styles/modal.css": 2,
+        "assets/vue/components/dashboard/BestSellers.vue": 1,
+        "assets/vue/components/dashboard/MonthlyResultChart.vue": 2,
+        "assets/vue/components/designs/DesignIndex.vue": 1,
+        "assets/vue/components/discounts/ConditionEditor.vue": 1,
+        "assets/vue/components/discounts/DiscountRuleForm.vue": 2,
+        "assets/vue/components/events/OrderRecap.vue": 2,
+        "assets/vue/components/planning/PlanningTimeline.vue": 1,
+        "assets/vue/components/products/PriceHistory.vue": 2,
+        "assets/vue/components/products/ProductForm.vue": 1,
+        "assets/vue/components/products/ProductTag.vue": 1,
+        "assets/vue/components/products/RestockForm.vue": 1,
+        "assets/vue/components/products/VariantPicker.vue": 1,
+        "assets/vue/components/purchasing/SupplierOrderLines.vue": 1,
+        "assets/vue/components/reporting/ResultReceipt.vue": 1,
+        "assets/vue/components/reports/QuadrantPanel.vue": 5,
+        "assets/vue/components/reports/SheetReceipt.vue": 1,
+        "assets/vue/components/reports/VerdictBadge.vue": 1,
+        "assets/vue/components/settings/ServicePicker.vue": 2,
+        "assets/vue/components/ui/DataTable.vue": 1,
+        "assets/vue/components/ui/FormField.vue": 1,
+        "assets/vue/pages/DashboardPage.vue": 1
     },
     "paramLimits": {},
     "mutationMsi": {
@@ -1047,6 +1075,19 @@
             ],
             "allowReasons": {
                 "src/Integration/Infrastructure/Connector/Etsy/EtsyCatalogueMapper.php": "reads listings for the catalogue, not sales: a listing without id or title is skipped, a missing SKU or price means none"
+            }
+        },
+        {
+            "paths": [
+                "src/*/Presentation/*Controller.php"
+            ],
+            "pattern": "(?s)(?=.*methods: \\['GET')(?=.*(?:#\\[OwnTransaction\\b|->(?:commit|apply)\\())",
+            "reason": "a GET route writes nothing (RequestTransaction does not flush a safe request and fails in dev and test when a read leaves an entity changed): a route that saves is a POST, PUT, PATCH or DELETE",
+            "allow": [
+                "src/Integration/Presentation/Web/ServiceCallbackController.php"
+            ],
+            "allowReasons": {
+                "src/Integration/Presentation/Web/ServiceCallbackController.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing"
             }
         }
     ]

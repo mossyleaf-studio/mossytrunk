@@ -208,6 +208,33 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, kept))
         self.assertEqual([], self.restricted_in_repo("src/Purchasing/Domain/SupplierOrderLine.php", lost))
 
+    def test_a_get_route_writes_nothing(self):
+        path = "src/Order/Presentation/Api/ShowOrderController.php"
+        route = "#[Route('/api/orders/{id}', methods: ['GET'])]\n"
+        owning = "<?php\n%s#[OwnTransaction('remote calls')]\nfinal class ShowOrderController {}\n" % route
+        committing = "<?php\n%sfinal class ShowOrderController {\n    public function __invoke() { $this->transaction->commit(); }\n}\n" % route
+        reading = "<?php\n%sfinal class ShowOrderController {\n    public function __invoke() { return $this->orders->find(); }\n}\n" % route
+        posting = "<?php\n#[Route('/api/orders', methods: ['POST'])]\n#[OwnTransaction('remote calls')]\nfinal class PlaceOrderController {}\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, owning)))
+        self.assertEqual(1, len(self.restricted_in_repo(path, committing)))
+        self.assertEqual([], self.restricted_in_repo(path, reading))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Presentation/Api/PlaceOrderController.php", posting))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Presentation/Web/ServiceCallbackController.php", owning))
+
+    def test_a_get_route_does_not_use_a_handler_that_writes(self):
+        controller = "src/Order/Presentation/Api/ShowOrderController.php"
+        handler = "src/Order/Application/ShowOrder/ShowOrderHandler.php"
+        route = "<?php\nuse App\\Order\\Application\\ShowOrder\\ShowOrderHandler;\n#[Route('/api/orders/{id}', methods: ['%s'])]\nfinal class ShowOrderController {}\n"
+        writing = "<?php\nfinal class ShowOrderHandler {\n    public function __invoke() { $this->transaction->commit(); }\n}\n"
+        applying = "<?php\nfinal class ShowOrderHandler {\n    public function __invoke() { $this->atomically->apply(fn () => 1); }\n}\n"
+        reading = "<?php\nfinal class ShowOrderHandler {\n    public function __invoke() { return $this->orders->find(); }\n}\n"
+        self.assertEqual(1, len(self.repo("get-handler-writes", [(controller, route % "GET"), (handler, writing)], {})))
+        self.assertEqual(1, len(self.repo("get-handler-writes", [(controller, route % "GET"), (handler, applying)], {})))
+        self.assertEqual([], self.repo("get-handler-writes", [(controller, route % "GET"), (handler, reading)], {}))
+        self.assertEqual([], self.repo("get-handler-writes", [(controller, route % "POST"), (handler, writing)], {}))
+        self.assertEqual([], self.repo("get-handler-writes", [(controller, route % "GET"), (handler, writing)], {"getHandlersThatWrite": {handler: "by protocol"}}))
+        self.assertEqual(1, len(self.repo("get-handler-writes", [], {"getHandlersThatWrite": {handler: "by protocol"}})))
+
     def test_a_decimal_amount_is_not_turned_into_cents_with_a_float(self):
         path = "src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php"
         self.assertEqual(1, len(self.restricted_in_repo(path, "        return (int) round((float) $euros * 100);\n")))
@@ -617,6 +644,33 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.bare(text, {"variant": 2}))
         self.assertEqual(1, len(self.bare(text, {"variant": 1})))
         self.assertEqual(1, len(self.bare(text, {"variant": 3})))
+
+    def spacing(self, css, limits=None, path="assets/vue/components/a/A.vue"):
+        text = css if path.endswith(".css") else "<template><div /></template>\n<style scoped>\n%s</style>\n" % css
+        return [why for _, _, why in rules_local.PER_REPO["spacing-scale"](".", [(path, text)], {"spacingScale": limits or {}})]
+
+    def test_spacing_uses_the_scale_tokens(self):
+        self.assertEqual(1, len(self.spacing(".a { padding: 0.4375rem; }\n")))
+        self.assertEqual(1, len(self.spacing(".a { margin: 0 var(--space-2) 0.5rem; }\n")))
+        self.assertEqual(1, len(self.spacing(".a { gap: 8px; }\n")))
+        self.assertEqual(1, len(self.spacing(".a { bottom: calc(2.375rem + var(--space-2)); }\n")))
+        self.assertEqual(1, len(self.spacing(".a { padding-block: 1.5vh; }\n", path="assets/styles/base.css")))
+        for allowed in ("padding: var(--space-2) 0;", "margin: 0 auto;", "padding: 50%;", "margin-left: calc(-1 * var(--space-2));", "border-top: 0.0625rem solid red;", "padding: 0.0625rem;", "gap: 0.125rem var(--space-1);", "font-size: 0.875rem;", "width: 6rem;", "text-align: left;"):
+            self.assertEqual([], self.spacing(".a { %s }\n" % allowed), allowed)
+
+    def test_spacing_tokens_stay_on_the_scale(self):
+        self.assertEqual(1, len(self.spacing(":root { --space-9: 5rem; }\n", path="assets/styles/tokens.css")))
+        self.assertEqual([], self.spacing(":root { --space-6: 2rem; --space-7: 3rem; --space-8: 4rem; }\n", path="assets/styles/tokens.css"))
+
+    def test_spacing_offenders_are_a_ratchet(self):
+        css = ".a { padding: 0.4375rem; }\n.b { margin: 5px; }\n"
+        path = "assets/vue/components/a/A.vue"
+        self.assertEqual([], self.spacing(css, {path: 2}))
+        self.assertEqual(1, len(self.spacing(css, {path: 1})))
+        self.assertEqual(1, len(self.spacing(css, {path: 3})))
+        self.assertEqual(1, len(self.spacing(css)))
+        self.assertEqual([], self.spacing(".a { margin: 0; }\n", path="assets/styles/base.css"))
+        self.assertEqual(1, len(self.spacing(".a { margin: 0; }\n", {"assets/styles/gone.css": 1})))
 
     def merge_keys(self, body):
         files = [("src/Order/Domain/Order.php", "class Order {\n    private function mergeObstacleWith(self $other): ?string\n    {\n%s    }\n}\n" % body)]

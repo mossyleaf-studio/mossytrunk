@@ -135,6 +135,56 @@ def rule_bare_strings(root, files, config):
             yield "rules.json", 1, "%d `string $%s` parameters in the Domain: lower its bareStrings entry from %d" % (count, name, limit)
 
 
+SPACING_DECLARATION = re.compile(r"(?<![\w-])(?:padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left)(?:-[\w-]+)?\s*:\s*([^;{}]+)")
+SPACING_RAW_LENGTH = re.compile(r"(?<![\w.-])-?(?:\d+\.?\d*|\.\d+)(?:rem|px|em|vw|vh|vmin|vmax|vi|vb|svh|dvh|lvh|ch|ex)\b")
+SPACING_TOKEN_USE = re.compile(r"var\(\s*--space-\w+\s*\)")
+SPACING_TOKEN_DECLARATION = re.compile(r"(--space-\w+)\s*:\s*(-?[\d.]+)rem\b")
+SPACING_HAIRLINES = {"0.0625rem", "-0.0625rem", "0.125rem", "-0.125rem"}
+SPACING_SCALE = {0.0625, 0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4}
+
+
+def style_sources(path, text):
+    if path.endswith(".css"):
+        yield 0, text
+    elif path.endswith(".vue"):
+        for block in re.finditer(r"<style\b[^>]*>(.*?)</style>", text, re.S):
+            yield block.start(1), block.group(1)
+
+
+def raw_spacings(path, text):
+    for offset, css in style_sources(path, text):
+        for declaration in SPACING_DECLARATION.finditer(css):
+            value = SPACING_TOKEN_USE.sub("", declaration.group(1))
+            if any(length not in SPACING_HAIRLINES for length in SPACING_RAW_LENGTH.findall(value)):
+                yield line_of(text, offset + declaration.start())
+
+
+def off_scale_tokens(path, text):
+    for offset, css in style_sources(path, text):
+        for token in SPACING_TOKEN_DECLARATION.finditer(css):
+            if float(token.group(2)) not in SPACING_SCALE:
+                yield line_of(text, offset + token.start()), token.group(1)
+
+
+def rule_spacing_scale(root, files, config):
+    limits = config.get("spacingScale", {})
+    counted = {}
+    for path, text in files:
+        if not path.startswith("assets/"):
+            continue
+        lines = list(raw_spacings(path, text))
+        if lines:
+            counted[path] = lines
+        for number, name in off_scale_tokens(path, text):
+            yield path, number, "%s is off the spacing scale (1, 2, 4, 8, 12, 16, 24, 32, 48, 64 px)" % name
+    for path in sorted(set(counted) | set(limits)):
+        lines, limit = counted.get(path, []), limits.get(path, 0)
+        if len(lines) > limit:
+            yield path, lines[limit], "%d raw spacing values, the ratchet allows %d: use a --space-* token" % (len(lines), limit)
+        elif len(lines) < limit:
+            yield "rules.json", 1, "%s has %d raw spacing values: lower its spacingScale entry from %d" % (path, len(lines), limit)
+
+
 def closing(text, start, pair="()"):
     depth, end = 1, start
     while depth and end < len(text):
@@ -289,6 +339,23 @@ def rule_restricted(root, files, config):
                     yield path, line_of(text, offset + hit.start()), "%s: %s" % (entry["pattern"], why)
 
 
+def rule_get_handler_writes(root, files, config):
+    texts = dict(files)
+    allowed = config.get("getHandlersThatWrite", {})
+    for path, text in files:
+        if not within(path, ["src/*/Presentation/*Controller.php"]) or not re.search(r"methods: \['GET'", text):
+            continue
+        for used in re.findall(r"^use App\\([\w\\]+);", text, re.M):
+            handler = "src/%s.php" % used.replace("\\", "/")
+            body = texts.get(handler, "")
+            hit = re.search(r"->(?:commit|apply)\(", body)
+            if hit and handler not in allowed:
+                yield path, 1, "%s calls %s and a GET route uses it: a GET writes nothing, so make the route a POST, PUT, PATCH or DELETE or list the handler in rules.json getHandlersThatWrite with a reason" % (handler, hit.group(0))
+    for handler in allowed:
+        if handler not in texts:
+            yield "rules.json", 1, "%s is gone: remove it from getHandlersThatWrite" % handler
+
+
 def conflict_keys(root, language):
     path = os.path.join(root, "translations", "exceptions+intl-icu.%s.yaml" % language)
     if not os.path.isfile(path):
@@ -403,10 +470,12 @@ PER_REPO = {
     "file-size": rule_file_size,
     "converted-folder": rule_converted_folder,
     "bare-strings": rule_bare_strings,
+    "spacing-scale": rule_spacing_scale,
     "merge-keys": rule_merge_keys,
     "single-writer": rule_single_writer,
     "only-callers": rule_only_callers,
     "restricted": rule_restricted,
+    "get-handler-writes": rule_get_handler_writes,
     "own-transaction-listed": rule_own_transaction_listed,
     "unique-conflict-messages": rule_unique_conflicts,
     "deploy-env": rule_deploy_env,

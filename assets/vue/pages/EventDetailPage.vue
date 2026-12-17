@@ -19,6 +19,7 @@ import { useEvent } from '../composables/useEvents.js';
 import { formatCents } from '../composables/useMoney.ts';
 import { usePlanning } from '../composables/usePlanning.js';
 import { useStock } from '../composables/useStock.js';
+import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useSaved } from '../composables/useSaved.js';
@@ -30,14 +31,16 @@ const props = defineProps({
     eventId: { type: String, required: true },
 });
 
-const { event, report, target, preparation, load, update, addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation } = useEvent(props.eventId);
+const { event, report, target, preparation, loadError: eventError, load, update, addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation } = useEvent(props.eventId);
 const { colors: typeColors, load: loadTypes } = useTypeColors();
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const { stockChecks, dismiss } = useStock();
 const checks = ref([]);
-const loadChecks = () => stockChecks(props.eventId, checks);
+const checksError = ref(null);
+const failure = firstError(eventError, checksError);
+const loadChecks = () => stockChecks(props.eventId, checks, checksError);
 const editOpen = ref(false);
 const expenseOpen = ref(false);
 const editingExpense = ref(null);
@@ -94,11 +97,13 @@ async function onDonationRemoved(donation) {
     await run(() => removeDonation(donation.id), t('events.detail.donationRemoved', { amount: formatCents(donation.amount) }));
 }
 
-onMounted(() => Promise.all([load(), loadTypes(), loadChecks()]));
+const reload = () => Promise.all([load(), loadTypes(), loadChecks()]);
+
+onMounted(reload);
 </script>
 
 <template>
-    <AppLayout :title="event?.name ?? t('events.detail.titleFallback')">
+    <AppLayout :title="event?.name ?? t('events.detail.titleFallback')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="listUrl('/events')">{{ t('events.detail.back') }}</BackLink></template>
         <template #actions>
             <template v-if="event">

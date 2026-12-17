@@ -25,7 +25,7 @@ final readonly class ListReferenceFormatsHandler
     public function __invoke(): array
     {
         return array_map(function (ReferenceKind $kind): ReferenceFormatView {
-            $format = $this->formats->of($kind);
+            $format = $this->formats->shown($kind);
 
             return new ReferenceFormatView(
                 $kind->value,

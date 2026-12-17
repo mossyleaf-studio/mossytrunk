@@ -31,6 +31,13 @@ final class ReferenceGenerator
         return $reference;
     }
 
+    public function suggestion(ReferenceKind $kind, ReferenceSubject $subject): string
+    {
+        $items = $this->book->of($kind);
+
+        return $this->formats->shown($kind)->suggest($subject, fn (string $candidate): bool => $items->holds($candidate));
+    }
+
     public function reset(): void
     {
         $this->issued = [];

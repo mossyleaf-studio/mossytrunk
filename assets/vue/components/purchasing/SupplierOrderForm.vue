@@ -80,7 +80,7 @@ const priceMessages = () => ({
 });
 
 const errors = computed(() => ({ ...serverErrors.value, ...(attempted.value ? validate(form, priceMessages()) : {}) }));
-const FIRST_FAULT = '.supplier-order-lines [role=alert], .supplier-order-group__status--missing, .supplier-order-group__status--over';
+const FIRST_FAULT = '.supplier-order-lines [role=alert], .supplier-order-group--red';
 
 async function onSubmit() {
     if (paidTooHigh.value) return;

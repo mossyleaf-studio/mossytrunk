@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Infrastructure\Connector;
 
 use App\Integration\Application\ExternalSale;
+use App\Integration\Application\UnreadableSale;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Integration\Infrastructure\Connector\SumUp\SumUpApiGateway;
 use App\Integration\Infrastructure\Connector\SumUp\SumUpCredentials;
@@ -39,7 +40,7 @@ final class SumUpGatewayContractTest extends TestCase
         $sales = iterator_to_array($gateway()->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
 
         self::assertEquals(self::expected(), $sales);
-        self::assertSame(['TFAKE0001', 'TFAKE0002', 'TFAKE0003', 'TFAKE0004', 'TFAKE0006'], array_map(static fn (ExternalSale $sale): string => $sale->id, $sales));
+        self::assertSame(['TFAKE0001', 'TFAKE0002', 'TFAKE0003', 'TFAKE0004', 'TFAKE0006'], array_map(static fn (ExternalSale|UnreadableSale $sale): string => $sale instanceof ExternalSale ? $sale->id : '', $sales));
     }
 
     /**

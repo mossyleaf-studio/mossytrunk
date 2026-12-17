@@ -7,6 +7,7 @@
         "feesUpdated": "frais réels de {count} commande mis à jour | frais réels de {count} commandes mis à jour",
         "ordersWaitingForItems": "{count} commande en attente d'association | {count} commandes en attente d'association",
         "done": "Import {service} terminé : {parts}.",
+        "salesUnreadable": "{count} vente ignorée (données incomplètes) | {count} ventes ignorées (données incomplètes)",
         "ordersCancelled": "{count} commande annulée | {count} commandes annulées"
     },
     "problem": {

@@ -22,4 +22,9 @@ final readonly class ProductReferenceGenerator
     {
         return $this->references->next(ReferenceKind::Product, ProductReferenceSubject::of($type, $name, $this->clock->now()));
     }
+
+    public function suggest(?ProductType $type, string $name): string
+    {
+        return $this->references->suggestion(ReferenceKind::Product, ProductReferenceSubject::of($type, $name, $this->clock->now()));
+    }
 }

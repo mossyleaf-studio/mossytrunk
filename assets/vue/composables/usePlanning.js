@@ -29,12 +29,14 @@ export function nextDeadline(planning) {
 export function usePlanning() {
     const api = useApi();
     const planning = ref(null);
+    const loadError = ref(null);
     const tick = (id, step, done) => api.put(`/api/releases/${id}/steps`, { step, done });
     const tickRestock = (id, ordered) => api.put(`/api/restocks/${id}/ordered`, { ordered });
 
     return {
         planning,
-        load: () => api.load('/api/planning', planning),
+        loadError,
+        load: () => api.load('/api/planning', planning, loadError),
         plan: (owner, payload) => api.post(`/api/${owner.kind === 'collection' ? 'design-collections' : 'designs'}/${owner.id}/release`, payload),
         replan: (id, payload) => api.put(`/api/releases/${id}`, payload),
         cancel: (id) => api.del(`/api/releases/${id}`),
@@ -87,6 +89,7 @@ export const ownerUrl = (owner) => (owner.kind === 'collection' ? `/designs?coll
 export function useDesignRelease(designId) {
     const api = useApi();
     const designRelease = ref(null);
+    const loadError = ref(null);
 
-    return { designRelease, load: () => api.load(`/api/designs/${designId}/release`, designRelease) };
+    return { designRelease, loadError, load: () => api.load(`/api/designs/${designId}/release`, designRelease, loadError) };
 }

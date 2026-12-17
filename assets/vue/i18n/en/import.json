@@ -7,6 +7,7 @@
         "feesUpdated": "actual fees of {count} order updated | actual fees of {count} orders updated",
         "ordersWaitingForItems": "{count} order waiting to be linked | {count} orders waiting to be linked",
         "done": "{service} import finished: {parts}.",
+        "salesUnreadable": "{count} sale skipped (incomplete data) | {count} sales skipped (incomplete data)",
         "ordersCancelled": "{count} order cancelled | {count} orders cancelled"
     },
     "problem": {

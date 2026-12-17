@@ -1,13 +1,7 @@
 import { test, expect } from './support/test.js';
 import { choose } from './support/select.js';
 import { createEvent } from './support/api.js';
-
-async function withoutPreload(page) {
-    await page.addInitScript(() => {
-        new MutationObserver(() => document.getElementById('app-preload')?.remove())
-            .observe(document, { childList: true, subtree: true });
-    });
-}
+import { withoutPreload } from './support/preload.js';
 
 test('a failed orders load says so and offers a retry, instead of an empty list', async ({ page, request }) => {
     const event = await createEvent(request);
@@ -16,7 +10,7 @@ test('a failed orders load says so and offers a retry, instead of an empty list'
 
     await choose(page, page.getByRole('combobox', { name: 'Événement' }), event.name);
 
-    await expect(page.getByRole('alert')).toContainText('Impossible de charger la liste');
+    await expect(page.getByRole('alert')).toContainText('Impossible de charger les données');
     await expect(page.getByRole('alert')).toContainText('Base indisponible');
     await expect(page.getByText('Aucune commande.')).toHaveCount(0);
 

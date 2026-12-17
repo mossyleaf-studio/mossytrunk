@@ -19,6 +19,6 @@ final readonly class PreviewReferenceFormatHandler
 
     public function __invoke(ReferenceKind $kind, string $template): string
     {
-        return $this->example->of(ReferenceTemplate::of($kind, $template), $this->formats->of($kind)->nextNumber());
+        return $this->example->of(ReferenceTemplate::of($kind, $template), $this->formats->shown($kind)->nextNumber());
     }
 }

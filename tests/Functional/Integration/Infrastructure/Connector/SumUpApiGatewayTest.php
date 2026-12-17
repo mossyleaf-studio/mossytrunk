@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Infrastructure\Connector;
 
-use App\Integration\Application\Exception\InvalidServicePayload;
 use App\Integration\Application\Exception\ServiceUnavailable;
 use App\Integration\Application\Exception\ServiceUnreachable;
+use App\Integration\Application\ExternalSale;
+use App\Integration\Application\UnreadableSale;
 use App\Integration\Infrastructure\Connector\SumUp\SumUpApiGateway;
 use App\Integration\Infrastructure\Connector\SumUp\SumUpCredentials;
 use App\Integration\Infrastructure\Connector\SumUp\SumUpPayloadMapper;
@@ -35,6 +36,7 @@ final class SumUpApiGatewayTest extends TestCase
         $transactions = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
 
         self::assertCount(1, $transactions);
+        self::assertInstanceOf(ExternalSale::class, $transactions[0]);
         self::assertSame('T1', $transactions[0]->id);
         self::assertSame(900, $transactions[0]->charged->amount(), 'tip excluded');
         self::assertSame('Sticker', $transactions[0]->lines[0]->name);
@@ -103,18 +105,40 @@ final class SumUpApiGatewayTest extends TestCase
         self::assertSame(['T-STAND'], array_column($transactions, 'id'));
     }
 
-    public function testATransactionWithoutTimestampStopsTheRead(): void
+    public function testATransactionWithoutTimestampIsReadAsUnreadableAndTheOthersStillAre(): void
     {
-        $client = new MockHttpClient(static fn (string $method, string $url): MockResponse => str_contains($url, '/transactions/history?')
-            ? new JsonMockResponse(['items' => [['id' => 'a']], 'links' => []])
-            : new JsonMockResponse(['transaction_code' => 'T1', 'amount' => 4.0, 'products' => []]), 'https://api.sumup.com');
+        $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
+            if (str_contains($url, '/transactions/history?')) {
+                return new JsonMockResponse(['items' => [['id' => 'a'], ['id' => 'b']], 'links' => []]);
+            }
 
-        try {
-            iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
-            self::fail('The sale was booked.');
-        } catch (InvalidServicePayload $refused) {
-            self::assertSame(['service' => 'SumUp', 'field' => 'timestamp'], $refused->parameters());
-        }
+            return new JsonMockResponse(str_ends_with($url, '?id=a')
+                ? ['transaction_code' => 'T1', 'amount' => 4.0, 'products' => []]
+                : ['transaction_code' => 'T2', 'timestamp' => '2030-03-14T10:00:00Z', 'amount' => 4.0, 'products' => []]);
+        }, 'https://api.sumup.com');
+
+        $read = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
+
+        self::assertEquals(new UnreadableSale('T1'), $read[0]);
+        self::assertSame('T2', $read[1] instanceof ExternalSale ? $read[1]->id : null);
+    }
+
+    public function testATransactionWithABlankTipIsReadAsUnreadableAndTheOthersStillAre(): void
+    {
+        $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
+            if (str_contains($url, '/transactions/history?')) {
+                return new JsonMockResponse(['items' => [['id' => 'a'], ['id' => 'b'], ['id' => 'c']], 'links' => []]);
+            }
+
+            return new JsonMockResponse(['transaction_code' => 'T'.substr($url, -1), 'timestamp' => '2030-03-14T10:00:00Z', 'amount' => 4.0, 'tip_amount' => str_ends_with($url, '?id=b') ? '' : 1.0, 'products' => []]);
+        }, 'https://api.sumup.com');
+
+        $read = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
+
+        self::assertCount(3, $read);
+        self::assertEquals(new UnreadableSale('Tb'), $read[1]);
+        self::assertInstanceOf(ExternalSale::class, $read[0]);
+        self::assertInstanceOf(ExternalSale::class, $read[2]);
     }
 
     public function testHttpErrorsAreReported(): void

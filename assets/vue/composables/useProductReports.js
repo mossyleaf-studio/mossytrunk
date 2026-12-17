@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { useApi } from './useApi.ts';
+import { firstError } from './loadErrors.ts';
 import { queryText } from './useQueryState.js';
 
 export const LAST_TWELVE_MONTHS = '12m';
@@ -17,11 +18,14 @@ export function useProductReports() {
     });
     const report = ref(null);
     const analysis = ref(null);
+    const reportError = ref(null);
+    const analysisError = ref(null);
+    const loadError = firstError(reportError, analysisError);
 
     const query = () => `?period=${encodeURIComponent(period.value)}`;
-    const loadReport = () => api.load(`/api/reports/products${query()}`, report);
-    const loadAnalysis = () => api.load(`/api/reports/products/analysis${query()}`, analysis);
+    const loadReport = () => api.load(`/api/reports/products${query()}`, report, reportError);
+    const loadAnalysis = () => api.load(`/api/reports/products/analysis${query()}`, analysis, analysisError);
     const loadAll = () => Promise.all([loadReport(), loadAnalysis()]);
 
-    return { period, productId, view, report, analysis, loadAll };
+    return { period, productId, view, report, analysis, loadError, loadAll };
 }

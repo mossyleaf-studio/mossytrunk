@@ -18,7 +18,7 @@ import { useProductReportFilters } from '../composables/useProductReportFilters.
 import { useSheetFocus } from '../composables/useSheetFocus.js';
 
 const { t } = useI18n();
-const { period, productId, view, report, analysis, loadAll } = useProductReports();
+const { period, productId, view, report, analysis, loadError, loadAll } = useProductReports();
 const { verdict, search, sort, dir, stockSort } = useProductReportFilters();
 const loading = ref(0);
 const busy = computed(() => loading.value > 0);
@@ -43,7 +43,7 @@ onMounted(loadAll);
 </script>
 
 <template>
-    <AppLayout :title="t('reports.title')">
+    <AppLayout :title="t('reports.title')" :failure="loadError" @retry="loadAll">
         <template #actions>
             <BaseSelect v-model="period" :options="periodOptions" :aria-label="t('reports.period.label')" class="product-reports__period" />
         </template>

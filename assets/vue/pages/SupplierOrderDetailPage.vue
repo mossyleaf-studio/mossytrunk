@@ -16,6 +16,7 @@ import SupplierOrderReception from '../components/purchasing/SupplierOrderRecept
 import { formatDate, formatDateTime } from '../composables/useDate.js';
 import { formatCents } from '../composables/useMoney.ts';
 import { visit } from '../composables/useNavigation.js';
+import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.js';
 import { useProducts } from '../composables/useProducts.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
@@ -32,21 +33,23 @@ const props = defineProps({
 });
 
 const { loadOne, update, remove, receive, merge, list } = useSupplierOrders();
-const { suppliers, load: loadSuppliers, save: saveSupplier } = useSuppliers();
-const { products, load: loadProducts } = useProducts();
+const { suppliers, loadError: suppliersError, load: loadSuppliers, save: saveSupplier } = useSuppliers();
+const { products, loadError: productsError, load: loadProducts } = useProducts();
 const { load: loadTypes } = useProductTypes();
 
 const { run } = useMutation();
 const done = useSaved({ reload: () => load() });
 
 const order = ref(null);
+const orderError = ref(null);
+const failure = firstError(orderError, suppliersError, productsError);
 const editOpen = ref(false);
 const mergeOpen = ref(false);
 const receiving = ref(false);
 const isOrdered = computed(() => order.value?.status === 'ordered');
 const status = computed(() => (order.value ? SUPPLIER_ORDER_STATUSES[order.value.status] : null));
 
-const load = () => loadOne(props.orderId, order);
+const load = () => loadOne(props.orderId, order, orderError);
 
 async function saveAndReload(id, payload) {
     const supplier = await saveSupplier(id, payload);
@@ -73,11 +76,13 @@ async function onReceived() {
     await done(t('purchasing.detail.received', { reference: order.value.reference }));
 }
 
-onMounted(() => Promise.all([load(), loadSuppliers(), loadProducts(), loadTypes()]));
+const reload = () => Promise.all([load(), loadSuppliers(), loadProducts(), loadTypes()]);
+
+onMounted(reload);
 </script>
 
 <template>
-    <AppLayout :title="order?.reference ?? t('purchasing.detail.title')">
+    <AppLayout :title="order?.reference ?? t('purchasing.detail.title')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="listUrl('/supplier-orders')">{{ t('purchasing.detail.back') }}</BackLink></template>
         <template #actions>
             <template v-if="order && !receiving">
