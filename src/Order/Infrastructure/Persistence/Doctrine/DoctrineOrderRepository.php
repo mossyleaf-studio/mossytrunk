@@ -41,6 +41,11 @@ final readonly class DoctrineOrderRepository implements OrderRepository
         return $this->scope->get(Order::class, $id, 'order');
     }
 
+    public function getByReference(string $reference): Order
+    {
+        return $this->scope->findOneBy(Order::class, ['reference' => $reference]) ?? throw new NotFound('order', $reference);
+    }
+
     public function getMany(array $ids): array
     {
         $query = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o')->from(Order::class, 'o'), 'o')
@@ -82,12 +87,12 @@ final readonly class DoctrineOrderRepository implements OrderRepository
             ->getResult();
     }
 
-    public function missingCostsOf(Ulid $productId): array
+    public function missingCostsOf(array $productIds): array
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'l')->from(Order::class, 'o'), 'o')
             ->join('o.lines', 'l')
-            ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.OrderLine::class.' s WHERE s.productId = :product AND s.costCents IS NULL)')
-            ->setParameter('product', $productId, UlidType::NAME)
+            ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.OrderLine::class.' s WHERE s.productId IN (:products) AND s.costCents IS NULL)')
+            ->setParameter('products', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $productIds), ArrayParameterType::STRING)
             ->getQuery()
             ->getResult();
     }

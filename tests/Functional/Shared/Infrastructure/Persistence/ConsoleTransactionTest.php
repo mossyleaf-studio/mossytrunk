@@ -95,7 +95,7 @@ final class ConsoleTransactionTest extends KernelTestCase
         $this->begin(new Command('cache:clear'));
         self::assertFalse($this->connection->isTransactionActive());
 
-        foreach (['app:encryption:generate-key', 'app:etsy:receipt', 'app:sumup:transaction'] as $name) {
+        foreach (['app:encryption:generate-key', 'app:etsy:receipt', 'app:orders:settle-charge', 'app:sumup:transaction'] as $name) {
             $this->begin(new Command($name));
             self::assertFalse($this->connection->isTransactionActive());
         }

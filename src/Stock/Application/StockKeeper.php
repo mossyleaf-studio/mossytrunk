@@ -24,6 +24,7 @@ final readonly class StockKeeper
         private StockRepository $stock,
         private StockCheckRepository $checks,
         private ProductRepository $products,
+        private WithdrawalCancellation $cancellation,
     ) {
     }
 
@@ -83,18 +84,18 @@ final readonly class StockKeeper
     {
         foreach ($this->soldStock($order) as [$line, $stock]) {
             $stock->cancelReturnOf($order->id());
-            $stock->cancelWithdrawal($line->quantity());
+            $this->cancellation->cancel($stock, $order->eventId(), $line->id(), $line->quantity());
         }
         foreach ($order->supplies() as $supply) {
-            $this->giveBack($supply);
+            $this->giveBack($order->eventId(), $supply);
         }
     }
 
-    public function giveBack(OrderSupply $supply): void
+    public function giveBack(?Ulid $eventId, OrderSupply $supply): void
     {
         $product = $this->products->find($supply->productId());
         if (null !== $product && $product->sells($supply->variant())) {
-            $this->stock->for($product, $supply->variant())->cancelWithdrawal($supply->quantity());
+            $this->cancellation->cancel($this->stock->for($product, $supply->variant()), $eventId, $supply->id(), $supply->quantity());
         }
     }
 

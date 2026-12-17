@@ -101,11 +101,14 @@ final class StockLots
         return $lot;
     }
 
-    public function removeReturnsOf(Ulid $orderId): int
+    /**
+     * @param callable(Ulid): bool $counted
+     */
+    public function removeReturnsOf(Ulid $orderId, callable $counted): int
     {
         $units = 0;
         foreach ($this->sorted() as $lot) {
-            if ($lot->isReturnOf($orderId)) {
+            if ($lot->isReturnOf($orderId) && !$counted($lot->id())) {
                 $units += $lot->quantity();
                 $this->remove($lot);
             }

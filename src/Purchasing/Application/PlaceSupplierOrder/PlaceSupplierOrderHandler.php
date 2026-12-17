@@ -16,6 +16,7 @@ use App\Reference\Application\ReferenceGenerator;
 use App\Reference\Domain\ReferenceKind;
 use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Application\Transaction;
+use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Money;
 use Symfony\Component\Uid\Ulid;
 
@@ -34,7 +35,7 @@ final readonly class PlaceSupplierOrderHandler
 
     public function __invoke(SupplierOrderDraft $draft): Ulid
     {
-        $order = SupplierOrder::place($this->references->next(ReferenceKind::SupplierOrder, ReferenceSubject::at($draft->orderedOn)), $this->suppliers->get(Ulid::fromString($draft->supplierId)), $draft->orderedOn, $this->items->of($draft->lines), Money::cents($draft->discountCents), Money::cents($draft->deliveryFeesCents));
+        $order = SupplierOrder::place($this->references->next(ReferenceKind::SupplierOrder, ReferenceSubject::at(BusinessTime::midnightOfDate($draft->orderedOn))), $this->suppliers->get(Ulid::fromString($draft->supplierId)), $draft->orderedOn, $this->items->of($draft->lines), Money::cents($draft->discountCents), Money::cents($draft->deliveryFeesCents));
         $order->referToSupplierOrder($draft->supplierReference);
         $this->stock->reprice($order, ExchangeRate::of($draft->currency, $draft->exchangeRateMicros));
         $this->orders->add($order);

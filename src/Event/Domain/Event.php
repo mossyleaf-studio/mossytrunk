@@ -114,7 +114,7 @@ class Event
 
     public function readyBy(int $workspaceDaysBefore): \DateTimeImmutable
     {
-        return BusinessTime::midnightOf($this->period->start())->modify(\sprintf('-%d days', $this->readyDaysBefore ?? $workspaceDaysBefore));
+        return BusinessTime::midnightOfDate($this->period->start())->modify(\sprintf('-%d days', $this->readyDaysBefore ?? $workspaceDaysBefore));
     }
 
     public function addExpense(string $label, Money $amount, \DateTimeImmutable $now, ?ExpenseSpread $spread = null): Expense
@@ -215,7 +215,7 @@ class Event
 
     public function startsIn(int $year): bool
     {
-        return DateRange::yearOf($this->period->start()) === $year;
+        return (int) $this->period->start()->format('Y') === $year;
     }
 
     /**

@@ -74,6 +74,18 @@ class StockCheckLine
         return new LotConsumption($taken, $this->lossOfFirst($explainedBefore + $taken)->subtract($this->lossOfFirst($explainedBefore)));
     }
 
+    public function release(int $explainedByOthers, int $limit): int
+    {
+        if ($this->dismissed) {
+            return 0;
+        }
+
+        $released = max(0, min($limit, $this->missing() - $this->unexplained - min($this->missing(), $explainedByOthers)));
+        $this->unexplained += $released;
+
+        return $released;
+    }
+
     public function dismiss(): void
     {
         if (0 === $this->flagged()) {

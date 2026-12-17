@@ -14,6 +14,8 @@ interface OrderRepository
 
     public function get(Ulid $id): Order;
 
+    public function getByReference(string $reference): Order;
+
     /**
      * @param list<Ulid> $ids
      *
@@ -32,9 +34,11 @@ interface OrderRepository
     public function selling(Ulid $productId): array;
 
     /**
+     * @param list<Ulid> $productIds
+     *
      * @return list<Order>
      */
-    public function missingCostsOf(Ulid $productId): array;
+    public function missingCostsOf(array $productIds): array;
 
     public function sells(Ulid $productId): bool;
 

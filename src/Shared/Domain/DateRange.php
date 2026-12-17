@@ -20,8 +20,8 @@ final readonly class DateRange
 
     public static function fromDates(\DateTimeImmutable $start, \DateTimeImmutable $end): self
     {
-        $start = BusinessTime::midnightOf($start);
-        $end = BusinessTime::midnightOf($end);
+        $start = BusinessTime::midnightOfDate($start);
+        $end = BusinessTime::midnightOfDate($end);
 
         if ($end < $start) {
             throw new DateRangeEndsBeforeStart();

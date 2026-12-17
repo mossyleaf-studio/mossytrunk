@@ -90,6 +90,17 @@ class StockCheck
         return new LotConsumption($taken, $cost);
     }
 
+    public function release(ItemKey $key, int $unitsOfOthers, int $limit): int
+    {
+        foreach ($this->lines as $line) {
+            if ($line->isFor($key)) {
+                return $line->release($unitsOfOthers, $limit);
+            }
+        }
+
+        return 0;
+    }
+
     public function dismiss(Ulid $lineId): void
     {
         foreach ($this->lines as $line) {

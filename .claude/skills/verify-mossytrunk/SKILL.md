@@ -51,6 +51,23 @@ export default async ({ page, shot }) => {
 
 Every feature and how to reach it: [features/README.md](features/README.md). `steps/tour.mjs` visits every page and opens every dialog reachable from it; the other files in `steps/` are single journeys.
 
+## Helpers
+
+Every helper is executable and runs from anywhere in the repo:
+
+| Helper | Use |
+| --- | --- |
+| `verify up` | install dependencies (first run), start the stack, migrate, load the fixtures; ends with `ready:` |
+| `verify doctor` | read-only health check (containers, sign-in redirect, dev assets, fixtures); ends with `doctor ok` |
+| `verify reset` | reload the fixtures |
+| `verify run <steps.mjs>` | sign in and run a steps file in headless Chromium; `VERIFY_ACCOUNT=autre` or `volume` for another workspace |
+| `verify sql '<query>'` | one psql query on the app database, rows as `a\|b` |
+| `verify down` | remove the stack and its database; keeps the evidence |
+| `drive.mjs` | what `verify run` executes: sign-in, `shot`, `fillDate`, `choose`, the browser log |
+| `steps/<feature>.mjs` | one journey per feature file, the recipe of its "Driving it with verify" section; `steps/tour.mjs` opens every page and dialog |
+
+Only one verify stack runs at a time: the project name and the ports are fixed, so a second `verify up` drives the same stack.
+
 ## Evidence
 
 Everything lands in `.claude/verify-evidence/<timestamp>/` (gitignored, never deleted by `down`): screenshots plus `log.txt` (browser errors, OK or the failure stack). A proof needs the action and the result: a screenshot before and after, plus the stored row from `verify sql '<query>'` (psql on the app database, read-only use). Look at the screenshots yourself. Exercise the real UI path, not the API or the console, so that a change to a form or a rule is what you see. `/api` answers 401 without the session cookie. The fake SumUp, Etsy and website gateways only exist in the e2e stack: never configure a real connected service here.

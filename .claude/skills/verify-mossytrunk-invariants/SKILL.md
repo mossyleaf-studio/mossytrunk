@@ -34,7 +34,7 @@ git log --oneline 1987c671.. -- src migrations config
 | **Two requests at the same moment give the same result as one after the other.** Otherwise a sale, a refund or a parcel silently disappears from the stock, or counts twice. | the 19 routes of `overlap/Shop.php`, listed with their handlers in the coverage record | `overlap/`: real requests on a real Postgres |
 | **The units on hand are what came in minus what went out, and the lots agree.** Otherwise the shops sell units that are gone, or hide units still there. | `StockItem`, `StockLot`, `StockCheck`, `StockKeeper`, `SupplierOrder`, `SupplierOrderStock` | `history/StockHistoryTest` |
 | **What was paid for the stock is the cost of the units sold plus the cost of those left, to the cent, the oldest lot first.** Otherwise every margin and result is wrong. | `StockItem::withdraw`, `StockLot::consume`, `Money::prorate` | same |
-| **Deleting an order leaves the stock as if it had never been placed** (K7), and after an inventory counted the item it gives all the order's units back (K20). Otherwise correcting a mistake makes a new one. | `StockKeeper::cancelSale`, `StockItem::cancelWithdrawal`, `cancelReturnOf` | same |
+| **Deleting an order leaves the stock as if it had never been placed** (K7). Otherwise correcting a mistake makes a new one. For an order that an inventory counted afterwards, the units on hand are compared, not the lots: the count's correction lot is sized by what the shelf held (K20). | `StockKeeper::cancelSale`, `WithdrawalCancellation`, `StockItem::cancelWithdrawal`, `cancelReturnOf` | same |
 | **An order records what its lines add up to** (O20, O21), **an imported order's total is what the service charged (I8), and linking, splitting, merging or moving keeps its total.** Otherwise the turnover declared is not the one sold. | `Order`, `OrderLine`, `DiscountShares`, `CostAllocation`, `AppliedDiscount` | `history/OrderFiguresTest` |
 
 ## How each check works
@@ -69,7 +69,7 @@ Never loosen a promise or add a line to `known.txt` to get a pass. Only the owne
 
 ## Coverage record
 
-Sync commit: **`1987c671`** (main, 2026-12-17). At that commit the three checks below were confirmed to describe the code: the covered files were diffed from the previous sync commit, each change was read, `check.sh` passed (361 pairs, none broken; 7 tests, 2 of which print a known finding), and each check was seen failing on a scratch break of the real code.
+Sync commit: **`1987c671`** (main, 2026-12-17). At that commit the three checks below were confirmed to describe the code: the covered files were diffed from the previous sync commit, each change was read, `check.sh` passed (361 pairs, none broken; 8 tests, 3 of which print a known finding), and each check was seen failing on a scratch break of the real code.
 
 Move the sync commit forward only after you confirmed that the verification describes the code at the new commit: diff the files below from the sync commit, read each change, mend the harness from the code (never to get a pass), run `check.sh`, and see each check you mended fail on a scratch break. Record a commit of `main`: branch commits are squashed away on merge. Leave the sync commit where it is for a check you could not bring back in line, and say so.
 
@@ -130,7 +130,8 @@ Every write request holds its workspace's advisory lock (`WorkspaceLock`), so al
 ## Known findings
 
 1. **Merging received parcels after a product was moved.** Parcel A brings 2 shirts. The shirts are moved onto another product: the stock follows, the parcel's line does not. Merging A into B finds no line for those units and takes them out of the stock.
-2. **A line sold for less than nothing.** 3 stickers carry an automatic discount, then the whole order is given. The gift is shared on the full prices, so the stickers get more discount than their price. The order's total is right; the sales per product are not.
+2. **Deleting an order after an inventory that later changed the shelf.** The inventory counted the order's units, so the count stays (K20), but the order also shaped that count: without it the gap would have been bigger and a later order of the event would have explained it. Deleting leaves the later order's units taken from stock. The same short count follows when a supply was added to the same order after the count (the units of the line are merged and counted as taken before it) and when the counted item was moved onto a product that already had orders.
+3. **A line sold for less than nothing.** 3 stickers carry an automatic discount, then the whole order is given. The gift is shared on the full prices, so the stickers get more discount than their price. The order's total is right; the sales per product are not.
 
 ## Scope, bounds, assumptions
 

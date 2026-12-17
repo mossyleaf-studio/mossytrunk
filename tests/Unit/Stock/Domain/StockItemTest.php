@@ -154,6 +154,48 @@ final class StockItemTest extends TestCase
         self::assertSame(0, $stock->lots()[0]->remaining());
     }
 
+    public function testCancellingAReturnCountedByALaterInventoryKeepsItsUnits(): void
+    {
+        $orderId = new Ulid();
+        $stock = $this->stock();
+        $stock->receive(5, Money::cents(1_000), LotOrigin::Purchase, self::at('2026-01-01'));
+        $stock->takeBack(2, Money::cents(300), self::at('2026-02-01'), $orderId);
+        $stock->correctTo(7, Money::cents(90), self::at('2026-04-01'));
+
+        $stock->cancelReturnOf($orderId);
+
+        self::assertSame(7, $stock->onHand());
+    }
+
+    public function testAbsorbingAnItemKeepsTheLaterInventory(): void
+    {
+        $order = new Ulid();
+        $counted = $this->stock();
+        $counted->correctTo(0, Money::cents(90), self::at('2026-04-01'));
+        $target = $this->stock();
+
+        $target->absorb($counted);
+        $counted->absorb($target);
+
+        self::assertTrue($target->countedAfter($order));
+        self::assertTrue($counted->countedAfter($order));
+    }
+
+    public function testAStockItemBelongsToItsProductsWorkspace(): void
+    {
+        self::assertSame($this->sticker->workspace(), $this->stock()->workspace());
+    }
+
+    public function testAnInventoryCountsOnlyWhatWasTakenBeforeIt(): void
+    {
+        $before = new Ulid();
+        $stock = $this->stock();
+        $stock->correctTo(7, Money::cents(90), self::at('2026-04-01'));
+
+        self::assertTrue($stock->countedAfter($before));
+        self::assertFalse($stock->countedAfter(new Ulid()));
+    }
+
     public function testCountingLessWithdrawsTheMissingUnits(): void
     {
         $stock = $this->stock();
