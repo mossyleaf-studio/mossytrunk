@@ -16,6 +16,7 @@ use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class StockLotTest extends TestCase
 {
@@ -52,6 +53,69 @@ final class StockLotTest extends TestCase
     {
         self::assertSame(0, $this->lot(5, 0)->remaining());
         self::assertSame(5, $this->lot(5, 5)->remaining());
+    }
+
+    public function testARestatedLotKeepsWhatWasNotSoldOfTheOldOne(): void
+    {
+        $previous = $this->lot(100, 70);
+
+        self::assertSame(120, $this->restated($previous, 150)->remaining());
+        self::assertSame(20, $this->restated($previous, 50)->remaining());
+        self::assertSame(0, $this->restated($previous, 20)->remaining());
+    }
+
+    public function testMergingLotsAddsUnitsRemainingAndCostAndKeepsTheEarliestDate(): void
+    {
+        $order = new Ulid();
+        $moved = StockLot::received($this->item, 5, 3, Money::cents(500), new \DateTimeImmutable('2026-02-01'), LotOrigin::SupplierOrder, new Ulid());
+        $kept = StockLot::received($this->item, 2, 1, Money::cents(300), new \DateTimeImmutable('2026-01-01'), LotOrigin::SupplierOrder, $order);
+
+        $alone = StockLot::mergedFrom($this->item, $moved, null, $order);
+        $merged = StockLot::mergedFrom($this->item, $moved, $kept, $order);
+
+        self::assertSame([5, 3, 500, '2026-02-01'], [$alone->quantity(), $alone->remaining(), $alone->totalCost()->amount(), $alone->receivedAt()->format('Y-m-d')]);
+        self::assertSame([7, 4, 800, '2026-01-01'], [$merged->quantity(), $merged->remaining(), $merged->totalCost()->amount(), $merged->receivedAt()->format('Y-m-d')]);
+        self::assertTrue($merged->isFrom($order));
+    }
+
+    public function testConsumingUnitByUnitPricesEveryUnitAndTheCostsAddUpToWhatWasPaid(): void
+    {
+        $lot = StockLot::received($this->item, 3, 3, Money::cents(1_000), new \DateTimeImmutable('2026-01-01'), LotOrigin::Purchase, null);
+
+        $costs = [$lot->consume(1)->cost->amount(), $lot->consume(1)->cost->amount(), $lot->consume(1)->cost->amount()];
+
+        self::assertSame([333, 334, 333], $costs);
+    }
+
+    public function testALotIsOnlyFromTheSupplierOrderThatReceivedIt(): void
+    {
+        $order = new Ulid();
+        $date = new \DateTimeImmutable('2026-01-01');
+        $returned = StockLot::received($this->item, 1, 1, Money::cents(100), $date, LotOrigin::Return, $order);
+        $unsourced = StockLot::received($this->item, 1, 1, Money::cents(100), $date, LotOrigin::SupplierOrder, null);
+        $ordered = StockLot::received($this->item, 1, 1, Money::cents(100), $date, LotOrigin::SupplierOrder, $order);
+
+        self::assertFalse($returned->isFrom($order));
+        self::assertFalse($unsourced->isFrom($order));
+        self::assertTrue($ordered->isFrom($order));
+        self::assertFalse($ordered->isReturnOf($order));
+        self::assertTrue($returned->isReturnOf($order));
+        self::assertFalse(StockLot::received($this->item, 1, 1, Money::cents(100), $date, LotOrigin::Return, null)->isReturnOf($order));
+    }
+
+    public function testLotsReceivedAtTheSameMomentComeInTheOrderOfTheirCreation(): void
+    {
+        $first = $this->lot(1, 1);
+        $second = $this->lot(1, 1);
+
+        self::assertTrue($first->comesBefore($second));
+        self::assertFalse($second->comesBefore($first));
+        self::assertFalse($first->comesBefore($first));
+    }
+
+    private function restated(StockLot $previous, int $quantity): StockLot
+    {
+        return StockLot::restated($this->item, $previous, $quantity, Money::cents(500), new \DateTimeImmutable('2026-01-01'));
     }
 
     private function lot(int $quantity, int $remaining): StockLot

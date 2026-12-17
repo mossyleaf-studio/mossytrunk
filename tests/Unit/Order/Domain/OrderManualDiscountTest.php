@@ -83,6 +83,16 @@ final class OrderManualDiscountTest extends TestCase
         DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->withdrawDiscount($gift->id()));
     }
 
+    public function testARuleDiscountOfTheSameRuleDoesNotBlockGrantingItByHand(): void
+    {
+        $gift = $this->manual('Cadeau', DiscountAction::percentOff(1_000));
+        $order = $this->order([new AppliedDiscount('Offre', Money::cents(100), $gift->id())]);
+
+        $order->grantDiscount($gift->grantOn(...));
+
+        self::assertSame(['Offre' => 100, 'Cadeau' => 110], $this->amounts($order));
+    }
+
     /**
      * @param list<AppliedDiscount> $discounts
      */

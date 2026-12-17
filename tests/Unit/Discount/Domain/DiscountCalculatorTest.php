@@ -234,6 +234,35 @@ final class DiscountCalculatorTest extends TestCase
         self::assertEquals([new CoveredUnits($this->forest->id(), 'A4', 3), new CoveredUnits($this->river->id(), null, 1)], $discounts[0]->covers);
     }
 
+    public function testTheMostExpensiveUnitIsTakenWhateverTheOrderOfTheBasket(): void
+    {
+        $rule = $this->rule('1 print et 1 sticker pour 17 €', [DiscountTargets::on(1, $this->printType), DiscountTargets::on(1, $this->stickerType)], DiscountAction::fixedPrice(Money::cents(1_700)));
+
+        $discounts = $this->calculator->calculate([$this->line($this->forest, 1), $this->line($this->sticker, 1), $this->line($this->holoSticker, 1)], [$rule], $this->now);
+
+        self::assertEquals([new AppliedDiscount('1 print et 1 sticker pour 17 €', Money::cents(400), $rule->id())], self::withoutCovers($discounts));
+    }
+
+    public function testRulesSavingTheSameAmountCompeteInAlphabeticalOrder(): void
+    {
+        $second = $this->rule('B Mousse', [DiscountTargets::on(1, $this->stickerType)], DiscountAction::amountOff(Money::cents(100)));
+        $first = $this->rule('A Mousse', [DiscountTargets::on(1, $this->stickerType)], DiscountAction::amountOff(Money::cents(100)));
+
+        $discounts = $this->calculator->calculate([$this->line($this->sticker, 1)], [$second, $first], $this->now);
+
+        self::assertEquals([new AppliedDiscount('A Mousse', Money::cents(100), $first->id())], self::withoutCovers($discounts));
+    }
+
+    public function testARuleThatDoesNotMatchLeavesTheNextRulesTheirChance(): void
+    {
+        $absent = $this->rule('A T-shirt', [DiscountTargets::on(1, $this->tshirt->type())], DiscountAction::amountOff(Money::cents(100)));
+        $present = $this->rule('B Mousse', [DiscountTargets::on(1, $this->stickerType)], DiscountAction::amountOff(Money::cents(100)));
+
+        $discounts = $this->calculator->calculate([$this->line($this->sticker, 1)], [$absent, $present], $this->now);
+
+        self::assertEquals([new AppliedDiscount('B Mousse', Money::cents(100), $present->id())], self::withoutCovers($discounts));
+    }
+
     /**
      * @param list<AppliedDiscount> $discounts
      *

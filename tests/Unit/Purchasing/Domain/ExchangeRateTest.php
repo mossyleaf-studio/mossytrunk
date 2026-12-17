@@ -29,6 +29,14 @@ final class ExchangeRateTest extends TestCase
         self::assertFalse($rate->equals(ExchangeRate::of(Currency::Dollar, 950_000)));
     }
 
+    public function testTheSmallestForeignRateIsOneMillionthOfAnEuro(): void
+    {
+        $rate = ExchangeRate::of(Currency::Dollar, 1);
+
+        self::assertSame(1, $rate->micros());
+        self::assertSame(1, $rate->inEuros(Money::cents(1_000_000))->amount());
+    }
+
     public function testAForeignRateMustBePositive(): void
     {
         $this->expectException(NonPositiveExchangeRate::class);

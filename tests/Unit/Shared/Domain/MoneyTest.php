@@ -32,6 +32,7 @@ final class MoneyTest extends TestCase
     {
         yield '12.8 % of 100 €' => [10_000, 1_280, 1_280];
         yield 'exact result' => [1_250, 1_280, 160];
+        yield 'the whole amount' => [10_000, 10_000, 10_000];
         yield 'rounds 0.5 cent up' => [125, 1_000, 13];
         yield 'rounds to nearest cent' => [1_234, 1_280, 158];
         yield 'negative amounts round away from zero' => [-125, 1_000, -13];
@@ -61,6 +62,9 @@ final class MoneyTest extends TestCase
         yield 'negative rounds away from zero' => ['-1.005', -101];
         yield 'leading dot' => ['.5', 50];
         yield 'empty' => ['', 0];
+        yield 'surrounding spaces' => [' 12.50 ', 1_250];
+        yield 'float just under half a cent at the eighth decimal' => [0.00499999, 0];
+        yield 'float just under half a cent at the ninth decimal' => [0.00499999949, 1];
     }
 
     #[DataProvider('decimals')]
@@ -84,6 +88,8 @@ final class MoneyTest extends TestCase
         self::assertTrue(Money::cents(2)->greaterThan(Money::cents(1)));
         self::assertTrue(Money::cents(1)->lessThan(Money::cents(2)));
         self::assertTrue(Money::cents(5)->equals(Money::cents(5)));
+        self::assertFalse(Money::cents(5)->lessThan(Money::cents(5)));
+        self::assertFalse(Money::cents(5)->greaterThan(Money::cents(5)));
     }
 
     /**
