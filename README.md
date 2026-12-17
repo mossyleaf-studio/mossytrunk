@@ -52,6 +52,7 @@ make phpstan     # static analysis, level 10
 make deptrac     # onion layer rules
 make cs          # PHP-CS-Fixer (make cs-fix to apply)
 make e2e         # Playwright against a dedicated app container with fake SumUp and Etsy
+make soak        # on demand, not in qa or CI: thousands of requests on one never-restarted e2e worker (SOAK_BATCHES, default 25) fail on memory growth past 1 MiB or on a read that changes
 make qa          # all of the above
 ```
 
