@@ -39,7 +39,7 @@ Read-only. Checks the four containers, that `/login` redirects to the OIDC mock 
 export default async ({ page, shot }) => {
     await page.goto('/orders');
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
-    await shot('drawer-open');
+    await shot('modal-open');
 };
 ```
 

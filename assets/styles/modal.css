@@ -7,7 +7,7 @@
 }
 
 .modal--dialog { align-items: flex-start; justify-content: center; padding: 8vh var(--space-4) var(--space-4); overflow-y: auto; }
-.modal--drawer { justify-content: flex-end; background: none; pointer-events: none; }
+.modal--large { align-items: center; justify-content: center; padding: var(--space-4); }
 
 .modal__panel {
     display: flex;
@@ -21,8 +21,8 @@
 
 .modal__panel:focus { outline: none; }
 
-.modal--drawer .modal__panel { width: min(40rem, 100%); height: 100%; border-radius: 0; border-width: 0 0 0 0.0625rem; pointer-events: auto; }
-.modal--drawer .modal__body { flex: 1; display: flex; flex-direction: column; }
+.modal--large .modal__panel { width: min(90vw, 90rem); height: 90vh; }
+.modal--large .modal__body { flex: 1; min-height: 0; }
 
 .modal__header {
     display: flex;
@@ -48,18 +48,28 @@
 
 .modal__close:hover { color: var(--color-ink); }
 
-.modal__body { padding: var(--space-5); overflow-y: auto; }
+.modal__body { padding: var(--space-5); overflow-y: auto; container: form / inline-size; }
+.modal__body .form-section.form-section { container-type: normal; }
 
 .modal[data-state="open"] { animation: fade-in var(--transition); }
 .modal[data-state="closed"] { animation: modal-fade-out var(--transition); }
-.modal--dialog .modal__panel[data-state="open"] { animation: rise-in var(--transition); }
-.modal--dialog .modal__panel[data-state="closed"] { animation: modal-rise-out var(--transition); }
-.modal--drawer .modal__panel[data-state="open"] { animation: modal-slide-in var(--transition); }
-.modal--drawer .modal__panel[data-state="closed"] { animation: modal-slide-out var(--transition); }
+.modal--dialog .modal__panel[data-state="open"], .modal--large .modal__panel[data-state="open"] { animation: rise-in var(--transition); }
+.modal--dialog .modal__panel[data-state="closed"], .modal--large .modal__panel[data-state="closed"] { animation: modal-rise-out var(--transition); }
+
+@media (max-width: 40rem) {
+    .modal--large { align-items: flex-end; padding: 0; }
+    .modal--large .modal__panel { width: 100%; height: 92vh; border-radius: var(--radius) var(--radius) 0 0; border-bottom-width: 0; }
+    .modal--large .modal__panel[data-state="open"] { animation: modal-sheet-in var(--transition); }
+    .modal--large .modal__panel[data-state="closed"] { animation: modal-sheet-out var(--transition); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal--large .modal__panel[data-state] { animation: none; }
+}
 
 @keyframes modal-fade-out { to { opacity: 0; } }
 @keyframes modal-rise-out { to { transform: translateY(0.5rem) scale(0.98); } }
-@keyframes modal-slide-in { from { transform: translateX(1.5rem); } }
-@keyframes modal-slide-out { to { transform: translateX(1.5rem); } }
+@keyframes modal-sheet-in { from { transform: translateY(100%); } }
+@keyframes modal-sheet-out { to { transform: translateY(100%); } }
 .modal--alert { z-index: var(--z-alert); padding-top: 20vh; }
 .modal--alert .modal__panel { gap: var(--space-3); width: min(25rem, 100%); padding: var(--space-5); }

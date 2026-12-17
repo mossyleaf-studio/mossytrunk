@@ -46,7 +46,7 @@
     "product form": [
         "color-contrast"
     ],
-    "order drawer": [
+    "order modal": [
         "color-contrast"
     ],
     "delete product confirmation": [
@@ -55,7 +55,7 @@
     "product form type select": [
         "color-contrast"
     ],
-    "order drawer product combobox": [
+    "order modal product combobox": [
         "color-contrast"
     ]
 }
