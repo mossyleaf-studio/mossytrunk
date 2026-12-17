@@ -64,6 +64,13 @@
             "writers": ["addVariant", "removeVariant", "renameVariant", "replaceVariants"],
             "mustCall": "variantSet",
             "reason": "a product's variants change only through ProductVariants, which refuses empty and duplicate labels"
+        },
+        {
+            "file": "src/Product/Domain/ProductType.php",
+            "props": ["variants", "archivedVariants"],
+            "writers": ["offerVariant", "defineVariants", "archiveVariants", "renameVariant"],
+            "mustCall": "variantSet",
+            "reason": "a type's variants change only through TypeVariants, which refuses empty and duplicate labels and keeps the archived ones among the variants"
         }
     ],
     "fileLimits": {
@@ -81,7 +88,7 @@
         "src/Purchasing/Domain/SupplierOrderMerge.php": ["supplier", "status", "exchangeRate"]
     },
     "bareStrings": {
-        "variant": 55
+        "variant": 53
     },
     "paramLimits": {
         "src/Order/Application/PlaceOrder/PlaceOrderHandler.php::__construct": 8,
@@ -94,8 +101,7 @@
             "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 40,
             "App\\Stock\\Domain\\StockItem": 58,
-            "App\\Design\\Domain\\Design": 48,
-            "App\\Product\\Domain\\ProductType": 43
+            "App\\Design\\Domain\\Design": 48
         }
     },
     "onlyCallers": [
