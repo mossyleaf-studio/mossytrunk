@@ -11,8 +11,9 @@ use App\Integration\Application\ExternalSale;
 use App\Integration\Application\StockedProduct;
 use App\Shared\Infrastructure\Http\Json;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Service\ResetInterface;
 
-final class FakeWebsiteGateway implements WebsiteGateway
+final class FakeWebsiteGateway implements WebsiteGateway, ResetInterface
 {
     public const string UNREACHABLE_HOST = 'down.example';
     public const string REFUSING_HOST = 'refusing.example';
@@ -30,6 +31,13 @@ final class FakeWebsiteGateway implements WebsiteGateway
         #[Autowire('%kernel.project_dir%/tests/Fixtures/website/orders.json')]
         private readonly string $fixture,
     ) {
+    }
+
+    public function reset(): void
+    {
+        $this->orders = null;
+        $this->published = [];
+        $this->calls = 0;
     }
 
     /**

@@ -26,7 +26,7 @@ final readonly class DoctrineProductMovementLedger implements ProductMovementLed
             fn (array $row): ProductMovement => $this->movement($row, 'sale', '/orders/', SqlValue::nullableString($row['event_name']) ?? $labelOfSource(SqlValue::string($row['source']))),
             $this->rows(
                 <<<'SQL'
-                    SELECT o.id AS link_id, o.placed_at AS at, l.variant, -l.quantity AS quantity, l.cost_cents AS cost, o.source, e.name AS event_name
+                    SELECT o.id AS link_id, o.placed_at AS at, l.variant, -l.quantity AS quantity, COALESCE(l.cost_cents, 0) AS cost, o.source, e.name AS event_name
                     FROM order_line l
                     JOIN "order" o ON o.id = l.order_id
                     LEFT JOIN event e ON e.id = o.event_id

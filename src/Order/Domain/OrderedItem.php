@@ -25,4 +25,9 @@ final readonly class OrderedItem
     {
         return $this->cost ?? $this->item->buyingPrice->multiply($this->quantity);
     }
+
+    public function knownCost(): ?Money
+    {
+        return null === $this->cost && $this->item->buyingPrice->isZero() ? null : $this->cost();
+    }
 }

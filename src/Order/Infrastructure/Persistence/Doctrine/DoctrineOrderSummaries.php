@@ -37,7 +37,7 @@ final readonly class DoctrineOrderSummaries implements OrderSummaries
                 LEFT JOIN LATERAL (
                     SELECT SUM(quantity) AS items,
                         COUNT(*) FILTER (WHERE product_id IS NULL) AS unidentified,
-                        COUNT(*) FILTER (WHERE product_id IS NOT NULL AND cost_cents = 0) AS unknown_costs
+                        COUNT(*) FILTER (WHERE product_id IS NOT NULL AND cost_cents IS NULL) AS unknown_costs
                     FROM order_line WHERE order_id = o.id
                 ) l ON TRUE
                 LEFT JOIN LATERAL (

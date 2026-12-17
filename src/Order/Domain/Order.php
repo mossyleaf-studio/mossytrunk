@@ -513,7 +513,7 @@ class Order implements Referenced
         return $this->lineSet()->find($lineId);
     }
 
-    public function identifyLine(Ulid $lineId, SellableItem $item, Money $cost): void
+    public function identifyLine(Ulid $lineId, SellableItem $item, ?Money $cost): void
     {
         $this->lineToIdentify($lineId)->identify($item, $cost);
         $this->record();

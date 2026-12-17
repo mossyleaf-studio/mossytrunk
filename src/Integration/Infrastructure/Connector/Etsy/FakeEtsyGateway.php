@@ -10,8 +10,9 @@ use App\Integration\Application\Tokens;
 use App\Shared\Infrastructure\Http\Json;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Service\ResetInterface;
 
-final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyListingsGateway
+final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyListingsGateway, ResetInterface
 {
     public const string UNREADABLE_KEYSTRING = 'unreadable';
 
@@ -43,6 +44,19 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
         #[Autowire('%kernel.project_dir%/tests/Fixtures/etsy/ledger.json')]
         private readonly string $ledgerFixture,
     ) {
+    }
+
+    public function reset(): void
+    {
+        $this->receipts = null;
+        $this->listings = null;
+        $this->updates = [];
+        $this->describingFailure = null;
+        $this->receiptsFailure = null;
+        $this->listingsFailure = null;
+        $this->receiptsSince = null;
+        $this->receiptsServed = 0;
+        $this->calls = 0;
     }
 
     /**
