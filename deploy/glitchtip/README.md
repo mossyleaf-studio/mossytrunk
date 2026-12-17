@@ -17,7 +17,7 @@ Fill `.env`:
 
 | Variable | Value |
 |---|---|
-| `GLITCHTIP_DOMAIN` | Public URL, e.g. `https://glitchtip.duprat.cloud` (links in emails) |
+| `GLITCHTIP_DOMAIN` | Public URL, e.g. `https://glitchtip.mossyleaf.studio` (links in emails) |
 | `GLITCHTIP_BIND` / `GLITCHTIP_PORT` | Host address and port the proxy targets; `127.0.0.1` when the proxy runs on this server. Pick a port the app does not use (the app's `APP_PORT` is 8080) |
 | `SECRET_KEY` | `openssl rand -hex 32` |
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` |
@@ -63,10 +63,12 @@ The login page then offers « mossyleaf ». While GlitchTip has no user, the fir
 1. Open `GLITCHTIP_DOMAIN` and sign in with « mossyleaf »: the first account is the admin.
 2. Create an organization (`ENABLE_ORGANIZATION_CREATION=false` only blocks creation by users other than the first; set it to `true` for this step if GlitchTip refuses, then back to `false` and `docker compose up -d`).
 3. Create a project « MossyTrunk » (platform: Symfony / PHP) and copy its DSN (Project settings › Client Keys).
-4. Put it in the app's `.env` (`/mnt/mossytrunk/.env` on the server): `SENTRY_DSN=https://<key>@glitchtip.duprat.cloud/1`, then `docker compose up -d --force-recreate app` in the app's folder. The DSN is a write-only ingest key, not a login.
+4. Put it in the app's `.env` (`/mnt/mossytrunk/.env` on the server): `SENTRY_DSN=https://<key>@glitchtip.mossyleaf.studio/1`, then `docker compose up -d --force-recreate app` in the app's folder. The DSN is a write-only ingest key, not a login.
 5. In the project's alert settings keep « email on new issue » so a first 500 reaches you.
 
-An empty `SENTRY_DSN` turns tracking off. The release is the app's image `TAG` and the environment `prod`; events never carry cookies, headers, query strings, request bodies or users, and `DomainException` answers (422/404), 401 and 403 are not reported.
+The browser reports to the same project with the same DSN (a DSN only accepts events): the page carries it, the release and the environment as `data-sentry-*` attributes of `<html>`, and `assets/app.js` loads `@sentry/vue` (a lazy chunk) only when the DSN is not empty. It reports uncaught errors, unhandled rejections and the Vue errors of every page app; `assets/vue/monitoring/filter.ts` drops `ApiError`, `AbortError` and browser-extension frames, and strips query strings, cookies, headers, request data, user and every breadcrumb but navigations (without their query string) and clicks. No tracing, no session replay. Production builds emit source maps next to the scripts (`/build/*.js.map`, served by the app, not uploaded), which GlitchTip reads from the script URL's `sourceMappingURL`.
+
+An empty `SENTRY_DSN` turns tracking off, server and browser. The release is the app's image `TAG` and the environment `prod`; events never carry cookies, headers, query strings, request bodies or users, and `DomainException` answers (422/404), 401 and 403 are not reported.
 
 ## Check it
 
