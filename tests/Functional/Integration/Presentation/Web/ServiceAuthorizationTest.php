@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Presentation\Web;
 
 use App\Identity\Infrastructure\Security\SecurityUser;
+use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
+use App\Integration\Application\ConfigureConnection\ConnectionSettings;
 use App\Tests\Support\SignsInClient;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
@@ -31,14 +33,16 @@ final class ServiceAuthorizationTest extends WebTestCase
     public function testTheCallbackHoldsTheWorkspaceWhileItSavesTheTokens(): void
     {
         $client = self::createClient();
-        $member = self::createMember();
+        $member = self::actAsMemberOf();
+        self::getContainer()->get(AddConnectionHandler::class)(new ConnectionSettings('etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']));
         $client->loginUser(SecurityUser::fromUser($member));
-        self::addEtsy($client);
         $client->request('GET', '/settings/etsy/connect');
+        $workspace = $member->workspace()->id()->toRfc4122();
+        self::assertTrue(self::anotherSessionCanTake($workspace));
 
         $client->request('GET', (string) $client->getResponse()->headers->get('Location'));
 
-        self::assertFalse(self::anotherSessionCanTake($member->workspace()->id()->toRfc4122()));
+        self::assertFalse(self::anotherSessionCanTake($workspace));
     }
 
     public function testWithoutEtsyAddedTheConnectionIsUnavailable(): void

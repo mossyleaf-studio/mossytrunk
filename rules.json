@@ -28,6 +28,9 @@
             "src/Integration/Presentation/Web/ServiceCallbackController.php"
         ]
     },
+    "getHandlersThatWrite": {
+        "src/Integration/Application/CompleteAuthorization/CompleteAuthorizationHandler.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing"
+    },
     "envOutsideDeploy": {
         "DATABASE_URL": "built by deploy/compose.yaml from POSTGRES_*",
         "ACCOUNTS_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
