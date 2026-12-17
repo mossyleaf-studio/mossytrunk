@@ -71,6 +71,7 @@ onMounted(async () => {
                 <p class="settings-page__intro">{{ t('settings.appearance.intro') }}</p>
                 <AppearanceSettings />
             </BaseCard>
+            <p class="settings-page__changelog"><a href="/settings/changelog">{{ t('settings.changelog') }}</a></p>
         </div>
         <BaseModal v-model:open="formatModalOpen" :dirty="dirty.formatModalOpen" :title="t('settings.references.edit', { kind: formatKind })">
             <ReferenceFormatForm
@@ -91,5 +92,6 @@ onMounted(async () => {
 .settings-page { display: flex; flex-direction: column; gap: var(--space-4); }
 .settings-page__account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .settings-page__workspace { margin: 0; color: var(--color-muted); }
+.settings-page__changelog { margin: 0; font-size: var(--font-size-sm); text-align: right; }
 .settings-page__intro { margin: 0 0 var(--space-4); color: var(--color-muted); font-size: var(--font-size-md); }
 </style>

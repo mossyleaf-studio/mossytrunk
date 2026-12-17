@@ -5,6 +5,7 @@ import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui
 defineProps({
     title: { type: String, required: true },
     summary: { type: String, default: null },
+    keepSummary: { type: Boolean, default: false },
 });
 const open = defineModel('open', { type: Boolean, default: false });
 </script>
@@ -14,7 +15,7 @@ const open = defineModel('open', { type: Boolean, default: false });
         <CollapsibleTrigger class="form-disclosure__trigger">
             <ChevronRight class="form-disclosure__chevron" size="1rem" aria-hidden="true" />
             <span class="form-disclosure__title">{{ title }}</span>
-            <span v-if="summary && !open" class="form-disclosure__summary">{{ summary }}</span>
+            <span v-if="summary && (keepSummary || !open)" class="form-disclosure__summary">{{ summary }}</span>
         </CollapsibleTrigger>
         <CollapsibleContent class="form-disclosure__content">
             <div class="form-disclosure__fields"><slot /></div>

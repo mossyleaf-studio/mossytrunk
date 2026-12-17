@@ -1,0 +1,8 @@
+{
+    "title": "Nouveautés",
+    "back": "Retour aux paramètres",
+    "unavailable": "Les nouveautés ne sont pas disponibles pour le moment. Réessayez plus tard.",
+    "empty": "Aucune version publiée pour le moment.",
+    "intro": "Ce que chaque mise en production a changé. Les notes sont rédigées en anglais.",
+    "pullRequest": "Voir la demande de fusion n° {number}"
+}

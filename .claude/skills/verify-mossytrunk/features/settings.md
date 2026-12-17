@@ -14,10 +14,11 @@ The workspace's own configuration: connected selling services, order, supplier o
 - `planning-settings`: card "Planning": "Marge" (days), "Jour de repos", "Étapes de sortie" ("Ajouter une étape", rename, days, per design, waiting, move, remove), "Enregistrer".
 - `discard-guard`: in a service form, a typed key then Esc, a click outside or "Fermer" opens "Abandonner la saisie ?" ("Continuer la saisie" / "Abandonner"); "Annuler" leaves without asking.
 - `appearance`: card "Apparence": themes Mousse, Terre cuite, Fjord, Prune, Nuit and custom "Fond" and "Accent" colours; saved with the account.
+- `changelog`: page "Nouveautés" (`/settings/changelog`): the GitHub releases of the repository, newest first, each a collapsible "vYYYY.MM.DD.HHMM" with its date; the newest is open, with its sections "Features", "Bug Fixes", "Performance Improvements" open and the others (Chores, Documentation…) closed; each item shows its scope, its subject and a "#N" link to the pull request; GitHub unreachable: "Les nouveautés ne sont pas disponibles pour le moment."; notes stay in English.
 
 ## How to get to it (user POV)
 
-- Menu "Paramètres" (`/settings`); the order list's "Associer les articles" link goes to the items linker; "Connecter la boutique" leaves for the service's own sign-in and returns to `/settings/{service}/callback`.
+- Menu "Paramètres" (`/settings`); the discreet link "Nouveautés" at the bottom of the page opens the changelog (no sidebar entry); the order list's "Associer les articles" link goes to the items linker; "Connecter la boutique" leaves for the service's own sign-in and returns to `/settings/{service}/callback`.
 - The service actions appear by service state and kind: catalogue actions only on website and Etsy-like services that support them.
 
 ## Driving it with verify

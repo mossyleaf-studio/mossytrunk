@@ -32,4 +32,4 @@ Model: `src/Identity/Domain/`. Use cases: `src/Identity/Application/`. Sign-in: 
 |---|---|
 | Connexion | `/login` → mossyleaf accounts → `/login/check`; `/login` shows the reason and a « Se connecter avec mossyleaf » button when a sign-in failed |
 | Déconnexion (POST) | `/logout` |
-| Paramètres | `/settings` — workspace name from the session, « Gérer mon compte mossyleaf » link; services connectés: `/api/services` (see [imports.md](imports.md)) |
+| Paramètres | `/settings` — workspace name from the session, « Gérer mon compte mossyleaf » link, « Nouveautés » link to [changelog.md](changelog.md); services connectés: `/api/services` (see [imports.md](imports.md)) |
