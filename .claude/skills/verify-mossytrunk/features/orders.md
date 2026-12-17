@@ -4,7 +4,7 @@ Sales recorded as orders, usually attached to a market or fair. Each order recor
 
 ## Sub-features
 
-- `list`: `/orders` grouped by day with the event or "Boutique {source}" or "Hors événement"; columns Référence, Heure, Articles, Remises, Total, Bénéfice réel, Paiement, Source; 20 per page with pagination; "{n} commandes".
+- `list`: `/orders` grouped by day with the event or "Boutique {source}" or "Hors événement"; columns Référence, Heure, Articles, Remises (an import charged above its lines shows its surplus there as "+ 6,00 €"), Total, Bénéfice réel, Paiement, Source; 20 per page with pagination; "{n} commandes".
 - `filter-event`: select "Événement" ("Tous" or one event).
 - `filter-search`: box "Rechercher une commande" (N° de commande, date, heure…) and select "Tous les canaux".
 - `filter-unassigned`: link "{n} commandes avec un article sans produit".
