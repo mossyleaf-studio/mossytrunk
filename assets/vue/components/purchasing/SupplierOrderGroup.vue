@@ -13,10 +13,9 @@ const props = defineProps({
     id: { type: String, required: true },
     balance: { type: Object, required: true },
     currency: { type: String, required: true },
-    nameError: { type: String, default: null },
+    title: { type: String, required: true },
     priceError: { type: String, default: null },
 });
-const name = defineModel('name', { type: String, required: true });
 const price = defineModel('price', { type: Number, default: null });
 const emit = defineEmits(['ungroup']);
 
@@ -31,19 +30,15 @@ const status = computed(() => {
 </script>
 
 <template>
-    <section class="supplier-order-group">
+    <section class="supplier-order-group" :aria-labelledby="`group-title-${id}`">
         <header class="supplier-order-group__head">
-            <label class="supplier-order-group__field supplier-order-group__field--name">
-                <span class="supplier-order-group__label">{{ t('purchasing.form.group.name') }}</span>
-                <input :id="`group-name-${id}`" v-model="name" type="text" maxlength="100" required autocomplete="off" class="control" :aria-invalid="nameError ? 'true' : null">
-            </label>
-            <div class="supplier-order-group__field supplier-order-group__field--price">
+            <h3 :id="`group-title-${id}`" class="supplier-order-group__title">{{ title }}</h3>
+            <div class="supplier-order-group__price">
                 <span class="supplier-order-group__label">{{ t('purchasing.form.group.price') }}</span>
-                <BaseMoneyField v-model="price" :currency="currency" :aria-label="t('purchasing.form.group.price')" />
+                <BaseMoneyField v-model="price" :currency="currency" :data-group-price="id" :aria-label="t('purchasing.form.group.price')" />
             </div>
-            <IconButton :icon="Ungroup" :label="t('purchasing.form.group.ungroup', { name })" @click="emit('ungroup')" />
+            <IconButton :icon="Ungroup" :label="t('purchasing.form.group.ungroup', { group: title })" @click="emit('ungroup')" />
         </header>
-        <FieldError v-if="nameError" class="supplier-order-group__error">{{ nameError }}</FieldError>
         <FieldError v-if="priceError" class="supplier-order-group__error">{{ priceError }}</FieldError>
         <slot />
         <p :class="['supplier-order-group__status', `supplier-order-group__status--${status.state}`]" aria-live="polite">
@@ -55,25 +50,20 @@ const status = computed(() => {
 
 <style scoped>
 .supplier-order-group {
-    padding: 0 var(--space-3) var(--space-2);
-    border: 0.0625rem solid var(--color-border);
+    padding: var(--space-3);
+    border: 0.125rem solid var(--color-accent);
     border-radius: var(--radius);
 }
 
 .supplier-order-group__head {
     display: flex;
-    flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--space-2);
-    margin: 0 calc(-1 * var(--space-3));
-    padding: var(--space-3);
-    border-radius: var(--radius) var(--radius) 0 0;
-    background: var(--color-bg);
+    padding-bottom: var(--space-2);
 }
 
-.supplier-order-group__field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.supplier-order-group__field--name { flex: 1 1 10rem; }
-.supplier-order-group__field--price { flex: 0 0 8.5rem; }
+.supplier-order-group__title { flex: 1; margin: 0; color: var(--color-accent-strong); font-size: var(--font-size-md); font-weight: 600; }
+.supplier-order-group__price { display: flex; flex: 0 0 8.5rem; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .supplier-order-group__label { color: var(--color-muted); font-size: var(--font-size-sm); }
 .supplier-order-group__error { margin-top: var(--space-2); }
 

@@ -108,26 +108,25 @@
         "inEuros": "soit {amount}",
         "emptyLines": "Ajoutez les produits de la facture. Les prix se saisissent ensuite, ligne par ligne ou pour tout un groupe.",
         "group": {
-            "label": "Groupe",
-            "name": "Nom du groupe",
             "price": "Prix du groupe",
-            "ungroup": "Défaire le groupe {name}",
-            "of": "Groupe de {label}",
+            "ungroup": "Défaire {group}",
             "none": "Sans groupe",
             "new": "Nouveau groupe",
             "defaultName": "Groupe {n}",
-            "unnamed": "Sans nom",
             "auto": "auto",
             "share": "Part du groupe : {amount}",
             "empty": "Indiquez ce que le fournisseur a facturé pour tout le groupe.",
             "balanced": "Les lignes font bien {total}.",
             "missing": "Reste {gap} à répartir ({sum} sur {total}).",
-            "over": "Les lignes dépassent de {gap} le prix du groupe ({sum} sur {total})."
+            "over": "Les lignes dépassent de {gap} le prix du groupe ({sum} sur {total}).",
+            "select": "Sélectionner {label}",
+            "selected": "{count} ligne sélectionnée | {count} lignes sélectionnées",
+            "addTo": "Ajouter à {group}",
+            "release": "Retirer du groupe",
+            "hint": "Cochez les lignes facturées ensemble pour leur donner un prix de groupe."
         },
         "errors": {
             "linePrice": "Indiquez le prix de cette ligne (0 si elle était offerte).",
-            "groupName": "Nommez ce groupe.",
-            "duplicateName": "Un autre groupe porte déjà ce nom.",
             "groupPrice": "Indiquez le prix du groupe.",
             "unbalanced": "Des prix ne tombent pas juste : vérifiez les groupes et les lignes signalés."
         }
