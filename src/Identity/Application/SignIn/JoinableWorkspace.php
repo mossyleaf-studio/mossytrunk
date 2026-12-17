@@ -14,7 +14,7 @@ use Symfony\Component\Uid\Ulid;
 final readonly class JoinableWorkspace
 {
     private const int OWN_WORKSPACE_NAME_LENGTH = 90;
-    private const string OWN_WORKSPACE_NAMING = '00000000000000000000000000';
+    private const string SIGN_IN_NAMING = '00000000000000000000000000';
 
     public function __construct(
         private WorkspaceRepository $workspaces,
@@ -27,12 +27,13 @@ final readonly class JoinableWorkspace
     {
         $invited = trim($command->workspace ?? '');
         if ('' !== $invited) {
-            return $this->workspaces->findInvitedByName($invited) ?? $this->openInvited($invited);
+            return $this->atomically->apply(fn (): ?Workspace => $this->workspaces->findInvitedByName($invited) ?? $this->openInvited($invited), Ulid::fromString(self::SIGN_IN_NAMING))
+                ?? throw new WorkspaceNameTaken($invited);
         }
 
         $base = mb_substr(trim($command->name ?? '') ?: $email, 0, self::OWN_WORKSPACE_NAME_LENGTH);
 
-        return $this->atomically->apply(fn (): Workspace => $this->opening->open($this->freeName($base)), Ulid::fromString(self::OWN_WORKSPACE_NAMING));
+        return $this->atomically->apply(fn (): Workspace => $this->opening->open($this->freeName($base)), Ulid::fromString(self::SIGN_IN_NAMING));
     }
 
     private function freeName(string $base): string
@@ -45,12 +46,8 @@ final readonly class JoinableWorkspace
         return $name;
     }
 
-    private function openInvited(string $name): Workspace
+    private function openInvited(string $name): ?Workspace
     {
-        if ($this->workspaces->nameTaken($name)) {
-            throw new WorkspaceNameTaken($name);
-        }
-
-        return $this->opening->openForInvitation($name);
+        return $this->workspaces->nameTaken($name) ? null : $this->opening->openForInvitation($name);
     }
 }

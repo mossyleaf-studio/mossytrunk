@@ -61,13 +61,13 @@ final readonly class ConcurrentShop
     }
 
     /**
-     * @return array{workspace: string, waited: bool}
+     * @return array{workspace: string, workspaceId: string, waited: bool}
      */
-    public function signInAs(string $accountId, string $name): array
+    public function signInAs(string $accountId, string $name, ?string $workspace = null): array
     {
-        $user = ($this->kernel->service(SignInHandler::class))(new SignIn($accountId, $accountId.'@mossytrunk.test', $name));
+        $user = ($this->kernel->service(SignInHandler::class))(new SignIn($accountId, $accountId.'@mossytrunk.test', $name, $workspace));
 
-        return ['workspace' => $user->workspace()->name(), 'waited' => Barrier::$sawWaiter];
+        return ['workspace' => $user->workspace()->name(), 'workspaceId' => $user->workspace()->id()->toRfc4122(), 'waited' => Barrier::$sawWaiter];
     }
 
     /**
