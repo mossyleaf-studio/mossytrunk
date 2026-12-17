@@ -116,7 +116,7 @@ final class StockLotsTest extends TestCase
         $this->add(5, 500, '2026-01-01');
         $this->add(2, 300, '2026-02-01', LotOrigin::Return, $order);
 
-        self::assertSame(2, $this->lots->removeReturnsOf($order));
+        self::assertSame(2, $this->lots->removeReturnsOf($order, static fn (): bool => false));
         self::assertCount(1, $this->lots->sorted());
     }
 

@@ -55,6 +55,36 @@ final class StockCheckTest extends TestCase
         self::assertSame(0, $check->unexplainedUnits());
     }
 
+    public function testReleasingTheUnitsOfADeletedOrderFlagsThemAgain(): void
+    {
+        $check = $this->check(7);
+        $key = new ItemKey($this->sticker->id(), null);
+        $check->explain($key, 3);
+
+        self::assertSame(2, $check->release($key, 1, 2));
+        self::assertSame(2, $check->unexplainedUnits());
+    }
+
+    public function testReleasingKeepsTheUnitsOthersExplained(): void
+    {
+        $check = $this->check(7);
+        $key = new ItemKey($this->sticker->id(), null);
+        $check->explain($key, 2);
+
+        self::assertSame(0, $check->release($key, 5, 2));
+        self::assertSame(1, $check->unexplainedUnits());
+    }
+
+    public function testADismissedGapReleasesNothing(): void
+    {
+        $check = $this->check(7);
+        $key = new ItemKey($this->sticker->id(), null);
+        $check->explain($key, 1);
+        $check->dismiss($check->lines()[0]->id());
+
+        self::assertSame(0, $check->release($key, 0, 1));
+    }
+
     public function testSurplusIsNotAMissingOrder(): void
     {
         $check = $this->check(12);

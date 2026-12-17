@@ -42,6 +42,9 @@ class StockItem
     #[ORM\Column(nullable: true)]
     private ?int $lastUnitCostCents = null;
 
+    #[ORM\Column(type: UlidType::NAME, nullable: true)]
+    private ?Ulid $lastCountId = null;
+
     /** @var Collection<int, StockLot> */
     #[ORM\OneToMany(targetEntity: StockLot::class, mappedBy: 'item', cascade: ['persist'], orphanRemoval: true)]
     private Collection $lots;
@@ -111,8 +114,13 @@ class StockItem
 
     public function cancelReturnOf(Ulid $orderId): void
     {
-        $this->onHand -= $this->ledger()->removeReturnsOf($orderId);
+        $this->onHand -= $this->ledger()->removeReturnsOf($orderId, $this->countedAfter(...));
         $this->ledger()->rebalance($this->onHand);
+    }
+
+    public function countedAfter(Ulid $id): bool
+    {
+        return new LastCount($this->lastCountId)->isAfter($id);
     }
 
     public function correctTo(int $counted, Money $fallbackUnitCost, \DateTimeImmutable $countedAt): StockCorrection
@@ -121,6 +129,7 @@ class StockItem
             throw new NegativeCount();
         }
 
+        $this->lastCountId = new Ulid();
         $expected = $this->onHand;
         if ($counted < $expected) {
             return new StockCorrection($expected, $counted, $this->withdraw($expected - $counted, $fallbackUnitCost));
@@ -138,6 +147,7 @@ class StockItem
         $this->ledger()->addCopiesOf($other->lots(), $this);
         $this->onHand += $other->onHand;
         $this->lastUnitCostCents ??= $other->lastUnitCostCents;
+        $this->lastCountId = new LastCount($this->lastCountId)->orLater($other->lastCountId);
         $this->ledger()->rebalance($this->onHand);
     }
 
