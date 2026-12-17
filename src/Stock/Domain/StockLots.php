@@ -108,7 +108,7 @@ final class StockLots
     {
         $units = 0;
         foreach ($this->sorted() as $lot) {
-            if ($lot->isReturnOf($orderId) && !$counted($lot->id())) {
+            if ($lot->isReturnOf($orderId) && !$counted($lot->receivedWith())) {
                 $units += $lot->quantity();
                 $this->remove($lot);
             }

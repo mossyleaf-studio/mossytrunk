@@ -20,6 +20,9 @@ class StockLot
     #[ORM\Column(type: UlidType::NAME, unique: true)]
     private Ulid $id;
 
+    #[ORM\Column(type: UlidType::NAME)]
+    private Ulid $receivedWith;
+
     #[ORM\ManyToOne(targetEntity: StockItem::class, inversedBy: 'lots')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private StockItem $item;
@@ -50,7 +53,7 @@ class StockLot
         if ($totalCost->isNegative()) {
             throw new NegativeAmount('paid_price');
         }
-        $this->id = new Ulid();
+        $this->id = $this->receivedWith = new Ulid();
         $this->item = $item;
         $this->quantity = $quantity;
         $this->remaining = $remaining;
@@ -87,7 +90,10 @@ class StockLot
 
     public function copyFor(StockItem $item): self
     {
-        return new self($item, $this->quantity, $this->remaining, $this->totalCost, $this->receivedAt, $this->origin, $this->sourceId);
+        $copy = new self($item, $this->quantity, $this->remaining, $this->totalCost, $this->receivedAt, $this->origin, $this->sourceId);
+        $copy->receivedWith = $this->receivedWith;
+
+        return $copy;
     }
 
     public function consume(int $wanted): LotConsumption
@@ -147,6 +153,11 @@ class StockLot
     public function id(): Ulid
     {
         return $this->id;
+    }
+
+    public function receivedWith(): Ulid
+    {
+        return $this->receivedWith;
     }
 
     public function quantity(): int

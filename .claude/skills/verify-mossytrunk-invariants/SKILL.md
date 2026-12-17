@@ -34,14 +34,14 @@ git log --oneline 1987c671.. -- src migrations config
 | **Two requests at the same moment give the same result as one after the other.** Otherwise a sale, a refund or a parcel silently disappears from the stock, or counts twice. | the 19 routes of `overlap/Shop.php`, listed with their handlers in the coverage record | `overlap/`: real requests on a real Postgres |
 | **The units on hand are what came in minus what went out, and the lots agree.** Otherwise the shops sell units that are gone, or hide units still there. | `StockItem`, `StockLot`, `StockCheck`, `StockKeeper`, `SupplierOrder`, `SupplierOrderStock` | `history/StockHistoryTest` |
 | **What was paid for the stock is the cost of the units sold plus the cost of those left, to the cent, the oldest lot first.** Otherwise every margin and result is wrong. | `StockItem::withdraw`, `StockLot::consume`, `Money::prorate` | same |
-| **Deleting an order leaves the stock as if it had never been placed** (K7). Otherwise correcting a mistake makes a new one. For an order that an inventory counted afterwards, the units on hand are compared, not the lots: the count's correction lot is sized by what the shelf held (K20). | `StockKeeper::cancelSale`, `WithdrawalCancellation`, `StockItem::cancelWithdrawal`, `cancelReturnOf` | same |
+| **Deleting an order leaves the stock as if it had never been placed** (K7). Otherwise correcting a mistake makes a new one. For an order that an inventory counted afterwards, the units on hand are compared, not the lots: the count's correction lot is sized by what the shelf held (K20). The count stays after the order was merged into another (sell, count, merge, delete) and after its return lot followed a variant move (sell, refund, count, move, delete). | `StockKeeper::cancelSale`, `WithdrawalCancellation`, `StockItem::cancelWithdrawal`, `cancelReturnOf` | same |
 | **An order records what its lines add up to** (O20, O21), **an imported order's total is what the service charged (I8), and linking, splitting, merging or moving keeps its total.** Otherwise the turnover declared is not the one sold. | `Order`, `OrderLine`, `DiscountShares`, `CostAllocation`, `AppliedDiscount` | `history/OrderFiguresTest` |
 
 ## How each check works
 
 **overlap.** Request 1 is stopped before one of its SQL statements, request 2 runs whole, request 1 goes on. This is done for every ordered pair of the 19 calls (361) and every statement of request 1. The database must end as after "1 then 2" or "2 then 1", or as after one alone when the other was refused. A request that meets a lock waits and runs after the other, so a lock added to the code makes its pairs pass.
 
-**history.** Random short histories run on the real classes, with lists in memory for the repositories. 5000 histories a test, always the same ones for a given seed. A failing history is shortened before it is printed.
+**history.** Random short histories run on the real classes, with lists in memory for the repositories. 5000 histories a test, always the same ones for a given seed. Three fixed sequences (sell, count, merge, delete; the same with supplies; sell, refund, count, move, delete) hold what a random history cannot reach, because it skips deleting an order an inventory counted. A failing history is shortened before it is printed.
 
 ## Reading a failure
 
@@ -120,6 +120,7 @@ Each check was seen failing on a broken copy of the code (the first three at `19
 | `RequestWorkspaceLock` returns before `take()` | 160 of the 361 pairs |
 | `Order::splitLine` without `record()` | order figures (subtotal recorded short) |
 | `StockItem::cancelReturnOf` does nothing | units on hand, deleting an order |
+| `OrderLine::copyInto`, `OrderSupply::copyInto` and `StockLot::copyFor` without the marker kept | units on hand after sell, count, merge, delete and after the variant move |
 | the unique index on imported sales dropped | `import a new sale + import a new sale` |
 | `StockItem::absorb` forgets the balance; `restate` does not rebalance; `moveLotsOf` forgets a lot | units on hand |
 | `StockLot::consume` rounds each unit alone | cost of the units |

@@ -16,6 +16,7 @@ use App\Identity\Domain\Workspace;
 use App\Order\Domain\EventReference;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
+use App\Order\Domain\OrderMerge;
 use App\Order\Domain\OrderRepository;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
@@ -151,6 +152,7 @@ final class Shelf
             'use sleeves on' => $this->useSleeves($step[1], $step[2]),
             'take the sleeves off' => $this->takeSleevesOff($step[1]),
             'refund' => $this->refund($step[1]),
+            'merge orders' => $this->mergeOrders($step[1], $step[2]),
             'delete' => $this->delete($step[1]),
             'count' => $this->takeCount($step[1], $step[2], $step[3]),
             'move' => $this->move($step[1], $step[2]),
@@ -412,6 +414,17 @@ final class Shelf
         foreach ($order->lines() as $line) {
             $this->book($this->nameOf($this->productOf($line->productId()), $line->variant()), $line->quantity());
         }
+    }
+
+    private function mergeOrders(int $number, int $other): void
+    {
+        $kept = $this->orders[$number] ?? null;
+        $absorbed = $this->orders[$other] ?? null;
+        if (null === $kept || null === $absorbed || !new OrderMerge()->canAbsorb($kept, $absorbed)) {
+            return;
+        }
+        $kept->takeIn($absorbed, []);
+        unset($this->orders[$other]);
     }
 
     private function delete(int $number): void
