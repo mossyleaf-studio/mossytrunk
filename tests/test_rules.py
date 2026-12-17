@@ -184,6 +184,18 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->transaction->commit();\n"))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php", "$this->entityManager->wrapInTransaction($change);\n"))
 
+    def test_an_invitation_never_finds_a_workspace_by_its_free_text_name(self):
+        path = "src/Identity/Application/SignIn/SignInHandler.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "return $this->workspaces->findByName($invited);\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "return $this->workspaces->findInvitedByName($invited);\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/ShowEtsyReceiptCommand.php", "$this->workspaces->findByName($workspace);\n"))
+
+    def test_a_file_reading_the_email_claim_reads_whether_it_is_verified(self):
+        path = "src/Identity/Infrastructure/Security/Accounts/AccountsClient.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "self::text($claims, 'email');\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "self::text($claims, 'email');\n$claims['email_verified'];\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Identity/Infrastructure/Security/SecurityUser.php", "'email' => $this->email,\n"))
+
     def test_a_repository_method_that_finds_then_persists_needs_a_unique_index(self):
         method = "public function for(Product $product): Item\n    {\n        $item = $this->find($product);\n        if (null === $item) {\n            $this->entityManager->persist($item = Item::open($product));\n        }\n\n        return $item;\n    }\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Shop/Infrastructure/Persistence/Doctrine/DoctrineItemRepository.php", method)))

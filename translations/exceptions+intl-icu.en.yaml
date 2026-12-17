@@ -67,6 +67,7 @@ identity:
     email_already_used: 'A user already exists with the address “{email}”.'
     empty_secret: 'The key cannot be empty.'
     empty_workspace_name: 'The workspace name is required.'
+    workspace_name_taken: 'The invitation names the workspace “{name}”, which nobody was invited to: ask for another workspace name.'
     invalid_email: 'Invalid email address “{email}”.'
     invalid_secret_name: 'Invalid key name “{name}”.'
     invalid_theme_color: 'Invalid color “{color}”: use a hexadecimal code such as #5b7f3a.'

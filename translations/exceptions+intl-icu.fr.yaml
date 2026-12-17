@@ -66,6 +66,7 @@ event:
 identity:
     email_already_used: 'Un utilisateur existe déjà avec l''adresse « {email} ».'
     empty_secret: 'La clé ne peut pas être vide.'
+    workspace_name_taken: 'L''invitation nomme l''espace de travail « {name} », auquel personne n''a été invité : demandez un autre nom d''espace de travail.'
     empty_workspace_name: 'Le nom de l''espace de travail est obligatoire.'
     invalid_email: 'Adresse email invalide « {email} ».'
     invalid_secret_name: 'Nom de clé invalide « {name} ».'

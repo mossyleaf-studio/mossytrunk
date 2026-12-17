@@ -11,6 +11,7 @@ final readonly class SignIn
         public ?string $email,
         public ?string $name = null,
         public ?string $workspace = null,
+        public bool $emailVerified = false,
     ) {
     }
 }

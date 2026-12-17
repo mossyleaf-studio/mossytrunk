@@ -27,16 +27,25 @@ class Workspace
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
-    private function __construct(Ulid $id, string $name, \DateTimeImmutable $now)
+    #[ORM\Column(options: ['default' => false])]
+    private bool $invited;
+
+    private function __construct(Ulid $id, string $name, \DateTimeImmutable $now, bool $invited)
     {
         $this->id = $id;
         $this->createdAt = $now;
+        $this->invited = $invited;
         $this->rename($name);
     }
 
     public static function create(string $name, \DateTimeImmutable $now): self
     {
-        return new self(new Ulid(), $name, $now);
+        return new self(new Ulid(), $name, $now, false);
+    }
+
+    public static function openForInvitation(string $name, \DateTimeImmutable $now): self
+    {
+        return new self(new Ulid(), $name, $now, true);
     }
 
     public function rename(string $name): void
@@ -57,6 +66,11 @@ class Workspace
     public function declarationPeriodicity(): DeclarationPeriodicity
     {
         return $this->declarationPeriodicity;
+    }
+
+    public function isInvited(): bool
+    {
+        return $this->invited;
     }
 
     public function id(): Ulid
