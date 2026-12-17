@@ -174,7 +174,6 @@
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
         "src/Discount/Domain/DiscountRule.php": 246,
         "src/Order/Domain/Order.php": 599,
-        "src/Product/Domain/Product.php": 397,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 137,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 122
     },
@@ -301,7 +300,6 @@
         "max": 40,
         "ratchet": {
             "App\\Order\\Domain\\Order": 79,
-            "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 38
         }
     },
@@ -516,12 +514,8 @@
             "paths": ["src/*/Domain/*"],
             "pattern": "public static function normalize",
             "reason": "a value that is normalized and validated is a value object (Email), so the entity and its callers never repeat the normalization",
-            "allow": [
-                "src/Product/Domain/ProductType.php"
-            ],
-            "allowReasons": {
-                "src/Product/Domain/ProductType.php": "normalizedCode trims and uppercases a product type code: it moves into a code value object with the rest of the type's codes"
-            }
+            "allow": [],
+            "allowReasons": {}
         },
         {
             "paths": [

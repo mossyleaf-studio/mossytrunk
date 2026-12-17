@@ -7,6 +7,7 @@ namespace App\Product\Application\CreateProductType;
 use App\Product\Application\ProductTypeAvailability;
 use App\Product\Domain\ProductType;
 use App\Product\Domain\ProductTypeRepository;
+use App\Product\Domain\TypeCode;
 use App\Product\Domain\TypeCodeGenerator;
 use App\Shared\Application\WorkspaceContext;
 
@@ -42,10 +43,11 @@ final readonly class ProductTypeCreator
 
     private function codeOf(string $name, ?string $code): string
     {
-        $code = ProductType::normalizedCode($code ?? '');
+        $code = trim($code ?? '');
         if ('' === $code) {
             return $this->codes->generate($name);
         }
+        $code = TypeCode::of($code)->value();
         $this->availability->assertCodeFree($code);
 
         return $code;

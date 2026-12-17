@@ -135,7 +135,7 @@ final class DbalStockedCatalogueTest extends KernelTestCase
             $items = $product->isArchived() ? [] : self::itemsOf($product, $stock[(string) $product->id()] ?? []);
             $collection = $collections[(string) $product->id()] ?? null;
             if ([] !== $items) {
-                $expected[] = [(string) $product->id(), $product->reference(), $product->name(), $product->type()->name(), $product->displayName(), $product->priceOn($channel)->amount(), $items, null === $collection ? null : [(string) $collection->id(), $collection->name()]];
+                $expected[] = [(string) $product->id(), $product->reference(), $product->name(), $product->type()->name(), $product->displayName(), $product->prices()->on($channel)->amount(), $items, null === $collection ? null : [(string) $collection->id(), $collection->name()]];
             }
         }
 

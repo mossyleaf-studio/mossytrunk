@@ -24,20 +24,21 @@ final readonly class ProductStock
         public bool $negative,
         public Money $unitCost,
         public StockPotential $potential,
+        public int $lowStockThreshold,
     ) {
     }
 
     /**
      * @param list<StockItem> $stockItems
      */
-    public static function of(Product $product, array $stockItems): self
+    public static function of(Product $product, array $stockItems, int $lowStockThreshold): self
     {
         $items = [];
         $value = Money::zero();
         $units = 0;
         foreach ($product->hasVariants() ? $product->variants() : [null] as $variant) {
             $stockItem = array_find($stockItems, static fn (StockItem $item): bool => VariantLabel::same($item->variant(), $variant));
-            $items[] = StockItemView::of($variant, $stockItem, $product->lowStockThreshold());
+            $items[] = StockItemView::of($variant, $stockItem, $lowStockThreshold);
             if (null !== $stockItem && $stockItem->onHand() > 0) {
                 $value = $value->add($stockItem->remainingValue());
                 $units += $stockItem->onHand();
@@ -51,6 +52,7 @@ final readonly class ProductStock
             array_any($items, static fn (StockItemView $item): bool => $item->negative),
             0 === $units || $value->isZero() ? $product->buyingPrice() : $value->prorate(1, $units),
             StockPotential::of(self::reported($product, $stockItems)),
+            $lowStockThreshold,
         );
     }
 

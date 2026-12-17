@@ -12,6 +12,7 @@ use App\Product\Domain\SellingPriceChange;
 use App\Reporting\Application\ProductSalesLedger;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\DateRange;
+use App\Stock\Application\LowStockThresholds;
 use App\Stock\Application\ProductStock;
 use App\Stock\Domain\StockRepository;
 use Psr\Clock\ClockInterface;
@@ -26,6 +27,7 @@ final readonly class GetProductHandler
         private ProductDesigns $designs,
         private ClockInterface $clock,
         private ProductMovements $movements,
+        private LowStockThresholds $thresholds,
     ) {
     }
 
@@ -37,7 +39,7 @@ final readonly class GetProductHandler
         $design = $this->designs->of($product->id());
 
         return new ProductDetailView(
-            ProductView::fromProduct($product, $year, $this->sales->ofProduct($product->id(), DateRange::year($year)), ProductStock::of($product, $stockItems), $design?->collection),
+            ProductView::fromProduct($product, $year, $this->sales->ofProduct($product->id(), DateRange::year($year)), ProductStock::of($product, $stockItems, $this->thresholds->of($product->id())), $design?->collection),
             $this->sales->ofProduct($product->id())->quantity ?? 0,
             $this->movements->of($product, $stockItems),
             array_reverse(array_map(static fn (SellingPriceChange $change): array => [
@@ -45,7 +47,7 @@ final readonly class GetProductHandler
                 'price' => $change->price()->amount(),
                 'since' => $change->since()->format(\DateTimeInterface::ATOM),
                 'sinceDay' => BusinessTime::day($change->since()),
-            ], $product->priceHistory())),
+            ], $product->prices()->history())),
             null === $design ? null : ['id' => $design->id, 'name' => $design->name],
         );
     }

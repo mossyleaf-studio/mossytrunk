@@ -359,7 +359,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo(path, "    public static function normalizeEmail(string $email): string\n")))
         self.assertEqual([], self.restricted_in_repo(path, "    public static function join(string $accountId, Email $email): self\n"))
         self.assertEqual([], self.restricted_in_repo("src/Identity/Domain/Email.php", "    public static function of(string $address): self\n"))
-        self.assertEqual([], self.restricted_in_repo("src/Product/Domain/ProductType.php", "    public static function normalizedCode(string $code): string\n"))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Product/Domain/ProductType.php", "    public static function normalizedCode(string $code): string\n")))
 
     def test_a_channel_a_design_and_a_supplier_order_are_removed_through_their_removal_service(self):
         self.assertEqual(1, len(self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", "$this->channels->remove($channel);\n")))
