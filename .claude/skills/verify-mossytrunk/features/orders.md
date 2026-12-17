@@ -5,6 +5,7 @@ Sales recorded as orders, usually attached to a market or fair. Each order recor
 ## Sub-features
 
 - `list`: `/orders` grouped by day with the event or "Boutique {source}" or "Hors événement"; columns Référence, Heure, Articles, Remises, Total, Bénéfice réel, Paiement, Source; 20 per page with pagination; "{n} commandes".
+- `load-failed`: when the orders (or products, supplier orders) list fails to load, a red notice "Impossible de charger la liste." with the reason and a "Réessayer" button replaces the table, never "Aucune commande.".
 - `filter-event`: select "Événement" ("Tous" or one event).
 - `filter-search`: box "Rechercher une commande" (N° de commande, date, heure…) and select "Tous les canaux".
 - `filter-unassigned`: link "{n} commandes avec un article sans produit".

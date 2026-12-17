@@ -11,12 +11,14 @@ const { t } = useI18n();
 
 defineProps({
     orders: { type: Array, required: true },
+    error: { type: Error, default: null },
 });
+const emit = defineEmits(['retry']);
 </script>
 
 <template>
-    <EmptyState v-if="orders.length === 0">{{ t('purchasing.list.empty') }}</EmptyState>
-    <DataTable remember-page v-else :items="orders" class="supplier-order-list">
+    <EmptyState v-if="orders.length === 0 && !error">{{ t('purchasing.list.empty') }}</EmptyState>
+    <DataTable remember-page v-else :items="orders" :error="error" class="supplier-order-list" @retry="emit('retry')">
         <template #head>
             <tr>
                 <th>{{ t('purchasing.list.order') }}</th>

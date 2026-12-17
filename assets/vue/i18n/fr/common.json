@@ -15,5 +15,7 @@
     "no": "Non",
     "error": "Une erreur est survenue.",
     "offline": "Vous semblez hors ligne.",
-    "timeout": "Le serveur met trop de temps à répondre."
+    "timeout": "Le serveur met trop de temps à répondre.",
+    "loadFailed": "Impossible de charger la liste.",
+    "retry": "Réessayer"
 }

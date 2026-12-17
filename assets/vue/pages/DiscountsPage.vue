@@ -5,6 +5,7 @@ import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
+import LoadFailure from '../components/ui/LoadFailure.vue';
 import DiscountRuleForm from '../components/discounts/DiscountRuleForm.vue';
 import DiscountRuleList from '../components/discounts/DiscountRuleList.vue';
 import { useDiscountRules } from '../composables/useDiscountRules.js';
@@ -17,7 +18,7 @@ import { useSaved } from '../composables/useSaved.js';
 
 const dirty = reactive({});
 
-const { rules, currentRules, pastRules, load, create, update, setActive, remove } = useDiscountRules();
+const { rules, loadError, currentRules, pastRules, load, create, update, setActive, remove } = useDiscountRules();
 const { articles: products, load: loadProducts } = useProducts();
 const { types, load: loadTypes } = useProductTypes();
 const toast = useToast();
@@ -82,7 +83,8 @@ onMounted(async () => {
         <p class="discounts-page__intro">
             {{ t('discounts.page.intro') }}
         </p>
-        <div class="discounts-page__sections">
+        <LoadFailure v-if="loadError" :error="loadError" @retry="load" />
+        <div v-else class="discounts-page__sections">
             <BaseCard :title="t('discounts.page.current')">
                 <DiscountRuleList
                     :rules="currentRules"

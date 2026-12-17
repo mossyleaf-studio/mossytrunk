@@ -52,9 +52,15 @@ final readonly class SupplierOrderStock
      */
     private function restateLines(SupplierOrder $order, \DateTimeImmutable $receivedAt): array
     {
+        $productIds = [];
+        foreach ($order->lines() as $line) {
+            $productIds[(string) $line->productId()] = $line->productId();
+        }
+        $products = $this->products->findByIds(array_values($productIds));
+        $this->stock->ofProducts(array_values($productIds));
         $restated = [];
         foreach ($order->lines() as $line) {
-            $product = $this->products->find($line->productId());
+            $product = $products[(string) $line->productId()] ?? null;
             if (null === $product || !$product->sells($line->variant())) {
                 continue;
             }

@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { ScrollAreaRoot, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from 'reka-ui';
+import LoadFailure from './LoadFailure.vue';
 import TablePagination from './TablePagination.vue';
 import { PAGE_SIZES, usePagination } from '../../composables/usePagination.js';
 import { queryNumber } from '../../composables/useQueryState.js';
@@ -12,20 +13,22 @@ const props = defineProps({
     dense: { type: Boolean, default: false },
     fit: { type: Boolean, default: false },
     fixed: { type: Boolean, default: false },
+    error: { type: Error, default: null },
 });
-
+const emit = defineEmits(['retry']);
 const pagination = usePagination(
     computed(() => props.items ?? []),
     props.pageSize,
     props.rememberPage ? { page: queryNumber('page', 1), pageSize: queryNumber('perPage', props.pageSize) } : undefined,
 );
 const paginated = computed(() => props.items !== null);
-const showPagination = computed(() => paginated.value && pagination.total.value > PAGE_SIZES[0]);
+const showPagination = computed(() => !props.error && paginated.value && pagination.total.value > PAGE_SIZES[0]);
 </script>
 
 <template>
     <div :class="['data-table', { 'data-table--dense': dense, 'data-table--fit': fit, 'data-table--fixed': fixed }]">
-        <ScrollAreaRoot class="data-table__scroll" type="hover">
+        <LoadFailure v-if="error" :error="error" @retry="emit('retry')" />
+        <ScrollAreaRoot v-else class="data-table__scroll" type="hover">
             <ScrollAreaViewport class="data-table__viewport">
                 <table class="data-table__table">
                     <thead class="data-table__head"><slot name="head" /></thead>

@@ -192,6 +192,22 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
         self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
 
+    def test_a_use_case_does_not_ask_a_repository_once_per_item_of_a_loop(self):
+        path = "src/Stock/Application/NewHandler.php"
+        loop = "foreach ($ids as $id) {\n    $product = $this->products->get($id);\n}\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, loop)))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "$items = array_map(fn (Ulid $id): Product => $this->products->find($id), $ids);\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "$items = array_map(function (Ulid $id) {\n    return $this->products->count($id);\n}, $ids);\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "foreach ($this->products->findByIds($ids) as $product) {\n    $names[] = $product->name();\n}\n"))
+        self.assertEqual([], self.restricted_in_repo(path, "foreach ($ids as $id) {\n    $names[] = $id;\n}\n$product = $this->products->get($id);\n"))
+        self.assertEqual([], self.restricted_in_repo(path, "$names = array_map(static fn (Product $product): string => $product->name(), $this->products->findByIds($ids));\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Stock/Application/StockKeeper.php", loop))
+        self.assertEqual([], self.restricted_in_repo("src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php", loop.replace("$this->products", "$this->scope")))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if "array_map" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+        self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
+
     def test_a_test_does_not_assume_the_order_of_a_repository_result(self):
         path = "tests/Functional/Event/Application/EventUseCasesTest.php"
         ordered = "self::assertSame(['a', 'b'], array_keys($events->findByIds([$a, $b])));\n"
@@ -216,6 +232,19 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyHttp.php", call))
         self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", "return $this->http->get($app, $token, $url);\n"))
         self.assertEqual([], self.restricted_in_repo("tests/Support/FakeGateway.php", call))
+
+    def test_a_paginated_table_says_when_its_load_failed(self):
+        path = "assets/vue/components/notes/NoteList.vue"
+        bare = '<DataTable remember-page dense v-else :items="notes">\n</DataTable>\n'
+        guarded = '<DataTable remember-page :error="error" :items="notes" @retry="emit(\'retry\')">\n</DataTable>\n'
+        self.assertEqual(1, len(self.restricted_in_repo(path, bare)))
+        self.assertEqual([], self.restricted_in_repo(path, guarded))
+        self.assertEqual([], self.restricted_in_repo(path, "<DataTable fit dense>\n</DataTable>\n"))
+        self.assertEqual([], self.restricted_in_repo("assets/vue/components/orders/OrderLines.vue", bare))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if "DataTable" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+        self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
 
     def test_a_modal_holding_a_form_passes_its_dirty_state(self):
         path = "assets/vue/pages/NotesPage.vue"
