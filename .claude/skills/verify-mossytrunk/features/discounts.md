@@ -13,11 +13,11 @@ Rules that lower the price of an order: automatic ones apply to orders that meet
 - `toggle`: a switch next to the status, tooltip "Lancer : la remise commence aujourd'hui" / "Arrêter : dernier jour de la remise fixé à hier"; an expired rule has no switch, only "Expirée".
 - `edit`: "Modifier {nom}" dialog "Modifier la remise".
 - `delete`: "Supprimer {nom}" with confirmation.
-- `manual-use`: a manual rule shows as a chip under "Remises manuelles" in the new-order drawer and under "Ajouter une remise" on an order.
+- `manual-use`: a manual rule shows as a chip under "Remises manuelles" in the new-order modal and under "Ajouter une remise" on an order.
 
 ## How to get to it (user POV)
 
-- Menu "Remises"; the new-order drawer and the order page use the rules; `/discounts?rule=<id>` opens that rule's edit dialog, or toasts "Cette remise n'existe plus." for an unknown id.
+- Menu "Remises"; the new-order modal and the order page use the rules; `/discounts?rule=<id>` opens that rule's edit dialog, or toasts "Cette remise n'existe plus." for an unknown id.
 
 ## Driving it with verify
 

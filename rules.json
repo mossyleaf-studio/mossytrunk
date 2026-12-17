@@ -389,6 +389,13 @@
     },
     "restricted": [
         {
+            "paths": ["assets/vue/*"],
+            "pattern": "variant=\"drawer\"",
+            "reason": "forms never open in a side panel: a short form uses the default BaseModal, a heavy one variant=\"large\" (centred on desktop, bottom sheet on mobile)",
+            "allow": [],
+            "allowReasons": {}
+        },
+        {
             "paths": ["src/*"],
             "pattern": "(?:countedAfter\\([^)\\n]*|\\$counted\\([^)\\n]*|->cancel\\([^;\\n]*)->id\\(\\)|\\$(?:line|supply|lot)->id\\(\\)->compare\\(",
             "reason": "an inventory is compared with the marker a line, supply or lot was created with (takenWith, receivedWith), which a copy keeps: a row id is fresh on a copy and would count the units again",
@@ -532,7 +539,7 @@
                 "assets/vue/pages/SupplierOrdersPage.vue"
             ],
             "allowReasons": {
-                "assets/vue/pages/SupplierOrdersPage.vue": "the new supplier order form keeps its own draft (useSupplierOrderDraft) and restores it when the drawer reopens: closing it loses nothing"
+                "assets/vue/pages/SupplierOrdersPage.vue": "the new supplier order form keeps its own draft (useSupplierOrderDraft) and restores it when the modal reopens: closing it loses nothing"
             }
           },
           {

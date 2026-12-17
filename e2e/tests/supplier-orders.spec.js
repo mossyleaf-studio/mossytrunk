@@ -109,7 +109,7 @@ test('create a supply from the order form, correct the order once received, then
     await expect(page.getByRole('row').filter({ hasText: sleeve })).toContainText('130');
 });
 
-test('an order being written survives closing the drawer, and its discount can come from the total paid', async ({ page, request }) => {
+test('an order being written survives closing the modal, and its discount can come from the total paid', async ({ page, request }) => {
     const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
     const product = await createProduct(request, { name: unique('Badge'), sellingPrice: 500 });
 

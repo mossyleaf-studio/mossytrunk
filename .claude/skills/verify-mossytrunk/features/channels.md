@@ -16,7 +16,7 @@ Where products are sold (a market stall, an online shop, direct sales), each wit
 
 ## How to get to it (user POV)
 
-- Menu "Canaux de vente"; a channel's name; the new-order drawer's "Canal de vente" select; Paramètres services link a channel to a service.
+- Menu "Canaux de vente"; a channel's name; the new-order modal's "Canal de vente" select; Paramètres services link a channel to a service.
 - Delete is hidden on the main channel.
 
 ## Driving it with verify

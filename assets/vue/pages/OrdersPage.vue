@@ -132,7 +132,7 @@ onMounted(async () => {
                 @cancel="supplyOpen = false"
             />
         </BaseModal>
-        <BaseModal v-model:open="formOpen" :dirty="dirty.formOpen" :title="t('orders.page.new')" variant="drawer">
+        <BaseModal v-model:open="formOpen" :dirty="dirty.formOpen" :title="t('orders.page.new')" variant="large">
             <OrderForm v-model:dirty="dirty.formOpen" :products="products" :discount-rules="discountRules" :channels="channels" :events="events" :submit="place" @placed="onPlaced" />
         </BaseModal>
     </AppLayout>
