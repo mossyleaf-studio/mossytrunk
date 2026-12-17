@@ -1,27 +1,16 @@
-import fs from 'node:fs';
 import { test as base, expect } from '@playwright/test';
-import { LANE_SESSIONS, signIn } from './account.js';
-
-const FIRST_LANE_PORT = 8001;
+import { sessionOfLane, urlOfLane } from './account.js';
 
 export const test = base.extend({
     laneURL: [
         async ({}, use, workerInfo) => {
-            await use(`${process.env.BASE_URL ?? 'http://localhost'}:${FIRST_LANE_PORT + workerInfo.parallelIndex}`);
+            await use(urlOfLane(workerInfo.parallelIndex + 1));
         },
         { scope: 'worker' },
     ],
     laneSession: [
-        async ({ browser, laneURL }, use, workerInfo) => {
-            const session = `${LANE_SESSIONS}/lane-${workerInfo.parallelIndex + 1}.json`;
-            if (!fs.existsSync(session)) {
-                const page = await browser.newPage({ baseURL: laneURL, locale: workerInfo.project.use.locale, storageState: undefined });
-                await signIn(page);
-                await page.context().storageState({ path: session });
-                expect((await page.request.post('/_e2e/baseline', { maxRedirects: 0 })).status()).toBe(204);
-                await page.context().close();
-            }
-            await use(session);
+        async ({}, use, workerInfo) => {
+            await use(sessionOfLane(workerInfo.parallelIndex + 1));
         },
         { scope: 'worker' },
     ],

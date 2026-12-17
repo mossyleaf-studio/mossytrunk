@@ -3,6 +3,9 @@ export const E2E_EMAIL = 'e2e@mossytrunk.local';
 export const E2E_WORKSPACE = 'E2E';
 export const LANE_SESSIONS = '.auth';
 
+export const urlOfLane = (lane) => `${process.env.BASE_URL ?? 'http://localhost'}:${8000 + lane}`;
+export const sessionOfLane = (lane) => `${LANE_SESSIONS}/lane-${lane}.json`;
+
 export async function signInWithAccount(page, account, claims = null) {
     await page.locator('input[name="username"]').fill(account);
     if (claims) await page.locator('textarea[name="claims"]').fill(JSON.stringify(claims));

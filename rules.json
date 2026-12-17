@@ -40,7 +40,7 @@
         "OIDC_TOKEN_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
         "OIDC_USERINFO_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
         "OIDC_LOGOUT_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
-        "ASSETS_DIR": "defaults to build in config/services.yaml parameters; only e2e overrides it"
+        "ASSETS_DIR": "defaults to build in config/services.yaml parameters; e2e and .env.test override it"
     },
     "singleWriter": [
         {
@@ -404,6 +404,14 @@
             "method": "priceIn",
             "allowed": ["src/Purchasing/Application/SupplierOrderStock.php", "tests/*"],
             "reason": "repricing changes the landed costs of the received lots: go through SupplierOrderStock::reprice, which follows the stock in the same step"
+        },
+        {
+            "method": "linkProduct",
+            "allowed": ["src/Design/Domain/Design.php", "tests/*"],
+            "reason": "a declination records its product only through Design::produced, so the design decides when a declination is produced and a produced one is never linked again",
+            "allowReasons": {
+                "src/Design/Domain/Design.php": "produced() is the only caller of Declination::linkProduct"
+            }
         }
     ],
     "uniqueColumns": {

@@ -13,9 +13,6 @@ export function useFormDirty(dirty: Ref<boolean>, source: () => unknown, { track
         report?.(id, value);
     };
 
-    onMounted(() => {
-        baseline = JSON.stringify(source());
-    });
     watch(source, () => {
         mark(JSON.stringify(source()) !== baseline);
     }, { deep: true });
@@ -25,6 +22,7 @@ export function useFormDirty(dirty: Ref<boolean>, source: () => unknown, { track
         baseline = JSON.stringify(source());
         mark(false);
     };
+    onMounted(settle);
 
     return { settle };
 }

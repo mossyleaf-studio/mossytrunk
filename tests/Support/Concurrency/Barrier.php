@@ -25,7 +25,8 @@ final class Barrier
             if (2 <= \count(glob($directory.'/*') ?: [])) {
                 return;
             }
-            $waiting = $connection->fetchOne("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())");
+            $connection->executeQuery('SELECT pg_stat_clear_snapshot()');
+            $waiting = $connection->fetchOne("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND wait_event = 'advisory'");
             if (is_numeric($waiting) && $waiting > 0) {
                 self::$sawWaiter = true;
 
