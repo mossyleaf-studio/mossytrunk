@@ -128,7 +128,13 @@
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
         "src/Discount/Domain/DiscountRule.php": 246,
         "src/Order/Domain/Order.php": 670,
-        "src/Product/Domain/Product.php": 397
+        "src/Product/Domain/Product.php": 397,
+        "src/Integration/Application/ImportSales/ImportSalesHandler.php": 137,
+        "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 122
+    },
+    "fileLimitReasons": {
+        "src/Integration/Application/ImportSales/ImportSalesHandler.php": "imports a connector's sales, items and cancellations in one use case: split its steps into services",
+        "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": "shapes the dashboard figures itself: move them into a view like ProductsAnalysisView"
     },
     "unconvertedJs": {
         "assets/vue/composables/connectedServiceMessages.js": "converts with the form that uses it, in the later part of #172",

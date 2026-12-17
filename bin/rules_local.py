@@ -6,6 +6,7 @@ MAX_PARAMS = 7
 MAX_PORT_METHODS = 6
 CONNECTORS = "src/Integration/Infrastructure/Connector/"
 MAX_LINES = {"src/": {".php": 300}, "assets/": {".vue": 250, ".js": 150, ".ts": 150}}
+HANDLER = ("src/*/Application/*Handler.php", 120)
 SCRIPTS = (".js", ".ts", ".vue")
 CONTEXTS = (
     "Accounting", "Design", "Discount", "Event", "Identity", "Integration", "Order", "Planning",
@@ -184,6 +185,8 @@ def rule_port_size(root, files, config):
 
 
 def default_limit(path):
+    if fnmatch.fnmatch(path, HANDLER[0]):
+        return HANDLER[1]
     for folder, limits in MAX_LINES.items():
         if path.startswith(folder):
             return limits.get(os.path.splitext(path)[1])
