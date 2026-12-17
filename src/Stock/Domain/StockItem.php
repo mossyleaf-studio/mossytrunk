@@ -112,10 +112,14 @@ class StockItem
         $this->receive($quantity, $totalCost, LotOrigin::Return, $returnedAt, $orderId);
     }
 
-    public function cancelReturnOf(Ulid $orderId): void
+    public function cancelReturnOf(Ulid $orderId): int
     {
-        $this->onHand -= $this->ledger()->removeReturnsOf($orderId, $this->countedAfter(...));
+        $returned = $this->ledger()->returnedBy($orderId);
+        $erased = $this->ledger()->removeReturnsOf($orderId, $this->countedAfter(...));
+        $this->onHand -= $erased;
         $this->ledger()->rebalance($this->onHand);
+
+        return $returned - $erased;
     }
 
     public function countedAfter(Ulid $id): bool

@@ -76,14 +76,62 @@ final class StockCheckTest extends TestCase
         self::assertSame(1, $check->unexplainedUnits());
     }
 
-    public function testADismissedGapReleasesNothing(): void
+    public function testAClassedGapGivesBackTheUnitsItsOrdersExplainedAndKeepsWhatTheClassCovers(): void
     {
         $check = $this->check(7);
         $key = new ItemKey($this->sticker->id(), null);
         $check->explain($key, 1);
         $check->dismiss($check->lines()[0]->id());
 
-        self::assertSame(0, $check->release($key, 0, 1));
+        self::assertSame(1, $check->release($key, 0, 3));
+        self::assertSame(1, $check->unexplainedUnits());
+        self::assertSame(0, $check->release($key, 0, 3));
+    }
+
+    public function testAGapClassedAgainCoversWhatWasClassedBefore(): void
+    {
+        $check = $this->check(7);
+        $key = new ItemKey($this->sticker->id(), null);
+        $line = $check->lines()[0];
+        self::assertFalse($line->isDismissed());
+        $check->explain($key, 1);
+        $check->dismiss($line->id());
+        self::assertTrue($line->isDismissed());
+        $check->release($key, 0, 1);
+        $check->dismiss($line->id());
+
+        self::assertSame(0, $check->release($key, 0, 3));
+        self::assertSame(0, $check->unexplainedUnits());
+    }
+
+    public function testWideningAGapMakesLaterOrdersExplainItAgain(): void
+    {
+        $check = $this->check(8);
+        $key = new ItemKey($this->sticker->id(), null);
+
+        self::assertSame(1, $check->widen($key, 2, 1));
+        self::assertSame(3, $check->unexplainedUnits());
+        self::assertSame(0, $check->widen($key, 0, 1));
+    }
+
+    public function testWideningAGapExplainsNothingWhenLaterOrdersAreAllExplained(): void
+    {
+        $check = $this->check(7);
+        $key = new ItemKey($this->sticker->id(), null);
+        $check->explain($key, 3);
+
+        self::assertSame(0, $check->widen($key, 1, 0));
+        self::assertSame(1, $check->unexplainedUnits());
+    }
+
+    public function testAWideningNeverMakesAGapOfASurplus(): void
+    {
+        $check = $this->check(12);
+        $key = new ItemKey($this->sticker->id(), null);
+
+        self::assertSame(0, $check->widen($key, 1, 0));
+        self::assertSame(0, $check->unexplainedUnits());
+        self::assertSame(0, $check->widen(new ItemKey($this->sticker->id(), 'unknown'), 1, 0));
     }
 
     public function testSurplusIsNotAMissingOrder(): void

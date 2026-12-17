@@ -63,11 +63,12 @@
         {
             "file": "src/Order/Domain/OrderLine.php",
             "props": ["takings", "quantity"],
-            "writers": ["__construct", "add"],
+            "writers": ["__construct", "add", "identify"],
             "mustCall": "takings->quantity",
             "writerReasons": {
                 "__construct": "the line starts with one taking of all its units",
-                "add": "units join the takings with their own moment, and the quantity is read back from them"
+                "add": "units join the takings with their own moment, and the quantity is read back from them",
+                "identify": "linking an unknown line to a product takes all its units from stock at that moment, which replaces the import's taking"
             },
             "reason": "a line's quantity is the sum of its takings, which an inventory compares one by one with its moment (K20)"
         },
@@ -292,7 +293,7 @@
         "src/Order/Domain": 99,
         "src/Purchasing/Domain": 97,
         "src/Shared/Domain": 94,
-        "src/Stock/Domain": 96
+        "src/Stock/Domain": 98
     },
     "classCrap": {
         "max": 40,

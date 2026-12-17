@@ -45,13 +45,14 @@ Preconditions:
 - **Tick an order.** On "Marché des créateurs", the link "Vérifier les commandes", then `await tick.click()` on the first unticked "Commande {réf} vérifiée". The tick stays after a reload and the progress counts it.
 - **Save a stock check.** Link "Faire l'inventaire", type one unit less than "Stock attendu" in the first row with stock, `await page.getByRole('button', { name: "Enregistrer l'inventaire" }).click()`. Toast "Inventaire enregistré : 1 article compté." and back on the event, whose banner "Commande manquante probable" now counts that unit.
 - **Classer l'écart.** In the banner, the first line's "Classer l'écart", then "Classer" in the confirm box. Toast "Écart de « … » classé." and the line leaves the banner.
+- **A classed line comes back.** Deleting an order placed after the inventory that explained units of a classed line (« Orders » page, delete icon of that order) puts those units back in the banner as « Commande manquante probable » on that event, and the line can be classed again.
 - **Proof.** `verify run .claude/skills/verify-mossytrunk/steps/events.mjs` saves shots `events-list`, `event-new-filled`, `event-created`, `event-new-from-link`, `event-edit-filled`, `event-edited`, `event-expense-filled`, `event-expense-added`, `event-expense-edited`, `event-donation-filled`, `event-donation-added`, `event-order-check-before`, `event-order-check-after`, `event-stock-check-before`, `event-stock-check-after`, `event-discrepancy-before`, `event-discrepancy-after` and prints `proof:` lines (dates, ticked order, counted line). Then:
   - `verify sql "select name, location, period_start, period_end, ready_days_before from event where name like 'Verify Market%'"` returns `Verify Market 2|Lille|<today+60>|<today+61>|2`.
   - `verify sql "select label, amount_cents, shared_over_events from event_expense where label = 'Stand verify'"` returns `Stand verify|15000|2`.
   - `verify sql "select label, amount_cents from event_donation where label = 'Boîte à dons verify'"` returns `Boîte à dons verify|2500`.
   - `verify sql "select count(*) from \"order\" where checked_at is not null"` returns `1`, the order printed as `order checked`.
   - `verify sql "select l.label, l.expected, l.counted, l.unexplained from stock_check_line l join stock_check c on c.id = l.check_id order by c.checked_at desc, l.label limit 1"` returns the printed `stock check` line with `unexplained` 1 (or 0 if that line was the one dismissed).
-  - `verify sql "select label, unexplained, dismissed from stock_check_line where dismissed"` returns one row with `unexplained` 0 and `dismissed` t.
+  - `verify sql "select label, unexplained, dismissed_units from stock_check_line where dismissed_units > 0"` returns one row with `unexplained` 0 and `dismissed_units` above 0.
 
 ## Gotchas
 
