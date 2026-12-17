@@ -2,6 +2,7 @@
 import { onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
+import BackLink from '../components/ui/BackLink.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import FormDisclosure from '../components/ui/FormDisclosure.vue';
 import { formatDate } from '../composables/useDate.js';
@@ -15,8 +16,9 @@ onMounted(load);
 
 <template>
     <AppLayout :title="t('changelog.title')">
+        <template #back><BackLink href="/settings">{{ t('changelog.back') }}</BackLink></template>
         <div class="changelog-page">
-            <p class="changelog-page__intro">{{ t('changelog.intro') }} <a href="/settings">{{ t('changelog.back') }}</a></p>
+            <p class="changelog-page__intro">{{ t('changelog.intro') }}</p>
             <BaseCard v-if="changelog && !changelog.available">
                 <p class="changelog-page__note" role="status">{{ t('changelog.unavailable') }}</p>
             </BaseCard>
@@ -24,7 +26,7 @@ onMounted(load);
                 <p class="changelog-page__note">{{ t('changelog.empty') }}</p>
             </BaseCard>
             <BaseCard v-for="(release, index) in changelog?.releases ?? []" :key="release.tag">
-                <FormDisclosure :title="release.tag" :summary="formatDate(release.publishedAt)" :open="index === 0">
+                <FormDisclosure :title="release.tag" :summary="formatDate(release.publishedAt)" keep-summary :open="index === 0">
                     <FormDisclosure v-for="section in release.sections" :key="section.title" :title="section.title || release.tag" :summary="String(section.items.length)" :open="isUserSection(section)">
                         <ul class="changelog-page__items">
                             <li v-for="(item, position) in section.items" :key="position">

@@ -66,6 +66,7 @@ test('the changelog is reached from the settings and lists the releases', async 
     await page.getByRole('link', { name: 'Nouveautés' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Nouveautés' })).toBeVisible();
     await expect(page.getByRole('button', { name: /v2030\.01\.15\.0900/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /v2030\.01\.15\.0900.*15 janv\. 2030/ })).toBeVisible();
     await expect(page.getByText('Ship the order check')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Voir la demande de fusion n° 12' })).toHaveAttribute('href', 'https://github.com/mossyleaf-studio/mossytrunk/pull/12');
     await expect(page.getByText('Tidy the fixtures')).toBeHidden();
