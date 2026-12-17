@@ -6,6 +6,8 @@ Commands run from a terminal, not from the interface. Listed so the map is compl
 
 - `app:encryption:generate-key`: prints a new `APP_ENCRYPTION_KEY` value (key for the stored service secrets).
 - `app:orders:cover-rule-discounts`: for the workspace of a given user, shares the rule discounts recorded before they kept their units between the lines they cover.
+- `app:sumup:transaction <code> --workspace=<id>`: prints what SumUp answers for one transaction, with the workspace's SumUp key (debug of an import).
+- `app:etsy:receipt <number> --workspace=<id>`: prints the Etsy receipt, its payments and ledger entries for one order, and the fee the import reads (debug of an import).
 
 ## How to get to it (user POV)
 
@@ -14,8 +16,9 @@ Commands run from a terminal, not from the interface. Listed so the map is compl
 
 ## Driving it with verify
 
-- Not driven. The first only prints a secret; the second rewrites order discount data.
+- Not driven. `generate-key` only prints a secret; `cover-rule-discounts` rewrites order discount data; the SumUp and Etsy commands call the real services and need a connected one, which this stack never has.
+- Registered check (writes nothing): `bin/console list app` in the php container shows the four.
 
 ## Gotchas
 
-- No SumUp or Etsy debug command exists in the code now: connected services are only reachable from Paramètres.
+- `app:sumup:transaction` and `app:etsy:receipt` stay outside the console transaction: a refreshed token must be committed for real.

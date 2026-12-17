@@ -17,7 +17,7 @@ Which products earn, which to restock, reprice or drop, read over a period, in s
 ## How to get to it (user POV)
 
 - Menu "Bilan produits" (`/reports/products`); a product name in Palmarès, Décisions or Matrice opens the sheet; the sheet's "Page du produit" goes to the product.
-- A past year is only readable in Palmarès and Événements; Décisions, Matrice and Stock say "Cette période est terminée : choisissez une période récente".
+- A past year is only readable in Palmarès and Événements; Décisions, Matrice and the product sheet say "Cette période est terminée : choisissez une période qui va jusqu'à aujourd'hui…", Stock says "Le stock se lit à aujourd'hui : choisissez une période qui va jusqu'à aujourd'hui…".
 
 ## Driving it with verify
 
@@ -28,3 +28,4 @@ Which products earn, which to restock, reprice or drop, read over a period, in s
 
 - Verdicts need enough orders: the fixture may show many "Trop tôt".
 - Not driven: sorting options, search, tooltips contents, matrix hover.
+- Fixture dates follow today, so `demo` and `volume` usually have sales in the current year only ("Période" offers "12 derniers mois", "Année {current}", "Depuis le début"): the past-period notices are reachable only once an earlier year has orders (in early January, or after adding an order dated last year).

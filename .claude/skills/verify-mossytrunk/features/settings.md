@@ -4,7 +4,7 @@ The workspace's own configuration: connected selling services, order, supplier o
 
 ## Sub-features
 
-- `account`: link "Gérer mon compte mossyleaf" and the workspace name "Espace de travail".
+- `account`: the workspace name "Espace de travail" and the button-link "Gérer mon compte mossyleaf" (only when the accounts URL is set; it is on this stack).
 - `services`: card "Services connectés": "Ajouter un service" lists SumUp, Etsy, the website shop ("Autre service"), and "Déjà ajouté" on those in use; each connected service shows a status (Accès incomplets, Prêt, Connecté, À connecter).
 - `service-form`: dialog "Ajouter {service}" / "Modifier {service}": fields per service (SumUp: Code marchand, Clé API; Etsy: Keystring, Shared secret, "Adresse de retour" with "Copier l'adresse de retour"; website: Adresse du site, Jeton), "Où rattacher les ventes" (Au marché du jour / En ligne), "Quand un article est inconnu" (Créer le produit / Me demander).
 - `service-actions`: per service "Importer les ventes", "Importer le catalogue", "Publier le catalogue", "Écrire les références sur {service}", "Connecter la boutique" (Etsy sign-in), "Déconnecter", edit, "Retirer".
