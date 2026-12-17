@@ -53,6 +53,12 @@
             "reason": "an event's days change only where its expenses are checked against them"
         },
         {
+            "file": "src/Design/Domain/Design.php",
+            "props": ["status"],
+            "writers": ["markValidated", "markInProgress"],
+            "reason": "a design's status changes only with the fields that go with it (validation date, bench)"
+        },
+        {
             "file": "src/Product/Domain/Product.php",
             "props": ["variants"],
             "writers": ["addVariant", "removeVariant", "renameVariant", "replaceVariants"],
@@ -64,7 +70,7 @@
         "assets/vue/layouts/AppLayout.vue": 275,
         "assets/vue/pages/DesignsPage.vue": 308,
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
-        "src/Design/Domain/Design.php": 302,
+        "src/Design/Domain/Design.php": 299,
         "src/Discount/Domain/DiscountRule.php": 246,
         "src/Order/Domain/Order.php": 720,
         "src/Product/Domain/Product.php": 397,
