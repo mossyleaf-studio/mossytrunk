@@ -38,9 +38,13 @@ const eventOptions = computed(() => [...props.events]
     .sort((a, b) => b.startDate.localeCompare(a.startDate))
     .map((event) => ({ value: event.id, label: event.name })));
 const coveringEvent = (day) => props.events.find((event) => event.startDate <= day && day <= event.endDate)?.id ?? '';
-watch([() => draft.placedAt.value, () => props.events, needsEvent], () => {
+const suggestEvent = () => {
     draft.eventId.value = needsEvent.value ? coveringEvent(draft.placedAt.value?.slice(0, 10) ?? '') : '';
-}, { immediate: true });
+};
+watch([() => draft.placedAt.value, needsEvent], suggestEvent, { immediate: true });
+watch(() => props.events, () => {
+    if (!props.events.some((event) => event.id === draft.eventId.value)) suggestEvent();
+});
 const offeredDiscounts = computed(() => manualRulesOn(props.discountRules, draft.placedAt.value?.slice(0, 10) ?? ''));
 
 async function onSubmit() {
