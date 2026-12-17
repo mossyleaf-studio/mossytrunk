@@ -64,7 +64,7 @@ Preconditions:
 - Database name of a product is "Brume"; "Sticker" is its type, shown in every label. The recipe's SQL therefore uses references (`VERIFY-LIERRE`) or bare names (`Forêt A3`).
 - Single products (no variants, like "Sticker Brume") offer "Faire de … une variante"; only products with variants ("Print Forêt") offer "Déplacer une variante de …".
 - The fixture has 2 products in low stock and 2 without a buying cost: the list counters show them.
-- Product bug, not worked around: the batch dialog "Modifier la sélection" asks "Abandonner la saisie ?" when closed untouched with Esc, a click outside or "Fermer". The recipe leaves it through "Annuler" or its save; check this path again after a change to `BaseModal` or `ProductBatchForm`.
+- The batch dialog "Modifier la sélection" closes at once with Esc, a click outside or "Fermer" while nothing was typed; typing a field first asks "Abandonner la saisie ?". Check this path again after a change to `BaseModal`, `useFormDirty` or `ProductBatchForm`.
 - The "Types de produit" dialog closes with its "Fermer" button, not Escape.
 - A product created with a type that has no variants (the "Verify" type) is single; a Print product always keeps at least one variant chip on.
 - Not driven, missing precondition: "Exporter pour {service}" needs a connected service that exports its catalogue (SumUp CSV), and no fixture workspace has one (Paramètres only adds real services, never configure one here); "Faire de {nom} une variante" needs a single product whose type offers variants, and no fixture product is both (`e2e/tests/move-variant.spec.js` covers it); the save of a supply ("Nouvelle fourniture") and type edits, archive, delete or variant renames in "Types de produit" are opened by the tour but not saved.
