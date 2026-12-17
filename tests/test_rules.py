@@ -188,6 +188,21 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, "        return round($average * self::POPULAR_PERCENT / 100, 1);\n"))
         self.assertEqual([], self.restricted_in_repo("tests/Unit/Shared/Domain/MoneyTest.php", "        $x = round($y * 100);\n"))
 
+    def test_a_required_field_of_a_connector_payload_has_no_default(self):
+        mapper = "src/Integration/Infrastructure/Connector/Fnac/FnacPayloadMapper.php"
+        for line in (
+            "        $code = Json::string($transaction['transaction_code'] ?? '');\n",
+            "        $paid = Json::number($transaction['amount'] ?? 0);\n",
+            "        $at = Json::string($receipt['create_timestamp'] ?? '0');\n",
+            "        $placed = new \\DateTimeImmutable(Json::string($transaction['timestamp']));\n",
+        ):
+            self.assertEqual(1, len(self.restricted_in_repo(mapper, line)), line)
+        self.assertEqual([], self.restricted_in_repo(mapper, "        $code = Required::string('Fnac', $transaction, 'transaction_code');\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyConnector.php", "        $id = Json::string($receipt['receipt_id'] ?? '');\n"))
+        sumup = "src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php"
+        self.assertEqual(1, len(self.restricted_in_repo(sumup, "        $code = Json::string($transaction['transaction_code'] ?? '');\n")))
+        self.assertEqual([], self.restricted_in_repo(sumup, "        $tip = Json::number($transaction['tip_amount'] ?? 0);\n"))
+
     def test_every_ordering_ends_with_the_id_of_its_rows(self):
         repository = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignRepository.php"
         self.assertEqual(1, len(self.restricted_in_repo("src/Event/Domain/Event.php", "    #[ORM\\OrderBy(['createdAt' => 'ASC'])]\n")))

@@ -61,7 +61,8 @@ final class MoneyTest extends TestCase
         yield 'below half a cent' => ['1.0049', 100];
         yield 'negative rounds away from zero' => ['-1.005', -101];
         yield 'leading dot' => ['.5', 50];
-        yield 'empty' => ['', 0];
+        yield 'trailing dot' => ['5.', 500];
+        yield 'negative leading dot' => ['-.5', -50];
         yield 'surrounding spaces' => [' 12.50 ', 1_250];
         yield 'float just under half a cent at the eighth decimal' => [0.00499999, 0];
         yield 'float just under half a cent at the ninth decimal' => [0.00499999949, 1];
@@ -73,11 +74,25 @@ final class MoneyTest extends TestCase
         self::assertSame($expected, Money::fromDecimal($amount)->amount());
     }
 
-    public function testFromDecimalRefusesWhatIsNotADecimal(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function notDecimals(): iterable
+    {
+        yield 'words' => ['12 euros'];
+        yield 'empty' => [''];
+        yield 'spaces' => [' '];
+        yield 'minus alone' => ['-'];
+        yield 'dot alone' => ['.'];
+        yield 'minus dot' => ['-.'];
+    }
+
+    #[DataProvider('notDecimals')]
+    public function testFromDecimalRefusesWhatIsNotADecimal(string $amount): void
     {
         $this->expectException(InvalidDecimalAmount::class);
 
-        Money::fromDecimal('12 euros');
+        Money::fromDecimal($amount);
     }
 
     public function testComparisons(): void

@@ -907,6 +907,19 @@
             "allowReasons": {
                 "src/Purchasing/Application/MergeSupplierOrders/MergeSupplierOrdersHandler.php": "the absorbed order's lines have moved into the order that absorbs it, received or not: this is a merge, not a deletion"
             }
+        },
+        {
+            "paths": [
+                "src/Integration/Infrastructure/Connector/*/*Mapper.php"
+            ],
+            "pattern": "\\['(?:transaction_code|timestamp|amount|receipt_id|create_timestamp|created_timestamp|update_timestamp|updated_timestamp|listing_id)'\\]\\s*\\?\\?|new \\\\DateTimeImmutable\\(Json::string\\(",
+            "reason": "a field a sale cannot do without (code, amount, timestamp, receipt id) is read through RequiredField, which refuses the sale: a default would book it today at 0 EUR",
+            "allow": [
+                "src/Integration/Infrastructure/Connector/Etsy/EtsyCatalogueMapper.php"
+            ],
+            "allowReasons": {
+                "src/Integration/Infrastructure/Connector/Etsy/EtsyCatalogueMapper.php": "reads listings for the catalogue, not sales: a listing without id or title is skipped, a missing SKU or price means none"
+            }
         }
     ]
 }

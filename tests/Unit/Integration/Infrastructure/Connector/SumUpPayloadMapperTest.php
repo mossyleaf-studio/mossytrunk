@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Integration\Infrastructure\Connector;
 
+use App\Integration\Application\Exception\InvalidServicePayload;
 use App\Integration\Application\ExternalLine;
 use App\Integration\Infrastructure\Connector\SumUp\SumUpPayloadMapper;
 use App\Order\Domain\PaymentMethod;
 use App\Tests\Support\Json;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class SumUpPayloadMapperTest extends TestCase
@@ -46,6 +48,41 @@ final class SumUpPayloadMapperTest extends TestCase
 
         self::assertSame(101, $sale->charged->amount());
         self::assertSame([268, 835], array_map(static fn (ExternalLine $line): int => $line->unitPrice->amount(), $sale->lines));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function requiredFields(): iterable
+    {
+        yield 'transaction code' => ['transaction_code'];
+        yield 'timestamp' => ['timestamp'];
+        yield 'amount' => ['amount'];
+    }
+
+    #[DataProvider('requiredFields')]
+    public function testASaleMissingARequiredFieldIsRefused(string $field): void
+    {
+        $transaction = ['transaction_code' => 'T1', 'timestamp' => '2030-03-14T10:00:00Z', 'amount' => 4.0, 'products' => [['name' => 'Mousse', 'price' => 4.0, 'quantity' => 1]]];
+        unset($transaction[$field]);
+
+        $this->expectException(InvalidServicePayload::class);
+        (new SumUpPayloadMapper())->sale($transaction);
+    }
+
+    public function testASaleWithABlankOrUnreadableRequiredFieldIsRefused(): void
+    {
+        $mapper = new SumUpPayloadMapper();
+        $base = ['transaction_code' => 'T1', 'timestamp' => '2030-03-14T10:00:00Z', 'amount' => 4.0];
+
+        foreach ([['timestamp' => ''], ['timestamp' => 'not a date'], ['timestamp' => null], ['amount' => ''], ['amount' => null], ['amount' => 'many'], ['transaction_code' => ' ']] as $broken) {
+            try {
+                $mapper->sale($broken + $base);
+                self::fail('A sale with '.json_encode($broken).' was booked.');
+            } catch (InvalidServicePayload) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 
     public function testKeypadAmountsHaveNoName(): void
