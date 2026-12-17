@@ -23,7 +23,8 @@ import { useCheckedChannel, useOrders } from '../composables/useOrders.js';
 import { useDiscountRules } from '../composables/useDiscountRules.js';
 import { useProducts } from '../composables/useProducts.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
+import { useMutation } from '../composables/useMutation.js';
 
 const { orders, eventFilter, load, place, removeSelected, addSupplies, recomputeCharges, fillMissingCosts, missingCosts } = useOrders();
 const { channels, load: loadChannels } = useSalesChannels();
@@ -32,8 +33,9 @@ const { articles: products, load: loadProducts } = useProducts();
 const { events, load: loadEvents } = useEvents();
 const { rules: discountRules, load: loadDiscountRules } = useDiscountRules();
 const services = useServices();
-const toast = useToast();
 const { t } = useI18n();
+const { run, busy: filling } = useMutation({ reload: () => load() });
+const done = useSaved({ reload: () => load() });
 const importers = shallowRef([]);
 const readyImporters = computed(() => importers.value.filter((importer) => isReady(importer.service)));
 const syncing = ref(false);
@@ -42,45 +44,32 @@ const lastPlacedId = ref(null);
 const checkedIds = ref([]);
 const { channel: checkedChannel, supplyBlocker } = useCheckedChannel(orders, checkedIds, channels);
 const supplyOpen = ref(false);
-const filling = ref(false);
 
-async function onFillCosts() {
-    filling.value = true;
-    try {
-        const { filled } = await fillMissingCosts();
-        if (filled > 0) toast.success(t('orders.page.costsFilled', filled));
-        else toast.error(t('orders.page.noCostToFill'));
-        await load();
-    } finally {
-        filling.value = false;
-    }
+async function fillCosts() {
+    const { filled } = await fillMissingCosts();
+    if (filled === 0) throw new Error(t('orders.page.noCostToFill'));
+    return filled;
 }
 
+const onFillCosts = () => run(fillCosts, (filled) => t('orders.page.costsFilled', filled));
+
 async function deleteChecked() {
-    const { deleted } = await removeSelected(checkedIds.value);
-    toast.success(t('orders.selection.deleted', deleted));
-    checkedIds.value = [];
-    await load();
+    if (await run(() => removeSelected(checkedIds.value), ({ deleted }) => t('orders.selection.deleted', deleted))) checkedIds.value = [];
 }
 
 async function recomputeChecked() {
-    const { updated } = await recomputeCharges(checkedIds.value);
-    toast.success(t('orders.selection.recomputed', updated));
-    checkedIds.value = [];
-    await load();
+    if (await run(() => recomputeCharges(checkedIds.value), ({ updated }) => t('orders.selection.recomputed', updated))) checkedIds.value = [];
 }
 
 async function onSuppliesAdded(count) {
     supplyOpen.value = false;
-    toast.success(t('orders.supplies.addedTo', count));
     checkedIds.value = [];
-    await load();
+    await done(t('orders.supplies.addedTo', count));
 }
 
 async function onPlaced(order) {
-    toast.success(t('orders.page.placed', { reference: order.reference }));
     lastPlacedId.value = order.id;
-    await load();
+    await done(t('orders.page.placed', { reference: order.reference }));
 }
 
 async function sync() {

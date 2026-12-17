@@ -20,7 +20,8 @@ import { listUrl } from '../composables/useQueryState.js';
 import { useProducts } from '../composables/useProducts.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { SUPPLIER_ORDER_STATUSES, useSupplierOrders, useSuppliers } from '../composables/usePurchasing.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
+import { useMutation } from '../composables/useMutation.js';
 
 const { t } = useI18n();
 
@@ -32,7 +33,9 @@ const { loadOne, update, remove, receive, merge, list } = useSupplierOrders();
 const { suppliers, load: loadSuppliers, save: saveSupplier } = useSuppliers();
 const { products, load: loadProducts } = useProducts();
 const { load: loadTypes } = useProductTypes();
-const toast = useToast();
+
+const { run } = useMutation();
+const done = useSaved({ reload: () => load() });
 
 const order = ref(null);
 const editOpen = ref(false);
@@ -51,24 +54,21 @@ async function saveAndReload(id, payload) {
 
 async function onSaved() {
     editOpen.value = false;
-    toast.success(t('purchasing.detail.updated', { reference: order.value.reference }));
-    await load();
+    await done(t('purchasing.detail.updated', { reference: order.value.reference }));
 }
 
 async function onRemove() {
-    if (await toast.attempt(() => remove(props.orderId), t('purchasing.detail.deleted', { reference: order.value.reference }))) visit(listUrl('/supplier-orders'));
+    if (await run(() => remove(props.orderId), t('purchasing.detail.deleted', { reference: order.value.reference }))) visit(listUrl('/supplier-orders'));
 }
 
 async function onMerged(absorbed) {
     mergeOpen.value = false;
-    toast.success(t('purchasing.detail.merged', { reference: absorbed.reference, target: order.value.reference }));
-    await Promise.all([load(), loadProducts()]);
+    await done(t('purchasing.detail.merged', { reference: absorbed.reference, target: order.value.reference }), () => Promise.all([load(), loadProducts()]));
 }
 
 async function onReceived() {
     receiving.value = false;
-    toast.success(t('purchasing.detail.received', { reference: order.value.reference }));
-    await load();
+    await done(t('purchasing.detail.received', { reference: order.value.reference }));
 }
 
 onMounted(() => Promise.all([load(), loadSuppliers(), loadProducts(), loadTypes()]));

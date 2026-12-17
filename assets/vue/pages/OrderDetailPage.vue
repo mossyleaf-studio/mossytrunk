@@ -28,7 +28,7 @@ import { manualRulesOn, useDiscountRules } from '../composables/useDiscountRules
 import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useModalTarget } from '../composables/useModalTarget.js';
 import { useMutation } from '../composables/useMutation.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
 import { formatDate, formatDateTime } from '../composables/useDate.js';
 import { visit } from '../composables/useNavigation.js';
 import { listUrl } from '../composables/useQueryState.js';
@@ -42,8 +42,8 @@ const { order, load, remove, refund, identifyLine, splitLine, mergeWith, candida
 const { rules: discountRules, load: loadDiscountRules } = useDiscountRules();
 const { channels, load: loadChannels } = useSalesChannels();
 const { articles: products, load: loadProducts } = useProducts();
-const toast = useToast();
 const { run } = useMutation({ reload: () => load() });
+const done = useSaved({ reload: () => load() });
 const postageOpen = ref(false);
 const noteOpen = ref(false);
 const supplyOpen = ref(false);
@@ -57,20 +57,17 @@ const channelSupplies = computed(() => channels.value.find((channel) => channel.
 
 async function onPostageSaved() {
     postageOpen.value = false;
-    toast.success(t('orders.postage.saved'));
-    await load();
+    await done(t('orders.postage.saved'));
 }
 
 async function onNoteSaved() {
     noteOpen.value = false;
-    toast.success(t('orders.note.saved'));
-    await load();
+    await done(t('orders.note.saved'));
 }
 
 async function onSupplyAdded() {
     supplyOpen.value = false;
-    toast.success(t('orders.supplies.added'));
-    await load();
+    await done(t('orders.supplies.added'));
 }
 
 async function onSupplyRemoved(supply) {
@@ -79,8 +76,7 @@ async function onSupplyRemoved(supply) {
 
 async function onDiscountGranted(name) {
     discountOpen.value = false;
-    toast.success(t('orders.discounts.granted', { name }));
-    await load();
+    await done(t('orders.discounts.granted', { name }));
 }
 
 async function onDiscountWithdrawn(discount) {
@@ -89,20 +85,17 @@ async function onDiscountWithdrawn(discount) {
 
 async function onMerged(other) {
     mergeOpen.value = false;
-    toast.success(t('orders.merge.done', { reference: other.reference }));
-    await load();
+    await done(t('orders.merge.done', { reference: other.reference }));
 }
 
 async function onIdentified(name) {
     identifying.value = null;
-    toast.success(t('orders.identify.saved', { name }));
-    await load();
+    await done(t('orders.identify.saved', { name }));
 }
 
 async function onSplit() {
     splitting.value = null;
-    toast.success(t('orders.split.saved'));
-    await load();
+    await done(t('orders.split.saved'));
 }
 
 async function onRefund() {

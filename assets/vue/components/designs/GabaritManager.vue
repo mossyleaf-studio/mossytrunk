@@ -40,16 +40,14 @@ function edit(gabarit) {
     errors.value = {};
 }
 
-async function onRemove(gabarit) {
-    try {
+function onRemove(gabarit) {
+    return run(async () => {
         await props.remove(gabarit.id);
         if (editingId.value === gabarit.id) {
             edit(null);
         }
         emit('removed', gabarit.name);
-    } catch (error) {
-        errors.value = { name: error.message };
-    }
+    });
 }
 
 function onSubmit() {

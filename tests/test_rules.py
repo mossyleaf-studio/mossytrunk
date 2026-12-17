@@ -109,6 +109,9 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    toast.success(t('x'));\n")))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    const archive = useMutation(archiveProduct, t('x'));\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useMutation.js", "    if (message) toast.success(message);\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useSaved.js", "        toast.success(message);\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    await done(t('x'));\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    await run(() => archive(id), t('x'));\n"))
 
     def test_a_page_shows_no_success_message_through_toast_attempt(self):
         path = "assets/vue/pages/ProductsPage.vue"
@@ -192,9 +195,18 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
 
     def test_only_the_workspace_lock_takes_a_database_lock(self):
-        for call in ("$connection->executeStatement('SELECT pg_advisory_xact_lock(1)');", "$query->setLockMode(LockMode::PESSIMISTIC_WRITE);", "'SELECT id FROM stock_item FOR UPDATE'"):
+        for call in ("$connection->fetchOne('SELECT pg_advisory_xact_lock(1)');", "$query->setLockMode(LockMode::PESSIMISTIC_WRITE);", "'SELECT id FROM stock_item FOR UPDATE'"):
             self.assertEqual(1, len(self.restricted_in_repo("src/Stock/Application/Restock/RestockHandler.php", call + "\n")), call)
             self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php", call + "\n"), call)
+
+    def test_raw_sql_writes_stay_in_the_listed_files(self):
+        call = "$this->connection->executeStatement('DELETE FROM stock_item');\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Stock/Application/Restock/RestockHandler.php", call)))
+        self.assertEqual([], self.restricted_in_repo("src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php", call))
+        self.assertEqual([], self.restricted_in_repo("src/Stock/Application/Restock/RestockHandler.php", "$this->connection->fetchOne('SELECT 1');\n"))
+        self.assertEqual([], self.restricted_in_repo("tests/Support/ActsAsUser.php", call))
+        entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))["restricted"] if "executeStatement" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
 
     def test_a_handler_of_a_route_with_its_own_transaction_writes_through_atomic_change(self):
         path = "src/Integration/Application/ImportSales/ImportSalesHandler.php"

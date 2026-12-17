@@ -21,7 +21,7 @@ import { useProductTypes } from '../composables/useProductTypes.js';
 import { visit } from '../composables/useNavigation.js';
 import { listUrl } from '../composables/useQueryState.js';
 import { useMutation } from '../composables/useMutation.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
 
 const props = defineProps({
     designId: { type: String, required: true },
@@ -33,8 +33,8 @@ const { gabarits, load: loadGabarits } = useGabarits();
 const { load: loadTypes } = useProductTypes();
 const { designRelease, load: loadRelease } = useDesignRelease(props.designId);
 const releases = useReleaseActions({ reload: loadRelease });
-const toast = useToast();
 const { run } = useMutation({ reload: () => load() });
+const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const editOpen = ref(false);
 const releaseOpen = ref(false);
@@ -51,21 +51,19 @@ const onWithdraw = (declination) => run(() => withdraw(declination.id), t('desig
 const onBench = (current) => run(() => workOn(current), t(current ? 'designs.detail.backOnBench' : 'designs.detail.setAside'));
 
 async function onAdjusted(declination) {
-    toast.success(t('designs.detail.adjusted', { name: declination.gabarit.name }));
-    await Promise.all([load(), loadTypes()]);
+    await done(t('designs.detail.adjusted', { name: declination.gabarit.name }), () => Promise.all([load(), loadTypes()]));
 }
 
 const onValidate = () => run(validate, ({ productsCreated }) => t('designs.detail.validated', productsCreated));
 
 async function onRemove() {
     const { name } = design.value;
-    if (await toast.attempt(remove, t('designs.detail.removed', { name }))) visit(listUrl('/designs'));
+    if (await useMutation().run(remove, t('designs.detail.removed', { name }))) visit(listUrl('/designs'));
 }
 
 async function onSaved({ name }) {
     editOpen.value = false;
-    toast.success(t('designs.detail.updated', { name }));
-    await Promise.all([load(), loadRelease()]);
+    await done(t('designs.detail.updated', { name }), () => Promise.all([load(), loadRelease()]));
 }
 
 async function onReleaseSaved() {

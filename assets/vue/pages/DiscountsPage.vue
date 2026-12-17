@@ -13,12 +13,14 @@ import { useProductTypes } from '../composables/useProductTypes.js';
 import { takeQuery } from '../composables/useQueryState.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
 
 const { rules, currentRules, pastRules, load, create, update, setActive, remove } = useDiscountRules();
 const { articles: products, load: loadProducts } = useProducts();
 const { types, load: loadTypes } = useProductTypes();
 const toast = useToast();
 const { run } = useMutation({ reload: () => load() });
+const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const modalOpen = ref(false);
 const editing = ref(null);
@@ -37,9 +39,8 @@ function openEdit(rule) {
 }
 
 async function onSaved(name) {
-    toast.success(t(editing.value ? 'discounts.page.updated' : 'discounts.page.created', { name }));
     modalOpen.value = false;
-    await load();
+    await done(t(editing.value ? 'discounts.page.updated' : 'discounts.page.created', { name }));
 }
 
 async function onToggle(rule, running) {

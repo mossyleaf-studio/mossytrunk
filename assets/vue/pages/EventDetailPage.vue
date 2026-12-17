@@ -21,7 +21,7 @@ import { usePlanning } from '../composables/usePlanning.js';
 import { useStock } from '../composables/useStock.js';
 import { listUrl } from '../composables/useQueryState.js';
 import { useMutation } from '../composables/useMutation.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
 import { useTypeColors } from '../composables/useTypeColor.js';
 
 const props = defineProps({
@@ -30,8 +30,8 @@ const props = defineProps({
 
 const { event, report, target, preparation, load, update, addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation } = useEvent(props.eventId);
 const { colors: typeColors, load: loadTypes } = useTypeColors();
-const toast = useToast();
 const { run } = useMutation({ reload: () => load() });
+const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const { stockChecks, dismiss } = useStock();
 const checks = ref([]);
@@ -62,20 +62,17 @@ function openExpense(expense = null) {
 
 async function onEventSaved(name) {
     editOpen.value = false;
-    toast.success(t('events.detail.updated', { name }));
-    await load();
+    await done(t('events.detail.updated', { name }));
 }
 
 async function onExpenseSaved(label) {
     expenseOpen.value = false;
-    toast.success(t(editingExpense.value ? 'events.detail.expenseUpdated' : 'events.detail.expenseAdded', { label }));
-    await load();
+    await done(t(editingExpense.value ? 'events.detail.expenseUpdated' : 'events.detail.expenseAdded', { label }));
 }
 
 async function onRestockSaved(supplier) {
     restockOpen.value = false;
-    toast.success(t(editingRestock.value ? 'planning.restock.toast.revised' : 'planning.restock.toast.planned', { supplier }));
-    await load();
+    await done(t(editingRestock.value ? 'planning.restock.toast.revised' : 'planning.restock.toast.planned', { supplier }));
 }
 
 async function onDismissed(line) {
@@ -88,8 +85,7 @@ async function onExpenseRemoved(expense) {
 
 async function onDonationSaved(amount) {
     donationOpen.value = false;
-    toast.success(t('events.detail.donationAdded', { amount: formatCents(amount) }));
-    await load();
+    await done(t('events.detail.donationAdded', { amount: formatCents(amount) }));
 }
 
 async function onDonationRemoved(donation) {

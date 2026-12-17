@@ -11,17 +11,16 @@ import EventList from '../components/events/EventList.vue';
 import EventForm from '../components/events/EventForm.vue';
 import { useEvents } from '../composables/useEvents.js';
 import { takeQuery } from '../composables/useQueryState.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
 
 const { upcoming, past, load, create } = useEvents();
-const toast = useToast();
 const { t } = useI18n();
+const done = useSaved({ reload: load });
 const modalOpen = ref(takeQuery('new') !== null);
 
 async function onSaved(name) {
-    toast.success(t('events.page.created', { name }));
     modalOpen.value = false;
-    await load();
+    await done(t('events.page.created', { name }));
 }
 
 onMounted(load);

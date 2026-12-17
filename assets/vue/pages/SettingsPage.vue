@@ -10,7 +10,7 @@ import ReferenceFormats from '../components/settings/ReferenceFormats.vue';
 import ReferenceFormatForm from '../components/settings/ReferenceFormatForm.vue';
 import PlanningSettingsForm from '../components/settings/PlanningSettingsForm.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
 import { useSession } from '../composables/useSession.js';
 import { useReferenceFormats } from '../composables/useReferenceFormats.js';
 import { usePlanningSettings } from '../composables/usePlanningSettings.js';
@@ -18,8 +18,9 @@ import { usePlanningSettings } from '../composables/usePlanningSettings.js';
 const { t } = useI18n();
 
 const session = useSession();
-const toast = useToast();
 const references = useReferenceFormats();
+const done = useSaved({ reload: () => references.load() });
+const planningSaved = useSaved();
 const planningSettings = usePlanningSettings();
 
 const editingFormat = ref(null);
@@ -33,10 +34,9 @@ function openFormat(format) {
 
 async function onFormatSaved(renamed) {
     formatModalOpen.value = false;
-    toast.success(renamed > 0
+    await done(renamed > 0
         ? t('settings.references.renamed', { kind: formatKind.value, count: renamed }, renamed)
         : t('settings.references.saved', { kind: formatKind.value }));
-    await references.load();
 }
 
 onMounted(async () => {
@@ -62,7 +62,7 @@ onMounted(async () => {
                     v-if="planningSettings.settings.value"
                     :settings="planningSettings.settings.value"
                     :submit="planningSettings.define"
-                    @saved="toast.success(t('settings.planning.saved'))"
+                    @saved="planningSaved(t('settings.planning.saved'))"
                 />
             </BaseCard>
             <BaseCard :title="t('settings.appearance.title')">

@@ -10,12 +10,14 @@ import PlanningSummary from '../components/planning/PlanningSummary.vue';
 import PlanningTimeline from '../components/planning/PlanningTimeline.vue';
 import RestockForm from '../components/planning/RestockForm.vue';
 import { agendaOf, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
+import { useMutation } from '../composables/useMutation.js';
 
 const { planning, load, cancelRestock } = usePlanning();
 const { tickedItem: onTick } = useReleaseActions({ reload: load });
-const toast = useToast();
 const { t } = useI18n();
+const { run } = useMutation({ reload: load });
+const done = useSaved({ reload: load });
 
 const agenda = computed(() => ({ late: agendaOf(planning.value, 'late'), thisWeek: agendaOf(planning.value, 'thisWeek'), later: agendaOf(planning.value, 'later'), waiting: agendaOf(planning.value, 'waiting') }));
 const restockOpen = ref(false);
@@ -26,18 +28,12 @@ function openRestock(restock = null) {
     restockOpen.value = true;
 }
 
-async function refresh(action, successMessage = null) {
-    await toast.attempt(action, successMessage);
-    await load();
-}
-
 async function onRestockSaved(supplier) {
     restockOpen.value = false;
-    toast.success(t(editingRestock.value ? 'planning.restock.toast.revised' : 'planning.restock.toast.planned', { supplier }));
-    await load();
+    await done(t(editingRestock.value ? 'planning.restock.toast.revised' : 'planning.restock.toast.planned', { supplier }));
 }
 
-const onRestockCancelled = (restock) => refresh(() => cancelRestock(restock.id), t('planning.restock.toast.cancelled', { supplier: restock.supplier.name }));
+const onRestockCancelled = (restock) => run(() => cancelRestock(restock.id), t('planning.restock.toast.cancelled', { supplier: restock.supplier.name }));
 
 onMounted(load);
 </script>

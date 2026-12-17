@@ -19,24 +19,6 @@
         "icons": [
             "assets/vue/components/reports/AbcConcentration.vue"
         ],
-        "toast-outside-mutation": [
-            "assets/vue/pages/AccountingPage.vue",
-            "assets/vue/pages/ChannelDetailPage.vue",
-            "assets/vue/pages/ChannelsPage.vue",
-            "assets/vue/pages/DesignDetailPage.vue",
-            "assets/vue/pages/DesignsPage.vue",
-            "assets/vue/pages/DiscountsPage.vue",
-            "assets/vue/pages/EventDetailPage.vue",
-            "assets/vue/pages/EventsPage.vue",
-            "assets/vue/pages/OrderDetailPage.vue",
-            "assets/vue/pages/OrdersPage.vue",
-            "assets/vue/pages/PlanningPage.vue",
-            "assets/vue/pages/ProductDetailPage.vue",
-            "assets/vue/pages/ProductsPage.vue",
-            "assets/vue/pages/SettingsPage.vue",
-            "assets/vue/pages/SupplierOrderDetailPage.vue",
-            "assets/vue/pages/SupplierOrdersPage.vue"
-        ],
         "own-transaction": [
             "src/Integration/Presentation/Api/ImportSalesController.php",
             "src/Integration/Presentation/Api/PublishCatalogueController.php",
@@ -86,7 +68,7 @@
     ],
     "fileLimits": {
         "assets/vue/layouts/AppLayout.vue": 275,
-        "assets/vue/pages/DesignsPage.vue": 308,
+        "assets/vue/pages/DesignsPage.vue": 306,
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
         "src/Design/Domain/Design.php": 299,
         "src/Discount/Domain/DiscountRule.php": 246,
@@ -253,6 +235,21 @@
             }
         },
         {
+            "pattern": "executeStatement\\(",
+            "paths": [
+                "src/*"
+            ],
+            "allow": [
+                "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php",
+                "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php"
+            ],
+            "reason": "a raw SQL write skips the unit of work and every repository's workspace scope: write through the entities, or allow the file here with its reason",
+            "allowReasons": {
+                "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php": "takes the workspace advisory lock, writes nothing",
+                "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php": "relabels seven tables in set-based statements inside the caller's transaction (RenameTypeVariantHandler runs it in an AtomicChange)"
+            }
+        },
+        {
             "pattern": "function __invoke\\(",
             "paths": [
                 "src/Integration/Application/ImportSales/ImportSalesHandler.php",
@@ -323,14 +320,10 @@
             "pattern": "\\b(saving|busy|pending)\\.value =",
             "reason": "busy state comes from useFormSubmit or useMutation, which hold the re-entry guard: a hand-set flag lets a second click through",
             "allow": [
-                "assets/vue/pages/OrderCheckPage.vue",
-                "assets/vue/pages/AccountingPage.vue",
-                "assets/vue/components/ui/CreatableSelect.vue"
+                "assets/vue/pages/OrderCheckPage.vue"
             ],
             "allowReasons": {
-                "assets/vue/pages/OrderCheckPage.vue": "tracks a set of order ids saving at once, one flag per row",
-                "assets/vue/pages/AccountingPage.vue": "onDeclare sets its own flag around toast.attempt before reloading the overview",
-                "assets/vue/components/ui/CreatableSelect.vue": "flag around the creation of an option, outside a form submit"
+                "assets/vue/pages/OrderCheckPage.vue": "tracks a set of order ids saving at once, one flag per row"
             }
         }
     ]
