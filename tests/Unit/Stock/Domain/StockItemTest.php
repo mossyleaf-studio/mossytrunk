@@ -9,6 +9,7 @@ use App\Product\Domain\Product;
 use App\Shared\Domain\Money;
 use App\Stock\Domain\Exception\InvalidStock;
 use App\Stock\Domain\LotOrigin;
+use App\Stock\Domain\ReturnedUnits;
 use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockLot;
 use App\Tests\Support\Costs;
@@ -175,12 +176,12 @@ final class StockItemTest extends TestCase
         $stock->takeBack(2, Money::cents(300), self::at('2026-02-01'), $orderId);
         $stock->takeBack(4, Money::cents(300), self::at('2026-02-02'), new Ulid());
 
-        self::assertSame(0, $stock->cancelReturnOf($orderId));
+        self::assertSame([], $stock->cancelReturnOf($orderId));
 
         $stock->takeBack(2, Money::cents(300), self::at('2026-02-03'), $orderId);
         $stock->correctTo(11, Money::cents(90), self::at('2026-04-01'));
 
-        self::assertSame(2, $stock->cancelReturnOf($orderId));
+        self::assertSame([2], array_map(static fn (ReturnedUnits $returned): int => $returned->quantity, $stock->cancelReturnOf($orderId)));
     }
 
     public function testAbsorbingAnItemKeepsTheLaterInventory(): void
@@ -195,6 +196,63 @@ final class StockItemTest extends TestCase
 
         self::assertTrue($target->countedAfter($order));
         self::assertTrue($counted->countedAfter($order));
+    }
+
+    public function testAReturnOfTheAbsorbedItemIsNotCountedByTheCountOfTheItemAbsorbingIt(): void
+    {
+        $order = new Ulid();
+        $source = $this->stock();
+        $source->takeBack(2, Money::cents(300), self::at('2026-02-01'), $order);
+        $target = $this->stock();
+        $target->correctTo(0, Money::cents(90), self::at('2026-04-01'));
+
+        $target->absorb($source);
+        $target->cancelReturnOf($order);
+
+        self::assertSame(0, $target->onHand());
+    }
+
+    public function testAReturnOfTheItemAbsorbingIsNotCountedByTheCountOfTheAbsorbedItem(): void
+    {
+        $order = new Ulid();
+        $target = $this->stock();
+        $target->takeBack(2, Money::cents(300), self::at('2026-02-01'), $order);
+        $source = $this->stock();
+        $source->correctTo(0, Money::cents(90), self::at('2026-04-01'));
+
+        $target->absorb($source);
+        $target->cancelReturnOf($order);
+
+        self::assertSame(0, $target->onHand());
+    }
+
+    public function testAReturnCountedByBothItemsStaysCountedWhenAbsorbed(): void
+    {
+        $order = new Ulid();
+        $source = $this->stock();
+        $source->takeBack(2, Money::cents(300), self::at('2026-02-01'), $order);
+        $source->correctTo(2, Money::cents(90), self::at('2026-04-01'));
+        $target = $this->stock();
+        $target->correctTo(0, Money::cents(90), self::at('2026-04-02'));
+
+        $target->absorb($source);
+        $target->cancelReturnOf($order);
+
+        self::assertSame(2, $target->onHand());
+    }
+
+    public function testAReturnCountedByItsOwnItemStaysCountedWhenAbsorbed(): void
+    {
+        $order = new Ulid();
+        $source = $this->stock();
+        $source->takeBack(2, Money::cents(300), self::at('2026-02-01'), $order);
+        $source->correctTo(2, Money::cents(90), self::at('2026-04-01'));
+        $target = $this->stock();
+
+        $target->absorb($source);
+        $target->cancelReturnOf($order);
+
+        self::assertSame(2, $target->onHand());
     }
 
     public function testAStockItemBelongsToItsProductsWorkspace(): void

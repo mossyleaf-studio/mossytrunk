@@ -11,6 +11,12 @@ final readonly class Taking
     public function __construct(
         public Ulid $takenWith,
         public int $quantity,
+        public ?Ulid $countedFrom = null,
     ) {
+    }
+
+    public function countedSince(): Ulid
+    {
+        return $this->countedFrom ?? $this->takenWith;
     }
 }

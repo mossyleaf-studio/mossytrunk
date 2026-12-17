@@ -26,10 +26,10 @@ final readonly class SalesHistoryMove
     {
         $unitCost = $this->stockItems->find($target->id(), $targetVariant)?->firstPurchaseUnitCost() ?? $target->buyingPrice();
 
+        $this->stock->move($source, $variant, $target, $targetVariant);
         foreach ($this->orders->selling($source->id()) as $order) {
             $this->movedSales->move($order, $source->id(), $variant, $target, $targetVariant, $unitCost);
         }
-        $this->stock->move($source, $variant, $target, $targetVariant);
         foreach ($this->externalItems->linkedTo($source->id()) as $item) {
             $item->relink($source->id(), $variant, $target->id(), $to->variant);
         }

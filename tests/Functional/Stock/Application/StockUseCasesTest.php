@@ -324,6 +324,37 @@ final class StockUseCasesTest extends KernelTestCase
         self::assertSame([10, 0], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits]);
     }
 
+    public function testDeletingARefundedOrderBetweenTwoInventoriesNarrowsTheSecondGapAndLaterOrdersTakeFromStock(): void
+    {
+        $first = $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 5)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 2)]));
+        self::getContainer()->get(RefundOrderHandler::class)((string) $first->id());
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 5)]));
+        $this->place('2026-07-11 18:00', [new RequestedLine($this->tshirt, 'S', 5)]);
+        $this->clear();
+        self::assertSame(2, $this->product($this->tshirt)->onHand);
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $first->id());
+        $this->clear();
+
+        self::assertSame([0, 0], [$this->product($this->tshirt)->onHand, $this->checks()[1]->unexplainedUnits]);
+    }
+
+    public function testDeletingAnOrderCountedThenMovedOntoAnotherCountedItemGivesItsUnitBack(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        $order = $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 1)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($hoodie, 'M', 1)]));
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+        self::assertSame(0, $this->product($hoodie)->onHand);
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $order->id());
+        $this->clear();
+
+        self::assertSame(1, $this->product($hoodie)->onHand);
+    }
+
     public function testDeletingAnOrderWhoseUnknownLineWasIdentifiedAfterAnInventoryLeavesTheCount(): void
     {
         ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']);
