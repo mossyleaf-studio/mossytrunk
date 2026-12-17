@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Product\Application\BatchUpdateProducts;
 
+use App\Product\Application\OfferedVariants;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductType;
 use App\Shared\Domain\Money;
@@ -15,6 +16,7 @@ final readonly class ProductBatchPatch
         private ?ProductType $type,
         private SellingRepricing $selling,
         private ?ChannelRepricing $repricing,
+        private OfferedVariants $offered,
     ) {
     }
 
@@ -28,7 +30,7 @@ final readonly class ProductBatchPatch
             $product->alertBelow($this->command->lowStockThreshold);
         }
         if (null !== $this->type) {
-            $product->classify($this->type);
+            $this->offered->classify($product, $this->type);
         }
         $this->changeVariants($product);
         $product->assertVariantChosen();
@@ -40,8 +42,8 @@ final readonly class ProductBatchPatch
             $product->removeVariant(trim($variant));
         }
         foreach ($this->command->addVariants as $variant) {
-            if (!$product->hasVariant(trim($variant))) {
-                $product->addVariant($variant);
+            if (null === $product->variantNamed(trim($variant))) {
+                $this->offered->add($product, $variant);
             }
         }
     }

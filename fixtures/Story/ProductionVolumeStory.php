@@ -91,7 +91,7 @@ final class ProductionVolumeStory extends Story
         array_multisort(array_map(static fn (Product $product): float => faker()->randomFloat(6), $ranked), $ranked);
 
         $packaging = ProductTypeFactory::createOne(['workspace' => $this->workspace, 'name' => 'Emballage', 'code' => 'EMB', 'color' => ProductType::paletteColor(6)]);
-        $this->sleeve = $this->persisted(Product::supply($this->workspace, 'EMB-POCHETTE', 'Pochette', $packaging, new \DateTimeImmutable(), ['Petite', 'Grande']));
+        $this->sleeve = $this->persisted(Product::supply($this->workspace, 'EMB-POCHETTE', 'Pochette', $packaging, new \DateTimeImmutable(), $packaging->offerVariants(['Petite', 'Grande'])));
         $this->sleeve->bought(Money::cents(5));
         $this->persisted(Product::supply($this->workspace, 'EMB-CARTON', 'Carton', $packaging, new \DateTimeImmutable()))->bought(Money::cents(80));
         foreach ($this->sleeve->variants() as $variant) {

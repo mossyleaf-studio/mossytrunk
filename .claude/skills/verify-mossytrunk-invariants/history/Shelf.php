@@ -307,7 +307,7 @@ final class Shelf
     {
         [$product, $variant] = self::ITEMS[$name];
 
-        return null === $variant || $this->products[$product]->hasVariant($variant);
+        return null === $variant || $this->products[$product]->sells($variant);
     }
 
     private function place(int $number, ?string $event, string $name, int $quantity): void

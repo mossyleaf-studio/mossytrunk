@@ -305,6 +305,34 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("only-callers", [("src/Order/Application/Recompute/RecomputeHandler.php", call)], config))
         self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/Order.php", "public function chargesOn($event) {}\n")], config))
 
+    def configured(self, key, **match):
+        entries = json.loads((Path(__file__).parents[1] / "rules.json").read_text())[key]
+        return next(entry for entry in entries if all(entry.get(name) == value for name, value in match.items()))
+
+    def test_a_product_changes_its_variants_only_through_product_variants(self):
+        entry = self.configured("singleWriter", file="src/Product/Domain/Product.php")
+        config = {"singleWriter": [entry]}
+        path = entry["file"]
+        guarded = "function addVariant() { $this->variants = $this->variantSet()->with($v)->labels(); }\n"
+        sneaky = "function classify() { $this->variants[] = $v; }\n"
+        forgetful = "function removeVariant() { $this->variants = array_values($this->variants); }\n"
+        others = "".join("function %s() { $this->variants = $this->variantSet()->labels(); }\n" % name for name in entry["writers"] if name != "addVariant")
+        self.assertEqual([], self.repo("single-writer", [(path, guarded + others)], config))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + others + sneaky)], config)))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + others.replace("function removeVariant() { $this->variants = $this->variantSet()->labels(); }", forgetful.strip()))], config)))
+
+    def test_only_product_use_cases_offer_variants_to_a_type(self):
+        for method in ("offerVariant", "offerVariants"):
+            entry = self.configured("onlyCallers", method=method)
+            config = {"onlyCallers": [entry]}
+            call = "$type->%s($variants);\n" % method
+            self.assertEqual(1, len(self.repo("only-callers", [("src/Product/Domain/Product.php", call)], config)))
+            self.assertEqual(1, len(self.repo("only-callers", [("src/Integration/Application/ImportSales/ExternalItemCreator.php", call)], config)))
+            self.assertEqual([], self.repo("only-callers", [("src/Product/Application/NewProducts.php", call)], config))
+            self.assertEqual([], self.repo("only-callers", [("tests/Unit/Product/Domain/ProductTest.php", call)], config))
+            outside = [glob for glob in entry["allowed"] if not glob.startswith(("src/Product/Application/", "tests/"))]
+            self.assertEqual([], [glob for glob in outside if glob not in entry["allowReasons"]])
+
     def test_restricted_patterns_are_refused_in_their_paths(self):
         entry = {"paths": ["src/*"], "pattern": r"\bexit\(", "allow": ["src/Kernel.php"], "reason": "no exit"}
         config = {"restricted": [entry]}

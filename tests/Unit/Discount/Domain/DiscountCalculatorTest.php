@@ -41,9 +41,9 @@ final class DiscountCalculatorTest extends TestCase
     {
         $this->printType = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
         $this->stickerType = ProductType::create(TestWorkspace::get(), 'Sticker', 'STI');
-        $this->forest = Product::create(TestWorkspace::get(), 'PRI-FORET', 'Forêt', Money::cents(1_500), variants: ['A4', 'A3'], type: $this->printType, now: TestMoment::get());
+        $this->forest = Product::create(TestWorkspace::get(), 'PRI-FORET', 'Forêt', Money::cents(1_500), variants: $this->printType->offerVariants(['A4', 'A3']), type: $this->printType, now: TestMoment::get());
         $this->river = Product::create(TestWorkspace::get(), 'PRI-RIVIERE', 'Rivière', Money::cents(1_500), type: $this->printType, now: TestMoment::get());
-        $this->lake = Product::create(TestWorkspace::get(), 'PRI-LAC', 'Lac', Money::cents(1_500), variants: ['A3'], type: $this->printType, now: TestMoment::get());
+        $this->lake = Product::create(TestWorkspace::get(), 'PRI-LAC', 'Lac', Money::cents(1_500), variants: $this->printType->offerVariants(['A3']), type: $this->printType, now: TestMoment::get());
         $this->sticker = Product::create(TestWorkspace::get(), 'STI-MOUSSE', 'Mousse', Money::cents(400), type: $this->stickerType, now: TestMoment::get());
         $this->holoSticker = Product::create(TestWorkspace::get(), 'STI-HOLO', 'Holo', Money::cents(600), type: $this->stickerType, now: TestMoment::get());
         $this->tshirt = Product::create(TestWorkspace::get(), 'TSH', 'T-shirt', Money::cents(2_500), TestProductType::get(), TestMoment::get());

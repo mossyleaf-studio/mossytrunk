@@ -271,7 +271,7 @@ final class DiscountRuleTest extends TestCase
     {
         $forest = $this->print('Forêt', ['A3']);
         $shirts = $this->known(ProductType::create(TestWorkspace::get(), 'T-shirt', 'TSH'));
-        $shirt = $this->known(Product::create(TestWorkspace::get(), 'TSH-MOU', 'Mousse', Money::cents(2_000), $shirts, TestMoment::get(), ['A3']));
+        $shirt = $this->known(Product::create(TestWorkspace::get(), 'TSH-MOU', 'Mousse', Money::cents(2_000), $shirts, TestMoment::get(), $shirts->offerVariants(['A3'])));
         $rule = $this->rule([DiscountTargets::on(1, $this->print, 'A3'), DiscountTargets::on(1, $forest, 'A3'), DiscountTargets::on(1, $shirts, 'A3'), DiscountTargets::on(1, $shirt, 'A3')]);
 
         $rule->renameVariant($this->print->id(), [$forest->id()], 'a3', 'Grand');
@@ -301,7 +301,7 @@ final class DiscountRuleTest extends TestCase
      */
     private function print(string $name, array $variants = []): Product
     {
-        return $this->known(Product::create(TestWorkspace::get(), 'PRI-'.$name, $name, Money::cents(1_500), $this->print, TestMoment::get(), $variants));
+        return $this->known(Product::create(TestWorkspace::get(), 'PRI-'.$name, $name, Money::cents(1_500), $this->print, TestMoment::get(), $this->print->offerVariants($variants)));
     }
 
     /**
