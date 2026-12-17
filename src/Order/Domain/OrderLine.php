@@ -160,6 +160,11 @@ class OrderLine
         return $this->unitPrice->multiply($this->quantity);
     }
 
+    public function knownCost(): ?Money
+    {
+        return null === $this->costCents ? null : Money::cents($this->costCents);
+    }
+
     public function cost(): Money
     {
         return Money::cents($this->costCents ?? 0);

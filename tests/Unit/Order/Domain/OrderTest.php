@@ -534,6 +534,18 @@ final class OrderTest extends TestCase
         self::assertSame([0, 80], array_map(static fn ($line): int => $line->cost()->amount(), $order->lines()));
     }
 
+    public function testMergingTwoLinesWithAnUnknownCostKeepsTheCostUnknown(): void
+    {
+        $free = Product::create(TestWorkspace::get(), 'FRE', 'Free', Money::cents(250), TestProductType::get(), TestMoment::get());
+        $receipt = static fn (string $code): ImportedReceipt => new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents(250), Money::zero(), null, null, [], 'Remise SumUp', 'Frais');
+        $first = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($free->sellable(null), 1)], $receipt('TX1'), []);
+        $second = Order::imported('CMD-2', TestWorkspace::get(), $this->event, null, [new OrderedItem($free->sellable(null), 1)], $receipt('TX2'), []);
+
+        (new OrderMerge())->absorb($first, $second, new NoChannelCharges());
+
+        self::assertSame([2, 1, 0], [$first->lines()[0]->quantity(), $first->unknownCostLines(), $first->costOfGoods()->amount()]);
+    }
+
     public function testAmountsWithoutProductStayOnTheirOwnLines(): void
     {
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([

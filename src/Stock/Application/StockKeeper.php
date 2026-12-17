@@ -45,19 +45,22 @@ final readonly class StockKeeper
             }
             $quantity = $ordered->quantity;
             $cost = Money::zero();
+            $priced = false;
 
             foreach ($checks as $check) {
                 $explained = $check->explain(new ItemKey($productId, $item->variant), $quantity);
                 $quantity -= $explained->quantity;
                 $cost = $cost->add($explained->cost);
+                $priced = $priced || $explained->quantity > 0;
             }
 
             if ($quantity > 0) {
                 $stock = $this->stock->for($this->products->get($productId), $item->variant);
+                $priced = $priced || $stock->pricesUnits($item->buyingPrice);
                 $cost = $cost->add($stock->withdraw($quantity, $item->buyingPrice));
             }
 
-            return $ordered->costing($cost);
+            return $priced ? $ordered->costing($cost) : $ordered;
         }, $items);
     }
 

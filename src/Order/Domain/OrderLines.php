@@ -45,7 +45,7 @@ final readonly class OrderLines
                 $this->lines->add($line->copyInto($this->order));
                 continue;
             }
-            $twin->add($line->quantity(), $line->cost());
+            $twin->add($line->quantity(), $line->knownCost());
         }
     }
 
@@ -60,7 +60,7 @@ final readonly class OrderLines
                 $line->reassign($to);
                 continue;
             }
-            $twin->add($line->quantity(), $line->cost());
+            $twin->add($line->quantity(), $line->knownCost());
             $this->lines->removeElement($line);
         }
     }

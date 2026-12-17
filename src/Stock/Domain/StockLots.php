@@ -149,6 +149,11 @@ final class StockLots
         }
     }
 
+    public function hasUnits(): bool
+    {
+        return $this->remainingUnits() > 0;
+    }
+
     private function remainingUnits(): int
     {
         return array_sum(array_map(static fn (StockLot $lot): int => $lot->remaining(), $this->sorted()));
