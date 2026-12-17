@@ -1,7 +1,6 @@
 import { test, expect } from '../tests/support/test.js';
 import { signIn } from '../tests/support/account.js';
 import { createEvent, createProduct, createType, placeOrder } from '../tests/support/api.js';
-import { unique } from '../tests/support/unique.js';
 
 const BATCHES = Number(process.env.SOAK_BATCHES || 25);
 const ROUNDS_PER_BATCH = 5;
