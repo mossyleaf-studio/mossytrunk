@@ -545,7 +545,7 @@
         },
         {
             "paths": ["assets/vue/*.vue"],
-            "pattern": "<td\\b[^>]*>(?:(?!</td>)[\\s\\S])*?(?:>\\s*—\\s*<|'—')",
+            "pattern": "<td\\b[^>]*>(?:(?!</td>)[\\s\\S])*?(?:(?<=>)\\s*—\\s*<|'—')",
             "reason": "an empty table cell is blank, never a dash: a dash reads as a value and a 0,00 € as an amount",
             "allow": [
                 "assets/vue/components/reports/EventHeat.vue"
