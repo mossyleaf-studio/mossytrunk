@@ -180,6 +180,34 @@ class LocalRulesTest(unittest.TestCase):
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         return self.repo("restricted", [(path, text)], config)
 
+    def test_an_inventory_is_compared_with_a_creation_marker_never_a_row_id(self):
+        path = "src/Stock/Application/WithdrawalCancellation.php"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "        if (!$stock->countedAfter($line->id())) {\n")))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Stock/Domain/StockLots.php", "            if (!$counted($lot->id())) {\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "        if (!$stock->countedAfter($line->takenWith())) {\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Stock/Domain/StockLots.php", "            if (!$counted($lot->receivedWith())) {\n"))
+        keeper = "src/Stock/Application/StockKeeper.php"
+        self.assertEqual(1, len(self.restricted_in_repo(keeper, "            $this->cancellation->cancel($stock, $order->eventId(), $line->id(), $line->quantity());\n")))
+        self.assertEqual([], self.restricted_in_repo(keeper, "            $this->cancellation->cancel($stock, $order->eventId(), $line->takenWith(), $line->quantity());\n"))
+        self.assertEqual(1, len(self.restricted_in_repo(path, "                if ($line->isFor($key) && $line->id()->compare($check->id()) > 0) {\n")))
+        self.assertEqual([], self.restricted_in_repo(path, "                if ($line->isFor($key) && $line->takenWith()->compare($check->id()) > 0) {\n"))
+
+    def test_a_lot_copy_built_with_new_self_keeps_the_marker_of_its_original(self):
+        path = "src/Stock/Domain/StockLot.php"
+        lost = "    public function copyFor(StockItem $item): self\n    {\n        $copy = new self($item, $this->quantity);\n\n        return $copy;\n    }\n"
+        kept = "    public function copyFor(StockItem $item): self\n    {\n        $copy = new self($item, $this->quantity);\n        $copy->receivedWith = $this->receivedWith;\n\n        return $copy;\n    }\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, lost)))
+        self.assertEqual([], self.restricted_in_repo(path, kept))
+        self.assertEqual([], self.restricted_in_repo(path, "    public function received(StockItem $item): self\n    {\n        return new self($item, 1);\n    }\n"))
+
+    def test_a_copy_with_a_fresh_id_keeps_the_marker_of_its_original(self):
+        path = "src/Order/Domain/OrderLine.php"
+        lost = "    public function copyInto(Order $order): self\n    {\n        $copy = clone $this;\n        $copy->id = new Ulid();\n        return $copy;\n    }\n"
+        kept = "    public function copyInto(Order $order): self\n    {\n        $copy = clone $this;\n        $copy->id = new Ulid();\n        $copy->takenWith = $this->takenWith;\n        return $copy;\n    }\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, lost)))
+        self.assertEqual([], self.restricted_in_repo(path, kept))
+        self.assertEqual([], self.restricted_in_repo("src/Purchasing/Domain/SupplierOrderLine.php", lost))
+
     def test_a_decimal_amount_is_not_turned_into_cents_with_a_float(self):
         path = "src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php"
         self.assertEqual(1, len(self.restricted_in_repo(path, "        return (int) round((float) $euros * 100);\n")))

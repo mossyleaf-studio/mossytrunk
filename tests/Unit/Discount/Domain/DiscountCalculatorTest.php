@@ -145,6 +145,20 @@ final class DiscountCalculatorTest extends TestCase
         self::assertEquals([new AppliedDiscount('B: T-shirt −20 %', Money::cents(500), $big->id())], self::withoutCovers($discounts));
     }
 
+    public function testRulesOfTheSameNameAndSavingApplyInIdOrderWhateverTheInputOrder(): void
+    {
+        $first = $this->rule('T-shirt −2 €', [DiscountTargets::on(1, $this->tshirt)], DiscountAction::amountOff(Money::cents(200)));
+        $second = $this->rule('T-shirt −2 €', [DiscountTargets::on(1, $this->tshirt)], DiscountAction::amountOff(Money::cents(200)));
+        [$lower, $higher] = strcmp((string) $first->id(), (string) $second->id()) < 0 ? [$first, $second] : [$second, $first];
+        $basket = [$this->line($this->tshirt, 1)];
+
+        foreach ([[$lower, $higher], [$higher, $lower]] as $rules) {
+            $discounts = $this->calculator->calculate($basket, $rules, $this->now);
+
+            self::assertEquals([new AppliedDiscount('T-shirt −2 €', Money::cents(200), $lower->id())], self::withoutCovers($discounts));
+        }
+    }
+
     public function testRulesOnlyApplyWithinTheirValidityPeriodBoundsIncluded(): void
     {
         $rule = $this->rule(

@@ -60,7 +60,7 @@ final readonly class WithdrawalCancellation
                 continue;
             }
             foreach ([...$order->lines(), ...$order->supplies()] as $line) {
-                if ($line->isFor($key) && $line->id()->compare($check->id()) > 0 && !$line->id()->equals($except)) {
+                if ($line->isFor($key) && $line->takenWith()->compare($check->id()) > 0 && !$line->takenWith()->equals($except)) {
                     $units += $line->quantity();
                 }
             }

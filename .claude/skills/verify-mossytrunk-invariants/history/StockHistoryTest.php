@@ -40,6 +40,54 @@ final class StockHistoryTest extends TestCase
         fwrite(\STDOUT, "\nKNOWN FINDING, deleting an order after an inventory that later changed the shelf\n{$finding}\n");
     }
 
+    public function testDeletingAMergedOrderCountedByALaterInventoryLeavesTheCount(): void
+    {
+        $shelf = $this->played([
+            ['restock', 'sticker', 10, 1_000], ['restock', 'shirt S', 10, 1_000],
+            ['place', 0, 'Lyon', 'sticker', 1], ['place', 1, 'Lyon', 'shirt S', 2],
+            ['count', 'Lyon', 'sticker', 9], ['count', 'Lyon', 'shirt S', 8],
+            ['merge orders', 0, 1], ['delete', 0],
+        ]);
+
+        self::assertSame([9, 8], [$shelf->contents(false)['sticker'][0], $shelf->contents(false)['shirt S'][0]]);
+    }
+
+    public function testDeletingAMergedOrderWhoseSuppliesWereCountedByALaterInventoryLeavesTheCount(): void
+    {
+        $shelf = $this->played([
+            ['restock', 'sleeve', 100, 1_000], ['restock', 'sticker', 10, 1_000],
+            ['place', 0, 'Lyon', 'sticker', 1], ['place', 1, 'Lyon', 'sticker', 1], ['use sleeves on', 1, 3],
+            ['count', 'Lyon', 'sleeve', 97],
+            ['merge orders', 0, 1], ['delete', 0],
+        ]);
+
+        self::assertSame(97, $shelf->contents(false)['sleeve'][0]);
+    }
+
+    public function testCancellingAReturnMovedWithItsVariantAfterAnInventoryLeavesTheCount(): void
+    {
+        $shelf = $this->played([
+            ['restock', 'shirt S', 10, 1_000], ['place', 0, 'Lyon', 'shirt S', 4], ['refund', 0],
+            ['count', 'Lyon', 'shirt S', 10],
+            ['move', 'shirt S', 'shirt M'], ['delete', 0],
+        ]);
+
+        self::assertSame(10, $shelf->contents(false)['shirt M'][0]);
+    }
+
+    /**
+     * @param list<array<mixed>> $steps
+     */
+    private function played(array $steps): Shelf
+    {
+        $shelf = $this->shelf();
+        foreach ($steps as $step) {
+            $shelf->apply($step);
+        }
+
+        return $shelf;
+    }
+
     /**
      * @param list<string>|null $kinds
      *
