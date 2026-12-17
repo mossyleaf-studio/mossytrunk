@@ -121,10 +121,30 @@ final class AccountUseCasesTest extends KernelTestCase
     {
         $first = $this->signIn(new SignIn('account-1', 'louis@example.com'));
 
-        $again = $this->signIn(new SignIn('account-1', 'lou@example.com'));
+        $again = $this->signIn(new SignIn('account-1', 'lou@example.com', emailVerified: true));
 
         self::assertSame($first->id()->toBase32(), $again->id()->toBase32());
         self::assertSame('lou@example.com', $again->email());
+    }
+
+    public function testAnUnverifiedEmailChangeLeavesTheStoredEmail(): void
+    {
+        $this->signIn(new SignIn('account-1', 'louis@example.com'));
+
+        $again = $this->signIn(new SignIn('account-1', 'lou@example.com'));
+
+        self::assertSame('louis@example.com', $again->email());
+    }
+
+    public function testAnUnverifiedEmailDoesNotLockOutItsVerifiedOwner(): void
+    {
+        self::openTransaction();
+        $squatter = $this->signIn(new SignIn('account-1', 'first@example.com'));
+        $this->signIn(new SignIn('account-1', 'owner@example.com'));
+
+        $owner = $this->signIn(new SignIn('account-2', 'owner@example.com', 'Owner', emailVerified: true));
+
+        self::assertNotEquals($squatter->id(), $owner->id());
     }
 
     public function testAnEmailAlreadyLinkedToAnotherAccountIsRefused(): void
@@ -143,7 +163,7 @@ final class AccountUseCasesTest extends KernelTestCase
 
         $this->expectExceptionObject(new EmailAlreadyUsed('louis@example.com'));
 
-        $this->signIn(new SignIn('account-2', 'louis@example.com'));
+        $this->signIn(new SignIn('account-2', 'louis@example.com', emailVerified: true));
     }
 
     private function signIn(SignIn $command): User

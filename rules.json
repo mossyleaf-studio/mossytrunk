@@ -247,6 +247,14 @@
     },
     "onlyCallers": [
         {
+            "method": "changeEmail",
+            "allowed": ["src/Identity/Application/SignIn/SignInHandler.php", "tests/*"],
+            "reason": "an address is taken from the account only at sign-in, and only when the account says it is verified: elsewhere it would let someone claim an address its owner has not proved",
+            "allowReasons": {
+                "src/Identity/Application/SignIn/SignInHandler.php": "followEmail calls it only for a verified email"
+            }
+        },
+        {
             "method": "consume",
             "allowed": ["src/Stock/Domain/StockLots.php", "tests/*"],
             "reason": "a lot is consumed through StockLots, which takes the oldest lots first"
