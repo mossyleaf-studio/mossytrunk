@@ -194,6 +194,7 @@ shared:
 stock:
     counted_twice: '« {item} » est compté deux fois.'
     empty_stock_check: 'L''inventaire doit compter au moins un article.'
+    inconsistent_lot_remaining: 'Un lot ne peut pas contenir un nombre négatif d''unités ni plus que ce qu''il a reçu.'
     negative_count: 'La quantité comptée ne peut pas être négative.'
     non_positive_quantity: 'La quantité doit être supérieure à zéro.'
     nothing_to_resolve: 'Cet écart est déjà expliqué.'

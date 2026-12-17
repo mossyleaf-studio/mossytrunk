@@ -32,7 +32,7 @@ git diff --stat afe4a23c -- src migrations
 | --- | --- | --- |
 | **Two requests at the same moment give the same result as one after the other.** Otherwise a sale, a refund or a parcel silently disappears from the stock, or counts twice. | the handlers behind the 19 API calls in `overlap/Shop.php`, their SQL, the indexes | `overlap/`: real requests on a real Postgres |
 | **The units on hand are what came in minus what went out, and the lots agree.** Otherwise the shops sell units that are gone, or hide units still there. | `StockItem`, `StockLot`, `StockCheck`, `StockKeeper`, `SupplierOrder`, `SupplierOrderStock` | `history/StockHistoryTest` |
-| **What was paid for the stock is the cost of the units sold plus the cost of those left, to the cent, the oldest lot first.** Otherwise every margin and result is wrong. | `StockItem::withdraw`, `StockLot::take`, `Money::prorate` | same |
+| **What was paid for the stock is the cost of the units sold plus the cost of those left, to the cent, the oldest lot first.** Otherwise every margin and result is wrong. | `StockItem::withdraw`, `StockLot::consume`, `Money::prorate` | same |
 | **Deleting an order leaves the stock as if it had never been placed** (K7). Otherwise correcting a mistake makes a new one. | `StockKeeper::cancelSale`, `StockItem::cancelWithdrawal`, `cancelReturnOf` | same |
 | **An order records what its lines add up to** (O20, O21), **and linking, splitting, merging or moving keeps its total.** Otherwise the turnover declared is not the one sold. | `Order`, `OrderLine`, `DiscountShares`, `CostAllocation`, `AppliedDiscount` | `history/OrderFiguresTest` |
 
@@ -76,7 +76,7 @@ Each check was seen failing on a broken copy of the code:
 | --- | --- |
 | the unique index on imported sales dropped | `import a new sale + import a new sale` |
 | `StockItem::absorb` forgets the balance; `restate` does not rebalance; `moveLotsOf` forgets a lot | units on hand |
-| `StockLot::take` rounds each unit alone | cost of the units |
+| `StockLot::consume` rounds each unit alone | cost of the units |
 | `cancelReturnOf` does nothing | deleting an order |
 | `recordSales()` taken out of `splitLine`; postage not recorded; leftover cents dropped; shipping dropped by a merge | order figures |
 

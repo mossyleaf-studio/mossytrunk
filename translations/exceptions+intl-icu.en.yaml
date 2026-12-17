@@ -194,6 +194,7 @@ shared:
 stock:
     counted_twice: '“{item}” is counted twice.'
     empty_stock_check: 'The stock check must count at least one item.'
+    inconsistent_lot_remaining: 'A lot cannot hold a negative number of units or more than it received.'
     negative_count: 'The counted quantity cannot be negative.'
     non_positive_quantity: 'The quantity must be greater than zero.'
     nothing_to_resolve: 'This discrepancy is already explained.'
