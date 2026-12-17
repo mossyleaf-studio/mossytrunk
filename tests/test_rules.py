@@ -751,6 +751,19 @@ class LocalRulesTest(unittest.TestCase):
         self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + guarded + identify + counted)))
         self.assertTrue(any("reprice() changes takings, quantity" in why for why in problems(constructor + add + identify + counted + sneaky)))
 
+    def test_a_merge_checks_that_the_orders_are_open(self):
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        path = "src/Order/Domain/Order.php"
+        unguarded = "class Order {\n    public function takeIn(self $other): void\n    {\n        $this->paymentMethod = $other->paymentMethod;\n    }\n}\n"
+        guarded = unguarded.replace("{\n        $this->paymentMethod", "{\n        $this->assertOpen();\n        $this->paymentMethod")
+
+        def problems(text):
+            return [why for why in self.repo("single-writer", [(path, text)], config) if "takeIn" in why]
+
+        self.assertEqual(1, len(problems(unguarded)))
+        self.assertIn("takeIn() must call assertOpen()", problems(unguarded)[0])
+        self.assertEqual([], problems(guarded))
+
     def test_single_writer_entries_follow_the_code(self):
         entry = {"file": "src/Order/Domain/Order.php", "props": ["lines"], "writers": ["addLine"], "reason": "guarded"}
         self.assertEqual(1, len(self.repo("single-writer", [], {"singleWriter": [entry]})))
