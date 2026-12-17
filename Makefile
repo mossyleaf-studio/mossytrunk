@@ -1,6 +1,7 @@
 IMAGE ?= docker.io/injust/mossytrunk
 DEPLOY_HOST ?= debian@duprat.cloud
 DEPLOY_DIR ?= /mnt/mossytrunk
+SMOKE_URL ?= https://mossytrunk.mossyleaf.studio
 CHECKS = cs phpstan deptrac audit crap lint-js test-js
 lint-js:
 	npm run lint
@@ -24,7 +25,7 @@ RULES_BEFORE = rules-test
 
 include common.mk
 
-.PHONY: lint-js rules-test test-timing mutation soak
+.PHONY: lint-js rules-test test-timing mutation soak smoke-prod
 
 test-timing: db-test ## Wall-clock budgets of the heavy pages (#[Group('timing')]), without coverage
 	$(PHP) php bin/phpunit --group timing
@@ -35,3 +36,6 @@ mutation: ## Infection on the money and stock domain (unit suite), fails when a 
 
 soak: assets-e2e ## Soak one never-restarted e2e worker (SOAK_BATCHES, default 25); on demand, not in qa or CI
 	$(MAKE) e2e-run E2E_LANES=1 PLAYWRIGHT_ARGS="--config soak.config.js"
+
+smoke-prod: ## Read-only anonymous checks of SMOKE_URL (health, sign-in redirect, assets); make deploy runs them after each deploy
+	sh bin/smoke-prod $(SMOKE_URL)
