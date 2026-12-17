@@ -13,7 +13,7 @@ require_once __DIR__.'/Till.php';
 final class OrderFiguresTest extends TestCase
 {
     private const array CHANGES_IN_THE_HISTORIES = ['place', 'placeOn', 'imported', 'refund', 'takeIn', 'recomputeCharges', 'stamp', 'fillMissingCosts', 'recost', 'useSupply', 'returnSupply', 'moveSales', 'raisePricesTo', 'coverDiscounts', 'identifyLine', 'splitLine', 'grantDiscount', 'withdrawDiscount'];
-    private const array CHANGES_NO_FIGURE = ['annotate', 'changeReference', 'settleSaleFee', 'cancel', 'reopen', 'check', 'uncheck'];
+    private const array CHANGES_NO_FIGURE = ['annotate', 'changeReference', 'settleSaleFee', 'cancel', 'check', 'uncheck'];
     private const array READS = ['note', 'subtotal', 'discountTotal', 'total', 'shipping', 'costOfGoods', 'id', 'reference', 'referenceSubject', 'channelId', 'eventId', 'placedAt', 'source', 'importedSales', 'saleFees', 'isCancelled', 'isRefunded', 'refundedAt', 'checkedAt', 'channelCharges', 'postage', 'channelCosts', 'profit', 'unknownCostLines', 'unidentifiedLines', 'supplies', 'suppliesCost', 'paymentMethod', 'lines', 'lineToIdentify', 'itemCount', 'appliedDiscounts', 'workspace'];
 
     public function testAnOrderAlwaysRecordsWhatItsLinesAddUpTo(): void

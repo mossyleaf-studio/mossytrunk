@@ -309,12 +309,6 @@ class Order implements Referenced
         $this->status = OrderStatus::Cancelled;
     }
 
-    public function reopen(): void
-    {
-        $this->status = OrderStatus::Open;
-        $this->refundedAt = null;
-    }
-
     public function isCancelled(): bool
     {
         return OrderStatus::Cancelled === $this->status;

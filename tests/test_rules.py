@@ -533,11 +533,11 @@ class LocalRulesTest(unittest.TestCase):
         for write in ("$this->lines->add($line);", "$this->supplies->removeElement($supply);", "$this->importedSales->clear();", "$this->importedSales = [];"):
             self.assertEqual(1, len(self.repo("single-writer", [(path, wrapped + "function sneaky() { %s }\n" % write)], config)), write)
 
-    def test_an_order_status_changes_only_in_refund_cancel_and_reopen(self):
+    def test_an_order_status_changes_only_in_refund_and_cancel(self):
         entry, config = self.order_writer("status")
         path = entry["file"]
         writers = "".join("function %s() { $this->status = $s; $this->refundedAt = $at; }\n" % name for name in entry["writers"])
-        self.assertEqual(["refund", "cancel", "reopen"], entry["writers"])
+        self.assertEqual(["refund", "cancel"], entry["writers"])
         self.assertEqual([], self.repo("single-writer", [(path, writers + "function isRefunded() { return $this->status !== $s; }\n")], config))
         self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function settle() { $this->status = $s; }\n")], config)))
         self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function settle() { $this->refundedAt = $at; }\n")], config)))

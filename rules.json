@@ -49,8 +49,8 @@
         {
             "file": "src/Order/Domain/Order.php",
             "props": ["status", "refundedAt"],
-            "writers": ["refund", "cancel", "reopen"],
-            "reason": "an order's status changes only with the date that goes with it, through the three methods that open, refund or cancel it"
+            "writers": ["refund", "cancel"],
+            "reason": "an order's status changes only with the date that goes with it, through the methods that refund or cancel it"
         },
         {
             "file": "src/Order/Domain/Order.php",
@@ -109,7 +109,7 @@
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 676,
+        "src/Order/Domain/Order.php": 670,
         "src/Product/Domain/Product.php": 397
     },
     "unconvertedJs": {
@@ -199,7 +199,7 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 90,
+            "App\\Order\\Domain\\Order": 89,
             "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 40
         }

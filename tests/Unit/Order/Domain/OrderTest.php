@@ -453,18 +453,6 @@ final class OrderTest extends TestCase
         self::assertFalse($this->imported('TX2', 1, 400)->isCancelled());
     }
 
-    public function testAReopenedOrderIsOpenAgainWithoutARefundDate(): void
-    {
-        $order = $this->imported('TX1', 1, 400);
-        $order->cancel(self::at('2026-07-20 10:00'));
-
-        $order->reopen();
-
-        self::assertSame([false, false, null], [$order->isRefunded(), $order->isCancelled(), $order->refundedAt()]);
-        $order->refund(self::at('2026-07-21 10:00'));
-        self::assertSame([true, false], [$order->isRefunded(), $order->isCancelled()]);
-    }
-
     /**
      * @param list<AppliedDiscount> $rules
      */
