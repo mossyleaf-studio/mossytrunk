@@ -24,7 +24,14 @@ RULES_BEFORE = rules-test
 
 include common.mk
 
-.PHONY: lint-js rules-test test-timing
+.PHONY: lint-js rules-test test-timing mutation soak
 
 test-timing: db-test ## Wall-clock budgets of the heavy pages (#[Group('timing')]), without coverage
 	$(PHP) php bin/phpunit --group timing
+
+mutation: ## Infection on the money and stock domain (unit suite), fails when a folder's MSI falls below its ratchet in rules.json
+	$(PHP) vendor/bin/infection --threads=max --no-progress --logger-github=false
+	$(PHP) php bin/mutation var/infection/infection.json
+
+soak: assets-e2e ## Soak one never-restarted e2e worker (SOAK_BATCHES, default 25); on demand, not in qa or CI
+	$(MAKE) e2e-run E2E_LANES=1 PLAYWRIGHT_ARGS="--config soak.config.js"
