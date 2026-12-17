@@ -296,6 +296,21 @@ final class StockUseCasesTest extends KernelTestCase
         self::assertSame([8, 1], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits], 'ten units, counted eight: two missing, one explained by the later order');
     }
 
+    public function testDeletingAnOrderDoesNotGiveBackUnitsALaterInventoryAlreadyCounted(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $first = $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 7)]));
+        $this->place('2026-07-11 18:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 6)]));
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $first->id());
+        $this->clear();
+
+        self::assertSame(6, $this->product($this->sticker)->onHand);
+    }
+
     public function testDeletingARefundedOrderCountedByALaterInventoryDoesNotOpenAGap(): void
     {
         $this->restock($this->sticker, null, 10, 1_000);

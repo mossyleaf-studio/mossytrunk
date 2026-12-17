@@ -30,9 +30,19 @@ final readonly class CountedGap
             return;
         }
 
-        $explainedAgain = $check->widen($key, $units, $this->laterTakings->unitsAfter($check, $key, $stock->product()->isSupply(), $own));
-        if ($explainedAgain > 0) {
-            $stock->cancelWithdrawal($explainedAgain);
+        $later = $this->laterTakings->after($check, $key, $stock->product()->isSupply(), $own);
+        $explainedAgain = $check->widen($key, $units, array_sum(array_map(static fn (Taking $later): int => $later->quantity, $later)));
+        foreach ($later as $laterTaking) {
+            $share = min($explainedAgain, $laterTaking->quantity);
+            $explainedAgain -= $share;
+            if ($share < 1) {
+                break;
+            }
+            if ($stock->countedAfter($laterTaking->takenWith)) {
+                $this->widen($stock, $key, $laterTaking, $share, $own);
+                continue;
+            }
+            $stock->cancelWithdrawal($share);
         }
     }
 }

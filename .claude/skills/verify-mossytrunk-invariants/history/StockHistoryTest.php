@@ -67,6 +67,20 @@ final class StockHistoryTest extends TestCase
         self::assertSame([8, 1], [$shelf->contents(false)['sticker'][0], $shelf->unexplained('Lyon', 'sticker')]);
     }
 
+    public function testDeletingAnOrderDoesNotGiveBackUnitsALaterInventoryAlreadyCounted(): void
+    {
+        $shelf = $this->played([
+            ['restock', 'sticker', 10, 1_000],
+            ['place', 0, 'Lyon', 'sticker', 2],
+            ['count', 'Lyon', 'sticker', 7],
+            ['place', 1, 'Lyon', 'sticker', 2],
+            ['count', 'Lyon', 'sticker', 6],
+            ['delete', 0],
+        ]);
+
+        self::assertSame(6, $shelf->contents(false)['sticker'][0]);
+    }
+
     public function testDeletingAMergedOrderCountedByALaterInventoryLeavesTheCount(): void
     {
         $shelf = $this->played([
