@@ -5,22 +5,17 @@ declare(strict_types=1);
 namespace App\Accounting\Presentation\Api;
 
 use App\Accounting\Application\ChoosePeriodicity\ChoosePeriodicityHandler;
-use App\Shared\Domain\DeclarationPeriodicity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/api/accounting/urssaf/periodicity', name: 'api_accounting_periodicity', methods: ['PUT'], format: 'json')]
 final class ChoosePeriodicityController extends AbstractController
 {
-    public function __invoke(Request $request, ChoosePeriodicityHandler $choose, TranslatorInterface $translator): Response
+    public function __invoke(#[MapRequestPayload] ChoosePeriodicityPayload $payload, ChoosePeriodicityHandler $choose): Response
     {
-        $periodicity = DeclarationPeriodicity::tryFrom($request->getPayload()->getString('periodicity'))
-            ?? throw new UnprocessableEntityHttpException($translator->trans('problem.unknown_periodicity'));
-        $choose($periodicity);
+        $choose($payload->chosen());
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
