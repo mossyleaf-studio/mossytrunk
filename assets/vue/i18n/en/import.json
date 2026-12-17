@@ -8,6 +8,7 @@
         "ordersWaitingForItems": "{count} order waiting to be linked | {count} orders waiting to be linked",
         "done": "{service} import finished: {parts}.",
         "salesUnreadable": "{count} sale skipped (incomplete data) | {count} sales skipped (incomplete data)",
+        "linksDropped": "{count} link removed (product or variant gone) | {count} links removed (product or variant gone)",
         "ordersCancelled": "{count} order cancelled | {count} orders cancelled"
     },
     "problem": {

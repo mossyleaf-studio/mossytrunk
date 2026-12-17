@@ -16,6 +16,16 @@ describe('createImporter', () => {
         expect(toast.success.mock.calls[0][0]).toContain('import.summary.salesUnreadable:2');
     });
 
+    it('mentions the links dropped in the summary', async () => {
+        const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, typesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, linksDropped: 1, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
+        const toast = { success: vi.fn() };
+        const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn() };
+
+        await createImporter({ key: 'sumup' }, api, toast).run();
+
+        expect(toast.success.mock.calls[0][0]).toContain('import.summary.linksDropped:1');
+    });
+
     it('keeps the import report and warns when only the reload of the items fails', async () => {
         const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, typesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
         const toast = { success: vi.fn(), warning: vi.fn() };

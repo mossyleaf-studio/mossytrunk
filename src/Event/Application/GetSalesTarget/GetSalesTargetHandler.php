@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Event\Application\GetSalesTarget;
 
-use App\Event\Application\EventResults;
 use App\Event\Domain\EventRepository;
 use App\Event\Domain\EventTiming;
+use App\Reporting\Application\EventResults;
 use App\Reporting\Domain\SalesTarget;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
@@ -24,7 +24,7 @@ final readonly class GetSalesTargetHandler
     {
         $event = $this->events->get(Ulid::fromString($eventId));
         $events = $this->events->all();
-        $results = $this->eventResults->byEvent();
+        $results = $this->eventResults->byEvent($events);
         $today = $this->clock->now();
 
         $pastEvents = [];

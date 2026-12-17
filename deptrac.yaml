@@ -216,7 +216,6 @@ deptrac:
       - Product.Domain
       - Reporting.Application
       - Reporting.Domain
-      - Stock.Application
       - Stock.Domain
     Product.Application:
       - Product.Domain
@@ -326,8 +325,8 @@ deptrac:
       - Reporting.Domain
       - Shared.Domain
       - Shared.Application
-      - Event.Application
       - Event.Domain
+      - Stock.Application
     Infrastructure:
       - Shared.Domain
       - Identity.Domain
