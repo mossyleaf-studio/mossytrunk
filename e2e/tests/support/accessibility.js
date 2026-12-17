@@ -1,0 +1,25 @@
+import { readFileSync } from 'node:fs';
+import { expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const known = JSON.parse(readFileSync(new URL('./accessibility-known.json', import.meta.url), 'utf8'));
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const IMPACTS = ['serious', 'critical'];
+const TARGETS_SHOWN = 5;
+
+const settle = (page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+
+export async function expectAccessible(page, scan) {
+    await settle(page);
+    const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    const found = violations.filter((violation) => IMPACTS.includes(violation.impact));
+    const allowed = known[scan] ?? [];
+    const unexpected = found
+        .filter((violation) => !allowed.includes(violation.id))
+        .map((violation) => `${violation.id}: ${violation.help} (${violation.nodes.slice(0, TARGETS_SHOWN).map((node) => node.target.join(' ')).join(' | ')})`);
+    const fixed = allowed
+        .filter((id) => !found.some((violation) => violation.id === id))
+        .map((id) => `${id} is no longer found on "${scan}": remove it from accessibility-known.json`);
+    expect({ unexpected, fixed }, `accessibility of "${scan}"`).toEqual({ unexpected: [], fixed: [] });
+}

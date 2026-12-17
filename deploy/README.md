@@ -44,6 +44,8 @@ docker compose logs -f app
 
 On every start the container first checks that `APP_SECRET`, `APP_ENCRYPTION_KEY`, `OIDC_CLIENT_SECRET` and `DEFAULT_URI` are set: when one is empty or missing it exits 1 (with `restart: unless-stopped` it restarts in a loop) and logs `NAME is empty: set it in the server's .env (deploy/.env.dist lists every variable).` for each one (`docker compose logs app`). Then the app waits for the database, runs pending migrations, warms the cache, then serves HTTP on `APP_PORT`.
 
+`GET /health` answers 200 when the database answers and 503 otherwise (no data, no sign-in); the image's `HEALTHCHECK` calls it, so `docker compose ps` shows the app as `healthy` once it is up.
+
 ## Accounts
 
 There is no sign-up, password or invitation in MossyTrunk: people sign in with their mossyleaf account. To let someone in, invite them in mossyleaf accounts with the `mossytrunk` group (`make invite EMAIL=… NAME=… GROUPS=mossytrunk WORKSPACE="Atelier Mousse"` in `accounts`). Their first sign-in creates their MossyTrunk user in the workspace named by `WORKSPACE` (the `mossytrunk_workspace` claim; they join the workspace an invitation opened under that name, which is opened if none exists; a name already used by someone's personal workspace is refused at their first sign-in). Invited without `WORKSPACE`, they get a new workspace of their own, named after them. The claim only counts on the first sign-in: moving an existing user to another workspace is not possible.
