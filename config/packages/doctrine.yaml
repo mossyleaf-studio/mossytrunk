@@ -6,6 +6,7 @@ doctrine:
 
         types:
             applied_discounts: App\Shared\Infrastructure\Persistence\Doctrine\Type\AppliedDiscountsType
+            channel_rates: App\Shared\Infrastructure\Persistence\Doctrine\Type\ChannelRatesType
 
         profiling_collect_backtrace: '%kernel.debug%'
     orm:

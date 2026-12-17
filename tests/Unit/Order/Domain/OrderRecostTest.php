@@ -76,7 +76,7 @@ final class OrderRecostTest extends TestCase
             (new OrderedItem($tshirt->sellable('S'), 2))->costing(Money::cents(40)),
             (new OrderedItem($tshirt->sellable('M'), 2))->costing(Money::cents(40)),
             (new OrderedItem($print->sellable(null), 2))->costing(Money::cents(40)),
-        ]), new NoChannelCharges());
+        ]), []);
 
         self::assertSame(1, $order->recost(new ItemKey($tshirt->id(), 'S'), $this->revision->newCostOf(...)));
 
@@ -148,11 +148,11 @@ final class OrderRecostTest extends TestCase
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
         $order = Order::imported('CMD-1', TestWorkspace::get(), new EventReference($event->id(), $event->name(), $event->period()), null, [
             new OrderedItem(SellableItem::unknown('Unknown', Money::cents(1_100)), 1),
-        ], new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents(1_100), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp'), new NoChannelCharges());
+        ], new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents(1_100), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', 'Frais'), []);
         $order->splitLine($order->lines()[0]->id(), [
             (new OrderedItem($this->sticker->sellable(null), 2))->costing(Money::cents($firstCost)),
             (new OrderedItem($this->sticker->sellable(null)->at(Money::cents(300)), 1))->costing(Money::cents($secondCost)),
-        ], [], 'Remise SumUp', [], new NoChannelCharges());
+        ], [], 'Remise SumUp', []);
 
         return $order;
     }
@@ -162,7 +162,7 @@ final class OrderRecostTest extends TestCase
      */
     private function orderUsing(array $supplies): Order
     {
-        $order = Order::placeOn('CMD-1', $this->channel->id(), $this->channel->workspace(), new \DateTimeImmutable('2026-07-10'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), new NoChannelCharges());
+        $order = Order::placeOn('CMD-1', $this->channel->id(), $this->channel->workspace(), new \DateTimeImmutable('2026-07-10'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), []);
         foreach ($supplies as [$variant, $quantity, $cost]) {
             $order->useSupply($this->sleeve->sellable($variant), $quantity, Money::cents($cost));
         }

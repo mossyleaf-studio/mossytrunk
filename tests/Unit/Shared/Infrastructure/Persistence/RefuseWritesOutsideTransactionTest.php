@@ -62,6 +62,8 @@ final class RefuseWritesOutsideTransactionTest extends TestCase
         $connection->query('SELECT * FROM stock_item');
         $connection->prepare('SELECT 1');
         $connection->exec('SAVEPOINT doctrine_savepoint_1');
+        $connection->exec('INSERT INTO schema_subscriber_check_ (random_key) VALUES (:key)');
+        $connection->exec("DELETE FROM schema_subscriber_check_ WHERE random_key = 'x'");
 
         $this->expectNotToPerformAssertions();
     }

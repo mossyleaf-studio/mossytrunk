@@ -65,6 +65,34 @@ final readonly class OrderLines
         }
     }
 
+    public function fillMissingCosts(ItemKey $key, Money $unitCost): int
+    {
+        $filled = 0;
+        foreach ($this->lines as $line) {
+            if ($line->hasUnknownCost() && $line->isFor($key)) {
+                $line->costAt($unitCost);
+                ++$filled;
+            }
+        }
+
+        return $filled;
+    }
+
+    /**
+     * @param list<Ulid> $alongWith
+     *
+     * @return non-empty-list<OrderLine>
+     */
+    public function toSplit(Ulid $lineId, array $alongWith): array
+    {
+        $lines = [(string) $lineId => $this->find($lineId)];
+        foreach ($alongWith as $otherId) {
+            $lines[(string) $otherId] ??= $this->find($otherId);
+        }
+
+        return array_values($lines);
+    }
+
     /**
      * @return list<OrderLine>
      */

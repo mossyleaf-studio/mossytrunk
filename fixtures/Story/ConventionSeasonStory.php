@@ -15,7 +15,6 @@ use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountTrigger;
 use App\Discount\Domain\ValidityPeriod;
 use App\Event\Domain\Event;
-use App\Fixtures\ChannelCharges;
 use App\Fixtures\Factory\DiscountRuleFactory;
 use App\Fixtures\Factory\EventFactory;
 use App\Fixtures\Factory\ProductFactory;
@@ -31,7 +30,6 @@ use App\Integration\Domain\UnknownItems;
 use App\Order\Domain\Basket;
 use App\Order\Domain\EventReference;
 use App\Order\Domain\ImportedReceipt;
-use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\PaymentMethod;
@@ -44,9 +42,9 @@ use App\Product\Domain\ProductType;
 use App\Purchasing\Domain\PurchasedItem;
 use App\Purchasing\Domain\Supplier;
 use App\Purchasing\Domain\SupplierOrder;
-use App\Sales\Domain\ChannelCostKind;
 use App\Sales\Domain\PriceAdjustment;
 use App\Sales\Domain\SalesChannel;
+use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Money;
 use App\Stock\Domain\LotOrigin;
@@ -265,7 +263,7 @@ final class ConventionSeasonStory extends Story
             $item = $product->sellableOn($shop->id(), $variant);
             $placedAt = new \DateTimeImmutable(\sprintf('%d days 14:00', $daysAgo));
             $receiptId = (string) (3_100_000_000 + abs($daysAgo));
-            $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, null, $shop->id(), [(new OrderedItem($item, $quantity))->costing($this->stockOf($product, $variant)->withdraw($quantity, $item->buyingPrice))], new ImportedReceipt('etsy', $receiptId, 'ETSY-'.$receiptId, $placedAt, $item->sellingPrice->multiply($quantity)->subtract(Money::cents($discount)), Money::cents($shipping), PaymentMethod::Card, null, [], 'Remise Etsy'), new ChannelCharges($shop)));
+            $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, null, $shop->id(), [(new OrderedItem($item, $quantity))->costing($this->stockOf($product, $variant)->withdraw($quantity, $item->buyingPrice))], new ImportedReceipt('etsy', $receiptId, 'ETSY-'.$receiptId, $placedAt, $item->sellingPrice->multiply($quantity)->subtract(Money::cents($discount)), Money::cents($shipping), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), $shop->rates()));
             $this->packInto($order, $product->hasVariants() ? 'Grande' : 'Petite', true);
             $order->stamp(Money::cents($product->hasVariants() ? 232 : 139));
         }
@@ -295,7 +293,7 @@ final class ConventionSeasonStory extends Story
             $item = $product->sellableOn($shop->id(), $variant);
             $stock = $this->stockOf($product, $variant);
             $placedAt = new \DateTimeImmutable(\sprintf('%d days 19:30', $daysAgo));
-            $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, null, $shop->id(), [(new OrderedItem($item, $quantity))->costing($stock->withdraw($quantity, $item->buyingPrice))], new ImportedReceipt('website', $saleId, $saleId, $placedAt, $item->sellingPrice->multiply($quantity)->subtract(Money::cents($discount)), Money::cents($shipping), PaymentMethod::Card, Money::zero(), [], 'Remise Site web'), new ChannelCharges($shop)));
+            $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, null, $shop->id(), [(new OrderedItem($item, $quantity))->costing($stock->withdraw($quantity, $item->buyingPrice))], new ImportedReceipt('website', $saleId, $saleId, $placedAt, $item->sellingPrice->multiply($quantity)->subtract(Money::cents($discount)), Money::cents($shipping), PaymentMethod::Card, Money::zero(), [], 'Remise Site web', 'Frais Site web'), $shop->rates()));
             if (null !== $cancelledDaysAgo) {
                 $cancelledAt = new \DateTimeImmutable(\sprintf('%d days 09:00', $cancelledDaysAgo));
                 $order->cancel($cancelledAt);
@@ -423,7 +421,7 @@ final class ConventionSeasonStory extends Story
             $placedAt = $event->period()->start()->setTime(10 + $i % 8, 7 * $i % 60);
             $item = $product->sellable(null);
             $items = [(new OrderedItem($item, $quantity))->costing($this->stockOf($product, null)->withdraw($quantity, $item->buyingPrice))];
-            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), $placedAt, new Basket($items), $this->market->id(), new NoChannelCharges()));
+            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), $placedAt, new Basket($items), $this->market->id(), []));
             $this->packInto($order, 'Petite', false);
         }
     }
@@ -471,7 +469,7 @@ final class ConventionSeasonStory extends Story
             }
 
             $basket = array_values(array_filter(array_map(static fn (OrderedItem $ordered): ?BasketLine => BasketLine::of($ordered->item, $ordered->quantity), $items)));
-            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), $placedAt, new Basket($items, $this->discountCalculator->calculate($basket, $rules, $placedAt)), $this->market->id(), new NoChannelCharges()));
+            $order = $this->persisted(Order::place(self::reference('CMD', $placedAt), $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), $placedAt, new Basket($items, $this->discountCalculator->calculate($basket, $rules, $placedAt)), $this->market->id(), []));
             $printed = array_filter($items, static fn (OrderedItem $ordered): bool => \in_array($ordered->item->variant, ['A5', 'A4', 'A3'], true));
             $this->packInto($order, [] === $printed ? 'Petite' : 'Grande', false);
         }

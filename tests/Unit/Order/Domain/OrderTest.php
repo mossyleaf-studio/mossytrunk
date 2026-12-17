@@ -54,7 +54,7 @@ final class OrderTest extends TestCase
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
-        ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200))]), null, new NoChannelCharges());
+        ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200))]), null, []);
 
         self::assertSame(3_200, $order->subtotal()->amount());
         self::assertSame(200, $order->discountTotal()->amount());
@@ -68,7 +68,7 @@ final class OrderTest extends TestCase
     public function testAManualOrderOnAnOnlineChannelHasNoEventAndKeepsAComment(): void
     {
         $gifts = SalesChannel::open(TestWorkspace::get(), 'Cadeaux', TestMoment::get(), ChannelKind::Direct);
-        $order = Order::placeOn('CMD-1', $gifts->id(), $gifts->workspace(), self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), new NoChannelCharges());
+        $order = Order::placeOn('CMD-1', $gifts->id(), $gifts->workspace(), self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), []);
         $order->annotate('  Cadeau pour Léa ');
 
         self::assertSame([null, $gifts->id(), Order::MANUAL, 400, 'Cadeau pour Léa'], [$order->eventId(), $order->channelId(), $order->source(), $order->total()->amount(), $order->note()]);
@@ -82,7 +82,7 @@ final class OrderTest extends TestCase
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
-        ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200))]), null, new NoChannelCharges());
+        ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200))]), null, []);
 
         self::assertSame([[75, 1_125], [125, 1_875]], array_map(static fn ($line): array => [$line->discount()->amount(), $line->revenue()->amount()], $order->lines()));
     }
@@ -95,7 +95,7 @@ final class OrderTest extends TestCase
         ], [
             new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 3)]),
             new AppliedDiscount('Geste', Money::cents(320)),
-        ]), null, new NoChannelCharges());
+        ]), null, []);
 
         self::assertSame([320, 200], self::lineDiscounts($order));
         self::assertSame(520, $order->discountTotal()->amount());
@@ -107,7 +107,7 @@ final class OrderTest extends TestCase
             new OrderedItem($this->tshirt->sellable('M'), 3),
             new OrderedItem($this->tshirt->sellable('S'), 1),
             new OrderedItem($this->sticker->sellable(null), 1),
-        ], [new AppliedDiscount('2 T-shirts', Money::cents(300), new Ulid(), covers: [new CoveredUnits($this->tshirt->id(), 'M', 1), new CoveredUnits($this->tshirt->id(), 'S', 1)])]), null, new NoChannelCharges());
+        ], [new AppliedDiscount('2 T-shirts', Money::cents(300), new Ulid(), covers: [new CoveredUnits($this->tshirt->id(), 'M', 1), new CoveredUnits($this->tshirt->id(), 'S', 1)])]), null, []);
 
         self::assertSame([150, 150, 0], self::lineDiscounts($order));
     }
@@ -117,7 +117,7 @@ final class OrderTest extends TestCase
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
-        ], [new AppliedDiscount('Ancienne remise', Money::cents(200), new Ulid(), covers: [new CoveredUnits(new Ulid(), null, 1)])]), null, new NoChannelCharges());
+        ], [new AppliedDiscount('Ancienne remise', Money::cents(200), new Ulid(), covers: [new CoveredUnits(new Ulid(), null, 1)])]), null, []);
 
         self::assertSame([75, 125], self::lineDiscounts($order));
     }
@@ -128,7 +128,7 @@ final class OrderTest extends TestCase
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
-        ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 3)])]), null, new NoChannelCharges());
+        ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 3)])]), null, []);
 
         $order->moveSales(new ItemKey($this->sticker->id(), null), $holo->sellable(null));
 
@@ -142,7 +142,7 @@ final class OrderTest extends TestCase
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
-        ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), $rule), new AppliedDiscount('Geste', Money::cents(320))]), null, new NoChannelCharges());
+        ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), $rule), new AppliedDiscount('Geste', Money::cents(320))]), null, []);
 
         $order->coverDiscounts([new AppliedDiscount('3 stickers pour 10 €', Money::cents(150), $rule, covers: [new CoveredUnits($this->sticker->id(), null, 3)])]);
 
@@ -155,7 +155,7 @@ final class OrderTest extends TestCase
         $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [
             new OrderedItem($this->sticker->sellable(null), 2),
             new OrderedItem(SellableItem::unknown('Badge', Money::cents(500)), 1),
-        ], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(1_200), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp'), new NoChannelCharges());
+        ], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(1_200), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
         self::assertSame([1_300, 100, 1_200, 160], [$order->subtotal()->amount(), $order->discountTotal()->amount(), $order->total()->amount(), $order->costOfGoods()->amount()]);
 
         $order->identifyLine($order->lines()[1]->id(), $this->tshirt->sellable('S')->at(Money::cents(500)), Money::cents(900));
@@ -169,7 +169,7 @@ final class OrderTest extends TestCase
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             (new OrderedItem($this->sticker->sellable(null), 2))->costing(Money::cents(150)),
             (new OrderedItem($this->sticker->sellable(null), 1))->costing(Money::cents(100)),
-        ]), null, new NoChannelCharges());
+        ]), null, []);
 
         self::assertSame(250, $order->costOfGoods()->amount());
         self::assertSame(83, $order->lines()[0]->unitCost()->amount());
@@ -177,7 +177,7 @@ final class OrderTest extends TestCase
 
     public function testAnEtsyOrderHasNoEventAndItsShippingCountsInTheTotal(): void
     {
-        $order = Order::imported('CMD-1', TestWorkspace::get(), null, null, [new OrderedItem($this->sticker->sellable(null)->at(Money::cents(450)), 2)], new ImportedReceipt('etsy', '310', 'ETSY-310', self::at('2026-10-02 09:00'), Money::cents(800), Money::cents(290), PaymentMethod::Card, null, [], 'Remise Etsy'), new NoChannelCharges());
+        $order = Order::imported('CMD-1', TestWorkspace::get(), null, null, [new OrderedItem($this->sticker->sellable(null)->at(Money::cents(450)), 2)], new ImportedReceipt('etsy', '310', 'ETSY-310', self::at('2026-10-02 09:00'), Money::cents(800), Money::cents(290), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), []);
 
         self::assertNull($order->eventId());
         self::assertSame('etsy', $order->source());
@@ -193,10 +193,10 @@ final class OrderTest extends TestCase
         $markets = SalesChannel::main(TestWorkspace::get(), 'Marchés', TestMoment::get());
         $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get(), ChannelKind::Online, 'etsy');
 
-        self::assertSame($markets->id(), Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket($items), $markets->id(), new NoChannelCharges())->channelId());
-        self::assertSame($etsy->id(), Order::imported('CMD-2', TestWorkspace::get(), null, $etsy->id(), $items, new ImportedReceipt('etsy', '311', 'ETSY-311', self::at('2026-10-02 09:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise Etsy'), new NoChannelCharges())->channelId());
+        self::assertSame($markets->id(), Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket($items), $markets->id(), [])->channelId());
+        self::assertSame($etsy->id(), Order::imported('CMD-2', TestWorkspace::get(), null, $etsy->id(), $items, new ImportedReceipt('etsy', '311', 'ETSY-311', self::at('2026-10-02 09:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), [])->channelId());
 
-        self::assertSame($markets->id(), Order::imported('CMD-3', TestWorkspace::get(), null, $markets->id(), $items, new ImportedReceipt('etsy', '312', 'ETSY-312', self::at('2026-10-02 09:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise Etsy'), new NoChannelCharges())->channelId());
+        self::assertSame($markets->id(), Order::imported('CMD-3', TestWorkspace::get(), null, $markets->id(), $items, new ImportedReceipt('etsy', '312', 'ETSY-312', self::at('2026-10-02 09:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), [])->channelId());
     }
 
     public function testSameProductVariantTupleIsMerged(): void
@@ -205,7 +205,7 @@ final class OrderTest extends TestCase
             new OrderedItem($this->tshirt->sellable('M'), 1),
             new OrderedItem($this->tshirt->sellable('S'), 1),
             new OrderedItem($this->tshirt->sellable('M'), 2),
-        ]), null, new NoChannelCharges());
+        ]), null, []);
 
         self::assertCount(2, $order->lines());
         self::assertSame(3, $order->lines()[0]->quantity());
@@ -214,7 +214,7 @@ final class OrderTest extends TestCase
 
     public function testPricesAreSnapshots(): void
     {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
         $this->sticker->reprice(Money::cents(500), TestMoment::get());
         $this->sticker->bought(Money::cents(100));
@@ -227,19 +227,19 @@ final class OrderTest extends TestCase
     {
         $this->expectException(InvalidOrder::class);
 
-        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-13 10:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-13 10:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
     }
 
     public function testFirstDayOfEventIsIncluded(): void
     {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-09 00:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-09 00:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
         self::assertSame(400, $order->total()->amount());
     }
 
     public function testLastDayOfEventIsIncluded(): void
     {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-12 23:59'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-12 23:59'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
         self::assertSame(400, $order->total()->amount());
     }
@@ -248,21 +248,21 @@ final class OrderTest extends TestCase
     {
         $this->expectException(InvalidOrder::class);
 
-        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([]), null, new NoChannelCharges());
+        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([]), null, []);
     }
 
     public function testQuantityMustBePositive(): void
     {
         $this->expectException(InvalidOrder::class);
 
-        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 0)]), null, new NoChannelCharges());
+        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 0)]), null, []);
     }
 
     public function testDiscountsCannotExceedSubtotal(): void
     {
         $this->expectException(InvalidOrder::class);
 
-        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)], [new AppliedDiscount('Trop', Money::cents(500))]), null, new NoChannelCharges());
+        Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)], [new AppliedDiscount('Trop', Money::cents(500))]), null, []);
     }
 
     public function testAnImportedOrderKeepsItsExternalIdAndTheGapAsTheServiceDiscount(): void
@@ -297,7 +297,7 @@ final class OrderTest extends TestCase
 
     public function testAnImportedOrderWithoutDiscount(): void
     {
-        $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($this->sticker->sellable(null), 1)], new ImportedReceipt('sumup', 'TX124', 'TX124', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp'), new NoChannelCharges());
+        $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($this->sticker->sellable(null), 1)], new ImportedReceipt('sumup', 'TX124', 'TX124', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', 'Frais'), []);
 
         self::assertSame([], $order->appliedDiscounts());
         self::assertSame(PaymentMethod::Cash, $order->paymentMethod());
@@ -307,7 +307,7 @@ final class OrderTest extends TestCase
     {
         $this->expectException(InvalidOrder::class);
 
-        Order::imported('CMD-1', TestWorkspace::get(), null, null, [new OrderedItem($this->sticker->sellable(null), 1)], new ImportedReceipt('etsy', '311', 'ETSY-311', self::at('2026-10-02 09:00'), Money::cents(400), Money::cents(-1), PaymentMethod::Card, null, [], 'Remise Etsy'), new NoChannelCharges());
+        Order::imported('CMD-1', TestWorkspace::get(), null, null, [new OrderedItem($this->sticker->sellable(null), 1)], new ImportedReceipt('etsy', '311', 'ETSY-311', self::at('2026-10-02 09:00'), Money::cents(400), Money::cents(-1), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), []);
     }
 
     public function testTwoSalesOfOneCustomerAreMergedIntoOneOrder(): void
@@ -315,10 +315,10 @@ final class OrderTest extends TestCase
         $card = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [
             (new OrderedItem($this->sticker->sellable(null), 2))->costing(Money::cents(160)),
             (new OrderedItem($this->tshirt->sellable('M'), 1))->costing(Money::cents(900)),
-        ], new ImportedReceipt('sumup', 'TX-CARD', 'TX-CARD', self::at('2026-07-10 15:02'), Money::cents(2_700), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp'), new NoChannelCharges());
+        ], new ImportedReceipt('sumup', 'TX-CARD', 'TX-CARD', self::at('2026-07-10 15:02'), Money::cents(2_700), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
         $cash = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [
             (new OrderedItem($this->sticker->sellable(null), 1))->costing(Money::cents(80)),
-        ], new ImportedReceipt('sumup', 'TX-CASH', 'TX-CASH', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp'), new NoChannelCharges());
+        ], new ImportedReceipt('sumup', 'TX-CASH', 'TX-CASH', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', 'Frais'), []);
 
         $card->absorb($cash, new NoChannelCharges());
 
@@ -337,36 +337,37 @@ final class OrderTest extends TestCase
 
         self::assertNull($order->saleFees());
 
-        $order->settleSaleFee('sumup', 'TX1', Money::cents(7), new NoChannelCharges());
-        $order->settleSaleFee('etsy', 'TX2', Money::cents(5), new NoChannelCharges());
+        $order->settleSaleFee('sumup', 'TX1', Money::cents(7), 'Frais');
+        $order->settleSaleFee('etsy', 'TX2', Money::cents(5), 'Frais');
         self::assertNull($order->saleFees(), 'a fee is settled on the sale of its own service');
 
-        $order->settleSaleFee('sumup', 'TX2', Money::cents(5), new NoChannelCharges());
+        $order->settleSaleFee('sumup', 'TX2', Money::cents(5), 'Frais');
         self::assertSame(12, $order->saleFees()?->amount());
         self::assertSame([7, 5], array_map(static fn (ImportedSale $sale): ?int => $sale->fee()?->amount(), $order->importedSales()));
     }
 
     public function testAManualOrderHasNoReportedFeesAndAFeeIsNeverNegative(): void
     {
-        self::assertNull(Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges())->saleFees());
-        DomainExceptions::assertThrown(new NegativeAmount('payment_fee'), fn () => $this->imported('TX1', 1, 400)->settleSaleFee('sumup', 'TX1', Money::cents(-1), new NoChannelCharges()));
+        self::assertNull(Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, [])->saleFees());
+        DomainExceptions::assertThrown(new NegativeAmount('payment_fee'), fn () => $this->imported('TX1', 1, 400)->settleSaleFee('sumup', 'TX1', Money::cents(-1), 'Frais'));
     }
 
     public function testOrdersOfDifferentEventsOrSourcesAreNotMerged(): void
     {
         $other = new EventReference(new Ulid(), 'Salon', DateRange::fromDates(new \DateTimeImmutable('2026-08-01'), new \DateTimeImmutable('2026-08-01')));
-        $manual = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        $manual = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
         DomainExceptions::assertThrown(new OrdersNotMergeable('different_source'), fn () => $this->imported('TX1', 1, 400)->absorb($manual, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => Order::place('CMD-1', TestWorkspace::get(), $other, self::at('2026-08-01 10:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges())->absorb($manual, new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_source'), fn () => $manual->absorb($this->imported('TX1', 1, 400), new NoChannelCharges()));
+        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => Order::place('CMD-1', TestWorkspace::get(), $other, self::at('2026-08-01 10:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, [])->absorb($manual, new NoChannelCharges()));
         DomainExceptions::assertThrown(new OrdersNotMergeable('same_order'), static fn () => $manual->absorb($manual, new NoChannelCharges()));
     }
 
     public function testOrdersOfTheSameEventIdMergeEvenWhenBuiltFromDifferentReferences(): void
     {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
         $again = new EventReference($this->event->id, 'Japan Expo', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        $other = Order::place('CMD-2', TestWorkspace::get(), $again, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        $other = Order::place('CMD-2', TestWorkspace::get(), $again, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
         self::assertTrue($order->canAbsorb($other));
     }
@@ -380,7 +381,7 @@ final class OrderTest extends TestCase
 
     public function testAnOrderWithAnEventAndOneWithoutAreNeverMergeable(): void
     {
-        $withEvent = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        $withEvent = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
         $withoutEvent = $this->withoutEvent('CMD-2', '2026-07-10 15:05');
 
         DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => $withEvent->absorb($withoutEvent, new NoChannelCharges()));
@@ -391,8 +392,8 @@ final class OrderTest extends TestCase
     {
         $first = $this->withoutEvent('CMD-1', '2026-10-02 09:00', new Ulid());
         $second = $this->withoutEvent('CMD-2', '2026-10-02 09:05', new Ulid());
-        $unassigned = Order::place('CMD-3', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
-        $onChannel = Order::place('CMD-4', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), new Ulid(), new NoChannelCharges());
+        $unassigned = Order::place('CMD-3', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
+        $onChannel = Order::place('CMD-4', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), new Ulid(), []);
 
         DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => $first->absorb($second, new NoChannelCharges()));
         DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => $second->absorb($first, new NoChannelCharges()));
@@ -402,9 +403,9 @@ final class OrderTest extends TestCase
 
     public function testAnOrderCanAbsorbAnotherUnrefundedOrderOfItsEventAndSource(): void
     {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
-        $sameEvent = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
-        $refunded = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:10'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
+        $sameEvent = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
+        $refunded = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:10'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
         $refunded->refund(self::at('2026-07-20 10:00'));
 
         self::assertTrue($order->canAbsorb($sameEvent));
@@ -415,7 +416,7 @@ final class OrderTest extends TestCase
 
     public function testAnOrderIsTickedOffOnceCheckedAndCanBeUnticked(): void
     {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
         self::assertNull($order->checkedAt());
 
         $order->check(self::at('2026-07-13 09:00'));
@@ -456,12 +457,12 @@ final class OrderTest extends TestCase
      */
     private function imported(string $code, int $stickers, int $charged, array $rules = []): Order
     {
-        return Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($this->sticker->sellable(null), $stickers)], new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents($charged), Money::zero(), null, null, $rules, 'Remise SumUp'), new NoChannelCharges());
+        return Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($this->sticker->sellable(null), $stickers)], new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents($charged), Money::zero(), null, null, $rules, 'Remise SumUp', 'Frais'), []);
     }
 
     private function withoutEvent(string $reference, string $localTime, ?Ulid $channel = null): Order
     {
-        return Order::placeOn($reference, $channel ?? $this->channel, TestWorkspace::get(), self::at($localTime), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), new NoChannelCharges());
+        return Order::placeOn($reference, $channel ?? $this->channel, TestWorkspace::get(), self::at($localTime), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), []);
     }
 
     private static function at(string $localTime): \DateTimeImmutable
@@ -476,7 +477,7 @@ final class OrderTest extends TestCase
             new OrderedItem($this->tshirt->sellable('M'), 1),
             new OrderedItem($tee->sellable('M'), 2),
             new OrderedItem($this->tshirt->sellable('S'), 1),
-        ]), null, new NoChannelCharges());
+        ]), null, []);
 
         $order->moveSales(new ItemKey($this->tshirt->id(), 'M'), $tee->sellable('M'));
 
@@ -489,9 +490,9 @@ final class OrderTest extends TestCase
 
     public function testMovedSalesAtAnotherPriceStayOnTheirOwnLine(): void
     {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 2)]), null, new NoChannelCharges());
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 2)]), null, []);
         $cheaper = Costs::bought(Product::create(TestWorkspace::get(), 'MUG', 'Mug', Money::cents(300), TestProductType::get(), TestMoment::get()), 80);
-        $order2 = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), new Basket([new OrderedItem($cheaper->sellable(null), 1), new OrderedItem($this->sticker->sellable(null), 1)]), null, new NoChannelCharges());
+        $order2 = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), new Basket([new OrderedItem($cheaper->sellable(null), 1), new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
         $order->moveSales(new ItemKey($this->sticker->id(), null), $cheaper->sellable(null));
         $order2->moveSales(new ItemKey($this->sticker->id(), null), $cheaper->sellable(null));
@@ -505,7 +506,7 @@ final class OrderTest extends TestCase
     {
         $created = Product::create(TestWorkspace::get(), 'BOB', 'Bobcat', Money::cents(250), TestProductType::get(), TestMoment::get());
         $print = Product::create(TestWorkspace::get(), 'PRI', 'Print Bobcat', Money::cents(300), TestProductType::get(), TestMoment::get());
-        $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($created->sellable(null), 2)], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(450), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp'), new NoChannelCharges());
+        $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($created->sellable(null), 2)], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(450), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
 
         $order->fillMissingCosts(new ItemKey($created->id(), null), Money::cents(80));
         $order->raisePricesTo(new ItemKey($created->id(), null), $print->sellable(null)->sellingPrice, 'Remise SumUp');
@@ -521,7 +522,7 @@ final class OrderTest extends TestCase
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem(SellableItem::unknown('Produit inconnu', Money::cents(1_000)), 1),
             new OrderedItem(SellableItem::unknown('Produit inconnu', Money::cents(200)), 1),
-        ]), null, new NoChannelCharges());
+        ]), null, []);
 
         self::assertSame([[true, 1_000], [true, 200]], array_map(static fn ($line): array => [$line->sellsUnknownProduct(), $line->total()->amount()], $order->lines()));
         self::assertTrue($order->costOfGoods()->isZero());

@@ -12,7 +12,6 @@ use App\Identity\Domain\User;
 use App\Order\Application\CoverRuleDiscounts\CoverRuleDiscountsHandler;
 use App\Order\Domain\Basket;
 use App\Order\Domain\EventReference;
-use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderRepository;
@@ -54,7 +53,7 @@ final class CoverRuleDiscountsTest extends KernelTestCase
         $order = Order::place('CMD-1', $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), BusinessTime::at('2026-11-21 15:00'), new Basket([
             new OrderedItem($products->get($print)->sellable(null), 1),
             new OrderedItem($products->get($sticker)->sellable(null), 3),
-        ], [new AppliedDiscount('3 Stickers', Money::cents(100), $rule)]), null, new NoChannelCharges());
+        ], [new AppliedDiscount('3 Stickers', Money::cents(100), $rule)]), null, []);
         self::getContainer()->get(OrderRepository::class)->add($order);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         $this->orderId = $order->id();
@@ -90,7 +89,7 @@ final class CoverRuleDiscountsTest extends KernelTestCase
         $otherEvent = self::getContainer()->get(EventRepository::class)->get($otherEventId);
         $otherOrder = Order::place('CMD-OTHER', $otherEvent->workspace(), new EventReference($otherEvent->id(), $otherEvent->name(), $otherEvent->period()), BusinessTime::at('2026-11-21 15:00'), new Basket([
             new OrderedItem(self::getContainer()->get(ProductRepository::class)->get($otherProduct)->sellable(null), 1),
-        ], [new AppliedDiscount('Remise', Money::cents(100), $this->ruleId)]), null, new NoChannelCharges());
+        ], [new AppliedDiscount('Remise', Money::cents(100), $this->ruleId)]), null, []);
         self::getContainer()->get(OrderRepository::class)->add($otherOrder);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
