@@ -207,14 +207,10 @@
             "pattern": "\\b(saving|busy|pending)\\.value =",
             "reason": "busy state comes from useFormSubmit or useMutation, which hold the re-entry guard: a hand-set flag lets a second click through",
             "allow": [
-                "assets/vue/pages/OrderCheckPage.vue",
-                "assets/vue/pages/AccountingPage.vue",
-                "assets/vue/components/ui/CreatableSelect.vue"
+                "assets/vue/pages/OrderCheckPage.vue"
             ],
             "allowReasons": {
-                "assets/vue/pages/OrderCheckPage.vue": "tracks a set of order ids saving at once, one flag per row",
-                "assets/vue/pages/AccountingPage.vue": "onDeclare sets its own flag around toast.attempt before reloading the overview",
-                "assets/vue/components/ui/CreatableSelect.vue": "flag around the creation of an option, outside a form submit"
+                "assets/vue/pages/OrderCheckPage.vue": "tracks a set of order ids saving at once, one flag per row"
             }
         }
     ]
