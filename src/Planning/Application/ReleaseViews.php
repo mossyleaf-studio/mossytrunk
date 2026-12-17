@@ -29,8 +29,9 @@ final readonly class ReleaseViews
         $events = $this->events->findByIds(Related::ids(array_map(static fn (Release $release): ?Ulid => $release->eventId(), $releases)));
         $collections = $this->collections->findByIds(Related::ids(array_map(static fn (Release $release): ?Ulid => $release->collectionId(), $releases)));
         $designs = $this->designs->findByIds(Related::ids(array_map(static fn (Release $release): ?Ulid => $release->designId(), $releases)));
+        $designCounts = $this->designs->countInCollections(Related::ids(array_map(static fn (Release $release): ?Ulid => $release->collectionId(), $releases)));
 
-        return array_map(function (Release $release) use ($day, $events, $collections, $designs): ReleaseView {
+        return array_map(function (Release $release) use ($day, $events, $collections, $designs, $designCounts): ReleaseView {
             $collection = Related::maybe($collections, $release->collectionId(), 'collection');
             $design = Related::maybe($designs, $release->designId(), 'design');
             $owner = null !== $collection
@@ -40,7 +41,7 @@ final readonly class ReleaseViews
             return ReleaseView::of(
                 $release,
                 $day,
-                null === $collection ? 1 : $this->designs->countInCollection($collection),
+                null === $collection ? 1 : $designCounts[(string) $collection->id()] ?? 0,
                 $owner,
                 Related::maybe($events, $release->eventId(), 'event'),
             );
