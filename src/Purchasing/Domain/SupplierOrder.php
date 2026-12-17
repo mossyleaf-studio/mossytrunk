@@ -14,8 +14,10 @@ use App\Reference\Domain\Referenced;
 use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\NegativeAmount;
+use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
+use App\Shared\Domain\SellableItem;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -112,7 +114,6 @@ class SupplierOrder implements Referenced
         $this->supplier = $supplier;
         $this->orderedOn = $orderedOn;
         $this->book()->replace($this, $items);
-
         $this->allocate($discount, $deliveryFees);
     }
 
@@ -129,6 +130,12 @@ class SupplierOrder implements Referenced
         $this->receivedAt = $merge->receivedAt();
         $this->supplierReference = $merge->joinSupplierReference();
         $this->allocate($merge->discount(), $merge->deliveryFees());
+    }
+
+    public function moveItem(ItemKey $from, SellableItem $to): void
+    {
+        $this->book()->move($from, $to);
+        $this->allocate($this->discount, $this->deliveryFees);
     }
 
     public function redateReception(\DateTimeImmutable $receivedAt): void

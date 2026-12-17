@@ -35,7 +35,23 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
                 ['products' => ArrayParameterType::STRING],
             );
         }
+        foreach ([['order_line', 'takings', 'item,'], ['order_supply', 'takings', 'item,'], ['stock_check_line', 'moves', '']] as [$table, $column, $path]) {
+            $connection->executeStatement($this->relabelStoredItems($table, $column, $path), $parameters, ['products' => ArrayParameterType::STRING]);
+        }
         $connection->executeStatement($this->relabelCoveredUnits(), $coveredParameters, ['coveredProducts' => ArrayParameterType::STRING]);
+    }
+
+    private function relabelStoredItems(string $table, string $column, string $path): string
+    {
+        $stored = \sprintf("e #>> '{%1\$sproductId}' IN (:products) AND LOWER(e #>> '{%1\$svariant}') = LOWER(:from)", $path);
+
+        return \sprintf(<<<'SQL'
+            UPDATE %1$s SET %2$s = (
+                SELECT jsonb_agg(CASE WHEN %3$s THEN jsonb_set(e, '{%4$svariant}', to_jsonb(CAST(:to AS text))) ELSE e END ORDER BY item.position)
+                FROM jsonb_array_elements(%2$s) WITH ORDINALITY AS item(e, position)
+            )
+            WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(%2$s) AS item(e) WHERE %3$s)
+            SQL, $table, $column, $stored, $path);
     }
 
     private function relabelCoveredUnits(): string

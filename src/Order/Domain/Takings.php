@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Order\Domain;
 
+use App\Shared\Domain\ItemKey;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class Takings
@@ -15,17 +16,17 @@ final readonly class Takings
     {
     }
 
-    public static function at(Ulid $takenWith, int $quantity): self
+    public static function at(Ulid $takenWith, int $quantity, ?ItemKey $item = null): self
     {
-        return new self([new Taking($takenWith, $quantity)]);
+        return new self([new Taking($takenWith, $quantity, null, $item)]);
     }
 
     public function plus(self $other): self
     {
         $merged = [];
         foreach ([...$this->all, ...$other->all] as $taking) {
-            $moment = (string) $taking->takenWith;
-            $merged[$moment] = new Taking($taking->takenWith, ($merged[$moment]->quantity ?? 0) + $taking->quantity, $merged[$moment]->countedFrom ?? $taking->countedFrom);
+            $identity = \sprintf('%s|%s', $taking->takenWith, $taking->item?->signature());
+            $merged[$identity] = new Taking($taking->takenWith, ($merged[$identity]->quantity ?? 0) + $taking->quantity, $merged[$identity]->countedFrom ?? $taking->countedFrom, $taking->item);
         }
         ksort($merged);
 
@@ -43,7 +44,7 @@ final readonly class Takings
     public function countedFrom(callable $uncounted, Ulid $moment): self
     {
         return new self(array_map(
-            static fn (Taking $taking): Taking => $uncounted($taking->countedSince()) ? new Taking($taking->takenWith, $taking->quantity, $moment) : $taking,
+            static fn (Taking $taking): Taking => $uncounted($taking->countedSince()) ? new Taking($taking->takenWith, $taking->quantity, $moment, $taking->item) : $taking,
             $this->all,
         ));
     }

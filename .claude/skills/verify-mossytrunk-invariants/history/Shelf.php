@@ -78,8 +78,6 @@ final class Shelf
     private Supplier $supplier;
     private \DateTimeImmutable $now;
     public bool $wentNegative = false;
-    public bool $productMoved = false;
-    public bool $parcelMergedAfterAMove = false;
 
     public function __construct(callable $stub)
     {
@@ -287,7 +285,6 @@ final class Shelf
             $this->received[$parcel][$name] = ($this->received[$parcel][$name] ?? 0) + $units;
         }
         unset($this->parcels[$absorbed], $this->received[$absorbed]);
-        $this->parcelMergedAfterAMove = $this->parcelMergedAfterAMove || $this->productMoved;
     }
 
     /**
@@ -462,8 +459,10 @@ final class Shelf
         if (!$this->isOffered($from)) {
             return;
         }
-        $this->productMoved = true;
         $this->keeper->move($this->products[$source], $variant, $this->products[$target], $targetVariant);
+        foreach ($this->parcels as $parcel) {
+            $parcel->moveItem(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
+        }
         foreach ($this->orders as $order) {
             $order->moveSales(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
         }

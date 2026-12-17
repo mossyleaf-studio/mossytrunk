@@ -27,16 +27,6 @@ final class StockLots
         $this->lots->removeElement($lot);
     }
 
-    /**
-     * @param list<StockLot> $lots
-     */
-    public function addCopiesOf(array $lots, StockItem $item): void
-    {
-        foreach ($lots as $lot) {
-            $this->add($lot->copyFor($item));
-        }
-    }
-
     public function move(StockItem $item, Ulid $fromSupplierOrderId, Ulid $toSupplierOrderId): void
     {
         $moved = $this->lotFrom($fromSupplierOrderId);

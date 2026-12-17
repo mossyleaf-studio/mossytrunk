@@ -13,14 +13,7 @@ final class StockHistoryTest extends TestCase
 {
     public function testTheUnitsOnHandAreWhatCameInMinusWhatWentOut(): void
     {
-        $this->assertNoFailure(Generated::firstFailure($this->history(...), fn (array $steps): ?string => $this->unitsProblem($steps, false)));
-    }
-
-    public function testKnownFindingMergingParcelsAfterAMove(): void
-    {
-        $finding = Generated::firstFailure(fn (): array => $this->history(['receive parcel', 'receive parcel', 'place', 'move', 'merge parcels', 'merge parcels']), fn (array $steps): ?string => $this->unitsProblem($steps, true));
-        self::assertNotNull($finding, 'MENDED: merging parcels after a product was moved now keeps its units. Remove this test and the second argument of unitsProblem().');
-        fwrite(\STDOUT, "\nKNOWN FINDING, merging parcels after a product was moved\n{$finding}\n");
+        $this->assertNoFailure(Generated::firstFailure($this->history(...), $this->unitsProblem(...)));
     }
 
     public function testTheCostOfTheUnitsSoldAndLeftIsWhatWasPaid(): void
@@ -224,7 +217,7 @@ final class StockHistoryTest extends TestCase
     /**
      * @param list<array<mixed>> $steps
      */
-    private function unitsProblem(array $steps, bool $afterAMove): ?string
+    private function unitsProblem(array $steps): ?string
     {
         $shelf = $this->shelf();
         foreach ($steps as $step) {
@@ -232,12 +225,6 @@ final class StockHistoryTest extends TestCase
                 continue;
             }
             $shelf->apply($step);
-            if ($shelf->parcelMergedAfterAMove !== $afterAMove) {
-                if ($shelf->parcelMergedAfterAMove) {
-                    return null;
-                }
-                continue;
-            }
             $problem = $shelf->problem();
             if (null !== $problem) {
                 return $problem;

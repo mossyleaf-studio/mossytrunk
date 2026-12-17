@@ -112,6 +112,13 @@ class SupplierOrderLine
         $this->receivedQuantity = null === $this->receivedQuantity && null === $other->receivedQuantity ? null : (int) $this->receivedQuantity + (int) $other->receivedQuantity;
     }
 
+    public function moveTo(ItemKey $to, string $label): void
+    {
+        $this->productId = $to->productId;
+        $this->variant = $to->variant;
+        $this->label = $label;
+    }
+
     public function copyInto(SupplierOrder $order, int $position): self
     {
         $copy = clone $this;

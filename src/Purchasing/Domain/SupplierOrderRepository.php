@@ -25,4 +25,9 @@ interface SupplierOrderRepository
      * @return list<SupplierOrder>
      */
     public function all(): array;
+
+    /**
+     * @return list<SupplierOrder>
+     */
+    public function listing(Ulid $productId): array;
 }

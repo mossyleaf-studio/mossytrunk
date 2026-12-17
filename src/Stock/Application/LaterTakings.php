@@ -56,7 +56,7 @@ final readonly class LaterTakings
                 continue;
             }
             foreach ($line->takings()->entries() as $taking) {
-                if ($taking->takenWith->compare($check->id()) > 0 && !\in_array((string) $taking->takenWith, $own, true)) {
+                if ($taking->takenWith->compare($check->id()) > 0 && !\in_array((string) $taking->takenWith, $own, true) && $check->covers($key, $taking->takenWith, $taking->item)) {
                     $takings[] = $taking;
                 }
             }

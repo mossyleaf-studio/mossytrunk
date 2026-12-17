@@ -91,13 +91,18 @@ class StockCheck
         return new LotConsumption($taken, $cost);
     }
 
-    public function move(ItemKey $key, SellableItem $to, bool $supply): void
+    public function move(ItemKey $key, SellableItem $to, bool $supply, Ulid $moment): void
     {
         foreach ($this->lines as $line) {
             if ($line->isFor($key)) {
-                $line->moveTo($to, $supply);
+                $line->moveTo($to, $supply, $moment);
             }
         }
+    }
+
+    public function covers(ItemKey $key, Ulid $takenWith, ?ItemKey $item): bool
+    {
+        return null !== array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key) && $line->covers($takenWith, $item));
     }
 
     public function release(ItemKey $key, int $unitsOfOthers, int $limit): int

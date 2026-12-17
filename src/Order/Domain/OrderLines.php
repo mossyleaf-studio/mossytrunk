@@ -31,7 +31,7 @@ final readonly class OrderLines
             return;
         }
 
-        $twin->add(Takings::at(new Ulid(), $ordered->quantity), $ordered->knownCost());
+        $twin->add(Takings::at(new Ulid(), $ordered->quantity, $ordered->item->key()), $ordered->knownCost());
     }
 
     /**

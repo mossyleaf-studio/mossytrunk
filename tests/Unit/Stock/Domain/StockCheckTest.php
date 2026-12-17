@@ -263,7 +263,7 @@ final class StockCheckTest extends TestCase
         $check = $this->check(7);
         $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
 
-        $check->move(new ItemKey($this->sticker->id(), null), $flyer->sellable(null), true);
+        $check->move(new ItemKey($this->sticker->id(), null), $flyer->sellable(null), true, new Ulid());
         $line = $check->lines()[0];
 
         self::assertSame([$flyer->id()->toRfc4122(), 'Flyer', true], [$line->productId()->toRfc4122(), $line->label(), $line->isSupply()]);
@@ -272,12 +272,33 @@ final class StockCheckTest extends TestCase
         self::assertSame(0, $check->unexplainedUnits());
     }
 
+    public function testAMovedLineCoversTheUnitsTakenFromItsFormerItemBeforeTheMoveAndFromTheTargetAfterIt(): void
+    {
+        $check = $this->check(7);
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+        $formerly = new ItemKey($this->sticker->id(), null);
+        $now = new ItemKey($flyer->id(), null);
+        $before = new Ulid();
+        $moment = new Ulid();
+        $after = new Ulid();
+
+        $check->move($formerly, $flyer->sellable(null), true, $moment);
+
+        self::assertTrue($check->covers($now, $before, $formerly));
+        self::assertFalse($check->covers($now, $before, $now));
+        self::assertTrue($check->covers($now, $after, $now));
+        self::assertFalse($check->covers($now, $after, $formerly));
+        self::assertTrue($check->covers($now, $before, null));
+        self::assertFalse($check->covers($formerly, $before, $formerly));
+        self::assertFalse($check->covers(new ItemKey(new Ulid(), null), $before, null));
+    }
+
     public function testAnItemOfAnotherKeyIsNotMoved(): void
     {
         $check = $this->check(7);
         $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
 
-        $check->move(new ItemKey($this->sticker->id(), 'Rose'), $flyer->sellable(null), true);
+        $check->move(new ItemKey($this->sticker->id(), 'Rose'), $flyer->sellable(null), true, new Ulid());
 
         self::assertSame($this->sticker->id()->toRfc4122(), $check->lines()[0]->productId()->toRfc4122());
     }
@@ -293,7 +314,7 @@ final class StockCheckTest extends TestCase
         ]);
         $key = new ItemKey($hoodie->id(), null);
 
-        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false);
+        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false, new Ulid());
 
         self::assertSame(4, $check->explain($key, 4)->quantity);
         self::assertSame(1, $check->unexplainedUnits());
@@ -311,7 +332,7 @@ final class StockCheckTest extends TestCase
             new StockCount($hoodieStock, 8, $hoodie->buyingPrice()),
         ]);
         $key = new ItemKey($hoodie->id(), null);
-        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false);
+        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false, new Ulid());
         $check->explain($key, 5);
 
         self::assertSame(2, $check->release($key, 3, 2));
@@ -323,7 +344,7 @@ final class StockCheckTest extends TestCase
         $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
         $check->dismiss($check->lines()[0]->id());
 
-        $check->move(new ItemKey($this->sticker->id(), null), $flyer->sellable(null), true);
+        $check->move(new ItemKey($this->sticker->id(), null), $flyer->sellable(null), true, new Ulid());
 
         self::assertSame([$flyer->id()->toRfc4122(), true], [$check->lines()[0]->productId()->toRfc4122(), $check->lines()[0]->isDismissed()]);
     }
@@ -336,7 +357,7 @@ final class StockCheckTest extends TestCase
         $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [new StockCount($stock, 7, $this->sticker->buyingPrice())]);
         $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
 
-        $check->move(new ItemKey($this->sticker->id(), 'rose'), $flyer->sellable(null), true);
+        $check->move(new ItemKey($this->sticker->id(), 'rose'), $flyer->sellable(null), true, new Ulid());
 
         self::assertTrue($check->lines()[0]->isFor(new ItemKey($flyer->id(), null)));
     }
@@ -386,7 +407,7 @@ final class StockCheckTest extends TestCase
 
         $this->expectException(\LogicException::class);
 
-        $check->move(new ItemKey($this->sticker->id(), null), SellableItem::unknown('Mystery', Money::zero()), false);
+        $check->move(new ItemKey($this->sticker->id(), null), SellableItem::unknown('Mystery', Money::zero()), false, new Ulid());
     }
 
     public function testAMatchingCountHasNeitherMissingNorSurplusUnitsAndPricesNothing(): void
@@ -424,7 +445,7 @@ final class StockCheckTest extends TestCase
             new StockCount($this->stock, $stickerCounted, $this->sticker->buyingPrice()),
             new StockCount($hoodieStock, $hoodieCounted, $hoodie->buyingPrice()),
         ]);
-        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false);
+        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false, new Ulid());
 
         return [$check, new ItemKey($hoodie->id(), null)];
     }

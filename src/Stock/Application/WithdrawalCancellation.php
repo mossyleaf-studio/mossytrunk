@@ -66,7 +66,7 @@ final readonly class WithdrawalCancellation
      */
     private function release(StockItem $stock, ?Ulid $eventId, ItemKey $key, Taking $taking, array $own): int
     {
-        $explaining = null === $eventId ? [] : array_filter($this->checks->ofEvent($eventId), static fn (StockCheck $check): bool => $check->id()->compare($taking->takenWith) < 0);
+        $explaining = null === $eventId ? [] : array_filter($this->checks->ofEvent($eventId), static fn (StockCheck $check): bool => $check->id()->compare($taking->takenWith) < 0 && $check->covers($key, $taking->takenWith, $taking->item));
         $released = 0;
         foreach ($explaining as $check) {
             $released += $check->release($key, $this->laterTakings->unitsAfter($check, $key, $stock->product()->isSupply(), $own), $taking->quantity - $released);

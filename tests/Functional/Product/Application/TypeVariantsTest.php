@@ -44,6 +44,9 @@ use App\Sales\Domain\SalesChannelRepository;
 use App\Stock\Application\GetProductStock\GetProductStockHandler;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
+use App\Stock\Application\TakeStockCheck\CountedItem;
+use App\Stock\Application\TakeStockCheck\TakeStockCheck;
+use App\Stock\Application\TakeStockCheck\TakeStockCheckHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
@@ -128,6 +131,24 @@ final class TypeVariantsTest extends KernelTestCase
 
         $variants = $container->get(EntityManagerInterface::class)->getConnection()->fetchFirstColumn('SELECT variant FROM order_supply WHERE order_id = :order', ['order' => Ulid::fromString($order)->toRfc4122()]);
         self::assertSame(['Grand'], $variants);
+        self::assertSame(['Grand'], $container->get(EntityManagerInterface::class)->getConnection()->fetchFirstColumn("SELECT takings #>> '{0,item,variant}' FROM order_supply WHERE order_id = :order", ['order' => Ulid::fromString($order)->toRfc4122()]));
+    }
+
+    public function testRenamingAVariantRenamesTheItemOfTheTakingsAndOfTheMovesOfAnInventoryLine(): void
+    {
+        $container = self::getContainer();
+        $forest = self::createProduct('Forêt', 1_500, 300, ['A4', 'A3'], $this->print);
+        $container->get(RestockHandler::class)(new Restock($forest, 'A4', 5, 1_500));
+        $order = (string) $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 12:00'), [new RequestedLine($forest, 'A4', 1)]))->id();
+        $event = (string) $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Autre salon', 'Lille', new \DateTimeImmutable('2030-04-14'), new \DateTimeImmutable('2030-04-15')));
+        $container->get(TakeStockCheckHandler::class)(new TakeStockCheck($event, [new CountedItem($forest, 'A4', 3)]));
+        $connection = $container->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement('UPDATE stock_check_line SET moves = ?', [json_encode([['productId' => Ulid::fromString($forest)->toRfc4122(), 'variant' => 'A4', 'at' => (new Ulid())->toRfc4122()]], JSON_THROW_ON_ERROR)]);
+
+        $container->get(RenameTypeVariantHandler::class)($this->print, 'a4', 'Grand');
+
+        self::assertSame(['Grand'], $connection->fetchFirstColumn("SELECT takings #>> '{0,item,variant}' FROM order_line WHERE order_id = :order", ['order' => Ulid::fromString($order)->toRfc4122()]));
+        self::assertSame(['Grand'], $connection->fetchFirstColumn("SELECT moves #>> '{0,variant}' FROM stock_check_line"));
     }
 
     public function testARenamedVariantKeepsSellingWithItsDiscount(): void
