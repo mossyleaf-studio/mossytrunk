@@ -16,7 +16,7 @@ final readonly class OrderPayload
      */
     public function __construct(
         #[Assert\NotBlank(message: 'date.required')]
-        #[Assert\Regex('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/', message: 'date.invalid')]
+        #[Assert\AtLeastOneOf([new Assert\DateTime('Y-m-d\TH:i'), new Assert\DateTime('Y-m-d\TH:i:s')], message: 'date.invalid', includeInternalMessages: false)]
         public string $placedAt = '',
         #[Assert\Count(min: 1, minMessage: 'products.atLeastOne')]
         #[Assert\Valid]

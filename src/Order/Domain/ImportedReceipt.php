@@ -34,4 +34,12 @@ final readonly class ImportedReceipt
             throw new NegativeAmount('payment_fee');
         }
     }
+
+    /**
+     * @param list<AppliedDiscount> $ruleDiscounts
+     */
+    public function discounting(array $ruleDiscounts): self
+    {
+        return new self($this->source, $this->externalId, $this->reference, $this->placedAt, $this->charged, $this->shipping, $this->paymentMethod, $this->fee, $ruleDiscounts, $this->discountLabel, $this->feeLabel);
+    }
 }

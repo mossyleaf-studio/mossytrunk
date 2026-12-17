@@ -191,6 +191,27 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", "return $this->http->get($app, $token, $url);\n"))
         self.assertEqual([], self.restricted_in_repo("tests/Support/FakeGateway.php", call))
 
+    def test_an_order_is_created_only_by_order_placement(self):
+        handler = "src/Order/Application/PlaceOrder/PlaceOrderHandler.php"
+        for call in ("Order::place($reference, $workspace);", "Order::placeOn($reference, $channel);", "Order::imported($reference, $workspace);", "$this->references->next(ReferenceKind::Order, $subject);"):
+            self.assertEqual(1, len(self.restricted_in_repo(handler, call + "\n")), call)
+            self.assertEqual([], self.restricted_in_repo("src/Order/Application/OrderPlacement.php", call + "\n"), call)
+        self.assertEqual([], self.restricted_in_repo("src/Reference/Infrastructure/Persistence/Doctrine/DoctrineOrderReferences.php", "return ReferenceKind::Order;\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Purchasing/Application/PlaceSupplierOrder/PlaceSupplierOrderHandler.php", "SupplierOrder::place($reference, $supplier);\n$this->references->next(ReferenceKind::SupplierOrder, $subject);\n"))
+        self.assertEqual([], self.restricted_in_repo("tests/Unit/Order/Domain/OrderTest.php", "Order::place('CMD-1', $workspace);\n"))
+    def test_a_date_from_a_request_is_parsed_in_the_business_zone(self):
+        call = "return new \\DateTimeImmutable($this->startDate);\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Event/Presentation/Api/EventPayload.php", call)))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Discount/Application/DiscountRuleParts.php", call)))
+        self.assertEqual([], self.restricted_in_repo("src/Event/Presentation/Api/EventPayload.php", "return BusinessTime::at($this->startDate);\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Shared/Domain/DateRange.php", call))
+
+    def test_a_date_is_validated_by_a_calendar_constraint_not_a_regex(self):
+        regex = "#[Assert\\Regex('/^\\d{4}-\\d{2}-\\d{2}$/', message: 'date.invalid')]\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Order/Presentation/Api/OrderPayload.php", regex)))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Presentation/Api/OrderPayload.php", "#[Assert\\Date(message: 'date.invalid')]\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Product/Presentation/Api/ProductTypePayload.php", "#[Assert\\Regex(pattern: '/^#[0-9a-fA-F]{6}$/', message: 'x')]\n"))
+
     def test_only_the_transaction_classes_flush(self):
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->entityManager->flush();\n")))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineTransaction.php", "$this->entityManager->flush();\n"))
