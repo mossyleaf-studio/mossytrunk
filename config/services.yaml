@@ -40,6 +40,9 @@ services:
             $client: '@http_client'
             $allowList: '%app.website.allowed_private_subnets%'
 
+    App\Shared\Infrastructure\Persistence\Doctrine\RefuseWritesOutsideTransaction:
+        autoconfigure: false
+
     Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler:
         arguments:
             - !service { class: PDO, factory: ['@doctrine.dbal.default_connection', 'getNativeConnection'] }
@@ -49,9 +52,16 @@ when@dev:
     parameters:
         app.website.address_pattern: '/^https?:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?\z/'
         app.website.allowed_private_subnets: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+    services:
+        App\Shared\Infrastructure\Persistence\Doctrine\RefuseWritesOutsideTransaction:
+            autoconfigure: false
+            tags: ['doctrine.middleware']
 
 when@test:
     services:
+        App\Shared\Infrastructure\Persistence\Doctrine\RefuseWritesOutsideTransaction:
+            autoconfigure: false
+            tags: ['doctrine.middleware']
         App\Integration\Infrastructure\Connector\SumUp\SumUpGateway: '@App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway'
         App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway:
             autowire: true
