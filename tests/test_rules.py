@@ -184,6 +184,15 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
         self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
 
+    def test_a_fake_with_state_implements_reset_interface(self):
+        path = "src/Integration/Infrastructure/Connector/Website/FakeWebsiteGateway.php"
+        stateful = "final class FakeWebsiteGateway implements WebsiteGateway\n{\n    private int $calls = 0;\n}\n"
+        resettable = "final class FakeWebsiteGateway implements WebsiteGateway, ResetInterface\n{\n    private int $calls = 0;\n}\n"
+        self.assertEqual(1, len(self.restricted_in_repo(path, stateful)))
+        self.assertEqual([], self.restricted_in_repo(path, resettable))
+        self.assertEqual([], self.restricted_in_repo(path, "final class FakeWebsiteGateway implements WebsiteGateway\n{\n    private readonly string $fixture;\n    public const string HOST = 'x';\n}\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Website/WebsiteApiGateway.php", stateful))
+
     def test_a_connector_sends_its_requests_through_its_http_class(self):
         call = "return $this->client->request('GET', $url);\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", call)))

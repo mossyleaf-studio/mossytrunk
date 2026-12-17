@@ -299,6 +299,12 @@
     },
     "restricted": [
         {
+            "paths": ["src/*/Fake*.php"],
+            "pattern": "^\\s*(?:private|protected|public)\\s+(?!readonly\\b|const\\b|function\\b|static\\b)[\\w?\\\\|]+\\s+\\$",
+            "unless": "implements[^{]*\\bResetInterface\\b",
+            "reason": "a fake that remembers calls or canned answers is shared by every e2e test of its lane (the php-e2e worker is never restarted): it implements ResetInterface so that the e2e rollback (RollbackController) clears it, and is wired with autoconfigure: false so that it is not also reset after every request"
+        },
+        {
             "paths": ["assets/vue/**/*.vue"],
             "pattern": "<BaseModal\\b(?![^>]*:dirty)[^>]*>(?:(?!</BaseModal>)[\\s\\S])*?<\\w+(?:Form|Manager)\\b",
             "reason": "a modal holding a form must pass :dirty (the form's v-model:dirty), so closing it by accident asks before dropping what was typed",
