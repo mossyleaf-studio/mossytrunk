@@ -12,7 +12,6 @@ interface AtomicChange
      * @template T
      *
      * @param callable(): T $change
-     * @param Ulid|null     $workspace the workspace to hold when nobody is signed in yet, else the signed-in user's
      *
      * @return T
      */
