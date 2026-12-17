@@ -16,7 +16,6 @@ use App\Reference\Domain\Referenced;
 use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\ChannelRate;
-use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
@@ -251,6 +250,12 @@ class Order implements Referenced
         $this->importedSet()->settleFee($source, $externalId, $fee);
         $this->saleFeeLabel = $feeLabel;
         $this->record();
+    }
+
+    public function settleCharge(Money $charged, string $label): void
+    {
+        $this->assertOpen();
+        $this->settleDiscounts(OrderDiscounts::chargedAs($this->appliedDiscounts, $this->figures->total()->subtract($this->shipping), $charged, $label));
     }
 
     public function saleFees(): ?Money
@@ -510,13 +515,7 @@ class Order implements Referenced
     public function withdrawDiscount(Ulid $ruleId): void
     {
         $this->assertOpen();
-        $discounts = $this->appliedDiscounts();
-        $kept = array_values(array_filter($discounts, static fn (AppliedDiscount $discount): bool => !$discount->isManual() || !$ruleId->equals($discount->ruleId)));
-        if (\count($kept) === \count($discounts)) {
-            throw new NotFound('discount', (string) $ruleId);
-        }
-
-        $this->settleDiscounts($kept);
+        $this->settleDiscounts(OrderDiscounts::without($this->appliedDiscounts, $ruleId));
     }
 
     /**

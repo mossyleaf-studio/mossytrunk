@@ -41,6 +41,11 @@ final readonly class DoctrineOrderRepository implements OrderRepository
         return $this->scope->get(Order::class, $id, 'order');
     }
 
+    public function getByReference(string $reference): Order
+    {
+        return $this->scope->findOneBy(Order::class, ['reference' => $reference]) ?? throw new NotFound('order', $reference);
+    }
+
     public function getMany(array $ids): array
     {
         $query = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o')->from(Order::class, 'o'), 'o')

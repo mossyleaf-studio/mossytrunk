@@ -96,6 +96,8 @@ integration:
     integration_disabled: '{service} does not answer at this address: check the address in Settings › Connected services, and that the integration is enabled on the site.'
     invalid_setting: 'Invalid setting “{name}”.'
     service_already_added: '{service} is already added.'
+    order_not_imported: 'Order {reference} was not imported from a service: there is no charge to read.'
+    imported_sale_not_found: '{service} no longer returns the sale {id}.'
     unknown_service: 'Unknown service “{service}”.'
     empty_item_link: 'Choose at least one product.'
     non_positive_linked_quantity: 'The quantity of “{product}” must be at least 1.'

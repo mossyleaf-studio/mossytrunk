@@ -5,11 +5,37 @@ declare(strict_types=1);
 namespace App\Order\Domain;
 
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Money;
+use Symfony\Component\Uid\Ulid;
 
 final class OrderDiscounts
 {
     private const int IMPORT_ROUNDING_TOLERANCE_CENTS = 2;
+
+    /**
+     * @param list<AppliedDiscount> $discounts
+     *
+     * @return list<AppliedDiscount>
+     */
+    public static function chargedAs(array $discounts, Money $recordedGoods, Money $charged, string $label): array
+    {
+        $gap = $recordedGoods->subtract($charged);
+
+        return $gap->isZero() ? $discounts : self::withLabelled($discounts, $label, $gap);
+    }
+
+    /**
+     * @param list<AppliedDiscount> $discounts
+     *
+     * @return list<AppliedDiscount>
+     */
+    public static function without(array $discounts, Ulid $ruleId): array
+    {
+        $kept = array_values(array_filter($discounts, static fn (AppliedDiscount $discount): bool => !$discount->isManual() || !$ruleId->equals($discount->ruleId)));
+
+        return \count($kept) === \count($discounts) ? throw new NotFound('discount', (string) $ruleId) : $kept;
+    }
 
     /**
      * @param list<AppliedDiscount> $discounts

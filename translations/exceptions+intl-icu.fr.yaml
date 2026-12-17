@@ -96,6 +96,8 @@ integration:
     integration_disabled: '{service} ne répond pas à cette adresse : vérifiez l''adresse dans Paramètres › Services connectés, et que l''intégration est activée sur le site.'
     invalid_setting: 'Paramètre invalide « {name} ».'
     service_already_added: '{service} est déjà ajouté.'
+    order_not_imported: 'La commande {reference} ne vient pas d’un service : il n’y a pas de montant encaissé à lire.'
+    imported_sale_not_found: '{service} ne renvoie plus la vente {id}.'
     unknown_service: 'Service inconnu « {service} ».'
     empty_item_link: 'Choisissez au moins un produit.'
     non_positive_linked_quantity: 'La quantité de « {product} » doit être d''au moins 1.'
