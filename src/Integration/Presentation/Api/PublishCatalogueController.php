@@ -15,8 +15,12 @@ use Symfony\Component\Routing\Attribute\Route;
 #[OwnTransaction('Reads and publishes through the service for minutes, so the request holds no transaction across its remote calls and each write phase is atomic')]
 final class PublishCatalogueController extends AbstractController
 {
+    private const int PUBLISH_TIME_LIMIT_SECONDS = 300;
+
     public function __invoke(string $service, CataloguePublication $publication): JsonResponse
     {
+        set_time_limit(self::PUBLISH_TIME_LIMIT_SECONDS);
+
         return $this->json($publication($service));
     }
 }
