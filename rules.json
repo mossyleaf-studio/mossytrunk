@@ -29,7 +29,8 @@
         ]
     },
     "getHandlersThatWrite": {
-        "src/Integration/Application/CompleteAuthorization/CompleteAuthorizationHandler.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing"
+        "src/Integration/Application/CompleteAuthorization/CompleteAuthorizationHandler.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing",
+        "src/Identity/Application/SignIn/SignInHandler.php": "the redirect back from mossyleaf accounts (/login/check) is a GET by protocol: a first sign-in joins or opens its workspace and a later one follows the account's email, all through AtomicChange, which holds the lock of that workspace, and a refused sign-in saves nothing"
     },
     "envOutsideDeploy": {
         "DATABASE_URL": "built by deploy/compose.yaml from POSTGRES_*",
@@ -1091,10 +1092,12 @@
             "pattern": "(?s)(?=.*methods: \\['GET')(?=.*(?:#\\[OwnTransaction\\b|->(?:commit|apply)\\())",
             "reason": "a GET route writes nothing (RequestTransaction does not flush a safe request and fails in dev and test when a read leaves an entity changed): a route that saves is a POST, PUT, PATCH or DELETE",
             "allow": [
-                "src/Integration/Presentation/Web/ServiceCallbackController.php"
+                "src/Integration/Presentation/Web/ServiceCallbackController.php",
+                "src/Identity/Presentation/Web/Security/LoginCheckController.php"
             ],
             "allowReasons": {
-                "src/Integration/Presentation/Web/ServiceCallbackController.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing"
+                "src/Integration/Presentation/Web/ServiceCallbackController.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing",
+                "src/Identity/Presentation/Web/Security/LoginCheckController.php": "the redirect back from mossyleaf accounts is a GET by protocol: AccountsAuthenticator runs SignInHandler, which saves through AtomicChange under the lock of the workspace the user joins or already belongs to, and a refused sign-in saves nothing"
             }
         }
     ]
