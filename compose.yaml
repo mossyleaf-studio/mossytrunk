@@ -41,6 +41,7 @@ services:
       BASE_URL: http://php-e2e
       CI: ${CI:-}
       E2E_LANES: ${E2E_LANES:-1}
+      SOAK_BATCHES: ${SOAK_BATCHES:-}
     volumes:
       - ./:/app
     depends_on:

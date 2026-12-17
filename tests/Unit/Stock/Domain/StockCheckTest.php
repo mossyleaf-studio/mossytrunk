@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Stock\Domain;
 use App\Product\Domain\Product;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\SellableItem;
 use App\Stock\Domain\Exception\InvalidStock;
 use App\Stock\Domain\LotOrigin;
 use App\Stock\Domain\StockCheck;
@@ -230,8 +231,91 @@ final class StockCheckTest extends TestCase
         self::assertTrue($check->lines()[0]->isFor(new ItemKey($flyer->id(), null)));
     }
 
+    public function testEveryLineOfAKeyIsReleasedWithinTheLimitLeftByTheOnesBeforeIt(): void
+    {
+        [$check, $key] = $this->twoLinesOnHoodie(7, 7);
+        $check->explain($key, 6);
+
+        self::assertSame(4, $check->release($key, 0, 4));
+        self::assertSame(4, $check->unexplainedUnits());
+    }
+
+    public function testTheUnitsOthersExplainedAreNotNegativeAfterALine(): void
+    {
+        [$check, $key] = $this->twoLinesOnHoodie(7, 7);
+        $check->explain($key, 6);
+
+        self::assertSame(6, $check->release($key, 0, 10));
+    }
+
+    public function testADismissedLineLeavesTheUnitsOthersExplainedToTheNextLine(): void
+    {
+        [$check, $key] = $this->twoLinesOnHoodie(7, 7);
+        $check->dismiss($check->lines()[0]->id());
+        $check->explain($key, 3);
+
+        self::assertSame(1, $check->release($key, 2, 10));
+    }
+
+    public function testPartialExplanationsPriceTheMissingUnitsOneAfterTheOther(): void
+    {
+        $stock = StockItem::open($this->sticker, null);
+        $stock->receive(3, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
+        $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [new StockCount($stock, 0, Money::zero())]);
+        $key = new ItemKey($this->sticker->id(), null);
+
+        self::assertSame(
+            [333, 334, 333],
+            [$check->explain($key, 1)->cost->amount(), $check->explain($key, 1)->cost->amount(), $check->explain($key, 1)->cost->amount()],
+        );
+    }
+
+    public function testALineMovedOntoAnUnknownProductIsRefused(): void
+    {
+        $check = $this->check(7);
+
+        $this->expectException(\LogicException::class);
+
+        $check->move(new ItemKey($this->sticker->id(), null), SellableItem::unknown('Mystery', Money::zero()), false);
+    }
+
+    public function testAMatchingCountHasNeitherMissingNorSurplusUnitsAndPricesNothing(): void
+    {
+        $check = $this->check(10);
+        $line = $check->lines()[0];
+
+        self::assertSame([0, 0, 0], [$line->missing(), $line->surplus(), $check->explain(new ItemKey($this->sticker->id(), null), 2)->quantity]);
+        self::assertSame(0, $check->explain(new ItemKey($this->sticker->id(), null), 2)->cost->amount());
+    }
+
+    public function testMissingAndSurplusUnitsAreNeverNegative(): void
+    {
+        $short = $this->check(7)->lines()[0];
+        $over = $this->check(12)->lines()[0];
+
+        self::assertSame([3, 0], [$short->missing(), $short->surplus()]);
+        self::assertSame([0, 5], [$over->missing(), $over->surplus()]);
+    }
+
     private function check(int $counted): StockCheck
     {
         return StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [new StockCount($this->stock, $counted, $this->sticker->buyingPrice())]);
+    }
+
+    /**
+     * @return array{StockCheck, ItemKey}
+     */
+    private function twoLinesOnHoodie(int $stickerCounted, int $hoodieCounted): array
+    {
+        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestProductType::get(), TestMoment::get()), 100);
+        $hoodieStock = StockItem::open($hoodie, null);
+        $hoodieStock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
+        $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [
+            new StockCount($this->stock, $stickerCounted, $this->sticker->buyingPrice()),
+            new StockCount($hoodieStock, $hoodieCounted, $hoodie->buyingPrice()),
+        ]);
+        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false);
+
+        return [$check, new ItemKey($hoodie->id(), null)];
     }
 }

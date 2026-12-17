@@ -230,10 +230,17 @@
         "variant": 53
     },
     "paramLimits": {},
+    "mutationMsi": {
+        "src/Discount/Domain": 94,
+        "src/Order/Domain": 99,
+        "src/Purchasing/Domain": 96,
+        "src/Shared/Domain": 94,
+        "src/Stock/Domain": 96
+    },
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 81,
+            "App\\Order\\Domain\\Order": 80,
             "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 38
         }

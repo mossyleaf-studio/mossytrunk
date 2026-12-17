@@ -1,0 +1,61 @@
+{
+    "/dashboard": [
+        "color-contrast"
+    ],
+    "/events": [
+        "color-contrast"
+    ],
+    "/planning": [
+        "color-contrast"
+    ],
+    "/products": [
+        "color-contrast"
+    ],
+    "/designs": [
+        "color-contrast"
+    ],
+    "/orders": [
+        "color-contrast"
+    ],
+    "/supplier-orders": [
+        "color-contrast"
+    ],
+    "/channels": [
+        "color-contrast"
+    ],
+    "/discounts": [
+        "color-contrast"
+    ],
+    "/reports/products": [
+        "color-contrast"
+    ],
+    "/accounting": [
+        "color-contrast",
+        "label-content-name-mismatch"
+    ],
+    "/settings": [
+        "color-contrast",
+        "label-content-name-mismatch"
+    ],
+    "product detail": [
+        "color-contrast"
+    ],
+    "event detail": [
+        "color-contrast"
+    ],
+    "product form": [
+        "color-contrast"
+    ],
+    "order drawer": [
+        "color-contrast"
+    ],
+    "delete product confirmation": [
+        "color-contrast"
+    ],
+    "product form type select": [
+        "color-contrast"
+    ],
+    "order drawer product combobox": [
+        "color-contrast"
+    ]
+}

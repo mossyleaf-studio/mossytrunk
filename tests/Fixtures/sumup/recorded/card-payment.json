@@ -1,0 +1,25 @@
+{
+    "transaction_code": "TFAKE0101",
+    "timestamp": "2026-12-12T15:03:58.678Z",
+    "amount": 9,
+    "tip_amount": 0,
+    "payment_type": "POS",
+    "products": [
+        {
+            "name": "Sticker Alpha",
+            "price": 3,
+            "quantity": 1
+        },
+        {
+            "name": "Biscuit",
+            "price": 3,
+            "quantity": 2
+        }
+    ],
+    "events": [
+        {
+            "type": "PAYOUT",
+            "fee_amount": 0.16
+        }
+    ]
+}

@@ -21,6 +21,7 @@ use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\SellableItem;
 use App\Tests\Support\Json;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
@@ -235,6 +236,70 @@ final class SupplierOrderTest extends TestCase
         $this->printer->describe('Imprimerie du Lac', null, null, 0);
     }
 
+    public function testASupplierReferenceOfOneHundredCharactersIsAllowedWhateverTheirWeight(): void
+    {
+        $order = $this->order();
+
+        $order->referToSupplierOrder(str_repeat('é', 100));
+
+        self::assertSame(100, mb_strlen((string) $order->supplierReference()));
+    }
+
+    public function testOnlyTheLinesThatArrivedAreReturnedAsReceived(): void
+    {
+        $order = $this->order();
+        [$stickers, $prints] = $order->lines();
+
+        $received = $order->receive([(string) $stickers->id() => 0, (string) $prints->id() => 18], new \DateTimeImmutable('2026-09-10'));
+
+        self::assertSame([$prints], $received);
+    }
+
+    public function testNothingIsReceivedUntilTheOrderArrives(): void
+    {
+        self::assertSame(0, $this->order()->receivedUnits());
+    }
+
+    public function testAnItemOfAnUnknownProductCannotBePurchased(): void
+    {
+        $this->expectException(InvalidPurchase::class);
+
+        new PurchasedItem(SellableItem::unknown('Mystery', Money::cents(100)), 1, Money::cents(100));
+    }
+
+    public function testAbsorbedLinesLeaveTheOtherOrderIntact(): void
+    {
+        $order = $this->order();
+        $other = SupplierOrder::place('CMF-2', $this->printer, new \DateTimeImmutable('2026-09-01'), [new PurchasedItem($this->print->sellable('A5'), 10, Money::cents(500))]);
+        $otherLine = $other->lines()[0];
+        $otherLineId = (string) $otherLine->id();
+
+        $order->absorb($other);
+
+        self::assertSame($otherLineId, (string) $other->lines()[0]->id());
+        self::assertNotSame($otherLine, $order->lines()[2]);
+        self::assertSame(10, $order->lines()[2]->orderedQuantity());
+    }
+
+    public function testAbsorbingLinesAddsWhatWasReceivedOnlyWhenSomethingWas(): void
+    {
+        [$none, $other] = [$this->order()->lines()[0], $this->order()->lines()[0]];
+        $three = $this->receivedLine(3);
+        $five = $this->receivedLine(5);
+
+        $none->absorb($other);
+        self::assertNull($none->receivedQuantity());
+
+        $three->absorb($other);
+        self::assertSame(3, $three->receivedQuantity());
+
+        $other->absorb($five);
+        self::assertSame(5, $other->receivedQuantity());
+
+        $three->absorb($five);
+        self::assertSame(8, $three->receivedQuantity());
+    }
+
     private function order(): SupplierOrder
     {
         return SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [
@@ -393,6 +458,15 @@ final class SupplierOrderTest extends TestCase
         } catch (SupplierOrdersNotMergeable $exception) {
             self::assertSame(['reason' => $reason], $exception->parameters());
         }
+    }
+
+    private function receivedLine(int $quantity): SupplierOrderLine
+    {
+        $order = $this->order();
+        $line = $order->lines()[0];
+        $order->receive([(string) $line->id() => $quantity, (string) $order->lines()[1]->id() => 0], new \DateTimeImmutable('2026-09-10'));
+
+        return $line;
     }
 
     private function referredOrder(?string $supplierReference): SupplierOrder

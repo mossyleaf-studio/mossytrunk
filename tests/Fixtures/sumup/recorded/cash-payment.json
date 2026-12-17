@@ -1,0 +1,40 @@
+{
+    "transaction_code": "TFAKE0102",
+    "timestamp": "2026-12-12T16:49:17.609Z",
+    "amount": 20,
+    "tip_amount": 0,
+    "payment_type": "CASH",
+    "products": [
+        {
+            "name": "Print Alpha",
+            "price": 4,
+            "quantity": 1,
+            "description": " "
+        },
+        {
+            "name": "Print Beta",
+            "price": 4,
+            "quantity": 1,
+            "description": " "
+        },
+        {
+            "name": "Print Gamma",
+            "price": 4,
+            "quantity": 1,
+            "description": " "
+        },
+        {
+            "name": "Print Delta",
+            "price": 4,
+            "quantity": 1,
+            "description": " "
+        },
+        {
+            "name": "Print Epsilon",
+            "price": 4,
+            "quantity": 1,
+            "description": " "
+        }
+    ],
+    "events": []
+}

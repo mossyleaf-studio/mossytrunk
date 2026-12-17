@@ -49,4 +49,20 @@ final class LotRevisionTest extends TestCase
         self::assertNull($revision->newCostOf(2, Money::cents(50)));
         self::assertNull($revision->newCostOf(2, Money::zero()));
     }
+
+    public function testAnExactUnitCostLeavesNoRoomForADearerUnit(): void
+    {
+        $revision = new LotRevision(Money::cents(2_000), 1_000, Money::cents(2_000), 500);
+
+        self::assertTrue($revision->drewFrom(3, Money::cents(6)));
+        self::assertFalse($revision->drewFrom(3, Money::cents(7)));
+        self::assertFalse($revision->drewFrom(3, Money::cents(3)));
+    }
+
+    public function testNoUnitsDrewNothingFromTheLot(): void
+    {
+        $revision = new LotRevision(Money::cents(2_000), 1_000, Money::cents(2_000), 500);
+
+        self::assertFalse($revision->drewFrom(0, Money::zero()));
+    }
 }

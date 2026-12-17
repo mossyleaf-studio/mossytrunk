@@ -1,0 +1,23 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": [
+            "src/Shared/Domain",
+            "src/Stock/Domain",
+            "src/Order/Domain",
+            "src/Discount/Domain",
+            "src/Purchasing/Domain"
+        ],
+        "excludes": ["Exception"]
+    },
+    "testFrameworkOptions": "--testsuite=unit",
+    "initialTestsPhpOptions": "-d pcov.enabled=1",
+    "timeout": 10,
+    "mutators": {
+        "@default": true
+    },
+    "logs": {
+        "json": "var/infection/infection.json",
+        "text": "var/infection/infection.log"
+    }
+}

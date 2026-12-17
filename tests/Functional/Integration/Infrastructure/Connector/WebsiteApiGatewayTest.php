@@ -18,6 +18,7 @@ use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Money;
 use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\Json;
+use App\Tests\Support\JsonContract;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -35,8 +36,10 @@ final class WebsiteApiGatewayTest extends TestCase
         $requests = [];
         $client = new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
             $requests[] = [$method, $url, Json::at($options, 'normalized_headers', 'authorization', 0), Json::at($options, 'normalized_headers', 'accept-encoding', 0), Json::at($options, 'max_redirects'), Json::at($options, 'timeout'), Json::at($options, 'max_duration')];
+            $answer = ['orders' => [self::ORDER]];
+            self::assertFollowsTheContract('orders', $answer);
 
-            return new JsonMockResponse(['orders' => [self::ORDER]]);
+            return new JsonMockResponse($answer);
         });
 
         $sales = self::orders($client, 'https://shop.example');
@@ -137,8 +140,11 @@ final class WebsiteApiGatewayTest extends TestCase
         $requests = [];
         $client = new MockHttpClient(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
             $requests[] = [$method, $url, Json::at($options, 'normalized_headers', 'authorization', 0), Json::at($options, 'normalized_headers', 'content-type', 0), Json::at($options, 'normalized_headers', 'accept-encoding', 0), Json::at($options, 'max_redirects'), Json::at($options, 'timeout'), Json::at($options, 'max_duration'), Json::at($options, 'body')];
+            self::assertFollowsTheContract('catalogue', Json::string($options, 'body'));
+            $answer = ['created' => 1, 'updated' => 0, 'retired' => 2];
+            self::assertFollowsTheContract('catalogueChanges', $answer);
 
-            return new JsonMockResponse(['created' => 1, 'updated' => 0, 'retired' => 2]);
+            return new JsonMockResponse($answer);
         });
 
         $changes = self::replace($client, 'https://shop.example');
@@ -209,6 +215,14 @@ final class WebsiteApiGatewayTest extends TestCase
         DomainExceptions::assertThrown(new ServiceUnreachable('Website', '10.0.0.5'), static fn (): CatalogueChanges => self::replace(new NoPrivateNetworkHttpClient($spy), 'https://10.0.0.5'));
 
         self::assertSame([], $requested);
+    }
+
+    /**
+     * @param array<string, mixed>|string $payload
+     */
+    private static function assertFollowsTheContract(string $definition, array|string $payload): void
+    {
+        JsonContract::assertValid('website', $definition, json_decode(\is_string($payload) ? $payload : json_encode($payload, \JSON_THROW_ON_ERROR), flags: \JSON_THROW_ON_ERROR), 'the '.$definition.' of WebsiteApiGatewayTest');
     }
 
     private static function replace(HttpClientInterface $client, string $address): CatalogueChanges

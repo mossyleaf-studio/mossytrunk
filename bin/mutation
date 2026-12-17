@@ -1,0 +1,71 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$report = $argv[1] ?? 'var/infection/infection.json';
+
+$log = json_decode((string) @file_get_contents($report), true);
+if (!is_array($log) || !isset($log['stats']['msi'])) {
+    fwrite(STDERR, "No Infection report at $report: run Infection first.\n");
+    exit(2);
+}
+
+$config = json_decode((string) @file_get_contents('rules.json'), true);
+$ratchet = is_array($config) && is_array($config['mutationMsi'] ?? null) ? $config['mutationMsi'] : null;
+if (null === $ratchet) {
+    fwrite(STDERR, "rules.json is unreadable or has no mutationMsi: the folder ratchets cannot be checked.\n");
+    exit(2);
+}
+
+$detecting = ['killed', 'timeouted', 'errored', 'syntaxErrors', 'killedByStaticAnalysis'];
+$counting = [...$detecting, 'escaped', 'uncovered'];
+$folders = [];
+foreach ($counting as $list) {
+    foreach ($log[$list] ?? [] as $mutant) {
+        $folder = preg_match('#(src/[^/]+/[^/]+)/#', (string) $mutant['mutator']['originalFilePath'], $match) ? $match[1] : '?';
+        $folders[$folder] ??= ['detected' => 0, 'counted' => 0, 'escaped' => 0, 'uncovered' => 0];
+        ++$folders[$folder]['counted'];
+        in_array($list, $detecting, true) && ++$folders[$folder]['detected'];
+        'escaped' === $list && ++$folders[$folder]['escaped'];
+        'uncovered' === $list && ++$folders[$folder]['uncovered'];
+    }
+}
+ksort($folders);
+
+$detected = array_sum(array_column($folders, 'detected'));
+$counted = array_sum(array_column($folders, 'counted'));
+$overall = $counted > 0 ? $detected / $counted * 100 : 100.0;
+if (abs($overall - (float) $log['stats']['msi']) > 0.01) {
+    fwrite(STDERR, "the folder MSIs do not add up to Infection's: the report format changed\n");
+    exit(2);
+}
+
+$problems = [];
+foreach ($folders as $folder => $count) {
+    $msi = $count['detected'] / $count['counted'] * 100;
+    printf("  %6.2f%%  %s  (killed %d / %d, escaped %d, not covered %d)\n", $msi, $folder, $count['detected'], $count['counted'], $count['escaped'], $count['uncovered']);
+    if (!isset($ratchet[$folder])) {
+        $problems[] = "$folder: add it to mutationMsi in rules.json at " . (int) floor($msi);
+        continue;
+    }
+    $floor = (int) $ratchet[$folder];
+    unset($ratchet[$folder]);
+    if ($msi < $floor) {
+        $problems[] = sprintf('%s: MSI %.2f%% below its ratchet %d: a test stopped catching a mutant, see var/infection/infection.log', $folder, $msi, $floor);
+    } elseif ((int) floor($msi) > $floor) {
+        $problems[] = sprintf('%s: raise its mutationMsi ratchet in rules.json from %d to %d', $folder, $floor, (int) floor($msi));
+    }
+}
+foreach (array_keys($ratchet) as $folder) {
+    $problems[] = "$folder is gone: remove it from mutationMsi in rules.json";
+}
+
+foreach ($problems as $problem) {
+    echo $problem, "\n";
+}
+if ([] !== $problems) {
+    exit(1);
+}
+
+printf("MSI at or above its ratchet in all %d folders.\n", count($folders));

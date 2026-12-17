@@ -37,6 +37,13 @@ final class DiscountActionTest extends TestCase
         DiscountAction::fixedPrice(Money::zero());
     }
 
+    public function testPercentageIsMoreThanZero(): void
+    {
+        $this->expectException(InvalidPercentage::class);
+
+        DiscountAction::percentOff(0);
+    }
+
     public function testPercentageIsAtMostOneHundred(): void
     {
         $this->expectException(InvalidPercentage::class);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Shared\Infrastructure\Http\Json as Payload;
 use PHPUnit\Framework\Assert;
 
 final class Json
@@ -55,5 +56,21 @@ final class Json
         Assert::assertIsArray($value);
 
         return $value;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function object(mixed $data, string|int ...$path): array
+    {
+        return Payload::object(self::array($data, ...$path));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public static function objects(mixed $data, string|int ...$path): array
+    {
+        return Payload::objects(self::array($data, ...$path));
     }
 }
