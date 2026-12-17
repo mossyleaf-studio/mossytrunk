@@ -173,7 +173,7 @@
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 603,
+        "src/Order/Domain/Order.php": 599,
         "src/Product/Domain/Product.php": 397
     },
     "fileLimitReasons": {},
@@ -295,7 +295,7 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 80,
+            "App\\Order\\Domain\\Order": 79,
             "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 38
         }
