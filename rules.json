@@ -40,7 +40,7 @@
         "OIDC_TOKEN_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
         "OIDC_USERINFO_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
         "OIDC_LOGOUT_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
-        "ASSETS_DIR": "defaults to build in config/services.yaml parameters; only e2e overrides it"
+        "ASSETS_DIR": "defaults to build in config/services.yaml parameters; e2e and .env.test override it"
     },
     "singleWriter": [
         {

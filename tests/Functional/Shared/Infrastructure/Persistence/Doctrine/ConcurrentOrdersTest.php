@@ -19,7 +19,7 @@ final class ConcurrentOrdersTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         self::createDatabase();
-        $opened = Json::decode(self::finish(self::start(['tests/Support/Concurrency/child.php', 'setup'], [])));
+        $opened = Json::decode(self::finishSetup(self::start(['tests/Support/Concurrency/child.php', 'setup'], [])));
         self::$user = Json::string($opened, 'user');
         self::$product = Json::string($opened, 'product');
     }
