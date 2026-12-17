@@ -309,7 +309,6 @@ deptrac:
       - Shared.Domain
       - Identity.Domain
       - Shared.Application
-      - Design.Domain
       - Discount.Domain
       - Event.Domain
       - Identity.Application

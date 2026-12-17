@@ -180,6 +180,18 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Order/Domain/Order.php", "if ($unitCost->isZero()) {\n"))
         self.assertEqual([], self.restricted_in_repo("src/Order/Application/MissingCosts.php", "$line->cost()->isZero();\n"))
 
+    def test_a_use_case_reads_through_a_sql_port_not_by_loading_a_whole_repository(self):
+        call = "foreach ($this->products->all() as $product) {}\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php", call)))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Stock/Application/GetStockSheet/NewHandler.php", "$this->stock->findAll();\n")))
+        self.assertEqual([], self.restricted_in_repo("src/Stock/Application/GetStockSheet/GetStockSheetHandler.php", call))
+        self.assertEqual([], self.restricted_in_repo("src/Product/Infrastructure/Persistence/Doctrine/DoctrineProductRepository.php", call))
+        self.assertEqual([], self.restricted_in_repo("src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php", "$this->catalogue->pricedOn($channel);\n"))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if "findAll" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+        self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
+
     def test_a_connector_sends_its_requests_through_its_http_class(self):
         call = "return $this->client->request('GET', $url);\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", call)))
