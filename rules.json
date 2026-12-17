@@ -342,6 +342,16 @@
             "reason": "an invitation joins a workspace an invitation opened (findInvitedByName), and a name is only checked for being taken (nameTaken): a workspace is never found by a free-text name"
         },
         {
+            "paths": ["src/*/Presentation/*", "src/*/Application/*"],
+            "pattern": "new \\\\DateTimeImmutable\\(\\$",
+            "reason": "a date read from a request is parsed in the business zone: use BusinessTime::at(), never the server's default zone"
+        },
+        {
+            "paths": ["src/*/Presentation/*"],
+            "pattern": "Assert\\\\Regex\\([^\\n]*(?:\\\\d|\\[0-9\\])\\{4\\}-",
+            "reason": "a regex checks the shape of a date and lets 2026-02-31 through: use Assert\\Date or Assert\\DateTime(format: ...), which refuse overflow"
+        },
+        {
             "paths": ["src/Identity/Infrastructure/Security/*"],
             "pattern": "\\$claims[^\\n]*'email'",
             "unless": "email_verified",

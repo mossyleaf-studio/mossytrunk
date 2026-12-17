@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Event\Presentation\Api;
 
+use App\Shared\Domain\BusinessTime;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class ExpensePayload
@@ -23,6 +24,6 @@ final readonly class ExpensePayload
 
     public function until(): ?\DateTimeImmutable
     {
-        return null === $this->sharedUntil || '' === $this->sharedUntil ? null : new \DateTimeImmutable($this->sharedUntil);
+        return null === $this->sharedUntil || '' === $this->sharedUntil ? null : BusinessTime::at($this->sharedUntil);
     }
 }

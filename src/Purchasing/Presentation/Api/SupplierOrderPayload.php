@@ -61,7 +61,7 @@ final readonly class SupplierOrderPayload
     {
         return new SupplierOrderDraft(
             $this->supplierId,
-            new \DateTimeImmutable($this->orderedOn),
+            BusinessTime::at($this->orderedOn),
             array_map(static fn (PurchaseLinePayload $line): PurchaseLine => $line->toLine(), $this->lines),
             $this->discount,
             $this->deliveryFees,
