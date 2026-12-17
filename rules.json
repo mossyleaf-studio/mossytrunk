@@ -61,12 +61,11 @@
         "src/Discount/Domain/DiscountRule.php": 246,
         "src/Order/Domain/Order.php": 720,
         "src/Product/Domain/Product.php": 435,
-        "src/Purchasing/Domain/SupplierOrder.php": 355,
         "src/Stock/Domain/StockItem.php": 312
     },
     "mergeKeys": {
         "src/Order/Domain/Order.php": ["eventId", "source", "channelId"],
-        "src/Purchasing/Domain/SupplierOrder.php": ["supplier", "status", "exchangeRate"]
+        "src/Purchasing/Domain/SupplierOrderMerge.php": ["supplier", "status", "exchangeRate"]
     },
     "bareStrings": {
         "variant": 57
@@ -81,14 +80,31 @@
         "ratchet": {
             "App\\Order\\Domain\\Order": 115,
             "App\\Product\\Domain\\Product": 68,
-            "App\\Purchasing\\Domain\\SupplierOrder": 67,
             "App\\Discount\\Domain\\DiscountRule": 40,
             "App\\Stock\\Domain\\StockItem": 58,
             "App\\Design\\Domain\\Design": 48,
             "App\\Product\\Domain\\ProductType": 43
         }
     },
+    "onlyCallers": [
+        {
+            "method": "priceIn",
+            "allowed": ["src/Purchasing/Application/SupplierOrderStock.php", "tests/*"],
+            "reason": "repricing changes the landed costs of the received lots: go through SupplierOrderStock::reprice, which follows the stock in the same step"
+        }
+    ],
     "restricted": [
+        {
+            "paths": ["src/*/Domain/*"],
+            "pattern": "public function \\w+\\([^{;]*\\)(?::[^\\n{;]+)?\\n    \\{\\n        if \\([^\\n]*\\) \\{\\n            return;\\n        \\}",
+            "reason": "a public method that starts by returning silently does nothing without telling: throw, or allow it as idempotent with that reason",
+            "allow": [
+                "src/Planning/Domain/Restock.php"
+            ],
+            "allowReasons": {
+                "src/Planning/Domain/Restock.php": "followOrder is idempotent: a restock that is not linked to this order has nothing to follow"
+            }
+        },
         {
             "pattern": "\\bintdiv\\(",
             "paths": ["src/*"],
@@ -126,6 +142,38 @@
             "reason": "the request and console listeners own the transaction; a use case that must commit in steps goes through AtomicChange"
         },
         {
+            "pattern": "pg_advisory|LockMode::|FOR UPDATE",
+            "paths": [
+                "src/*"
+            ],
+            "allow": [
+                "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php"
+            ],
+            "reason": "writes of a workspace are serialized by WorkspaceLock, taken by the request listener and by AtomicChange: a handler never takes a lock of its own",
+            "allowReasons": {
+                "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php": "the one place that takes the workspace's advisory lock"
+            }
+        },
+        {
+            "pattern": "function __invoke\\(",
+            "paths": [
+                "src/Integration/Application/ImportSales/ImportSalesHandler.php",
+                "src/Integration/Application/ReadCatalogue/ReadCatalogueHandler.php",
+                "src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php",
+                "src/Integration/Application/PublishReferences/PublishReferencesHandler.php"
+            ],
+            "unless": "->apply\\(",
+            "allow": [
+                "src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php",
+                "src/Integration/Application/PublishReferences/PublishReferencesHandler.php"
+            ],
+            "reason": "a route that skips the request transaction writes through AtomicChange::apply(), which takes the workspace lock for its write phase, never across its remote calls",
+            "allowReasons": {
+                "src/Integration/Application/PublishCatalogue/PublishCatalogueHandler.php": "writes nothing: it only reads and sends to the service (a renewed token is saved by ServiceCredentials through AtomicChange)",
+                "src/Integration/Application/PublishReferences/PublishReferencesHandler.php": "writes nothing: it only reads and sends to the service (a renewed token is saved by ServiceCredentials through AtomicChange)"
+            }
+        },
+        {
             "paths": [
                 "src/*/Domain/*"
             ],
@@ -134,12 +182,12 @@
             "allow": [
                 "src/Discount/Domain/DiscountCalculator.php",
                 "src/Discount/Domain/DiscountRule.php",
-                "src/Purchasing/Domain/SupplierOrder.php"
+                "src/Purchasing/Domain/SupplierOrderLines.php"
             ],
             "allowReasons": {
                 "src/Discount/Domain/DiscountCalculator.php": "units of equal price are interchangeable, so their order changes no figure",
                 "src/Discount/Domain/DiscountRule.php": "conditions of equal specificity are interchangeable: the best match is taken whichever comes first",
-                "src/Purchasing/Domain/SupplierOrder.php": "line position is unique within an order"
+                "src/Purchasing/Domain/SupplierOrderLines.php": "line position is unique within an order"
             }
         },
         {

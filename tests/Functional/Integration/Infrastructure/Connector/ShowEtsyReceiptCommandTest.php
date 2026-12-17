@@ -8,6 +8,7 @@ use App\Identity\Domain\WorkspaceRepository;
 use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ServiceCredentials;
+use App\Integration\Domain\ServiceConnection;
 use App\Integration\Infrastructure\Connector\Etsy\EtsyHttp;
 use App\Integration\Infrastructure\Connector\Etsy\EtsyShopApi;
 use App\Integration\Infrastructure\Connector\Etsy\ShowEtsyReceiptCommand;
@@ -64,6 +65,32 @@ final class ShowEtsyReceiptCommandTest extends KernelTestCase
         self::assertStringContainsString('"fee_cents": 72', $printed);
     }
 
+    public function testRenewsAnExpiredTokenWithoutASignedInUser(): void
+    {
+        self::actAsMemberOf('Atelier');
+        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']);
+        self::getContainer()->get(CompleteAuthorizationHandler::class)('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getRepository(ServiceConnection::class)->findOneBy(['service' => 'etsy']);
+        self::assertInstanceOf(ServiceConnection::class, $connection);
+        $connection->renewToken(new \DateTimeImmutable('-1 hour'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $tokens = self::getContainer()->get('security.token_storage');
+        $tokens->setToken(null);
+        $responses = [
+            new JsonMockResponse(['receipt_id' => 3_100_000_001, 'create_timestamp' => 1_893_456_000]),
+            new JsonMockResponse(['count' => 0, 'results' => []]),
+            new JsonMockResponse(['results' => []]),
+        ];
+        $client = new MockHttpClient(static function () use (&$responses): MockResponse {
+            return array_shift($responses) ?? throw new \LogicException('Unexpected Etsy request.');
+        }, 'https://api.etsy.com');
+
+        $status = $this->command($client, new MockClock('@'.(1_893_456_000 + 86_400)))(new SymfonyStyle(new ArrayInput([]), new BufferedOutput()), '3100000001', 'Atelier');
+
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertGreaterThan(new \DateTimeImmutable(), $connection->tokenExpiresAt());
+    }
+
     public function testRefusesAWorkspaceWithoutEtsy(): void
     {
         self::actAsMemberOf('Atelier');
@@ -80,6 +107,7 @@ final class ShowEtsyReceiptCommandTest extends KernelTestCase
             self::getContainer()->get(EntityManagerInterface::class),
             self::getContainer()->get(ServiceCredentials::class),
             new EtsyShopApi(new EtsyHttp($client), $clock),
+            self::getContainer()->get('security.token_storage'),
         );
     }
 }

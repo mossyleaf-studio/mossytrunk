@@ -149,6 +149,7 @@ purchasing:
     received_quantity_missing: 'Enter the received quantity for “{item}”.'
     supplier_already_exists: 'The supplier “{name}” already exists.'
     supplier_order_already_received: 'The order {reference} has already been received: it can no longer change.'
+    supplier_order_not_received: 'The order {reference} has not been received yet: it has no reception date.'
 reference:
     empty_template: 'The reference format is required.'
     forbidden_character: '“{character}” is not allowed in a reference: use letters, digits and - _ . / #.'
