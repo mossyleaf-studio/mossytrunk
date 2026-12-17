@@ -188,7 +188,9 @@ class SupplierOrder implements Referenced
      */
     public function receive(array $receivedQuantities, \DateTimeImmutable $receivedAt): array
     {
-        $this->assertStillOrdered();
+        if ($this->isReceived()) {
+            throw new SupplierOrderAlreadyReceived($this->reference);
+        }
 
         foreach ($this->lines() as $line) {
             $quantity = $receivedQuantities[(string) $line->id()] ?? throw new ReceivedQuantityMissing($line->label());
@@ -198,13 +200,6 @@ class SupplierOrder implements Referenced
         $this->receivedAt = $receivedAt;
 
         return array_values(array_filter($this->lines(), static fn (SupplierOrderLine $line): bool => $line->receivedQuantity() > 0));
-    }
-
-    private function assertStillOrdered(): void
-    {
-        if ($this->isReceived()) {
-            throw new SupplierOrderAlreadyReceived($this->reference);
-        }
     }
 
     public function subtotal(): Money

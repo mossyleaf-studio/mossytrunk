@@ -8,6 +8,7 @@ use App\Product\Domain\Product;
 use App\Purchasing\Domain\Currency;
 use App\Purchasing\Domain\Exception\InvalidPurchase;
 use App\Purchasing\Domain\Exception\NonPositiveLeadTime;
+use App\Purchasing\Domain\Exception\SupplierOrderAlreadyReceived;
 use App\Purchasing\Domain\Exception\SupplierOrderNotReceived;
 use App\Purchasing\Domain\Exception\SupplierOrdersNotMergeable;
 use App\Purchasing\Domain\ExchangeRate;
@@ -176,6 +177,16 @@ final class SupplierOrderTest extends TestCase
         $this->expectException(InvalidPurchase::class);
 
         $order->revise($this->printer, new \DateTimeImmutable('2026-09-01'), [new PurchasedItem($this->sticker->sellable(null), 1, Money::zero())]);
+    }
+
+    public function testAnOrderIsReceivedOnce(): void
+    {
+        $order = $this->order();
+        $this->receiveAll($order, '2026-09-10');
+
+        $this->expectException(SupplierOrderAlreadyReceived::class);
+
+        $this->receiveAll($order, '2026-09-11');
     }
 
     public function testAnItemIsOrderedOnce(): void
