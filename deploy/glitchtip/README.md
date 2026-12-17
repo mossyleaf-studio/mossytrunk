@@ -22,7 +22,7 @@ Fill `.env`:
 | `SECRET_KEY` | `openssl rand -hex 32` |
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` |
 | `DEFAULT_FROM_EMAIL` | Sender of the notifications: the address verified in Resend for the app (`noreply@mossytrunk.duprat.cloud`) |
-| `EMAIL_URL` | The same Resend SMTP settings as the app: `smtp://resend:<resend api key>@smtp.resend.com:587` |
+| `EMAIL_URL` | The same Resend SMTP settings as the app: `smtp+tls://resend:<resend api key>@smtp.resend.com:587` (`+tls`: Resend requires STARTTLS on 587, which plain `smtp://` does not start) |
 | `ENABLE_USER_REGISTRATION` / `ENABLE_ORGANIZATION_CREATION` | Keep `false`: the first account can still be created while GlitchTip has no user |
 
 Never change `SECRET_KEY` or `POSTGRES_PASSWORD` after the first start.
