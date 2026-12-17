@@ -24,7 +24,7 @@ final readonly class WorkspaceSecrets
     {
         $secret = $this->secrets->find($workspace, $name);
 
-        return null === $secret ? null : $this->cipher->decrypt($secret->ciphertext());
+        return null === $secret ? null : $this->cipher->decrypt($secret->ciphertext(), $workspace, $name);
     }
 
     public function keep(Workspace $workspace, SecretName $name, string $plaintext): void
@@ -34,7 +34,7 @@ final readonly class WorkspaceSecrets
             throw new EmptySecret();
         }
 
-        $ciphertext = $this->cipher->encrypt($plaintext);
+        $ciphertext = $this->cipher->encrypt($plaintext, $workspace, $name);
         $secret = $this->secrets->find($workspace, $name);
         if (null === $secret) {
             $this->secrets->add(WorkspaceSecret::store($workspace, $name, $ciphertext, $this->clock->now()));

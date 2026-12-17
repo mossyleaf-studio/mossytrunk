@@ -190,6 +190,20 @@
             }
         },
         {
+            "pattern": "\\bsodium_crypto_secretbox\\(",
+            "paths": ["src/*"],
+            "allow": [],
+            "allowReasons": {},
+            "reason": "sealing with secretbox binds nothing to the secret: use the AEAD calls with the workspace and name as associated data (secretbox_open stays to read the old v1 format)"
+        },
+        {
+            "pattern": "\\bsodium_crypto_aead_\\w+_encrypt\\([^;]*,\\s*''\\s*,",
+            "paths": ["src/*"],
+            "allow": [],
+            "allowReasons": {},
+            "reason": "an AEAD call with empty associated data binds the ciphertext to nothing: pass the context it belongs to"
+        },
+        {
             "pattern": "\\bintdiv\\(",
             "paths": ["src/*"],
             "allow": [
