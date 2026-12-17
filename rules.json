@@ -299,6 +299,19 @@
     },
     "restricted": [
         {
+            "paths": ["src/*"],
+            "pattern": "\\bOrder::(place|placeOn|imported)\\(|ReferenceKind::Order\\b",
+            "reason": "an order is created, and its reference issued, only by OrderPlacement: the stock is withdrawn, the reference issued and the discounts settled once, for manual orders and imports alike",
+            "allow": [
+                "src/Order/Application/OrderPlacement.php",
+                "src/Reference/Infrastructure/Persistence/Doctrine/DoctrineOrderReferences.php"
+            ],
+            "allowReasons": {
+                "src/Order/Application/OrderPlacement.php": "the one way to create an order",
+                "src/Reference/Infrastructure/Persistence/Doctrine/DoctrineOrderReferences.php": "declares which reference kind it lists, it issues nothing"
+            }
+        },
+        {
             "paths": ["src/Integration/Infrastructure/Connector/*"],
             "pattern": "->request\\(",
             "reason": "a connector sends its requests through one HTTP class per service (EtsyHttp) where the status mapping (401, 429, empty answers) lives once: a new request goes there",
