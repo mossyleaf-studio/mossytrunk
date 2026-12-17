@@ -83,8 +83,8 @@ final readonly class StockKeeper
     public function cancelSale(Order $order): void
     {
         foreach ($this->soldStock($order) as [$line, $stock]) {
-            $stock->cancelReturnOf($order->id());
-            $this->cancellation->cancel($stock, $order->eventId(), $line->takings());
+            $kept = $stock->cancelReturnOf($order->id());
+            $this->cancellation->cancel($stock, $order->eventId(), $line->takings(), $kept);
         }
         foreach ($order->supplies() as $supply) {
             $this->giveBack($order->eventId(), $supply);

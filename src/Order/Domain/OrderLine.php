@@ -112,6 +112,7 @@ class OrderLine
         }
 
         $this->reassign($item);
+        $this->takings = Takings::at(new Ulid(), $this->takings->quantity());
         $this->costCents = $cost?->amount();
     }
 

@@ -93,7 +93,7 @@ final class RenameTypeVariantAtomicallyTest extends KernelTestCase
         $check = (new Ulid())->toRfc4122();
         $item = (new Ulid())->toRfc4122();
         $connection->executeStatement('INSERT INTO stock_check (id, checked_at, workspace_id, event_id) VALUES (?, now(), ?, ?)', [$check, $workspace, $event]);
-        $connection->executeStatement("INSERT INTO stock_check_line (id, product_id, variant, label, expected, counted, unexplained, dismissed, loss_cost_cents, check_id) VALUES (?, ?, 'A4', 'Forêt', 5, 5, 0, false, 0, ?)", [(new Ulid())->toRfc4122(), $product, $check]);
+        $connection->executeStatement("INSERT INTO stock_check_line (id, product_id, variant, label, expected, counted, unexplained, dismissed_units, loss_cost_cents, check_id) VALUES (?, ?, 'A4', 'Forêt', 5, 5, 0, 0, 0, ?)", [(new Ulid())->toRfc4122(), $product, $check]);
         $connection->executeStatement("INSERT INTO external_item (id, service, item_key, external_ref, label, seen_at, workspace_id) VALUES (?, 'etsy', 'k', 'r', 'Forêt', now(), ?)", [$item, $workspace]);
         $connection->executeStatement("INSERT INTO external_item_component (id, product_id, variant, quantity, external_item_id) VALUES (?, ?, 'A4', 1, ?)", [(new Ulid())->toRfc4122(), $product, $item]);
         $connection->executeStatement(

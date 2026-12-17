@@ -106,11 +106,23 @@ class StockCheck
         foreach ($this->lines as $line) {
             if ($line->isFor($key)) {
                 $released += $line->release($unitsOfOthers, $limit - $released);
-                $unitsOfOthers = max(0, $unitsOfOthers - ($line->isDismissed() ? 0 : $line->missing()));
+                $unitsOfOthers = max(0, $unitsOfOthers - $line->explainable());
             }
         }
 
         return $released;
+    }
+
+    public function widen(ItemKey $key, int $units, int $takenLater): int
+    {
+        $line = array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key));
+
+        return $line?->widen($units, $takenLater) ?? 0;
+    }
+
+    public function counts(ItemKey $key): bool
+    {
+        return null !== array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key));
     }
 
     public function dismiss(Ulid $lineId): void
