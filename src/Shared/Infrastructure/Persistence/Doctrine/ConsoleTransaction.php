@@ -15,7 +15,7 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 final class ConsoleTransaction
 {
     private const string PREFIX = 'app:';
-    private const array MANAGING_THEIR_OWN = ['app:encryption:generate-key', 'app:etsy:receipt', 'app:sumup:transaction'];
+    private const array MANAGING_THEIR_OWN = ['app:encryption:generate-key', 'app:etsy:receipt', 'app:orders:settle-charge', 'app:sumup:transaction'];
 
     private bool $open = false;
 
