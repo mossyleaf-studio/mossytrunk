@@ -299,6 +299,42 @@
     },
     "restricted": [
         {
+            "paths": [
+                "assets/vue/**/*.vue"
+            ],
+            "pattern": "<DataTable\\b(?![^>]*:error\\b)[^>]*:items\\b",
+            "reason": "a paginated table must take :error and emit retry, so a failed load shows a notice with a retry instead of an empty list",
+            "allow": [
+                "assets/vue/components/channels/ChannelPrices.vue",
+                "assets/vue/components/dashboard/ResultsTable.vue",
+                "assets/vue/components/events/DonationList.vue",
+                "assets/vue/components/events/EventComparison.vue",
+                "assets/vue/components/events/ExpenseList.vue",
+                "assets/vue/components/orders/OrderLines.vue",
+                "assets/vue/components/products/ProductMovements.vue",
+                "assets/vue/components/reports/ProductDecisions.vue",
+                "assets/vue/components/stock/StockCountTable.vue"
+            ],
+            "allowReasons": {
+                "assets/vue/components/channels/ChannelPrices.vue": "the products of one channel the page already loaded: a channel that failed to load never reaches this table",
+                "assets/vue/components/dashboard/ResultsTable.vue": "a report table that takes the rows its page computed; its failed load is not yet reported there",
+                "assets/vue/components/events/DonationList.vue": "the donations of one event the page already loaded: an event that failed to load never reaches this table",
+                "assets/vue/components/events/EventComparison.vue": "a report table that takes the rows its page computed; its failed load is not yet reported there",
+                "assets/vue/components/events/ExpenseList.vue": "the expenses of one event the page already loaded: an event that failed to load never reaches this table",
+                "assets/vue/components/orders/OrderLines.vue": "the lines of one order the page already loaded: an order that failed to load never reaches this table",
+                "assets/vue/components/products/ProductMovements.vue": "the stock movements of one product the page already loaded, fetched by the stock history modal",
+                "assets/vue/components/reports/ProductDecisions.vue": "a report table that takes the rows its page computed; its failed load is not yet reported there",
+                "assets/vue/components/stock/StockCountTable.vue": "the lines of a stock count the page already loaded"
+            }
+        },
+        {
+            "paths": ["tests/**/*.php"],
+            "pattern": "assertSame\\([^;]*array_keys\\(\\$\\w+->(?:findByIds|findBy\\w*|findAll|all)\\(",
+            "reason": "ULIDs made in the same millisecond have no order, so a repository result is not in the order the entities were created: compare the keys with assertEqualsCanonicalizing, or read the result by id",
+            "allow": [],
+            "allowReasons": {}
+        },
+        {
             "paths": ["src/*/Domain/*"],
             "pattern": "->cost(\\(\\))?->isZero\\(\\)",
             "reason": "a zero cost is a real cost (a gift, an own production): an unknown cost is null, never 0",
@@ -368,7 +404,7 @@
                 "src/Order/Application/FillMissingCosts/FillMissingCostsHandler.php": "fills the unit costs of every stock item, one use case run by hand",
                 "src/Order/Application/ListMergeCandidates/ListMergeCandidatesHandler.php": "reads the workspace's sales channels, a handful of rows",
                 "src/Order/Application/OrderPricing.php": "prices an order against every discount rule of the workspace, a small setup table",
-                "src/Planning/Application/GetPlanning/GetPlanningHandler.php": "the planning shows every release and restock of the workspace",
+                "src/Planning/Application/GetPlanning/GetPlanningHandler.php": "the planning lists every release of the workspace, past ones included (planning R8); its restocks are filtered in SQL",
                 "src/Product/Application/CreateProductType/ProductTypeCreator.php": "counts the types to pick the next palette colour: a few dozen rows at most",
                 "src/Product/Application/ListProductTypes/ListProductTypesHandler.php": "lists the workspace's product types, a small setup table",
                 "src/Purchasing/Application/ListSupplierOrders/ListSupplierOrdersHandler.php": "lists the workspace's supplier orders, a few dozen a year",
@@ -377,6 +413,41 @@
                 "src/Sales/Application/ChannelAvailability.php": "checks a channel name against the workspace's channels, a handful of rows",
                 "src/Sales/Application/ListChannels/ListChannelsHandler.php": "lists the workspace's sales channels, a handful of rows",
                 "src/Stock/Application/GetStockSheet/GetStockSheetHandler.php": "the stock sheet shows every stock item and product of the workspace"
+            }
+        },
+        {
+            "paths": ["src/*/Application/*"],
+            "pattern": "^([ \\t]*)(?=\\S)[^\\n]*\\b(?:array_map\\((?:static )?fn\\b[^\\n]*=>[^,\\n]*\\$this->\\w+->(?:count\\w*|get|find\\w*|of)\\(|(?:foreach\\s*\\(|array_map\\()[^\\n]*\\n(?:\\1[ \\t]+(?=\\S)[^\\n]*\\n|\\n)*?\\1[ \\t]+(?=\\S)[^\\n]*\\$this->\\w+->(?:count\\w*|get|find\\w*|of)\\()",
+            "reason": "a use case loads what it needs in one query (findByIds, a count by ids, a SQL port) and never asks a repository once per item of a loop: such a call grows the query count with the data; the files below loop over a bounded list",
+            "allow": [
+                "src/Design/Application/CreateDesign/CreateDesignHandler.php",
+                "src/Integration/Application/ImportSales/SaleFees.php",
+                "src/Integration/Application/LinkExternalItem/LinkExternalItemHandler.php",
+                "src/Integration/Application/PublishCatalogue/ProductDescriptions.php",
+                "src/Order/Application/AddOrderSupplies/AddOrderSuppliesHandler.php",
+                "src/Order/Application/OrderPricing.php",
+                "src/Product/Application/ChannelPricing.php",
+                "src/Product/Application/DeleteProducts/DeleteProductsHandler.php",
+                "src/Purchasing/Application/PurchasedItems.php",
+                "src/Reference/Application/ListReferenceFormats/ListReferenceFormatsHandler.php",
+                "src/Sales/Application/OfferSupplies/OfferSuppliesHandler.php",
+                "src/Stock/Application/StockKeeper.php",
+                "src/Stock/Application/TakeStockCheck/TakeStockCheckHandler.php"
+            ],
+            "allowReasons": {
+                "src/Design/Application/CreateDesign/CreateDesignHandler.php": "one gabarit lookup per gabarit picked for one design: a handful",
+                "src/Integration/Application/ImportSales/SaleFees.php": "the call is a label formatter, not a query",
+                "src/Integration/Application/LinkExternalItem/LinkExternalItemHandler.php": "one product lookup per line of one external item: a handful",
+                "src/Integration/Application/PublishCatalogue/ProductDescriptions.php": "one connection lookup per connector of the registry: three services",
+                "src/Order/Application/AddOrderSupplies/AddOrderSuppliesHandler.php": "one product lookup per supply added to one order: a handful",
+                "src/Order/Application/OrderPricing.php": "one product lookup per line of the order being priced",
+                "src/Product/Application/ChannelPricing.php": "one channel lookup per channel price typed on one product: a handful",
+                "src/Product/Application/DeleteProducts/DeleteProductsHandler.php": "one lookup per product ticked by hand for deletion",
+                "src/Purchasing/Application/PurchasedItems.php": "one product lookup per line of one supplier order",
+                "src/Reference/Application/ListReferenceFormats/ListReferenceFormatsHandler.php": "one format lookup per reference kind: a fixed enum",
+                "src/Sales/Application/OfferSupplies/OfferSuppliesHandler.php": "one product lookup per supply ticked for one channel: a handful",
+                "src/Stock/Application/StockKeeper.php": "one stock lookup per line of the order being placed",
+                "src/Stock/Application/TakeStockCheck/TakeStockCheckHandler.php": "falls back to a lookup only for a product the preloaded batch missed"
             }
         },
         {

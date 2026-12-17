@@ -15,7 +15,9 @@ const props = defineProps({
     orders: { type: Array, required: true },
     highlightId: { type: String, default: null },
     filtered: { type: Boolean, default: false },
+    error: { type: Error, default: null },
 });
+const emit = defineEmits(['retry']);
 const checkedIds = defineModel('checkedIds', { type: Array, required: true });
 
 const { t } = useI18n();
@@ -63,8 +65,8 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
 </script>
 
 <template>
-    <EmptyState v-if="orders.length === 0">{{ filtered ? t('orders.list.noMatch') : t('orders.list.empty') }}</EmptyState>
-    <DataTable remember-page fixed v-else :items="grouped" class="order-list">
+    <EmptyState v-if="orders.length === 0 && !error">{{ filtered ? t('orders.list.noMatch') : t('orders.list.empty') }}</EmptyState>
+    <DataTable remember-page fixed v-else :items="grouped" :error="error" class="order-list" @retry="emit('retry')">
         <template #head>
             <tr>
                 <th class="order-list__check">

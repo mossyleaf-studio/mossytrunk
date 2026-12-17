@@ -43,10 +43,7 @@ final readonly class GetPlanningHandler
         $today = $day->today;
         $releases = $this->releaseViews->of($this->releases->all(), $day);
         usort($releases, static fn (ReleaseView $a, ReleaseView $b): int => $a->day <=> $b->day);
-        $restocks = array_values(array_filter(
-            $this->restockViews->of($this->restocks->all(), $day),
-            static fn (RestockView $restock): bool => !$restock->past,
-        ));
+        $restocks = $this->restockViews->of($this->restocks->notPastOn($today), $day);
         usort($restocks, static fn (RestockView $a, RestockView $b): int => [$a->orderBy, $a->day] <=> [$b->orderBy, $b->day]);
         $agenda = Agenda::of(
             array_merge([], ...array_map(static fn (ReleaseView $release): array => $release->agenda(), $releases)),

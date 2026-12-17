@@ -8,9 +8,10 @@ export const manualRulesOn = (rules, day) => rules.filter((rule) => rule.manual
 export function useDiscountRules() {
     const api = useApi();
     const rules = ref([]);
+    const loadError = ref(null);
 
     async function load() {
-        await api.load('/api/discount-rules', rules);
+        await api.load('/api/discount-rules', rules, loadError);
     }
 
     const create = (payload) => api.post('/api/discount-rules', payload);
@@ -25,5 +26,5 @@ export function useDiscountRules() {
         .filter((rule) => rule.status === 'expired')
         .sort((a, b) => (b.endsOn ?? '').localeCompare(a.endsOn ?? '')));
 
-    return { rules, currentRules, pastRules, load, create, update, setActive, remove };
+    return { rules, loadError, currentRules, pastRules, load, create, update, setActive, remove };
 }

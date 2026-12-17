@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Integration\Application\ListExternalItems;
 
+use App\Integration\Application\ArticleNames;
 use App\Integration\Domain\ExternalItem;
 use App\Integration\Domain\ExternalItemRepository;
-use App\Product\Domain\Product;
-use App\Product\Domain\ProductRepository;
 
 final readonly class ListExternalItemsHandler
 {
     public function __construct(
         private ExternalItemRepository $items,
-        private ProductRepository $products,
+        private ArticleNames $articleNames,
     ) {
     }
 
@@ -22,17 +21,21 @@ final readonly class ListExternalItemsHandler
      */
     public function __invoke(string $service): array
     {
-        $products = [];
-        foreach ($this->products->articles() as $product) {
-            $products[(string) $product->id()] = $product;
+        $items = $this->items->ofService($service);
+        $productIds = [];
+        foreach ($items as $item) {
+            foreach ($item->components() as $component) {
+                $productIds[] = $component->productId();
+            }
         }
+        $names = $this->articleNames->of($productIds);
 
-        $views = array_map(static function (ExternalItem $item) use ($products): ExternalItemView {
+        $views = array_map(static function (ExternalItem $item) use ($names): ExternalItemView {
             $components = [];
             foreach ($item->components() as $component) {
-                $product = $products[(string) $component->productId()] ?? null;
-                if ($product instanceof Product) {
-                    $components[] = ['productId' => (string) $product->id(), 'name' => $product->displayName(), 'variant' => $component->variant(), 'quantity' => $component->quantity()];
+                $name = $names[(string) $component->productId()] ?? null;
+                if (null !== $name) {
+                    $components[] = ['productId' => (string) $component->productId(), 'name' => $name, 'variant' => $component->variant(), 'quantity' => $component->quantity()];
                 }
             }
 
@@ -44,7 +47,7 @@ final readonly class ListExternalItemsHandler
                 $components,
                 $item->seenAt()->format(\DateTimeInterface::ATOM),
             );
-        }, $this->items->ofService($service));
+        }, $items);
 
         usort($views, static fn (ExternalItemView $a, ExternalItemView $b): int => [[] !== $a->components, $b->seenAt] <=> [[] !== $b->components, $a->seenAt]);
 

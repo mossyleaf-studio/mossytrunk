@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Design\Infrastructure\Persistence\Doctrine;
 
 use App\Design\Domain\Design;
-use App\Design\Domain\DesignCollection;
 use App\Design\Domain\DesignRepository;
 use App\Design\Domain\Gabarit;
 use App\Product\Domain\ProductType;
 use App\Shared\Domain\Exception\NotFound;
+use App\Shared\Infrastructure\Persistence\Doctrine\SqlValue;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -99,9 +100,28 @@ final readonly class DoctrineDesignRepository implements DesignRepository
             ->getSingleScalarResult();
     }
 
-    public function countInCollection(DesignCollection $collection): int
+    public function countInCollections(array $collectionIds): array
     {
-        return $this->scope->count(Design::class, ['collection' => $collection]);
+        if ([] === $collectionIds) {
+            return [];
+        }
+
+        $rows = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('c.id AS collection', 'COUNT(d.id) AS designs')->from(Design::class, 'd'), 'd')
+            ->join('d.collection', 'c')
+            ->andWhere('c.id IN (:ids)')
+            ->setParameter('ids', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $collectionIds), ArrayParameterType::STRING)
+            ->groupBy('c.id')
+            ->getQuery()
+            ->getArrayResult();
+
+        $counts = [];
+        foreach ((array) $rows as $row) {
+            if (\is_array($row) && ($row['collection'] ?? null) instanceof Ulid) {
+                $counts[(string) $row['collection']] = SqlValue::int($row['designs'] ?? 0);
+            }
+        }
+
+        return $counts;
     }
 
     public function all(): array

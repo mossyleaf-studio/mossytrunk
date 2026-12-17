@@ -26,7 +26,7 @@ final class FindByIdsTest extends KernelTestCase
         $events = self::getContainer()->get(EventRepository::class);
         $suppliers = self::getContainer()->get(SupplierRepository::class);
 
-        self::assertSame([(string) $event], array_keys($events->findByIds([$event, new Ulid()])));
+        self::assertEqualsCanonicalizing([(string) $event], array_keys($events->findByIds([$event, new Ulid()])));
         self::assertSame('Imprimerie du Lac', $suppliers->findByIds([$supplier])[(string) $supplier]->name());
         self::assertSame([], $events->findByIds([]));
     }

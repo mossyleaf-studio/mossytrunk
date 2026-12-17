@@ -31,7 +31,7 @@ import { typeColors } from '../composables/useTypeColor.js';
 
 const dirty = reactive({});
 
-const { products, activeProducts, load, create, update, batchUpdate, removeSelected, moveVariant, remove, archive, restore } = useProducts();
+const { products, activeProducts, loadError, load, create, update, batchUpdate, removeSelected, moveVariant, remove, archive, restore } = useProducts();
 const { types, activeTypes, load: loadTypes, allVariantsOf } = useProductTypes();
 const filters = useProductFilters(products, types, activeTypes);
 const { run } = useMutation({ reload: () => load() });
@@ -167,7 +167,9 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
                 :priced="filters.kind.value === KINDS.article"
                 :all-selected="filters.allVisibleSelected.value"
                 :type-colors="colors"
+                :error="loadError"
                 :selected-id="modalOpen ? editing?.id ?? null : null"
+                @retry="load"
                 @toggle-all="filters.toggleAllVisible"
                 @edit="openEdit"
                 @move="moving = $event"
