@@ -1,5 +1,6 @@
 problem:
     business_rule: 'Business rule not respected'
+    conflict: 'Conflict'
     unknown_periodicity: 'Unknown frequency.'
     check_fields: 'Check the form fields.'
     cross_origin:
