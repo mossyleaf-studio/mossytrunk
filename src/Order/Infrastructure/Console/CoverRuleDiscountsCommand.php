@@ -7,6 +7,7 @@ namespace App\Order\Infrastructure\Console;
 use App\Identity\Domain\UserRepository;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Order\Application\CoverRuleDiscounts\CoverRuleDiscountsHandler;
+use App\Shared\Application\AtomicChange;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -21,6 +22,7 @@ final readonly class CoverRuleDiscountsCommand
         private UserRepository $users,
         private TokenStorageInterface $tokens,
         private CoverRuleDiscountsHandler $handler,
+        private AtomicChange $atomic,
     ) {
     }
 
@@ -35,7 +37,7 @@ final readonly class CoverRuleDiscountsCommand
 
         $member = SecurityUser::fromUser($user);
         $this->tokens->setToken(new UsernamePasswordToken($member, 'main', $member->getRoles()));
-        $output->writeln(\sprintf('%d orders now share their rule discounts between the lines they cover.', ($this->handler)()));
+        $output->writeln(\sprintf('%d orders now share their rule discounts between the lines they cover.', $this->atomic->apply(fn (): int => ($this->handler)())));
 
         return Command::SUCCESS;
     }
