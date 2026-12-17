@@ -20,6 +20,11 @@ interface StockCheckRepository
     /**
      * @return list<StockCheck>
      */
+    public function countingProduct(Ulid $productId): array;
+
+    /**
+     * @return list<StockCheck>
+     */
     public function withUnexplainedUnits(): array;
 
     /**
