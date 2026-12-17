@@ -55,7 +55,7 @@ test('an amount typed on the terminal is imported without product, then linked t
     await unassigned.getByRole('link', { name: /^CMD-/ }).click();
     await expect(page.getByRole('row').filter({ hasText: 'Produit inconnu' })).toContainText('2,00');
 
-    await page.getByRole('button', { name: 'Choisir le produit' }).click();
+    await page.getByRole('button', { name: /^Identifier / }).click();
     const dialog = page.getByRole('dialog', { name: 'Choisir le produit' });
     await choose(page, dialog.getByRole('combobox', { name: 'Produit' }), print.name);
     await expect(dialog.getByRole('group', { name: 'Variante' }).locator('[data-state="on"]')).toHaveCount(0);
@@ -82,7 +82,7 @@ test('an amount typed on the terminal for several items is split into their prod
     await choose(page, page.getByRole('combobox', { name: 'Événement' }), 'Salon de printemps 2030');
     await page.getByRole('row').filter({ hasText: 'TFAKE0002' }).getByRole('link', { name: /^CMD-/ }).click();
 
-    await page.getByRole('button', { name: 'Répartir en plusieurs produits' }).click();
+    await page.getByRole('button', { name: /^Répartir / }).click();
     const dialog = page.getByRole('dialog', { name: 'Répartir en plusieurs produits' });
     await choose(page, dialog.getByRole('combobox', { name: 'Produit' }), `${badge.name} — 1,50 €`);
     await dialog.getByLabel('Quantité', { exact: true }).fill('2');
@@ -113,7 +113,7 @@ test('a basket SumUp took in two payments is merged, then both typed amounts are
     await expect(page.getByTestId('toast')).toContainText('fusionnée dans celle-ci');
     await expect(page.getByRole('row').filter({ hasText: 'Produit inconnu' })).toHaveCount(2);
 
-    await page.getByRole('button', { name: 'Répartir en plusieurs produits' }).first().click();
+    await page.getByRole('button', { name: /^Répartir / }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Répartir en plusieurs produits' });
     await dialog.getByRole('checkbox', { name: /Répartir aussi « Produit inconnu »/ }).click();
     await expect(dialog.getByTestId('split-summary')).toContainText('6,00');

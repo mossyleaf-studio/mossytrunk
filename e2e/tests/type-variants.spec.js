@@ -1,4 +1,6 @@
 import { test, expect } from './support/test.js';
+import { rowAction } from './support/rowActions.js';
+import { clearFilter, pickOption } from './support/multiSelect.js';
 import { choose } from './support/select.js';
 import { unique, uniqueTypeCode } from './support/unique.js';
 import { createProduct, createType, restock } from './support/api.js';
@@ -25,7 +27,7 @@ test('a type owns its variants: rename one everywhere, then filter products by v
     await expect(page.getByTestId('toast')).toContainText(`Type « ${print} » créé.`);
     await expect(types.getByRole('listitem').filter({ hasText: print })).toContainText('A5 · A4 · A3');
 
-    await types.getByRole('button', { name: `Modifier le type ${print}` }).click();
+    await rowAction(page, print, 'Modifier', types);
     const edit = page.getByRole('dialog', { name: `Modifier le type ${print}` });
     await edit.getByRole('button', { name: 'Renommer A4', exact: true }).click();
     await edit.getByRole('textbox', { name: 'Nouveau nom de A4' }).fill('A4+');
@@ -58,30 +60,28 @@ test('a type owns its variants: rename one everywhere, then filter products by v
     }
 
     await page.reload();
-    await page.getByRole('group', { name: 'Filtrer par type' }).getByRole('button', { name: print }).click();
+    await pickOption(page, 'Type', print);
     const rows = page.getByRole('row').filter({ hasText: print });
     await expect(rows).toHaveCount(2);
     const stockOf = (name) => page.getByRole('button', { name: `Historique de la réserve de ${print} ${name}` });
     await expect(stockOf('Forêt')).toHaveText('8');
     await expect(stockOf('Rivière')).toHaveText('9');
 
-    const byVariant = page.getByRole('group', { name: 'Filtrer par variante' });
-    await expect(byVariant.getByRole('button')).toHaveText(['A5', 'A4+', 'A3']);
-    await byVariant.getByRole('button', { name: 'A4+' }).click();
+    await pickOption(page, 'Variante', 'A4+');
     await expect(rows).toHaveCount(1);
     await expect(stockOf('Rivière')).toHaveText('7');
 
-    await byVariant.getByRole('button', { name: 'A3' }).click();
+    await pickOption(page, 'Variante', 'A3');
     await expect(rows).toHaveCount(2);
     await expect(stockOf('Forêt')).toHaveText('5');
     await expect(stockOf('Rivière')).toHaveText('9');
 
-    await byVariant.getByRole('button', { name: 'A4+' }).click();
+    await pickOption(page, 'Variante', 'A4+');
     await expect(stockOf('Forêt')).toHaveText('5');
     await expect(stockOf('Rivière')).toHaveText('2');
 
-    await page.getByRole('group', { name: 'Filtrer par type' }).getByRole('button', { name: 'Tous', exact: true }).click();
-    await expect(byVariant).toHaveCount(0);
+    await clearFilter(page, 'Type');
+    await expect(page.locator('button.multi-select__trigger').filter({ hasText: /^Variante/ })).toHaveCount(0);
 });
 
 test('a variant still used by a product cannot be dropped from its type', async ({ page, request }) => {
@@ -91,7 +91,7 @@ test('a variant still used by a product cannot be dropped from its type', async 
 
     await page.goto('/products');
     await page.getByRole('button', { name: 'Types de produit' }).click();
-    await page.getByRole('dialog', { name: 'Types de produit' }).getByRole('button', { name: `Modifier le type ${print}` }).click();
+    await rowAction(page, print, 'Modifier', page.getByRole('dialog', { name: 'Types de produit' }));
     const edit = page.getByRole('dialog', { name: `Modifier le type ${print}` });
     await edit.getByRole('button', { name: 'Retirer A3' }).click();
     await edit.getByRole('button', { name: 'Enregistrer' }).click();

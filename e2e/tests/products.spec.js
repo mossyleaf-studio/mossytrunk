@@ -1,4 +1,6 @@
 import { test, expect } from './support/test.js';
+import { rowAction } from './support/rowActions.js';
+import { pickOption } from './support/multiSelect.js';
 import { choose } from './support/select.js';
 import { fillDate } from './support/date.js';
 import { unique, uniqueTypeCode } from './support/unique.js';
@@ -33,7 +35,7 @@ test('create a product with variants and a suggested reference, then change its 
 
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await row.getByRole('button', { name: `Modifier ${displayName}` }).click();
+    await rowAction(page, displayName, 'Modifier');
     const edit = page.getByRole('dialog', { name: 'Modifier le produit' });
     await expect(edit.getByLabel('Nom')).toHaveValue(name);
     await edit.getByRole('button', { name: 'Référence et stock' }).click();
@@ -89,7 +91,7 @@ test('shift + click selects every product between two checkboxes', async ({ page
     }
 
     await page.goto('/products');
-    await page.getByRole('group', { name: 'Filtrer par type' }).getByRole('button', { name: type.name }).click();
+    await pickOption(page, 'Type', type.name);
     await page.getByRole('checkbox', { name: `Sélectionner ${type.name} Algue` }).click();
     await page.getByRole('checkbox', { name: `Sélectionner ${type.name} Coquillage` }).click({ modifiers: ['Shift'] });
 
@@ -106,12 +108,12 @@ test('filter by type and edit the selection in batch', async ({ page, request })
     const other = await createProduct(request, { name: unique('Print'), sellingPrice: 1_500 });
 
     await page.goto('/products');
-    await page.getByRole('group', { name: 'Filtrer par type' }).getByRole('button', { name: sticker.name }).click();
+    await pickOption(page, 'Type', sticker.name);
     await expect(page.getByRole('row').filter({ hasText: other.displayName })).toHaveCount(0);
     await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
     await expect(page.getByRole('region', { name: 'Sélection' })).toContainText('2 produits sélectionnés');
 
-    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    await page.getByRole('button', { name: 'Modifier les produits' }).click();
     const batch = page.getByRole('dialog', { name: 'Modifier la sélection' });
     await batch.getByLabel(/^Prix .+ \(canal principal\)$/).fill('5');
     await batch.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('2');
@@ -128,7 +130,7 @@ test('filter by type and edit the selection in batch', async ({ page, request })
     expect(listed.filter((product) => [mousse.id, fougere.id].includes(product.id)).map((product) => product.lowStockThreshold)).toEqual([2, 2]);
 
     await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
-    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    await page.getByRole('button', { name: 'Modifier les produits' }).click();
     const toAdd = batch.getByRole('group', { name: 'Variantes à ajouter' });
     await expect(toAdd.getByRole('button', { name: 'Mat' })).toBeVisible();
     await expect(toAdd.getByRole('button', { name: 'Brillant' })).toHaveCount(0);
@@ -140,9 +142,9 @@ test('a batch price can start on a past day, kept in the price history', async (
     const since = new Date(Date.now() - 10 * 86_400_000).toISOString().slice(0, 10);
 
     await page.goto('/products');
-    await page.getByRole('group', { name: 'Filtrer par type' }).getByRole('button', { name: type.name }).click();
+    await pickOption(page, 'Type', type.name);
     await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
-    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    await page.getByRole('button', { name: 'Modifier les produits' }).click();
     const batch = page.getByRole('dialog', { name: 'Modifier la sélection' });
     await batch.getByLabel(/^Prix .+ \(canal principal\)$/).fill('3,50');
     await fillDate(batch.getByRole('group', { name: 'Prix à partir du' }), since);
@@ -160,7 +162,7 @@ test('long lists are paginated', async ({ page, request }) => {
     }
 
     await page.goto('/products');
-    await page.getByRole('group', { name: 'Filtrer par type' }).getByRole('button', { name: type.name }).click();
+    await pickOption(page, 'Type', type.name);
 
     const pagination = page.getByRole('navigation', { name: 'Pagination' });
     await expect(pagination).toContainText('1–20 sur 25');
@@ -233,7 +235,7 @@ test('create a product type with a colour and a suggested code, then rename it, 
     await expect(page.getByTestId('toast')).toContainText(`Type « ${name} » créé.`);
     await expect(types.getByRole('listitem').filter({ hasText: name })).toBeVisible();
 
-    await types.getByRole('button', { name: `Modifier le type ${name}` }).click();
+    await rowAction(page, name, 'Modifier', types);
     const edit = page.getByRole('dialog', { name: `Modifier le type ${name}` });
     await expect(edit.getByRole('option', { name: 'Sarcelle' })).toHaveAttribute('aria-selected', 'true');
     await edit.getByRole('textbox', { name: /^Nom/ }).fill(renamed);
@@ -267,10 +269,10 @@ test('delete the selected products', async ({ page, request }) => {
     ];
 
     await page.goto('/products');
-    await page.getByRole('group', { name: 'Filtrer par type' }).getByRole('button', { name: type.name }).click();
+    await pickOption(page, 'Type', type.name);
     await page.getByRole('checkbox', { name: `Sélectionner ${first.displayName}` }).check();
     await page.getByRole('checkbox', { name: `Sélectionner ${second.displayName}` }).check();
-    await page.getByRole('region', { name: 'Sélection' }).getByRole('button', { name: 'Supprimer la sélection' }).click();
+    await page.getByRole('region', { name: 'Sélection' }).getByRole('button', { name: 'Supprimer les produits' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer 2 produits ?' }).click();
 
     await expect(page.getByTestId('toast')).toContainText('2 produits supprimés.');
@@ -314,7 +316,7 @@ test('a refused archive shows the reason in an error toast and keeps the product
 
     await page.goto('/products');
     await page.getByLabel('Rechercher un produit').fill(product.name);
-    await page.getByRole('button', { name: `Archiver ${product.displayName}` }).click();
+    await rowAction(page, product.displayName, 'Archiver');
 
     await expect(page.getByTestId('toast')).toContainText(reason);
     await expect(page.getByRole('row').filter({ hasText: product.name })).toBeVisible();
@@ -325,18 +327,57 @@ test('the batch edit dialog closes at once when nothing was typed and asks befor
     await createProduct(request, { name: 'Mousse', sellingPrice: 400, type });
 
     await page.goto('/products');
-    await page.getByRole('group', { name: 'Filtrer par type' }).getByRole('button', { name: type.name }).click();
+    await pickOption(page, 'Type', type.name);
     await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
-    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    await page.getByRole('button', { name: 'Modifier les produits' }).click();
     const dialog = page.getByRole('dialog', { name: 'Modifier la sélection' });
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    await page.getByRole('button', { name: 'Modifier les produits' }).click();
     await dialog.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('3');
     await dialog.getByRole('spinbutton', { name: 'Alerte stock bas' }).press('Tab');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' })).toBeVisible();
+});
+
+test('the type filter picks several types, shows them as tags and keeps them in the URL', async ({ page, request }) => {
+    const print = await createType(request, unique('Print'));
+    const sticker = await createType(request, unique('Sticker'));
+    const badge = await createType(request, unique('Badge'));
+    const inPrint = await createProduct(request, { name: 'Forêt', type: print });
+    const inSticker = await createProduct(request, { name: 'Rivière', type: sticker });
+    const inBadge = await createProduct(request, { name: 'Dune', type: badge });
+
+    await page.goto('/products');
+    await pickOption(page, 'Type', print.name);
+    await pickOption(page, 'Type', sticker.name);
+
+    await expect(page.getByRole('row').filter({ hasText: inPrint.displayName })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: inSticker.displayName })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: inBadge.displayName })).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Filtres appliqués' })).toContainText(`Type : ${print.name}`);
+    await expect(page.getByRole('list', { name: 'Filtres appliqués' })).toContainText(`Type : ${sticker.name}`);
+    await expect(page).toHaveURL(new RegExp(`type=${print.id}.*type=${sticker.id}|type=${sticker.id}.*type=${print.id}`));
+
+    await page.reload();
+    await expect(page.getByRole('row').filter({ hasText: inBadge.displayName })).toHaveCount(0);
+
+    await page.getByRole('button', { name: `Retirer Type : ${print.name}` }).click();
+    await expect(page.getByRole('row').filter({ hasText: inPrint.displayName })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Tout effacer' }).click();
+    await expect(page.getByRole('row').filter({ hasText: inBadge.displayName })).toBeVisible();
+});
+
+test('filters that hide every product say so and can be cleared', async ({ page, request }) => {
+    const product = await createProduct(request);
+
+    await page.goto('/products');
+    await page.getByLabel('Rechercher un produit').fill('zzzz-introuvable');
+    await expect(page.getByText('Aucun produit ne correspond aux filtres.')).toBeVisible();
+    await page.getByRole('button', { name: 'Effacer les filtres' }).click();
+    await page.getByLabel('Rechercher un produit').fill(product.name);
+    await expect(page.getByRole('row').filter({ hasText: product.name })).toBeVisible();
 });

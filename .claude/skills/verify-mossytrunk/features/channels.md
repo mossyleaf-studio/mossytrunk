@@ -4,7 +4,7 @@ Where products are sold (a market stall, an online shop, direct sales), each wit
 
 ## Sub-features
 
-- `list`: `/channels` "Canaux de vente": name link, kind badge (Marché, En ligne, Vente directe), "Canal principal" badge, "Lié à {service}" or "Lié à aucun service", costs summary "Frais : …", edit and delete icons.
+- `list`: `/channels` "Canaux de vente": name link, kind as muted text after the name (Marché, En ligne, Vente directe), "Canal principal" success pill with a star, "Lié à {service}" or "Lié à aucun service", costs summary "Frais : …", edit and delete icons.
 - `add`: "Ajouter un canal": Nom ("Boutique Etsy"), Type cards (Marché: orders always have an event; En ligne; Vente directe), Service lié; toast "Canal « … » ajouté."
 - `edit-main`: editing the main channel "Marchés": the Type cards are disabled with the hint "Le canal principal reste un marché." (the API answers 422 to another kind).
 - `detail`: `/channels/{id}`: "Réglages" (Type, Service lié), "Modifier", "Supprimer {nom}" (not on the main channel).
