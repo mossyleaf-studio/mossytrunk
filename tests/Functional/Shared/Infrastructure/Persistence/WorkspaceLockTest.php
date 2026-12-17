@@ -15,7 +15,9 @@ use App\Tests\Support\ActsAsUser;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
@@ -104,6 +106,16 @@ final class WorkspaceLockTest extends KernelTestCase
         $held = $atomic->apply(fn (): bool => !$this->otherCanTakeTheWorkspace());
 
         self::assertTrue($held);
+    }
+
+    public function testAWritingCommandHoldsTheWorkspaceOfItsUser(): void
+    {
+        self::openTransaction();
+        $tester = new CommandTester((new Application(self::$kernel ?? self::bootKernel()))->find('app:orders:cover-rule-discounts'));
+
+        self::assertSame(0, $tester->execute(['email' => $this->member->email()]));
+
+        self::assertFalse($this->otherCanTakeTheWorkspace());
     }
 
     public function testAnotherWorkspaceIsNotHeldUp(): void
