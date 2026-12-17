@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Reporting\Application\ProductsAnalysis;
 
+use App\Reporting\Domain\Analysis\Exposure;
+use App\Reporting\Domain\Analysis\MarginClass;
+use App\Reporting\Domain\Analysis\SoldEvent;
+use App\Reporting\Domain\Analysis\TypeBenchmark;
+
 final readonly class ProductsAnalysisView
 {
     /**
@@ -26,5 +31,61 @@ final readonly class ProductsAnalysisView
         public array $products,
         public array $totals,
     ) {
+    }
+
+    public static function of(string $choice, Analysis $analysis): self
+    {
+        $rows = [];
+        foreach ($analysis->ranking as $key => $rank) {
+            $rows[] = ProductRow::of($analysis->analysed[$key], $rank, $analysis->benchmarks[$analysis->analysed[$key]->typeKey()], $analysis);
+        }
+        $calendar = $analysis->calendar;
+        $busiest = $calendar->busiestEvent();
+
+        return new self(
+            [
+                'enoughOrders' => Exposure::ENOUGH_ORDERS,
+                'popularPercent' => TypeBenchmark::POPULAR_PERCENT,
+                'profitablePercent' => TypeBenchmark::PROFITABLE_PERCENT,
+                'classAPercent' => MarginClass::A_UNDER_PERCENT,
+                'classBPercent' => MarginClass::B_UNDER_PERCENT,
+            ],
+            ['choice' => $choice, 'from' => $analysis->range->start()->format('Y-m-d'), 'to' => $analysis->range->end()->format('Y-m-d'), 'current' => $analysis->current],
+            $calendar->orders(),
+            $calendar->offEventOrders(),
+            array_map(static fn (SoldEvent $event): array => self::event($event, $analysis), $calendar->events()),
+            null === $busiest ? null : self::event($busiest, $analysis),
+            self::types($analysis),
+            $rows,
+            [
+                'units' => array_sum(array_column($rows, 'units')),
+                'discountedUnits' => array_sum(array_column($rows, 'discountedUnits')),
+                'revenue' => array_sum(array_column($rows, 'revenue')),
+                'margin' => array_sum(array_column($rows, 'margin')),
+                'onHand' => array_sum(array_column($rows, 'onHand')),
+            ],
+        );
+    }
+
+    /**
+     * @return array{id: string, name: string, from: string, to: string, orders: int}
+     */
+    private static function event(SoldEvent $event, Analysis $analysis): array
+    {
+        return ['id' => (string) $event->id, 'name' => $event->name, 'from' => $event->from, 'to' => $event->to, 'orders' => $analysis->calendar->ordersAt($event)];
+    }
+
+    /**
+     * @return list<array{id: string, name: string, judged: int, averagePace: float|null, popularFrom: float|null, averageUnitMargin: int|null, unitMarginFrom: int|null}>
+     */
+    private static function types(Analysis $analysis): array
+    {
+        $types = [];
+        foreach ($analysis->analysed as $product) {
+            $benchmark = $analysis->benchmarks[$product->typeKey()];
+            $types[$product->typeKey()] = ['id' => $product->typeKey(), 'name' => $product->product->typeName, 'judged' => $benchmark->judged, 'averagePace' => $benchmark->averagePace(), 'popularFrom' => $benchmark->popularFrom(), 'averageUnitMargin' => $benchmark->averageUnitMargin()?->amount(), 'unitMarginFrom' => $benchmark->unitMarginFrom()?->amount()];
+        }
+
+        return array_values($types);
     }
 }

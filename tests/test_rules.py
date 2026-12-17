@@ -414,6 +414,13 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.sizes([("assets/vue/pages/Small.vue", "x\n" * 250)]))
         self.assertEqual([], self.sizes([("tests/Unit/BigTest.php", "x\n" * 400)]))
 
+    def test_a_handler_above_120_lines_is_rejected(self):
+        folder = "src/Reporting/Application/Analysis/"
+        self.assertEqual(1, len(self.sizes([(folder + "GetBigHandler.php", "x\n" * 121)])))
+        self.assertEqual([], self.sizes([(folder + "GetBigHandler.php", "x\n" * 120)]))
+        self.assertEqual([], self.sizes([(folder + "BigService.php", "x\n" * 121)]))
+        self.assertEqual([], self.sizes([(folder + "GetBigHandler.php", "x\n" * 137)], {folder + "GetBigHandler.php": 137}))
+
     def test_size_limits_follow_the_file_down(self):
         big = [("assets/vue/pages/Big.vue", "x\n" * 300)]
         self.assertEqual([], self.sizes(big, {"assets/vue/pages/Big.vue": 300}))
