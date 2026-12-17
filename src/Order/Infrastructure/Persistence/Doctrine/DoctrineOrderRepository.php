@@ -132,7 +132,8 @@ final readonly class DoctrineOrderRepository implements OrderRepository
     private function orders(?Ulid $eventId): QueryBuilder
     {
         $query = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o')->from(Order::class, 'o'), 'o')
-            ->orderBy('o.placedAt', 'DESC');
+            ->orderBy('o.placedAt', 'DESC')
+            ->addOrderBy('o.id', 'ASC');
 
         if (null !== $eventId) {
             $query->andWhere('o.eventId = :event')->setParameter('event', $eventId, UlidType::NAME);

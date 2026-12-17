@@ -69,6 +69,7 @@ final readonly class DoctrineImportedOrders implements ImportedOrders
 
         $query = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o')->from(Order::class, 'o'), 'o')
             ->orderBy('o.placedAt', 'DESC')
+            ->addOrderBy('o.id', 'ASC')
             ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.ImportedSale::class.' s WHERE s.source = :source AND s.externalId IN (:ids))')
             ->setParameter('source', $source)
             ->setParameter('ids', $externalIds, ArrayParameterType::STRING)
