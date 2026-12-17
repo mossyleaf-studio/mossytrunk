@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Product\Application\MoveVariant;
 
 use App\Discount\Application\DiscountTargetUpkeep;
-use App\Integration\Domain\ExternalItemRepository;
 use App\Order\Domain\OrderRepository;
 use App\Product\Application\NewProducts;
 use App\Product\Domain\Exception\SoldWithoutVariant;
@@ -15,8 +14,6 @@ use App\Product\Domain\ProductRepository;
 use App\Shared\Application\Transaction;
 use App\Shared\Domain\OptionalText;
 use App\Shared\Domain\SellableItem;
-use App\Stock\Application\StockKeeper;
-use App\Stock\Domain\StockRepository;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class MoveVariantHandler
@@ -25,11 +22,8 @@ final readonly class MoveVariantHandler
         private ProductRepository $products,
         private OrderRepository $orders,
         private DiscountTargetUpkeep $discountTargets,
-        private ExternalItemRepository $externalItems,
         private NewProducts $newProducts,
-        private StockKeeper $stock,
-        private StockRepository $stockItems,
-        private MovedSales $movedSales,
+        private SalesHistoryMove $salesHistory,
         private Transaction $transaction,
     ) {
     }
@@ -44,15 +38,7 @@ final readonly class MoveVariantHandler
         $targetVariant = OptionalText::of($command->targetVariant);
         $this->offerVariant($target, $targetVariant);
         $to = $target->sellable($targetVariant);
-        $unitCost = $this->stockItems->find($target->id(), $targetVariant)?->firstPurchaseUnitCost() ?? $target->buyingPrice();
-
-        foreach ($this->orders->selling($source->id()) as $order) {
-            $this->movedSales->move($order, $source->id(), $variant, $target, $targetVariant, $unitCost);
-        }
-        $this->stock->move($source, $variant, $target, $targetVariant);
-        foreach ($this->externalItems->linkedTo($source->id()) as $item) {
-            $item->relink($source->id(), $variant, $target->id(), $to->variant);
-        }
+        ($this->salesHistory)($source, $variant, $target, $targetVariant, $to);
         $this->retire($source, $variant, $target, $to);
 
         $this->transaction->commit();
