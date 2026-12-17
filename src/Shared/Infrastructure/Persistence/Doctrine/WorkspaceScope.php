@@ -77,7 +77,25 @@ final readonly class WorkspaceScope
      */
     public function get(string $entity, Ulid $id, string $kind): object
     {
-        return $this->findOneBy($entity, ['id' => $id]) ?? throw new NotFound($kind, (string) $id);
+        return $this->find($entity, $id) ?? throw new NotFound($kind, (string) $id);
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $entity
+     *
+     * @return T|null
+     */
+    public function find(string $entity, Ulid $id): ?object
+    {
+        $found = $this->entityManager->find($entity, $id);
+        if (null !== $found) {
+            $this->entityManager->initializeObject($found);
+        }
+        $owner = null === $found ? null : $this->entityManager->getClassMetadata($entity)->getFieldValue($found, 'workspace');
+
+        return $owner instanceof Workspace && $owner->id()->equals($this->workspace->current()->id()) ? $found : null;
     }
 
     /**
