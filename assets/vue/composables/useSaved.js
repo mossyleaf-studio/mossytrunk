@@ -1,3 +1,4 @@
+import { reloadAfterWrite } from './reloadAfterWrite.ts';
 import { useToast } from './useToast.js';
 
 export function useSaved({ reload } = {}) {
@@ -5,6 +6,6 @@ export function useSaved({ reload } = {}) {
 
     return async function done(message, reloadNow = reload) {
         toast.success(message);
-        if (reloadNow) await reloadNow();
+        if (reloadNow) await reloadAfterWrite(reloadNow, toast);
     };
 }

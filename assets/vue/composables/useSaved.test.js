@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetToastsForTests, useToast } from './useToast.js';
 import { useSaved } from './useSaved.js';
 
+vi.mock('../i18n/index.js', () => ({ t: (key) => key }));
+
 const { toasts } = useToast();
 
 describe('useSaved', () => {
@@ -29,9 +31,9 @@ describe('useSaved', () => {
         expect(toasts).toHaveLength(2);
     });
 
-    it('lets a failing reload reach the caller after the toast', async () => {
+    it('warns that the list is stale instead of failing when the reload fails', async () => {
         const reload = vi.fn(async () => { throw new Error('Offline'); });
-        await expect(useSaved({ reload })('Saved')).rejects.toThrow('Offline');
-        expect(toasts.map((toast) => toast.type)).toEqual(['success']);
+        await useSaved({ reload })('Saved');
+        expect(toasts.map((toast) => [toast.type, toast.message])).toEqual([['success', 'Saved'], ['warning', 'common.savedNotRefreshed']]);
     });
 });

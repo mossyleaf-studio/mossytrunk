@@ -1,11 +1,12 @@
 import { request, send } from './http.ts';
-import { load, loadedUrls, writeSucceeded } from './responseCache.ts';
+import { load, loadedUrls, startWrite, writeSucceeded } from './responseCache.ts';
 
 export { ApiError } from './http.ts';
 
 async function change<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<T> {
+    const order = startWrite();
     const { data, refreshed = {} } = await request<T>(method, url, body, loadedUrls());
-    writeSucceeded(refreshed);
+    writeSucceeded(order, refreshed);
     return data;
 }
 

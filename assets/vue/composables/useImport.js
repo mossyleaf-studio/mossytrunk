@@ -8,10 +8,7 @@ export function useImport(service) {
     return createImporter(service, useApi(), useToast());
 }
 
-export function createImporter(service, api, toast) {
-    const importing = ref(false);
-    const problem = ref(null);
-    const items = ref([]);
+export function createImporter(service, api, toast, { importing = ref(false), problem = ref(null), items = ref([]) } = {}) {
 
     const unlinked = computed(() => items.value.filter((item) => item.components.length === 0));
 
@@ -20,19 +17,34 @@ export function createImporter(service, api, toast) {
     }
 
     async function run() {
+        if (importing.value) return null;
         importing.value = true;
         problem.value = null;
         try {
-            const report = await api.post(`/api/services/${service.key}/import`);
-            toast.success(summary(report));
-            problem.value = describeProblem(report);
-            await loadItems();
+            const report = await post();
+            if (report) await announce(report);
             return report;
+        } finally {
+            importing.value = false;
+        }
+    }
+
+    async function post() {
+        try {
+            return await api.post(`/api/services/${service.key}/import`);
         } catch (error) {
             problem.value = { message: error.message, dates: [] };
             return null;
-        } finally {
-            importing.value = false;
+        }
+    }
+
+    async function announce(report) {
+        toast.success(summary(report));
+        problem.value = describeProblem(report);
+        try {
+            await loadItems();
+        } catch {
+            toast.warning(t('import.itemsNotRefreshed'));
         }
     }
 

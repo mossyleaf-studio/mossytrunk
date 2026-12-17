@@ -36,5 +36,6 @@
     "form": {
         "intro": "Ajoutez le ou les produits vendus par cet article, avec leur quantité. Un lot se vend aux prix de ses produits ; l'écart avec le prix payé devient une remise.",
         "save": "Enregistrer l'association"
-    }
+    },
+    "itemsNotRefreshed": "Import terminé, mais la liste des articles n’a pas pu être actualisée."
 }
