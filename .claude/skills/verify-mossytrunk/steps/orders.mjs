@@ -146,7 +146,7 @@ export default async ({ page, shot, fillDate, choose }) => {
         const dialog = page.getByRole('dialog', { name: 'Ajouter une fourniture' });
         await dialog.getByRole('spinbutton', { name: 'Quantité' }).fill(String(quantity));
         await shot(`order-A-supply-${quantity}-filled`);
-        await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
+        await dialog.getByRole('button', { name: 'Ajouter la fourniture', exact: true }).click();
         await toast(/Fourniture ajoutée\./);
         await supplies.getByText(new RegExp(`${quantity} × Pochette`)).waitFor();
     };

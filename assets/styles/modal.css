@@ -27,6 +27,8 @@
 
 .modal--large .modal__panel { width: min(90vw, 90rem); height: 90vh; }
 .modal--large .modal__body { flex: 1; min-height: 0; }
+.modal--large .modal__body > form { min-height: 100%; }
+.modal--large .modal__body .form-actions--sticky { margin-top: auto; }
 
 .modal__header {
     display: flex;

@@ -23,7 +23,7 @@ export default async ({ page, shot, choose }) => {
     await shot('channels-list');
 
     await page.getByRole('button', { name: 'Modifier Marchés' }).click();
-    const main = page.getByRole('dialog', { name: 'Modifier Marchés' });
+    const main = page.getByRole('dialog', { name: 'Modifier le canal' });
     await main.getByText('Le canal principal reste un marché.').waitFor();
     console.log(`proof: main channel kind radios disabled: ${await main.getByRole('radio', { name: /^En ligne/ }).isDisabled()}`);
     await shot('channel-main-edit');

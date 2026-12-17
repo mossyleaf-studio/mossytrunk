@@ -53,6 +53,7 @@
         "payments": "Répartition par moyen de paiement",
         "noPayment": "Paiement non précisé",
         "withdrawTitle": "Annuler la déclaration du {period} ?",
+        "withdrawMonthTitle": "Annuler la déclaration de {periodLower} ?",
         "keep": "Garder la déclaration"
     },
     "export": {

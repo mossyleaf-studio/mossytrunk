@@ -34,7 +34,7 @@ export default async ({ page, shot }) => {
     console.log('proof: "Ajouter SumUp" typed, guarded with Esc, left with "Annuler"');
 
     await page.getByRole('button', { name: 'Modifier Etsy' }).click();
-    const etsy = page.getByRole('dialog', { name: 'Modifier Etsy' });
+    const etsy = page.getByRole('dialog', { name: 'Modifier le service' });
     await etsy.getByText('Adresse de retour').first().waitFor();
     await etsy.getByRole('button', { name: "Copier l'adresse de retour" }).waitFor();
     await shot('service-form-etsy');

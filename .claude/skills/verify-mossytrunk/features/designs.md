@@ -11,15 +11,15 @@ Designs are drafted in collections, declined onto templates (gabarits: a print f
 - `new-collection`: "Nouvelle collection" (Nom, Description); edit; delete ("Supprimer la collection {nom}").
 - `new-design`: "Nouveau design" (Nom du design, Collection, Décliner sur, Notes), "Commencer le design".
 - `release-collection`: "Sortir la collection de l'atelier" then "Sortir {n} designs": creates the products of its designs in progress.
-- `release-plan`: "Planifier la sortie" (Moment de la sortie: "Une date" or "Un événement", Étapes: add, move, remove, "Par design", "Attente"), "Planifier"; timeline "Sortie le …" with edit and cancel.
-- `design-detail`: `/designs/{id}`: "Modifier", "Supprimer", "Sortir de l'atelier" / "Créer les produits" / "Créer les nouveaux produits"; "Décliner sur" buttons per gabarit; one card per declination with its checklist "Adaptations {gabarit}", "Variantes", "Nom du produit", "Prix de vente", "Enregistrer la déclinaison", "Voir le produit", "Retirer la déclinaison"; "Prête" / "N à adapter".
+- `release-plan`: "Planifier la sortie" (Moment de la sortie: "Une date" or "Un événement", Étapes: add, move, remove, "Par design", "Attente"), "Planifier la sortie"; timeline "Sortie le …" with edit and cancel.
+- `design-detail`: `/designs/{id}`: "Modifier", "Supprimer", "Sortir de l'atelier" (confirm "Créer {n} produits"); "Décliner sur" buttons per gabarit; one card per declination with its checklist "Adaptations {gabarit}", "Variantes", "Nom du produit", "Prix de vente", "Enregistrer la déclinaison", "Voir le produit", "Retirer la déclinaison"; "Prête" / "N à adapter".
 - `discard-guard`: the "Gabarits" dialog asks "Abandonner la saisie ?" while its form holds typed text.
 - `design-plan`: the design's own release plan, or "Sortie de la collection {nom}" with "Planifier ce design à part".
 
 ## How to get to it (user POV)
 
 - Menu "Créations"; a design card or row; a product's "Créer son design"; the planning's release timelines.
-- "Créer les produits" needs every declination ready; "Décliner sur" needs templates.
+- "Sortir de l'atelier" ("Créer {n} produits") needs every declination ready; "Décliner sur" needs templates.
 
 ## Driving it with verify
 
@@ -31,9 +31,9 @@ Preconditions:
 
 - **New gabarit.** Open `/designs`, `getByRole('button', { name: 'Gabarits', exact: true })`; in the dialog fill "Nom du gabarit" `Verify carte`, choose type `Sticker`, "Prix de vente" `3`, type `Marges 5 mm` in "Nouvelle adaptation" and press Enter, click "Ajouter le gabarit". Toast "Gabarit « Verify carte » enregistré." and the gabarit is listed with "À adapter : Marges 5 mm"; close with "Fermer".
 - **New collection.** `getByRole('button', { name: 'Nouvelle collection' })`; fill "Nom" `Verify collection` and "Description", click "Créer la collection". Toast "Collection « Verify collection » créée." and it appears in the "Collections" list.
-- **Plan the collection release.** Click the collection in `getByRole('navigation', { name: 'Collections' })`; in its shelf (`getByRole('region', { name: 'Verify collection' })`) click "Planifier la sortie", `fillDate(getByRole('group', { name: 'Date de sortie' }), <today + 60 days>)`, `getByRole('button', { name: 'Planifier', exact: true })`. Toast "Sortie de « Verify collection » planifiée." and the timeline "Planning de sortie" shows "Sortie le …".
+- **Plan the collection release.** Click the collection in `getByRole('navigation', { name: 'Collections' })`; in its shelf (`getByRole('region', { name: 'Verify collection' })`) click "Planifier la sortie", `fillDate(getByRole('group', { name: 'Date de sortie' }), <today + 60 days>)`, `getByRole('button', { name: 'Planifier la sortie', exact: true })`. Toast "Sortie de « Verify collection » planifiée." and the timeline "Planning de sortie" shows "Sortie le …".
 - **New design declined on a gabarit.** In the shelf click "Ajouter un design"; fill "Nom du design" `Verify Alpha`, click the chip "Sticker brillant", fill "Notes", "Commencer le design". Toast "Design « Verify Alpha » commencé." and the browser goes to `/designs/{id}` with the card "Sticker brillant" at "2 à adapter".
-- **Plan a release for the design alone.** The page says "Sortie de la collection Verify collection"; click "Planifier ce design à part", date today + 50 days, "Planifier". Toast "Sortie de « Verify Alpha » planifiée." and the inherited line disappears.
+- **Plan a release for the design alone.** The page says "Sortie de la collection Verify collection"; click "Planifier ce design à part", date today + 50 days, "Planifier la sortie". Toast "Sortie de « Verify Alpha » planifiée." and the inherited line disappears.
 - **Decline onto the new gabarit.** `getByRole('button', { name: 'Verify carte', exact: true })`. Toast "Décliné en « Verify carte »." and an article "Verify carte" appears. In it fill "Nom du produit" `Verify Alpha carte` and click "Enregistrer la déclinaison". Toast "Déclinaison « Verify carte » enregistrée."
 - **Tick the adaptations.** In `getByRole('article', { name: 'Sticker brillant' })` click the checkboxes "Détourage" and "Contour de découpe", in `Verify carte` "Marges 5 mm"; each card shows "Prête".
 - **Validate into products.** `getByRole('button', { name: "Sortir de l'atelier" })`, then in the alert dialog "Créer {n} produits" ("Sortir {nom} de l'atelier ?"). Toast "Sorti de l'atelier : 2 produits créés." and each card shows "Voir le produit".

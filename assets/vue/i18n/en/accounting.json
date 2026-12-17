@@ -53,6 +53,7 @@
         "payments": "Split by payment method",
         "noPayment": "Payment not given",
         "withdrawTitle": "Withdraw the declaration of {period}?",
+        "withdrawMonthTitle": "Withdraw the declaration of {period}?",
         "keep": "Keep the declaration"
     },
     "export": {
