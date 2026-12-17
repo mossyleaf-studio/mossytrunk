@@ -13,6 +13,7 @@ use App\Identity\Domain\Workspace;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderLine;
+use App\Order\Domain\OrderMerge;
 use App\Order\Domain\OrderSupply;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductType;
@@ -259,12 +260,12 @@ final class Till
     {
         $kept = $this->orders[$number];
         $absorbed = $this->orders[$other] ?? null;
-        if (null === $absorbed || !$kept->canAbsorb($absorbed)) {
+        if (null === $absorbed || !(new OrderMerge())->canAbsorb($kept, $absorbed)) {
             return null;
         }
         $both = static fn (): array => [$kept->total()->add($absorbed->total())->amount(), $kept->costOfGoods()->add($absorbed->costOfGoods())->amount(), $kept->suppliesCost()->add($absorbed->suppliesCost())->amount(), $kept->itemCount() + $absorbed->itemCount()];
         $before = $both();
-        $kept->absorb($absorbed, $this->charges());
+        (new OrderMerge())->absorb($kept, $absorbed, $this->charges());
         unset($this->orders[$other]);
         $after = [$kept->total()->amount(), $kept->costOfGoods()->amount(), $kept->suppliesCost()->amount(), $kept->itemCount()];
 

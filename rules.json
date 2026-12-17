@@ -29,6 +29,13 @@
     },
     "singleWriter": [
         {
+            "file": "src/Sales/Domain/SalesChannel.php",
+            "props": ["kind", "main"],
+            "writers": ["changeKind"],
+            "mustCall": "assertKindAllowed",
+            "reason": "a channel's kind changes only where the main channel is kept a market"
+        },
+        {
             "file": "src/Integration/Domain/ExternalItem.php",
             "props": ["components"],
             "writers": ["__construct", "unlink", "place", "relink"],
@@ -42,11 +49,32 @@
         {
             "file": "src/Order/Domain/Order.php",
             "props": ["channelRates"],
-            "writers": ["__construct", "absorb", "recomputeCharges"],
+            "writers": ["__construct", "takeIn", "recomputeCharges"],
             "writerReasons": {
                 "__construct": "the rates are snapshotted once, when the order is placed or imported"
             },
             "reason": "an order's channel rates change only with a merge or a recalculation, never when its total changes"
+        },
+        {
+            "file": "src/Order/Domain/Order.php",
+            "props": ["lines", "supplies", "importedSales"],
+            "writers": ["__construct"],
+            "writerReasons": {
+                "__construct": "the collections start empty, then fill through the wrappers"
+            },
+            "reason": "an order's lines, supplies and imported sales change only through OrderLines, OrderSupplies and ImportedSales, built per call over the mapped collection"
+        },
+        {
+            "file": "src/Order/Domain/Order.php",
+            "props": ["status", "refundedAt"],
+            "writers": ["refund", "cancel"],
+            "reason": "an order's status changes only with the date that goes with it, through the methods that refund or cancel it"
+        },
+        {
+            "file": "src/Order/Domain/Order.php",
+            "props": ["subtotal", "discountTotal", "total", "costOfGoods", "suppliesCost", "channelCharges", "channelCosts"],
+            "writers": ["record"],
+            "reason": "an order's recorded figures are written together by record(), which every mutation ends with, so the columns the reports sum always agree"
         },
         {
             "file": "src/Stock/Domain/StockItem.php",
@@ -99,7 +127,7 @@
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 715,
+        "src/Order/Domain/Order.php": 670,
         "src/Product/Domain/Product.php": 397
     },
     "unconvertedJs": {
@@ -179,7 +207,7 @@
         "assets/vue/composables/useVariantStock.js": "converts with the form that uses it, in the later part of #172"
     },
     "mergeKeys": {
-        "src/Order/Domain/Order.php": ["eventId", "source", "channelId"],
+        "src/Order/Domain/OrderMerge.php": ["eventId", "source", "channelId"],
         "src/Purchasing/Domain/SupplierOrderMerge.php": ["supplier", "status", "exchangeRate"]
     },
     "bareStrings": {
@@ -189,7 +217,7 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 108,
+            "App\\Order\\Domain\\Order": 89,
             "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 40
         }
@@ -242,10 +270,19 @@
         },
         {
             "method": "chargesOn",
-            "allowed": ["src/Order/Domain/Order.php", "tests/*"],
+            "allowed": ["src/Order/Domain/Order.php", "src/Order/Domain/OrderMerge.php", "tests/*"],
             "reason": "the channel's current rates are read again only by a merge or by « Recalculer les frais du canal »: every other mutation recomputes from the rates the order stored when it was placed",
             "allowReasons": {
-                "src/Order/Domain/Order.php": "absorb (merge) and recomputeCharges (recalculation) are the two methods that take the channel's current rates"
+                "src/Order/Domain/Order.php": "recomputeCharges (recalculation) takes the channel's current rates",
+                "src/Order/Domain/OrderMerge.php": "the merge reads the channel's current rates once, then hands them to takeIn"
+            }
+        },
+        {
+            "method": "takeIn",
+            "allowed": ["src/Order/Domain/OrderMerge.php", "tests/*"],
+            "reason": "an order takes another in only through OrderMerge, which refuses refunded orders and orders of another event, source or channel",
+            "allowReasons": {
+                "src/Order/Domain/OrderMerge.php": "checks the merge obstacles before it hands the order to take the other in"
             }
         },
         {
@@ -282,8 +319,13 @@
         },
         {
             "paths": ["src/Order/Domain/Order.php"],
-            "pattern": "function (?!absorb\\b|recomputeCharges\\b)\\w+\\([^)]*ChannelChargePolicy",
-            "reason": "an order sees the channel's current rates only through its merge and its recalculation: any other method takes the rates the order stored"
+            "pattern": "function (?!recomputeCharges\\b)\\w+\\([^)]*ChannelChargePolicy",
+            "reason": "an order sees the channel's current rates only through its recalculation: any other method takes the rates the order stored"
+        },
+        {
+            "paths": ["src/*"],
+            "pattern": "\\brecord(?:Sales|ChannelCosts)\\(",
+            "reason": "an order records its sales figures and its channel costs together, through record(): choosing one of the two is how a total and its charges drift apart"
         },
         {
             "paths": ["src/*"],

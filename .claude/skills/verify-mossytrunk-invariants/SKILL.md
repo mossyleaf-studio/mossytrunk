@@ -78,7 +78,7 @@ Each check was seen failing on a broken copy of the code:
 | `StockItem::absorb` forgets the balance; `restate` does not rebalance; `moveLotsOf` forgets a lot | units on hand |
 | `StockLot::consume` rounds each unit alone | cost of the units |
 | `cancelReturnOf` does nothing | deleting an order |
-| `recordSales()` taken out of `splitLine`; postage not recorded; leftover cents dropped; shipping dropped by a merge | order figures |
+| `record()` taken out of `splitLine`; postage not recorded; leftover cents dropped; shipping dropped by a merge | order figures |
 
 Every write request holds its workspace's advisory lock (`WorkspaceLock`), so all 361 pairs pass and `overlap/known.txt` is empty.
 

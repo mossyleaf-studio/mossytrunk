@@ -13,6 +13,7 @@ defineProps({
 
 const { t } = useI18n();
 const id = `form-field-${Math.random().toString(36).slice(2, 9)}`;
+const hintId = `${id}-hint`;
 </script>
 
 <template>
@@ -24,12 +25,12 @@ const id = `form-field-${Math.random().toString(36).slice(2, 9)}`;
             <span v-else-if="hint" class="form-field__hint">{{ hint }}</span>
         </span>
     </Label>
-    <div v-else :class="['form-field', { 'form-field--invalid': error }]" role="group" :aria-labelledby="id">
+    <div v-else :class="['form-field', { 'form-field--invalid': error }]" role="group" :aria-labelledby="id" :aria-describedby="!error && hint ? hintId : undefined">
         <span :id="id" class="form-field__label">{{ label }}<span v-if="optional" class="form-field__optional">{{ t('ui.form.optional') }}</span></span>
         <div class="form-field__control">
             <slot />
             <FieldError v-if="error">{{ error }}</FieldError>
-            <span v-else-if="hint" class="form-field__hint">{{ hint }}</span>
+            <span v-else-if="hint" :id="hintId" class="form-field__hint">{{ hint }}</span>
         </div>
     </div>
 </template>

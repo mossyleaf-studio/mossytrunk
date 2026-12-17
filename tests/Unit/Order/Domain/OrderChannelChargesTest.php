@@ -12,6 +12,7 @@ use App\Order\Domain\ImportedReceipt;
 use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
+use App\Order\Domain\OrderMerge;
 use App\Order\Domain\PaymentMethod;
 use App\Product\Domain\Product;
 use App\Shared\Domain\ChannelCostKind;
@@ -95,7 +96,7 @@ final class OrderChannelChargesTest extends TestCase
         $order = $this->priced(10_000, $channel->rates(), $channelId = new Ulid());
         $channel->moveTo(300);
 
-        $order->absorb($this->priced(10_000, $channel->rates(), $channelId), $channel);
+        (new OrderMerge())->absorb($order, $this->priced(10_000, $channel->rates(), $channelId), $channel);
 
         self::assertSame(600, $order->channelCosts()->amount());
     }
