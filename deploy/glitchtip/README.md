@@ -53,7 +53,7 @@ GlitchTip signs in through mossyleaf accounts (OIDC application `glitchtip` of t
 sudo docker compose exec -T -e OIDC_SECRET="$(cat .oidc-client-secret)" web python manage.py shell -c '
 import os
 from allauth.socialaccount.models import SocialApp
-SocialApp.objects.update_or_create(provider="openid_connect", provider_id="mossyleaf", defaults=dict(name="mossyleaf", client_id="glitchtip", secret=os.environ["OIDC_SECRET"], settings={"server_url": "https://accounts.mossyleaf.studio/application/o/glitchtip/"}))'
+SocialApp.objects.update_or_create(provider="openid_connect", provider_id="mossyleaf", defaults=dict(name="mossyleaf", client_id="glitchtip", secret=os.environ["OIDC_SECRET"], settings={"server_url": "https://accounts.mossyleaf.studio/application/o/glitchtip"}))'
 ```
 
 The login page then offers « mossyleaf ». While GlitchTip has no user, the first sign-in creates the account; afterwards `ENABLE_USER_REGISTRATION=false` refuses new accounts.
