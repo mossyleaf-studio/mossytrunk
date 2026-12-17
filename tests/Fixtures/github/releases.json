@@ -1,0 +1,12 @@
+[
+    {
+        "tag_name": "v2030.01.15.0900",
+        "published_at": "2030-01-15T09:00:00Z",
+        "body": "### Features\n\n- **orders:** Ship the order check (#12)\n- Show the stock on the product page (#14)\n\n### Bug Fixes\n\n- **stock:** Round the lot cost (#13)\n\n### Chores\n\n- Tidy the fixtures"
+    },
+    {
+        "tag_name": "v2030.01.08.1000",
+        "published_at": "2030-01-08T10:00:00Z",
+        "body": "### Performance Improvements\n\n- **order:** One query per list (#9)"
+    }
+]
