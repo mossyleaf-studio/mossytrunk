@@ -179,6 +179,14 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", "return $this->http->get($app, $token, $url);\n"))
         self.assertEqual([], self.restricted_in_repo("tests/Support/FakeGateway.php", call))
 
+    def test_an_order_is_created_only_by_order_placement(self):
+        handler = "src/Order/Application/PlaceOrder/PlaceOrderHandler.php"
+        for call in ("Order::place($reference, $workspace);", "Order::placeOn($reference, $channel);", "Order::imported($reference, $workspace);", "$this->references->next(ReferenceKind::Order, $subject);"):
+            self.assertEqual(1, len(self.restricted_in_repo(handler, call + "\n")), call)
+            self.assertEqual([], self.restricted_in_repo("src/Order/Application/OrderPlacement.php", call + "\n"), call)
+        self.assertEqual([], self.restricted_in_repo("src/Reference/Infrastructure/Persistence/Doctrine/DoctrineOrderReferences.php", "return ReferenceKind::Order;\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Purchasing/Application/PlaceSupplierOrder/PlaceSupplierOrderHandler.php", "SupplierOrder::place($reference, $supplier);\n$this->references->next(ReferenceKind::SupplierOrder, $subject);\n"))
+        self.assertEqual([], self.restricted_in_repo("tests/Unit/Order/Domain/OrderTest.php", "Order::place('CMD-1', $workspace);\n"))
     def test_a_date_from_a_request_is_parsed_in_the_business_zone(self):
         call = "return new \\DateTimeImmutable($this->startDate);\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Event/Presentation/Api/EventPayload.php", call)))
