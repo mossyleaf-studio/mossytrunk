@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Identity\Application;
 
 use App\Identity\Application\SignIn\SignIn;
 use App\Identity\Application\SignIn\SignInHandler;
+use App\Identity\Application\Workspace\WorkspaceOpening;
 use App\Identity\Domain\Exception\EmailAlreadyUsed;
 use App\Identity\Domain\Exception\InvalidEmail;
 use App\Identity\Domain\Exception\WorkspaceNameTaken;
@@ -16,12 +17,14 @@ use App\Reference\Domain\ReferenceKind;
 use App\Sales\Domain\ChannelKind;
 use App\Sales\Domain\SalesChannel;
 use App\Tests\Support\ActsAsUser;
+use App\Tests\Support\SeesWorkspaceLock;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class AccountUseCasesTest extends KernelTestCase
 {
     use ActsAsUser;
+    use SeesWorkspaceLock;
 
     protected function setUp(): void
     {
@@ -199,6 +202,36 @@ final class AccountUseCasesTest extends KernelTestCase
         $this->expectExceptionObject(new EmailAlreadyUsed('louis@example.com'));
 
         $this->signIn(new SignIn('account-2', 'louis@example.com', emailVerified: true));
+    }
+
+    public function testAFirstSignInHoldsTheWorkspaceItJoins(): void
+    {
+        $invited = self::getContainer()->get(WorkspaceOpening::class)->openForInvitation('Atelier Mousse')->id()->toRfc4122();
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::assertTrue(self::anotherSessionCanTake($invited));
+
+        $user = $this->signIn(new SignIn('account-1', 'louis@example.com', 'Louis', 'Atelier Mousse'));
+
+        self::assertSame($invited, $user->workspace()->id()->toRfc4122());
+        self::assertFalse(self::anotherSessionCanTake($invited));
+    }
+
+    public function testASignInOfAKnownAccountHoldsItsWorkspace(): void
+    {
+        $member = self::createMember('Atelier');
+        $workspace = $member->workspace()->id()->toRfc4122();
+        self::assertTrue(self::anotherSessionCanTake($workspace));
+
+        $this->signIn(new SignIn((string) $member->accountId(), $member->email()));
+
+        self::assertFalse(self::anotherSessionCanTake($workspace));
+    }
+
+    public function testAFirstSignInHoldsTheOwnWorkspaceItOpens(): void
+    {
+        $user = $this->signIn(new SignIn('account-1', 'fern@example.com', 'Fern'));
+
+        self::assertFalse(self::anotherSessionCanTake($user->workspace()->id()->toRfc4122()));
     }
 
     private function signIn(SignIn $command): User
