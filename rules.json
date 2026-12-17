@@ -1079,6 +1079,13 @@
         },
         {
             "paths": [
+                "src/Integration/Infrastructure/Connector/Website/*Mapper.php"
+            ],
+            "pattern": "\\['(?:id|placedAt|goods|shipping|unitPrice|quantity)'\\]\\s*\\?\\?",
+            "reason": "a field an order cannot do without (id, date, amounts, quantity) is read through RequiredField, which refuses the order: a default would book it today at 0 EUR"
+        },
+        {
+            "paths": [
                 "src/*/Presentation/*Controller.php"
             ],
             "pattern": "(?s)(?=.*methods: \\['GET')(?=.*(?:#\\[OwnTransaction\\b|->(?:commit|apply)\\())",

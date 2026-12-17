@@ -45,4 +45,14 @@ final class RequiredField
     {
         return date_create_immutable(self::string($service, $payload, $name)) ?: throw new InvalidServicePayload($service, $name);
     }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    public static function whole(string $service, array $payload, string $name, int $least): int
+    {
+        $value = $payload[$name] ?? null;
+
+        return \is_int($value) && $value >= $least ? $value : throw new InvalidServicePayload($service, $name);
+    }
 }

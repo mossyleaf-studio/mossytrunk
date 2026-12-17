@@ -9,8 +9,10 @@ use App\Integration\Application\Exception\AccessRefused;
 use App\Integration\Application\Exception\CatalogueRefused;
 use App\Integration\Application\Exception\IntegrationDisabled;
 use App\Integration\Application\Exception\ServiceUnreachable;
+use App\Integration\Application\ExternalSale;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
+use App\Integration\Application\UnreadableSale;
 use App\Integration\Infrastructure\Connector\Website\WebsiteAccess;
 use App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway;
 use App\Integration\Infrastructure\Connector\Website\WebsitePayloadMapper;
@@ -45,8 +47,22 @@ final class WebsiteApiGatewayTest extends TestCase
         $sales = self::orders($client, 'https://shop.example');
 
         self::assertSame([['GET', 'https://shop.example/integrations/orders', 'Authorization: Bearer integration-token', 'Accept-Encoding: identity', 0, 20.0, 60.0]], $requests);
-        self::assertSame(['ML-7K2P-9QXA'], array_column($sales, 'id'));
-        self::assertSame([800, 450, 0], [$sales[0]->charged->amount(), $sales[0]->shipping->amount(), $sales[0]->fee?->amount()]);
+        self::assertSame(['ML-7K2P-9QXA'], array_column(array_map(static fn (ExternalSale|UnreadableSale $sale): array => ['id' => $sale instanceof ExternalSale ? $sale->id : ''], $sales), 'id'));
+        $sale = $sales[0];
+        self::assertInstanceOf(ExternalSale::class, $sale);
+        self::assertSame([800, 450, 0], [$sale->charged->amount(), $sale->shipping->amount(), $sale->fee?->amount()]);
+    }
+
+    public function testAnOrderMissingAFieldIsSkippedAndTheOthersAreRead(): void
+    {
+        $noAmount = ['id' => 'ML-NO-AMOUNT'] + array_diff_key(self::ORDER, ['goods' => 0, 'id' => 0]);
+        $noDate = ['placedAt' => ''] + ['id' => 'ML-NO-DATE'] + self::ORDER;
+        $noId = ['id' => ' '] + self::ORDER;
+        $answer = ['orders' => [['id' => 'ML-1'] + self::ORDER, $noAmount, $noDate, $noId, ['id' => 'ML-2'] + self::ORDER]];
+
+        $sales = self::orders(new MockHttpClient(new JsonMockResponse($answer)), 'https://shop.example');
+
+        self::assertEquals(['ML-1', new UnreadableSale('ML-NO-AMOUNT'), new UnreadableSale('ML-NO-DATE'), new UnreadableSale(''), 'ML-2'], array_map(static fn (ExternalSale|UnreadableSale $sale): UnreadableSale|string => $sale instanceof ExternalSale ? $sale->id : $sale, $sales));
     }
 
     public function testARedirectIsNotFollowed(): void
@@ -84,9 +100,7 @@ final class WebsiteApiGatewayTest extends TestCase
         yield 'a page that is not JSON' => [new MockResponse('<html>Welcome</html>'), $unreachable];
         yield 'JSON without orders' => [new JsonMockResponse(['status' => 'ok']), $unreachable];
         yield 'orders that are not a list' => [new JsonMockResponse(['orders' => 'maintenance']), $unreachable];
-        yield 'an order without its amount' => [new JsonMockResponse(['orders' => [['total' => 800] + array_diff_key(self::ORDER, ['goods' => 0])]]), $unreachable];
         yield 'an answer longer than five megabytes' => [new MockResponse(['{"orders":[]', str_repeat(' ', 5 * 1024 * 1024), '}']), $unreachable];
-        yield 'an order without date' => [new JsonMockResponse(['orders' => [['placedAt' => ''] + self::ORDER]]), $unreachable];
     }
 
     public function testAnAnswerOfFiveMegabytesIsRead(): void
@@ -128,7 +142,7 @@ final class WebsiteApiGatewayTest extends TestCase
     }
 
     /**
-     * @return list<\App\Integration\Application\ExternalSale>
+     * @return list<ExternalSale|UnreadableSale>
      */
     private static function orders(HttpClientInterface $client, string $address): array
     {
