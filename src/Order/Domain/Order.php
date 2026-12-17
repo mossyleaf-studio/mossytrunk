@@ -593,11 +593,7 @@ class Order implements Referenced
 
     private function record(): void
     {
-        $lines = $this->lines();
-        $discounts = $this->appliedDiscounts();
-        foreach (DiscountShares::of($discounts, $lines) as $index => $share) {
-            $lines[$index]->shareDiscount($share);
-        }
-        $this->figures = RecordedFigures::of($lines, $this->supplies(), $discounts, $this->shipping, new ChannelBilling($this->postage, $this->channelRates, $this->saleFeeLabel, $this->saleFees()));
+        $this->appliedDiscounts = DiscountShares::onto($this->lines(), $this->appliedDiscounts());
+        $this->figures = RecordedFigures::of($this->lines(), $this->supplies(), $this->appliedDiscounts, $this->shipping, new ChannelBilling($this->postage, $this->channelRates, $this->saleFeeLabel, $this->saleFees()));
     }
 }
