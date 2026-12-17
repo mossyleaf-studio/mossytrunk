@@ -429,10 +429,10 @@ final class Shelf
             return;
         }
         $this->productMoved = true;
-        $this->keeper->move($this->products[$source], $variant, $this->products[$target], $targetVariant);
         foreach ($this->orders as $order) {
             $order->moveSales(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
         }
+        $this->keeper->move($this->products[$source], $variant, $this->products[$target], $targetVariant);
         $this->products[$source]->removeVariant($variant);
         $this->book($to, $this->expected[$from] ?? 0);
         $this->expected[$from] = 0;
