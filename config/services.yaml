@@ -50,6 +50,13 @@ services:
             - !service { class: PDO, factory: ['@doctrine.dbal.default_connection', 'getNativeConnection'] }
             - { lock_mode: !php/const Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler::LOCK_NONE }
 
+when@prod:
+    services:
+        Sentry\Monolog\Handler:
+            arguments:
+                $hub: '@Sentry\State\HubInterface'
+                $level: !php/enum Monolog\Level::Error
+
 when@dev:
     parameters:
         app.website.address_pattern: '/^https?:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?\z/'
@@ -94,6 +101,10 @@ when@test:
                 $mock: '@session.storage.factory.mock_file'
                 $native: '@session.storage.factory.native'
                 $useNative: '%env(bool:default::E2E_NATIVE_SESSIONS)%'
+        App\Shared\Infrastructure\Monitoring\FakeErrorTransport:
+            autowire: true
+            autoconfigure: false
+            public: true
         App\Tests\Support\FakeAccounts:
             decorates: http_client
             arguments: ['@.inner']
