@@ -1,4 +1,4 @@
-import { useApi } from './useApi.js';
+import { useApi } from './useApi.ts';
 
 export function useOrderCheck(eventId) {
     const api = useApi();

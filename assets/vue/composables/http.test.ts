@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { env, reply, setup } from './useApiHarness.js';
+import { env, failure, reply, setup, sentInit } from './useApiHarness.ts';
 
 vi.mock('../../progress-bar.js', () => ({ begin: vi.fn(), end: vi.fn() }));
 vi.mock('./useNavigation.js', () => ({ visit: vi.fn() }));
-vi.mock('../i18n/index.js', () => ({ t: (key) => key }));
+vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
 beforeEach(setup);
 
@@ -22,7 +22,7 @@ describe('transport', () => {
     it('turns a network failure into a translated ApiError', async () => {
         env.fetchMock.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
 
-        const error = await env.api.get('/a').catch((caught) => caught);
+        const error = await failure(env.api.get('/a'));
 
         expect(error).toBeInstanceOf(env.ApiError);
         expect(error.message).toBe('common.offline');
@@ -31,7 +31,7 @@ describe('transport', () => {
     it('turns a timeout into a translated ApiError', async () => {
         env.fetchMock.mockImplementationOnce(async () => { throw new DOMException('timed out', 'TimeoutError'); });
 
-        const error = await env.api.post('/a').catch((caught) => caught);
+        const error = await failure(env.api.post('/a'));
 
         expect(error).toBeInstanceOf(env.ApiError);
         expect(error.message).toBe('common.timeout');
@@ -48,7 +48,7 @@ describe('transport', () => {
         await env.api.get(url);
 
         expect(timeout).toHaveBeenCalledWith(ms);
-        expect(env.fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+        expect(sentInit(0).signal).toBeInstanceOf(AbortSignal);
         timeout.mockRestore();
     });
 
@@ -67,7 +67,7 @@ describe('transport', () => {
         const violations = [{ propertyPath: 'name', title: 'Required' }, { propertyPath: 'price', message: 'Too low' }];
         env.fetchMock.mockImplementationOnce(async () => reply({ violations }, { status: 422 }));
 
-        const error = await env.api.post('/w', {}).catch((caught) => caught);
+        const error = await failure(env.api.post('/w', {}));
 
         expect(error.fieldErrors).toEqual({ name: 'Required', price: 'Too low' });
         expect(error.message).toBe('common.error');
@@ -91,6 +91,6 @@ describe('transport', () => {
         env.fetchMock.mockImplementationOnce(async () => reply({ total: 5 }));
 
         expect(await env.api.query('/preview', { a: 1 })).toEqual({ total: 5 });
-        expect(env.fetchMock.mock.calls[0][1].method).toBe('POST');
+        expect(sentInit(0).method).toBe('POST');
     });
 });

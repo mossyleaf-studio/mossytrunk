@@ -1,4 +1,4 @@
-import { prorate, toCents } from './cents.js';
+import { prorate, toCents } from './cents.ts';
 
 export const UNCHANGED = '__unchanged__';
 
