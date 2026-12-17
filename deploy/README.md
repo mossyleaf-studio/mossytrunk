@@ -117,3 +117,29 @@ gunzip -c backup.sql.gz | docker compose exec -T database psql -U app app
 docker compose down            # stop, data kept
 docker compose down -v         # stop and DELETE the database
 ```
+
+### Audit of stock and order figures
+
+```bash
+sh deploy/audit-figures.sh            # on the server over ssh (DEPLOY_HOST, DEPLOY_DIR, REMOTE_DOCKER, same defaults as make deploy)
+sh deploy/audit-figures.sh --local    # on the dev stack of the current checkout
+```
+
+It sends `deploy/audit-figures.sql` to psql in the `database` container, wrapped in `BEGIN TRANSACTION READ ONLY;` … `ROLLBACK;` with `PGOPTIONS='-c default_transaction_read_only=on'`, so it writes nothing. It prints a CSV (`promise, workspace, reference, variant, recorded, expected`, amounts in cents), one row per broken promise, and exits 0 when no row came back, 1 when at least one did, 2 when the check could not run (ssh refused, container down, SQL error).
+
+| `promise` | Broken when |
+|---|---|
+| `stock lot` | a lot has a quantity below 1, or remaining outside 0..quantity (K3, K5) |
+| `stock lots` | the remaining units of the lots differ from `max(on hand, 0)` |
+| `stock in-out` | on hand differs from the lots' quantities minus the units of order lines and supplies (variants matched like `VariantLabel::same`) |
+| `order subtotal` | the recorded subtotal differs from the sum of the lines |
+| `order discounts` | the recorded discount total differs from the sum of the applied discounts |
+| `order total` | the recorded total differs from lines − discounts + shipping (O21) |
+| `order line shares` | the lines' discount shares do not add up to the applied discounts (O20) |
+| `order cost of goods` | the recorded cost differs from the sum of the lines' costs, unknown counting 0 (O19) |
+| `order supplies cost` | the recorded cost differs from the sum of the supplies' costs |
+| `order channel costs` | the recorded costs differ from the sum of the channel charges plus the postage |
+
+`stock in-out` skips every item an inventory ever counted: the database keeps no movement log, and a count, an order explained by a count or an order deleted after one (K14, K17, K20) cannot be replayed from the rows. Those items still go through `stock lot` and `stock lots`. A product that gained or lost variants (K1) can show a `stock in-out` row, because its past lines keep the old variant label.
+
+The SQL cannot tell whether an imported order's total is what the service charged (I8): that lives at the service. Check an order with `app:orders:settle-charge <reference> --workspace=<name> --dry-run`, which reads the service (GET only) and writes nothing.
