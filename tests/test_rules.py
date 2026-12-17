@@ -875,6 +875,76 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([1], [number for number, _ in problems])
         self.assertEqual([], self.repo("restricted", [("src/A.php", "function a() {\n if ($x) { $r->findOneBy([]); }\n $m->persist($x);\n}\n")], config))
 
+class DeployEnvRuleTest(unittest.TestCase):
+    ENTRYPOINT = "docker/php/docker-entrypoint.sh"
+
+    def problems(self, config=None, dist="", config_files=None, sources=None, required=""):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for path, text in {
+                "deploy/.env.dist": dist,
+                self.ENTRYPOINT: 'REQUIRED_ENV="%s"\n' % required,
+                **(config_files or {}),
+            }.items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(text, encoding="utf-8")
+            files = list((sources or {}).items())
+            return list(rules_local.PER_REPO["deploy-env"](str(root), files, config or {}))
+
+    def read(self, expression):
+        return {"config/packages/x.yaml": "x: '%%env(%s)%%'\n" % expression}
+
+    def test_a_config_read_must_be_deployed_or_listed(self):
+        files = self.read("NEW_VAR")
+        missing = self.problems(config_files=files)
+        self.assertEqual(1, len(missing))
+        self.assertEqual(("config/packages/x.yaml", 1), missing[0][:2])
+        self.assertIn("NEW_VAR", missing[0][2])
+        self.assertEqual([], self.problems(config_files=files, dist="NEW_VAR=\n", required="NEW_VAR"))
+        self.assertEqual([], self.problems({"envOutsideDeploy": {"NEW_VAR": "dev only"}}, config_files=files))
+
+    def test_an_autowired_env_in_src_is_read_too(self):
+        source = {"src/A/B.php": "<?php\n#[Autowire(env: 'NEW_VAR')]\n"}
+        problems = self.problems(sources=source)
+        self.assertEqual(1, len(problems))
+        self.assertEqual(("src/A/B.php", 2), problems[0][:2])
+        self.assertEqual([], self.problems(sources=source, dist="NEW_VAR=x\n", required="NEW_VAR"))
+
+    def test_optional_reads_are_skipped_and_resolve_is_unwrapped(self):
+        for expression in ("default::X", "bool:default::X", "default:param:X"):
+            self.assertEqual([], self.problems(config_files=self.read(expression)), expression)
+        problems = self.problems(config_files=self.read("resolve:X"))
+        self.assertEqual(1, len(problems))
+        self.assertIn("X ", problems[0][2])
+
+    def test_a_listed_name_nothing_reads_is_reported(self):
+        problems = self.problems({"envOutsideDeploy": {"GONE": "old"}})
+        self.assertEqual([("rules.json", 1)], [problem[:2] for problem in problems])
+        self.assertIn("GONE", problems[0][2])
+        self.assertEqual([], self.problems({"envOutsideDeploy": {"X": "dev"}}, config_files=self.read("default::X")))
+
+    def test_the_entrypoint_names_every_required_deployed_var(self):
+        files = self.read("NEW_VAR")
+        problems = self.problems(config_files=files, dist="NEW_VAR=\n", required="OTHER")
+        self.assertEqual([(self.ENTRYPOINT, 1)], [problem[:2] for problem in problems])
+        self.assertIn("NEW_VAR", problems[0][2])
+        self.assertEqual([], self.problems(config_files=files, dist="NEW_VAR=\n", required="OTHER NEW_VAR"))
+
+    def run_entrypoint(self, **variables):
+        return subprocess.run(
+            ["sh", self.ENTRYPOINT, "frankenphp"],
+            env={"PATH": os.environ["PATH"], **variables},
+            capture_output=True, text=True, cwd=Path(__file__).parents[1],
+        )
+
+    def test_the_entrypoint_refuses_to_start_without_a_required_var(self):
+        result = self.run_entrypoint(APP_SECRET="", APP_ENCRYPTION_KEY="k", DEFAULT_URI="https://x")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("APP_SECRET is empty", result.stderr)
+        self.assertIn("OIDC_CLIENT_SECRET is empty", result.stderr)
+        self.assertNotIn("Waiting for the database", result.stdout + result.stderr)
+
+
 
 if __name__ == "__main__":
     unittest.main()

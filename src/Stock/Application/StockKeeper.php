@@ -150,6 +150,12 @@ final readonly class StockKeeper
 
     public function move(Product $source, ?string $variant, Product $target, ?string $targetVariant): void
     {
+        $key = new ItemKey($source->id(), $variant);
+        $to = $target->sellable($targetVariant);
+        foreach ($this->checks->countingProduct($source->id()) as $check) {
+            $check->move($key, $to, $target->isSupply());
+        }
+
         $from = $this->stock->find($source->id(), $variant);
         if (null === $from) {
             return;

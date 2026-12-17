@@ -254,6 +254,63 @@ final class StockUseCasesTest extends KernelTestCase
         self::assertSame(5, $this->product($this->tshirt)->stock[0]['onHand']);
     }
 
+    public function testAnInventoryLineFollowsItsItemWhenItIsMovedSoTheNextOrderExplainsTheGap(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        $this->restock($this->tshirt, 'S', 10, 9_000);
+        $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 5)]));
+        $this->clear();
+
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+        $this->place('2026-07-11 18:00', [new RequestedLine($hoodie, 'M', 2)]);
+        $this->clear();
+
+        $line = $this->checks()[0]->lines[0];
+        self::assertSame(1, $this->checks()[0]->unexplainedUnits);
+        self::assertSame('Hoodie — M', $line['label']);
+        self::assertSame(5, $this->product($hoodie)->onHand);
+    }
+
+    public function testAMovedInventoryLineSharesTheEventWithTheTargetsOwnLineAndAFullReleaseGivesBothBack(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        $this->restock($this->tshirt, 'S', 10, 9_000);
+        $this->restock($hoodie, 'M', 10, 9_000);
+        $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 3), new RequestedLine($hoodie, 'M', 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 4), new CountedItem($hoodie, 'M', 6)]));
+        $this->clear();
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+        $late = $this->place('2026-07-11 18:00', [new RequestedLine($hoodie, 'M', 4)]);
+        $this->clear();
+        self::assertSame(1, $this->checks()[0]->unexplainedUnits);
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $late->id());
+        $this->clear();
+
+        self::assertSame(5, $this->checks()[0]->unexplainedUnits);
+        self::assertSame(10, $this->product($hoodie)->onHand);
+    }
+
+    public function testADismissedInventoryLineIsMovedWithItsItem(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        $this->restock($this->tshirt, 'S', 10, 9_000);
+        $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 5)]));
+        $this->clear();
+        self::getContainer()->get(DismissDiscrepancyHandler::class)($this->checks()[0]->id, $this->checks()[0]->lines[0]['id']);
+        $this->clear();
+
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+
+        $line = $this->checks()[0]->lines[0];
+        self::assertSame(['Hoodie — M', true], [$line['label'], $line['dismissed']]);
+    }
+
     public function testMovingAVariantMovesItsStock(): void
     {
         $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);

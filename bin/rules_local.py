@@ -335,6 +335,54 @@ def rule_unique_conflicts(root, files, config):
                 yield path, number, "unique column outside the id: add a named UniqueConstraint with its conflict message, or list the file in uniqueColumns with the reason the generic message is enough"
 
 
+ENV_PROCESSORS = r"%env\(([^)]*)\)%"
+ENV_AUTOWIRE = r"#\[Autowire\(env:\s*'(\w+)'"
+ENTRYPOINT = "docker/php/docker-entrypoint.sh"
+
+
+def read_text(root, path):
+    full = os.path.join(root, path)
+    if not os.path.isfile(full):
+        return ""
+    with open(full, encoding="utf-8") as handle:
+        return handle.read()
+
+
+def config_texts(root):
+    for folder, _, names in sorted(os.walk(os.path.join(root, "config"))):
+        for name in sorted(names):
+            if name.endswith((".yaml", ".php")):
+                path = os.path.relpath(os.path.join(folder, name), root)
+                yield path, read_text(root, path)
+
+
+def env_reads(root, files):
+    sources = [(path, text) for path, text in files if path.startswith("src/") and path.endswith(".php")]
+    for path, text in list(config_texts(root)) + sources:
+        for match in re.finditer(ENV_PROCESSORS, text):
+            *processors, name = match.group(1).split(":")
+            yield path, line_of(text, match.start()), name, "default" in processors
+        for match in re.finditer(ENV_AUTOWIRE, text):
+            yield path, line_of(text, match.start()), match.group(1), False
+
+
+def rule_deploy_env(root, files, config):
+    reads = list(env_reads(root, files))
+    required = {name for _, _, name, optional in reads if not optional}
+    deployed = set(re.findall(r"^(\w+)=", read_text(root, "deploy/.env.dist"), re.M))
+    outside = config.get("envOutsideDeploy", {})
+    for path, number, name, optional in reads:
+        if not optional and name not in deployed and name not in outside:
+            yield path, number, "%s is read here but deploy/.env.dist does not list it: add it there (empty for a secret) or to rules.json envOutsideDeploy with the reason prod does not need it" % name
+    for name in sorted(set(outside) - {name for _, _, name, _ in reads}):
+        yield "rules.json", 1, "%s is listed in envOutsideDeploy but nothing reads it: take it off the list" % name
+    script = read_text(root, ENTRYPOINT)
+    line = re.search(r'^\s*REQUIRED_ENV="([^"]*)"', script, re.M)
+    named = set(line.group(1).split()) if line else set()
+    for name in sorted((required & deployed) - named):
+        yield ENTRYPOINT, line_of(script, line.start()) if line else 1, "%s is read by the app and listed in deploy/.env.dist: name it in REQUIRED_ENV so the production container refuses to start without it" % name
+
+
 PER_FILE = {
     "silent-mutation": rule_silent_mutation,
     "toast-outside-mutation": rule_toast_outside_mutation,
@@ -361,4 +409,5 @@ PER_REPO = {
     "restricted": rule_restricted,
     "own-transaction-listed": rule_own_transaction_listed,
     "unique-conflict-messages": rule_unique_conflicts,
+    "deploy-env": rule_deploy_env,
 }

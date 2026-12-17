@@ -46,6 +46,15 @@ final readonly class DoctrineStockCheckRepository implements StockCheckRepositor
             ->getResult();
     }
 
+    public function countingProduct(Ulid $productId): array
+    {
+        return $this->checks()
+            ->andWhere('EXISTS (SELECT 1 FROM '.StockCheck::class.' p JOIN p.lines pl WHERE p = c AND pl.productId = :product)')
+            ->setParameter('product', $productId, UlidType::NAME)
+            ->getQuery()
+            ->getResult();
+    }
+
     public function withUnexplainedUnits(): array
     {
         return $this->checks()

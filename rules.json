@@ -27,6 +27,16 @@
             "src/Integration/Presentation/Api/ReadCatalogueController.php"
         ]
     },
+    "envOutsideDeploy": {
+        "DATABASE_URL": "built by deploy/compose.yaml from POSTGRES_*",
+        "ACCOUNTS_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_CLIENT_ID": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_AUTHORIZE_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_TOKEN_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_USERINFO_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
+        "OIDC_LOGOUT_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
+        "ASSETS_DIR": "defaults to build in config/services.yaml parameters; only e2e overrides it"
+    },
     "singleWriter": [
         {
             "file": "src/Sales/Domain/SalesChannel.php",

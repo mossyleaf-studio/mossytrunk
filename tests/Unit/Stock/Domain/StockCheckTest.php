@@ -147,6 +147,89 @@ final class StockCheckTest extends TestCase
         StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), []);
     }
 
+    public function testAMovedItemKeepsItsGapUnderTheTargetAndExplainsItsOrders(): void
+    {
+        $check = $this->check(7);
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+
+        $check->move(new ItemKey($this->sticker->id(), null), $flyer->sellable(null), true);
+        $line = $check->lines()[0];
+
+        self::assertSame([$flyer->id()->toRfc4122(), 'Flyer', true], [$line->productId()->toRfc4122(), $line->label(), $line->isSupply()]);
+        self::assertSame(0, $check->explain(new ItemKey($this->sticker->id(), null), 3)->quantity);
+        self::assertSame(3, $check->explain(new ItemKey($flyer->id(), null), 3)->quantity);
+        self::assertSame(0, $check->unexplainedUnits());
+    }
+
+    public function testAnItemOfAnotherKeyIsNotMoved(): void
+    {
+        $check = $this->check(7);
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+
+        $check->move(new ItemKey($this->sticker->id(), 'Rose'), $flyer->sellable(null), true);
+
+        self::assertSame($this->sticker->id()->toRfc4122(), $check->lines()[0]->productId()->toRfc4122());
+    }
+
+    public function testAMoveOntoACountedItemKeepsBothLinesAndEveryOneIsReleased(): void
+    {
+        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestProductType::get(), TestMoment::get()), 100);
+        $hoodieStock = StockItem::open($hoodie, null);
+        $hoodieStock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
+        $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [
+            new StockCount($this->stock, 7, $this->sticker->buyingPrice()),
+            new StockCount($hoodieStock, 8, $hoodie->buyingPrice()),
+        ]);
+        $key = new ItemKey($hoodie->id(), null);
+
+        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false);
+
+        self::assertSame(4, $check->explain($key, 4)->quantity);
+        self::assertSame(1, $check->unexplainedUnits());
+        self::assertSame(4, $check->release($key, 0, 4));
+        self::assertSame(5, $check->unexplainedUnits());
+    }
+
+    public function testReleasingSkipsTheUnitsOthersExplainedOnTheFirstLine(): void
+    {
+        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestProductType::get(), TestMoment::get()), 100);
+        $hoodieStock = StockItem::open($hoodie, null);
+        $hoodieStock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
+        $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [
+            new StockCount($this->stock, 7, $this->sticker->buyingPrice()),
+            new StockCount($hoodieStock, 8, $hoodie->buyingPrice()),
+        ]);
+        $key = new ItemKey($hoodie->id(), null);
+        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false);
+        $check->explain($key, 5);
+
+        self::assertSame(2, $check->release($key, 3, 2));
+    }
+
+    public function testADismissedLineIsMovedToo(): void
+    {
+        $check = $this->check(7);
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+        $check->dismiss($check->lines()[0]->id());
+
+        $check->move(new ItemKey($this->sticker->id(), null), $flyer->sellable(null), true);
+
+        self::assertSame([$flyer->id()->toRfc4122(), true], [$check->lines()[0]->productId()->toRfc4122(), $check->lines()[0]->isDismissed()]);
+    }
+
+    public function testALineFollowsAMoveWhateverTheCaseOfTheVariant(): void
+    {
+        $this->sticker->addVariant($this->sticker->type()->offerVariant('Rose'));
+        $stock = StockItem::open($this->sticker, 'Rose');
+        $stock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
+        $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [new StockCount($stock, 7, $this->sticker->buyingPrice())]);
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+
+        $check->move(new ItemKey($this->sticker->id(), 'rose'), $flyer->sellable(null), true);
+
+        self::assertTrue($check->lines()[0]->isFor(new ItemKey($flyer->id(), null)));
+    }
+
     private function check(int $counted): StockCheck
     {
         return StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [new StockCount($this->stock, $counted, $this->sticker->buyingPrice())]);
