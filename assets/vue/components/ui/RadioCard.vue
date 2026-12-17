@@ -23,7 +23,8 @@ import { RadioGroupIndicator, RadioGroupItem } from 'reka-ui';
     transition: border-color var(--transition), background var(--transition);
 }
 
-.radio-card:hover { border-color: var(--color-border-strong); }
+.radio-card:hover:not([data-disabled]) { border-color: var(--color-border-strong); }
+.radio-card[data-disabled] { opacity: 0.6; cursor: not-allowed; }
 .radio-card[data-state='checked'] { border-color: var(--color-accent); background: var(--color-accent-soft); }
 
 .radio-card__ring {
