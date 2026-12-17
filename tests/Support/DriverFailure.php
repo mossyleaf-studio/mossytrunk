@@ -13,7 +13,7 @@ final class DriverFailure extends \Exception implements DriverException
         parent::__construct($message);
     }
 
-    public function getSQLState(): ?string
+    public function getSQLState(): string
     {
         return $this->sqlState;
     }
