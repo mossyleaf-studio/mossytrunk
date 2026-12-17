@@ -24,15 +24,16 @@ import { releaseOf, usePlanning, useReleaseActions } from '../composables/usePla
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { visit } from '../composables/useNavigation.js';
 import { useMutation } from '../composables/useMutation.js';
-import { useToast } from '../composables/useToast.js';
+import { useSaved } from '../composables/useSaved.js';
 
 const { board, load, createDesign, saveCollection, removeCollection, workOnCollection, validateCollection } = useDesignBoard();
 const { gabarits, load: loadGabarits, save: saveGabarit, remove: removeGabarit } = useGabarits();
 const { load: loadTypes } = useProductTypes();
 const { planning, load: loadPlanning } = usePlanning();
 const releases = useReleaseActions({ reload: loadPlanning });
-const toast = useToast();
 const { run } = useMutation({ reload: () => load() });
+const done = useSaved({ reload: () => load() });
+const announced = useSaved();
 const { t } = useI18n();
 
 const designOpen = ref(false);
@@ -65,14 +66,13 @@ function openCollection(collection = null) {
 
 function onDesignSaved({ name, id }) {
     designOpen.value = false;
-    toast.success(t('designs.page.started', { name }));
+    announced(t('designs.page.started', { name }));
     visit(`/designs/${id}`);
 }
 
 async function onCollectionSaved(name) {
     collectionOpen.value = false;
-    toast.success(t(editingCollection.value ? 'designs.page.collectionUpdated' : 'designs.page.collectionCreated', { name }));
-    await load();
+    await done(t(editingCollection.value ? 'designs.page.collectionUpdated' : 'designs.page.collectionCreated', { name }));
 }
 
 async function onRemoveCollection(collection) {
@@ -88,13 +88,11 @@ async function onValidateCollection(collection) {
 }
 
 async function onGabaritRemoved(name) {
-    toast.success(t('designs.page.gabaritRemoved', { name }));
-    await loadGabarits();
+    await done(t('designs.page.gabaritRemoved', { name }), loadGabarits);
 }
 
 async function onGabaritSaved(name) {
-    toast.success(t('designs.page.gabaritSaved', { name }));
-    await Promise.all([loadGabarits(), loadTypes()]);
+    await done(t('designs.page.gabaritSaved', { name }), () => Promise.all([loadGabarits(), loadTypes()]));
 }
 
 async function onReleaseSaved(collection) {

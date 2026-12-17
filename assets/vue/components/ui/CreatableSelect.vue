@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
 import BaseSelect from './BaseSelect.vue';
 import FieldError from './FieldError.vue';
-import { formErrors } from '../../composables/useFormSubmit.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.js';
 
 const props = defineProps({
     options: { type: Array, required: true },
@@ -24,7 +24,7 @@ const CREATE = '__create__';
 const creating = ref(false);
 const newName = ref('');
 const error = ref(null);
-const saving = ref(false);
+const { saving, errors, run } = useFormSubmit('name');
 const vFocus = { mounted: (element) => element.focus() };
 
 const choices = computed(() => [...props.options, { value: CREATE, label: props.createOption }]);
@@ -52,16 +52,13 @@ async function confirm() {
         error.value = props.nameRequired;
         return;
     }
-    saving.value = true;
     error.value = null;
-    try {
-        const created = await props.create(newName.value);
+    let created;
+    if (await run(async () => { created = await props.create(newName.value); })) {
         model.value = created.id;
         close();
-    } catch (e) {
-        error.value = formErrors(e, 'name').name ?? e.message;
-    } finally {
-        saving.value = false;
+    } else {
+        error.value = errors.value.name ?? Object.values(errors.value)[0];
     }
 }
 
