@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Factory;
 
+use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
 use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
@@ -28,6 +29,11 @@ final class UserFactory extends PersistentObjectFactory
 
     protected function initialize(): static
     {
-        return $this->instantiateWith(Instantiator::namedConstructor('join')->disableHydration());
+        return $this
+            ->beforeInstantiate(static fn (array $attributes): array => [
+                ...$attributes,
+                'email' => \is_string($attributes['email']) ? Email::of($attributes['email']) : $attributes['email'],
+            ])
+            ->instantiateWith(Instantiator::namedConstructor('join')->disableHydration());
     }
 }
