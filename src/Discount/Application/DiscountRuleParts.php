@@ -11,6 +11,7 @@ use App\Discount\Domain\TargetSpec;
 use App\Discount\Domain\ValidityPeriod;
 use App\Product\Domain\ProductRepository;
 use App\Product\Domain\ProductTypeRepository;
+use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\DiscountActionKind;
 use Symfony\Component\Uid\Ulid;
@@ -68,6 +69,6 @@ final readonly class DiscountRuleParts
 
     private static function date(?string $date): ?\DateTimeImmutable
     {
-        return null === $date || '' === $date ? null : new \DateTimeImmutable($date);
+        return null === $date || '' === $date ? null : BusinessTime::at($date);
     }
 }

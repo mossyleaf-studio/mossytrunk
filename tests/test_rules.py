@@ -188,6 +188,19 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("assets/vue/pages/SupplierOrdersPage.vue", bare))
         self.assertEqual([], self.restricted_in_repo(path, '<BaseModal v-model:open="listOpen">\n    <StockHistory />\n</BaseModal>\n'))
 
+    def test_a_date_from_a_request_is_parsed_in_the_business_zone(self):
+        call = "return new \\DateTimeImmutable($this->startDate);\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Event/Presentation/Api/EventPayload.php", call)))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Discount/Application/DiscountRuleParts.php", call)))
+        self.assertEqual([], self.restricted_in_repo("src/Event/Presentation/Api/EventPayload.php", "return BusinessTime::at($this->startDate);\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Shared/Domain/DateRange.php", call))
+
+    def test_a_date_is_validated_by_a_calendar_constraint_not_a_regex(self):
+        regex = "#[Assert\\Regex('/^\\d{4}-\\d{2}-\\d{2}$/', message: 'date.invalid')]\n"
+        self.assertEqual(1, len(self.restricted_in_repo("src/Order/Presentation/Api/OrderPayload.php", regex)))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Presentation/Api/OrderPayload.php", "#[Assert\\Date(message: 'date.invalid')]\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Product/Presentation/Api/ProductTypePayload.php", "#[Assert\\Regex(pattern: '/^#[0-9a-fA-F]{6}$/', message: 'x')]\n"))
+
     def test_only_the_transaction_classes_flush(self):
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->entityManager->flush();\n")))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineTransaction.php", "$this->entityManager->flush();\n"))
