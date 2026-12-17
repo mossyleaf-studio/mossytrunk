@@ -60,7 +60,7 @@
             "file": "src/Order/Domain/OrderLine.php",
             "props": ["takings", "quantity"],
             "writers": ["__construct", "add"],
-            "mustCall": "quantity",
+            "mustCall": "takings->quantity",
             "writerReasons": {
                 "__construct": "the line starts with one taking of all its units",
                 "add": "units join the takings with their own moment, and the quantity is read back from them"
@@ -71,7 +71,7 @@
             "file": "src/Order/Domain/OrderSupply.php",
             "props": ["takings", "quantity"],
             "writers": ["__construct", "add"],
-            "mustCall": "quantity",
+            "mustCall": "takings->quantity",
             "writerReasons": {
                 "__construct": "the supply starts with one taking of all its units",
                 "add": "units join the takings with their own moment, and the quantity is read back from them"

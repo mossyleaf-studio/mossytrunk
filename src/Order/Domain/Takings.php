@@ -32,19 +32,12 @@ final readonly class Takings
         return new self(array_values($merged));
     }
 
-    public function latest(int $quantity): self
+    /**
+     * @return list<Taking>
+     */
+    public function newestFirst(): array
     {
-        $left = $quantity;
-        $kept = [];
-        foreach (array_reverse($this->all) as $taking) {
-            $units = min($left, $taking->quantity);
-            if ($units > 0) {
-                $kept[] = new Taking($taking->takenWith, $units);
-                $left -= $units;
-            }
-        }
-
-        return new self(array_reverse($kept));
+        return array_reverse($this->all);
     }
 
     public function quantity(): int

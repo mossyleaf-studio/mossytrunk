@@ -668,6 +668,7 @@ class LocalRulesTest(unittest.TestCase):
         constructor = "    public function __construct()\n    {\n        $this->takings = Takings::at(new Ulid(), $quantity);\n        $this->quantity = $this->takings->quantity();\n    }\n"
         add = "    public function add(Takings $taken): void\n    {\n        $this->takings = $this->takings->plus($taken);\n        $this->quantity = $this->takings->quantity();\n    }\n"
         bumped = "    public function add(int $quantity): void\n    {\n        $this->quantity += $quantity;\n    }\n"
+        guarded = "    public function add(Takings $taken): void\n    {\n        if ($taken->quantity() < 1) {\n            throw new InvalidOrderQuantity();\n        }\n        $this->quantity += $taken->quantity();\n    }\n"
         sneaky = "    public function reprice(): void\n    {\n        $this->takings = $this->takings->plus($taken);\n    }\n"
 
         def problems(text):
@@ -675,7 +676,8 @@ class LocalRulesTest(unittest.TestCase):
             return [why for why in self.repo("single-writer", files, config) if "OrderLine" in why or "takings" in why]
 
         self.assertEqual([], problems(constructor + add))
-        self.assertTrue(any("add() must call quantity()" in why for why in problems(constructor + bumped)))
+        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + bumped)))
+        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + guarded)))
         self.assertTrue(any("reprice() changes takings, quantity" in why for why in problems(constructor + add + sneaky)))
 
     def test_single_writer_entries_follow_the_code(self):

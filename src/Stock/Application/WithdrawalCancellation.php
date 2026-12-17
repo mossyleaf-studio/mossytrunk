@@ -26,7 +26,7 @@ final readonly class WithdrawalCancellation
     {
         $key = new ItemKey($stock->product()->id(), $stock->variant());
         $others = array_map(static fn (Taking $taking): string => (string) $taking->takenWith, $takings->entries());
-        foreach (array_reverse($takings->entries()) as $taking) {
+        foreach ($takings->newestFirst() as $taking) {
             $toStock = $taking->quantity - $this->release($stock, $eventId, $key, $taking, $others);
             if ($toStock > 0 && !$stock->countedAfter($taking->takenWith)) {
                 $stock->cancelWithdrawal($toStock);
