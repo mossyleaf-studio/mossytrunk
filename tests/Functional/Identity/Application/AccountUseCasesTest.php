@@ -8,6 +8,7 @@ use App\Identity\Application\SignIn\SignIn;
 use App\Identity\Application\SignIn\SignInHandler;
 use App\Identity\Domain\Exception\EmailAlreadyUsed;
 use App\Identity\Domain\Exception\InvalidEmail;
+use App\Identity\Domain\Exception\WorkspaceNameTaken;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserRepository;
 use App\Reference\Domain\ReferenceFormat;
@@ -40,11 +41,33 @@ final class AccountUseCasesTest extends KernelTestCase
 
     public function testNewAccountsJoinTheExistingWorkspaceOfTheirInvitation(): void
     {
-        $member = self::createMember('Atelier Mousse');
+        $member = $this->signIn(new SignIn('account-0', 'ada@example.com', 'Ada', 'Atelier Mousse'));
 
         $user = $this->signIn(new SignIn('account-1', 'louis@example.com', 'Louis', 'Atelier Mousse'));
 
         self::assertTrue($member->workspace()->id()->equals($user->workspace()->id()));
+    }
+
+    public function testAnInvitationNamedLikeAWorkspaceNobodyInvitedNeverJoinsIt(): void
+    {
+        $personal = self::createMember('Louis');
+
+        $this->expectExceptionObject(new WorkspaceNameTaken('Louis'));
+
+        try {
+            $this->signIn(new SignIn('account-1', 'louis@example.com', 'Louis', 'Louis'));
+        } finally {
+            self::assertCount(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findBy(['workspace' => $personal->workspace()]));
+        }
+    }
+
+    public function testAnOwnWorkspaceDoesNotBecomeOneAnInvitationCanJoin(): void
+    {
+        $fern = $this->signIn(new SignIn('account-1', 'fern@example.com', 'Fern'));
+
+        $this->expectExceptionObject(new WorkspaceNameTaken($fern->workspace()->name()));
+
+        $this->signIn(new SignIn('account-2', 'louis@example.com', 'Louis', 'Fern'));
     }
 
     public function testNewAccountsInvitedWithoutAWorkspaceOpenTheirOwn(): void
@@ -79,10 +102,19 @@ final class AccountUseCasesTest extends KernelTestCase
     {
         $existing = self::createMemberFromBeforeAccounts('Autre atelier', 'louis@example.com');
 
-        $user = $this->signIn(new SignIn('account-1', ' LOUIS@example.com'));
+        $user = $this->signIn(new SignIn('account-1', ' LOUIS@example.com', emailVerified: true));
 
         self::assertSame($existing->id()->toBase32(), $user->id()->toBase32());
         self::assertSame(['account-1', 'Autre atelier'], [$user->accountId(), $user->workspace()->name()]);
+    }
+
+    public function testAnUnverifiedEmailDoesNotLinkToAnExistingUser(): void
+    {
+        self::createMemberFromBeforeAccounts('Autre atelier', 'louis@example.com');
+
+        $this->expectExceptionObject(new EmailAlreadyUsed('louis@example.com'));
+
+        $this->signIn(new SignIn('account-1', 'louis@example.com'));
     }
 
     public function testTheAccountIsFoundAgainAfterItsEmailChanges(): void

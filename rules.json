@@ -260,6 +260,17 @@
             }
         },
         {
+            "paths": ["src/Identity/Application/*"],
+            "pattern": "workspaces->findByName\\(",
+            "reason": "an invitation joins a workspace an invitation opened (findInvitedByName), and a name is only checked for being taken (nameTaken): a workspace is never found by a free-text name"
+        },
+        {
+            "paths": ["src/Identity/Infrastructure/Security/*"],
+            "pattern": "\\$claims[^\\n]*'email'",
+            "unless": "email_verified",
+            "reason": "an account's email only identifies a user once the account says it is verified: a file reading the email claim reads email_verified too"
+        },
+        {
             "paths": ["src/*"],
             "pattern": "catch \\(UniqueConstraintViolationException",
             "reason": "a swallowed unique violation turns a conflict into a silent success or a 500: let it reach the listener that answers 409",

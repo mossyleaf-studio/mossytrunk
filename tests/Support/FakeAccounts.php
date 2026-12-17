@@ -16,7 +16,7 @@ final class FakeAccounts implements HttpClientInterface
 
     private const string URL = 'https://accounts.test/';
 
-    /** @param array<string, string> $claims */
+    /** @param array<string, bool|string> $claims */
     public static function code(array $claims): string
     {
         return rtrim(strtr(base64_encode(json_encode($claims, \JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
