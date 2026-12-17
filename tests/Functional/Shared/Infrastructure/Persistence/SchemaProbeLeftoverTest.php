@@ -15,7 +15,10 @@ final class SchemaProbeLeftoverTest extends KernelTestCase
         $connection->executeStatement('CREATE TABLE schema_subscriber_check_ (id SERIAL PRIMARY KEY, random_key VARCHAR(14) NOT NULL)');
         $connection->executeStatement("INSERT INTO schema_subscriber_check_ (random_key) VALUES ('leftover')");
 
-        self::assertNotContains('schema_subscriber_check_', $connection->createSchemaManager()->listTableNames());
-        self::assertContains('app_user', $connection->createSchemaManager()->listTableNames());
+        $schema = $connection->createSchemaManager()->introspectSchema();
+
+        self::assertFalse($schema->hasTable('schema_subscriber_check_'));
+        self::assertFalse($schema->hasSequence('schema_subscriber_check__id_seq'));
+        self::assertTrue($schema->hasTable('app_user'));
     }
 }
