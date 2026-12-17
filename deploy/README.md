@@ -30,6 +30,7 @@ Fill `.env`:
 | `APP_ENCRYPTION_KEY` | `openssl rand -base64 32` (encrypts the per-workspace API keys, e.g. SumUp, entered in the settings page) |
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` (`POSTGRES_DB` / `POSTGRES_USER` can stay `app`) |
 | `OIDC_CLIENT_SECRET` | Client secret of the `mossytrunk` application in mossyleaf accounts (`MOSSYTRUNK_CLIENT_SECRET` in its `.env`) |
+| `SENTRY_DSN` | Optional, empty = exception tracking off. The DSN of the project in GlitchTip ([`glitchtip/README.md`](glitchtip/README.md)); the release reported is `TAG`, the environment `prod` |
 | `ACCOUNTS_URL` | Optional, defaults to `https://accounts.mossyleaf.studio`; the `OIDC_*_URL` endpoints derive from it (override `OIDC_TOKEN_URL`/`OIDC_USERINFO_URL` to reach Authentik through an internal URL) |
 
 Never change `APP_SECRET`, `APP_ENCRYPTION_KEY` or `POSTGRES_PASSWORD` after the first start: sessions, stored API keys and the database depend on them. Keep a copy of `.env` with your backups.
@@ -89,6 +90,8 @@ server {
 }
 ```
 
+For the self-hosted exception tracker (GlitchTip, its own compose project behind the same proxy), see [`glitchtip/README.md`](glitchtip/README.md).
+
 ## Update / rollback
 
 `main` only takes pull requests (a ruleset refuses direct pushes, allows squash merges only and requires the CI `gate` job, which runs the full test suite on the pull request); a push to `main` only warms the build cache. `make release` tags up-to-date origin/main `vYYYY.MM.DD.HHMM` and pushes the tag; its run builds the image and publishes `docker.io/injust/mossytrunk:<tag>` and `:latest` (GitHub Actions, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)). `make deploy` refuses an image that is not published, so only tested releases reach the server. The image is public: the server pulls it without `docker login`.
@@ -108,6 +111,8 @@ TAG=<tag> docker compose pull app && TAG=<tag> docker compose up -d
 `latest` is the most recent release; rolling back means starting a previous tag. Migrations only move forward: restore a backup before rolling back across a schema change.
 
 ## Operations
+
+Exceptions of the app (unhandled ones and `error` logs) go to GlitchTip when `SENTRY_DSN` is set: setup in [`glitchtip/README.md`](glitchtip/README.md). The container only checks the four required variables, `SENTRY_DSN` can stay empty.
 
 ```bash
 docker compose ps

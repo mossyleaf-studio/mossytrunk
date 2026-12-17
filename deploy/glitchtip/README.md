@@ -1,0 +1,76 @@
+# GlitchTip — exception tracking for MossyTrunk
+
+[GlitchTip](https://glitchtip.com) is the open source, self-hosted receiver of the Sentry SDK that MossyTrunk reports to. It runs as its own compose project, next to the app on the same server, never in the app's `compose.yaml`: stopping or upgrading one does not touch the other.
+
+`compose.yaml` runs three containers: `web` (GlitchTip 7 is one process that serves HTTP, ingests events and runs its scheduled tasks and notifications: there is no separate worker), its own PostgreSQL 18 and its own Valkey. Image versions are pinned; to upgrade, change the tag, read GlitchTip's release notes, then `docker compose pull && docker compose up -d` (migrations run at start).
+
+## First install
+
+```bash
+mkdir -p ~/glitchtip && cd ~/glitchtip
+# copy compose.yaml, .env.dist and README.md here
+cp .env.dist .env
+chmod 600 .env
+```
+
+Fill `.env`:
+
+| Variable | Value |
+|---|---|
+| `GLITCHTIP_DOMAIN` | Public URL, e.g. `https://glitchtip.duprat.cloud` (links in emails) |
+| `GLITCHTIP_BIND` / `GLITCHTIP_PORT` | Host address and port the proxy targets; `127.0.0.1` when the proxy runs on this server. Pick a port the app does not use (the app's `APP_PORT` is 8080) |
+| `SECRET_KEY` | `openssl rand -hex 32` |
+| `POSTGRES_PASSWORD` | `openssl rand -hex 24` |
+| `DEFAULT_FROM_EMAIL` | Sender of the notifications: the address verified in Resend for the app (`noreply@mossytrunk.duprat.cloud`) |
+| `EMAIL_URL` | The same Resend SMTP settings as the app: `smtp://resend:<resend api key>@smtp.resend.com:587` |
+| `ENABLE_USER_REGISTRATION` / `ENABLE_ORGANIZATION_CREATION` | Keep `false`: the first account can still be created while GlitchTip has no user |
+
+Never change `SECRET_KEY` or `POSTGRES_PASSWORD` after the first start.
+
+```bash
+docker compose pull
+docker compose up -d --wait
+docker compose logs -f web
+```
+
+## Reverse proxy
+
+Give it its own subdomain behind the same proxy as the app, forwarding `Host` and the `X-Forwarded-*` headers. Caddy:
+
+```caddyfile
+glitchtip.duprat.cloud {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+The app reaches GlitchTip through this public https address (the DSN), so the DNS record and certificate must exist before the first event.
+
+## First admin and project
+
+1. Open `GLITCHTIP_DOMAIN` and register: the first account is the admin (registration refuses everyone else afterwards while `ENABLE_USER_REGISTRATION=false`).
+2. Create an organization (`ENABLE_ORGANIZATION_CREATION=false` only blocks creation by users other than the first; set it to `true` for this step if GlitchTip refuses, then back to `false` and `docker compose up -d`).
+3. Create a project « MossyTrunk » (platform: Symfony / PHP) and copy its DSN (Project settings › Client Keys).
+4. Put it in the app's `.env` (`/mnt/mossytrunk/.env` on the server): `SENTRY_DSN=https://<key>@glitchtip.duprat.cloud/1`, then `docker compose up -d --force-recreate app` in the app's folder. The DSN is a write-only ingest key, not a login.
+5. In the project's alert settings keep « email on new issue » so a first 500 reaches you.
+
+An empty `SENTRY_DSN` turns tracking off. The release is the app's image `TAG` and the environment `prod`; events never carry cookies, headers, query strings, request bodies or users, and `DomainException` answers (422/404), 401 and 403 are not reported.
+
+## Check it
+
+After the DSN is in place, send a test event from the app's folder on the server and look for the issue in the project:
+
+```bash
+docker compose exec app php -r 'require "vendor/autoload.php"; \Sentry\init(["dsn" => getenv("SENTRY_DSN")]); \Sentry\captureMessage("GlitchTip check"); \Sentry\flush();'
+```
+
+## Operations
+
+```bash
+docker compose ps
+docker compose logs -f web
+docker compose exec -T postgres pg_dump -U glitchtip glitchtip | gzip > backup-$(date +%F).sql.gz
+docker compose down            # stop, data kept
+docker compose down -v         # stop and DELETE the issues
+```
+
+Retention is GlitchTip's default (90 days); lower it with `GLITCHTIP_RETENTION_DAYS` in `compose.yaml` if the disk fills.
