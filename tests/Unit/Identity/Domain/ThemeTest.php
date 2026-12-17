@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Identity\Domain;
 
+use App\Identity\Domain\Email;
 use App\Identity\Domain\Exception\InvalidThemeColor;
 use App\Identity\Domain\Theme;
 use App\Identity\Domain\User;
@@ -48,7 +49,7 @@ final class ThemeTest extends TestCase
 
     public function testAUserWearsTheThemeTheyChose(): void
     {
-        $user = User::join('account', 'louis@example.com', Workspace::create('Atelier', TestMoment::get()), TestMoment::get());
+        $user = User::join('account', Email::of('louis@example.com'), Workspace::create('Atelier', TestMoment::get()), TestMoment::get());
         self::assertNull($user->theme());
 
         $user->wear(Theme::of('#eef2f5', '#2f6a8f'));
