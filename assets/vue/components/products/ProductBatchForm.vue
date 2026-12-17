@@ -16,6 +16,7 @@ import { channelPriceChangePayload, emptyChannelPriceChange, mainChannelOf } fro
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 import { sameVariant } from '../../composables/useVariantStock.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     count: { type: Number, required: true },
@@ -61,6 +62,9 @@ function onSubmit() {
         emit('saved', result.updated);
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => form);
 </script>
 
 <template>

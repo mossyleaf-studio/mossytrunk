@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue';
+import { onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RefreshCw } from '@lucide/vue';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -26,6 +26,8 @@ import { useProducts } from '../composables/useProducts.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useSaved } from '../composables/useSaved.js';
 import { useMutation } from '../composables/useMutation.js';
+
+const dirty = reactive({});
 
 const { orders, eventFilter, load, place, removeSelected, addSupplies, recomputeCharges, fillMissingCosts, missingCosts } = useOrders();
 const { channels, load: loadChannels } = useSalesChannels();
@@ -116,8 +118,9 @@ onMounted(async () => {
             />
         </SelectionBar>
 
-        <BaseModal v-model:open="supplyOpen" :title="t('orders.supplies.add')">
+        <BaseModal v-model:open="supplyOpen" :dirty="dirty.supplyOpen" :title="t('orders.supplies.add')">
             <SupplyForm
+                v-model:dirty="dirty.supplyOpen"
                 v-if="supplyOpen && checkedChannel"
                 :supplies="checkedChannel.supplies"
                 :intro="t('orders.supplies.intro', { channel: checkedChannel.name, count: checkedIds.length }, checkedIds.length)"
@@ -126,8 +129,8 @@ onMounted(async () => {
                 @cancel="supplyOpen = false"
             />
         </BaseModal>
-        <BaseModal v-model:open="formOpen" :title="t('orders.page.new')" variant="drawer">
-            <OrderForm :products="products" :discount-rules="discountRules" :channels="channels" :events="events" :submit="place" @placed="onPlaced" />
+        <BaseModal v-model:open="formOpen" :dirty="dirty.formOpen" :title="t('orders.page.new')" variant="drawer">
+            <OrderForm v-model:dirty="dirty.formOpen" :products="products" :discount-rules="discountRules" :channels="channels" :events="events" :submit="place" @placed="onPlaced" />
         </BaseModal>
     </AppLayout>
 </template>

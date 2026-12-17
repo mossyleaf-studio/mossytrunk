@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -14,6 +14,8 @@ import { takeQuery } from '../composables/useQueryState.js';
 import { useMutation } from '../composables/useMutation.js';
 import { useToast } from '../composables/useToast.js';
 import { useSaved } from '../composables/useSaved.js';
+
+const dirty = reactive({});
 
 const { rules, currentRules, pastRules, load, create, update, setActive, remove } = useDiscountRules();
 const { articles: products, load: loadProducts } = useProducts();
@@ -104,8 +106,8 @@ onMounted(async () => {
             </BaseCard>
         </div>
 
-        <BaseModal v-model:open="modalOpen" :title="modalTitle">
-            <DiscountRuleForm :rule="editing" :products="products" :types="types" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
+        <BaseModal v-model:open="modalOpen" :dirty="dirty.modalOpen" :title="modalTitle">
+            <DiscountRuleForm v-model:dirty="dirty.modalOpen" :rule="editing" :products="products" :types="types" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>

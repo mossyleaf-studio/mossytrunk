@@ -22,6 +22,7 @@ Designs are drafted in collections, declined onto templates (gabarits: a print f
 
 ## Driving it with verify
 
+- `discard-guard`: the "Gabarits" dialog asks "Abandonner la saisie ?" while its form holds typed text.
 - Handles: heading "Créations", buttons "Gabarits", "Nouvelle collection", "Nouveau design", dialog names above.
 - Tour: the page, the "Gabarits" dialog (closes with "Fermer", not Escape), "Nouvelle collection", "Nouveau design"; the first design's detail ("Décliner sur" or "Décliné sur tous les gabarits", dialog "Modifier le design", "Planifier ce design à part" release plan dialog).
 - Stored: `verify sql "select name, status from design where workspace_id = (select id from workspace where name = 'Atelier Mousse') order by name"`.

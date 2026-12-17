@@ -10,6 +10,7 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import TypeColorPicker from './TypeColorPicker.vue';
 import TypeVariantsEditor from './TypeVariantsEditor.vue';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 import { useSuggestion } from '../../composables/useSuggestion.js';
@@ -32,6 +33,8 @@ const form = reactive({
     prefixesNames: props.type?.prefixesNames ?? true,
 });
 const { saving, errors, run } = useFormSubmit();
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => form);
 const savedVariants = ref([...(props.type?.variants ?? [])]);
 const toast = useToast();
 const moreOpen = ref(false);

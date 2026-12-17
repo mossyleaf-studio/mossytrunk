@@ -7,6 +7,7 @@ Read this index, grep a word to find its file, then read that file. Each file ha
 - Stack up (`verify up`), `verify doctor` ok, fixtures just loaded (`verify reset`).
 - Signed in as `demo` (`demo@mossytrunk.local`, workspace "Atelier Mousse"): the run does it. Other fixture accounts: `autre` ("Autre atelier"), `volume` ("Atelier Volume").
 - Stable fixture names: stickers "Sticker Aurore", "Sticker Brume", "Sticker Bruyère" (references `STI-AURORE`, `STI-BRUME`, `STI-BRUYERE`), events "Marché des créateurs" (12 days ago, Lyon) and "Salon fantastique" (in 20 days, Lille), suppliers "Imprimerie du Lac" and "Atelier Textile". A Latin-looking name ("Accusamus") is random filler.
+- Every form dialog and drawer asks "Abandonner la saisie ?" ("Continuer la saisie" / "Abandonner") when Esc, a click outside or "Fermer" would drop what was typed; "Annuler" inside a form leaves without asking, and a saved form closes without asking.
 - Labels are French; switch the language dropdown to English to see the English words.
 - Report an unreachable path with the command and the missing precondition. Do not call a skipped entry point verified.
 

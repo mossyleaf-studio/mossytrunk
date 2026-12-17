@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -22,6 +22,8 @@ import { useProductTypes } from '../composables/useProductTypes.js';
 import { SUPPLIER_ORDER_STATUSES, useSupplierOrders, useSuppliers } from '../composables/usePurchasing.js';
 import { useSaved } from '../composables/useSaved.js';
 import { useMutation } from '../composables/useMutation.js';
+
+const dirty = reactive({});
 
 const { t } = useI18n();
 
@@ -146,8 +148,9 @@ onMounted(() => Promise.all([load(), loadSuppliers(), loadProducts(), loadTypes(
             </BaseCard>
         </div>
 
-        <BaseModal v-model:open="editOpen" :title="t('purchasing.detail.editTitle')" variant="drawer">
+        <BaseModal v-model:open="editOpen" :dirty="dirty.editOpen" :title="t('purchasing.detail.editTitle')" variant="drawer">
             <SupplierOrderForm
+                v-model:dirty="dirty.editOpen"
                 v-if="order"
                 :order="order"
                 :products="products"
@@ -159,8 +162,8 @@ onMounted(() => Promise.all([load(), loadSuppliers(), loadProducts(), loadTypes(
                 @cancel="editOpen = false"
             />
         </BaseModal>
-        <BaseModal v-model:open="mergeOpen" :title="t('purchasing.detail.mergeTitle')">
-            <MergeSupplierOrderForm v-if="mergeOpen && order" :order="order" :orders="list" :submit="(absorbedId) => merge(orderId, absorbedId)" @merged="onMerged" @cancel="mergeOpen = false" />
+        <BaseModal v-model:open="mergeOpen" :dirty="dirty.mergeOpen" :title="t('purchasing.detail.mergeTitle')">
+            <MergeSupplierOrderForm v-model:dirty="dirty.mergeOpen" v-if="mergeOpen && order" :order="order" :orders="list" :submit="(absorbedId) => merge(orderId, absorbedId)" @merged="onMerged" @cancel="mergeOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>

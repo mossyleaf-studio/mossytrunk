@@ -18,6 +18,7 @@ const emit = defineEmits(['saved']);
 const open = defineModel('open', { type: Boolean, required: true });
 
 const service = ref(null);
+const dirty = ref(false);
 
 watch(open, (isOpen) => {
     if (isOpen) {
@@ -41,12 +42,12 @@ function onSaved() {
 </script>
 
 <template>
-    <BaseModal v-model:open="open" :title="title">
+    <BaseModal v-model:open="open" :dirty="dirty" :title="title">
         <Transition name="step" mode="out-in">
             <ServicePicker v-if="!service" key="picker" :services="services" @choose="service = $event" />
             <div v-else :key="service.key" class="service-modal__step">
                 <BackButton v-if="!editing" @click="service = null">{{ t('settings.modal.otherService') }}</BackButton>
-                <ServiceForm :service="service" :submit="submit" @saved="onSaved" @cancel="open = false" />
+                <ServiceForm v-model:dirty="dirty" :service="service" :submit="submit" @saved="onSaved" @cancel="open = false" />
             </div>
         </Transition>
     </BaseModal>

@@ -11,6 +11,7 @@ import RadioCard from '../ui/RadioCard.vue';
 import PaymentMethod from './PaymentMethod.vue';
 import { formatDateTime } from '../../composables/useDate.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     order: { type: Object, required: true },
@@ -30,6 +31,7 @@ const sorted = computed(() => [...(orders.value ?? [])].sort((a, b) => distance(
 onMounted(async () => {
     orders.value = await props.candidates();
     chosen.value = sorted.value[0]?.id ?? '';
+    settle();
 });
 
 async function onSubmit() {
@@ -38,6 +40,9 @@ async function onSubmit() {
         emit('merged', orders.value.find((other) => other.id === chosen.value));
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+const { settle } = useFormDirty(dirty, () => chosen.value);
 </script>
 
 <template>

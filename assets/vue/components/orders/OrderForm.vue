@@ -15,6 +15,7 @@ import OrderTotals from './OrderTotals.vue';
 import { useOrderDraft } from '../../composables/useOrderDraft.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { manualRulesOn } from '../../composables/useDiscountRules.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },
@@ -50,9 +51,13 @@ async function onSubmit() {
     await run(async () => {
         const order = await props.submit(draft.payload());
         draft.reset();
+        settle();
         emit('placed', order);
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds.value, draft.note.value, draft.channelId.value, draft.placedAt.value, draft.eventId.value]);
 </script>
 
 <template>

@@ -8,6 +8,7 @@ import FormError from '../ui/FormError.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     rules: { type: Array, required: true },
@@ -25,6 +26,9 @@ async function onSubmit() {
         emit('saved', props.rules.find((rule) => rule.id === ruleId.value)?.name ?? '');
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => ruleId.value);
 </script>
 
 <template>

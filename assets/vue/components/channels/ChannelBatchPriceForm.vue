@@ -7,6 +7,7 @@ import FormError from '../ui/FormError.vue';
 import BatchChannelPrice from '../products/BatchChannelPrice.vue';
 import { channelPriceChangePayload, emptyChannelPriceChange } from '../../composables/useChannelPrices.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     channel: { type: Object, required: true },
@@ -26,6 +27,9 @@ async function onSubmit() {
         emit('saved', result.updated);
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+useFormDirty(dirty, () => change);
 </script>
 
 <template>

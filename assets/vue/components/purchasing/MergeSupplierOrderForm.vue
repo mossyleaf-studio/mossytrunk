@@ -10,6 +10,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import RadioCard from '../ui/RadioCard.vue';
 import { formatDate } from '../../composables/useDate.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     order: { type: Object, required: true },
@@ -28,6 +29,7 @@ const mergeable = (other) => other.id !== props.order.id && other.supplier.id ==
 onMounted(async () => {
     candidates.value = (await props.orders()).filter(mergeable);
     chosen.value = candidates.value[0]?.id ?? '';
+    settle();
 });
 
 async function onSubmit() {
@@ -36,6 +38,9 @@ async function onSubmit() {
         emit('merged', candidates.value.find((other) => other.id === chosen.value));
     });
 }
+
+const dirty = defineModel('dirty', { type: Boolean, default: false });
+const { settle } = useFormDirty(dirty, () => chosen.value);
 </script>
 
 <template>
