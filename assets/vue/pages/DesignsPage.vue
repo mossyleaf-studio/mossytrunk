@@ -5,26 +5,20 @@ import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
-import BaseModal from '../components/ui/BaseModal.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
-import CollectionForm from '../components/designs/CollectionForm.vue';
-import DesignForm from '../components/designs/DesignForm.vue';
 import DesignIndex from '../components/designs/DesignIndex.vue';
 import DesignRows from '../components/designs/DesignRows.vue';
+import DesignsModals from '../components/designs/DesignsModals.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
 import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
-import GabaritManager from '../components/designs/GabaritManager.vue';
 import WorkbenchCard from '../components/designs/WorkbenchCard.vue';
-import ReleaseForm from '../components/planning/ReleaseForm.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
 import { DESIGN_STATUSES, useDesignFilters } from '../composables/useDesignFilters.js';
 import { useDesignBoard, useGabarits } from '../composables/useDesigns.js';
 import { releaseOf, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
-import { visit } from '../composables/useNavigation.js';
 import { useMutation } from '../composables/useMutation.js';
-import { useSaved } from '../composables/useSaved.js';
 
 const { board, load, createDesign, saveCollection, removeCollection, workOnCollection, validateCollection } = useDesignBoard();
 const { gabarits, load: loadGabarits, save: saveGabarit, remove: removeGabarit } = useGabarits();
@@ -32,16 +26,10 @@ const { load: loadTypes } = useProductTypes();
 const { planning, load: loadPlanning } = usePlanning();
 const releases = useReleaseActions({ reload: loadPlanning });
 const { run } = useMutation({ reload: () => load() });
-const done = useSaved({ reload: () => load() });
-const announced = useSaved();
 const { t } = useI18n();
 
-const designOpen = ref(false);
-const designCollectionId = ref('');
-const collectionOpen = ref(false);
-const editingCollection = ref(null);
-const gabaritsOpen = ref(false);
-const releaseOpen = ref(false);
+const modals = ref(null);
+const modalActions = { createDesign, saveCollection, saveGabarit, removeGabarit, load, loadGabarits, loadTypes };
 
 const filters = useDesignFilters(board);
 const collections = computed(() => board.value?.collections ?? []);
@@ -53,27 +41,6 @@ const emptyShelf = computed(() => {
     if (selected.value && selected.value.designs.length === 0) return t(selected.value.collection ? 'designs.page.collectionEmpty' : 'designs.page.standaloneEmpty');
     return t(`designs.shelf.none.${filters.status.value}`);
 });
-
-function newDesign(collectionId = '') {
-    designCollectionId.value = collectionId;
-    designOpen.value = true;
-}
-
-function openCollection(collection = null) {
-    editingCollection.value = collection;
-    collectionOpen.value = true;
-}
-
-function onDesignSaved({ name, id }) {
-    designOpen.value = false;
-    announced(t('designs.page.started', { name }));
-    visit(`/designs/${id}`);
-}
-
-async function onCollectionSaved(name) {
-    collectionOpen.value = false;
-    await done(t(editingCollection.value ? 'designs.page.collectionUpdated' : 'designs.page.collectionCreated', { name }));
-}
 
 async function onRemoveCollection(collection) {
     await run(() => removeCollection(collection.id), t('designs.page.collectionRemoved', { name: collection.name }));
@@ -87,29 +54,15 @@ async function onValidateCollection(collection) {
     await run(() => validateCollection(collection.id), ({ productsCreated }) => t('designs.page.collectionValidated', { name: collection.name, count: productsCreated }, productsCreated));
 }
 
-async function onGabaritRemoved(name) {
-    await done(t('designs.page.gabaritRemoved', { name }), loadGabarits);
-}
-
-async function onGabaritSaved(name) {
-    await done(t('designs.page.gabaritSaved', { name }), () => Promise.all([loadGabarits(), loadTypes()]));
-}
-
-async function onReleaseSaved(collection) {
-    const planned = !collectionRelease.value;
-    releaseOpen.value = false;
-    await releases.saved(collection.name, planned);
-}
-
 onMounted(() => Promise.all([load(), loadGabarits(), loadTypes(), loadPlanning()]));
 </script>
 
 <template>
     <AppLayout :title="t('designs.page.title')">
         <template #actions>
-            <BaseButton variant="secondary" @click="gabaritsOpen = true">{{ t('designs.page.gabarits') }}</BaseButton>
-            <BaseButton variant="secondary" @click="openCollection()">{{ t('designs.page.newCollection') }}</BaseButton>
-            <BaseButton @click="newDesign()">{{ t('designs.page.newDesign') }}</BaseButton>
+            <BaseButton variant="secondary" @click="modals.openGabarits()">{{ t('designs.page.gabarits') }}</BaseButton>
+            <BaseButton variant="secondary" @click="modals.openCollection()">{{ t('designs.page.newCollection') }}</BaseButton>
+            <BaseButton @click="modals.newDesign()">{{ t('designs.page.newDesign') }}</BaseButton>
         </template>
 
         <div v-if="board" class="designs-page">
@@ -171,7 +124,7 @@ onMounted(() => Promise.all([load(), loadGabarits(), loadTypes(), loadPlanning()
                         :release="collectionRelease"
                         editable
                         @tick="(step, done) => releases.ticked(collectionRelease, step, done)"
-                        @edit="releaseOpen = true"
+                        @edit="modals.openRelease()"
                         @cancel="releases.cancelled(selected.collection.name, collectionRelease)"
                     />
 
@@ -183,10 +136,10 @@ onMounted(() => Promise.all([load(), loadGabarits(), loadTypes(), loadPlanning()
                                 :message="t('designs.page.removeCollectionMessage', { count: selected.designs.length }, selected.designs.length)"
                                 @confirm="onRemoveCollection(selected.collection)"
                             />
-                            <BaseButton variant="ghost" @click="openCollection(selected.collection)">{{ t('common.edit') }}</BaseButton>
-                            <BaseButton v-if="!collectionRelease" variant="secondary" @click="releaseOpen = true">{{ t('planning.form.planTitle') }}</BaseButton>
+                            <BaseButton variant="ghost" @click="modals.openCollection(selected.collection)">{{ t('common.edit') }}</BaseButton>
+                            <BaseButton v-if="!collectionRelease" variant="secondary" @click="modals.openRelease()">{{ t('planning.form.planTitle') }}</BaseButton>
                         </template>
-                        <BaseButton variant="secondary" @click="newDesign(selected.collection?.id ?? '')">{{ t('designs.page.addDesign') }}</BaseButton>
+                        <BaseButton variant="secondary" @click="modals.newDesign(selected.collection?.id ?? '')">{{ t('designs.page.addDesign') }}</BaseButton>
                         <ConfirmButton
                             v-if="selected.collection?.readyToValidate"
                             variant="primary"
@@ -200,24 +153,15 @@ onMounted(() => Promise.all([load(), loadGabarits(), loadTypes(), loadPlanning()
             </div>
         </div>
 
-        <BaseModal v-model:open="designOpen" :title="t('designs.page.newDesign')">
-            <DesignForm :collections="collections" :gabarits="gabarits" :collection-id="designCollectionId" :submit="createDesign" @saved="onDesignSaved" @cancel="designOpen = false" />
-        </BaseModal>
-        <BaseModal v-model:open="collectionOpen" :title="editingCollection ? t('designs.page.editCollection') : t('designs.page.newCollection')">
-            <CollectionForm :collection="editingCollection" :submit="(payload) => saveCollection(editingCollection?.id, payload)" @saved="onCollectionSaved" @cancel="collectionOpen = false" />
-        </BaseModal>
-        <BaseModal v-model:open="releaseOpen" :title="collectionRelease ? t('planning.form.editTitle') : t('planning.form.planTitle')">
-            <ReleaseForm
-                v-if="selected?.collection"
-                :owner="{ kind: 'collection', id: selected.collection.id }"
-                :release="collectionRelease"
-                @saved="onReleaseSaved(selected.collection)"
-                @cancel="releaseOpen = false"
-            />
-        </BaseModal>
-        <BaseModal v-model:open="gabaritsOpen" :title="t('designs.page.gabarits')">
-            <GabaritManager :gabarits="gabarits" :save="saveGabarit" :remove="removeGabarit" @saved="onGabaritSaved" @removed="onGabaritRemoved" />
-        </BaseModal>
+        <DesignsModals
+            ref="modals"
+            :collections="collections"
+            :gabarits="gabarits"
+            :collection="selected?.collection ?? null"
+            :release="collectionRelease"
+            :actions="modalActions"
+            :releases="releases"
+        />
     </AppLayout>
 </template>
 

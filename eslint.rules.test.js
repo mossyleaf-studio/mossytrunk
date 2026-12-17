@@ -162,3 +162,34 @@ describe('TypeScript components', { timeout: 60000 }, () => {
         expect(await lintRule('@typescript-eslint/no-explicit-any', 'export const f = (x: unknown) => x;\n', 'assets/vue/composables/some.ts')).toHaveLength(0);
     });
 });
+
+describe('service importer guard', { timeout: 60000 }, () => {
+    const lintImports = async (code, filePath) => {
+        const [result] = await new ESLint().lintText(code, { filePath });
+        return result.messages.filter((message) => message.ruleId === 'no-restricted-imports');
+    };
+
+    it.each(['assets/vue/pages/Some.js', 'assets/vue/pages/Some.ts'])('refuses a page importing useImport in %s', async (filePath) => {
+        const messages = await lintImports('import { useImport } from "../composables/useImport.js";\nexport const f = useImport;\n', filePath);
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('refuses a page written as a component importing useImport', async () => {
+        const code = '<script setup>\nimport { useImport } from "../composables/useImport.js";\nconst importer = useImport({});\n</script>\n<template><p>{{ importer }}</p></template>\n';
+
+        expect(await lintImports(code, 'assets/vue/pages/Some.vue')).toHaveLength(1);
+    });
+
+    it('accepts a page going through useServiceImporters', async () => {
+        const messages = await lintImports('import { useServiceImporters } from "../composables/useServiceImporters.js";\nexport const f = useServiceImporters;\n', 'assets/vue/pages/Some.js');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('lets a composable import useImport', async () => {
+        const messages = await lintImports('import { createImporter } from "./useImport.js";\nexport const f = createImporter;\n', 'assets/vue/composables/useServiceImporters.js');
+
+        expect(messages).toHaveLength(0);
+    });
+});

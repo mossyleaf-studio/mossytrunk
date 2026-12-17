@@ -1,5 +1,7 @@
 import { ref } from 'vue';
 import { useApi } from './useApi.ts';
+import { useMutation } from './useMutation.js';
+import { useSaved } from './useSaved.js';
 import { useToast } from './useToast.js';
 import { t } from '../i18n/index.js';
 
@@ -49,14 +51,12 @@ export function useReleaseActions({ reload }) {
     const toast = useToast();
     const { cancel, tick, tickItem } = usePlanning();
 
+    const saved = useSaved({ reload });
+    const { run } = useMutation({ reload });
+
     return {
-        async saved(name, planned) {
-            toast.success(t(planned ? 'planning.toast.planned' : 'planning.toast.replanned', { name }));
-            await reload();
-        },
-        async cancelled(name, release) {
-            if (await toast.attempt(() => cancel(release.id), t('planning.toast.cancelled', { name }))) await reload();
-        },
+        saved: (name, planned) => saved(t(planned ? 'planning.toast.planned' : 'planning.toast.replanned', { name })),
+        cancelled: (name, release) => run(() => cancel(release.id), t('planning.toast.cancelled', { name })),
         async ticked(release, step, done) {
             await toast.attempt(() => tick(release.id, step, done));
             await reload();
