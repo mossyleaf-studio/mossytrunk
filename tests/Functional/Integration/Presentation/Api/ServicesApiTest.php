@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Integration\Presentation\Api;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
+use App\Integration\Infrastructure\Connector\Website\WebsitePayloadMapper;
 use App\Tests\Support\Json;
 use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
@@ -265,6 +266,24 @@ final class ServicesApiTest extends WebTestCase
             self::stockSent(),
             'the two stickers the site sold are gone before the stock is sent',
         );
+    }
+
+    public function testAnOrderMissingAFieldIsSkippedAndThePublicationGoesOn(): void
+    {
+        $client = self::signedInClient();
+        $client->disableReboot();
+        $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
+        $sticker = self::product($client, ['name' => 'Mousse', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client, 'Sticker'), 'reference' => 'WEB-STICKER']);
+        $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $sticker, 'variant' => null, 'quantity' => 10, 'totalPaid' => 1_000]);
+        $order = ['placedAt' => '2030-02-06T10:00:00+01:00', 'lines' => [['sku' => 'WEB-STICKER', 'name' => 'Mousse', 'variant' => null, 'unitPrice' => 400, 'quantity' => 1]], 'goods' => 400, 'shipping' => 0, 'cancelledAt' => null];
+        self::getContainer()->get(FakeWebsiteGateway::class)->willReturn(self::getContainer()->get(WebsitePayloadMapper::class)->sales([['id' => 'ML-GOOD'] + $order, ['id' => 'ML-BAD', 'placedAt' => 'never'] + $order]));
+
+        $client->jsonRequest('POST', '/api/services/website/catalogue/publish');
+
+        self::assertResponseIsSuccessful();
+        $report = Json::decode((string) $client->getResponse()->getContent());
+        self::assertSame([1, 1, ['ML-BAD']], [Json::at($report, 'sales', 'ordersImported'), Json::at($report, 'sales', 'salesUnreadable'), Json::at($report, 'sales', 'unreadableReferences')]);
+        self::assertSame(['WEB-STICKER' => 9], self::stockSent());
     }
 
     public function testOrdersWaitingForAnItemAreReportedAndDoNotBlockThePublication(): void

@@ -27,6 +27,7 @@ function onOpenChange(id, open) {
             @update:open="onOpenChange(toast.id, $event)"
         >
             <ToastDescription class="toast__message">{{ toast.message }}</ToastDescription>
+            <a v-if="toast.link" class="toast__link" :href="toast.link.href" target="_blank" rel="noopener">{{ toast.link.label }}</a>
             <ToastClose class="toast__close" :aria-label="t('common.close')"><X size="1rem" aria-hidden="true" /></ToastClose>
         </ToastRoot>
         <ToastViewport class="toast-host" />
@@ -61,9 +62,17 @@ function onOpenChange(id, open) {
 }
 
 .toast--error { border-left-color: var(--color-danger); }
+.toast--warning { border-left-color: var(--color-warning); }
 .toast--info { border-left-color: var(--color-muted); }
 
 .toast__message { flex: 1; }
+
+.toast__link {
+    color: var(--color-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    white-space: nowrap;
+}
 
 .toast__close {
     display: inline-flex;

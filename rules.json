@@ -29,7 +29,8 @@
         ]
     },
     "getHandlersThatWrite": {
-        "src/Integration/Application/CompleteAuthorization/CompleteAuthorizationHandler.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing"
+        "src/Integration/Application/CompleteAuthorization/CompleteAuthorizationHandler.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing",
+        "src/Identity/Application/SignIn/SignInHandler.php": "the redirect back from mossyleaf accounts (/login/check) is a GET by protocol: a first sign-in joins or opens its workspace and a later one follows the account's email, all through AtomicChange, which holds the lock of that workspace, and a refused sign-in saves nothing"
     },
     "envOutsideDeploy": {
         "DATABASE_URL": "built by deploy/compose.yaml from POSTGRES_*",
@@ -63,11 +64,12 @@
         {
             "file": "src/Order/Domain/OrderLine.php",
             "props": ["takings", "quantity"],
-            "writers": ["__construct", "add"],
+            "writers": ["__construct", "add", "identify"],
             "mustCall": "takings->quantity",
             "writerReasons": {
                 "__construct": "the line starts with one taking of all its units",
-                "add": "units join the takings with their own moment, and the quantity is read back from them"
+                "add": "units join the takings with their own moment, and the quantity is read back from them",
+                "identify": "linking an unknown line to a product takes all its units from stock at that moment, which replaces the import's taking"
             },
             "reason": "a line's quantity is the sum of its takings, which an inventory compares one by one with its moment (K20)"
         },
@@ -292,7 +294,7 @@
         "src/Order/Domain": 99,
         "src/Purchasing/Domain": 97,
         "src/Shared/Domain": 94,
-        "src/Stock/Domain": 96
+        "src/Stock/Domain": 98
     },
     "classCrap": {
         "max": 40,
@@ -1086,15 +1088,24 @@
         },
         {
             "paths": [
+                "src/Integration/Infrastructure/Connector/Website/*Mapper.php"
+            ],
+            "pattern": "\\['(?:id|placedAt|goods|shipping|unitPrice|quantity)'\\]\\s*\\?\\?",
+            "reason": "a field an order cannot do without (id, date, amounts, quantity) is read through RequiredField, which refuses the order: a default would book it today at 0 EUR"
+        },
+        {
+            "paths": [
                 "src/*/Presentation/*Controller.php"
             ],
             "pattern": "(?s)(?=.*methods: \\['GET')(?=.*(?:#\\[OwnTransaction\\b|->(?:commit|apply)\\())",
             "reason": "a GET route writes nothing (RequestTransaction does not flush a safe request and fails in dev and test when a read leaves an entity changed): a route that saves is a POST, PUT, PATCH or DELETE",
             "allow": [
-                "src/Integration/Presentation/Web/ServiceCallbackController.php"
+                "src/Integration/Presentation/Web/ServiceCallbackController.php",
+                "src/Identity/Presentation/Web/Security/LoginCheckController.php"
             ],
             "allowReasons": {
-                "src/Integration/Presentation/Web/ServiceCallbackController.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing"
+                "src/Integration/Presentation/Web/ServiceCallbackController.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing",
+                "src/Identity/Presentation/Web/Security/LoginCheckController.php": "the redirect back from mossyleaf accounts is a GET by protocol: AccountsAuthenticator runs SignInHandler, which saves through AtomicChange under the lock of the workspace the user joins or already belongs to, and a refused sign-in saves nothing"
             }
         }
     ]

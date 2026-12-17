@@ -45,6 +45,60 @@ test('an event form whose workspace margin fails to load says so and offers a re
     await failThenRetry(page, page.getByRole('dialog'), '**/api/planning-settings');
 });
 
+test('the order drawer says so and offers a retry when its products fail to load', async ({ page }) => {
+    await withoutPreload(page);
+    await page.route('**/api/products', (route) => route.fulfill(failure));
+    await page.goto('/orders');
+
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+
+    const failureNotice = page.getByRole('dialog').getByRole('alert').filter({ hasText: 'Base indisponible' });
+    await expect(failureNotice).toBeVisible();
+    await page.unroute('**/api/products');
+    await failureNotice.getByRole('button', { name: 'Réessayer' }).click();
+    await expect(failureNotice).toHaveCount(0);
+});
+
+test('the discount rule form says so and offers a retry when its products fail to load', async ({ page }) => {
+    await withoutPreload(page);
+    await page.route('**/api/products', (route) => route.fulfill(failure));
+    await page.goto('/discounts');
+
+    await page.getByRole('button', { name: 'Nouvelle remise' }).click();
+
+    await failThenRetry(page, page.getByRole('dialog'), '**/api/products');
+});
+
+test('a restock form whose events fail to load says so and offers a retry', async ({ page }) => {
+    await withoutPreload(page);
+    await page.route('**/api/events', (route) => route.fulfill(failure));
+    await page.goto('/planning');
+
+    await page.getByRole('button', { name: 'Préparer un réassort' }).click();
+
+    await failThenRetry(page, page.getByRole('dialog'), '**/api/events');
+});
+
+test('a release form whose events fail to load says so and offers a retry', async ({ page, request }) => {
+    const response = await request.post('/api/designs', { data: { name: unique('Renard'), collectionId: null, notes: '' } });
+    const { id } = await response.json();
+    await withoutPreload(page);
+    await page.route('**/api/events', (route) => route.fulfill(failure));
+    await page.goto(`/designs/${id}`);
+
+    await page.getByRole('button', { name: 'Planifier la sortie' }).click();
+
+    await failThenRetry(page, page.getByRole('dialog'), '**/api/events');
+});
+
+test('the connected services card says so and offers a retry when the products fail to load', async ({ page }) => {
+    await withoutPreload(page);
+    await page.route('**/api/products', (route) => route.fulfill(failure));
+    await page.goto('/settings');
+
+    await failThenRetry(page, page.getByRole('main'), '**/api/products');
+});
+
 test('a product whose stock history fails to load says so and offers a retry', async ({ page, request }) => {
     const product = await createProduct(request);
     await withoutPreload(page);

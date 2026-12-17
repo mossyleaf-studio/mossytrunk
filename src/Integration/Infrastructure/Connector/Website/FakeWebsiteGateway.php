@@ -9,6 +9,7 @@ use App\Integration\Application\Exception\CatalogueRefused;
 use App\Integration\Application\Exception\ServiceUnreachable;
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\StockedProduct;
+use App\Integration\Application\UnreadableSale;
 use App\Shared\Infrastructure\Http\Json;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Service\ResetInterface;
@@ -18,7 +19,7 @@ final class FakeWebsiteGateway implements WebsiteGateway, ResetInterface
     public const string UNREACHABLE_HOST = 'down.example';
     public const string REFUSING_HOST = 'refusing.example';
 
-    /** @var list<ExternalSale>|null */
+    /** @var list<ExternalSale|UnreadableSale>|null */
     private ?array $orders = null;
 
     /** @var list<StockedProduct> */
@@ -41,7 +42,7 @@ final class FakeWebsiteGateway implements WebsiteGateway, ResetInterface
     }
 
     /**
-     * @param list<ExternalSale> $orders
+     * @param list<ExternalSale|UnreadableSale> $orders
      */
     public function willReturn(array $orders): void
     {

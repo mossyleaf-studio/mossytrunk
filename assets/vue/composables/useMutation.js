@@ -1,4 +1,5 @@
 import { getCurrentInstance, inject, provide, ref } from 'vue';
+import { reloadAfterWrite } from './reloadAfterWrite.ts';
 import { useToast } from './useToast.js';
 
 const BUSY = Symbol('mutationBusy');
@@ -18,11 +19,7 @@ export function useMutation({ reload } = {}) {
             if (!(await toast.attempt(async () => { result = await action(); }))) return false;
             const message = typeof success === 'function' ? success(result) : success;
             if (message) toast.success(message);
-            try {
-                if (reload) await reload();
-            } catch {
-                return true;
-            }
+            if (reload) await reloadAfterWrite(reload, toast);
             return true;
         } finally {
             busy.value = false;

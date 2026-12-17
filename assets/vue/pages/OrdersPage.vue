@@ -7,6 +7,7 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
+import LoadFailure from '../components/ui/LoadFailure.vue';
 import SelectionBar from '../components/ui/SelectionBar.vue';
 import EventFilter from '../components/orders/EventFilter.vue';
 import OrderForm from '../components/orders/OrderForm.vue';
@@ -35,9 +36,11 @@ const { channels, loadError: channelsError, load: loadChannels } = useSalesChann
 const listError = firstError(loadError, channelsError);
 const reloadList = () => Promise.all([load(), loadChannels()]);
 const { search, unassigned, channel, unassignedCount, visible, filtering } = useOrderSearch(orders);
-const { articles: products, load: loadProducts } = useProducts();
-const { events, load: loadEvents } = useEvents();
-const { rules: discountRules, load: loadDiscountRules } = useDiscountRules();
+const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
+const { events, loadError: eventsError, load: loadEvents } = useEvents();
+const { rules: discountRules, loadError: rulesError, load: loadDiscountRules } = useDiscountRules();
+const formError = firstError(productsError, eventsError, rulesError);
+const reloadForm = () => Promise.all([loadProducts(), loadEvents(), loadDiscountRules()]);
 const services = useServices();
 const { t } = useI18n();
 const { run, busy: filling } = useMutation({ reload: () => load() });
@@ -133,6 +136,7 @@ onMounted(async () => {
             />
         </BaseModal>
         <BaseModal v-model:open="formOpen" :dirty="dirty.formOpen" :title="t('orders.page.new')" variant="large">
+            <LoadFailure v-if="formError" class="orders-page__problem" :error="formError" @retry="reloadForm" />
             <OrderForm v-model:dirty="dirty.formOpen" :products="products" :discount-rules="discountRules" :channels="channels" :events="events" :submit="place" @placed="onPlaced" />
         </BaseModal>
     </AppLayout>

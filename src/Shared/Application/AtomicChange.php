@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Shared\Application;
 
+use Symfony\Component\Uid\Ulid;
+
 interface AtomicChange
 {
     /**
@@ -13,5 +15,5 @@ interface AtomicChange
      *
      * @return T
      */
-    public function apply(callable $change): mixed;
+    public function apply(callable $change, ?Ulid $workspace = null): mixed;
 }

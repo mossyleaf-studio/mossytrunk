@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { useToast } from './useToast.js';
 
 export function formErrors(error, fallbackField = 'form') {
     const fields = error.fieldErrors ?? {};
@@ -17,6 +18,7 @@ export function useFormSubmit(fallbackField = 'form', { byField = true } = {}) {
             await action();
             return true;
         } catch (error) {
+            if (error.link) useToast().error(error.message, error.link);
             errors.value = byField ? formErrors(error, fallbackField) : { [fallbackField]: error.message };
             return false;
         } finally {

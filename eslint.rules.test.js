@@ -319,3 +319,26 @@ describe('form reset guard', { timeout: 60000 }, () => {
         expect(await lint(code, 'assets/vue/components/products/ProductForm.vue')).toHaveLength(0);
     });
 });
+
+describe('bare toast.attempt guard', { timeout: 60000 }, () => {
+    const component = (call) => `<script setup>\nasync function go(toast, mutation, save) { await ${call}; }\n</script>\n<template><div /></template>\n`;
+    const attempt = component('toast.attempt(save, "Saved")');
+
+    it('refuses toast.attempt in a component', async () => {
+        const messages = await lint(attempt, 'assets/vue/components/products/Some.vue');
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('accepts a write run through useMutation', async () => {
+        const messages = await lint(component('mutation.run(save, "Saved")'), 'assets/vue/components/products/Some.vue');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('lets a listed component keep it', async () => {
+        const messages = await lint(attempt, 'assets/vue/components/settings/AppearanceSettings.vue');
+
+        expect(messages).toHaveLength(0);
+    });
+});

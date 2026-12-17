@@ -16,7 +16,11 @@
     "error": "Something went wrong.",
     "offline": "You seem to be offline.",
     "timeout": "The server is taking too long to respond.",
+    "timeoutWrite": "The save may have gone through: check the list before retrying.",
+    "sessionExpired": "Your session has expired, sign in again.",
+    "signIn": "Sign in",
     "loadFailed": "Could not load the data.",
     "notFound": "This item could not be found.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "savedNotRefreshed": "Saved, but the list could not be refreshed."
 }

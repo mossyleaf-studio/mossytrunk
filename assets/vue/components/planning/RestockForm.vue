@@ -31,7 +31,7 @@ const supplierId = ref(props.restock?.supplier.id ?? '');
 const note = ref(props.restock?.note ?? '');
 const leadDays = ref(props.restock?.leadDays ?? null);
 const eventId = ref(props.event?.id ?? props.restock?.event?.id ?? '');
-const { events, load: loadEvents } = useEvents();
+const { events, loadError: eventsError, load: loadEvents } = useEvents();
 const eventOptions = computed(() => {
     const options = events.value.filter((event) => event.timing === 'upcoming').map((event) => ({ value: event.id, label: event.name }));
     const current = props.restock?.event;
@@ -67,6 +67,7 @@ useFormDirty(dirty, () => [supplierId.value, note.value, leadDays.value, eventId
         <fieldset class="form-lock" :disabled="saving">
             <FormError v-if="errors.form">{{ errors.form }}</FormError>
             <LoadFailure v-if="suppliersError" :error="suppliersError" @retry="loadSuppliers" />
+            <LoadFailure v-if="eventsError" :error="eventsError" @retry="loadEvents" />
             <FormSection>
                 <FormField as="group" :label="t('purchasing.form.supplier')" :error="errors.supplierId">
                     <SupplierSelect v-model="supplierId" :suppliers="suppliers" :save="createSupplier" />

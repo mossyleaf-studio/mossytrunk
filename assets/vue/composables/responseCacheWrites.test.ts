@@ -59,3 +59,21 @@ describe('load overtaken by a write', () => {
         expect(env.fetchMock).toHaveBeenCalledTimes(2);
     });
 });
+
+describe('writes answering out of order', () => {
+    it('keeps the refreshed responses of the newer write when the older one answers last', async () => {
+        const older = deferred();
+        env.fetchMock
+            .mockImplementationOnce(() => older.promise)
+            .mockImplementationOnce(async () => reply({ data: {}, refreshed: { '/a': { from: 'newer' } } }, { headers: { 'X-Refreshed': '1' } }));
+
+        const first = env.api.post('/w', {});
+        await env.api.post('/w', {});
+        older.resolve(reply({ data: {}, refreshed: { '/a': { from: 'older' } } }, { headers: { 'X-Refreshed': '1' } }));
+        await first;
+        const target = { value: null };
+        await env.api.load('/a', target);
+
+        expect(target.value).toEqual({ from: 'newer' });
+    });
+});

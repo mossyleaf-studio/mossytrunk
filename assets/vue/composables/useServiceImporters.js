@@ -13,9 +13,9 @@ export function useServiceImporters(added) {
         const keys = new Set(services.map((service) => service.key));
         byKey.forEach((_, key) => keys.has(key) || byKey.delete(key));
         importers.value = services.map((service) => {
-            if (!byKey.has(service.key)) byKey.set(service.key, createImporter(service, api, toast));
-            const importer = byKey.get(service.key);
-            return importer.service === service ? importer : { ...importer, service };
+            const known = byKey.get(service.key);
+            if (known?.service !== service) byKey.set(service.key, createImporter(service, api, toast, known));
+            return byKey.get(service.key);
         });
     }, { immediate: true, flush: 'sync' });
 

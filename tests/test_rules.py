@@ -262,6 +262,16 @@ class LocalRulesTest(unittest.TestCase):
         sumup = "src/Integration/Infrastructure/Connector/SumUp/SumUpPayloadMapper.php"
         self.assertEqual(1, len(self.restricted_in_repo(sumup, "        $code = Json::string($transaction['transaction_code'] ?? '');\n")))
         self.assertEqual([], self.restricted_in_repo(sumup, "        $tip = Json::number($transaction['tip_amount'] ?? 0);\n"))
+        website = "src/Integration/Infrastructure/Connector/Website/WebsitePayloadMapper.php"
+        for line in (
+            "        $id = trim(Json::string($order['id'] ?? ''));\n",
+            "        $goods = self::whole($order['goods'] ?? null, 0);\n",
+            "        $price = self::whole($line['unitPrice'] ?? null, 0);\n",
+            "        $placedAt = self::instant($order['placedAt'] ?? null);\n",
+        ):
+            self.assertEqual(1, len(self.restricted_in_repo(website, line)), line)
+        self.assertEqual([], self.restricted_in_repo(website, "        $id = RequiredField::string('Website', $order, 'id');\n"))
+        self.assertEqual([], self.restricted_in_repo(website, "        $reference = trim(Json::string($order['reference'] ?? ''));\n"))
 
     def test_every_ordering_ends_with_the_id_of_its_rows(self):
         repository = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignRepository.php"
@@ -726,6 +736,7 @@ class LocalRulesTest(unittest.TestCase):
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         constructor = "    public function __construct()\n    {\n        $this->takings = Takings::at(new Ulid(), $quantity);\n        $this->quantity = $this->takings->quantity();\n    }\n"
         add = "    public function add(Takings $taken): void\n    {\n        $this->takings = $this->takings->plus($taken);\n        $this->quantity = $this->takings->quantity();\n    }\n"
+        identify = "    public function identify(): void\n    {\n        $this->takings = Takings::at(new Ulid(), $this->takings->quantity());\n    }\n"
         bumped = "    public function add(int $quantity): void\n    {\n        $this->quantity += $quantity;\n    }\n"
         guarded = "    public function add(Takings $taken): void\n    {\n        if ($taken->quantity() < 1) {\n            throw new InvalidOrderQuantity();\n        }\n        $this->quantity += $taken->quantity();\n    }\n"
         sneaky = "    public function reprice(): void\n    {\n        $this->takings = $this->takings->plus($taken);\n    }\n"
@@ -734,10 +745,10 @@ class LocalRulesTest(unittest.TestCase):
             files = [("src/Order/Domain/OrderLine.php", text), ("src/Order/Domain/OrderSupply.php", constructor + add)]
             return [why for why in self.repo("single-writer", files, config) if "OrderLine" in why or "takings" in why]
 
-        self.assertEqual([], problems(constructor + add))
-        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + bumped)))
-        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + guarded)))
-        self.assertTrue(any("reprice() changes takings, quantity" in why for why in problems(constructor + add + sneaky)))
+        self.assertEqual([], problems(constructor + add + identify))
+        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + bumped + identify)))
+        self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + guarded + identify)))
+        self.assertTrue(any("reprice() changes takings, quantity" in why for why in problems(constructor + add + identify + sneaky)))
 
     def test_single_writer_entries_follow_the_code(self):
         entry = {"file": "src/Order/Domain/Order.php", "props": ["lines"], "writers": ["addLine"], "reason": "guarded"}

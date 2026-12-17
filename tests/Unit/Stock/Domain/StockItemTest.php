@@ -167,6 +167,22 @@ final class StockItemTest extends TestCase
         self::assertSame(7, $stock->onHand());
     }
 
+    public function testCancellingAReturnTellsHowManyOfItsUnitsAreKept(): void
+    {
+        $orderId = new Ulid();
+        $stock = $this->stock();
+        $stock->receive(5, Money::cents(1_000), LotOrigin::Purchase, self::at('2026-01-01'));
+        $stock->takeBack(2, Money::cents(300), self::at('2026-02-01'), $orderId);
+        $stock->takeBack(4, Money::cents(300), self::at('2026-02-02'), new Ulid());
+
+        self::assertSame(0, $stock->cancelReturnOf($orderId));
+
+        $stock->takeBack(2, Money::cents(300), self::at('2026-02-03'), $orderId);
+        $stock->correctTo(11, Money::cents(90), self::at('2026-04-01'));
+
+        self::assertSame(2, $stock->cancelReturnOf($orderId));
+    }
+
     public function testAbsorbingAnItemKeepsTheLaterInventory(): void
     {
         $order = new Ulid();

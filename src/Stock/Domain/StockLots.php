@@ -101,9 +101,11 @@ final class StockLots
         return $lot;
     }
 
-    /**
-     * @param callable(Ulid): bool $counted
-     */
+    public function returnedBy(Ulid $orderId): int
+    {
+        return array_sum(array_map(static fn (StockLot $lot): int => $lot->isReturnOf($orderId) ? $lot->quantity() : 0, $this->sorted()));
+    }
+
     public function removeReturnsOf(Ulid $orderId, callable $counted): int
     {
         $units = 0;

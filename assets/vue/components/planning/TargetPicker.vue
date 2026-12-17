@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
+import LoadFailure from '../ui/LoadFailure.vue';
 import RadioCard from '../ui/RadioCard.vue';
 import { useEvents } from '../../composables/useEvents.js';
 
@@ -18,7 +19,7 @@ const day = defineModel('day', { type: String, default: '' });
 const eventId = defineModel('eventId', { type: String, default: '' });
 const { t } = useI18n();
 
-const { upcoming, load } = useEvents();
+const { upcoming, loadError, load } = useEvents();
 const eventOptions = computed(() => {
     const options = upcoming.value.map((event) => ({ value: event.id, label: event.name }));
     const current = props.event;
@@ -29,6 +30,7 @@ onMounted(load);
 </script>
 
 <template>
+    <LoadFailure v-if="loadError" :error="loadError" @retry="load" />
     <RadioGroupRoot v-model="moment" class="target-picker" :aria-label="label">
         <RadioCard value="day">{{ t('planning.form.onDay') }}</RadioCard>
         <RadioCard value="event">{{ t('planning.form.onEvent') }}</RadioCard>

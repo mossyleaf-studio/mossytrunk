@@ -6,6 +6,8 @@ namespace App\Tests\Support\Concurrency;
 
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
+use App\Identity\Application\SignIn\SignIn;
+use App\Identity\Application\SignIn\SignInHandler;
 use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
 use App\Identity\Domain\Workspace;
@@ -56,6 +58,16 @@ final readonly class ConcurrentShop
         $connection->commit();
 
         return ['user' => $user->id()->toRfc4122(), 'product' => $product];
+    }
+
+    /**
+     * @return array{workspace: string, waited: bool}
+     */
+    public function signInAs(string $accountId, string $name): array
+    {
+        $user = ($this->kernel->service(SignInHandler::class))(new SignIn($accountId, $accountId.'@mossytrunk.test', $name));
+
+        return ['workspace' => $user->workspace()->name(), 'waited' => Barrier::$sawWaiter];
     }
 
     /**

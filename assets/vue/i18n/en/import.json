@@ -36,5 +36,6 @@
     "form": {
         "intro": "Add the product or products this item sells, with their quantity. A bundle sells at its products' prices; the gap with the price paid becomes a discount.",
         "save": "Save link"
-    }
+    },
+    "itemsNotRefreshed": "Import done, but the list of items could not be refreshed."
 }

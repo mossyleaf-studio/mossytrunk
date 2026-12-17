@@ -9,10 +9,16 @@ use App\Event\Application\ListEvents\EventSummaryView;
 use App\Event\Application\ListEvents\ListEventsHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
+use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
+use App\Integration\Application\ImportSales\ImportSalesHandler;
+use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Order\Application\AddOrderSupplies\AddOrderSupplies;
 use App\Order\Application\AddOrderSupplies\AddOrderSuppliesHandler;
 use App\Order\Application\DeleteOrder\DeleteOrderHandler;
 use App\Order\Application\GetOrder\GetOrderHandler;
+use App\Order\Application\IdentifyOrderLine\IdentifyOrderLine;
+use App\Order\Application\IdentifyOrderLine\IdentifyOrderLineHandler;
+use App\Order\Application\ListOrders\ListOrdersHandler;
 use App\Order\Application\MergeOrders\MergeOrdersHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
@@ -34,6 +40,7 @@ use App\Reporting\Application\ProductMovement;
 use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
 use App\Sales\Domain\SalesChannelRepository;
 use App\Shared\Domain\Exception\NotFound;
+use App\Shared\Domain\Money;
 use App\Stock\Application\DismissDiscrepancy\DismissDiscrepancyHandler;
 use App\Stock\Application\GetProductStock\GetProductStockHandler;
 use App\Stock\Application\GetStockSheet\GetStockSheetHandler;
@@ -45,6 +52,7 @@ use App\Stock\Application\TakeStockCheck\TakeStockCheck;
 use App\Stock\Application\TakeStockCheck\TakeStockCheckHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
+use App\Tests\Support\ExternalSales;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
@@ -255,6 +263,87 @@ final class StockUseCasesTest extends KernelTestCase
         $this->clear();
 
         self::assertSame([5, 3], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits]);
+    }
+
+    public function testDeletingAnOrderThatExplainedAClassedGapReopensItsUnits(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 2)]);
+        $checkId = (string) self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 5)]));
+        $late = $this->place('2026-07-11 18:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(DismissDiscrepancyHandler::class)($checkId, $this->checks()[0]->lines[0]['id']);
+        $this->clear();
+        self::assertSame([5, 0], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits]);
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $late->id());
+        $this->clear();
+
+        self::assertSame([5, 2, true], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits, $this->checks()[0]->lines[0]['dismissed']]);
+    }
+
+    public function testDeletingAnOrderThatShapedAnInventoryGapChangesWhatLaterOrdersExplained(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $early = $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 8)]));
+        $this->place('2026-07-11 18:00', [new RequestedLine($this->sticker, null, 1)]);
+        $this->clear();
+        self::assertSame([7, 0], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits]);
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $early->id());
+        $this->clear();
+
+        self::assertSame([8, 1], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits], 'ten units, counted eight: two missing, one explained by the later order');
+    }
+
+    public function testDeletingAnOrderDoesNotGiveBackUnitsALaterInventoryAlreadyCounted(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $first = $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 7)]));
+        $this->place('2026-07-11 18:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 6)]));
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $first->id());
+        $this->clear();
+
+        self::assertSame(6, $this->product($this->sticker)->onHand);
+    }
+
+    public function testDeletingARefundedOrderCountedByALaterInventoryDoesNotOpenAGap(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $order = $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(RefundOrderHandler::class)((string) $order->id());
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 10)]));
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $order->id());
+        $this->clear();
+
+        self::assertSame([10, 0], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits]);
+    }
+
+    public function testDeletingAnOrderWhoseUnknownLineWasIdentifiedAfterAnInventoryLeavesTheCount(): void
+    {
+        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']);
+        $this->restock($this->sticker, null, 10, 1_000);
+        self::getContainer()->get(FakeSumUpGateway::class)->willReturn([
+            ExternalSales::sumUp('TX-FREE', new \DateTimeImmutable('2026-07-10T12:00:00Z'), Money::cents(400), [ExternalSales::line('', Money::cents(400), 1)]),
+        ]);
+        self::getContainer()->get(ImportSalesHandler::class)('sumup');
+        $this->clear();
+        $orderId = self::getContainer()->get(ListOrdersHandler::class)()[0]->id;
+        $lineId = self::getContainer()->get(GetOrderHandler::class)($orderId)->lines[0]['id'];
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 10)]));
+        self::getContainer()->get(IdentifyOrderLineHandler::class)(new IdentifyOrderLine($orderId, $lineId, $this->sticker));
+        $this->clear();
+        self::assertSame(9, $this->product($this->sticker)->onHand);
+
+        self::getContainer()->get(DeleteOrderHandler::class)($orderId);
+        $this->clear();
+
+        self::assertSame(10, $this->product($this->sticker)->onHand, 'the unit left the stock after the inventory, so it goes back');
     }
 
     public function testDeletingAnOrderPlacedAfterAnInventoryGivesItsUnitsBack(): void

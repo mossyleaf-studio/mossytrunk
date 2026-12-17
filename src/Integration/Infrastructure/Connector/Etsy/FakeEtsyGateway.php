@@ -27,6 +27,7 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
 
     private ?ServiceUnavailable $describingFailure = null;
     private ?ServiceUnavailable $receiptsFailure = null;
+    private ?ServiceUnavailable $exchangeFailure = null;
     private ?ServiceUnavailable $listingsFailure = null;
 
     private ?\DateTimeImmutable $receiptsSince = null;
@@ -53,6 +54,7 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
         $this->updates = [];
         $this->describingFailure = null;
         $this->receiptsFailure = null;
+        $this->exchangeFailure = null;
         $this->listingsFailure = null;
         $this->receiptsSince = null;
         $this->receiptsServed = 0;
@@ -78,6 +80,11 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
     public function willFailListings(ServiceUnavailable $failure): void
     {
         $this->listingsFailure = $failure;
+    }
+
+    public function willFailExchange(ServiceUnavailable $failure): void
+    {
+        $this->exchangeFailure = $failure;
     }
 
     public function willFailReceipts(ServiceUnavailable $failure): void
@@ -111,6 +118,9 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
     public function exchangeCode(EtsyApp $app, string $code, string $codeVerifier, string $redirectUri): Tokens
     {
         ++$this->calls;
+        if (null !== $this->exchangeFailure) {
+            throw $this->exchangeFailure;
+        }
 
         return new Tokens('fake-access', 'fake-refresh', $this->clock->now()->modify('+1 hour'));
     }

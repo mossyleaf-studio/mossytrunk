@@ -15,4 +15,51 @@ describe('createImporter', () => {
 
         expect(toast.success.mock.calls[0][0]).toContain('import.summary.salesUnreadable:2');
     });
+
+    it('keeps the import report and warns when only the reload of the items fails', async () => {
+        const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, typesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
+        const toast = { success: vi.fn(), warning: vi.fn() };
+        const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn().mockRejectedValue(new Error('Offline')) };
+        const importer = createImporter({ key: 'sumup' }, api, toast);
+
+        expect(await importer.run()).toBe(report);
+
+        expect(importer.problem.value).toBeNull();
+        expect(toast.warning).toHaveBeenCalledWith('import.itemsNotRefreshed:undefined');
+        expect(importer.importing.value).toBe(false);
+    });
+
+    it('reports the failure of the import itself', async () => {
+        const toast = { success: vi.fn(), warning: vi.fn() };
+        const api = { post: vi.fn().mockRejectedValue(new Error('Refused')), load: vi.fn() };
+        const importer = createImporter({ key: 'sumup' }, api, toast);
+
+        expect(await importer.run()).toBeNull();
+
+        expect(importer.problem.value).toEqual({ message: 'Refused', dates: [] });
+        expect(api.load).not.toHaveBeenCalled();
+    });
+
+    it('toasts the sign-in link when the import fails on an expired session', async () => {
+        const link = { href: '/login', label: 'Sign in' };
+        const toast = { success: vi.fn(), warning: vi.fn(), error: vi.fn() };
+        const api = { post: vi.fn().mockRejectedValue(Object.assign(new Error('Expired'), { link })), load: vi.fn() };
+
+        await createImporter({ key: 'sumup' }, api, toast).run();
+
+        expect(toast.error).toHaveBeenCalledWith('Expired', link);
+    });
+
+    it('ignores a run started while another is pending', async () => {
+        let finish: (report: unknown) => void = () => {};
+        const api = { post: vi.fn(() => new Promise((resolve) => { finish = resolve; })), load: vi.fn() };
+        const importer = createImporter({ key: 'sumup' }, api, { success: vi.fn(), warning: vi.fn() });
+
+        const first = importer.run();
+        expect(await importer.run()).toBeNull();
+        finish({ label: 'SumUp', ordersImported: 0, ordersAlreadyImported: 0, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] });
+        await first;
+
+        expect(api.post).toHaveBeenCalledOnce();
+    });
 });

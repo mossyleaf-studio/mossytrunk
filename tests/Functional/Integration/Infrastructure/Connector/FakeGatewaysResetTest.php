@@ -37,6 +37,7 @@ final class FakeGatewaysResetTest extends KernelTestCase
         $etsy = self::getContainer()->get(FakeEtsyGateway::class);
         $app = new EtsyApp('keystring', 'secret');
         $etsy->willFailReceipts(new ServiceUnreachable('Etsy', 'api.etsy.com'));
+        $etsy->willFailExchange(new ServiceUnreachable('Etsy', 'api.etsy.com'));
         $etsy->updateInventory($app, 'token', '1', []);
 
         $etsy->reset();
@@ -44,6 +45,7 @@ final class FakeGatewaysResetTest extends KernelTestCase
         self::assertSame([], $etsy->updates());
         self::assertSame(0, $etsy->calls());
         self::assertNotSame([], $etsy->paidReceipts($app, 'token', '1', null)->receipts);
+        self::assertSame('fake-access', $etsy->exchangeCode($app, 'code', 'verifier', 'uri')->accessToken);
     }
 
     public function testSumUpForgetsTheTransactionsItWasToldToReturn(): void

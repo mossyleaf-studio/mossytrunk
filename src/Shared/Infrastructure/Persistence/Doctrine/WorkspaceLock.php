@@ -6,6 +6,7 @@ namespace App\Shared\Infrastructure\Persistence\Doctrine;
 
 use App\Shared\Application\WorkspaceContext;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Uid\Ulid;
 
 final readonly class WorkspaceLock
 {
@@ -15,11 +16,11 @@ final readonly class WorkspaceLock
     ) {
     }
 
-    public function take(): void
+    public function take(?Ulid $workspace = null): void
     {
         $this->connection->executeStatement(
             'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
-            [$this->workspaces->current()->id()->toRfc4122()],
+            [($workspace ?? $this->workspaces->current()->id())->toRfc4122()],
         );
     }
 }

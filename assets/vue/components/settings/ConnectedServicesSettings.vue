@@ -7,6 +7,7 @@ import EmptyState from '../ui/EmptyState.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import ExternalItemLinker from '../import/ExternalItemLinker.vue';
 import ImportProblem from '../import/ImportProblem.vue';
+import LoadFailure from '../ui/LoadFailure.vue';
 import ConnectedServices from './ConnectedServices.vue';
 import ServiceModal from './ServiceModal.vue';
 import { useConnectedServicesSettings } from '../../composables/useConnectedServicesSettings.js';
@@ -34,7 +35,9 @@ const {
     onSaved,
     openAdd,
     openEdit,
+    loadProducts,
     products,
+    productsError,
     publishingCatalogue,
     reimport,
     services,
@@ -52,6 +55,7 @@ const {
                 <ImportProblem v-if="importer.problem.value" class="connected-settings__problem" :problem="importer.problem.value" @dismiss="importer.dismiss" />
             </Transition>
         </template>
+        <LoadFailure v-if="productsError" class="connected-settings__problem" :error="productsError" @retry="loadProducts" />
         <ConnectedServices
             v-if="services.added.value.length"
             :services="services.added.value"

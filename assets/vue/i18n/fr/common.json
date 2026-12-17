@@ -16,7 +16,11 @@
     "error": "Une erreur est survenue.",
     "offline": "Vous semblez hors ligne.",
     "timeout": "Le serveur met trop de temps à répondre.",
+    "timeoutWrite": "L'enregistrement est peut-être passé : vérifiez la liste avant de réessayer.",
+    "sessionExpired": "Session expirée, reconnectez-vous.",
+    "signIn": "Se connecter",
     "loadFailed": "Impossible de charger les données.",
     "notFound": "Cet élément est introuvable.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "savedNotRefreshed": "Enregistré, mais la liste n’a pas pu être actualisée."
 }
