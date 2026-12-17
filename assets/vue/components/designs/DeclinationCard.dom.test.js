@@ -87,4 +87,17 @@ describe('DeclinationCard form', () => {
 
         expect(nameInput().value).toBe('Rosée');
     });
+
+    it('shows the trimmed name the server stored after a save', async () => {
+        await mountCard();
+        await type(' Brume ');
+        host.querySelector('form').dispatchEvent(new Event('submit'));
+        await new Promise((resolve) => setTimeout(resolve));
+
+        current.value = declination({ productName: 'Brume' });
+        await nextTick();
+
+        expect(nameInput().value).toBe('Brume');
+        expect(host.querySelector('button[type="submit"]')).toBeNull();
+    });
 });

@@ -12,5 +12,9 @@ export function useFormFrom<Source, Form extends object>(source: () => Source, r
         baseline.value = JSON.stringify(fresh);
     });
 
-    return { form, dirty };
+    const settle = () => {
+        baseline.value = JSON.stringify(form);
+    };
+
+    return { form, dirty, settle };
 }

@@ -4,8 +4,8 @@ import { useFormFrom } from './useFormFrom.ts';
 
 const setup = () => {
     const source = ref({ name: 'a', tags: ['x'] });
-    const { form, dirty } = useFormFrom(() => source.value, (s) => ({ name: s.name, tags: [...s.tags] }));
-    return { source, form, dirty };
+    const { form, dirty, settle } = useFormFrom(() => source.value, (s) => ({ name: s.name, tags: [...s.tags] }));
+    return { source, form, dirty, settle };
 };
 
 describe('useFormFrom', () => {
@@ -43,6 +43,19 @@ describe('useFormFrom', () => {
         source.value = { name: 'typed', tags: ['x'] };
         await nextTick();
 
+        expect(dirty.value).toBe(false);
+    });
+
+    it('takes the stored content after settle, even when the server normalised it', async () => {
+        const { source, form, dirty, settle } = setup();
+        form.name = 'typed ';
+
+        settle();
+        expect(dirty.value).toBe(false);
+        source.value = { name: 'typed', tags: ['x'] };
+        await nextTick();
+
+        expect(form.name).toBe('typed');
         expect(dirty.value).toBe(false);
     });
 });

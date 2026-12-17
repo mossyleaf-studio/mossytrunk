@@ -27,7 +27,7 @@ const { t } = useI18n();
 const busy = useMutationBusy();
 const { types, variantsOf } = useProductTypes();
 
-const { form, dirty } = useFormFrom(() => props.declination, (declination) => ({
+const { form, dirty, settle } = useFormFrom(() => props.declination, (declination) => ({
     productName: declination.productName,
     sellingPrice: declination.sellingPrice,
     variants: [...declination.variants],
@@ -40,7 +40,9 @@ const typeColor = computed(() => types.value.find((type) => type.id === props.de
 const displayName = computed(() => (form.productName.trim() ? [typePrefix.value, form.productName.trim()].filter(Boolean).join(' ') : ''));
 
 async function onSubmit() {
-    if (await run(() => props.submit({ ...form }))) emit('saved');
+    if (!(await run(() => props.submit({ ...form })))) return;
+    settle();
+    emit('saved');
 }
 </script>
 
