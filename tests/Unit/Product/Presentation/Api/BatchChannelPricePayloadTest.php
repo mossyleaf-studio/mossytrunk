@@ -11,9 +11,9 @@ final class BatchChannelPricePayloadTest extends TestCase
 {
     public function testAPercentIsKeptToTheBasisPoint(): void
     {
-        $change = (new BatchChannelPricePayload(adjustment: 12.345, adjustmentUnit: BatchChannelPricePayload::PERCENT))->toChange();
+        $change = (new BatchChannelPricePayload(adjustment: 0.575, adjustmentUnit: BatchChannelPricePayload::PERCENT))->toChange();
 
-        self::assertSame(1_235, $change->adjustmentBasisPoints);
+        self::assertSame(58, $change->adjustmentBasisPoints);
         self::assertSame(0, $change->adjustmentCents);
     }
 
