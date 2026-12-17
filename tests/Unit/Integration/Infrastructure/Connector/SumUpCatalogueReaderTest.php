@@ -43,6 +43,13 @@ final class SumUpCatalogueReaderTest extends TestCase
         ], self::described((new SumUpCatalogueReader())->lines($file)));
     }
 
+    public function testPricesThatAFloatWouldRoundWrongAreKeptToTheCent(): void
+    {
+        $file = "Nom de l'article;Prix\r\nA;1,005\r\nB;2.675\r\nC;8.345\r\nD;abc\r\n";
+
+        self::assertSame([101, 268, 835, 0], array_map(static fn (ExternalLine $line): int => $line->unitPrice->amount(), (new SumUpCatalogueReader())->lines($file)));
+    }
+
     public function testReadsWindowsEncodedFilesAndSkipsVariationsBeforeTheFirstItem(): void
     {
         $file = mb_convert_encoding("Item name,Variations,Price\r\n,Orphan,5\r\nCafé,,3.50\r\n", 'Windows-1252', 'UTF-8');

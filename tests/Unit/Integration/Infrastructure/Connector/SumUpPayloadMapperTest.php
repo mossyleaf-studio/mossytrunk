@@ -34,6 +34,19 @@ final class SumUpPayloadMapperTest extends TestCase
         self::assertSame(50, $sale->lines[2]->unitPrice->amount());
     }
 
+    public function testAmountsThatAFloatWouldRoundWrongAreKeptToTheCent(): void
+    {
+        $sale = (new SumUpPayloadMapper())->sale([
+            'transaction_code' => 'T1',
+            'timestamp' => '2030-03-14T10:00:00Z',
+            'amount' => 1.005,
+            'products' => [['name' => 'Forêt', 'price' => 2.675, 'quantity' => 1], ['name' => 'Mousse', 'price' => '8.345', 'quantity' => 1]],
+        ]);
+
+        self::assertSame(101, $sale->charged->amount());
+        self::assertSame([268, 835], array_map(static fn (ExternalLine $line): int => $line->unitPrice->amount(), $sale->lines));
+    }
+
     public function testKeypadAmountsHaveNoName(): void
     {
         $sale = (new SumUpPayloadMapper())->sale([
