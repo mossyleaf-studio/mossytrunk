@@ -30,7 +30,7 @@ final readonly class OrderSupplies
         if (null === $twin) {
             $this->supplies->add(new OrderSupply($this->order, $key->productId, $supply, $quantity, $cost));
         } else {
-            $twin->add($quantity, $cost);
+            $twin->add(Takings::at(new Ulid(), $quantity), $cost);
         }
     }
 
@@ -44,7 +44,7 @@ final readonly class OrderSupplies
             if (null === $twin) {
                 $this->supplies->add($supply->copyInto($this->order));
             } else {
-                $twin->add($supply->quantity(), $supply->cost());
+                $twin->add($supply->takings(), $supply->cost());
             }
         }
     }
