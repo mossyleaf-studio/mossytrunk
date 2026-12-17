@@ -238,6 +238,25 @@
     },
     "restricted": [
         {
+            "paths": ["src/Integration/Infrastructure/Connector/*"],
+            "pattern": "->request\\(",
+            "reason": "a connector sends its requests through one HTTP class per service (EtsyHttp) where the status mapping (401, 429, empty answers) lives once: a new request goes there",
+            "allow": [
+                "src/Integration/Infrastructure/Connector/Etsy/EtsyHttp.php",
+                "src/Integration/Infrastructure/Connector/Etsy/EtsyOAuth.php",
+                "src/Integration/Infrastructure/Connector/SumUp/SumUpApiGateway.php",
+                "src/Integration/Infrastructure/Connector/SumUp/ShowSumUpTransactionCommand.php",
+                "src/Integration/Infrastructure/Connector/Website/WebsiteApiGateway.php"
+            ],
+            "allowReasons": {
+                "src/Integration/Infrastructure/Connector/Etsy/EtsyHttp.php": "the one HTTP class of Etsy",
+                "src/Integration/Infrastructure/Connector/Etsy/EtsyOAuth.php": "the token endpoint is called without a bearer token and answers its own errors",
+                "src/Integration/Infrastructure/Connector/SumUp/SumUpApiGateway.php": "SumUp has no HTTP class yet: its gateway sends its own requests",
+                "src/Integration/Infrastructure/Connector/SumUp/ShowSumUpTransactionCommand.php": "a debug command that reads one raw transaction through the gateway",
+                "src/Integration/Infrastructure/Connector/Website/WebsiteApiGateway.php": "the Website has no HTTP class yet: its gateway sends its own requests"
+            }
+        },
+        {
             "paths": ["src/Identity/Application/*"],
             "pattern": "workspaces->findByName\\(",
             "reason": "an invitation joins a workspace an invitation opened (findInvitedByName), and a name is only checked for being taken (nameTaken): a workspace is never found by a free-text name"
