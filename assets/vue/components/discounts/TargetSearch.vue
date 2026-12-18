@@ -14,6 +14,7 @@ import {
     ComboboxPortal,
     ComboboxRoot,
     ComboboxViewport,
+    useFilter,
 } from 'reka-ui';
 import TargetChip from './TargetChip.vue';
 import TypeMark from '../ui/TypeMark.vue';
@@ -32,17 +33,20 @@ const { t } = useI18n();
 const search = ref('');
 const picked = computed({
     get: () => [...new Set(targets.value.map(targetKey))],
-    set: (keys) => { targets.value = pickTargets(targets.value, keys); },
+    set: (keys) => {
+        targets.value = pickTargets(targets.value, keys);
+        search.value = '';
+    },
 });
 const held = computed(() => new Set(picked.value));
-const offeredTypes = computed(() => props.types.filter((type) => !type.archived || held.value.has(`type:${type.id}`)));
-const offeredProducts = computed(() => props.products.filter((product) => !product.archived || held.value.has(`product:${product.id}`)));
-
-const onOpen = (open) => { if (!open) search.value = ''; };
+const { contains } = useFilter({ sensitivity: 'base' });
+const matches = (text) => contains(text, search.value);
+const offeredTypes = computed(() => props.types.filter((type) => (!type.archived || held.value.has(`type:${type.id}`)) && matches(type.name)));
+const offeredProducts = computed(() => props.products.filter((product) => (!product.archived || held.value.has(`product:${product.id}`)) && matches(`${product.displayName} ${product.typeName}`)));
 </script>
 
 <template>
-    <ComboboxRoot v-model="picked" v-model:search-term="search" multiple open-on-focus open-on-click :reset-search-term-on-select="false" @update:open="onOpen">
+    <ComboboxRoot v-model="picked" multiple ignore-filter open-on-focus open-on-click>
         <ComboboxAnchor class="control target-search">
             <TargetChip
                 v-for="(target, position) in targets"
@@ -53,7 +57,7 @@ const onOpen = (open) => { if (!open) search.value = ''; };
                 :invalid="invalidAt(position)"
                 @remove="targets.splice(position, 1)"
             />
-            <ComboboxInput class="target-search__input" :placeholder="t('discounts.form.addTarget')" :aria-label="label" />
+            <ComboboxInput v-model="search" class="target-search__input" :placeholder="t('discounts.form.addTarget')" :aria-label="label" />
         </ComboboxAnchor>
         <ComboboxPortal>
             <ComboboxContent class="popover target-search__content" position="popper" :side-offset="4">

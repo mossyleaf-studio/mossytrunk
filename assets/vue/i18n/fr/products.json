@@ -287,7 +287,6 @@
         "color": "Couleur",
         "create": "Créer le type",
         "select": "Type",
-        "createOption": "＋ Créer un type…",
         "newName": "Nom du nouveau type",
         "nameRequired": "Le nom du type est obligatoire.",
         "choose": "Choisir un type…",
@@ -325,12 +324,7 @@
         "archivedHint": "Ils ne sont plus proposés, et leurs produits sont archivés avec eux.",
         "removeConfirm": "Supprimer le type",
         "save": "Enregistrer le type",
-        "editTitle": "Modifier le type",
-        "menu": {
-            "edit": "Modifier",
-            "archive": "Archiver",
-            "remove": "Supprimer"
-        }
+        "editTitle": "Modifier le type"
     },
     "colors": {
         "label": "Couleur du type",

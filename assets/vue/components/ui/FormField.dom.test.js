@@ -25,6 +25,13 @@ describe('FormField', () => {
         expect(field.querySelector('.form-field__line').textContent.replace(/\s+/g, ' ')).toBe('Prix facultatif principal');
     });
 
+    it('puts a below aside on its own line of the label row', async () => {
+        await mount({ label: 'Prix', aside: 'principal', asideBelow: true });
+        const aside = host.querySelector('.form-field__line .form-field__aside');
+        expect(aside.classList.contains('form-field__aside--below')).toBe(true);
+        expect(aside.textContent).toBe('principal');
+    });
+
     it('keeps the aside inside the accessible name of a label field', async () => {
         await mount({ label: 'Prix Etsy', aside: 'suit Marchés' });
         expect(host.querySelector('label').textContent).toContain('suit Marchés');

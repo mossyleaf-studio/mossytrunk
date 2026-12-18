@@ -45,6 +45,12 @@ function onDesignSaved({ name, id }) {
     leaveAfterSave(`/designs/${id}`);
 }
 
+async function createCollection(name) {
+    const created = await props.actions.saveCollection(null, { name });
+    await props.actions.load();
+    return created;
+}
+
 async function onCollectionSaved(name) {
     collectionOpen.value = false;
     await done(t(editingCollection.value ? 'designs.page.collectionUpdated' : 'designs.page.collectionCreated', { name }));
@@ -69,7 +75,7 @@ defineExpose({ newDesign, openCollection, openGabarits: () => { gabaritsOpen.val
 
 <template>
     <FormModal v-model:open="designOpen" :title="t('designs.page.newDesign')">
-        <DesignForm :collections="collections" :gabarits="gabarits" :collection-id="designCollectionId" :submit="actions.createDesign" @saved="onDesignSaved" @cancel="designOpen = false" />
+        <DesignForm :collections="collections" :gabarits="gabarits" :collection-id="designCollectionId" :submit="actions.createDesign" :create-collection="createCollection" @saved="onDesignSaved" @cancel="designOpen = false" />
     </FormModal>
     <FormModal v-model:open="collectionOpen" size="sm" :context="editingCollection?.name" :title="editingCollection ? t('designs.page.editCollection') : t('designs.page.newCollection')">
         <CollectionForm :collection="editingCollection" :submit="(payload) => actions.saveCollection(editingCollection?.id, payload)" @saved="onCollectionSaved" @cancel="collectionOpen = false" />

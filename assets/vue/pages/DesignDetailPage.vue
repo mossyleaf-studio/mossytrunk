@@ -28,10 +28,15 @@ import { useSaved } from '../composables/useSaved.ts';
 const props = defineProps<{ designId: string }>();
 
 const { design, loadError: designError, load, update, remove, workOn, decline, adjust, withdraw, tick, validate } = useDesign(props.designId);
-const { board, loadError: boardError, load: loadBoard } = useDesignBoard();
+const { board, loadError: boardError, load: loadBoard, saveCollection } = useDesignBoard();
 const { gabarits, loadError: gabaritsError, load: loadGabarits } = useGabarits();
 const { load: loadTypes } = useProductTypes();
 const { designRelease, loadError: releaseError, load: loadRelease } = useDesignRelease(props.designId);
+async function createCollection(name: string) {
+    const created = await saveCollection(null, { name });
+    await loadBoard();
+    return created;
+}
 const failure = firstError(designError, boardError, gabaritsError, releaseError);
 const releases = useReleaseActions({ reload: loadRelease });
 const { run } = useMutation({ reload: () => load() });
@@ -163,7 +168,7 @@ onMounted(reload);
             <ReleaseForm :owner="{ kind: 'design', id: designId }" :release="ownRelease" @saved="onReleaseSaved" @cancel="releaseOpen = false" />
         </FormModal>
         <FormModal v-model:open="editOpen" :context="design?.name" :title="t('designs.detail.editTitle')">
-            <DesignForm v-if="design" :design="design" :collections="board?.collections ?? []" :submit="update" @saved="onSaved" @cancel="editOpen = false" />
+            <DesignForm v-if="design" :design="design" :collections="board?.collections ?? []" :submit="update" :create-collection="createCollection" @saved="onSaved" @cancel="editOpen = false" />
         </FormModal>
     </AppLayout>
 </template>

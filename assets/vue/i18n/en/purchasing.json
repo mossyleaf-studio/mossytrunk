@@ -70,6 +70,7 @@
     "form": {
         "supplier": "Supplier",
         "orderedOn": "Ordered on",
+        "orderSection": "Order",
         "orderedProducts": "Ordered products",
         "product": "Product",
         "quantity": "Quantity",
@@ -79,7 +80,7 @@
         "totalPriceOf": "Total price of {label}",
         "remove": "Remove {label}",
         "products": "Subtotal",
-        "extras": "Discount and delivery",
+        "extras": "Fees and total",
         "extrasHint": "The discount is split by line price, delivery equally between lines.",
         "discount": "Overall discount",
         "deliveryFees": "Delivery fees",
@@ -172,7 +173,7 @@
         "leadTimeUnit": "days"
     },
     "supplierSelect": {
-        "new": "New supplier…",
+        "new": "New supplier",
         "placeholder": "Choose a supplier",
         "label": "Supplier",
         "namePlaceholder": "E.g. Lakeside Printing",

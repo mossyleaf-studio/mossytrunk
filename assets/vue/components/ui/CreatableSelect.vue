@@ -1,9 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { Plus } from '@lucide/vue';
 import BaseButton from './BaseButton.vue';
 import BaseSelect from './BaseSelect.vue';
 import FieldError from './FieldError.vue';
+import IconButton from './IconButton.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const props = defineProps({
@@ -11,7 +13,7 @@ const props = defineProps({
     create: { type: Function, required: true },
     label: { type: String, required: true },
     placeholder: { type: String, required: true },
-    createOption: { type: String, required: true },
+    createLabel: { type: String, required: true },
     nameLabel: { type: String, required: true },
     namePlaceholder: { type: String, default: '' },
     nameRequired: { type: String, default: null },
@@ -20,26 +22,16 @@ const emit = defineEmits(['creating']);
 const model = defineModel({ type: String, default: '' });
 const { t } = useI18n();
 
-const CREATE = '__create__';
 const creating = ref(false);
 const newName = ref('');
 const error = ref(null);
 const { saving, errors, run } = useFormSubmit('name');
 const vFocus = { mounted: (element) => element.focus() };
 
-const choices = computed(() => [...props.options, { value: CREATE, label: props.createOption }]);
-
-const selected = computed({
-    get: () => model.value,
-    set: (value) => {
-        if (value === CREATE) {
-            creating.value = true;
-            emit('creating');
-            return;
-        }
-        model.value = value;
-    },
-});
+function start() {
+    creating.value = true;
+    emit('creating');
+}
 
 function close() {
     creating.value = false;
@@ -69,7 +61,10 @@ function cancel() {
 
 <template>
     <div class="creatable-select">
-        <BaseSelect v-if="!creating" v-model="selected" :options="choices" :placeholder="placeholder" :aria-label="label" />
+        <div v-if="!creating" class="creatable-select__pick">
+            <BaseSelect v-model="model" :options="options" :placeholder="placeholder" :aria-label="label" />
+            <IconButton :icon="Plus" :label="createLabel" @click="start" />
+        </div>
         <div v-else class="creatable-select__create">
             <input
                 v-model="newName"
@@ -93,5 +88,7 @@ function cancel() {
 
 <style scoped>
 .creatable-select { display: flex; flex-direction: column; gap: var(--space-1); }
+.creatable-select__pick { display: flex; align-items: center; gap: var(--space-2); }
+.creatable-select__pick > :first-child { flex: 1; min-width: 0; }
 .creatable-select__create { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius); background: var(--color-bg); }
 </style>

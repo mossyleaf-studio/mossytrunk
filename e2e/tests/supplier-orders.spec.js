@@ -28,7 +28,7 @@ test('order from a new supplier, receive more than ordered, and stock the real u
     await page.goto('/supplier-orders');
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).locator('form');
-    await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), 'Nouveau fournisseur…');
+    await form.getByRole('button', { name: 'Nouveau fournisseur' }).click();
     await form.getByLabel('Nom du nouveau fournisseur').fill(supplier);
     await form.getByRole('button', { name: 'Créer', exact: true }).click();
     await expect(form.getByRole('combobox', { name: 'Fournisseur' })).toHaveText(supplier);
@@ -72,6 +72,44 @@ test('order from a new supplier, receive more than ordered, and stock the real u
     const productRow = page.getByRole('row').filter({ hasText: product.name });
     await expect(productRow).toContainText('24');
     await expect(productRow).toContainText('2,67');
+});
+
+test('the supplier order form groups its fields into Commande, Produits commandés and Frais et total', async ({ page, request }) => {
+    await page.goto('/supplier-orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).locator('form').first();
+    const section = (title) => form.locator('section').filter({ has: page.getByRole('heading', { level: 3, name: title, exact: true }) });
+
+    await expect(form.getByRole('heading', { level: 3 })).toHaveText(['Commande', 'Produits commandés', 'Frais et total']);
+
+    const order = section('Commande');
+    await expect(order.getByRole('combobox', { name: 'Fournisseur' })).toBeVisible();
+    await expect(order.getByLabel('Référence fournisseur')).toBeVisible();
+    await expect(order.getByLabel('Commandée le')).toBeVisible();
+    await expect(order.getByLabel('Reçue le')).toHaveCount(0);
+
+    const products = section('Produits commandés');
+    await expect(products.getByRole('combobox', { name: 'Devise' })).toBeVisible();
+    await expect(products.getByRole('spinbutton', { name: 'Taux de change' })).toHaveCount(0);
+    await choose(page, products.getByRole('combobox', { name: 'Devise' }), 'Dollar ($)');
+    await expect(products.getByRole('spinbutton', { name: 'Taux de change' })).toBeVisible();
+
+    const fees = section('Frais et total');
+    await expect(fees.getByLabel('Frais de livraison')).toBeVisible();
+    await expect(fees.locator('.segmented')).toBeVisible();
+    await expect(fees.getByLabel('Remise globale')).toBeVisible();
+    await fees.getByRole('button', { name: 'Par le total payé' }).click();
+    await expect(fees.getByLabel('Total réellement payé')).toBeVisible();
+    await expect(fees.getByText('Remise déduite')).toBeVisible();
+
+    await form.getByRole('combobox', { name: 'Fournisseur' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(order.getByRole('button', { name: 'Nouveau fournisseur' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(form.getByLabel('Référence fournisseur')).toBeFocused();
+    await form.getByLabel('Frais de livraison').focus();
+    await page.keyboard.press('Tab');
+    await expect(fees.locator('.segmented').locator(':focus')).toHaveCount(1);
 });
 
 test('create a supply from the order form, correct the order once received, then merge another order into it', async ({ page, request }) => {

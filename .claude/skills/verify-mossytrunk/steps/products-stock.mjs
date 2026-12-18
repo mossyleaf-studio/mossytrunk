@@ -47,7 +47,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await shot('create-lierre-saved');
 
     form = await newProductForm();
-    await choose(form.getByRole('combobox', { name: 'Type' }), '＋ Créer un type…');
+    await form.getByRole('button', { name: 'Nouveau type de produit' }).click();
     await form.getByRole('textbox', { name: 'Nom du nouveau type' }).fill('Verify');
     await form.getByRole('button', { name: 'Créer', exact: true }).click();
     await form.getByRole('combobox', { name: 'Type' }).filter({ hasText: 'Verify' }).waitFor();
