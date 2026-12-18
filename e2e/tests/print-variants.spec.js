@@ -34,6 +34,7 @@ test('a design drops A4 from its Print declination, and a discount on A3 prints 
 
     await expect(page.getByRole('heading', { level: 1, name: design })).toBeVisible();
     const card = page.getByRole('article', { name: gabarit });
+    await card.getByRole('button', { name: /Modifier le produit/ }).click();
     const a4 = card.getByRole('button', { name: 'A4', exact: true });
     await expect(a4).toHaveAttribute('aria-pressed', 'true');
     await a4.click();
