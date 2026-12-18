@@ -118,57 +118,59 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
             </p>
             <p v-if="otherDraftKept" class="supplier-order-form__draft" role="status">{{ t('purchasing.form.draftKept') }}</p>
 
-            <FormSection>
-                <FormRow tracks="2 1">
+            <FormSection :title="t('purchasing.form.orderSection')">
+                <FormRow>
                     <FormField as="group" :label="t('purchasing.form.supplier')" :error="errors.supplierId">
                         <SupplierSelect v-model="form.supplierId" :suppliers="suppliers" :save="saveSupplier" />
                     </FormField>
+                    <FormField :label="t('purchasing.form.supplierReference')" :error="errors.supplierReference" :hint="t('purchasing.form.supplierReferenceHint')" optional>
+                        <input v-model="form.supplierReference" type="text" maxlength="100" autocomplete="off">
+                    </FormField>
+                </FormRow>
+                <FormRow :tracks="received ? '1 1' : '1'">
                     <FormField as="group" :label="t('purchasing.form.orderedOn')" :error="errors.orderedOn">
                         <BaseDatePicker v-model="form.orderedOn" :aria-label="t('purchasing.form.orderedOn')" />
                     </FormField>
+                    <FormField v-if="received" as="group" :label="t('purchasing.form.receivedOn')" :error="errors.receivedOn">
+                        <BaseDatePicker :model-value="form.receivedOn ?? ''" :aria-label="t('purchasing.form.receivedOn')" @update:model-value="form.receivedOn = $event" />
+                    </FormField>
                 </FormRow>
-                <FormRow tracks="1 1 1">
+            </FormSection>
+
+            <FormSection :title="t('purchasing.form.orderedProducts')" :description="received ? t('purchasing.form.receivedHint') : undefined">
+                <FormRow :tracks="dollars ? '1 1' : '1'">
                     <FormField as="group" :label="t('purchasing.form.currency')" :error="errors.currency">
                         <BaseSelect v-model="form.currency" :options="currencyOptions" :aria-label="t('purchasing.form.currency')" />
                     </FormField>
                     <FormField v-if="dollars" as="group" :label="t('purchasing.form.exchangeRate')" :error="errors.exchangeRate" :aside="t('purchasing.form.exchangeRateAside')">
                         <BaseNumberField v-model="form.exchangeRate" :min="0" :step="0.01" :format-options="rateFormat" :label="t('purchasing.form.exchangeRate')" />
                     </FormField>
-                    <FormField v-if="received" as="group" :label="t('purchasing.form.receivedOn')" :error="errors.receivedOn">
-                        <BaseDatePicker :model-value="form.receivedOn ?? ''" :aria-label="t('purchasing.form.receivedOn')" @update:model-value="form.receivedOn = $event" />
-                    </FormField>
                 </FormRow>
-                <FormField :label="t('purchasing.form.supplierReference')" :error="errors.supplierReference" :hint="t('purchasing.form.supplierReferenceHint')" optional>
-                    <input v-model="form.supplierReference" type="text" maxlength="100" autocomplete="off" class="control--medium">
-                </FormField>
-            </FormSection>
-
-            <FormSection :title="t('purchasing.form.orderedProducts')" :description="received ? t('purchasing.form.receivedHint') : undefined">
                 <PurchaseLinePicker v-model:mode="pickerMode" v-model:product-id="pickedProductId" :products="products" @add="onAdd" @create="productOpen = true" />
                 <SupplierOrderLines v-model:lines="form.lines" v-model:groups="form.groups" :currency="form.currency" :received="received" :errors="errors" :prices="prices" :unit-costs="unitCosts" :subtotal="subtotal" />
             </FormSection>
 
             <FormSection :title="t('purchasing.form.extras')" :description="t('purchasing.form.extrasHint')">
-                <FormRow>
-                    <FormField :label="t('purchasing.form.deliveryFees')" :error="errors.deliveryFees">
-                        <BaseMoneyField v-model="form.deliveryFees" :currency="form.currency" />
-                    </FormField>
+                <FormField :label="t('purchasing.form.deliveryFees')" :error="errors.deliveryFees">
+                    <BaseMoneyField v-model="form.deliveryFees" :currency="form.currency" class="control--short" />
+                </FormField>
+                <div class="supplier-order-form__adjust">
                     <FormField as="group" :label="t('purchasing.form.adjustBy')">
                         <ChoiceGroup v-model="adjustBy" class="segmented" :aria-label="t('purchasing.form.adjustBy')">
                             <ToggleGroupItem :value="BY_DISCOUNT" class="segmented__item">{{ t('purchasing.form.byDiscount') }}</ToggleGroupItem>
                             <ToggleGroupItem :value="BY_PAID" class="segmented__item">{{ t('purchasing.form.byPaid') }}</ToggleGroupItem>
                         </ChoiceGroup>
                     </FormField>
-                </FormRow>
-                <FormField v-if="adjustBy === BY_DISCOUNT" :label="t('purchasing.form.discount')" :error="errors.discount">
-                    <BaseMoneyField v-model="form.discount" :currency="form.currency" class="control--short" />
-                </FormField>
-                <template v-else>
-                    <FormField :label="t('purchasing.form.paid')" :error="errors.paid ?? (paidTooHigh ? t('purchasing.form.paidTooHigh') : undefined)" :hint="t('purchasing.form.paidHint')">
-                        <BaseMoneyField v-model="paid" :currency="form.currency" class="control--short" />
+                    <FormField v-if="adjustBy === BY_DISCOUNT" :label="t('purchasing.form.discount')" :error="errors.discount">
+                        <BaseMoneyField v-model="form.discount" :currency="form.currency" class="control--short" />
                     </FormField>
-                    <p class="supplier-order-form__deduced">{{ t('purchasing.form.discountFromPaid') }} <MoneyAmount :cents="discount" :currency="form.currency" /></p>
-                </template>
+                    <template v-else>
+                        <FormField :label="t('purchasing.form.paid')" :error="errors.paid ?? (paidTooHigh ? t('purchasing.form.paidTooHigh') : undefined)" :hint="t('purchasing.form.paidHint')">
+                            <BaseMoneyField v-model="paid" :currency="form.currency" class="control--short" />
+                        </FormField>
+                        <p class="supplier-order-form__deduced">{{ t('purchasing.form.discountFromPaid') }} <MoneyAmount :cents="discount" :currency="form.currency" /></p>
+                    </template>
+                </div>
                 <p class="supplier-order-form__total">{{ t('purchasing.form.totalPaid') }} <strong><MoneyAmount :cents="total" :currency="form.currency" /></strong>
                     <span v-if="dollars" class="supplier-order-form__in-euros">{{ t('purchasing.form.inEuros', { amount: formatCents(inEuros(total)) }) }}</span></p>
             </FormSection>
@@ -198,5 +200,6 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
 .supplier-order-form__total strong { font-family: var(--font-display); font-size: var(--font-size-xl); font-weight: 400; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .supplier-order-form__draft { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-accent-soft); font-size: var(--font-size-md); }
 .supplier-order-form__in-euros { color: var(--color-muted); font-size: var(--font-size-sm); }
+.supplier-order-form__adjust { display: flex; flex-direction: column; gap: var(--space-2); }
 .supplier-order-form__deduced { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
 </style>
