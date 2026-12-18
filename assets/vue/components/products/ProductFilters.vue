@@ -8,6 +8,7 @@ import MultiSelectFilter from '../ui/MultiSelectFilter.vue';
 
 defineProps({
     typeOptions: { type: Array, required: true },
+    collectionOptions: { type: Array, default: () => [] },
     variantOptions: { type: Array, default: () => [] },
     archivedCount: { type: Number, default: 0 },
     count: { type: String, default: null },
@@ -15,6 +16,7 @@ defineProps({
     selecting: { type: Boolean, default: false },
 });
 const typeIds = defineModel('typeIds', { type: Array, default: () => [] });
+const collectionIds = defineModel('collectionIds', { type: Array, default: () => [] });
 const variants = defineModel('variants', { type: Array, default: () => [] });
 const search = defineModel('search', { type: String, required: true });
 const archived = defineModel('archived', { type: Boolean, default: false });
@@ -37,6 +39,14 @@ const { t } = useI18n();
                 :label="t('products.filters.type')"
                 :all-label="t('products.filters.allTypes')"
                 :options="typeOptions"
+                :result-label="resultLabel"
+            />
+            <MultiSelectFilter
+                v-if="collectionOptions.length > 0"
+                v-model="collectionIds"
+                :label="t('products.filters.collection')"
+                :all-label="t('products.filters.allCollections')"
+                :options="collectionOptions"
                 :result-label="resultLabel"
             />
             <MultiSelectFilter

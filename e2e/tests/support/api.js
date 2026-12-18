@@ -37,6 +37,15 @@ export async function createProduct(request, { name = unique('Produit'), selling
     return { id, name, displayName, sellingPrice, buyingPrice, variants, type };
 }
 
+export async function createCollectionProduct(request, collectionId, { name = unique('Clairière') } = {}) {
+    const type = await createType(request, unique('Carte'));
+    const gabarit = await (await request.post('/api/gabarits', { data: { name: unique('Gabarit'), typeId: type.id, sellingPrice: 250, adaptations: [] } })).json();
+    const design = await (await request.post('/api/designs', { data: { name, collectionId, notes: '' } })).json();
+    expect((await request.post(`/api/designs/${design.id}/declinations`, { data: { gabaritId: gabarit.id } })).status()).toBe(201);
+    expect((await request.post(`/api/designs/${design.id}/validation`)).status()).toBe(200);
+    return { name, type };
+}
+
 export async function createEvent(request, { name = unique('Convention'), startDate = uniqueDay(), endDate = null, readyDaysBefore = null } = {}) {
     const response = await request.post('/api/events', {
         data: { name, location: 'Lyon', startDate, endDate: endDate ?? startDate, readyDaysBefore },

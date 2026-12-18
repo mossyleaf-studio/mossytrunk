@@ -4,7 +4,7 @@ import { pickOption } from './support/multiSelect.js';
 import { choose } from './support/select.js';
 import { fillDate } from './support/date.js';
 import { unique, uniqueTypeCode } from './support/unique.js';
-import { createEvent, createProduct, createType, defineVariants } from './support/api.js';
+import { createCollectionProduct, createEvent, createProduct, createType, defineVariants } from './support/api.js';
 
 const uniqueCode = (prefix) => `${prefix}${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`.toUpperCase();
 
@@ -176,6 +176,40 @@ test('filter by type and edit the selection in batch', async ({ page, request })
     const toAdd = batch.getByRole('group', { name: 'Variantes à ajouter' });
     await expect(toAdd.getByRole('button', { name: 'Mat' })).toBeVisible();
     await expect(toAdd.getByRole('button', { name: 'Brillant' })).toHaveCount(0);
+});
+
+test('filter by collection, keep it on reload and remove it from its tag', async ({ page, request }) => {
+    const collection = unique('Sous-bois');
+    const { id } = await (await request.post('/api/design-collections', { data: { name: collection, description: '' } })).json();
+    const inside = await createCollectionProduct(request, id);
+    const outside = await createProduct(request);
+
+    await page.goto('/products');
+    await pickOption(page, 'Collection', collection);
+    await expect(page.getByRole('row').filter({ hasText: inside.name })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: outside.displayName })).toHaveCount(0);
+    await expect(page.getByRole('row').filter({ hasText: inside.name })).toContainText(collection);
+
+    await page.reload();
+    await expect(page.getByRole('row').filter({ hasText: inside.name })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: outside.displayName })).toHaveCount(0);
+
+    await page.getByRole('button', { name: `Retirer Collection : ${collection}` }).click();
+    await expect(page.getByRole('row').filter({ hasText: outside.displayName })).toBeVisible();
+});
+
+test('the list shows the main channel price alone and the sales last', async ({ page, request }) => {
+    const shop = unique('Boutique');
+    await request.post('/api/sales-channels', { data: { name: shop, kind: 'online' } });
+    await createProduct(request);
+
+    await page.goto('/products');
+    const headers = page.getByRole('columnheader');
+    await expect(headers.filter({ hasText: shop })).toHaveCount(0);
+    await expect(headers.filter({ hasText: /^Ventes \d{4}$/ })).toHaveCount(1);
+    const names = (await headers.allInnerTexts()).map((name) => name.trim());
+    expect(names.slice(1, 5)).toEqual(['Nom', 'Type', 'Collection', 'Variantes']);
+    expect(names.at(-2)).toMatch(/^Ventes \d{4}$/);
 });
 
 test('the batch price date explains itself in a popover and a channel price opens its fields', async ({ page, request }) => {

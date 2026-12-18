@@ -149,11 +149,13 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
             <ProductFilters
                 v-model:kind="filters.kind.value"
                 v-model:type-ids="filters.typeIds.value"
+                v-model:collection-ids="filters.collectionIds.value"
                 v-model:variants="filters.variants.value"
                 v-model:archived="filters.archived.value"
                 v-model:search="filters.search.value"
                 :archived-count="filters.archivedCount.value"
                 :type-options="filters.typeOptions.value"
+                :collection-options="filters.collectionOptions.value"
                 :variant-options="filters.variantOptions.value"
                 :count="t('products.list.count', filters.filtered.value.length)"
                 :result-label="t('products.list.count', filters.filtered.value.length)"
