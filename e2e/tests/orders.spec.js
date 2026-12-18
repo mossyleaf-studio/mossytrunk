@@ -377,6 +377,18 @@ test('ticking orders swaps the toolbar for a bar summing them, and a refunded or
     await expect(toolbar).toBeVisible();
 });
 
+test('the source is the last column and a positive profit is green', async ({ page, request }) => {
+    const event = await createEvent(request);
+    const sticker = await createProduct(request, { name: unique('Sticker'), sellingPrice: 400, buyingPrice: 100 });
+    const placed = await (await request.post('/api/orders', {
+        data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: sticker.id, variant: null, quantity: 1 }] },
+    })).json();
+
+    await page.goto(`/orders?event=${event.id}`);
+    await expect(page.getByRole('columnheader').last()).toHaveText('Source');
+    await expect(page.getByRole('row').filter({ hasText: placed.reference }).locator('.money--positive')).toHaveCount(1);
+});
+
 test('filters that hide every order say so and can be cleared', async ({ page, request }) => {
     const event = await createEvent(request);
     const sticker = await createProduct(request, { name: unique('Sticker') });
