@@ -204,7 +204,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo("src/Stock/Domain/StockLots.php", "            if (!$counted($lot->id())) {\n")))
         self.assertEqual([], self.restricted_in_repo(path, "        if (!$stock->countedAfter($line->takenWith())) {\n"))
         self.assertEqual([], self.restricted_in_repo("src/Stock/Domain/StockLots.php", "            if (!$counted($lot->receivedWith())) {\n"))
-        keeper = "src/Stock/Application/StockKeeper.php"
+        keeper = "src/Stock/Application/SaleStock.php"
         self.assertEqual(1, len(self.restricted_in_repo(keeper, "            $this->cancellation->cancel($stock, $order->eventId(), $line->id(), $line->quantity());\n")))
         self.assertEqual([], self.restricted_in_repo(keeper, "            $this->cancellation->cancel($stock, $order->eventId(), $line->takenWith(), $line->quantity());\n"))
         self.assertEqual(1, len(self.restricted_in_repo(path, "                if ($line->isFor($key) && $line->id()->compare($check->id()) > 0) {\n")))
@@ -416,7 +416,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, "foreach ($this->products->findByIds($ids) as $product) {\n    $names[] = $product->name();\n}\n"))
         self.assertEqual([], self.restricted_in_repo(path, "foreach ($ids as $id) {\n    $names[] = $id;\n}\n$product = $this->products->get($id);\n"))
         self.assertEqual([], self.restricted_in_repo(path, "$names = array_map(static fn (Product $product): string => $product->name(), $this->products->findByIds($ids));\n"))
-        self.assertEqual([], self.restricted_in_repo("src/Stock/Application/StockKeeper.php", loop))
+        self.assertEqual([], self.restricted_in_repo("src/Stock/Application/SaleStock.php", loop))
         self.assertEqual([], self.restricted_in_repo("src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php", loop.replace("$this->products", "$this->scope")))
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         entry = next(entry for entry in config["restricted"] if "array_map" in entry["pattern"])
@@ -635,6 +635,33 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.params(method, {key: 9})))
         self.assertEqual(1, len(self.params("public function place(int $a): void {}", {key: 8})))
         self.assertEqual(1, len(self.params(method, {"src/Shop/Application/Gone.php::place": 8, key: 8})))
+
+    def public_methods(self, count, path="src/Shop/Application/Service.php", limits=None):
+        body = "".join("    public function m%d(): void {}\n" % number for number in range(count))
+        text = "final class Service\n{\n    public function __construct() {}\n%s}\n" % body
+        return self.repo("public-methods", [(path, text)], {"publicMethodLimits": limits or {}})
+
+    def test_a_service_with_more_than_five_public_methods_is_rejected(self):
+        self.assertEqual(1, len(self.public_methods(6)))
+        self.assertEqual([], self.public_methods(5))
+
+    def test_handlers_and_other_layers_are_not_counted(self):
+        self.assertEqual([], self.public_methods(6, "src/Shop/Application/Place/PlaceHandler.php"))
+        self.assertEqual([], self.public_methods(6, "src/Shop/Domain/Order.php"))
+        invoked = "final class Service\n{\n    public function __invoke(): void {}\n}\n"
+        self.assertEqual([], self.repo("public-methods", [("src/Shop/Application/Service.php", invoked)], {}))
+
+    def test_public_method_limits_are_ratchets(self):
+        path = "src/Shop/Application/Service.php"
+        self.assertEqual([], self.public_methods(7, limits={path: {"max": 7, "reason": "frozen"}}))
+        self.assertEqual(1, len(self.public_methods(8, limits={path: {"max": 7, "reason": "frozen"}})))
+        self.assertEqual(1, len(self.public_methods(5, limits={path: {"max": 7, "reason": "frozen"}})))
+        self.assertEqual(1, len(self.public_methods(6, limits={"src/Shop/Application/Gone.php": {"max": 6, "reason": "x"}, path: {"max": 6, "reason": "x"}})))
+
+    def test_no_frozen_public_method_limit_goes_without_a_reason(self):
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        self.assertTrue(all(entry["reason"] for entry in config["publicMethodLimits"].values()))
+        self.assertNotIn("src/Stock/Application/SaleStock.php", config["publicMethodLimits"])
 
     def ports(self, methods, path="src/Integration/Infrastructure/Connector/Etsy/EtsyGateway.php"):
         body = "".join("    public function m%d(int $a): void;\n" % number for number in range(methods))
@@ -911,7 +938,7 @@ class LocalRulesTest(unittest.TestCase):
             config = {"onlyCallers": [self.configured("onlyCallers", method=method)]}
             call = "$lot->%s(1);\n" % method
             self.assertEqual(1, len(self.repo("only-callers", [("src/Stock/Domain/StockItem.php", call)], config)))
-            self.assertEqual(1, len(self.repo("only-callers", [("src/Stock/Application/StockKeeper.php", call)], config)))
+            self.assertEqual(1, len(self.repo("only-callers", [("src/Stock/Application/SaleStock.php", call)], config)))
             self.assertEqual([], self.repo("only-callers", [("src/Stock/Domain/StockLots.php", call)], config))
             self.assertEqual([], self.repo("only-callers", [("tests/Unit/Stock/Domain/StockLotsTest.php", call)], config))
 

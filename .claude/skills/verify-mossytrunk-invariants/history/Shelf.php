@@ -13,7 +13,8 @@ use App\Shared\Domain\CostLabel;
 use App\Stock\Application\CountedGap;
 use App\Stock\Application\LaterTakings;
 use App\Stock\Application\MovedTakings;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\SaleStock;
+use App\Stock\Application\VariantStock;
 use App\Stock\Application\WithdrawalCancellation;
 use App\Event\Domain\Event;
 use App\Identity\Domain\Workspace;
@@ -34,7 +35,6 @@ use App\Shared\Domain\DateRange;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Stock\Domain\LotOrigin;
-use App\Stock\Domain\ProductStockSettingRepository;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockCount;
@@ -75,7 +75,8 @@ final class Shelf
     private array $expected = [];
 
     private SalesChannel $channel;
-    private StockKeeper $keeper;
+    private SaleStock $keeper;
+    private VariantStock $variants;
     private SupplierOrderStock $parcelStock;
     private Supplier $supplier;
     private \DateTimeImmutable $now;
@@ -121,7 +122,8 @@ final class Shelf
         $orders = $stub(OrderRepository::class);
         $orders->method('selling')->willReturnCallback(fn (): array => array_values($this->orders));
         $orders->method('using')->willReturnCallback(fn (): array => array_values($this->orders));
-        $this->keeper = new StockKeeper($stock, $checks, $products, new WithdrawalCancellation($checks, $laterTakings = new LaterTakings($orders), new CountedGap($checks, $laterTakings)), new MovedTakings($stock, $orders), $stub(ProductStockSettingRepository::class));
+        $this->keeper = new SaleStock($stock, $checks, $products, new WithdrawalCancellation($checks, $laterTakings = new LaterTakings($orders), new CountedGap($checks, $laterTakings)));
+        $this->variants = new VariantStock($stock, $checks, new MovedTakings($stock, $orders));
         $this->parcelStock = new SupplierOrderStock($products, $stock, new MissingCosts($orders), new RevisedLotCosts($orders));
     }
 
@@ -464,7 +466,7 @@ final class Shelf
         if (!$this->isOffered($from)) {
             return;
         }
-        $this->keeper->move($this->products[$source], $variant, $this->products[$target], $targetVariant);
+        $this->variants->move($this->products[$source], $variant, $this->products[$target], $targetVariant);
         foreach ($this->parcels as $parcel) {
             $parcel->moveItem(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
         }

@@ -10,7 +10,7 @@ use App\Product\Domain\Product;
 use App\Shared\Application\MovedItemFollower;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\SellableItem;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\VariantStock;
 use App\Stock\Domain\StockRepository;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -22,7 +22,7 @@ final readonly class SalesHistoryMove
     public function __construct(
         private OrderRepository $orders,
         private MovedSales $movedSales,
-        private StockKeeper $stock,
+        private VariantStock $stock,
         private StockRepository $stockItems,
         private ExternalItemRepository $externalItems,
         #[AutowireIterator('app.moved_item_follower')]

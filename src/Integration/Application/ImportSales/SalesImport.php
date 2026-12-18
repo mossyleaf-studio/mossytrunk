@@ -11,7 +11,7 @@ use App\Integration\Domain\ServiceConnection;
 use App\Sales\Application\OrderChannel;
 use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\BusinessTime;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\SaleStock;
 use App\Stock\Domain\StockCheck;
 
 final class SalesImport
@@ -37,7 +37,7 @@ final class SalesImport
         public readonly string $discountLabel,
         private readonly EventRepository $events,
         private readonly OrderChannel $orderChannel,
-        private readonly StockKeeper $stock,
+        private readonly SaleStock $stock,
     ) {
     }
 

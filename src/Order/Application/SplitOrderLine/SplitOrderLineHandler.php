@@ -9,7 +9,7 @@ use App\Order\Application\OrderPricing;
 use App\Order\Domain\OrderRepository;
 use App\Sales\Domain\SalesChannelRepository;
 use App\Shared\Application\Transaction;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\SaleStock;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class SplitOrderLineHandler
@@ -17,7 +17,7 @@ final readonly class SplitOrderLineHandler
     public function __construct(
         private OrderRepository $orders,
         private OrderPricing $pricing,
-        private StockKeeper $stock,
+        private SaleStock $stock,
         private ImportDiscountLabel $discountLabel,
         private Transaction $transaction,
         private SalesChannelRepository $channels,
