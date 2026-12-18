@@ -7,6 +7,7 @@ namespace App\Integration\Presentation\Api;
 use App\Integration\Application\CataloguePublication;
 use App\Shared\Application\OwnTransaction;
 use App\Shared\Presentation\RouteRequirement;
+use App\Shared\Presentation\TimeLimit;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
@@ -17,10 +18,8 @@ final class PublishCatalogueController extends AbstractController
 {
     private const int PUBLISH_TIME_LIMIT_SECONDS = 300;
 
-    public function __invoke(string $service, CataloguePublication $publication): JsonResponse
+    public function __invoke(string $service, CataloguePublication $publication, TimeLimit $timeLimit): JsonResponse
     {
-        set_time_limit(self::PUBLISH_TIME_LIMIT_SECONDS);
-
-        return $this->json($publication($service));
+        return $this->json($timeLimit->allow(self::PUBLISH_TIME_LIMIT_SECONDS, static fn () => $publication($service)));
     }
 }

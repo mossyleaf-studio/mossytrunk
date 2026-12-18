@@ -7,6 +7,7 @@ namespace App\Integration\Presentation\Api;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Shared\Application\OwnTransaction;
 use App\Shared\Presentation\RouteRequirement;
+use App\Shared\Presentation\TimeLimit;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
@@ -17,10 +18,8 @@ final class ImportSalesController extends AbstractController
 {
     private const int IMPORT_TIME_LIMIT_SECONDS = 300;
 
-    public function __invoke(string $service, ImportSalesHandler $import): JsonResponse
+    public function __invoke(string $service, ImportSalesHandler $import, TimeLimit $timeLimit): JsonResponse
     {
-        set_time_limit(self::IMPORT_TIME_LIMIT_SECONDS);
-
-        return $this->json($import($service));
+        return $this->json($timeLimit->allow(self::IMPORT_TIME_LIMIT_SECONDS, static fn () => $import($service)));
     }
 }
