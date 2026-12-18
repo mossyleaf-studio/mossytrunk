@@ -128,6 +128,24 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n}\n\nasync function other() {\n    await load();\n    await orderRestock(id);\n"))
         self.assertEqual([], self.scan("sequential-writes", "assets/vue/composables/usePlanning.js", two))
 
+    def test_a_page_header_holds_one_primary_and_no_icon_only_button(self):
+        path = "assets/vue/pages/EventDetailPage.vue"
+
+        def header(body):
+            return "<template>\n    <AppLayout :title=\"t('x')\">\n        <template #actions>\n%s        </template>\n    </AppLayout>\n</template>\n" % body
+
+        two = "            <BaseButton>A</BaseButton>\n            <BaseButton variant=\"primary\">B</BaseButton>\n"
+        self.assertEqual(1, len(self.scan("page-header", path, header(two))))
+        confirm = "            <BaseButton>A</BaseButton>\n            <ConfirmButton\n                variant=\"primary\"\n                label=\"B\"\n            />\n"
+        self.assertEqual(1, len(self.scan("page-header", path, header(confirm))))
+        one = "            <BaseButton variant=\"secondary\">A</BaseButton>\n            <ConfirmButton label=\"D\" />\n            <BaseButton @click=\"go\">B</BaseButton>\n"
+        self.assertEqual([], self.scan("page-header", path, header(one)))
+        self.assertEqual(1, len(self.scan("page-header", path, header("            <IconButton :icon=\"X\" label=\"x\" />\n"))))
+        self.assertEqual(1, len(self.scan("page-header", path, header("            <ConfirmButton :icon=\"Trash2\" label=\"x\" />\n"))))
+        inner = "<template>\n    <AppLayout title=\"x\">\n        <BaseCard>\n            <template #actions>\n                <BaseButton>A</BaseButton><BaseButton>B</BaseButton>\n            </template>\n        </BaseCard>\n    </AppLayout>\n</template>\n"
+        self.assertEqual([], self.scan("page-header", path, inner))
+        self.assertEqual([], self.scan("page-header", "assets/vue/components/x/Y.vue", header(two)))
+
     def test_minus_one_sent_for_a_missing_value_is_rejected(self):
         self.assertEqual(1, len(self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -1,\n")))
         self.assertEqual([], self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -10,\n"))
@@ -359,7 +377,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo(path, "    public static function normalizeEmail(string $email): string\n")))
         self.assertEqual([], self.restricted_in_repo(path, "    public static function join(string $accountId, Email $email): self\n"))
         self.assertEqual([], self.restricted_in_repo("src/Identity/Domain/Email.php", "    public static function of(string $address): self\n"))
-        self.assertEqual([], self.restricted_in_repo("src/Product/Domain/ProductType.php", "    public static function normalizedCode(string $code): string\n"))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Product/Domain/ProductType.php", "    public static function normalizedCode(string $code): string\n")))
 
     def test_a_channel_a_design_and_a_supplier_order_are_removed_through_their_removal_service(self):
         self.assertEqual(1, len(self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", "$this->channels->remove($channel);\n")))
@@ -1055,14 +1073,31 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", single)], config))
 
     def test_a_domain_value_is_never_cut_silently(self):
-        entry = {"paths": ["src/*/Domain/*"], "pattern": r"\b(mb_)?substr\(", "allow": ["src/Integration/Domain/ExternalItem.php"], "reason": "refuse or keep whole"}
+        entry = {"paths": ["src/*/Domain/*"], "pattern": r"\b(mb_)?substr\(", "allow": ["src/Integration/Domain/Authorization.php"], "reason": "refuse or keep whole"}
         config = {"restricted": [entry]}
         cut = "$this->label = mb_substr($label, 0, 255);\n"
         self.assertEqual(1, len(self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", cut)], config)))
         self.assertEqual(1, len(self.repo("restricted", [("src/Product/Domain/Abbreviation.php", "return substr($a, 0, 3);\n")], config)))
         self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", "mb_strlen($joined) > 100;\n")], config))
-        self.assertEqual([], self.repo("restricted", [("src/Integration/Domain/ExternalItem.php", cut)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Integration/Domain/Authorization.php", cut)], config))
         self.assertEqual([], self.repo("restricted", [("src/Integration/Application/Cut.php", cut)], config))
+
+    def test_a_reference_or_a_cost_label_crosses_the_domain_as_a_value_object(self):
+        rules = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))["restricted"]
+        entry = next(entry for entry in rules if "reference|label" in entry["pattern"])
+        config = {"restricted": [entry]}
+        raw = "    public function changeReference(string $reference): void\n    {\n    }\n"
+        label = "    public function reviseCost(Ulid $costId, string $label, int $amount): void\n    {\n    }\n"
+        wrapped = "    public function changeReference(Reference $reference): void\n    {\n    }\n"
+        self.assertEqual(1, len(self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", raw)], config)))
+        self.assertEqual(1, len(self.repo("restricted", [("src/Billing/Domain/Invoice.php", label)], config)))
+        self.assertEqual(1, len(self.repo("restricted", [("src/Billing/Domain/Invoice.php", "    public function tag(?string $label): void\n")], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", wrapped)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Billing/Domain/Invoice.php", "    public function __construct(string $reference, string $label)\n")], config))
+        self.assertEqual([], self.repo("restricted", [("src/Billing/Domain/Invoice.php", "    public static function open(string $reference): self\n")], config))
+        self.assertEqual([], self.repo("restricted", [("src/Billing/Application/Invoicing.php", raw)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Sales/Domain/ChannelCost.php", label)], config))
+        self.assertTrue(all((Path(__file__).parents[1] / path).is_file() and path in entry["allowReasons"] for path in entry["allow"]))
 
     def test_a_public_domain_method_never_returns_silently_first(self):
         entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"] if "return;" in entry["pattern"])

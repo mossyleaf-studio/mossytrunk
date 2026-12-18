@@ -7,7 +7,6 @@ namespace App\Design\Infrastructure\Persistence\Doctrine;
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignCollection;
 use App\Design\Domain\DesignCollectionRepository;
-use App\Shared\Infrastructure\Persistence\Doctrine\SqlValue;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Ulid;
@@ -47,24 +46,22 @@ final readonly class DoctrineDesignCollectionRepository implements DesignCollect
 
     public function byProduct(): array
     {
-        $collections = [];
-        foreach ($this->all() as $collection) {
-            $collections[$collection->id()->toRfc4122()] = $collection;
-        }
-
-        $rows = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('x.productId AS productId', 'IDENTITY(d.collection) AS collectionId')->from(Design::class, 'd'), 'd')
+        /** @var list<Design> $designs */
+        $designs = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('d', 'c', 'x')->from(Design::class, 'd'), 'd')
+            ->join('d.collection', 'c')
             ->join('d.declinations', 'x')
-            ->andWhere('d.collection IS NOT NULL')
             ->andWhere('x.productId IS NOT NULL')
             ->getQuery()
-            ->getScalarResult();
+            ->getResult();
 
         $byProduct = [];
-        foreach ($rows as $row) {
-            $productId = \is_array($row) ? $row['productId'] ?? null : null;
-            $collection = $collections[SqlValue::string(\is_array($row) ? $row['collectionId'] ?? null : null)] ?? null;
-            if (null !== $collection && ($productId instanceof Ulid || \is_string($productId))) {
-                $byProduct[(string) Ulid::fromString((string) $productId)] = $collection;
+        foreach ($designs as $design) {
+            $collection = $design->collection();
+            foreach ($design->declinations() as $declination) {
+                $productId = $declination->productId();
+                if (null !== $collection && null !== $productId) {
+                    $byProduct[(string) $productId] = $collection;
+                }
             }
         }
 

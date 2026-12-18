@@ -17,8 +17,8 @@ onMounted(load);
 <template>
     <AppLayout :title="t('changelog.title')" :failure="loadError" @retry="load">
         <template #back><BackLink href="/settings">{{ t('changelog.back') }}</BackLink></template>
+        <template #meta>{{ t('changelog.intro') }}</template>
         <div class="changelog-page">
-            <p class="changelog-page__intro">{{ t('changelog.intro') }}</p>
             <BaseCard v-if="changelog && !changelog.available">
                 <p class="changelog-page__note" role="status">{{ t('changelog.unavailable') }}</p>
             </BaseCard>
@@ -51,7 +51,7 @@ onMounted(load);
 
 <style scoped>
 .changelog-page { display: flex; flex-direction: column; gap: var(--space-4); }
-.changelog-page__intro, .changelog-page__note { margin: 0; color: var(--color-muted); }
+.changelog-page__note { margin: 0; color: var(--color-muted); }
 .changelog-page__items { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding-left: var(--space-5); font-size: var(--font-size-md); }
 .changelog-page__pull-request { color: var(--color-muted); font-size: var(--font-size-sm); }
 </style>

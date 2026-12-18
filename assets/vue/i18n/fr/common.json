@@ -22,5 +22,7 @@
     "loadFailed": "Impossible de charger les données.",
     "notFound": "Cet élément est introuvable.",
     "retry": "Réessayer",
-    "savedNotRefreshed": "Enregistré, mais la liste n’a pas pu être actualisée."
+    "savedNotRefreshed": "Enregistré, mais la liste n’a pas pu être actualisée.",
+    "undo": "Annuler",
+    "more": "Plus"
 }

@@ -21,7 +21,7 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
 </script>
 
 <template>
-    <EmptyState v-if="lines.length === 0" inline>{{ t('orders.draft.empty') }}</EmptyState>
+    <EmptyState v-if="lines.length === 0">{{ t('orders.draft.empty') }}</EmptyState>
     <TransitionGroup name="order-draft-lines__line" tag="ul" class="order-draft-lines">
         <li v-for="line in lines" :key="line.key" class="order-draft-lines__line">
             <span class="order-draft-lines__label">

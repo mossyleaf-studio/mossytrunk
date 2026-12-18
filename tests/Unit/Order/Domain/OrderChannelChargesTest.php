@@ -17,6 +17,7 @@ use App\Order\Domain\PaymentMethod;
 use App\Product\Domain\Product;
 use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\ChannelRate;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Money;
@@ -73,7 +74,7 @@ final class OrderChannelChargesTest extends TestCase
         $order->splitLine($order->lines()[1]->id(), [new OrderedItem($this->sticker()->sellable(null), 3)], [], 'Remise', []);
         self::assertSame($order->figures()->total()->percentage(200)->amount(), $order->figures()->channelCosts()->amount());
 
-        $order->settleSaleFee('sumup', 'TX1', Money::cents(30), 'Frais SumUp');
+        $order->settleSaleFee('sumup', 'TX1', Money::cents(30), CostLabel::of('Frais SumUp'));
         self::assertSame([$order->figures()->total()->percentage(200)->amount(), 30], array_map(static fn (OrderCharge $charge): int => $charge->amount->amount(), $order->figures()->channelCharges()));
         self::assertSame('Frais SumUp', $order->figures()->channelCharges()[1]->label);
     }
@@ -142,7 +143,7 @@ final class OrderChannelChargesTest extends TestCase
     {
         $items = [new OrderedItem($this->sticker()->sellable(null), 1), new OrderedItem(SellableItem::unknown('Divers', Money::cents(1_000)), 1)];
 
-        return Order::imported('CMD-1', TestWorkspace::get(), null, new Ulid(), $items, new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents(1_400), Money::zero(), PaymentMethod::Card, null, [], 'Remise', 'Frais SumUp'), $rates);
+        return Order::imported('CMD-1', TestWorkspace::get(), null, new Ulid(), $items, new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents(1_400), Money::zero(), PaymentMethod::Card, null, [], 'Remise', CostLabel::of('Frais SumUp')), $rates);
     }
 
     private function manualRule(DiscountAction $action): DiscountRule

@@ -93,5 +93,6 @@
         "updated": "Frais « {label} » modifié.",
         "removed": "Frais « {label} » supprimé.",
         "summary": "Frais : {costs}"
-    }
+    },
+    "subtitle": "Chaque canal a ses prix et ses commandes."
 }

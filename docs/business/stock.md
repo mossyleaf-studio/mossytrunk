@@ -9,9 +9,9 @@ so the cost of what was sold is what those units really cost.
 | `onHand` | Units in stock. **May go negative** (units sold before being recorded in stock): the UI shows a « Négatif » badge |
 | `lots` | Received units: quantity, remaining, total cost, received date, origin (Achat, Commande fournisseur, Inventaire, Retour de commande) |
 | `lastUnitCost` | Unit cost of the last purchase (Achat or Commande fournisseur) |
-| `Product::lowStockThreshold` | « Alerte stock bas », per product, default 10, ≥ 0 |
+| `ProductStockSetting::lowStockThreshold` | « Alerte stock bas », per product, default 10, ≥ 0; one row per product (`product_stock_setting`, removed with the product), a product without a row reads 10; the product API still exposes it as `lowStockThreshold` |
 
-Model: `src/Stock/Domain/StockItem.php`, `StockLot.php`, `StockCheck.php`, `StockCheckLine.php`; application service `src/Stock/Application/StockKeeper.php`.
+Model: `src/Stock/Domain/StockItem.php`, `StockLot.php`, `StockCheck.php`, `StockCheckLine.php`; application services `src/Stock/Application/StockKeeper.php`, `LowStockThresholds.php`; threshold: `src/Stock/Domain/ProductStockSetting.php`.
 
 ## Rules
 
@@ -25,7 +25,7 @@ Model: `src/Stock/Domain/StockItem.php`, `StockLot.php`, `StockCheck.php`, `Stoc
 | K6 | Placing an order (manual or imported) takes its units from stock and stores the resulting **total cost on each order line**; imported sales are taken oldest first | `StockKeeper::withdraw()`, `OrderPlacement` (called by `PlaceOrderHandler` and `ImportSalesHandler`) | `StockUseCasesTest`, `ImportSumUpSalesTest` |
 | K7 | **Deleting** an order (a mistake: one or ticked ones) erases its withdrawal as if it never happened: its units go back into the lots they were taken from (the most recently consumed ones, so FIFO stays as if the sale never existed), no lot is added, and the return of a refunded order is erased too. **Refunding** an order keeps its sale and takes its units back as a « Retour de commande » lot at their sale cost, dated at the refund and linked to the order | `StockItem::cancelWithdrawal()`, `cancelReturnOf()`, `takeBack()`, `StockKeeper::cancelSale()`, `takeBack()`, `OrderDeletion`, `RefundOrderHandler` | `StockItemTest`, `StockUseCasesTest` |
 | K8 | Moving a variant moves its stock (lots and balance) to the target item | `StockKeeper::move()`, `StockItem::absorb()` | `StockItemTest`, `StockUseCasesTest` |
-| K9 | **Stock bas** when `onHand ≤ threshold` (per variant; the product is flagged when any variant is). **Stock vide** (red) when `onHand = 0`, **Négatif** when `onHand < 0` | `StockItem::isLowAt()`, `ProductStock` | `StockItemTest`, `StockUseCasesTest` |
+| K9 | **Stock bas** when `onHand ≤ threshold` (per variant; the product is flagged when any variant is). **Stock vide** (red) when `onHand = 0`, **Négatif** when `onHand < 0`. The dashboard counts (low stock without the negative ones, negative stock, buying price 0) leave out archived products and products of an archived type (P24) and count supplies like articles | `StockItem::isLowAt()`, `ProductStock`, `ProductStockSetting::alertBelow()` (refuses a negative threshold), `StockKeeper::alertBelow()`, `LowStockThresholds`, `DoctrineCatalogueAlerts` | `StockItemTest`, `StockUseCasesTest`, `ProductStockSettingTest`, `ProductStockSettingMigrationTest`, `CatalogueAlertsTest` |
 | K10 | The product's **stock cost** is the average unit cost of the units left in stock, or its buying price when nothing is left; the product list's margin uses it | `ProductStock::of()` | `StockUseCasesTest` |
 
 ## Inventory after an event (Inventaire)

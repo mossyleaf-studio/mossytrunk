@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+image=${1:?usage: upload-sourcemaps <image:tag>}
+tag=${image##*:}
+: "${GLITCHTIP_URL:?}" "${GLITCHTIP_ORG:?}" "${GLITCHTIP_PROJECT:?}" "${GLITCHTIP_TOKEN:?}"
+api="${GLITCHTIP_URL%/}/api/0/organizations/$GLITCHTIP_ORG/releases"
+work=$(mktemp -d)
+container=$(docker create "$image")
+trap 'docker rm "$container" >/dev/null; rm -rf "$work"' EXIT
+docker cp "$container:/app/public/build" "$work/build"
+
+curl -sf -o /dev/null -H "Authorization: Bearer $GLITCHTIP_TOKEN" -H 'Content-Type: application/json' \
+    -d "{\"version\":\"$tag\",\"projects\":[\"$GLITCHTIP_PROJECT\"]}" "$api/" || true
+
+for file in "$work"/build/*.js "$work"/build/*.js.map; do
+    name=$(basename "$file")
+    curl -sf -o /dev/null -H "Authorization: Bearer $GLITCHTIP_TOKEN" \
+        --form-string "name=~/build/$name" -F "file=@$file" "$api/$tag/files/"
+    echo "uploaded $name"
+done

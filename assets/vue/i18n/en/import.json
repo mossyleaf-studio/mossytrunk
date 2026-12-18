@@ -8,6 +8,7 @@
         "ordersWaitingForItems": "{count} order waiting to be linked | {count} orders waiting to be linked",
         "done": "{service} import finished: {parts}.",
         "salesUnreadable": "{count} sale skipped (incomplete data) | {count} sales skipped (incomplete data)",
+        "linksDropped": "{count} link removed (product or variant gone) | {count} links removed (product or variant gone)",
         "ordersCancelled": "{count} order cancelled | {count} orders cancelled"
     },
     "problem": {
@@ -18,9 +19,10 @@
         "close": "Close the message"
     },
     "notice": {
-        "count": "{count} {service} item to link to your products. | {count} {service} items to link to your products.",
-        "text": "Orders holding them keep waiting: link each item once in Settings, then run “Import sales” again.",
-        "link": "Link items"
+        "count": "{count} {service} item to link | {count} {service} items to link",
+        "link": "Link items",
+        "total": "{count} items to link ({services}) | {count} items to link ({services})",
+        "action": "Link →"
     },
     "linker": {
         "intro": "{service} does not know your products: say what each item sells, once and for all (several products for a bundle). Tip: when the item's SKU is the product reference (e.g. {example}), it links by itself.",

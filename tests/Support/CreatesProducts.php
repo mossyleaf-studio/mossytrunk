@@ -6,9 +6,9 @@ namespace App\Tests\Support;
 
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
-use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Domain\Money;
+use App\Stock\Domain\ProductStockSetting;
 use Doctrine\ORM\EntityManagerInterface;
 
 trait CreatesProducts
@@ -16,7 +16,7 @@ trait CreatesProducts
     /**
      * @param list<string> $variants
      */
-    protected static function createProduct(string $name, int $sellingPrice, int $cost = 0, array $variants = [], ?string $typeId = null, int $lowStockThreshold = Product::DEFAULT_LOW_STOCK_THRESHOLD, ?string $reference = null): string
+    protected static function createProduct(string $name, int $sellingPrice, int $cost = 0, array $variants = [], ?string $typeId = null, int $lowStockThreshold = ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD, ?string $reference = null): string
     {
         $id = self::getContainer()->get(CreateProductHandler::class)(new CreateProduct($name, $sellingPrice, $variants, $typeId, $lowStockThreshold, $reference));
         if ($cost > 0) {

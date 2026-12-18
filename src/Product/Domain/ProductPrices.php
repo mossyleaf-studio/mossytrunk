@@ -10,20 +10,22 @@ use App\Product\Domain\Exception\SupplyIsNotSold;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\SellableItem;
 use Doctrine\Common\Collections\Collection;
 use Symfony\Component\Uid\Ulid;
 
-final readonly class ProductPrices
+final class ProductPrices
 {
     /**
      * @param Collection<int, SellingPriceChange> $history
      * @param Collection<int, ChannelPrice>       $channelPrices
      */
     public function __construct(
-        private Product $product,
-        private Collection $history,
-        private Collection $channelPrices,
+        private readonly Product $product,
+        private readonly Collection $history,
+        private readonly Collection $channelPrices,
         private Money $current,
+        private readonly \Closure $keep,
     ) {
     }
 
@@ -31,18 +33,25 @@ final readonly class ProductPrices
     {
         $this->assertValid($price);
 
-        return $this->open($price, $at);
+        return $this->kept($this->open($price, $at));
     }
 
     public function reprice(Money $price, \DateTimeImmutable $at): Money
     {
         $this->assertValid($price);
 
-        return $this->current->equals($price) ? $this->current : $this->open($price, $at);
+        return $this->current->equals($price) ? $this->current : $this->kept($this->open($price, $at));
     }
 
-    public function setOn(Ulid $channelId, Money $price): void
+    public function setOn(?Ulid $channelId, Money $price, \DateTimeImmutable $now): void
     {
+        $this->assertSellable();
+        if (null === $channelId) {
+            $this->reprice($price, $now);
+
+            return;
+        }
+
         if ($price->isNegative()) {
             throw new NegativeAmount('price');
         }
@@ -68,6 +77,13 @@ final readonly class ProductPrices
         $own = null === $channelId ? null : $this->channelPriceOn($channelId)?->price();
 
         return $own ?? (null === $soldAt ? $this->current : $this->at($soldAt));
+    }
+
+    public function sellableOn(?Ulid $channelId, ?string $variant, ?\DateTimeImmutable $soldAt = null): SellableItem
+    {
+        $this->assertSellable();
+
+        return $this->product->sellable($variant)->at($this->on($channelId, $soldAt));
     }
 
     public function at(\DateTimeImmutable $moment): Money
@@ -99,7 +115,7 @@ final readonly class ProductPrices
         $this->assertPast($price, $since, $now);
         $this->history->add(new SellingPriceChange($this->product, $price, $since));
 
-        return $this->latest();
+        return $this->kept($this->latest());
     }
 
     public function amend(Ulid $changeId, Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now): Money
@@ -107,7 +123,7 @@ final readonly class ProductPrices
         $this->assertPast($price, $since, $now);
         $this->change($changeId)->amend($price, $since);
 
-        return $this->latest();
+        return $this->kept($this->latest());
     }
 
     public function forget(Ulid $changeId): Money
@@ -118,7 +134,22 @@ final readonly class ProductPrices
 
         $this->history->removeElement($this->change($changeId));
 
-        return $this->latest();
+        return $this->kept($this->latest());
+    }
+
+    private function kept(Money $price): Money
+    {
+        $this->current = $price;
+        ($this->keep)($price);
+
+        return $price;
+    }
+
+    private function assertSellable(): void
+    {
+        if ($this->product->isSupply()) {
+            throw new SupplyIsNotSold($this->product->displayName());
+        }
     }
 
     private function channelPriceOn(Ulid $channelId): ?ChannelPrice

@@ -13,6 +13,7 @@ use App\Integration\Application\ExternalSale;
 use App\Integration\Application\ImportSales\ImportReport;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Application\UnreadableSale;
+use App\Integration\Domain\ExternalItem;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\GetOrder\OrderView;
@@ -44,6 +45,7 @@ use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
 use App\Tests\Support\ExternalSales;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\LocaleSwitcher;
 
@@ -655,7 +657,27 @@ final class ImportSumUpSalesTest extends KernelTestCase
         $this->sellZines('Zine', 'TX-1', 'TX-2');
         $report = $this->import();
 
-        self::assertSame([1, 1, 0], [$report->ordersImported, $report->productsCreated, $report->itemsToLink]);
+        self::assertSame([1, 1, 0, 1], [$report->ordersImported, $report->productsCreated, $report->itemsToLink, $report->linksDropped]);
+    }
+
+    public function testAnItemSeenAgainIsFoundThroughItsHashedKey(): void
+    {
+        $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
+        $this->sellZines('Zine', 'TX-1');
+        $this->import();
+        $connection = self::getContainer()->get(Connection::class);
+        $keys = $connection->fetchFirstColumn('SELECT item_key FROM external_item');
+        $ref = $connection->fetchOne('SELECT external_ref FROM external_item');
+        $variation = $connection->fetchOne('SELECT variation FROM external_item');
+        self::assertIsString($ref);
+        self::assertSame([ExternalItem::keyOf($ref, \is_string($variation) ? $variation : null)], $keys);
+
+        self::getContainer()->get('doctrine')->getManager()->clear();
+        $this->sellZines('Zine', 'TX-1', 'TX-2');
+        $report = $this->import();
+
+        self::assertSame([1, 0], [$report->ordersImported, $report->productsCreated]);
+        self::assertSame($keys, $connection->fetchFirstColumn('SELECT item_key FROM external_item'));
     }
 
     public function testTypedProductsAreMatchedByDisplayName(): void

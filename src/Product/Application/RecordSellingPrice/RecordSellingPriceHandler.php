@@ -22,7 +22,7 @@ final readonly class RecordSellingPriceHandler
 
     public function __invoke(string $productId, int $priceCents, string $sinceDay): void
     {
-        $this->products->get(Ulid::fromString($productId))->recordPrice(
+        $this->products->get(Ulid::fromString($productId))->prices()->record(
             Money::cents($priceCents),
             BusinessTime::at($sinceDay),
             $this->clock->now(),

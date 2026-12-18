@@ -13,7 +13,8 @@ test('the orders of an event are ticked off one by one, then the stock check fol
     }
 
     await page.goto(`/events/${event.id}`);
-    await page.getByRole('link', { name: 'Vérifier les commandes' }).click();
+    await page.getByRole('button', { name: 'Plus', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Vérifier les commandes' }).click();
     await expect(page.getByText('0 / 2 commandes vérifiées')).toBeVisible();
     await expect(page.getByRole('listitem').filter({ hasText: references[1] })).toContainText(`3 × ${product.name}`);
 

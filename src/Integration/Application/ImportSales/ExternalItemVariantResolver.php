@@ -65,7 +65,7 @@ final readonly class ExternalItemVariantResolver
     {
         $created = $context->catalogue->growth->wasCreated($product);
         if ($created && $line->unitPrice->greaterThan($product->sellingPrice())) {
-            $product->reprice($line->unitPrice, $this->clock->now());
+            $product->prices()->reprice($line->unitPrice, $this->clock->now());
         }
 
         $item = $this->listed($context, $product, $variant, $created ? null : $context->soldAt);
@@ -83,7 +83,7 @@ final readonly class ExternalItemVariantResolver
     public function listed(ExternalItemResolutionContext $context, Product $product, ?string $variant, ?\DateTimeImmutable $soldAt): ?SellableItem
     {
         try {
-            return $product->sellableOn($context->channelId, $variant, $soldAt);
+            return $product->prices()->sellableOn($context->channelId, $variant, $soldAt);
         } catch (InvalidProduct) {
             return null;
         }

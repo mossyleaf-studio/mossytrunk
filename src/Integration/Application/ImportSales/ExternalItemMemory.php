@@ -14,6 +14,8 @@ final class ExternalItemMemory
     /** @var array<string, ExternalItem> */
     private array $remembered = [];
 
+    private int $linksDropped = 0;
+
     public function __construct(private readonly ExternalItemRepository $items, private readonly ServiceConnection $connection, private readonly \DateTimeImmutable $now)
     {
         foreach ($this->items->ofService($this->connection->service()) as $item) {
@@ -34,7 +36,7 @@ final class ExternalItemMemory
             return $remembered;
         }
 
-        $item = ExternalItem::seen($this->connection->workspace(), $this->connection->service(), $line->externalRef, $name, $variant, $this->now);
+        $item = ExternalItem::seen($this->connection->workspace(), $this->connection->service(), ExternalItem::keyOf($line->externalRef, $variant), $this->cut($line->externalRef), $this->cut($name), null === $variant ? null : $this->cut($variant), $this->now);
         $this->items->add($item);
         $this->remembered[$item->itemKey()] = $item;
 
@@ -43,7 +45,28 @@ final class ExternalItemMemory
 
     public function seenAgain(ExternalItem $item, string $name): void
     {
-        $item->seenAgain($name, $this->now);
+        $item->seenAgain($this->cut($name), $this->now);
+    }
+
+    private function cut(string $text): string
+    {
+        return mb_substr($text, 0, ExternalItem::TEXT_MAX_LENGTH);
+    }
+
+    public function unlink(?ExternalItem $item): void
+    {
+        if (null === $item) {
+            return;
+        }
+        if ($item->isLinked()) {
+            ++$this->linksDropped;
+        }
+        $item->unlink();
+    }
+
+    public function linksDropped(): int
+    {
+        return $this->linksDropped;
     }
 
     public function itemsToLink(): int
