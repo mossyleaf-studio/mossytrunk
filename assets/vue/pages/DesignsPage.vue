@@ -193,7 +193,7 @@ onMounted(reload);
 .designs-page__status[data-state="on"] { border-bottom-color: var(--color-ink); color: var(--color-ink); font-weight: 600; }
 .designs-page__status-count { font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; font-weight: 400; }
 
-@media (max-width: 56rem) {
+@media (max-width: 72rem) {
     .designs-page__atelier { grid-template-columns: minmax(0, 1fr); }
     .designs-page__index { position: static; max-height: none; overflow: visible; }
     .designs-page__shelf { padding: var(--space-4); }

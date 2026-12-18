@@ -42,7 +42,7 @@ const progressOf = (design) => {
         <template #head>
             <tr>
                 <th class="design-rows__col-name">{{ t('designs.rows.name') }}</th>
-                <th>{{ t('designs.rows.gabarits') }}</th>
+                <th class="design-rows__col-gabarits">{{ t('designs.rows.gabarits') }}</th>
                 <th class="design-rows__col-progress">{{ t('designs.rows.progress') }}</th>
                 <th class="design-rows__col-status">{{ t('designs.rows.status') }}</th>
             </tr>
@@ -71,12 +71,13 @@ const progressOf = (design) => {
 
 <style scoped>
 .design-rows__col-name { width: 12rem; }
-.design-rows__col-progress { width: 17rem; }
+.design-rows__col-gabarits { width: 10rem; }
+.design-rows__col-progress { width: 11rem; }
 .design-rows__col-status { width: 14rem; }
 .design-rows__name { font-weight: 600; }
 .design-rows__gabarits { color: var(--color-muted); font-size: var(--font-size-md); }
 .design-rows__progress { color: var(--color-muted); font-size: var(--font-size-md); }
-.design-rows__bar { --progress-height: 0.25rem; display: inline-block; width: 5rem; margin-right: var(--space-2); vertical-align: middle; }
+.design-rows__bar { --progress-height: 0.25rem; display: block; width: auto; }
 
 .design-rows__band {
     padding: 0;

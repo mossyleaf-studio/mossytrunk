@@ -220,6 +220,11 @@ test('the list holds in a phone width with no page scroll and every design reach
     await page.goto(`/designs?status=all&q=${encodeURIComponent(collection)}`);
     await expect(page.getByRole('link', { name: designs.left.name })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    const gabaritsCell = page.getByRole('row').filter({ hasText: designs.left.name }).getByRole('cell').nth(1);
+    expect((await gabaritsCell.boundingBox()).width).toBeGreaterThanOrEqual(150);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect((await gabaritsCell.boundingBox()).width).toBeGreaterThanOrEqual(150);
+    await page.setViewportSize(SIZES.phone);
     await page.getByRole('link', { name: designs.left.name }).click();
     await expect(page.getByRole('heading', { level: 1, name: designs.left.name })).toBeVisible();
 });
