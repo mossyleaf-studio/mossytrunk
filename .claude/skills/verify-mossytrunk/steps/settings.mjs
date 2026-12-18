@@ -7,7 +7,7 @@ export default async ({ page, shot }) => {
     const open = async () => {
         await page.goto('/settings');
         await page.getByRole('heading', { name: 'Paramètres', exact: true }).first().waitFor();
-        await page.getByText('Services connectés', { exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'Services connectés' }).waitFor();
         await page.waitForLoadState('networkidle');
     };
 

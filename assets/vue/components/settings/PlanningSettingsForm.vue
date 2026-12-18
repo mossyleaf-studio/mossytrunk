@@ -42,9 +42,12 @@ const onSubmit = () => run(async () => {
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <div class="planning-settings-form__head">
-                <p class="planning-settings-form__intro">{{ t('settings.planning.intro') }}</p>
+                <div class="planning-settings-form__intro">
+                    <p>{{ t('settings.planning.intro') }}</p>
+                    <p>{{ t('settings.planning.marginHint') }}</p>
+                </div>
                 <div class="planning-settings-form__margin">
-                    <FormField as="group" :label="t('settings.planning.margin')" :hint="t('settings.planning.marginHint')">
+                    <FormField as="group" :label="t('settings.planning.margin')">
                         <ReadyMarginField v-model="readyDaysBefore" />
                     </FormField>
                     <BaseButton type="submit" :loading="saving">{{ t('settings.planning.save') }}</BaseButton>
@@ -65,7 +68,8 @@ const onSubmit = () => run(async () => {
 <style scoped>
 .planning-settings-form { display: flex; flex-direction: column; gap: var(--space-4); }
 .planning-settings-form__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
-.planning-settings-form__intro { flex: 1 1 16rem; margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
+.planning-settings-form__intro { display: flex; flex: 1 1 16rem; flex-direction: column; gap: var(--space-2); color: var(--color-muted); font-size: var(--font-size-md); }
+.planning-settings-form__intro p { margin: 0; }
 .planning-settings-form__margin { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: var(--space-3) var(--space-4); max-width: 100%; }
 .planning-settings-form__rest-day { max-width: 16rem; }
 </style>

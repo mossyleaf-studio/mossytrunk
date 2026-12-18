@@ -14,7 +14,7 @@ const emit = defineEmits(['edit']);
 </script>
 
 <template>
-    <DataTable fit>
+    <DataTable>
         <template #head>
             <tr>
                 <th>{{ t('settings.references.columns.element') }}</th>

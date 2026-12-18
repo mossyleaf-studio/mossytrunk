@@ -48,6 +48,16 @@ describe('ConnectedServices menu', () => {
         expect(calls.publishReferences).toHaveLength(1);
     });
 
+    it('disables the catalogue actions of a service while one runs', async () => {
+        await mount(
+            [service({ authorizes: true, importsCatalogue: true, readsCatalogue: true, publishesCatalogue: true }, { authorized: true })],
+            { importing: 'etsy', publishing: 'etsy' },
+        );
+        const items = await openMenu();
+        const disabled = items.filter((item) => item.hasAttribute('data-disabled')).map((item) => item.textContent.trim());
+        expect(disabled).toEqual(['Importer le catalogue', 'Importer le catalogue', 'Publier le catalogue']);
+    });
+
     it('returns focus to Plus when a confirmation is cancelled', async () => {
         await mount([service({ authorizes: true }, { authorized: true })]);
         itemNamed(await openMenu(), 'Déconnecter').click();

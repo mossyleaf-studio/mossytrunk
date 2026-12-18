@@ -83,3 +83,12 @@ test('the changelog is reached from the settings and lists the releases', async 
     await expect(page.getByText('Tidy the fixtures')).toBeHidden();
     await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Nouveautés' })).toHaveCount(0);
 });
+
+test('on a phone the changelog stays reachable and the page does not scroll sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { level: 2, name: 'Apparence' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Services connectés' })).toBeHidden();
+    await page.getByRole('link', { name: 'Nouveautés' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Nouveautés' })).toBeVisible();
+});

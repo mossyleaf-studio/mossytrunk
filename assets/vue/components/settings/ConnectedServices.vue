@@ -45,8 +45,8 @@ function menuOf(service) {
     const ask = (action) => t('ui.confirm.title', { action });
     return [
         { label: t('settings.connected.items'), icon: Link2, run: () => emit('open-items', service) },
-        service.importsCatalogue && { label: t('settings.connected.importCatalogue'), icon: Upload, run: () => pickers[service.key].click() },
-        service.readsCatalogue && connection.authorized && { label: t('settings.connected.importCatalogue'), icon: Download, run: () => emit('read-catalogue', service) },
+        service.importsCatalogue && { label: t('settings.connected.importCatalogue'), icon: Upload, disabled: props.importing === service.key, run: () => pickers[service.key].click() },
+        service.readsCatalogue && connection.authorized && { label: t('settings.connected.importCatalogue'), icon: Download, disabled: props.importing === service.key, run: () => emit('read-catalogue', service) },
         service.publishesReferences && connection.authorized && {
             label: t('settings.connected.publishReferences', { label }),
             icon: Upload,
@@ -61,7 +61,7 @@ function menuOf(service) {
             title: t('settings.connected.publishCatalogueTitle', { label }),
             message: t('settings.connected.publishCatalogueMessage', { label }),
             confirmLabel: t('settings.connected.publishCatalogue'),
-            disabled: props.importingSales === service.key,
+            disabled: [props.importingSales, props.publishing].includes(service.key),
             run: () => emit('publish-catalogue', service),
         },
         { label: t('settings.connected.edit'), icon: Pencil, run: () => emit('edit', service) },

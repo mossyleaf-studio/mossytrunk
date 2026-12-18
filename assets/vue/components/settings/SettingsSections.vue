@@ -39,6 +39,8 @@ function go(event, id) {
 .settings-sections__changelog { padding-top: var(--space-4); border-top: 0.0625rem solid var(--color-border); color: var(--color-muted); }
 
 @media (max-width: 40rem) {
-    .settings-sections { display: none; }
+    .settings-sections { position: static; order: 1; }
+    .settings-sections__list { display: none; }
+    .settings-sections__changelog { padding-top: 0; border-top: none; }
 }
 </style>
