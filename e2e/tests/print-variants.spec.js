@@ -79,5 +79,5 @@ test('a design drops A4 from its Print declination, and a discount on A3 prints 
     }
 
     await expect(orderForm.getByText(rule)).toBeVisible();
-    await expect(orderForm.getByTestId('order-total')).toHaveText(/38,00/);
+    await expect(orderForm.getByTestId('order-form-total')).toHaveText(/38,00/);
 });

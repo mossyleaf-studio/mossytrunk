@@ -74,11 +74,14 @@
         "form": {
             "note": "Note",
             "notePlaceholder": "Ex. stickers holo",
-            "leadTime": "Délai de commande (jours)",
-            "leadTimeHint": "Pré-rempli avec le délai du fournisseur.",
+            "leadTime": "Délai de commande",
             "submit": "Préparer le réassort",
             "event": "Événement",
-            "save": "Enregistrer le réassort"
+            "save": "Enregistrer le réassort",
+            "leadTimeDays": "Délai de commande en jours",
+            "leadTimeUnit": "jours",
+            "leadTimeFromSupplier": "jours · du fournisseur",
+            "noUpcomingEvent": "Aucun événement à venir"
         },
         "item": {
             "title": "Commander chez {supplier}",

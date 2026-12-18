@@ -110,7 +110,6 @@
             "USD": "Dollar ($)"
         },
         "exchangeRate": "Exchange rate",
-        "exchangeRateHint": "How many euros 1 $ is worth for this order. Unit costs and stock are in euros.",
         "inEuros": "that is {amount}",
         "emptyLines": "Add the products from the invoice. You set prices next, line by line or for a whole group.",
         "perUnit": "{amount} each",
@@ -138,7 +137,8 @@
             "groupPrice": "Enter the group's price.",
             "unbalanced": "Some prices don't add up: check the groups and lines marked below."
         },
-        "save": "Save the order"
+        "save": "Save the order",
+        "exchangeRateAside": "€ for 1 $"
     },
     "picker": {
         "quantity": "Quantity",
@@ -165,9 +165,11 @@
         "contactPlaceholder": "Email, phone, website…",
         "notes": "Notes",
         "add": "Add the supplier",
-        "leadTime": "Order lead time (days)",
+        "leadTime": "Order lead time",
         "leadTimeHint": "Days between ordering and receiving. Pre-fills the lead time of the restocks prepared with this supplier.",
-        "leadTimeOf": "Order lead time: {n} day | Order lead time: {n} days"
+        "leadTimeOf": "Order lead time: {n} day | Order lead time: {n} days",
+        "leadTimeDays": "Order lead time in days",
+        "leadTimeUnit": "days"
     },
     "supplierSelect": {
         "new": "New supplier…",

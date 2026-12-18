@@ -50,6 +50,7 @@ const detailError = ref(null);
 const failure = firstError(detailError, gabaritsError, boardError, channelsError);
 const version = ref(0);
 const editOpen = ref(false);
+const productSummary = ref('');
 const restockOpen = ref(false);
 const pricingChannel = ref(null);
 const channelPriceOpen = ref(false);
@@ -190,8 +191,8 @@ onMounted(reload);
             </div>
         </div>
 
-        <FormModal v-model:open="editOpen" size="lg" :context="product?.displayName" :title="t('products.page.editTitle')">
-            <ProductForm v-if="product" :product="product" :channels="channels" :submit="(payload) => update(productId, payload)" @saved="onSaved" @cancel="editOpen = false" />
+        <FormModal v-model:open="editOpen" size="lg" :context="productSummary" :title="t('products.page.editTitle')">
+            <ProductForm v-if="product" v-model:summary="productSummary" :product="product" :channels="channels" :submit="(payload) => update(productId, payload)" @saved="onSaved" @cancel="editOpen = false" />
         </FormModal>
         <FormModal v-model:open="channelPriceOpen" size="sm" :context="product?.displayName" :title="t('channels.prices.editTitle', { channel: pricingChannel?.name ?? '' })">
             <ChannelPriceForm

@@ -139,38 +139,38 @@
         "more": "Reference and stock",
         "lowStockSummary": "alert at {threshold}",
         "channelPrice": "{channel} price",
-        "channelPriceHint": "Empty: follows the {channel} price.",
-        "mainPrice": "{channel} price (main channel)",
         "kind": "Kind",
         "kinds": {
             "article": "Article",
             "supply": "Supply"
         },
         "kindHints": {
-            "article": "Sold on the channels, with a price.",
-            "supply": "Packaging, flyer… Tracked in stock, never sold."
+            "article": "Article: sold on the channels, with a price",
+            "supply": "Supply: tracked in stock, never sold"
         },
         "save": "Save the product",
         "saveSupply": "Save the supply",
-        "addSupply": "Add the supply"
+        "addSupply": "Add the supply",
+        "main": "main",
+        "followsMain": "follows {channel}",
+        "summaryUntyped": "No type",
+        "summaryUnique": "single product",
+        "summaryVariants": "{count} variant | {count} variants"
     },
     "batch": {
-        "intro": "Applies to the {count} selected product; anything left empty stays as is. | Applies to the {count} selected products; anything left empty stays as is.",
+        "intro": "{count} product · anything left empty stays as is | {count} products · anything left empty stays as is",
         "newType": "New type",
         "addVariants": "Variants to add",
         "removeVariants": "Variants to remove",
         "apply": "Apply to {count} product | Apply to {count} products",
         "unchanged": "Unchanged",
-        "noTypeVariants": "No variants in their types.",
-        "noProductVariants": "These products have no variants.",
-        "lowStockThresholdHint": "Empty: each product keeps its own threshold.",
         "priceSince": "Price starting on",
-        "priceSinceHint": "Empty: from now. A past day adds the price to the selling price history (also for the main channel); it becomes the current price only if no later price exists."
+        "priceSinceAside": "empty: from now",
+        "priceSinceInfo": "About {field}",
+        "priceSinceDetail": "A past day adds the price to the selling price history (also for the main channel); it becomes the current price only if no later price exists."
     },
     "channelPrice": {
         "title": "Channel price",
-        "intro": "Set or compute a price for every selected product.",
-        "target": "Price to change",
         "mode": "New price",
         "modes": {
             "fixed": "Fixed amount",

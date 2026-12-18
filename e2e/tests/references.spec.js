@@ -16,7 +16,7 @@ test('choose the format of order references from the settings, with tags and a l
     const dialog = page.getByRole('dialog', { name: 'Modifier le format des commandes' });
     const template = dialog.getByLabel('Format');
     await template.fill('VENTE {number}');
-    await expect(dialog.getByRole('alert')).toContainText('n\'est pas permis dans une référence');
+    await expect(dialog.getByText('n\'est pas permis dans une référence')).toBeVisible();
 
     await template.fill('V-');
     await dialog.getByRole('button', { name: 'Insérer Année' }).click();

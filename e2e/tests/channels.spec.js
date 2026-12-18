@@ -32,7 +32,7 @@ test('a sales channel gets its own prices, one by one or in batch', async ({ pag
     await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
     await page.getByRole('button', { name: 'Modifier les produits' }).click();
     const batch = page.getByRole('dialog', { name: 'Modifier la sélection' });
-    await choose(page, batch.getByRole('combobox', { name: 'Prix à modifier' }), name);
+    await choose(page, batch.getByRole('combobox', { name: "Prix d'un canal" }), name);
     await choose(page, batch.getByRole('combobox', { name: 'Nouveau prix' }), "D'après un autre prix");
     await expect(batch.getByRole('combobox', { name: 'À partir de' })).toContainText(main.name);
     await batch.getByRole('spinbutton', { name: 'Ajustement' }).fill('10');

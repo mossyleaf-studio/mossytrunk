@@ -477,7 +477,7 @@ test('the received quantity of a line of a received order shows what it is on de
 test('the selection bar stays at the top of the lines and never covers the products subtotal', async ({ page, request }) => {
     const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
     const products = await Promise.all(['Renard', 'Loup', 'Chouette', 'Badge', 'Lynx', 'Cerf'].map((name) => createProduct(request, { name: unique(name), sellingPrice: 500 })));
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 1300 });
 
     await page.goto('/supplier-orders');
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();

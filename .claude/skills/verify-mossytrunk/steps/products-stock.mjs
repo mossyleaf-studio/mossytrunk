@@ -4,7 +4,8 @@ export default async ({ page, shot, fillDate, choose }) => {
         await page.getByRole('button', { name: `Actions : ${name}`, exact: true }).click();
         await page.getByRole('menuitem', { name: action, exact: true }).click();
     };
-    const mainPrice = /^Prix .+ \(canal principal\)$/;
+    const mainPrice = /^Prix .+ principal$/;
+    const mainPriceRegion = /^Prix .+ \(canal principal\)$/;
     const dayAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
     const said = async (text) => {
@@ -104,7 +105,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await search('Lierre');
     await page.getByRole('link', { name: 'Print Lierre' }).first().click();
     await page.getByRole('heading', { level: 1, name: 'Print Lierre' }).waitFor();
-    const prices = page.getByRole('region', { name: mainPrice });
+    const prices = page.getByRole('region', { name: mainPriceRegion });
     await prices.getByRole('button', { name: 'Ajouter un prix passé' }).click();
     await prices.getByLabel('Prix', { exact: true }).fill('2');
     await fillDate(prices.getByRole('group', { name: 'Depuis le' }), dayAgo(120));

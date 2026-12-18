@@ -28,9 +28,9 @@ test('a manual gift discount is chosen on a new order, then withdrawn and added 
     await choose(page, form.getByRole('combobox', { name: 'Produit' }), `${sticker.name} — 4,00 €`);
     await form.getByLabel('Quantité', { exact: true }).fill('2');
     await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
-    await expect(form.getByTestId('order-total')).toHaveText(/8,00/);
+    await expect(form.getByTestId('order-form-total')).toHaveText(/8,00/);
     await form.getByRole('button', { name: gift }).click();
-    await expect(form.getByTestId('order-total')).toHaveText(/0,00/);
+    await expect(form.getByTestId('order-form-total')).toHaveText(/0,00/);
     await form.getByRole('button', { name: 'Enregistrer la commande' }).click();
 
     const toast = page.getByTestId('toast');

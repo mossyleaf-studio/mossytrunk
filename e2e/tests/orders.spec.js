@@ -26,6 +26,8 @@ test('place an order with automatic bundle discount', async ({ page, request }) 
     await expect(form.getByRole('alert')).toContainText('Choisissez une variante');
     await form.getByRole('group', { name: 'Variante' }).getByRole('button', { name: 'Fougère' }).click();
     await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await expect(form.getByRole('group', { name: 'Articles' })).toContainText('1 article · 1 unité');
+    await expect(form.getByRole('group', { name: 'Articles' })).toContainText("20,00 € l'unité");
 
     await choose(page, form.getByRole('combobox', { name: 'Produit' }), `${pin.name} — 6,00 €`);
     await expect(form.getByRole('group', { name: 'Variante' }).getByRole('button', { name: 'Doré' })).toHaveAttribute('data-state', 'on');
@@ -36,7 +38,7 @@ test('place an order with automatic bundle discount', async ({ page, request }) 
 
     await expect(form.getByRole('group', { name: 'Événement' })).toContainText(event.name);
     await expect(form.getByText(bundle.name)).toBeVisible();
-    await expect(form.getByTestId('order-total')).toHaveText(/30,00/);
+    await expect(form.getByTestId('order-form-total')).toHaveText(/30,00/);
 
     await form.getByRole('button', { name: 'Enregistrer la commande' }).click();
 
@@ -69,7 +71,8 @@ test('warns when no event exists at the order date', async ({ page, request }) =
     await choose(page, form.getByRole('combobox', { name: 'Produit' }), `${sticker.name} — 4,00 €`);
     await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
 
-    await expect(form.getByText('Aucun événement à cette date.')).toBeVisible();
+    await expect(form.getByRole('combobox', { name: 'Événement' })).toHaveText('Aucun événement à cette date');
+    await expect(form.getByRole('link', { name: 'Créer un événement' })).toHaveAttribute('href', '/events');
     const refused = page.waitForResponse((response) => response.url().endsWith('/api/orders') && response.request().method() === 'POST');
     await form.getByRole('button', { name: 'Enregistrer la commande' }).click();
     expect((await refused).status()).toBe(422);
@@ -85,7 +88,7 @@ test('place a gift on a channel without events with a comment, then edit the com
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle commande' }).locator('form');
     await fillDate(form.getByRole('group', { name: 'Date', exact: true }), '2099-12-31T10:00');
-    await expect(form.getByText('Aucun événement à cette date.')).toBeVisible();
+    await expect(form.getByRole('combobox', { name: 'Événement' })).toBeVisible();
 
     await choose(page, form.getByRole('combobox', { name: 'Canal de vente' }), gifts);
     await expect(form.getByRole('group', { name: 'Événement' })).toHaveCount(0);

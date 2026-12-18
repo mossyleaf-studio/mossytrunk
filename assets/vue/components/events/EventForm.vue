@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDateRangePicker from '../ui/BaseDateRangePicker.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import ReadyMarginField from '../planning/ReadyMarginField.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
@@ -47,16 +48,18 @@ useFormDirty(dirty, () => form);
 <template>
     <form class="event-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
             <LoadFailure v-if="settingsError" :error="settingsError" @retry="loadSettings" />
 
             <FormSection>
-                <FormField :label="t('events.form.name')" :error="errors.name">
-                    <input v-model="form.name" type="text" required :placeholder="t('events.form.namePlaceholder')">
-                </FormField>
-                <FormField :label="t('events.form.location')" :error="errors.location">
-                    <input v-model="form.location" type="text" required :placeholder="t('events.form.locationPlaceholder')">
-                </FormField>
+                <FormRow>
+                    <FormField :label="t('events.form.name')" :error="errors.name">
+                        <input v-model="form.name" type="text" required :placeholder="t('events.form.namePlaceholder')">
+                    </FormField>
+                    <FormField :label="t('events.form.location')" :error="errors.location">
+                        <input v-model="form.location" type="text" required :placeholder="t('events.form.locationPlaceholder')">
+                    </FormField>
+                </FormRow>
                 <FormField as="group" :label="t('events.form.dates')" :error="errors.startDate ?? errors.endDate">
                     <BaseDateRangePicker v-model:start="form.startDate" v-model:end="form.endDate" :invalid="Boolean(errors.startDate ?? errors.endDate)" />
                 </FormField>
@@ -64,7 +67,7 @@ useFormDirty(dirty, () => form);
                     as="group"
                     :label="t('events.form.readiness')"
                     :error="errors.readyDaysBefore"
-                    :hint="workspaceMargin === null ? null : t('events.form.readinessHint', workspaceMargin)"
+                    :aside="workspaceMargin === null ? null : t('events.form.readinessDefault', workspaceMargin)"
                     optional
                 >
                     <ReadyMarginField v-model="form.readyDaysBefore" :placeholder="workspaceMargin" />

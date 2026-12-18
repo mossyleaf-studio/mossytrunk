@@ -18,7 +18,7 @@ test('the product page shows stock, movements and selling price history', async 
     await expect(movements).toContainText('+20');
 
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
-    await page.getByRole('dialog', { name: 'Modifier le produit' }).getByLabel(/^Prix .+ \(canal principal\)$/).fill('5');
+    await page.getByRole('dialog', { name: 'Modifier le produit' }).getByLabel(/^Prix .+ principal$/).fill('5');
     await page.getByRole('dialog', { name: 'Modifier le produit' }).getByRole('button', { name: 'Enregistrer' }).click();
 
     const prices = page.getByRole('region', { name: /^Prix .+ \(canal principal\)$/ });

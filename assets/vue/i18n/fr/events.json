@@ -49,8 +49,8 @@
         "dates": "Dates",
         "create": "Créer l'événement",
         "readiness": "Préparation",
-        "readinessHint": "Laissez vide pour garder la marge de l'atelier : {n} jour. | Laissez vide pour garder la marge de l'atelier : {n} jours.",
-        "save": "Enregistrer l'événement"
+        "save": "Enregistrer l'événement",
+        "readinessDefault": "suit l'atelier : {n} jour | suit l'atelier : {n} jours"
     },
     "list": {
         "empty": "Aucun événement.",

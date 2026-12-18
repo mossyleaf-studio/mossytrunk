@@ -42,10 +42,7 @@
         "create": "Créer la remise",
         "addTarget": "+ type ou produit",
         "removeTarget": "Retirer {label}",
-        "application": "Application",
         "manual": "Remise manuelle",
-        "automaticHint": "Appliquée automatiquement aux commandes qui remplissent les conditions.",
-        "manualHint": "Choisie à la main sur une commande, à sa création ou sur sa fiche. Elle porte sur toute la commande, après les remises automatiques.",
         "orderPrice": "Prix de la commande",
         "conditionsTitle": "Si la commande contient",
         "conditionsDescription": "Toutes les conditions doivent être réunies. Les articles d'une condition sont pris parmi ses types et produits.",
@@ -61,7 +58,8 @@
         "variant": "Variante",
         "then": "Alors",
         "wholeOrder": "Toute la commande",
-        "save": "Enregistrer la remise"
+        "save": "Enregistrer la remise",
+        "manualAside": "sinon appliquée automatiquement"
     },
     "status": {
         "upcoming": "À venir",

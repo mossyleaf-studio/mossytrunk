@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Plus } from '@lucide/vue';
 import { ToggleGroupItem } from 'reka-ui';
@@ -11,8 +11,9 @@ import BaseSwitch from '../ui/BaseSwitch.vue';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import ConditionEditor from './ConditionEditor.vue';
 import { conditionError, emptyCondition, toPayload, useDiscountRuleForm } from '../../composables/useDiscountRuleForm.js';
@@ -54,6 +55,9 @@ async function addCondition() {
 }
 
 const periodOpen = ref(false);
+watch(errors, (current) => {
+    if (current.startsOn || current.endsOn) periodOpen.value = true;
+});
 const periodSummary = computed(() => describePeriod(form.startsOn, form.endsOn, 'discounts.form.always'));
 
 async function onSubmit() {
@@ -73,15 +77,16 @@ useFormDirty(dirty, () => form);
 <template>
     <form class="discount-rule-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
 
             <FormSection>
                 <FormField :label="t('discounts.form.name')" :error="errors.name">
                     <input v-model="form.name" type="text" :placeholder="t('discounts.form.namePlaceholder')">
                 </FormField>
-                <FormField as="group" :label="t('discounts.form.application')" :hint="form.manual ? t('discounts.form.manualHint') : t('discounts.form.automaticHint')">
+                <div class="discount-rule-form__application">
                     <label class="discount-rule-form__switch"><BaseSwitch v-model="form.manual" /> {{ t('discounts.form.manual') }}</label>
-                </FormField>
+                    <span class="discount-rule-form__aside">{{ t('discounts.form.manualAside') }}</span>
+                </div>
             </FormSection>
 
             <FormSection v-if="!form.manual" :title="t('discounts.form.conditionsTitle')" :description="t('discounts.form.conditionsDescription')">
@@ -131,12 +136,14 @@ useFormDirty(dirty, () => form);
             </FormSection>
 
             <FormDisclosure v-model:open="periodOpen" :title="t('discounts.form.period')" :summary="periodSummary">
-                <FormField as="group" optional :label="t('discounts.form.startsOn')" :error="errors.startsOn">
-                    <BaseDatePicker v-model="form.startsOn" :aria-label="t('discounts.form.validFrom')" />
-                </FormField>
-                <FormField as="group" optional :label="t('discounts.form.endsOn')" :error="errors.endsOn">
-                    <BaseDatePicker v-model="form.endsOn" :aria-label="t('discounts.form.validUntil')" />
-                </FormField>
+                <FormRow>
+                    <FormField as="group" optional :label="t('discounts.form.startsOn')" :error="errors.startsOn">
+                        <BaseDatePicker v-model="form.startsOn" :aria-label="t('discounts.form.validFrom')" />
+                    </FormField>
+                    <FormField as="group" optional :label="t('discounts.form.endsOn')" :error="errors.endsOn">
+                        <BaseDatePicker v-model="form.endsOn" :aria-label="t('discounts.form.validUntil')" />
+                    </FormField>
+                </FormRow>
             </FormDisclosure>
 
             <FormActions sticky>
@@ -164,6 +171,8 @@ useFormDirty(dirty, () => form);
 .discount-rule-form__fact { margin: 0; font-size: var(--font-size-md); color: var(--color-muted); }
 .discount-rule-form__summary { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-bg); color: var(--color-muted); font-size: var(--font-size-md); }
 
-.discount-rule-form__switch { display: flex; align-items: center; gap: var(--space-2); padding-top: 0.5625rem; font-size: var(--font-size-md); cursor: pointer; }
+.discount-rule-form__application { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.discount-rule-form__switch { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-md); cursor: pointer; }
+.discount-rule-form__aside { color: var(--color-muted); font-size: var(--font-size-sm); }
 .discount-rule-form__kinds { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 </style>

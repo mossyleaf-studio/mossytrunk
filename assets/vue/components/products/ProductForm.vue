@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, ref, toRef, watch } from 'vue';
+import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
@@ -7,13 +8,12 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
-import ProductTag from './ProductTag.vue';
 import TypeSelect from './TypeSelect.vue';
 import VariantPicker from './VariantPicker.vue';
-import ServiceOptions from '../settings/ServiceOptions.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 import { useProducts } from '../../composables/useProducts.js';
@@ -31,7 +31,7 @@ const props = defineProps({
 const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
 
-const KIND_OPTIONS = ['article', 'supply'].map((kind) => ({ value: kind, label: `products.form.kinds.${kind}`, description: `products.form.kindHints.${kind}` }));
+const KINDS = ['article', 'supply'];
 const emptyForm = () => ({ kind: props.kind, typeId: '', name: '', reference: '', sellingPrice: null, variants: [], lowStockThreshold: 10, channelPrices: {} });
 const fromProduct = (product) => ({
     kind: product.kind,
@@ -62,7 +62,17 @@ const displayName = computed(() => [type.value?.prefixesNames ? type.value.name 
 const otherChannels = computed(() => otherChannelsOf(props.channels));
 const mainChannel = computed(() => mainChannelOf(props.channels));
 const moreOpen = ref(false);
+const summary = defineModel('summary', { type: String, default: '' });
+watch(() => [displayName.value, type.value, form.variants.length], () => {
+    const name = displayName.value || type.value?.name || t('products.form.summaryUntyped');
+    const count = form.variants.length;
+    summary.value = `${name} · ${count ? t('products.form.summaryVariants', count) : t('products.form.summaryUnique')}`;
+}, { immediate: true });
 const moreSummary = computed(() => [form.reference, t('products.form.lowStockSummary', { threshold: form.lowStockThreshold ?? 0 })].filter(Boolean).join(', '));
+
+watch(errors, (current) => {
+    if (current.reference || current.lowStockThreshold) moreOpen.value = true;
+});
 
 watch(() => props.kind, (kind) => {
     if (!isEditing.value) form.kind = kind;
@@ -104,49 +114,58 @@ useFormDirty(dirty, () => form);
 <template>
     <form class="product-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
-
-            <ProductTag :name="displayName" :reference="form.reference" :price="supply ? null : form.sellingPrice" :variants="form.variants" :color="type?.color" />
+            <FormErrors :errors="errors" />
 
             <FormSection>
-                <FormField v-if="!isEditing" as="group" :label="t('products.form.kind')" :error="errors.kind">
-                    <ServiceOptions v-model="form.kind" :options="KIND_OPTIONS" :label="t('products.form.kind')" />
+                <FormField v-if="!isEditing" as="group" :label="t('products.form.kind')" :error="errors.kind" :aside="t(`products.form.kindHints.${form.kind}`)">
+                    <RadioGroupRoot v-model="form.kind" class="segmented" :aria-label="t('products.form.kind')">
+                        <RadioGroupItem v-for="option in KINDS" :key="option" :value="option" class="segmented__item">{{ t(`products.form.kinds.${option}`) }}</RadioGroupItem>
+                    </RadioGroupRoot>
                 </FormField>
-                <FormField as="group" :label="t('products.form.type')" :error="errors.typeId">
-                    <TypeSelect v-model="form.typeId" />
-                </FormField>
-                <FormField :label="t('products.form.name')" :error="errors.name">
-                    <input v-model="form.name" type="text" required :placeholder="t('products.form.namePlaceholder')">
-                </FormField>
-                <FormField v-if="!supply" :label="mainChannel ? t('products.form.mainPrice', { channel: mainChannel.name }) : t('products.form.sellingPrice')" :error="errors.sellingPrice">
-                    <BaseMoneyField v-model="form.sellingPrice" class="control--short" />
-                </FormField>
-                <FormField
-                    v-for="(channel, index) in supply ? [] : otherChannels"
-                    :key="channel.id"
-                    :label="t('products.form.channelPrice', { channel: channel.name })"
-                    :error="errors[`channelPrices[${index}].price`]"
-                    :hint="t('products.form.channelPriceHint', { channel: mainChannel?.name ?? '' })"
-                >
-                    <BaseMoneyField
-                        :model-value="form.channelPrices[channel.id] ?? null"
-                        :placeholder="formatCents(form.sellingPrice)"
-                        class="control--short"
-                        @update:model-value="(price) => (form.channelPrices[channel.id] = price)"
-                    />
-                </FormField>
+                <FormRow tracks="1 2">
+                    <FormField as="group" :label="t('products.form.type')" :error="errors.typeId">
+                        <TypeSelect v-model="form.typeId" />
+                    </FormField>
+                    <FormField :label="t('products.form.name')" :error="errors.name">
+                        <input v-model="form.name" type="text" required :placeholder="t('products.form.namePlaceholder')">
+                    </FormField>
+                </FormRow>
+                <FormRow v-if="!supply" tracks="1 1 1">
+                    <FormField
+                        :label="mainChannel ? t('products.form.channelPrice', { channel: mainChannel.name }) : t('products.form.sellingPrice')"
+                        :aside="mainChannel ? t('products.form.main') : null"
+                        :error="errors.sellingPrice"
+                    >
+                        <BaseMoneyField v-model="form.sellingPrice" />
+                    </FormField>
+                    <FormField
+                        v-for="(channel, index) in otherChannels"
+                        :key="channel.id"
+                        :label="t('products.form.channelPrice', { channel: channel.name })"
+                        :aside="(form.channelPrices[channel.id] ?? null) === null ? t('products.form.followsMain', { channel: mainChannel?.name ?? '' }) : null"
+                        :error="errors[`channelPrices[${index}].price`]"
+                    >
+                        <BaseMoneyField
+                            :model-value="form.channelPrices[channel.id] ?? null"
+                            :placeholder="formatCents(form.sellingPrice)"
+                            @update:model-value="(price) => (form.channelPrices[channel.id] = price)"
+                        />
+                    </FormField>
+                </FormRow>
                 <FormField as="group" :label="t('products.form.variants')" :error="errors.variants">
                     <VariantPicker v-model="form.variants" :options="variantsOf(form.typeId)" required :empty="form.typeId ? null : t('products.variantPicker.chooseTypeFirst')" />
                 </FormField>
             </FormSection>
 
             <FormDisclosure v-model:open="moreOpen" :title="t('products.form.more')" :summary="moreSummary">
-                <FormField :label="t('products.form.reference')" :error="errors.reference" :hint="isEditing ? null : t('products.form.referenceSuggested')">
-                    <input v-model="form.reference" type="text" maxlength="64" autocomplete="off" @input="referenceSuggestion.edited($event.target.value)">
-                </FormField>
-                <FormField as="group" :label="t('products.form.lowStockThreshold')" :error="errors.lowStockThreshold" :hint="t('products.form.lowStockThresholdHint')">
-                    <BaseNumberField v-model="form.lowStockThreshold" :min="0" :label="t('products.form.lowStockThreshold')" class="control--short" />
-                </FormField>
+                <FormRow>
+                    <FormField :label="t('products.form.reference')" :error="errors.reference" :hint="isEditing ? null : t('products.form.referenceSuggested')">
+                        <input v-model="form.reference" type="text" maxlength="64" autocomplete="off" @input="referenceSuggestion.edited($event.target.value)">
+                    </FormField>
+                    <FormField as="group" :label="t('products.form.lowStockThreshold')" :error="errors.lowStockThreshold" :hint="t('products.form.lowStockThresholdHint')">
+                        <BaseNumberField v-model="form.lowStockThreshold" :min="0" :label="t('products.form.lowStockThreshold')" />
+                    </FormField>
+                </FormRow>
                 <FormField as="group" :label="t('products.form.buyingPrice')" :hint="t('products.form.buyingPriceHint')">
                     <p class="product-form__fact">
                         <MoneyAmount v-if="isEditing && product.buyingPrice > 0" :cents="product.buyingPrice" />
@@ -165,5 +184,5 @@ useFormDirty(dirty, () => form);
 
 <style scoped>
 .product-form { display: flex; flex-direction: column; gap: var(--space-5); }
-.product-form__fact { margin: 0; padding-top: 0.5625rem; font-size: var(--font-size-md); color: var(--color-text); }
+.product-form__fact { margin: 0; font-size: var(--font-size-md); color: var(--color-text); }
 </style>

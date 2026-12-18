@@ -21,7 +21,7 @@ test('a supplier keeps its lead time', async ({ page, request }) => {
     await page.getByRole('button', { name: 'Fournisseurs' }).click();
     const dialog = page.getByRole('dialog', { name: 'Fournisseurs' });
     await dialog.getByRole('button', { name: `Modifier ${supplier.name}` }).click();
-    const leadTime = dialog.getByRole('spinbutton', { name: 'Délai de commande (jours)' });
+    const leadTime = dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' });
     await expect(leadTime).toHaveValue('');
     await leadTime.fill('12');
     await leadTime.press('Tab');
@@ -32,7 +32,7 @@ test('a supplier keeps its lead time', async ({ page, request }) => {
     await page.reload();
     await page.getByRole('button', { name: 'Fournisseurs' }).click();
     await dialog.getByRole('button', { name: `Modifier ${supplier.name}` }).click();
-    await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande (jours)' })).toHaveValue('12');
+    await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' })).toHaveValue('12');
 });
 
 test('prepare a restock for an event, move its order-by day, tick it ordered, then delete it', async ({ page, request }) => {
@@ -43,7 +43,13 @@ test('prepare a restock for an event, move its order-by day, tick it ordered, th
     await page.getByRole('button', { name: 'Préparer un réassort' }).click();
     const dialog = page.getByRole('dialog', { name: 'Préparer un réassort' });
     await choose(page, dialog.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
-    await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande (jours)' })).toHaveValue('10');
+    await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' })).toHaveValue('10');
+    await expect(dialog.getByText('jours · du fournisseur')).toBeVisible();
+    await dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' }).fill('11');
+    await dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' }).press('Tab');
+    await expect(dialog.getByText('jours · du fournisseur')).toHaveCount(0);
+    await dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' }).fill('10');
+    await dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' }).press('Tab');
     await dialog.getByRole('textbox', { name: 'Note' }).fill('stickers holo');
     await expect(dialog.getByRole('radio', { name: 'Une date' })).toHaveCount(0);
     await choose(page, dialog.getByRole('combobox', { name: 'Événement' }), event.name);
@@ -69,7 +75,7 @@ test('prepare a restock for an event, move its order-by day, tick it ordered, th
     await expect(edit.getByRole('combobox', { name: 'Fournisseur' })).toHaveText(supplier.name);
     await expect(edit.getByRole('textbox', { name: 'Note' })).toHaveValue('stickers holo');
     await expect(edit.getByRole('combobox', { name: 'Événement' })).toHaveText(event.name);
-    const leadTime = edit.getByRole('spinbutton', { name: 'Délai de commande (jours)' });
+    const leadTime = edit.getByRole('spinbutton', { name: 'Délai de commande en jours' });
     await leadTime.fill('16');
     await leadTime.press('Tab');
     await edit.getByRole('button', { name: 'Enregistrer le réassort', exact: true }).click();
@@ -105,7 +111,7 @@ test('prepare a restock from an event, and the dashboard shows it when it is lat
     const dialog = page.getByRole('dialog', { name: 'Préparer un réassort' });
     await expect(dialog.getByRole('combobox', { name: 'Événement' })).toHaveCount(0);
     await choose(page, dialog.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
-    await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande (jours)' })).toHaveValue('7');
+    await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' })).toHaveValue('7');
     await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} préparé.`);
 
@@ -228,7 +234,7 @@ test('a restock needs an upcoming event and a lead time', async ({ page, request
     await page.getByRole('button', { name: 'Préparer un réassort' }).click();
     const dialog = page.getByRole('dialog', { name: 'Préparer un réassort' });
     await choose(page, dialog.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
-    const leadTime = dialog.getByRole('spinbutton', { name: 'Délai de commande (jours)' });
+    const leadTime = dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' });
     await leadTime.fill('4');
     await leadTime.press('Tab');
     await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();

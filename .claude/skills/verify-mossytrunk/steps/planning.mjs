@@ -26,7 +26,7 @@ export default async ({ page, shot, choose }) => {
     await choose(dialog.getByRole('combobox', { name: 'Fournisseur' }), 'Atelier Textile');
     await dialog.getByLabel('Note').fill('Verify réassort');
     await choose(dialog.getByRole('combobox', { name: 'Événement' }), 'Salon fantastique');
-    await fillNumber(dialog.getByRole('spinbutton', { name: 'Délai de commande (jours)' }), '30');
+    await fillNumber(dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' }), '30');
     await shot('planning-restock-filled');
     await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await toast('Réassort chez Atelier Textile préparé.');

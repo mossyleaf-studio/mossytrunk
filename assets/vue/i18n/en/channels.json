@@ -26,7 +26,7 @@
     "kindHints": {
         "market": "Its orders always have an event.",
         "online": "Sales outside events (online shop…).",
-        "direct": "Sales neither at an event nor online (gifts, sales to friends…)."
+        "direct": "No event, no shop (gifts, friends…)."
     },
     "mainKindHint": "The main channel stays a market.",
     "mainHint": "Main channel: its prices are the products' selling prices.",

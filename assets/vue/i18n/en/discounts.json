@@ -42,10 +42,7 @@
         "create": "Create discount",
         "addTarget": "+ type or product",
         "removeTarget": "Remove {label}",
-        "application": "Application",
         "manual": "Manual discount",
-        "automaticHint": "Applied automatically to orders meeting the conditions.",
-        "manualHint": "Chosen by hand on an order, when creating it or on its page. It applies to the whole order, after the automatic discounts.",
         "orderPrice": "Order price",
         "conditionsTitle": "If the order contains",
         "conditionsDescription": "All the conditions must be met. A condition's items are picked among its types and products.",
@@ -61,7 +58,8 @@
         "variant": "Variant",
         "then": "Then",
         "wholeOrder": "Whole order",
-        "save": "Save the discount"
+        "save": "Save the discount",
+        "manualAside": "otherwise applied automatically"
     },
     "status": {
         "upcoming": "Upcoming",

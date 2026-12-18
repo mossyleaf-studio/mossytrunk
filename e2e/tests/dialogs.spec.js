@@ -21,7 +21,7 @@ test('a form dialog names the event it is about, at the width of its size', asyn
 });
 
 test('a long form scrolls its body while the title bar and the primary stay in view', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 600 });
+    await page.setViewportSize({ width: 1440, height: 420 });
     await page.goto('/products');
     await page.getByRole('button', { name: 'Nouveau produit' }).click();
     const dialog = page.getByRole('dialog', { name: 'Nouveau produit' });
@@ -79,5 +79,6 @@ test('a refused submission keeps the dialog open with the error under the field'
     await dialog.getByRole('button', { name: 'Ajouter la dépense' }).click();
 
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('alert')).toBeVisible();
+    await expect(dialog.getByText('Le libellé est obligatoire.')).toBeVisible();
+    await expect(dialog.getByText('1 champ à corriger.')).toBeVisible();
 });

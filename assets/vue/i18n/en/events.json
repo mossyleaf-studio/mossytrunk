@@ -49,8 +49,8 @@
         "dates": "Dates",
         "create": "Create event",
         "readiness": "Preparation",
-        "readinessHint": "Leave empty to keep the workspace margin: {n} day. | Leave empty to keep the workspace margin: {n} days.",
-        "save": "Save the event"
+        "save": "Save the event",
+        "readinessDefault": "follows the workspace: {n} day | follows the workspace: {n} days"
     },
     "list": {
         "empty": "No events.",

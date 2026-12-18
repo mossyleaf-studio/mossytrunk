@@ -5,9 +5,10 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import SupplierSelect from '../purchasing/SupplierSelect.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
@@ -38,6 +39,7 @@ const eventOptions = computed(() => {
     return current && !options.some((option) => option.value === current.id) ? [{ value: current.id, label: current.name }, ...options] : options;
 });
 const supplierOf = (id) => suppliers.value.find((supplier) => supplier.id === id);
+const followsSupplier = computed(() => Boolean(supplierOf(supplierId.value)?.leadDays) && supplierOf(supplierId.value).leadDays === leadDays.value);
 
 watch(supplierId, (id) => {
     const lead = supplierOf(id)?.leadDays;
@@ -65,22 +67,26 @@ useFormDirty(dirty, () => [supplierId.value, note.value, leadDays.value, eventId
 <template>
     <form class="restock-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
             <LoadFailure v-if="suppliersError" :error="suppliersError" @retry="loadSuppliers" />
             <LoadFailure v-if="eventsError" :error="eventsError" @retry="loadEvents" />
             <FormSection>
-                <FormField as="group" :label="t('purchasing.form.supplier')" :error="errors.supplierId">
-                    <SupplierSelect v-model="supplierId" :suppliers="suppliers" :save="createSupplier" />
-                </FormField>
-                <FormField :label="t('planning.restock.form.note')" :error="errors.note" optional>
-                    <input v-model="note" type="text" maxlength="255" :placeholder="t('planning.restock.form.notePlaceholder')">
-                </FormField>
-                <FormField v-if="!event" as="group" :label="t('planning.restock.form.event')" :error="errors.eventId" :hint="eventOptions.length ? null : t('planning.form.noEvent')">
-                    <BaseSelect v-model="eventId" :options="eventOptions" :aria-label="t('planning.restock.form.event')" />
-                </FormField>
-                <FormField as="group" :label="t('planning.restock.form.leadTime')" :error="errors.leadDays" :hint="t('planning.restock.form.leadTimeHint')">
-                    <BaseNumberField v-model="leadDays" :min="1" :label="t('planning.restock.form.leadTime')" class="control--short" />
-                </FormField>
+                <FormRow>
+                    <FormField as="group" :label="t('purchasing.form.supplier')" :error="errors.supplierId">
+                        <SupplierSelect v-model="supplierId" :suppliers="suppliers" :save="createSupplier" />
+                    </FormField>
+                    <FormField v-if="!event" as="group" :label="t('planning.restock.form.event')" :error="errors.eventId" optional>
+                        <BaseSelect v-model="eventId" :options="eventOptions" :placeholder="eventOptions.length ? undefined : t('planning.restock.form.noUpcomingEvent')" :aria-label="t('planning.restock.form.event')" />
+                    </FormField>
+                </FormRow>
+                <FormRow>
+                    <FormField :label="t('planning.restock.form.note')" :error="errors.note" optional>
+                        <input v-model="note" type="text" maxlength="255" :placeholder="t('planning.restock.form.notePlaceholder')">
+                    </FormField>
+                    <FormField as="group" :label="t('planning.restock.form.leadTime')" :error="errors.leadDays" :aside="t(followsSupplier ? 'planning.restock.form.leadTimeFromSupplier' : 'planning.restock.form.leadTimeUnit')">
+                        <BaseNumberField v-model="leadDays" :min="1" :label="t('planning.restock.form.leadTimeDays')" />
+                    </FormField>
+                </FormRow>
             </FormSection>
             <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>

@@ -7,8 +7,11 @@ import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
+import MoneyAmount from '../ui/MoneyAmount.vue';
 import OrderDraftLines from './OrderDraftLines.vue';
 import OrderLinePicker from './OrderLinePicker.vue';
 import OrderTotals from './OrderTotals.vue';
@@ -45,6 +48,8 @@ watch([() => draft.placedAt.value, needsEvent], suggestEvent, { immediate: true 
 watch(() => props.events, () => {
     if (!props.events.some((event) => event.id === draft.eventId.value)) suggestEvent();
 });
+const unitCount = computed(() => draft.lines.reduce((sum, line) => sum + (line.quantity || 0), 0));
+const itemsAside = computed(() => (draft.lines.length ? `${t('orders.form.itemsCount', draft.lines.length)} · ${t('orders.form.unitsCount', unitCount.value)}` : null));
 const offeredDiscounts = computed(() => manualRulesOn(props.discountRules, draft.placedAt.value?.slice(0, 10) ?? ''));
 
 async function onSubmit() {
@@ -67,52 +72,54 @@ const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds
 <template>
     <form class="order-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
+            <FormErrors :errors="errors" />
+
             <FormSection>
-                <FormField as="group" :label="t('orders.form.date')" :error="errors.placedAt">
-                    <BaseDatePicker v-model="draft.placedAt.value" with-time />
-                </FormField>
-                <FormField v-if="channels.length > 1" as="group" :label="t('orders.form.channel')" :error="errors.channelId">
-                    <BaseSelect v-model="draft.channelId.value" :options="channelOptions" :aria-label="t('orders.form.channel')" />
-                </FormField>
+                <FormRow>
+                    <FormField as="group" :label="t('orders.form.date')" :error="errors.placedAt">
+                        <BaseDatePicker v-model="draft.placedAt.value" with-time />
+                    </FormField>
+                    <FormField v-if="channels.length > 1" as="group" :label="t('orders.form.channel')" :error="errors.channelId">
+                        <BaseSelect v-model="draft.channelId.value" :options="channelOptions" :aria-label="t('orders.form.channel')" />
+                    </FormField>
+                </FormRow>
                 <FormField v-if="needsEvent" as="group" :label="t('orders.form.event')" :error="errors.eventId">
-                    <BaseSelect v-model="draft.eventId.value" :options="eventOptions" :placeholder="t('orders.form.chooseEvent')" :aria-label="t('orders.form.event')" />
-                    <p v-if="!draft.eventId.value" class="order-form__fact order-form__fact--missing" role="alert">
-                        {{ t('orders.form.noEvent') }} <a href="/events">{{ t('orders.form.createEvent') }}</a>
-                    </p>
+                    <template v-if="!draft.eventId.value" #aside>
+                        {{ t('orders.form.noEventThatDay') }} · <a href="/events" :aria-label="t('orders.form.createEvent')">{{ t('orders.form.create') }}</a>
+                    </template>
+                    <BaseSelect v-model="draft.eventId.value" :options="eventOptions" :placeholder="t('orders.form.noEvent')" :aria-label="t('orders.form.event')" />
                 </FormField>
-            </FormSection>
-
-            <FormSection :title="t('orders.form.items')">
-                <OrderLinePicker :products="products" @add="draft.add" />
-                <OrderDraftLines
-                    :lines="draft.lines"
-                    :products="products"
-                    @quantity="draft.setQuantity"
-                    @remove="draft.remove"
-                />
-            </FormSection>
-
-            <FormSection v-if="offeredDiscounts.length" :title="t('orders.form.manualDiscounts')">
-                <ToggleGroupRoot v-model="draft.discountRuleIds.value" type="multiple" class="order-form__discounts" :aria-label="t('orders.form.manualDiscounts')">
-                    <ToggleGroupItem v-for="rule in offeredDiscounts" :key="rule.id" :value="rule.id" class="chip chip--accent">{{ rule.name }}</ToggleGroupItem>
-                </ToggleGroupRoot>
-            </FormSection>
-
-            <FormSection>
+                <FormField as="group" :label="t('orders.form.items')" :aside="itemsAside">
+                    <OrderLinePicker :products="products" @add="draft.add" />
+                    <OrderDraftLines
+                        :lines="draft.lines"
+                        :products="products"
+                        @quantity="draft.setQuantity"
+                        @remove="draft.remove"
+                    />
+                </FormField>
+                <FormField v-if="offeredDiscounts.length" as="group" :label="t('orders.form.manualDiscounts')">
+                    <ToggleGroupRoot v-model="draft.discountRuleIds.value" type="multiple" class="order-form__discounts" :aria-label="t('orders.form.manualDiscounts')">
+                        <ToggleGroupItem v-for="rule in offeredDiscounts" :key="rule.id" :value="rule.id" class="chip chip--accent">{{ rule.name }}</ToggleGroupItem>
+                    </ToggleGroupRoot>
+                </FormField>
                 <FormField :label="t('orders.form.note')" :error="errors.note" optional>
                     <textarea v-model="draft.note.value" rows="2" :placeholder="t('orders.form.notePlaceholder')" />
                 </FormField>
             </FormSection>
 
-            <FormError v-if="errors.form || draft.previewError.value">{{ errors.form ?? draft.previewError.value }}</FormError>
+            <FormError v-if="draft.previewError.value">{{ draft.previewError.value }}</FormError>
 
             <OrderTotals
-                v-if="draft.preview.value"
+                v-if="draft.preview.value?.discounts.length"
                 :subtotal="draft.preview.value.subtotal"
                 :discounts="draft.preview.value.discounts"
                 :total="draft.preview.value.total"
             />
             <FormActions sticky>
+                <template v-if="draft.preview.value" #note>
+                    <span class="order-form__total">{{ t('orders.totals.total') }} <strong data-test="order-form-total"><MoneyAmount :cents="draft.preview.value.total" /></strong></span>
+                </template>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
                 <BaseButton type="submit" :loading="saving" :disabled="draft.lines.length === 0">{{ t('orders.form.submit') }}</BaseButton>
             </FormActions>
@@ -124,7 +131,6 @@ const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds
 .order-form { display: flex; flex-direction: column; gap: var(--space-5); }
 
 .order-form__discounts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.order-form__fact { margin: 0; padding-top: var(--space-2); font-size: var(--font-size-md); }
-.order-form__fact--missing { color: var(--color-danger); }
-.order-form__fact--missing a { color: inherit; }
+.order-form__total { display: inline-flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
+.order-form__total strong { color: var(--color-ink); font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 </style>
