@@ -18,6 +18,7 @@ const props = defineProps({
 
 const { t } = useI18n();
 const chargesCost = computed(() => props.suppliesCost + props.charges.reduce((sum, charge) => sum + charge.amount, 0));
+const paidCharges = computed(() => props.charges.filter((charge) => charge.amount > 0));
 </script>
 
 <template>
@@ -25,7 +26,7 @@ const chargesCost = computed(() => props.suppliesCost + props.charges.reduce((su
         <dl class="order-margin__rows">
             <div class="order-margin__row"><dt>{{ t('orders.margin.buyingCost') }}</dt><dd>− <MoneyAmount :cents="costOfGoods" /></dd></div>
             <div v-if="chargesCost > 0" class="order-margin__row"><dt>{{ t('orders.margin.suppliesAndCharges') }}</dt><dd>− <MoneyAmount :cents="chargesCost" /></dd></div>
-            <div v-for="(charge, index) in charges" :key="`${charge.label}-${index}`" class="order-margin__row order-margin__row--detail"><dt>{{ charge.label }}</dt><dd>− <MoneyAmount :cents="charge.amount" /></dd></div>
+            <div v-for="(charge, index) in paidCharges" :key="`${charge.label}-${index}`" class="order-margin__row order-margin__row--detail"><dt>{{ charge.label }}</dt><dd>− <MoneyAmount :cents="charge.amount" /></dd></div>
             <div v-if="postage > 0 || postageEditable" class="order-margin__row">
                 <dt class="order-margin__postage">
                     {{ t('orders.margin.postage') }}
