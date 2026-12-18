@@ -82,7 +82,6 @@ test('a product variant condition and an amount off, edited afterwards', async (
     await expect(first.getByRole('button', { name: `Préciser ${tshirt.displayName} · M` })).toBeFocused();
     await form.getByRole('group', { name: 'Type d\'action' }).getByRole('button', { name: 'Remise en €' }).click();
     await form.getByRole('spinbutton', { name: 'Montant', exact: true }).fill('5');
-    await form.getByRole('spinbutton', { name: 'Montant', exact: true }).press('Tab');
     await form.getByRole('button', { name: 'Créer la remise' }).click();
 
     const item = page.getByTestId(`discount-rule-${name}`);
@@ -96,7 +95,6 @@ test('a product variant condition and an amount off, edited afterwards', async (
     await page.keyboard.press('Escape');
     await edit.getByRole('group', { name: 'Type d\'action' }).getByRole('button', { name: 'Remise en %' }).click();
     await edit.getByRole('spinbutton', { name: 'Pourcentage' }).fill('20');
-    await edit.getByRole('spinbutton', { name: 'Pourcentage' }).press('Tab');
     await edit.getByRole('button', { name: 'Enregistrer' }).click();
 
     await expect(item).toContainText(`1 × ${tshirt.displayName} · M`);

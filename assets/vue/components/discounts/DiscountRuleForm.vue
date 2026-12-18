@@ -112,12 +112,10 @@ useFormDirty(dirty, () => form);
             </FormSection>
 
             <FormSection :title="t('discounts.form.then')">
-                <div class="discount-rule-form__slot--fact">
-                    <p v-if="pricing" class="discount-rule-form__fact" data-test="discount-rule-pricing">
-                        {{ t('discounts.form.pricing', { regular: describeRange(pricing.regular), saving: describeRange(pricing.saving) }) }}
-                        <template v-if="pricing.day"> · {{ t('discounts.list.pricedOn', { date: formatDate(pricing.day) }) }}</template>
-                    </p>
-                </div>
+                <p v-if="pricing" class="discount-rule-form__fact" data-test="discount-rule-pricing">
+                    {{ t('discounts.form.pricing', { regular: describeRange(pricing.regular), saving: describeRange(pricing.saving) }) }}
+                    <template v-if="pricing.day"> · {{ t('discounts.list.pricedOn', { date: formatDate(pricing.day) }) }}</template>
+                </p>
                 <ChoiceGroup v-model="form.actionKind" class="discount-rule-form__kinds" :aria-label="t('discounts.form.actionKind')">
                     <ToggleGroupItem v-for="option in ACTIONS" :key="option.value" :value="option.value" class="chip">{{ t(option.label) }}</ToggleGroupItem>
                 </ChoiceGroup>
@@ -130,9 +128,7 @@ useFormDirty(dirty, () => form);
                 <FormField v-else :label="valueLabel" :error="errors['action.value'] ?? errors['action.kind']">
                     <BaseMoneyField v-model="form.amount" class="discount-rule-form__value" />
                 </FormField>
-                <div class="discount-rule-form__slot--summary">
-                    <p v-if="summary" class="discount-rule-form__summary" data-test="discount-rule-summary">{{ summary }}</p>
-                </div>
+                <p v-if="summary" class="discount-rule-form__summary" data-test="discount-rule-summary">{{ summary }}</p>
             </FormSection>
 
             <FormDisclosure v-model:open="periodOpen" :title="t('discounts.form.period')" :summary="periodSummary">
@@ -166,8 +162,6 @@ useFormDirty(dirty, () => form);
 
 .discount-rule-form__value { display: flex; align-items: center; gap: var(--space-2); max-width: 11rem; }
 .discount-rule-form__unit { color: var(--color-muted); }
-.discount-rule-form__slot--fact { min-height: 1.25rem; }
-.discount-rule-form__slot--summary { min-height: 2.25rem; }
 .discount-rule-form__fact { margin: 0; font-size: var(--font-size-md); color: var(--color-muted); }
 .discount-rule-form__summary { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-bg); color: var(--color-muted); font-size: var(--font-size-md); }
 
