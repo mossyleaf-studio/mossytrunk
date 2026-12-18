@@ -56,7 +56,7 @@ const empty = computed(() => props.preparation.releases.length === 0 && props.pr
 </template>
 
 <style scoped>
-.event-preparation { display: flex; flex-direction: column; gap: var(--space-4); }
+.event-preparation { --preparation-columns: 1.5rem minmax(0, 1fr) 14rem 11.5rem 10.5rem 4.5rem; display: flex; flex-direction: column; gap: var(--space-4); }
 .event-preparation__ready { margin: 0; color: var(--color-muted); }
 .event-preparation__ready strong { color: var(--color-ink); }
 .event-preparation__group { display: flex; flex-direction: column; gap: var(--space-3); }

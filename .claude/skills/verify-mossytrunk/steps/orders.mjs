@@ -128,7 +128,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await total(/^\s*32,00/);
     await shot('order-A-merged');
 
-    await page.getByRole('button', { name: 'Modifier le commentaire' }).click();
+    await page.getByRole('button', { name: 'Ajouter un commentaire' }).click();
     const note = page.getByRole('dialog', { name: 'Commentaire' });
     await note.getByLabel('Commentaire').fill('Verify commentaire');
     await shot('order-A-comment-filled');
@@ -142,7 +142,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await shot('order-A-postage-filled');
     await postage.getByRole('button', { name: 'Enregistrer' }).click();
     await toast(/Affranchissement enregistré\./);
-    await page.getByRole('region', { name: 'Marge' }).getByText('1,50').waitFor();
+    await page.getByRole('region', { name: 'Récapitulatif' }).getByText('1,50').waitFor();
 
     const supplies = page.getByRole('region', { name: 'Fournitures' });
     const addSupply = async (quantity) => {

@@ -40,6 +40,10 @@ const { t } = useI18n();
             <dt>{{ t('orders.totals.shipping') }}</dt>
             <dd><MoneyAmount :cents="shipping" /></dd>
         </div>
+        <div v-if="$slots.add" class="order-totals__row">
+            <dt><slot name="add" /></dt>
+            <dd />
+        </div>
         <div class="order-totals__row order-totals__row--total">
             <dt>{{ t('orders.totals.total') }}</dt>
             <dd><MoneyAmount :cents="total" data-test="order-total" /></dd>
@@ -59,7 +63,7 @@ const { t } = useI18n();
     margin-top: var(--space-1);
     padding-top: var(--space-2);
     border-top: 0.0625rem solid var(--color-border);
-    font-size: 1.1rem;
-    font-weight: 700;
+    font-size: 1.125rem;
+    font-weight: 600;
 }
 </style>

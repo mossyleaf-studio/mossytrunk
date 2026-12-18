@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { Toggle } from 'reka-ui';
-import { PackageMinus, Tags, TriangleAlert } from '@lucide/vue';
+import { Tags } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import PageMenu from '../components/layout/PageMenu.vue';
@@ -14,7 +13,7 @@ import ProductFilters from '../components/products/ProductFilters.vue';
 import MoveVariantForm from '../components/products/MoveVariantForm.vue';
 import ProductForm from '../components/products/ProductForm.vue';
 import ProductList from '../components/products/ProductList.vue';
-import StockPotential from '../components/stock/StockPotential.vue';
+import ProductCaption from '../components/products/ProductCaption.vue';
 import { sumPotential } from '../composables/useStockPotential.js';
 import ProductTypesModal from '../components/products/ProductTypesModal.vue';
 import RestockForm from '../components/products/RestockForm.vue';
@@ -175,19 +174,14 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
                     </SelectionBar>
                 </template>
             </ProductFilters>
-            <FilterTags :tags="productTags" @remove="filters.removeTag" @clear="filters.clearTags">
-                <Toggle v-if="filters.lowStockCount.value > 0 || filters.lowStock.value" v-model="filters.lowStock.value" class="chip chip--warning">
-                    <PackageMinus size="0.875rem" aria-hidden="true" />
-                    {{ t('products.filters.lowStock', filters.lowStockCount.value) }}
-                </Toggle>
-                <Toggle v-if="filters.missingCostCount.value > 0 || filters.missingCost.value" v-model="filters.missingCost.value" class="chip chip--warning">
-                    <TriangleAlert size="0.875rem" aria-hidden="true" />
-                    {{ t('products.filters.missingCost', filters.missingCostCount.value) }}
-                </Toggle>
-            </FilterTags>
-            <section v-if="filters.kind.value === KINDS.article && shownPotential.units > 0" class="products-page__potential" :aria-label="t('stock.potential.filtered')">
-                <StockPotential :potential="shownPotential" :with-note="false" />
-            </section>
+            <FilterTags :tags="productTags" @remove="filters.removeTag" @clear="filters.clearTags" />
+            <ProductCaption
+                v-model:low-stock="filters.lowStock.value"
+                v-model:missing-cost="filters.missingCost.value"
+                :potential="filters.kind.value === KINDS.article && shownPotential.units > 0 ? shownPotential : null"
+                :low-stock-count="filters.lowStockCount.value"
+                :missing-cost-count="filters.missingCostCount.value"
+            />
             <ProductList
                 v-model:checked-ids="filters.selectedIds.value"
                 :products="filters.filtered.value"
@@ -230,7 +224,3 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
         </FormModal>
     </AppLayout>
 </template>
-
-<style scoped>
-.products-page__potential { margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--color-bg); }
-</style>

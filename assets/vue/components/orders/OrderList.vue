@@ -109,7 +109,7 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                         </span>
                     </th>
                     <td class="data-table__cell--number"><MoneyAmount :cents="day.total" /></td>
-                    <td class="data-table__cell--number"><MoneyAmount :cents="day.profit" signed /></td>
+                    <td class="data-table__cell--number"><MoneyAmount :cents="day.profit" /></td>
                 </tr>
                 <tr :class="['order-list__row', { 'order-list__row--new': order.id === highlightId }]">
                     <td>
@@ -141,7 +141,7 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                         <template v-else-if="order.discountTotal < 0">+<MoneyAmount :cents="-order.discountTotal" /></template>
                     </td>
                     <td :class="['data-table__cell--number', 'order-list__total', { 'order-list__total--refunded': order.refundedAt }]"><MoneyAmount :cents="order.total" /></td>
-                    <td class="data-table__cell--number"><MoneyAmount v-if="!order.refundedAt" :cents="order.profit" signed /></td>
+                    <td class="data-table__cell--number"><MoneyAmount v-if="!order.refundedAt" :cents="order.profit" /></td>
                 </tr>
             </template>
         </template>
@@ -149,14 +149,14 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
 </template>
 
 <style scoped>
-.order-list :deep(.data-table__table) { min-width: 64rem; }
+.order-list :deep(.data-table__table) { min-width: 56rem; }
 .order-list__col-check { width: 2.5rem; }
-.order-list__col-reference { width: 14rem; }
-.order-list__col-time { width: 4.5rem; }
-.order-list__col-payment { width: 6.5rem; }
-.order-list__col-items { width: 5rem; }
-.order-list__col-discounts { width: 6.5rem; }
-.order-list__col-figure { width: 7rem; }
+.order-list__col-reference { width: 13.5rem; }
+.order-list__col-time { width: 4rem; }
+.order-list__col-payment { width: 6rem; }
+.order-list__col-items { width: 4.5rem; }
+.order-list__col-discounts { width: 6rem; }
+.order-list__col-figure { width: 6.875rem; }
 
 .order-list__place { color: var(--color-muted); font-weight: 400; }
 .order-list__time { font-variant-numeric: tabular-nums; }
@@ -166,6 +166,8 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
 .order-list__total--refunded { color: var(--color-subtle); text-decoration: line-through; }
 
 .order-list__reference { font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.order-list__reference a { text-decoration: none; }
+.order-list__reference a:hover { text-decoration: underline; }
 .order-list__note { margin-left: var(--space-2); color: var(--color-muted); vertical-align: -0.125rem; }
 
 .order-list__source { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }

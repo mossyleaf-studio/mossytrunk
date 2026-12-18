@@ -25,11 +25,11 @@ const { t } = useI18n();
 
 <template>
     <div class="product-filters">
-        <ChoiceGroup v-model="kind" class="product-filters__kinds" :aria-label="t('products.filters.byKind')">
-            <ToggleGroupItem v-for="option in KIND_OPTIONS" :key="option" :value="option" class="product-filters__kind">{{ t(`products.filters.kinds.${option}`) }}</ToggleGroupItem>
-        </ChoiceGroup>
         <slot v-if="selecting" name="selection" />
         <ListToolbar v-else :count="count">
+            <ChoiceGroup v-model="kind" class="product-filters__kinds" :aria-label="t('products.filters.byKind')">
+                <ToggleGroupItem v-for="option in KIND_OPTIONS" :key="option" :value="option" class="product-filters__kind">{{ t(`products.filters.kinds.${option}`) }}</ToggleGroupItem>
+            </ChoiceGroup>
             <input v-model="search" class="control control--compact" type="search" :placeholder="t('products.filters.searchPlaceholder')" :aria-label="t('products.filters.searchLabel')">
             <MultiSelectFilter
                 v-if="typeOptions.length > 0"
@@ -57,21 +57,20 @@ const { t } = useI18n();
 
 <style scoped>
 .product-filters { margin-bottom: var(--space-1); }
-.product-filters__kinds { display: flex; gap: var(--space-4); border-bottom: 0.0625rem solid var(--color-border); }
+.product-filters__kinds { display: inline-flex; flex: none; overflow: hidden; border: 0.0625rem solid var(--color-border-strong); border-radius: var(--radius); }
 
 .product-filters__kind {
-    margin-bottom: -0.0625rem;
-    padding: var(--space-2) 0;
+    height: 2.125rem;
+    padding: 0 var(--space-3);
     border: none;
-    border-bottom: 0.125rem solid transparent;
-    background: none;
+    background: var(--color-surface);
     color: var(--color-muted);
     font: inherit;
     font-size: var(--font-size-md);
     cursor: pointer;
-    transition: color var(--transition), border-color var(--transition);
+    transition: color var(--transition), background var(--transition);
 }
 
 .product-filters__kind:hover { color: var(--color-ink); }
-.product-filters__kind[data-state="on"] { border-bottom-color: var(--color-ink); color: var(--color-ink); font-weight: 600; }
+.product-filters__kind[data-state="on"] { background: var(--color-bg); color: var(--color-ink); font-weight: 600; }
 </style>

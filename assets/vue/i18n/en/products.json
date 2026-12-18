@@ -87,13 +87,10 @@
         "select": "Select {name}",
         "name": "Name",
         "type": "Type",
-        "collection": "Collection",
         "variants": "Variants",
         "stock": "Stock",
         "cost": "Cost",
         "sellingPrice": "Price",
-        "margin": "Margin",
-        "sales": "Sales {year}",
         "actions": "Actions",
         "stockDetail": "{variant}: {count}",
         "stockHistory": "Stock history of {name}",
@@ -368,5 +365,10 @@
         "variant": "Variant",
         "chooseProduct": "Choose a product.",
         "chooseVariant": "Choose a variant for “{product}”."
+    },
+    "caption": {
+        "units": "{count} in stock",
+        "turnover": "potential turnover",
+        "revenue": "potential revenue"
     }
 }

@@ -17,8 +17,6 @@
         "delete": "Delete order",
         "importedFrom": "imported from {source}",
         "items": "Items",
-        "amount": "Amount",
-        "margin": "Margin",
         "externalReferences": "{source} ref. {references}",
         "deleteMessage": "For an order entered by mistake: its stock withdrawal is erased too.",
         "refund": "Refund",
@@ -31,7 +29,10 @@
         "refundConsequence": "{amount} refunded · {count} item back in stock | {amount} refunded · {count} items back in stock",
         "refundConsequenceNone": "{amount} refunded",
         "refundConfirm": "Refund {amount}",
-        "deleteTitle": "Delete {reference}?"
+        "deleteTitle": "Delete {reference}?",
+        "summary": "Summary",
+        "articleCount": "{count} item | {count} items",
+        "unitCount": "{count} unit | {count} units"
     },
     "eventFilter": {
         "label": "Event",
@@ -97,12 +98,11 @@
         "note": "Note"
     },
     "margin": {
-        "collected": "Collected",
         "buyingCost": "Buying cost",
-        "gross": "Gross margin",
         "note": "Before URSSAF contributions and event expenses.",
-        "supplies": "Supplies",
-        "postage": "Postage"
+        "postage": "Postage",
+        "suppliesAndCharges": "Supplies · channel fees",
+        "profit": "Profit"
     },
     "totals": {
         "subtotal": "Subtotal",
@@ -170,7 +170,9 @@
         "addLine": "Another supply",
         "removeLine": "Remove supply {number}",
         "removeConfirm": "Remove the supply",
-        "submit": "Add the supply"
+        "submit": "Add the supply",
+        "cost": "cost {amount}",
+        "addShort": "Add"
     },
     "postage": {
         "edit": "Edit the postage",
@@ -204,8 +206,8 @@
     "note": {
         "title": "Comment",
         "edit": "Edit the comment",
-        "empty": "No comment.",
         "saved": "Comment saved.",
-        "submit": "Save the comment"
+        "submit": "Save the comment",
+        "add": "Add a comment"
     }
 }

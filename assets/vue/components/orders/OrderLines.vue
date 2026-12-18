@@ -16,7 +16,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <DataTable :items="lines">
+    <DataTable fit :items="lines">
         <template #head>
             <tr>
                 <th>{{ t('orders.lines.product') }}</th>

@@ -20,10 +20,11 @@ Sales recorded as orders, usually attached to a market or fair. Each order recor
 - `detail-items`: card "Articles" (Produit, Qté, Prix unitaire, Total) with icons "Choisir le produit" and "Répartir en plusieurs produits".
 - `identify`: dialog "Choisir le produit" for a sale typed on the terminal without a product, button "Associer".
 - `split`: dialog "Répartir en plusieurs produits" (Montant payé, Valeur des produits, Remise ajoutée), "Répartir".
-- `amount`: card "Montant": Sous-total, remises (each with a remove icon), Frais de port, Total, "Ajouter une remise" (dialog: Remise, "Appliquer").
-- `supplies`: card "Fournitures" with "Ajouter une fourniture" (in the card header once a supply is there, in the empty line "Aucune fourniture." before; Fourniture, Variante, Quantité, "Une autre fourniture") and remove.
-- `margin`: card "Marge": Encaissé, Coût d'achat, Marge brute, Affranchissement with pencil (dialog "Affranchissement").
-- `comment`: card "Commentaire" with pencil (dialog, "Aucun commentaire.").
+- `detail-layout`: "Articles" ("{n} article · {m} unités" in its header) and "Fournitures" full width in the main column; one aside card (region "Récapitulatif") on the right.
+- `amount`: top of the aside card: Sous-total, remises (each with a remove icon), Frais de port, "Ajouter une remise" link (dialog: Remise, "Appliquer"), then Total in larger type.
+- `supplies`: card "Fournitures" ("coût {montant}" in its header) with "Ajouter" (button named "Ajouter une fourniture"; Fourniture, Variante, Quantité, "Une autre fourniture") whenever the channel offers supplies, "Aucune fourniture." when empty, and remove.
+- `margin`: bottom of the aside card, muted: Coût d'achat, "Fournitures · frais du canal" (the channel fees in its tooltip), Affranchissement with pencil (dialog "Affranchissement"), then Bénéfice (coloured by sign).
+- `comment`: the inline link "Ajouter un commentaire" while empty; once a comment exists, card "Commentaire" with pencil (dialog).
 - `merge`: button "Fusionner avec…" (dialog "Fusionner deux commandes": "Commande à fusionner", "Fusionner les commandes").
 - `refund`: button "Rembourser" opens "Rembourser {référence} ?" with "{montant} rendus · {n} articles remis en stock", then "Rembourser {montant}" (normal primary): items return to stock, badge "Remboursée".
 - `delete`: "Supprimer la commande" opens "Supprimer {référence} ?", then the danger button "Supprimer la commande".
@@ -49,7 +50,7 @@ Preconditions:
 - **Select and recompute.** Tick `getByRole('checkbox', { name: 'Sélectionner la commande <ref A>' })`; the bar "1 commande sélectionnée · {total} · bénéfice {profit}" appears; "Recalculer les frais du canal" toasts "Frais recalculés pour 1 commande."
 - **Manual discount on B's page.** Open B from its link. "Retirer Cadeau" (total 8,00), "Ajouter une remise" then "Appliquer" (toast "Remise « Cadeau » appliquée.", total 0,00), "Retirer Cadeau" again (toast "Remise « Cadeau » retirée.", total 8,00).
 - **Merge B into A.** On A: `await page.getByRole('button', { name: 'Fusionner avec…' }).click()`; the dialog "Fusionner deux commandes" preselects the closest order (B); "Fusionner". Toast "Commande <ref B> fusionnée dans celle-ci."; A now lists "Pin's Escargot" and totals 32,00.
-- **Comment, postage, supplies on A.** "Modifier le commentaire" fills "Verify commentaire" (toast "Commentaire enregistré."); "Modifier l'affranchissement" fills 1,50 (toast "Affranchissement enregistré.", card "Marge" shows 1,50); in the card "Fournitures", "Ajouter une fourniture" with quantity 2 (toast "Fourniture ajoutée.", "2 × Pochette…"), remove it through "Retirer Pochette…" and the confirm button (toast "« … » retirée."), then add 1 again.
+- **Comment, postage, supplies on A.** "Ajouter un commentaire" fills "Verify commentaire" (toast "Commentaire enregistré."); "Modifier l'affranchissement" fills 1,50 (toast "Affranchissement enregistré.", card "Récapitulatif" shows 1,50); in the card "Fournitures", "Ajouter" (named "Ajouter une fourniture") with quantity 2 (toast "Fourniture ajoutée.", "2 × Pochette…"), remove it through "Retirer Pochette…" and the confirm button (toast "« … » retirée."), then add 1 again.
 - **Refund C.** "Rembourser", then "Rembourser {montant}". Toast "Commande remboursée." and the badge "Remboursée le …".
 - **Delete D.** "Supprimer la commande", then the danger button "Supprimer la commande". The page returns to `/orders` and D is gone.
 - **Fill missing buying costs.** If the header button "Compléter les coûts d'achat" shows, click it: toast "{n} ligne(s) a/ont reçu leur coût d'achat." or the refusal "Aucun coût d'achat connu…". This writes costs on fixture orders: run `verify reset` afterwards.

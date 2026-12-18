@@ -85,7 +85,7 @@ const barStyle = (result) => {
     position: relative;
     display: grid;
     gap: var(--space-2);
-    height: 12.5rem;
+    height: 10rem;
     margin-bottom: var(--space-5);
 }
 

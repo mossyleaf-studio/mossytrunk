@@ -27,15 +27,15 @@ const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
         <BaseCheckbox :model-value="restock.ordered" :aria-label="t('planning.restock.item.ordered')" :disabled="busy" @update:model-value="emit('tick', restock, $event)" />
         <span class="restock-row__what">
             <span class="restock-row__label">{{ t('planning.restock.item.title', { supplier: restock.supplier.name }) }}</span>
-            <span v-if="restock.note" class="restock-row__meta">{{ restock.note }}</span>
+            <span v-if="restock.note" class="restock-row__meta">· {{ restock.note }}</span>
         </span>
-        <span class="restock-row__when">
-            <span>{{ t('planning.restock.item.orderBy', { day: formatDate(restock.orderBy) }) }}</span>
-            <a v-if="restock.supplierOrder" :href="`/supplier-orders/${restock.supplierOrder.id}`">{{ restock.supplierOrder.reference }}</a>
-        </span>
+        <span class="restock-row__when">{{ t('planning.restock.item.orderBy', { day: formatDate(restock.orderBy) }) }}</span>
         <StatusBadge :tone="TONES[restock.state]" :icon="ICONS[restock.state]">{{ t(`planning.restock.states.${restock.state}`, { day: formatDate(restock.orderedOn) }) }}</StatusBadge>
-        <span class="restock-row__actions">
+        <span class="restock-row__order">
             <BaseButton v-if="!restock.ordered" variant="secondary" :href="orderRestockUrl(restock)">{{ t('planning.restock.item.order') }}</BaseButton>
+            <a v-else-if="restock.supplierOrder" :href="`/supplier-orders/${restock.supplierOrder.id}`">{{ restock.supplierOrder.reference }}</a>
+        </span>
+        <span class="restock-row__actions">
             <IconButton v-if="editable" :icon="Pencil" :label="t('planning.restock.item.edit', { supplier: restock.supplier.name })" @click="emit('edit', restock)" />
             <ConfirmButton
                 destructive
@@ -51,16 +51,18 @@ const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 </template>
 
 <style scoped>
-.restock-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 0.0625rem solid var(--color-border); }
+.restock-row { display: grid; grid-template-columns: var(--preparation-columns); align-items: center; gap: var(--space-3); min-height: 3.5rem; padding: 0; border-top: 0.0625rem solid var(--color-border); }
 .restock-row:first-child { border-top: none; }
-.restock-row__what, .restock-row__when { display: flex; flex-direction: column; }
+.restock-row__what { min-width: 0; padding: var(--space-2) 0; }
 .restock-row__label { color: var(--color-ink); font-weight: 600; }
-.restock-row__meta { color: var(--color-muted); font-size: var(--font-size-sm); }
-.restock-row__when { align-items: flex-end; color: var(--color-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
-.restock-row__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
+.restock-row__meta { margin-left: var(--space-1); color: var(--color-muted); }
+.restock-row__when { white-space: nowrap; color: var(--color-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; text-align: right; }
+.restock-row__order { font-size: var(--font-size-sm); white-space: nowrap; }
+.restock-row :deep(.status-badge) { justify-self: start; }
+.restock-row__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 
 @media (max-width: 48rem) {
-    .restock-row { grid-template-columns: auto minmax(0, 1fr); }
-    .restock-row > :nth-child(n + 3) { grid-column: 2; justify-self: start; align-items: flex-start; }
+    .restock-row { grid-template-columns: auto minmax(0, 1fr); padding: var(--space-2) 0; }
+    .restock-row > :nth-child(n + 3) { grid-column: 2; justify-self: start; }
 }
 </style>

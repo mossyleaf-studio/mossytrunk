@@ -57,6 +57,7 @@ const { target: identifying, open: identifyOpen } = useModalTarget();
 const { target: splitting, open: splitOpen } = useModalTarget();
 const offeredDiscounts = computed(() => (order.value ? manualRulesOn(discountRules.value, order.value.placedAt.slice(0, 10))
     .filter((rule) => !order.value.discounts.some((discount) => discount.manual && discount.ruleId === rule.id)) : []));
+const unitCount = computed(() => order.value.lines.reduce((count, line) => count + line.quantity, 0));
 const channelSupplies = computed(() => channels.value.find((channel) => channel.id === order.value?.channelId)?.supplies ?? []);
 
 async function onPostageSaved() {
@@ -157,54 +158,56 @@ onMounted(reload);
 
         <div v-if="order" class="order-detail-page">
             <div class="order-detail-page__grid">
-                <BaseCard :title="t('orders.detail.items')">
-                    <OrderLines :lines="order.lines" :identifiable="!order.refundedAt" @identify="identifying = $event" @split="splitting = $event" />
-                </BaseCard>
-                <div class="order-detail-page__side">
-                    <BaseCard :title="t('orders.note.title')">
+                <div class="order-detail-page__main">
+                    <BaseCard :title="t('orders.detail.items')">
                         <template #actions>
-                            <IconButton :icon="Pencil" :label="t('orders.note.edit')" @click="noteOpen = true" />
+                            <span class="order-detail-page__meta">{{ t('orders.detail.articleCount', order.lines.length) }} · {{ t('orders.detail.unitCount', unitCount) }}</span>
                         </template>
-                        <p v-if="order.note" class="order-detail-page__note">{{ order.note }}</p>
-                        <p v-else class="order-detail-page__hint">{{ t('orders.note.empty') }}</p>
-                    </BaseCard>
-                    <BaseCard :title="t('orders.detail.amount')">
-                        <template v-if="!order.refundedAt && offeredDiscounts.length" #actions>
-                            <BaseButton variant="secondary" @click="discountOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.discounts.add') }}</BaseButton>
-                        </template>
-                        <OrderTotals
-                            :subtotal="order.subtotal"
-                            :discounts="order.discounts"
-                            :shipping="order.shipping"
-                            :total="order.total"
-                            link-rules
-                            :withdrawable="!order.refundedAt"
-                            @withdraw="onDiscountWithdrawn"
-                        />
+                        <OrderLines :lines="order.lines" :identifiable="!order.refundedAt" @identify="identifying = $event" @split="splitting = $event" />
                     </BaseCard>
                     <BaseCard :title="t('orders.supplies.title')">
-                        <template v-if="!order.refundedAt && channelSupplies.length && order.supplies.length" #actions>
-                            <BaseButton variant="secondary" @click="supplyOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.supplies.add') }}</BaseButton>
+                        <template #actions>
+                            <span v-if="order.suppliesCost > 0" class="order-detail-page__meta">{{ t('orders.supplies.cost', { amount: formatCents(order.suppliesCost) }) }}</span>
+                            <BaseButton v-if="!order.refundedAt && channelSupplies.length" variant="ghost" :aria-label="t('orders.supplies.add')" @click="supplyOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.supplies.addShort') }}</BaseButton>
                         </template>
-                        <OrderSupplies :supplies="order.supplies" :removable="!order.refundedAt" :addable="!order.refundedAt && channelSupplies.length > 0" @add="supplyOpen = true" @remove="onSupplyRemoved" />
+                        <OrderSupplies :supplies="order.supplies" :removable="!order.refundedAt" @remove="onSupplyRemoved" />
                         <p v-if="!order.channelId" class="order-detail-page__hint">{{ t('orders.supplies.noChannel') }}</p>
                         <p v-else-if="!channelSupplies.length" class="order-detail-page__hint">
                             <a :href="`/channels/${order.channelId}`">{{ t('orders.supplies.noneOnChannel', { channel: order.channelName }) }}</a>
                         </p>
                     </BaseCard>
-                    <BaseCard :title="t('orders.detail.margin')">
-                        <OrderMargin
-                            :total="order.total"
-                            :cost-of-goods="order.costOfGoods"
-                            :supplies-cost="order.suppliesCost"
-                            :charges="order.charges"
-                            :postage="order.postage"
-                            :postage-editable="order.channelId !== null"
-                            :margin="order.margin"
-                            @edit-postage="postageOpen = true"
-                        />
+                    <BaseCard v-if="order.note" :title="t('orders.note.title')">
+                        <template #actions>
+                            <IconButton :icon="Pencil" :label="t('orders.note.edit')" @click="noteOpen = true" />
+                        </template>
+                        <p class="order-detail-page__note">{{ order.note }}</p>
                     </BaseCard>
+                    <BaseButton v-else variant="ghost" class="order-detail-page__comment" @click="noteOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.note.add') }}</BaseButton>
                 </div>
+                <BaseCard class="order-detail-page__summary" :aria-label="t('orders.detail.summary')">
+                    <OrderTotals
+                        :subtotal="order.subtotal"
+                        :discounts="order.discounts"
+                        :shipping="order.shipping"
+                        :total="order.total"
+                        link-rules
+                        :withdrawable="!order.refundedAt"
+                        @withdraw="onDiscountWithdrawn"
+                    >
+                        <template v-if="!order.refundedAt && offeredDiscounts.length" #add>
+                            <BaseButton variant="ghost" @click="discountOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.discounts.add') }}</BaseButton>
+                        </template>
+                    </OrderTotals>
+                    <OrderMargin
+                        :cost-of-goods="order.costOfGoods"
+                        :supplies-cost="order.suppliesCost"
+                        :charges="order.charges"
+                        :postage="order.postage"
+                        :postage-editable="order.channelId !== null"
+                        :margin="order.margin"
+                        @edit-postage="postageOpen = true"
+                    />
+                </BaseCard>
             </div>
         </div>
 
@@ -234,10 +237,12 @@ onMounted(reload);
 
 <style scoped>
 .order-detail-page { display: flex; flex-direction: column; gap: var(--space-4); }
-.order-detail-page__grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(17.5rem, 1fr); gap: var(--space-4); align-items: start; }
+.order-detail-page__grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-4); align-items: start; }
 .order-detail-page__hint { margin: var(--space-2) 0 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .order-detail-page__note { margin: 0; white-space: pre-line; }
-.order-detail-page__side { display: flex; flex-direction: column; gap: var(--space-4); }
+.order-detail-page__main, .order-detail-page__summary { display: flex; flex-direction: column; gap: var(--space-4); }
+.order-detail-page__meta { color: var(--color-muted); font-size: var(--font-size-md); }
+.order-detail-page__comment { align-self: flex-start; }
 
 @media (max-width: 56.25rem) {
     .order-detail-page__grid { grid-template-columns: 1fr; }
