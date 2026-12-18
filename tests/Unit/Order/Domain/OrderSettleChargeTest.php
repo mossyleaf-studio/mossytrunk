@@ -30,7 +30,7 @@ final class OrderSettleChargeTest extends TestCase
     {
         $order = $this->etsyOrder(1_800);
 
-        $order->settleCharge(Money::cents(1_860), 'Remise Etsy');
+        $order->discounts()->settleCharge(Money::cents(1_860), 'Remise Etsy');
 
         self::assertEquals([new AppliedDiscount('Remise Etsy', Money::cents(-60))], $order->appliedDiscounts());
         self::assertSame([1_800, -60, 1_960], [$order->figures()->subtotal()->amount(), $order->figures()->discountTotal()->amount(), $order->figures()->total()->amount()]);
@@ -41,7 +41,7 @@ final class OrderSettleChargeTest extends TestCase
     {
         $order = $this->etsyOrder(1_700);
 
-        $order->settleCharge(Money::cents(1_500), 'Remise Etsy');
+        $order->discounts()->settleCharge(Money::cents(1_500), 'Remise Etsy');
 
         self::assertEquals([new AppliedDiscount('Remise Etsy', Money::cents(300))], $order->appliedDiscounts());
         self::assertSame(1_600, $order->figures()->total()->amount());
@@ -50,10 +50,10 @@ final class OrderSettleChargeTest extends TestCase
     public function testAnOrderThatAlreadyMatchesChangesNothingAndASecondSettlementEither(): void
     {
         $order = $this->etsyOrder(1_800);
-        $order->settleCharge(Money::cents(1_860), 'Remise Etsy');
+        $order->discounts()->settleCharge(Money::cents(1_860), 'Remise Etsy');
         $settled = $order->appliedDiscounts();
 
-        $order->settleCharge(Money::cents(1_860), 'Remise Etsy');
+        $order->discounts()->settleCharge(Money::cents(1_860), 'Remise Etsy');
 
         self::assertSame($settled, $order->appliedDiscounts());
         self::assertSame(1_960, $order->figures()->total()->amount());
@@ -64,15 +64,15 @@ final class OrderSettleChargeTest extends TestCase
         $order = $this->etsyOrder(1_800);
         $order->refund(new \DateTimeImmutable('2026-10-03'));
 
-        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->settleCharge(Money::cents(1_860), 'Remise Etsy'));
+        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->discounts()->settleCharge(Money::cents(1_860), 'Remise Etsy'));
     }
 
     public function testAnOrderCarryingAManualDiscountIsRefusedBecauseTheDiscountMovesWithTheGap(): void
     {
         $order = $this->etsyOrder(1_800);
-        $order->grantDiscount(DiscountRule::create(TestWorkspace::get(), 'Cadeau', [], DiscountAction::percentOff(1_000), null, DiscountTrigger::Manual)->grantOn(...));
+        $order->discounts()->grant(DiscountRule::create(TestWorkspace::get(), 'Cadeau', [], DiscountAction::percentOff(1_000), null, DiscountTrigger::Manual)->grantOn(...));
 
-        DomainExceptions::assertThrown(new ManualDiscountBlocksSettlement(), fn () => $order->settleCharge(Money::cents(1_700), 'Remise Etsy'));
+        DomainExceptions::assertThrown(new ManualDiscountBlocksSettlement(), fn () => $order->discounts()->settleCharge(Money::cents(1_700), 'Remise Etsy'));
     }
 
     private function etsyOrder(int $charged): Order

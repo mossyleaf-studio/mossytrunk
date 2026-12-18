@@ -129,7 +129,7 @@ final class OrderRecostTest extends TestCase
 
         (new OrderMerge())->absorb($order, $this->orderUsing([['S', 3, 60], ['M', 1, 10]]), new NoChannelCharges());
 
-        self::assertSame([[5, 100], [2, 20]], array_map(static fn (OrderSupply $supply): array => [$supply->quantity(), $supply->cost()->amount()], $order->supplies()));
+        self::assertSame([[5, 100], [2, 20]], array_map(static fn (OrderSupply $supply): array => [$supply->quantity(), $supply->cost()->amount()], $order->supplySet()->items()));
     }
 
     public function testARefundedOrderKeepsItsSupplyCosts(): void
@@ -151,7 +151,7 @@ final class OrderRecostTest extends TestCase
         $order = Order::imported('CMD-1', TestWorkspace::get(), new EventReference($event->id(), $event->name(), $event->period()), null, [
             new OrderedItem(SellableItem::unknown('Unknown', Money::cents(1_100)), 1),
         ], new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents(1_100), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
-        $order->splitLine($order->lines()[0]->id(), [
+        $order->discounts()->splitLine($order->lines()[0]->id(), [
             (new OrderedItem($this->sticker->sellable(null), 2))->costing(Money::cents($firstCost)),
             (new OrderedItem($this->sticker->sellable(null)->at(Money::cents(300)), 1))->costing(Money::cents($secondCost)),
         ], [], 'Remise SumUp', []);
@@ -166,7 +166,7 @@ final class OrderRecostTest extends TestCase
     {
         $order = Order::placeOn('CMD-1', $this->channel->id(), $this->channel->workspace(), new \DateTimeImmutable('2026-07-10'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), []);
         foreach ($supplies as [$variant, $quantity, $cost]) {
-            $order->useSupply($this->sleeve->sellable($variant), $quantity, Money::cents($cost));
+            $order->supplySet()->add($this->sleeve->sellable($variant), $quantity, Money::cents($cost));
         }
 
         return $order;
@@ -185,6 +185,6 @@ final class OrderRecostTest extends TestCase
      */
     private function supplyCosts(Order $order): array
     {
-        return array_map(static fn (OrderSupply $supply): int => $supply->cost()->amount(), $order->supplies());
+        return array_map(static fn (OrderSupply $supply): int => $supply->cost()->amount(), $order->supplySet()->items());
     }
 }

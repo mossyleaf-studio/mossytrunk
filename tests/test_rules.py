@@ -773,13 +773,14 @@ class LocalRulesTest(unittest.TestCase):
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         path = "src/Order/Domain/Order.php"
         entry = config["mustCall"][0]
-        guarded = "class Order {\n" + "".join("    public function %s(): void\n    {\n        $this->assertOpen();\n    }\n" % name for name in entry["methods"]) + "}\n"
-        unguarded = guarded.replace("function recost(): void\n    {\n        $this->assertOpen();", "function recost(): void\n    {")
+        config = {"mustCall": [entry]}
+        guarded = "class Order {\n" + "".join("    public function %s(): void\n    {\n        $this->requireOpen();\n    }\n" % name for name in entry["methods"]) + "}\n"
+        unguarded = guarded.replace("function recost(): void\n    {\n        $this->requireOpen();", "function recost(): void\n    {")
 
         self.assertEqual([], self.repo("must-call", [(path, guarded)], config))
         problems = self.repo("must-call", [(path, unguarded)], config)
         self.assertEqual(1, len(problems))
-        self.assertIn("recost() must call assertOpen()", problems[0])
+        self.assertIn("recost() must call requireOpen()", problems[0])
         self.assertEqual(1, len(self.repo("must-call", [(path, guarded.replace("function takeIn", "function takenIn"))], config)))
         self.assertEqual(1, len(self.repo("must-call", [], config)))
 
@@ -1004,9 +1005,9 @@ class LocalRulesTest(unittest.TestCase):
     def test_an_order_records_its_figures_only_in_record(self):
         entry, config = self.order_writer("figures")
         path = entry["file"]
-        writers = "function record() { %s }\n" % " ".join("$this->%s = $f;" % prop for prop in entry["props"])
+        writers = "function recordFigures() { %s }\n" % " ".join("$this->%s = $f;" % prop for prop in entry["props"])
         self.assertEqual(["figures"], entry["props"])
-        self.assertEqual(["record"], entry["writers"])
+        self.assertEqual(["recordFigures"], entry["writers"])
         self.assertEqual([], self.repo("single-writer", [(path, writers + "function figures() { return $this->figures; }\n")], config))
         for prop in entry["props"]:
             self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function stamp() { $this->%s = $f; }\n" % prop)], config)), prop)

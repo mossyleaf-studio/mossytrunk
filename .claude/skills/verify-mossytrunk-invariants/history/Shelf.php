@@ -359,13 +359,13 @@ final class Shelf
     private function useSleeves(int $number, int $quantity): void
     {
         $order = $this->orders[$number] ?? null;
-        if (null === $order || $order->isRefunded() || null === $order->channelId()) {
+        if (null === $order || $order->lifecycle()->isRefunded() || null === $order->channelId()) {
             return;
         }
         $event = array_search((string) $order->eventId(), array_map(static fn (Event $event): string => (string) $event->id(), $this->events), true);
         $before = $this->unexplained($event, 'sleeve');
         foreach ($this->keeper->withdraw($order->eventId(), [new OrderedItem($this->products['sleeve']->sellable(null), $quantity)]) as $used) {
-            $order->useSupply($used->item, $used->quantity, $used->cost());
+            $order->supplySet()->add($used->item, $used->quantity, $used->cost());
         }
         $explained = $before - $this->unexplained($event, 'sleeve');
         $this->book('sleeve', $explained - $quantity);
@@ -377,10 +377,10 @@ final class Shelf
     private function takeSleevesOff(int $number): void
     {
         $order = $this->orders[$number] ?? null;
-        if (null === $order || $order->isRefunded() || [] === $order->supplies()) {
+        if (null === $order || $order->lifecycle()->isRefunded() || [] === $order->supplySet()->items()) {
             return;
         }
-        $supply = $order->returnSupply($order->supplies()[0]->id());
+        $supply = $order->supplySet()->remove($order->supplySet()->items()[0]->id());
         $this->keeper->giveBack($order->eventId(), $supply);
         $this->book('sleeve', $supply->quantity());
     }
@@ -388,7 +388,7 @@ final class Shelf
     private function refund(int $number): void
     {
         $order = $this->orders[$number] ?? null;
-        if (null === $order || $order->isRefunded()) {
+        if (null === $order || $order->lifecycle()->isRefunded()) {
             return;
         }
         $order->refund($this->now);
@@ -416,10 +416,10 @@ final class Shelf
             return;
         }
         $this->keeper->cancelSale($order);
-        foreach ($order->isRefunded() ? [] : $order->lines() as $line) {
+        foreach ($order->lifecycle()->isRefunded() ? [] : $order->lines() as $line) {
             $this->book($this->nameOf($this->productOf($line->productId()), $line->variant()), $line->quantity());
         }
-        foreach ($order->supplies() as $supply) {
+        foreach ($order->supplySet()->items() as $supply) {
             $this->book('sleeve', $supply->quantity());
         }
         unset($this->orders[$number]);
@@ -467,7 +467,7 @@ final class Shelf
         $this->productMoved = true;
         $this->keeper->move($this->products[$source], $variant, $this->products[$target], $targetVariant);
         foreach ($this->orders as $order) {
-            $order->moveSales(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
+            $order->discounts()->moveSales(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
         }
         $this->products[$source]->removeVariant($variant);
         $this->book($to, $this->expected[$from] ?? 0);

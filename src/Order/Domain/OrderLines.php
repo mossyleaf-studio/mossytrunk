@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Order\Domain;
 
+use App\Order\Domain\Exception\EmptyOrder;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
@@ -22,7 +23,20 @@ final readonly class OrderLines
     ) {
     }
 
-    public function add(OrderedItem $ordered): void
+    /**
+     * @param list<OrderedItem> $items
+     */
+    public function stock(array $items): void
+    {
+        if ([] === $items) {
+            throw new EmptyOrder();
+        }
+        foreach ($items as $item) {
+            $this->add($item);
+        }
+    }
+
+    private function add(OrderedItem $ordered): void
     {
         $twin = $this->twinOf($ordered->item);
         if (null === $twin) {
@@ -67,6 +81,9 @@ final readonly class OrderLines
 
     public function fillMissingCosts(ItemKey $key, Money $unitCost): int
     {
+        if ($unitCost->isZero()) {
+            return 0;
+        }
         $filled = 0;
         foreach ($this->lines as $line) {
             if ($line->hasUnknownCost() && $line->isFor($key)) {
@@ -74,8 +91,22 @@ final readonly class OrderLines
                 ++$filled;
             }
         }
+        $this->order->recordFigures();
 
         return $filled;
+    }
+
+    public function toIdentify(Ulid $lineId): OrderLine
+    {
+        $this->order->requireOpen();
+
+        return $this->find($lineId);
+    }
+
+    public function identify(Ulid $lineId, SellableItem $item, ?Money $cost): void
+    {
+        $this->toIdentify($lineId)->identify($item, $cost);
+        $this->order->recordFigures();
     }
 
     /**
@@ -143,7 +174,7 @@ final readonly class OrderLines
         }
     }
 
-    public function find(Ulid $lineId): OrderLine
+    private function find(Ulid $lineId): OrderLine
     {
         return $this->lines->findFirst(static fn (int $key, OrderLine $line): bool => $line->id()->equals($lineId))
             ?? throw new NotFound('order_line', (string) $lineId);

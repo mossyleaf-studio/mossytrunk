@@ -53,7 +53,7 @@ final readonly class OrderSummaryView
             $order->source(),
             $sourceLabel,
             $order->paymentMethod()?->value,
-            array_map(static fn (ImportedSale $sale): string => $sale->reference(), $order->importedSales()),
+            array_map(static fn (ImportedSale $sale): string => $sale->reference(), $order->importedSet()->items()),
             null === $order->lifecycle()->refundedAt() ? null : BusinessTime::atom($order->lifecycle()->refundedAt()),
             $order->lineSet()->unidentified(),
             null === $order->channelId() ? null : (string) $order->channelId(),

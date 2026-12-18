@@ -21,7 +21,7 @@ final readonly class RemoveOrderSupplyHandler
     public function __invoke(string $orderId, string $supplyLineId): void
     {
         $order = $this->orders->get(Ulid::fromString($orderId));
-        $this->stock->giveBack($order->eventId(), $order->returnSupply(Ulid::fromString($supplyLineId)));
+        $this->stock->giveBack($order->eventId(), $order->supplySet()->remove(Ulid::fromString($supplyLineId)));
         $this->transaction->commit();
     }
 }

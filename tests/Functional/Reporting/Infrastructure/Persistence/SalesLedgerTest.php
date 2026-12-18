@@ -146,7 +146,7 @@ final class SalesLedgerTest extends KernelTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $ref = new EventReference($this->event->id(), $this->event->name(), $this->event->period());
         $order = Order::place('CMD-5', self::getContainer()->get(WorkspaceContext::class)->current(), $ref, self::paris('2026-05-01 12:00'), new Basket([new OrderedItem(SellableItem::unknown('Badge', Money::cents(400)), 1)]), null, []);
-        $order->identifyLine($order->lines()[0]->id(), self::getContainer()->get(ProductRepository::class)->get($this->sticker)->sellable(null), Money::zero());
+        $order->lineSet()->identify($order->lines()[0]->id(), self::getContainer()->get(ProductRepository::class)->get($this->sticker)->sellable(null), Money::zero());
         $entityManager->persist($order);
         $entityManager->flush();
 

@@ -27,12 +27,12 @@ final readonly class SplitOrderLineHandler
     public function __invoke(SplitOrderLine $command): void
     {
         $order = $this->orders->get(Ulid::fromString($command->orderId));
-        $line = $order->lineToIdentify(Ulid::fromString($command->lineId));
+        $line = $order->lineSet()->toIdentify(Ulid::fromString($command->lineId));
         $channel = null === $order->channelId() ? null : $this->channels->get($order->channelId());
         $items = $this->stock->withdraw($order->eventId(), $this->pricing->items($command->lines, $order->placedAt(), $channel));
         $ruleDiscounts = null === $order->eventId() ? [] : $this->pricing->discounts($items, $order->placedAt());
 
-        $order->splitLine($line->id(), $items, $ruleDiscounts, $this->discountLabel->of($order->source()), array_map(Ulid::fromString(...), $command->alongWith));
+        $order->discounts()->splitLine($line->id(), $items, $ruleDiscounts, $this->discountLabel->of($order->source()), array_map(Ulid::fromString(...), $command->alongWith));
         $this->transaction->commit();
     }
 }

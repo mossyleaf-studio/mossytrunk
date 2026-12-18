@@ -53,7 +53,7 @@ final readonly class ImportedSales
 
     public function absorb(self $other): void
     {
-        foreach ($other->all() as $sale) {
+        foreach ($other->items() as $sale) {
             $sale->joinOrder($this->order);
             $this->sales->add($sale);
         }
@@ -63,8 +63,8 @@ final readonly class ImportedSales
     /**
      * @return list<ImportedSale>
      */
-    public function all(): array
+    public function items(): array
     {
-        return array_values($this->sales->toArray());
+        return $this->sales->getValues();
     }
 }

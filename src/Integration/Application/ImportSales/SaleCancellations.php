@@ -53,7 +53,7 @@ final readonly class SaleCancellations
     private static function cancelledAt(Order $order, array $cancelled): ?\DateTimeImmutable
     {
         $latest = null;
-        foreach ($order->importedSales() as $sale) {
+        foreach ($order->importedSet()->items() as $sale) {
             $cancelledAt = $cancelled[$sale->externalId()] ?? null;
             if (null === $cancelledAt) {
                 return null;
