@@ -56,11 +56,6 @@ class ExternalItemComponent
         return $this->itemKey->variant;
     }
 
-    public function key(): ItemKey
-    {
-        return $this->itemKey;
-    }
-
     public function quantity(): int
     {
         return $this->quantity;

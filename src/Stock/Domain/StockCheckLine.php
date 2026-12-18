@@ -180,11 +180,6 @@ class StockCheckLine
         return $this->itemKey->variant;
     }
 
-    public function key(): ItemKey
-    {
-        return $this->itemKey;
-    }
-
     public function label(): string
     {
         return $this->label;
