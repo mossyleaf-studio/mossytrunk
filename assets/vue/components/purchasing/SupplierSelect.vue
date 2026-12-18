@@ -20,7 +20,7 @@ const options = computed(() => props.suppliers.map((supplier) => ({ value: suppl
         :create="(name) => save(null, { name })"
         :label="t('purchasing.supplierSelect.label')"
         :placeholder="t('purchasing.supplierSelect.placeholder')"
-        :create-option="t('purchasing.supplierSelect.new')"
+        :create-label="t('purchasing.supplierSelect.new')"
         :name-label="t('purchasing.supplierSelect.nameLabel')"
         :name-placeholder="t('purchasing.supplierSelect.namePlaceholder')"
     />

@@ -1204,13 +1204,7 @@
                 "assets/vue/*.ts"
             ],
             "pattern": "\\{\\s*value:\\s*(?:'__(?:new|create|add)\\w*__'|(?:NEW|CREATE|ADD)\\w*)\\s*[,}]",
-            "reason": "an action is a button, not an option of a select: keep the options to the values the field can hold and put « new », « create » or « add » in a button next to it",
-            "allow": [
-                "assets/vue/components/ui/CreatableSelect.vue"
-            ],
-            "allowReasons": {
-                "assets/vue/components/ui/CreatableSelect.vue": "frozen when the rule came in, #342: the select offers its creation row as an option; move it to a button when the component is touched"
-            }
+            "reason": "an action is a button, not an option of a select: keep the options to the values the field can hold and put « new », « create » or « add » in a button next to it"
         },
         {
             "paths": [

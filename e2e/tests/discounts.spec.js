@@ -73,6 +73,7 @@ test('a product variant condition and an amount off, edited afterwards', async (
     await pickTarget(page, first, sticker.displayName);
     await expect(first.getByRole('button', { name: /^Préciser/ })).toHaveCount(0);
     await pickTarget(page, first, tshirt.displayName);
+    await page.keyboard.press('Escape');
     await first.getByRole('button', { name: `Retirer ${sticker.displayName}` }).click();
     await first.getByRole('button', { name: `Préciser ${tshirt.displayName}` }).click();
     const variants = page.getByRole('dialog', { name: `Préciser ${tshirt.displayName}` }).getByRole('group', { name: 'Variante' });

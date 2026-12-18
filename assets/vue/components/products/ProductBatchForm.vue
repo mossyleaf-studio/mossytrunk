@@ -82,6 +82,7 @@ useFormDirty(dirty, () => form);
                     <FormField
                         :label="mainChannel ? t('products.form.channelPrice', { channel: mainChannel.name }) : t('products.form.sellingPrice')"
                         :aside="mainChannel ? t('products.form.main') : null"
+                        aside-below
                         :error="errors.sellingPrice"
                     >
                         <BaseMoneyField v-model="form.sellingPrice" :placeholder="t('products.batch.unchanged')" />

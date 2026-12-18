@@ -106,7 +106,7 @@ test('create a type inline with its colour and display products as "Type Nom"', 
     await page.goto('/products');
     await page.getByRole('button', { name: 'Nouveau produit' }).click();
     const form = page.getByRole('dialog', { name: 'Nouveau produit' }).locator('form');
-    await choose(page, form.getByRole('combobox', { name: 'Type' }), '＋ Créer un type…');
+    await form.getByRole('button', { name: 'Nouveau type de produit' }).click();
     await form.getByLabel('Nom du nouveau type').fill(typeName);
     await form.getByRole('option', { name: 'Framboise' }).click();
     await form.getByRole('button', { name: 'Créer', exact: true }).click();
@@ -356,7 +356,7 @@ test('create a product type with a colour and a suggested code, then rename it, 
     await expect(page.getByTestId('toast')).toContainText(`Type « ${name} » créé.`);
     await expect(types.getByRole('row').filter({ hasText: name })).toBeVisible();
 
-    await rowAction(page, name, 'Modifier', types);
+    await types.getByRole('button', { name: `Modifier le type ${name}` }).click();
     const edit = page.getByRole('dialog', { name: 'Modifier le type' });
     await expect(edit.getByRole('option', { name: 'Sarcelle' })).toHaveAttribute('aria-selected', 'true');
     await edit.getByRole('textbox', { name: /^Nom/ }).fill(renamed);

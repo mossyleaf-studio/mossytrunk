@@ -24,7 +24,7 @@ const options = computed(() => types.value
         :create="(name) => create(name, newColor)"
         :label="t('products.types.select')"
         :placeholder="t('products.types.choose')"
-        :create-option="t('products.types.createOption')"
+        :create-label="t('products.types.new')"
         :name-label="t('products.types.newName')"
         :name-placeholder="t('products.types.nameExample')"
         :name-required="t('products.types.nameRequired')"
