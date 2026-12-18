@@ -6,6 +6,7 @@ namespace App\Integration\Application\ImportSales;
 
 use App\Integration\Application\Connectors;
 use App\Shared\Application\Translator;
+use App\Shared\Domain\CostLabel;
 
 final readonly class ReportedFeeLabel
 {
@@ -15,8 +16,8 @@ final readonly class ReportedFeeLabel
     ) {
     }
 
-    public function of(string $service): string
+    public function of(string $service): CostLabel
     {
-        return $this->translator->trans('import.fee', ['service' => $this->connectors->labelOf($service)]);
+        return CostLabel::of($this->translator->trans('import.fee', ['service' => $this->connectors->labelOf($service)]));
     }
 }

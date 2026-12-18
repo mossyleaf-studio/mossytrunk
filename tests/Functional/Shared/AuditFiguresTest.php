@@ -24,6 +24,7 @@ use App\Product\Domain\ProductKind;
 use App\Product\Domain\ProductRepository;
 use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
 use App\Sales\Domain\SalesChannelRepository;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\Money;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
@@ -77,7 +78,7 @@ final class AuditFiguresTest extends KernelTestCase
         $container->get(TakeStockCheckHandler::class)(new TakeStockCheck($event, [new CountedItem($this->pin, null, 8)]));
 
         $workspace = $this->placed->workspace();
-        $this->imported = Order::imported('IMPORT-1', $workspace, null, null, [new OrderedItem($container->get(ProductRepository::class)->get(Ulid::fromString($mug))->sellable(null), 1)], new ImportedReceipt('etsy', '310', 'ETSY-310', new \DateTimeImmutable('2026-07-10 17:00'), Money::cents(700), Money::cents(100), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), []);
+        $this->imported = Order::imported('IMPORT-1', $workspace, null, null, [new OrderedItem($container->get(ProductRepository::class)->get(Ulid::fromString($mug))->sellable(null), 1)], new ImportedReceipt('etsy', '310', 'ETSY-310', new \DateTimeImmutable('2026-07-10 17:00'), Money::cents(700), Money::cents(100), PaymentMethod::Card, null, [], 'Remise Etsy', CostLabel::of('Frais')), []);
         $container->get(OrderRepository::class)->add($this->imported);
         $container->get(EntityManagerInterface::class)->flush();
     }

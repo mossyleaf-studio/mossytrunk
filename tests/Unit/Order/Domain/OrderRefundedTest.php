@@ -14,9 +14,11 @@ use App\Order\Domain\OrderedItem;
 use App\Order\Domain\PaymentMethod;
 use App\Product\Domain\Product;
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\Reference;
 use App\Shared\Domain\SellableItem;
 use App\Stock\Domain\LotRevision;
 use App\Tests\Support\DomainExceptions;
@@ -93,7 +95,7 @@ final class OrderRefundedTest extends TestCase
     {
         $order = self::refunded(self::imported('CMD-1', self::product()));
 
-        $order->settleSaleFee('sumup', 'CMD-1', Money::cents(30), 'Frais SumUp');
+        $order->settleSaleFee('sumup', 'CMD-1', Money::cents(30), CostLabel::of('Frais SumUp'));
 
         self::assertSame(30, $order->saleFees()?->amount());
         self::assertSame(30, $order->figures()->channelCosts()->amount());
@@ -118,7 +120,7 @@ final class OrderRefundedTest extends TestCase
         $total = $order->figures()->total()->amount();
 
         $order->annotate('Rendu au stand');
-        $order->changeReference('CMD-9');
+        $order->changeReference(Reference::of('CMD-9'));
         $order->check(new \DateTimeImmutable('2026-07-12'));
 
         self::assertSame(['Rendu au stand', 'CMD-9', true, $total], [$order->note(), $order->reference(), null !== $order->checkedAt(), $order->figures()->total()->amount()]);
@@ -147,7 +149,7 @@ final class OrderRefundedTest extends TestCase
 
     private static function imported(string $reference, Product $product): Order
     {
-        return Order::imported($reference, TestWorkspace::get(), null, null, [new OrderedItem($product->sellable(null), 2)], new ImportedReceipt('sumup', $reference, $reference, new \DateTimeImmutable('2026-07-10 15:00'), Money::cents(450), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
+        return Order::imported($reference, TestWorkspace::get(), null, null, [new OrderedItem($product->sellable(null), 2)], new ImportedReceipt('sumup', $reference, $reference, new \DateTimeImmutable('2026-07-10 15:00'), Money::cents(450), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
     }
 
     private static function refunded(Order $order): Order

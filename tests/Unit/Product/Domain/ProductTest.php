@@ -10,11 +10,15 @@ use App\Product\Domain\Exception\VariantChoiceMissing;
 use App\Product\Domain\Exception\VariantRequired;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductType;
+use App\Shared\Domain\Exception\EmptyReference;
 use App\Shared\Domain\Exception\EmptyVariant;
 use App\Shared\Domain\Exception\InvalidMoney;
 use App\Shared\Domain\Exception\NegativeAmount;
+use App\Shared\Domain\Exception\ReferenceTooLong;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\Reference;
 use App\Tests\Support\Costs;
+use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
@@ -45,30 +49,15 @@ final class ProductTest extends TestCase
     {
         $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
-        $product->changeReference(' STK-MOUSSE ');
+        $product->changeReference(Reference::of(' STK-MOUSSE '));
 
         self::assertSame('STK-MOUSSE', $product->reference());
     }
 
-    public function testChangedReferenceIsRequiredAndShort(): void
+    public function testReferenceIsRequiredAndShort(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
-
-        try {
-            $product->changeReference('  ');
-            self::fail('a blank reference is refused');
-        } catch (InvalidProduct) {
-        }
-
-        $this->expectException(InvalidProduct::class);
-        $product->changeReference(str_repeat('A', Product::REFERENCE_MAX_LENGTH + 1));
-    }
-
-    public function testReferenceIsRequired(): void
-    {
-        $this->expectException(InvalidProduct::class);
-
-        Product::create(TestWorkspace::get(), '', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        DomainExceptions::assertThrown(new EmptyReference(), static fn () => Product::create(TestWorkspace::get(), '', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()));
+        DomainExceptions::assertThrown(new ReferenceTooLong(64), static fn () => Product::create(TestWorkspace::get(), str_repeat('A', 65), 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()));
     }
 
     public function testPricesCannotBeNegative(): void

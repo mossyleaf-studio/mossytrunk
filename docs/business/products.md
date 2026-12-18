@@ -26,7 +26,7 @@ The colour marks the type everywhere it is shown (product list and filters, dash
 
 | # | Rule | Where | Tests |
 |---|---|---|---|
-| P1 | Reference and name are required (trimmed) | `Product::__construct()`, `Product::rename()` | `ProductTest` |
+| P1 | Reference (R10 in [references.md](references.md)) and name are required (trimmed) | `Reference::of()`, `Product::rename()` | `ProductTest` |
 | P2 | The suggested reference follows the workspace's product format (R2 in [references.md](references.md)), by default `{TYPE CODE or PRD}-{first 3 letters/digits of the name}` (accents removed, `X` when none), suffixed `-2`, `-3`… when taken. The product form fills it in while the name/type are typed, until the user types their own; a blank reference at creation takes the suggestion (imports and designs always do). A chosen reference (creation or edit, max 64 chars) must be unique in the workspace; renaming or re-typing a product never changes it | `ProductReferenceGenerator`, `ReferenceFormat::issue()`, `Product::changeReference()`, `ReferenceAvailability`, `CreateProductHandler`, `UpdateProductHandler` (+ DB unique index on workspace + reference) | `ReferenceFormatTest`, `ProductTest`, `ProductUseCasesTest`, `ProductApiTest` |
 | P3 | Prices are never negative. Only the selling price is entered by the user; the buying price starts at 0 and changes only through purchases (`Product::bought()`: restock, supplier order reception, or copied when a variant moves to a new product). Editing a product never changes it | `Product::reprice()`, `Product::bought()` | `ProductTest`, `ProductUseCasesTest` |
 | P4 | Variants are non-empty and unique per product; replacing the list is all-or-nothing | `Product::addVariant()`, `replaceVariants()` | `ProductTest` |
