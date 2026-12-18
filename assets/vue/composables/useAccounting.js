@@ -25,6 +25,14 @@ export function periodLabel(period) {
     return t(period.index === 1 ? 'accounting.period.firstQuarter' : 'accounting.period.quarter', { index: period.index, year: period.year });
 }
 
+export function periodOf(period) {
+    if (period.periodicity === 'monthly') {
+        const month = formatLongMonth(period.start);
+        return t(/^[aeiou]/i.test(month) ? 'accounting.period.ofMonthElided' : 'accounting.period.ofMonth', { month });
+    }
+    return t(period.index === 1 ? 'accounting.period.ofFirstQuarter' : 'accounting.period.ofQuarter', { index: period.index, year: period.year });
+}
+
 export function periodShortLabel(period) {
     return period.periodicity === 'monthly' ? formatMonth(period.start) : t('accounting.period.shortQuarter', { index: period.index });
 }

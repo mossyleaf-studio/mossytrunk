@@ -6,13 +6,13 @@ namespace App\Order\Application;
 
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderRepository;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\SaleStock;
 
 final readonly class OrderDeletion
 {
     public function __construct(
         private OrderRepository $orders,
-        private StockKeeper $stock,
+        private SaleStock $stock,
     ) {
     }
 

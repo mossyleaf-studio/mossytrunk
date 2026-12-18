@@ -12,8 +12,8 @@
     "toast": {
         "monthly": "Vous déclarez désormais chaque mois.",
         "quarterly": "Vous déclarez désormais chaque trimestre.",
-        "declared": "{period} marquée comme déclarée.",
-        "withdrawn": "Déclaration de {periodLower} annulée."
+        "declared": "Déclaration {period} marquée comme déclarée.",
+        "withdrawn": "Déclaration {period} annulée."
     },
     "status": {
         "declared": "Déclarée",
@@ -27,7 +27,11 @@
     "period": {
         "firstQuarter": "1er trimestre {year}",
         "quarter": "{index}e trimestre {year}",
-        "shortQuarter": "T{index}"
+        "shortQuarter": "T{index}",
+        "ofFirstQuarter": "du 1er trimestre {year}",
+        "ofQuarter": "du {index}e trimestre {year}",
+        "ofMonth": "de {month}",
+        "ofMonthElided": "d'{month}"
     },
     "ledger": {
         "label": "Périodes de l'année",
@@ -52,8 +56,7 @@
         "declare": "Marquer comme déclarée ({count} commande) | Marquer comme déclarée ({count} commandes)",
         "payments": "Répartition par moyen de paiement",
         "noPayment": "Paiement non précisé",
-        "withdrawTitle": "Annuler la déclaration du {period} ?",
-        "withdrawMonthTitle": "Annuler la déclaration de {periodLower} ?",
+        "withdrawTitle": "Annuler la déclaration {period} ?",
         "keep": "Garder la déclaration"
     },
     "export": {

@@ -12,7 +12,7 @@ use App\Product\Domain\ProductKind;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Application\Transaction;
 use App\Shared\Domain\Money;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\LowStockThresholds;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -23,7 +23,7 @@ final readonly class CreateProductHandler
         private ProductTypeChoice $types,
         private ProductReferenceChoice $references,
         private Transaction $transaction,
-        private StockKeeper $stock,
+        private LowStockThresholds $thresholds,
         private ChannelPricing $channelPricing,
         private ClockInterface $clock,
     ) {
@@ -43,7 +43,7 @@ final readonly class CreateProductHandler
         $product->assertVariantChosen();
         $this->channelPricing->assign($product, $command->channelPrices);
         $this->products->add($product);
-        $this->stock->alertBelow([$product], $command->lowStockThreshold);
+        $this->thresholds->alertBelow([$product], $command->lowStockThreshold);
         $this->transaction->commit();
 
         return $product->id();
