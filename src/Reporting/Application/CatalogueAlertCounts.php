@@ -7,9 +7,8 @@ namespace App\Reporting\Application;
 final readonly class CatalogueAlertCounts
 {
     public function __construct(
-        public int $withoutCost,
-        public int $lowStock,
-        public int $negativeStock,
+        public KindAlerts $article,
+        public KindAlerts $supply,
     ) {
     }
 }

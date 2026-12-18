@@ -77,7 +77,7 @@ final class GetDashboardTest extends KernelTestCase
         self::assertSame([$good, $bad], array_column($dashboard->events, 'id'));
         self::assertSame(['Print Forêt', 'Sticker'], array_column($dashboard->products, 'name'));
         self::assertSame([['name' => 'Print', 'quantity' => 2, 'sales' => 3_000], ['name' => 'Miscellaneous', 'quantity' => 1, 'sales' => 400]], $dashboard->types);
-        self::assertSame(1, $dashboard->productsWithoutCost);
+        self::assertSame(1, $dashboard->alerts->article->withoutCost);
     }
 
     public function testStockAlertsCountEveryVariantSlotAndSeparateNegativeStock(): void
@@ -96,7 +96,7 @@ final class GetDashboardTest extends KernelTestCase
 
         $dashboard = $container->get(GetDashboardHandler::class)(2027);
 
-        self::assertSame([2, 1, 1], [$dashboard->productsLowOnStock, $dashboard->productsOutOfStock, $dashboard->productsWithoutCost]);
+        self::assertSame([2, 1, 1], [$dashboard->alerts->article->lowStock, $dashboard->alerts->article->negativeStock, $dashboard->alerts->article->withoutCost]);
     }
 
     public function testYearWithoutDataIsStillSelectable(): void

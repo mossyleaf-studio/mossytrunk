@@ -23,9 +23,9 @@ async function typeKeepingNames(request) {
     return unprefixedTypes.get(request);
 }
 
-export async function createProduct(request, { name = unique('Produit'), sellingPrice = 400, buyingPrice = 0, variants = [], type = null } = {}) {
+export async function createProduct(request, { name = unique('Produit'), sellingPrice = 400, buyingPrice = 0, variants = [], type = null, kind = 'article' } = {}) {
     type ??= variants.length ? await createType(request, unique('Divers'), { prefixesNames: false }) : await typeKeepingNames(request);
-    const response = await request.post('/api/products', { data: { name, sellingPrice, variants, typeId: type.id } });
+    const response = await request.post('/api/products', { data: { name, sellingPrice, variants, typeId: type.id, kind } });
     expect(response.status()).toBe(201);
     const id = (await response.json()).id;
     if (buyingPrice > 0) {

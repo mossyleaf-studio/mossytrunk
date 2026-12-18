@@ -256,7 +256,7 @@ test('the dashboard leads to the products never bought', async ({ page, request 
     expect(order.status()).toBe(201);
 
     await page.goto('/dashboard');
-    await page.getByRole('region', { name: 'À traiter' }).getByRole('link', { name: "Voir les produits sans coût d'achat" }).click();
+    await page.getByRole('region', { name: 'À traiter' }).getByRole('link', { name: "Voir les articles sans coût d'achat" }).click();
 
     const missingCost = page.getByRole('button', { name: /sans coût d'achat/ });
     await expect(missingCost).toHaveAttribute('data-state', 'on');
@@ -268,6 +268,28 @@ test('the dashboard leads to the products never bought', async ({ page, request 
     await missingCost.click();
     const row = page.getByRole('row').filter({ hasText: known.name });
     await expect(row).toContainText('4,00');
+});
+
+test('the dashboard counts the articles and the supplies without cost apart, each count leading to its own list', async ({ page, request }) => {
+    const article = await createProduct(request, { name: unique('Article') });
+    const supply = await createProduct(request, { name: unique('Pochette'), kind: 'supply' });
+    const event = await createEvent(request);
+    const order = await request.post('/api/orders', { data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: article.id, variant: null, quantity: 1 }] } });
+    expect(order.status()).toBe(201);
+    const todo = page.getByRole('region', { name: 'À traiter' });
+
+    await page.goto('/dashboard');
+    await expect(todo).toContainText('1 article sans coût d\'achat');
+    await expect(todo).toContainText('1 fourniture sans coût d\'achat');
+
+    await todo.getByRole('link', { name: "Voir les articles sans coût d'achat" }).click();
+    await expect(page.getByRole('row')).toHaveCount(2);
+    await expect(page.getByRole('row').filter({ hasText: article.name })).toBeVisible();
+
+    await page.goto('/dashboard');
+    await todo.getByRole('link', { name: "Voir les fournitures sans coût d'achat" }).click();
+    await expect(page.getByRole('row')).toHaveCount(2);
+    await expect(page.getByRole('row').filter({ hasText: supply.name })).toBeVisible();
 });
 
 test('delete a product', async ({ page, request }) => {
