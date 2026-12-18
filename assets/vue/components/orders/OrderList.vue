@@ -82,7 +82,7 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                 <th class="data-table__cell--number order-list__col-discounts">{{ t('orders.list.discounts') }}</th>
                 <th class="data-table__cell--number order-list__col-figure">{{ t('orders.list.total') }}</th>
                 <th class="data-table__cell--number order-list__col-figure" :title="t('orders.list.profitHint')">{{ t('orders.list.profit') }}</th>
-                <th>{{ t('orders.list.source') }}</th>
+                <th class="order-list__col-source">{{ t('orders.list.source') }}</th>
             </tr>
         </template>
         <template #default="{ rows }">
@@ -145,14 +145,24 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
 
 <style scoped>
 .order-list :deep(.data-table__table) { min-width: 55rem; }
-.order-list.data-table :deep(:is(th, td)) { padding-inline: var(--space-2); }
 .order-list__col-check { width: 2.5rem; }
-.order-list__col-reference { width: 12rem; }
-.order-list__col-time { width: 3.5rem; }
-.order-list__col-payment { width: 5rem; }
-.order-list__col-items { width: 4rem; }
-.order-list__col-discounts { width: 5rem; }
-.order-list__col-figure { width: 6.25rem; }
+.order-list__col-reference { width: 13.5rem; }
+.order-list__col-time { width: 4.5rem; }
+.order-list__col-payment { width: 6rem; }
+.order-list__col-items { width: 5rem; }
+.order-list__col-discounts { width: 6rem; }
+.order-list__col-figure { width: 7.25rem; }
+.order-list__col-source { width: 10.75rem; }
+
+@media (max-width: 87.5rem) {
+    .order-list.data-table :deep(:is(th, td)) { padding-inline: var(--space-2); }
+    .order-list__col-reference { width: 12rem; }
+    .order-list__col-time { width: 3.5rem; }
+    .order-list__col-payment,
+    .order-list__col-discounts { width: 5rem; }
+    .order-list__col-items { width: 4rem; }
+    .order-list__col-figure { width: 6.25rem; }
+}
 
 .order-list__place { color: var(--color-muted); font-weight: 400; }
 .order-list__time { font-variant-numeric: tabular-nums; }
