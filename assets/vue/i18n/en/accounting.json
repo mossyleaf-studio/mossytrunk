@@ -7,7 +7,8 @@
         "monthly": "Every month",
         "quarterly": "Every quarter"
     },
-    "pending": "{count} more period to declare: | {count} more periods to declare:",
+    "subtitle": "Nothing to declare | {count} period to declare | {count} periods to declare",
+    "otherYears": "including",
     "yearTotal": "{year}: {turnover} turnover, about {contribution} in contributions.",
     "toast": {
         "monthly": "You now declare every month.",
@@ -31,20 +32,21 @@
         "ofFirstQuarter": "Q1 {year}",
         "ofQuarter": "Q{index} {year}",
         "ofMonth": "{month}",
+        "namedFirstQuarter": "Q1",
+        "namedQuarter": "Q{index}",
         "ofMonthElided": "{month}"
     },
     "ledger": {
         "label": "Periods of the year",
+        "fold": "{from} → {to} · {status}",
         "cell": "{period}: {amount}, {status}"
     },
     "slip": {
         "label": "{period} declaration",
-        "dates": "From {from} to {to}",
         "box": "Sales of goods (BIC)",
-        "boxHint": "Turnover to declare",
         "orders": "Orders",
         "contribution": "Estimated contributions ({rate})",
-        "deadline": "Declare before",
+        "deadline": "Declare before {date} · {relative}",
         "changed": "Declared {amount} on {date}; the period's orders have changed since. Correct the declaration on urssaf.fr, then mark it again.",
         "declaredOn": "Declared on {date}",
         "inactive": "This period is before the first sale recorded in MossyTrunk.",
@@ -53,7 +55,7 @@
         "withdraw": "Withdraw the declaration",
         "withdrawConfirm": "Withdraw the declaration",
         "withdrawMessage": "The period goes back to “to declare”; nothing changes on urssaf.fr.",
-        "declare": "Mark as declared ({count} order) | Mark as declared ({count} orders)",
+        "declare": "Mark {period} as declared",
         "payments": "Split by payment method",
         "noPayment": "Payment not given",
         "withdrawTitle": "Withdraw the declaration of {period}?",
