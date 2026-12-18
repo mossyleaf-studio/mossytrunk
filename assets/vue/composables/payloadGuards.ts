@@ -1,5 +1,5 @@
 import type { Order, OrderSummary } from '../types/order.ts';
-import type { Product } from '../types/product.ts';
+import type { Product, ProductDetail, StockHistoryItem } from '../types/product.ts';
 import type { SupplierOrder } from '../types/supplierOrder.ts';
 
 type Guard<T> = (data: unknown) => data is T;
@@ -37,7 +37,15 @@ const isProduct: Guard<Product> = (data): data is Product => isFields(data)
 
 export const isProducts = listOf(isProduct);
 
-const isSupplierOrder: Guard<SupplierOrder> = (data): data is SupplierOrder => isFields(data)
+export const isProductDetail: Guard<ProductDetail> = (data): data is ProductDetail => isFields(data) && isProduct(data.product);
+
+const isStockHistoryItem: Guard<StockHistoryItem> = (data): data is StockHistoryItem => isFields(data)
+    && hasAmounts(data, ['onHand', 'remainingValue'])
+    && itemsOf(data, 'lots', ['quantity', 'remaining', 'totalCost', 'unitCost']);
+
+export const isStockHistory = listOf(isStockHistoryItem);
+
+export const isSupplierOrder: Guard<SupplierOrder> = (data): data is SupplierOrder => isFields(data)
     && hasTexts(data, ['id', 'reference'])
     && hasAmounts(data, ['subtotal', 'discount', 'deliveryFees', 'total', 'totalInEuros'])
     && itemsOf(data, 'lines', ['totalPrice', 'landedCost']);

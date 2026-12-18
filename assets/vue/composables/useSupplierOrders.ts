@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue';
 import type { SupplierOrder } from '../types/supplierOrder.ts';
-import { isSupplierOrders } from './payloadGuards.ts';
+import { isSupplierOrder, isSupplierOrders } from './payloadGuards.ts';
 import { useApi } from './useApi.ts';
 
 type Payload = Record<string, unknown>;
@@ -23,7 +23,7 @@ export function useSupplierOrders() {
         orders,
         loadError,
         load,
-        loadOne: (id: string, target: Ref, failure: Ref) => api.load(`/api/supplier-orders/${id}`, target, failure),
+        loadOne: (id: string, target: Ref<SupplierOrder | null>, failure: Ref<Error | null>) => api.load(`/api/supplier-orders/${id}`, target, failure, isSupplierOrder),
         create: (payload: Payload) => api.post('/api/supplier-orders', payload),
         update: (id: string, payload: Payload) => api.put(`/api/supplier-orders/${id}`, payload),
         remove: (id: string) => api.del(`/api/supplier-orders/${id}`),

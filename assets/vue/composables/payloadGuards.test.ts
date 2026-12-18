@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOrder, isOrderSummaries, isProducts, isSupplierOrders } from './payloadGuards.ts';
+import { isOrder, isOrderSummaries, isProductDetail, isProducts, isStockHistory, isSupplierOrder, isSupplierOrders } from './payloadGuards.ts';
 
 const summary = { id: 'o1', reference: 'CMD-1', subtotal: 1000, discountTotal: 100, total: 900, profit: 300, unknownCosts: 0, unidentifiedLines: 0 };
 const order = {
@@ -24,6 +24,31 @@ const product = {
     stock: [{ variant: null, onHand: 3, low: false, negative: false }],
 };
 const supplierOrder = { id: 's1', reference: 'FOU-1', subtotal: 1000, discount: 0, deliveryFees: 0, total: 1000, totalInEuros: 1000, lines: [{ id: 'l', totalPrice: 1000, landedCost: 1000 }] };
+const stockItem = {
+    variant: null,
+    onHand: 3,
+    low: false,
+    negative: false,
+    remainingValue: 600,
+    lots: [{ id: 'l1', receivedAt: '2026-01-01T00:00:00+00:00', origin: 'purchase', sourceId: null, quantity: 3, remaining: 3, totalCost: 600, unitCost: 200 }],
+};
+const detail = { product, unitsSoldEver: 0, movements: [], priceHistory: [], design: null };
+
+describe('detail payload guards', () => {
+    it('checks the detail payloads like the lists', () => {
+        expect(isSupplierOrder(supplierOrder)).toBe(true);
+        expect(isSupplierOrder({ ...supplierOrder, total: '1000' })).toBe(false);
+        expect(isSupplierOrder({ ...supplierOrder, lines: [{ id: 'l', totalPrice: 1000 }] })).toBe(false);
+        expect(isProductDetail(detail)).toBe(true);
+        expect(isProductDetail({ ...detail, product: { ...product, sellingPrice: '500' } })).toBe(false);
+        expect(isProductDetail({ unitsSoldEver: 0 })).toBe(false);
+        expect(isProductDetail(null)).toBe(false);
+        expect(isStockHistory([stockItem])).toBe(true);
+        expect(isStockHistory([{ ...stockItem, onHand: '3' }])).toBe(false);
+        expect(isStockHistory([{ ...stockItem, lots: [{ ...stockItem.lots[0], unitCost: 1.5 }] }])).toBe(false);
+        expect(isStockHistory({ items: [] })).toBe(false);
+    });
+});
 
 describe('payload guards', () => {
     it('accepts the payloads the API sends', () => {

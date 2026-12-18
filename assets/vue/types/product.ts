@@ -50,6 +50,26 @@ export interface Product {
     potential: ProductPotential;
 }
 
+export interface ProductDetail {
+    product: Product;
+}
+
+export interface StockLot {
+    id: string;
+    receivedAt: string;
+    origin: string;
+    sourceId: string | null;
+    quantity: number;
+    remaining: number;
+    totalCost: Cents;
+    unitCost: Cents;
+}
+
+export interface StockHistoryItem extends ProductStockItem {
+    remainingValue: Cents;
+    lots: StockLot[];
+}
+
 export interface ProductType {
     id: string;
     name: string;

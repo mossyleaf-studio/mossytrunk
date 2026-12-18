@@ -1,5 +1,7 @@
 import type { Ref } from 'vue';
 import { t } from '../i18n/index.js';
+import type { StockHistoryItem } from '../types/product.ts';
+import { isStockHistory } from './payloadGuards.ts';
 import { useApi } from './useApi.ts';
 
 type Payload = Record<string, unknown>;
@@ -28,7 +30,7 @@ export function useStock() {
 
     return {
         restock: (payload: Payload) => api.post('/api/stock/restock', payload),
-        productStock: (productId: string, target: Ref, failure: Ref<Error | null>) => api.load(`/api/products/${productId}/stock`, target, failure),
+        productStock: (productId: string, target: Ref<StockHistoryItem[] | null>, failure: Ref<Error | null>) => api.load(`/api/products/${productId}/stock`, target, failure, isStockHistory),
         stockSheet: (eventId: string, target: Ref, failure: Ref<Error | null>) => api.load(`/api/events/${eventId}/stock-sheet`, target, failure),
         stockChecks: (eventId: string, target: Ref, failure: Ref<Error | null>) => api.load(`/api/events/${eventId}/stock-checks`, target, failure),
         takeStockCheck: (eventId: string, items: unknown) => api.post(`/api/events/${eventId}/stock-checks`, { items }),
