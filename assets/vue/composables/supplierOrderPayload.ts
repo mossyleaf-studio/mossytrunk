@@ -15,10 +15,11 @@ export interface SupplierOrderFormLine {
 export interface SupplierOrderForm {
     supplierId: string;
     orderedOn: string;
-    receivedOn: string;
+    receivedOn: string | null;
     supplierReference: string;
     lines: SupplierOrderFormLine[];
     groups: PriceGroup[];
+    discount: number | null;
     deliveryFees: number | null;
     currency: Currency;
     exchangeRate: number | null;

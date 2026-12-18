@@ -5,7 +5,7 @@ import { Trash2 } from '@lucide/vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import IconButton from '../ui/IconButton.vue';
 import TargetSearch from './TargetSearch.vue';
-import { targetError } from '../../composables/useDiscountRuleForm.js';
+import { targetError } from '../../composables/useDiscountRuleForm.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },

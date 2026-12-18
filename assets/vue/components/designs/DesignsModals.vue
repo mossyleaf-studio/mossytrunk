@@ -34,7 +34,7 @@ function newDesign(collectionId = '') {
     designOpen.value = true;
 }
 
-function openCollection(target = null) {
+function openCollection(target) {
     editingCollection.value = target;
     collectionOpen.value = true;
 }

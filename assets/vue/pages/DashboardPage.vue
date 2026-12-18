@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -13,26 +13,28 @@ import TodoCard from '../components/dashboard/TodoCard.vue';
 import ResultBars from '../components/reporting/ResultBars.vue';
 import ResultReceipt from '../components/reporting/ResultReceipt.vue';
 import { monthName, useDashboard } from '../composables/useDashboard.ts';
-import { resultLines } from '../composables/useResultLines.js';
-import { useTypeColors } from '../composables/useTypeColor.js';
+import { resultLines } from '../composables/useResultLines.ts';
+import { useTypeColors } from '../composables/useTypeColor.ts';
 import { formatDate } from '../composables/useDate.ts';
 import { firstError } from '../composables/loadErrors.ts';
-import { usePlanning } from '../composables/usePlanning.js';
+import { usePlanning } from '../composables/usePlanning.ts';
 
 const { t } = useI18n();
 const { dashboard, loadError, load } = useDashboard();
+const monthLabel = (row: { month: number }) => monthName(row.month);
+const yearLabel = (row: { year: number }) => String(row.year);
 const { colors: typeColors, load: loadTypes } = useTypeColors();
 const { planning, loadError: planningError, load: loadPlanning } = usePlanning();
 const failure = firstError(loadError, planningError);
 const isEmpty = computed(() => dashboard.value !== null && dashboard.value.byYear.length === 0 && dashboard.value.events.length === 0);
 const yearOptions = computed(() => (dashboard.value?.years ?? []).map((year) => ({ value: year, label: String(year) })));
 
-const receiptLines = computed(() => resultLines(dashboard.value.total, {
+const receiptLines = computed(() => (dashboard.value ? resultLines(dashboard.value.total, {
     label: (key) => t(`dashboard.receipt.${key}`),
     urssafHint: t('dashboard.receipt.urssafRate'),
-}));
+}) : []));
 
-const eventBars = computed(() => dashboard.value.events.map((event) => ({
+const eventBars = computed(() => (dashboard.value?.events ?? []).map((event) => ({
     id: event.id,
     label: event.name,
     meta: formatDate(event.startDate),
@@ -49,10 +51,10 @@ onMounted(reload);
 <template>
     <AppLayout :title="t('dashboard.title')" :failure="failure" @retry="reload">
         <template #actions>
-            <BaseSelect v-if="dashboard && !isEmpty" :model-value="dashboard.year" :options="yearOptions" size="small" :aria-label="t('dashboard.year')" @update:model-value="load" />
+            <BaseSelect v-if="dashboard && !isEmpty" :model-value="dashboard.year" :options="yearOptions" size="small" :aria-label="t('dashboard.year')" @update:model-value="(year) => load(Number(year))" />
         </template>
 
-        <TodoCard :planning="planning" :dashboard="isEmpty ? null : dashboard" />
+        <TodoCard :planning="planning ?? undefined" :dashboard="isEmpty ? undefined : dashboard ?? undefined" />
 
         <section v-if="isEmpty" class="dashboard-page__welcome" aria-labelledby="dashboard-welcome">
             <h2 id="dashboard-welcome" class="dashboard-page__welcome-title">{{ t('dashboard.welcome.title') }}</h2>
@@ -92,7 +94,7 @@ onMounted(reload);
                 <ResultsTable
                     :rows="dashboard.months"
                     :label-header="t('dashboard.month')"
-                    :label="(row) => monthName(row.month)"
+                    :label="monthLabel"
                     :total="dashboard.total"
                     collapsible
                 />
@@ -100,7 +102,7 @@ onMounted(reload);
             </BaseCard>
 
             <BaseCard v-if="dashboard.byYear.length > 1" :title="t('dashboard.yearComparison')">
-                <ResultsTable :rows="dashboard.byYear" :label-header="t('dashboard.year')" :label="(row) => String(row.year)" />
+                <ResultsTable :rows="dashboard.byYear" :label-header="t('dashboard.year')" :label="yearLabel" />
             </BaseCard>
         </div>
     </AppLayout>

@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue';
 import type { EventReport } from '../types/eventReport.ts';
-import type { EventSummary } from '../types/event.ts';
+import type { EventDetail, EventSummary, SalesTarget } from '../types/event.ts';
+import type { EventPreparation } from '../types/planning.ts';
 import { firstError } from './loadErrors.ts';
 import { useApi } from './useApi.ts';
 
@@ -29,10 +30,10 @@ export function useEvents() {
 
 export function useEvent(eventId: string) {
     const api = useApi();
-    const event = ref<unknown>(null);
+    const event = ref<EventDetail | null>(null);
     const report = ref<EventReport | null>(null);
-    const target = ref<unknown>(null);
-    const preparation = ref<unknown>(null);
+    const target = ref<SalesTarget | null>(null);
+    const preparation = ref<EventPreparation | null>(null);
     const errors = { event: ref<Error | null>(null), report: ref<Error | null>(null), target: ref<Error | null>(null), preparation: ref<Error | null>(null) };
     const loadError = firstError(...Object.values(errors));
 

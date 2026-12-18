@@ -1,8 +1,8 @@
-<script setup>
+<script setup lang="ts">
 import { ToggleGroupRoot } from 'reka-ui';
 
-const model = defineModel({ type: [String, Number], required: true });
-const choose = (value) => { if (value) model.value = value; };
+const model = defineModel<string | number>({ required: true });
+const choose = (value: unknown) => { if (typeof value === 'string' || typeof value === 'number') model.value = value; };
 </script>
 
 <template>

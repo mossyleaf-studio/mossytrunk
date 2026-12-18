@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -14,9 +14,10 @@ import DeclinationCard from '../components/designs/DeclinationCard.vue';
 import DesignForm from '../components/designs/DesignForm.vue';
 import ReleaseForm from '../components/planning/ReleaseForm.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
-import { useDesign, useDesignBoard, useDesignProgress, useGabarits } from '../composables/useDesigns.js';
+import type { Declination, Gabarit } from '../types/design.ts';
+import { useDesign, useDesignBoard, useDesignProgress, useGabarits } from '../composables/useDesigns.ts';
 import { formatDateTime } from '../composables/useDate.ts';
-import { ownerUrl, useDesignRelease, useReleaseActions } from '../composables/usePlanning.js';
+import { ownerUrl, useDesignRelease, useReleaseActions } from '../composables/usePlanning.ts';
 import { useProductTypes } from '../composables/useProductTypes.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
@@ -24,9 +25,7 @@ import { listUrl } from '../composables/useQueryState.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { useSaved } from '../composables/useSaved.ts';
 
-const props = defineProps({
-    designId: { type: String, required: true },
-});
+const props = defineProps<{ designId: string }>();
 
 const { design, loadError: designError, load, update, remove, workOn, decline, adjust, withdraw, tick, validate } = useDesign(props.designId);
 const { board, loadError: boardError, load: loadBoard, saveCollection } = useDesignBoard();
@@ -45,30 +44,33 @@ const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const editOpen = ref(false);
 const releaseOpen = ref(false);
-const ownRelease = computed(() => (designRelease.value?.inherited ? null : designRelease.value?.release ?? null));
+const ownRelease = computed(() => (designRelease.value?.inherited ? undefined : designRelease.value?.release ?? undefined));
 
 const validated = computed(() => design.value?.status === 'validated');
 const available = computed(() => gabarits.value.filter((gabarit) => !design.value?.declinations.some((d) => d.gabarit.id === gabarit.id)));
 const { pending, hasProducts, ready } = useDesignProgress(design);
 const productNames = computed(() => pending.value.map((d) => d.displayName).join(', '));
 
-const onDecline = (gabarit) => run(() => decline(gabarit.id), t('designs.detail.declined', { name: gabarit.name }));
-const onTick = (declination, adaptation, done) => run(() => tick(declination.id, adaptation, done));
-const onWithdraw = (declination) => run(() => withdraw(declination.id), t('designs.detail.withdrawn', { name: declination.gabarit.name }));
-const onBench = (current) => run(() => workOn(current), t(current ? 'designs.detail.backOnBench' : 'designs.detail.setAside'));
+const onDecline = (gabarit: Gabarit) => run(() => decline(gabarit.id), t('designs.detail.declined', { name: gabarit.name }));
+const onTick = (declination: Declination, adaptation: string, done: boolean) => run(() => tick(declination.id, adaptation, done));
+const onWithdraw = (declination: Declination) => run(() => withdraw(declination.id), t('designs.detail.withdrawn', { name: declination.gabarit.name }));
+const onBench = (current: boolean) => run(() => workOn(current), t(current ? 'designs.detail.backOnBench' : 'designs.detail.setAside'));
 
-async function onAdjusted(declination) {
+const submitAdjust = (declination: Declination) => (payload: Record<string, unknown>) => adjust(declination.id, payload);
+
+async function onAdjusted(declination: Declination) {
     await done(t('designs.detail.adjusted', { name: declination.gabarit.name }), () => Promise.all([load(), loadTypes()]));
 }
 
 const onValidate = () => run(validate, ({ productsCreated }) => t('designs.detail.validated', productsCreated));
 
 async function onRemove() {
+    if (!design.value) return;
     const { name } = design.value;
     if (await useMutation().run(remove, t('designs.detail.removed', { name }))) leaveAfterSave(listUrl('/designs'));
 }
 
-async function onSaved({ name }) {
+async function onSaved({ name }: { name: string }) {
     editOpen.value = false;
     await done(t('designs.detail.updated', { name }), () => Promise.all([load(), loadRelease()]));
 }
@@ -76,8 +78,11 @@ async function onSaved({ name }) {
 async function onReleaseSaved() {
     const planned = !ownRelease.value;
     releaseOpen.value = false;
-    await releases.saved(design.value.name, planned);
+    if (design.value) await releases.saved(design.value.name, planned);
 }
+
+const onTickRelease = (step: string, done: boolean) => (ownRelease.value ? releases.ticked(ownRelease.value, step, done) : undefined);
+const onCancelRelease = () => (design.value && ownRelease.value ? releases.cancelled(design.value.name, ownRelease.value) : undefined);
 
 const reload = () => Promise.all([load(), loadGabarits(), loadBoard(), loadTypes(), loadRelease()]);
 
@@ -129,7 +134,7 @@ onMounted(reload);
                     </p>
                     <ReleaseTimeline :release="designRelease.release" readonly />
                 </template>
-                <ReleaseTimeline v-else-if="ownRelease" :release="ownRelease" editable @tick="(step, done) => releases.ticked(ownRelease, step, done)" @edit="releaseOpen = true" @cancel="releases.cancelled(design.name, ownRelease)" />
+                <ReleaseTimeline v-else-if="ownRelease" :release="ownRelease" editable @tick="onTickRelease" @edit="releaseOpen = true" @cancel="onCancelRelease" />
                 <div v-if="!ownRelease" class="design-page__release-actions">
                     <BaseButton variant="secondary" @click="releaseOpen = true">{{ designRelease.inherited ? t('planning.design.planApart') : t('planning.form.planTitle') }}</BaseButton>
                 </div>
@@ -152,7 +157,7 @@ onMounted(reload);
                     :declination="declination"
                     :locked="Boolean(declination.productId)"
                     @tick="(adaptation, done) => onTick(declination, adaptation, done)"
-                    :submit="(payload) => adjust(declination.id, payload)"
+                    :submit="submitAdjust(declination)"
                     @saved="onAdjusted(declination)"
                     @withdraw="onWithdraw(declination)"
                 />

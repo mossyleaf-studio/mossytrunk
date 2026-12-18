@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { CalendarClock, PackageMinus, Truck, TriangleAlert } from '@lucide/vue';
 import BaseCard from '../ui/BaseCard.vue';
 import { formatDate } from '../../composables/useDate.ts';
-import { dueOf, orderRestockUrl } from '../../composables/usePlanning.js';
+import { dueOf, orderRestockUrl } from '../../composables/usePlanning.ts';
 import { useRelativeDay } from '../../composables/useRelativeDay.ts';
 import { todoRows } from '../../composables/todoRows.ts';
 

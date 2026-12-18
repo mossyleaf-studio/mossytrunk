@@ -1,20 +1,38 @@
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import { readStored, writeStored } from './storage.ts';
+import type { SupplierOrderForm, SupplierOrderFormLine } from './supplierOrderPayload.ts';
 import { BY_DISCOUNT } from './useSupplierOrderPricing.ts';
 
 const DRAFT_KEY = 'mossytrunk.supplier-order-draft';
 const DRAFT_DELAY = 300;
 
-export function useSupplierOrderDraft({ form, adjustBy, paid, blank, supplierId, enabled }) {
+interface DraftState {
+    form: SupplierOrderForm;
+    adjustBy: Ref<string>;
+    paid: Ref<number | null>;
+    blank: () => SupplierOrderForm;
+    supplierId: string;
+    enabled: boolean;
+}
+
+type StoredLine = Omit<SupplierOrderFormLine, 'group'> & { group?: string | null };
+
+interface StoredDraft {
+    form?: Partial<Omit<SupplierOrderForm, 'lines'>> & { lines?: StoredLine[] };
+    adjustBy?: string;
+    paid?: number | null;
+}
+
+export function useSupplierOrderDraft({ form, adjustBy, paid, blank, supplierId, enabled }: DraftState) {
     const restored = ref(false);
     const otherKept = ref(false);
     const keepsDraft = () => enabled && !otherKept.value;
-    let timer = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
 
-    const write = (draft) => writeStored('localStorage', DRAFT_KEY, draft);
+    const write = (draft: unknown) => writeStored('localStorage', DRAFT_KEY, draft);
 
     function cancelSave() {
-        clearTimeout(timer);
+        if (timer !== null) clearTimeout(timer);
         timer = null;
     }
 
@@ -38,7 +56,7 @@ export function useSupplierOrderDraft({ form, adjustBy, paid, blank, supplierId,
 
     onMounted(() => {
         if (!enabled) return;
-        const draft = readStored('localStorage', DRAFT_KEY, null);
+        const draft = readStored<StoredDraft | null>('localStorage', DRAFT_KEY, null);
         if (!draft?.form?.lines?.length && !draft?.form?.supplierId) return;
         if (supplierId && draft.form.supplierId && draft.form.supplierId !== supplierId) {
             otherKept.value = true;

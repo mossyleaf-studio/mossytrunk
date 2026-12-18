@@ -1,4 +1,6 @@
 import { computed, ref } from 'vue';
+import type { CatalogueImportReport, PublishedCatalogue, PublishedReferences, Service } from '../types/service.ts';
+import type { ImportReport } from '../types/serviceImport.ts';
 import { useApi } from './useApi.ts';
 
 export const SALES_CONTEXTS = [
@@ -11,14 +13,15 @@ export const UNKNOWN_ITEMS = [
     { value: 'link_by_hand', label: 'settings.unknownItemPolicies.linkByHand.label', description: 'settings.unknownItemPolicies.linkByHand.description' },
 ];
 
-export function isReady(service) {
+export function isReady(service: Pick<Service, 'connection' | 'authorizes'>): boolean {
     const connection = service.connection;
     return Boolean(connection?.configured && (!service.authorizes || connection.authorized));
 }
 
 export function useServices() {
     const api = useApi();
-    const services = ref([]);
+    const services = ref<Service[]>([]);
+    type Payload = Record<string, unknown>;
 
     const added = computed(() => services.value.filter((service) => service.connection));
     const ready = computed(() => added.value.filter(isReady));
@@ -27,20 +30,20 @@ export function useServices() {
         await api.load('/api/services', services);
     }
 
-    const add = (service, payload) => api.post('/api/services', { service, ...payload });
-    const update = (service, payload) => api.put(`/api/services/${service}`, payload);
-    const remove = (service) => api.del(`/api/services/${service}`);
-    const disconnect = (service) => api.del(`/api/services/${service}/authorization`);
+    const add = (service: string, payload: Payload) => api.post('/api/services', { service, ...payload });
+    const update = (service: string, payload: Payload) => api.put(`/api/services/${service}`, payload);
+    const remove = (service: string) => api.del(`/api/services/${service}`);
+    const disconnect = (service: string) => api.del(`/api/services/${service}/authorization`);
 
-    function importCatalogue(service, file) {
+    function importCatalogue(service: string, file: File) {
         const data = new FormData();
         data.append('file', file);
-        return api.post(`/api/services/${service}/catalogue`, data);
+        return api.post<CatalogueImportReport>(`/api/services/${service}/catalogue`, data);
     }
 
-    const readCatalogue = (service) => api.post(`/api/services/${service}/catalogue/read`);
-    const publishReferences = (service) => api.post(`/api/services/${service}/references`);
-    const publishCatalogue = (service) => api.post(`/api/services/${service}/catalogue/publish`);
+    const readCatalogue = (service: string) => api.post<CatalogueImportReport>(`/api/services/${service}/catalogue/read`);
+    const publishReferences = (service: string) => api.post<PublishedReferences>(`/api/services/${service}/references`);
+    const publishCatalogue = (service: string) => api.post<{ sales: ImportReport; catalogue: PublishedCatalogue }>(`/api/services/${service}/catalogue/publish`);
 
     return { services, added, ready, load, add, update, remove, disconnect, importCatalogue, readCatalogue, publishReferences, publishCatalogue };
 }

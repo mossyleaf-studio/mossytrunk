@@ -17,7 +17,7 @@ import VariantPicker from './VariantPicker.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useProductTypes } from '../../composables/useProductTypes.ts';
 import { useReferenceSuggestion } from '../../composables/useReferenceSuggestion.ts';
-import { useSuggestion } from '../../composables/useSuggestion.js';
+import { useSuggestion } from '../../composables/useSuggestion.ts';
 import { formatCents } from '../../composables/useMoney.ts';
 import { mainChannelOf, otherChannelsOf } from '../../composables/useChannelPrices.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';

@@ -13,7 +13,7 @@ import FormSection from '../ui/FormSection.vue';
 import SupplierSelect from '../purchasing/SupplierSelect.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useEvents } from '../../composables/useEvents.ts';
-import { usePlanning } from '../../composables/usePlanning.js';
+import { usePlanning } from '../../composables/usePlanning.ts';
 import { useSuppliers } from '../../composables/useSuppliers.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 

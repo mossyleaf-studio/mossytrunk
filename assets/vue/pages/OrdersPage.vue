@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RefreshCw } from '@lucide/vue';
@@ -17,7 +17,7 @@ import SupplyForm from '../components/orders/SupplyForm.vue';
 import ImportProblem from '../components/import/ImportProblem.vue';
 import ExternalItemsNotice from '../components/import/ExternalItemsNotice.vue';
 import { formatCents } from '../composables/useMoney.ts';
-import { useServices } from '../composables/useServices.js';
+import { useServices } from '../composables/useServices.ts';
 import { useEvents } from '../composables/useEvents.ts';
 import { useOrderSearch } from '../composables/useOrderSearch.ts';
 import { useOrders } from '../composables/useOrders.ts';
@@ -27,6 +27,7 @@ import { useOrdersSync } from '../composables/useOrdersSync.ts';
 import { useDiscountRules } from '../composables/useDiscountRules.ts';
 import { useProducts } from '../composables/useProducts.ts';
 import { useSalesChannels } from '../composables/useSalesChannels.ts';
+import type { PlacedOrder } from '../types/order.ts';
 import { useSaved } from '../composables/useSaved.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { firstError } from '../composables/loadErrors.ts';
@@ -46,9 +47,10 @@ const { t } = useI18n();
 const { run, busy: filling } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { importers, readyImporters, syncing, sync } = useOrdersSync(services, [load, loadProducts]);
-const servicesToLink = computed(() => importers.value
-    .filter((importer) => importer.service.connection.itemsToLink)
-    .map((importer) => ({ label: importer.service.label, count: importer.service.connection.itemsToLink })));
+const servicesToLink = computed(() => importers.value.flatMap((importer) => {
+    const count = importer.service.connection?.itemsToLink;
+    return count ? [{ label: importer.service.label, count }] : [];
+}));
 const { checkedIds, checkedChannel, checkedTotals, supplyBlocker, clear: clearChecked, deleteChecked, recomputeChecked } = useOrderSelection({
     orders,
     channels,
@@ -67,7 +69,7 @@ const selectionSummary = computed(() => t('orders.selection.summary', {
     profit: formatCents(checkedTotals.value.profit),
 }, checkedIds.value.length));
 const formOpen = ref(false);
-const lastPlacedId = ref(null);
+const lastPlacedId = ref<string>();
 const supplyOpen = ref(false);
 
 async function fillCosts() {
@@ -78,13 +80,15 @@ async function fillCosts() {
 
 const onFillCosts = () => run(fillCosts, (filled) => t('orders.page.costsFilled', filled));
 
-async function onSuppliesAdded(count) {
+const submitSupplies = (payload: Record<string, unknown>) => addSupplies(checkedIds.value, payload);
+
+async function onSuppliesAdded(count: number) {
     supplyOpen.value = false;
     clearChecked();
     await done(t('orders.supplies.addedTo', count));
 }
 
-async function onPlaced(order) {
+async function onPlaced(order: PlacedOrder) {
     lastPlacedId.value = order.id;
     await done(t('orders.page.placed', { reference: order.reference }));
 }
@@ -140,7 +144,7 @@ onMounted(async () => {
                 :result-label="resultLabel"
             />
             <FilterTags :tags="channelTags" @remove="removeChannel" @clear="channel = []" />
-            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="listError" @retry="reloadList" @reset="reset" />
+            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="listError ?? undefined" @retry="reloadList" @reset="reset" />
         </BaseCard>
 
         <FormModal v-model:open="supplyOpen" size="md" :context="t('orders.selection.count', checkedIds.length)" :title="t('orders.supplies.add')">
@@ -148,7 +152,7 @@ onMounted(async () => {
                 v-if="supplyOpen && checkedChannel"
                 :supplies="checkedChannel.supplies"
                 :intro="t('orders.supplies.intro', { channel: checkedChannel.name, count: checkedIds.length }, checkedIds.length)"
-                :submit="(payload) => addSupplies(checkedIds, payload)"
+                :submit="submitSupplies"
                 @saved="onSuppliesAdded"
                 @cancel="supplyOpen = false"
             />

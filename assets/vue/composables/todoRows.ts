@@ -1,11 +1,7 @@
-import { agendaOf, itemKey, pending } from './usePlanning.js';
+import type { Planning } from '../types/planning.ts';
+import { agendaOf, itemKey, pending, type AgendaEntry } from './usePlanning.ts';
 
 export const PLANNING_ROWS = 3;
-
-export interface PlanningItem {
-    kind: 'step' | 'restock';
-    state: string;
-}
 
 export const PRODUCT_KINDS = ['article', 'supply'] as const;
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
@@ -21,7 +17,7 @@ export interface DashboardChecks {
 }
 
 export type TodoRow =
-    | { kind: 'step' | 'restock'; key: string; late: boolean; item: PlanningItem }
+    | { kind: 'step' | 'restock'; key: string; late: boolean; item: AgendaEntry }
     | { kind: 'more'; key: string; count: number }
     | { kind: 'cost'; key: string; productKind: ProductKind; count: number }
     | { kind: 'stock'; key: string; productKind: ProductKind; out: number; low: number };
@@ -39,8 +35,8 @@ function checkRows(dashboard: DashboardChecks | null): TodoRow[] {
     return [...costs, ...stocks];
 }
 
-export function todoRows(planning: object | null, dashboard: DashboardChecks | null): TodoRow[] {
-    const due: PlanningItem[] = planning ? pending([...agendaOf(planning, 'late'), ...agendaOf(planning, 'thisWeek')]) : [];
+export function todoRows(planning: Planning | null, dashboard: DashboardChecks | null): TodoRow[] {
+    const due: AgendaEntry[] = planning ? pending([...agendaOf(planning, 'late'), ...agendaOf(planning, 'thisWeek')]) : [];
     const rows: TodoRow[] = due.slice(0, PLANNING_ROWS).map((item) => ({ kind: item.kind, key: itemKey(item), late: item.state === 'late', item }));
     if (due.length > PLANNING_ROWS) rows.push({ kind: 'more', key: 'more', count: due.length - PLANNING_ROWS });
     return [...rows, ...checkRows(dashboard)];

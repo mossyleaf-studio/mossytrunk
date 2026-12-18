@@ -1,7 +1,8 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { Check, TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
+import type { SupplierOrder, SupplierOrderLine } from '../../types/supplierOrder.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import DataTable from '../ui/DataTable.vue';
@@ -14,25 +15,34 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    order: { type: Object, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['received', 'cancel']);
+const props = defineProps<{
+    order: SupplierOrder;
+    submit: (lines: { lineId: string; received: number | null }[]) => Promise<unknown>;
+}>();
+const emit = defineEmits<{ received: []; cancel: [] }>();
 
-const counts = reactive(Object.fromEntries(props.order.lines.map((line) => [line.id, null])));
+const counts = reactive<Record<string, number | null>>(Object.fromEntries(props.order.lines.map((line) => [line.id, null])));
 const step = ref(0);
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
 
 const lines = computed(() => props.order.lines);
+const review = computed(() => lines.value.map((line) => ({ line, gap: delta(line) ?? undefined, unitCost: realUnitCost(line) })));
 const reviewing = computed(() => step.value === lines.value.length);
 const current = computed(() => lines.value[step.value] ?? null);
-const counted = (line) => counts[line.id] !== null && counts[line.id] !== undefined;
+const counted = (line: SupplierOrderLine) => counts[line.id] !== null && counts[line.id] !== undefined;
 const allCounted = computed(() => lines.value.every(counted));
-const delta = (line) => (counted(line) ? counts[line.id] - line.orderedQuantity : null);
-const realUnitCost = (line) => (counted(line) && counts[line.id] > 0 ? inEuros(prorate(line.landedCost, 1, counts[line.id]), props.order.exchangeRate) : null);
+const delta = (line: SupplierOrderLine) => {
+    const count = counts[line.id];
+    return count === null || count === undefined ? null : count - line.orderedQuantity;
+};
+const gap = (line: SupplierOrderLine) => delta(line) ?? 0;
+const realUnitCost = (line: SupplierOrderLine) => {
+    const count = counts[line.id];
+    return count ? inEuros(prorate(line.landedCost, 1, count), props.order.exchangeRate) : null;
+};
 
 function conform() {
+    if (!current.value) return;
     counts[current.value.id] = current.value.orderedQuantity;
     next();
 }
@@ -66,8 +76,8 @@ async function validate() {
                         <template v-else>{{ index + 1 }}</template>
                     </span>
                     <span class="reception__step-label">{{ line.label }}</span>
-                    <span v-if="delta(line)" :class="['reception__step-delta', delta(line) > 0 ? 'reception__step-delta--more' : 'reception__step-delta--less']">
-                        {{ delta(line) > 0 ? `+${delta(line)}` : delta(line) }}
+                    <span v-if="delta(line)" :class="['reception__step-delta', gap(line) > 0 ? 'reception__step-delta--more' : 'reception__step-delta--less']">
+                        {{ gap(line) > 0 ? `+${gap(line)}` : gap(line) }}
                     </span>
                 </button>
             </li>
@@ -119,8 +129,8 @@ async function validate() {
                     <span>{{ t('purchasing.reception.receivedQuantity') }}</span>
                     <BaseNumberField :key="current.id" v-model="counts[current.id]" :min="0" :label="t('purchasing.reception.receivedQuantity')" @keydown.enter.prevent="next" />
                 </label>
-                <StatusBadge v-if="delta(current) > 0" tone="warning" :icon="TriangleAlert" class="reception__verdict">{{ t('purchasing.reception.more', { count: delta(current) }) }}</StatusBadge>
-                <StatusBadge v-else-if="delta(current) < 0" tone="danger" class="reception__verdict">{{ t('purchasing.reception.less', { count: -delta(current) }) }}</StatusBadge>
+                <StatusBadge v-if="gap(current) > 0" tone="warning" :icon="TriangleAlert" class="reception__verdict">{{ t('purchasing.reception.more', { count: gap(current) }) }}</StatusBadge>
+                <StatusBadge v-else-if="gap(current) < 0" tone="danger" class="reception__verdict">{{ t('purchasing.reception.less', { count: -gap(current) }) }}</StatusBadge>
                 <StatusBadge v-else-if="delta(current) === 0" tone="success" class="reception__verdict">{{ t('purchasing.reception.conform') }}</StatusBadge>
             </div>
             <p v-if="counted(current) && counts[current.id] === 0" class="reception__hint">{{ t('purchasing.reception.nothingHint') }}</p>
@@ -142,15 +152,15 @@ async function validate() {
                         <th class="data-table__cell--number">{{ t('purchasing.reception.realUnitCost') }}</th>
                     </tr>
                 </template>
-                <tr v-for="line in lines" :key="line.id">
+                <tr v-for="{ line, gap: lineGap, unitCost } in review" :key="line.id">
                     <td>{{ line.label }}</td>
                     <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
                     <td class="data-table__cell--number">
                         {{ counts[line.id] }}
-                        <QuantityGap :gap="delta(line)" />
+                        <QuantityGap :gap="lineGap" />
                     </td>
                     <td class="data-table__cell--number">
-                        <MoneyAmount v-if="realUnitCost(line) !== null" :cents="realUnitCost(line)" />
+                        <MoneyAmount v-if="unitCost !== null" :cents="unitCost" />
                         <span v-else class="reception__muted">{{ t('purchasing.reception.nothingReceived') }}</span>
                     </td>
                 </tr>

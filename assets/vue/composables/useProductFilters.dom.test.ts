@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
-import { NO_COLLECTION, useProductFilters } from './useProductFilters.js';
+import { toCents } from './cents.ts';
+import { NO_COLLECTION, useProductFilters } from './useProductFilters.ts';
 
 type Filters = ReturnType<typeof useProductFilters>;
-type Item = { id: string; typeId: string; collectionId: string | null; collectionName: string | null };
+type Item = ReturnType<typeof product>;
 
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
@@ -15,7 +16,7 @@ const product = (id: string, typeId: string, collectionId: string | null) => ({
     kind: 'article',
     archived: false,
     variants: [],
-    buyingPrice: 100,
+    buyingPrice: toCents(1),
     lowStock: false,
     displayName: `Produit ${id}`,
     reference: `REF-${id}`,
@@ -34,7 +35,7 @@ const types = ref([
 
 const open = (search = '') => window.history.replaceState(null, '', `/products${search}`);
 const build = (products: Item[] = catalogue) => useProductFilters(ref(products), types, types, ref(new Map()));
-const ids = (filters: Filters) => filters.filtered.value.map((item: Item) => item.id);
+const ids = (filters: Filters) => filters.filtered.value.map((item) => item.id);
 
 describe('useProductFilters collection filter', () => {
     beforeEach(() => open());
@@ -108,7 +109,7 @@ describe('useProductFilters tags', () => {
     }
 
     it('has one tag per picked type and collection', () => {
-        expect(tagged().tags.value.map((tag: { filter: string; value: string }) => [tag.filter, tag.value])).toEqual([['type', 't1'], ['type', 't2'], ['collection', 'c1'], ['collection', NO_COLLECTION]]);
+        expect(tagged().tags.value.map((tag: { kind: string; value: string }) => [tag.kind, tag.value])).toEqual([['type', 't1'], ['type', 't2'], ['collection', 'c1'], ['collection', NO_COLLECTION]]);
     });
 
     it('removes a collection tag only', () => {

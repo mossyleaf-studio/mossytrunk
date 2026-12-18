@@ -6,7 +6,7 @@ import ResultReceipt from '../reporting/ResultReceipt.vue';
 import OrderRecap from './OrderRecap.vue';
 import SalesTarget from './SalesTarget.vue';
 import { formatPercent } from '../../composables/useMoney.ts';
-import { resultLines } from '../../composables/useResultLines.js';
+import { resultLines } from '../../composables/useResultLines.ts';
 
 const props = defineProps({
     report: { type: Object, required: true },

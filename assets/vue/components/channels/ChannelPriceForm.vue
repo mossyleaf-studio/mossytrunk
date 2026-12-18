@@ -1,6 +1,8 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { SalesChannel } from '../../types/channel.ts';
+import type { Product } from '../../types/product.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import BaseSwitch from '../ui/BaseSwitch.vue';
@@ -12,17 +14,17 @@ import { ownPriceOn, priceOn } from '../../composables/useChannelPrices.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
-const props = defineProps({
-    product: { type: Object, required: true },
-    channel: { type: Object, required: true },
-    main: { type: Object, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = defineProps<{
+    product: Product;
+    channel: SalesChannel;
+    main: SalesChannel;
+    submit: (price: number | null, custom: boolean) => Promise<unknown>;
+}>();
+const emit = defineEmits<{ saved: [name: string]; cancel: [] }>();
 const { t } = useI18n();
 
 const follow = ref(!props.channel.main && ownPriceOn(props.product, props.channel) === null);
-const price = ref(priceOn(props.product, props.channel));
+const price = ref<number | null>(priceOn(props.product, props.channel));
 const { saving, errors, run } = useFormSubmit();
 const shownPrice = computed(() => (follow.value ? props.product.sellingPrice : price.value));
 
@@ -33,7 +35,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => [follow.value, price.value]);
 </script>
 

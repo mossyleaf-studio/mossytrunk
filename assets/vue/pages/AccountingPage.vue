@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { I18nT, useI18n } from 'vue-i18n';
 import { ToggleGroupItem } from 'reka-ui';
@@ -11,14 +11,15 @@ import DeclarationSlip from '../components/accounting/DeclarationSlip.vue';
 import OrdersExport from '../components/accounting/OrdersExport.vue';
 import PeriodLedger from '../components/accounting/PeriodLedger.vue';
 import StockPotential from '../components/stock/StockPotential.vue';
-import { periodLabel, periodOf, useAccounting } from '../composables/useAccounting.js';
+import type { DeclarationPeriod } from '../types/accounting.ts';
+import { periodLabel, periodOf, useAccounting } from '../composables/useAccounting.ts';
 import { useMutation } from '../composables/useMutation.ts';
 
 const { t } = useI18n();
 const { overview, potential, loadError, load, loadPotential, setPeriodicity, declare, withdraw, exportUrl } = useAccounting();
 const { run, busy: saving } = useMutation({ reload: () => reload() });
 
-const selectedKey = ref(null);
+const selectedKey = ref<string | null>(null);
 
 const yearOptions = computed(() => (overview.value?.years ?? []).map((year) => ({ value: String(year), label: String(year) })));
 const allPeriods = computed(() => [...(overview.value?.pending ?? []), ...(overview.value?.periods ?? [])]);
@@ -30,21 +31,21 @@ async function reload(year = overview.value?.year) {
     await load(year);
 }
 
-async function onYear(year) {
+async function onYear(year: string | number) {
     selectedKey.value = null;
     await reload(Number(year));
 }
 
-async function onPeriodicity(periodicity) {
-    if (periodicity === overview.value.periodicity) return;
+async function onPeriodicity(periodicity: string | number) {
+    if ((periodicity !== 'monthly' && periodicity !== 'quarterly') || periodicity === overview.value?.periodicity) return;
     if (await run(() => setPeriodicity(periodicity), periodicity === 'monthly' ? t('accounting.toast.monthly') : t('accounting.toast.quarterly'))) selectedKey.value = null;
 }
 
-async function onDeclare(period) {
+async function onDeclare(period: DeclarationPeriod) {
     if (await run(() => declare(period.key), t('accounting.toast.declared', { period: periodOf(period) }))) selectedKey.value = null;
 }
 
-async function onWithdraw(period) {
+async function onWithdraw(period: DeclarationPeriod) {
     await run(() => withdraw(period.key), t('accounting.toast.withdrawn', { period: periodOf(period) }));
 }
 
@@ -75,7 +76,7 @@ onMounted(loadAll);
                 <DeclarationSlip v-if="selected" :period="selected" :rate="overview.rate" :saving="saving" @declare="onDeclare" @withdraw="onWithdraw" />
 
                 <div class="accounting-page__year">
-                    <PeriodLedger :periods="overview.periods" :selected-key="selected?.key ?? null" @select="selectedKey = $event.key" />
+                    <PeriodLedger :periods="overview.periods" :selected-key="selected?.key" @select="selectedKey = $event.key" />
                     <I18nT keypath="accounting.yearTotal" tag="p" class="accounting-page__year-total">
                         <template #year>{{ overview.year }}</template>
                         <template #turnover><MoneyAmount :cents="overview.yearTurnover" /></template>

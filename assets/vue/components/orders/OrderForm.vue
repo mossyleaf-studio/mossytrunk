@@ -1,6 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { SalesChannel } from '../../types/channel.ts';
+import type { DiscountRule } from '../../types/discountRule.ts';
+import type { EventSummary } from '../../types/event.ts';
+import type { PlacedOrder } from '../../types/order.ts';
+import type { Product } from '../../types/product.ts';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
@@ -20,14 +25,14 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { manualRulesOn } from '../../composables/useDiscountRules.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
-const props = defineProps({
-    products: { type: Array, required: true },
-    discountRules: { type: Array, default: () => [] },
-    channels: { type: Array, default: () => [] },
-    events: { type: Array, default: () => [] },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['placed', 'cancel']);
+const props = withDefaults(defineProps<{
+    products: Product[];
+    discountRules?: DiscountRule[];
+    channels?: SalesChannel[];
+    events?: EventSummary[];
+    submit: (payload: Record<string, unknown>) => Promise<PlacedOrder>;
+}>(), { discountRules: () => [], channels: () => [], events: () => [] });
+const emit = defineEmits<{ placed: [order: PlacedOrder]; cancel: [] }>();
 
 const { t } = useI18n();
 const draft = useOrderDraft(() => props.channels.find((channel) => channel.main)?.id ?? '');
@@ -40,7 +45,7 @@ const needsEvent = computed(() => (channel.value?.kind ?? 'market') === 'market'
 const eventOptions = computed(() => [...props.events]
     .sort((a, b) => b.startDate.localeCompare(a.startDate))
     .map((event) => ({ value: event.id, label: event.name })));
-const coveringEvent = (day) => props.events.find((event) => event.startDate <= day && day <= event.endDate)?.id ?? '';
+const coveringEvent = (day: string) => props.events.find((event) => event.startDate <= day && day <= event.endDate)?.id ?? '';
 const suggestEvent = () => {
     draft.eventId.value = needsEvent.value ? coveringEvent(draft.placedAt.value?.slice(0, 10) ?? '') : '';
 };
@@ -49,7 +54,7 @@ watch(() => props.events, () => {
     if (!props.events.some((event) => event.id === draft.eventId.value)) suggestEvent();
 });
 const unitCount = computed(() => draft.lines.reduce((sum, line) => sum + (line.quantity || 0), 0));
-const itemsAside = computed(() => (draft.lines.length ? `${t('orders.form.itemsCount', draft.lines.length)} · ${t('orders.form.unitsCount', unitCount.value)}` : null));
+const itemsAside = computed(() => (draft.lines.length ? `${t('orders.form.itemsCount', draft.lines.length)} · ${t('orders.form.unitsCount', unitCount.value)}` : undefined));
 const offeredDiscounts = computed(() => manualRulesOn(props.discountRules, draft.placedAt.value?.slice(0, 10) ?? ''));
 
 async function onSubmit() {
@@ -65,7 +70,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds.value, draft.note.value, draft.channelId.value, draft.placedAt.value, draft.eventId.value]);
 </script>
 

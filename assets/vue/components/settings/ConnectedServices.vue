@@ -6,7 +6,7 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import CatalogueImportButton from './CatalogueImportButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { isReady, SALES_CONTEXTS, UNKNOWN_ITEMS } from '../../composables/useServices.js';
+import { isReady, SALES_CONTEXTS, UNKNOWN_ITEMS } from '../../composables/useServices.ts';
 
 const { t } = useI18n();
 

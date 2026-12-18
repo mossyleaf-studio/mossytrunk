@@ -1,11 +1,25 @@
 import { computed, reactive } from 'vue';
+import type { DiscountRule } from '../types/discountRule.ts';
+import type { Product } from '../types/product.ts';
 import { toBasisPoints } from './cents.ts';
+import type { DiscountCondition, RuleAction } from './discountTargets.ts';
 import { pricingDay, regularPrice, savingOn } from './useRulePrice.ts';
 
-export const emptyCondition = () => ({ quantity: 1, targets: [] });
-export const emptyForm = () => ({ name: '', manual: false, conditions: [emptyCondition()], actionKind: 'fixedPrice', amount: null, percent: null, startsOn: '', endsOn: '' });
+export interface RuleForm {
+    name: string;
+    manual: boolean;
+    conditions: DiscountCondition[];
+    actionKind: string;
+    amount: number | null;
+    percent: number | null;
+    startsOn: string;
+    endsOn: string;
+}
 
-export const fromRule = (rule) => ({
+export const emptyCondition = (): DiscountCondition => ({ quantity: 1, targets: [] });
+export const emptyForm = (): RuleForm => ({ name: '', manual: false, conditions: [emptyCondition()], actionKind: 'fixedPrice', amount: null, percent: null, startsOn: '', endsOn: '' });
+
+export const fromRule = (rule: DiscountRule): RuleForm => ({
     name: rule.name,
     manual: rule.manual,
     conditions: rule.manual ? [emptyCondition()] : rule.conditions.map(({ quantity, targets }) => ({ quantity, targets: targets.map(({ kind, id, variant, collectionId, name, collectionName }) => ({ kind, id, variant: variant ?? '', collectionId: collectionId ?? '', name, collectionName })) })),
@@ -16,12 +30,12 @@ export const fromRule = (rule) => ({
     endsOn: rule.endsOn ?? '',
 });
 
-export const actionOf = (form) => ({
+export const actionOf = (form: RuleForm): RuleAction => ({
     kind: form.actionKind,
     value: form.actionKind === 'percentOff' ? toBasisPoints(form.percent ?? 0) : (form.amount ?? 0),
 });
 
-export const toPayload = (form) => ({
+export const toPayload = (form: RuleForm) => ({
     name: form.name,
     manual: form.manual,
     conditions: form.manual ? [] : form.conditions.map((condition) => ({
@@ -33,10 +47,10 @@ export const toPayload = (form) => ({
     endsOn: form.endsOn || null,
 });
 
-export const conditionError = (errors, index) => errors[`conditions[${index}].quantity`] ?? errors[`conditions[${index}].targets`];
-export const targetError = (errors, index, position) => ['id', 'variant', 'collectionId'].map((field) => errors[`conditions[${index}].targets[${position}].${field}`]).find(Boolean);
+export const conditionError = (errors: Record<string, string>, index: number) => errors[`conditions[${index}].quantity`] ?? errors[`conditions[${index}].targets`];
+export const targetError = (errors: Record<string, string>, index: number, position: number) => ['id', 'variant', 'collectionId'].map((field) => errors[`conditions[${index}].targets[${position}].${field}`]).find(Boolean);
 
-export function useDiscountRuleForm(rule, products) {
+export function useDiscountRuleForm(rule: DiscountRule | null | undefined, products: () => Product[]) {
     const form = reactive(rule ? fromRule(rule) : emptyForm());
     const action = computed(() => actionOf(form));
 
