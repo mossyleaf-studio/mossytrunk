@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
-import { useServiceImporters } from './useServiceImporters.js';
+import { useServiceImporters } from './useServiceImporters.ts';
 
 vi.mock('./useApi.ts', () => ({ useApi: () => ({ load: vi.fn(), post: vi.fn(), put: vi.fn() }) }));
 vi.mock('./useToast.ts', () => ({ useToast: () => ({ success: vi.fn(), warning: vi.fn() }) }));
@@ -13,7 +13,7 @@ interface Found {
     items: Ref<unknown[]>;
 }
 
-const importersOf = (added: Ref<unknown[]>) => {
+const importersOf = (added: Ref<{ key: string; label: string }[]>) => {
     const { importers, importerOf } = useServiceImporters(added);
     return { importers, importerOf: importerOf as (service: { key: string }) => Found | undefined };
 };

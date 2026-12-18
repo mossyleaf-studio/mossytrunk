@@ -1,6 +1,11 @@
-const isoDay = (year, monthIndex, day) => new Date(Date.UTC(year, monthIndex, day)).toISOString().slice(0, 10);
+const isoDay = (year: number, monthIndex: number, day: number): string => new Date(Date.UTC(year, monthIndex, day)).toISOString().slice(0, 10);
 
-export function exportPeriods(today) {
+export interface ExportPeriod {
+    from: string;
+    to: string;
+}
+
+export function exportPeriods(today: string): { lastMonth: ExportPeriod; lastQuarter: ExportPeriod; thisYear: ExportPeriod } {
     const [year, month] = today.split('-').map(Number);
     const monthIndex = month - 1;
     const quarterStart = Math.floor(monthIndex / 3) * 3;

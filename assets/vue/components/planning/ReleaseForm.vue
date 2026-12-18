@@ -9,8 +9,8 @@ import FormSection from '../ui/FormSection.vue';
 import StepListEditor from './StepListEditor.vue';
 import TargetPicker from './TargetPicker.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { usePlanning, useTarget } from '../../composables/usePlanning.js';
-import { usePlanningSettings } from '../../composables/usePlanningSettings.js';
+import { usePlanning, useTarget } from '../../composables/usePlanning.ts';
+import { usePlanningSettings } from '../../composables/usePlanningSettings.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({

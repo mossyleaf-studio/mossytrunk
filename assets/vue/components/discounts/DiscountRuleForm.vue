@@ -16,7 +16,7 @@ import FormField from '../ui/FormField.vue';
 import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import ConditionEditor from './ConditionEditor.vue';
-import { conditionError, emptyCondition, toPayload, useDiscountRuleForm } from '../../composables/useDiscountRuleForm.js';
+import { conditionError, emptyCondition, toPayload, useDiscountRuleForm } from '../../composables/useDiscountRuleForm.ts';
 import { rowKey } from '../../composables/useRowKey.ts';
 import { describeRule } from '../../composables/discountTargets.ts';
 import { describePeriod, describeRange } from '../../composables/useRulePrice.ts';

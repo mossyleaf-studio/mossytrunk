@@ -4,8 +4,8 @@ import { useOrdersSync } from './useOrdersSync.ts';
 
 const importers = ref<Array<{ service: unknown; run: () => Promise<unknown> }>>([]);
 
-vi.mock('./useServiceImporters.js', () => ({ useServiceImporters: () => ({ importers }) }));
-vi.mock('./useServices.js', () => ({ isReady: () => true }));
+vi.mock('./useServiceImporters.ts', () => ({ useServiceImporters: () => ({ importers }) }));
+vi.mock('./useServices.ts', () => ({ isReady: () => true }));
 
 describe('useOrdersSync', () => {
     it('reloads the lists and the services even when an importer throws', async () => {

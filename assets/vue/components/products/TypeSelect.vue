@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import CreatableSelect from '../ui/CreatableSelect.vue';
 import TypeColorPicker from './TypeColorPicker.vue';
 import { useProductTypes } from '../../composables/useProductTypes.ts';
-import { nextTypeColor } from '../../composables/useTypeColor.js';
+import { nextTypeColor } from '../../composables/useTypeColor.ts';
 
 const typeId = defineModel({ type: String, default: '' });
 const { types, create } = useProductTypes();

@@ -1,13 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { AgendaItem, Planning, Restock, StepItem, StepState } from '../types/planning.ts';
 
 vi.mock('./useApi.ts', () => ({ useApi: () => ({}) }));
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
 const { todoRows } = await import('./todoRows.ts');
 
-const step = (label: string, state = 'ongoing') => ({ kind: 'step', state, label, start: '2026-05-01', end: '2026-05-02', release: { id: `r-${label}` } });
-const restock = (id: string, state = 'upcoming') => ({ kind: 'restock', id, state, orderBy: '2026-05-01', supplier: { id: 's' } });
-const planning = (late: object[], thisWeek: object[] = []) => ({ today: '2026-05-01', releases: [], late, thisWeek });
+const step = (label: string, state: StepState = 'ongoing'): StepItem => ({
+    kind: 'step', state, label, days: 1, perDesign: false, waiting: false, duration: 1, done: state === 'done', start: '2026-05-01', end: '2026-05-02',
+    release: { id: `r-${label}`, day: '2026-05-10' }, owner: { kind: 'design', id: 'd', name: 'Design' },
+});
+const restock = (id: string, state: StepState = 'upcoming'): Restock => ({
+    kind: 'restock', id, state, supplier: { id: 's', name: 'Supplier' }, note: null, day: '2026-05-10', event: { id: 'e', name: 'Event' }, readyBy: '2026-05-08',
+    leadDays: 2, orderBy: '2026-05-01', ordered: false, orderedOn: null, supplierOrder: null, past: false,
+});
+const planning = (late: AgendaItem[], thisWeek: AgendaItem[] = []): Planning => ({ today: '2026-05-01', events: [], releases: [], restocks: [], late, thisWeek, later: [], waiting: [] });
 const kindAlerts = (withoutCost = 0, negativeStock = 0, lowStock = 0) => ({ withoutCost, negativeStock, lowStock });
 const dashboard = (article = kindAlerts(), supply = kindAlerts()) => ({ alerts: { article, supply } });
 

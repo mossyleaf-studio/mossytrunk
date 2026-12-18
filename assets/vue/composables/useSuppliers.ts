@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
 import { useApi } from './useApi.ts';
 
-type Supplier = { id: string; name: string };
+export type Supplier = { id: string; name: string };
 
 export function useSuppliers() {
     const api = useApi();

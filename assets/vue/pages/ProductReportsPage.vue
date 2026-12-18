@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -12,10 +12,11 @@ import ProductPalmares from '../components/reports/ProductPalmares.vue';
 import ProductSheet from '../components/reports/ProductSheet.vue';
 import QuadrantMatrix from '../components/reports/QuadrantMatrix.vue';
 import StockCover from '../components/reports/StockCover.vue';
+import type { ReportedProduct } from '../types/productReport.ts';
 import { formatCents } from '../composables/useMoney.ts';
 import { LAST_TWELVE_MONTHS, SINCE_THE_START, VIEWS, useProductReports } from '../composables/useProductReports.ts';
 import { useProductReportFilters } from '../composables/useProductReportFilters.ts';
-import { useSheetFocus } from '../composables/useSheetFocus.js';
+import { useSheetFocus } from '../composables/useSheetFocus.ts';
 
 const { t } = useI18n();
 const { period, productId, view, report, analysis, loadError, loadAll } = useProductReports();
@@ -28,8 +29,7 @@ const periodOptions = computed(() => [
     ...(report.value?.years ?? []).map((year) => ({ value: String(year), label: t('reports.period.year', { year }) })),
     { value: SINCE_THE_START, label: t('reports.period.all') },
 ]);
-const totals = computed(() => report.value?.totals ?? null);
-const byId = (products) => products?.find((product) => product.id === productId.value) ?? null;
+const byId = (products?: ReportedProduct[]) => products?.find((product) => product.id === productId.value) ?? null;
 const analysed = computed(() => byId(analysis.value?.products));
 const sheet = computed(() => (analysis.value ? analysed.value ?? byId(report.value?.products) : null));
 
@@ -50,7 +50,7 @@ onMounted(loadAll);
 
         <div v-if="report" :class="['product-reports', { 'product-reports--busy': busy }]" :aria-busy="busy">
             <p class="product-reports__summary">
-                <template v-if="totals.units > 0">{{ t('reports.summary', { revenue: formatCents(totals.revenue), units: totals.units }) }} {{ t('reports.summaryDiscounted', { count: totals.discountedUnits, discount: formatCents(totals.discount) }, totals.discountedUnits) }}</template>
+                <template v-if="report.totals.units > 0">{{ t('reports.summary', { revenue: formatCents(report.totals.revenue), units: report.totals.units }) }} {{ t('reports.summaryDiscounted', { count: report.totals.discountedUnits, discount: formatCents(report.totals.discount) }, report.totals.discountedUnits) }}</template>
                 <template v-else>{{ t('reports.summaryEmpty') }}</template>
             </p>
 
@@ -61,7 +61,7 @@ onMounted(loadAll);
             <template v-if="view === 'palmares'">
                 <div v-if="report.products.length" class="product-reports__grid">
                     <ProductPalmares :products="report.products" :selected-id="productId" @select="select" />
-                    <ProductSheet v-if="sheet" :key="sheet.id" :product="sheet" :analysis="analysed ? analysis : null" class="product-reports__sheet" @close="closeSheet" />
+                    <ProductSheet v-if="sheet" :key="sheet.id" :product="sheet" :analysis="analysed && analysis ? analysis : undefined" class="product-reports__sheet" @close="closeSheet" />
                     <p v-else class="product-reports__hint">{{ t('reports-sheet.choose') }}</p>
                 </div>
             </template>
@@ -71,7 +71,7 @@ onMounted(loadAll);
                 <QuadrantMatrix v-else-if="view === 'matrix'" :analysis="analysis" :selected-id="productId" @select="select" />
                 <StockCover v-else-if="view === 'stock'" v-model="stockSort" :analysis="analysis" :selected-id="productId" @select="select" />
                 <EventHeat v-else-if="view === 'events'" :analysis="analysis" :selected-id="productId" @select="select" />
-                <ProductSheet v-if="sheet" :key="sheet.id" :product="sheet" :analysis="analysed ? analysis : null" class="product-reports__sheet" @close="closeSheet" />
+                <ProductSheet v-if="sheet" :key="sheet.id" :product="sheet" :analysis="analysed && analysis ? analysis : undefined" class="product-reports__sheet" @close="closeSheet" />
             </div>
         </div>
     </AppLayout>

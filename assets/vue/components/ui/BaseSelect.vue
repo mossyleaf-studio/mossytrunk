@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { Check, ChevronDown } from '@lucide/vue';
 import {
@@ -18,15 +18,17 @@ const { t } = useI18n();
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps({
-    options: { type: Array, required: true },
-    placeholder: { type: String, default: undefined },
-    size: { type: String, default: 'default' },
-});
-const model = defineModel({ type: [String, Number], default: '' });
+interface SelectOption {
+    value: string | number;
+    label: string;
+    disabled?: boolean;
+}
+
+const props = withDefaults(defineProps<{ options: SelectOption[]; placeholder?: string; size?: string }>(), { placeholder: undefined, size: 'default' });
+const model = defineModel<string | number>({ default: '' });
 
 const NONE = '__none__';
-const toItemValue = (value) => (value === '' ? NONE : String(value));
+const toItemValue = (value: string | number) => (value === '' ? NONE : String(value));
 
 const items = computed(() => props.options.map((option) => ({ ...option, itemValue: toItemValue(option.value) })));
 
@@ -35,7 +37,7 @@ const selected = computed({
         const item = items.value.find((option) => option.value === model.value);
         return item ? item.itemValue : '';
     },
-    set: (itemValue) => {
+    set: (itemValue: string) => {
         model.value = items.value.find((option) => option.itemValue === itemValue)?.value ?? '';
     },
 });

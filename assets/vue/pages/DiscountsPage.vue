@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronRight } from '@lucide/vue';
@@ -11,6 +11,7 @@ import FormModal from '../components/ui/FormModal.vue';
 import LoadFailure from '../components/ui/LoadFailure.vue';
 import DiscountRuleForm from '../components/discounts/DiscountRuleForm.vue';
 import DiscountRuleList from '../components/discounts/DiscountRuleList.vue';
+import type { DiscountRule } from '../types/discountRule.ts';
 import { useDiscountRules } from '../composables/useDiscountRules.ts';
 import { useProducts } from '../composables/useProducts.ts';
 import { useProductTypes } from '../composables/useProductTypes.ts';
@@ -27,32 +28,32 @@ const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const modalOpen = ref(false);
-const editing = ref(null);
+const editing = ref<DiscountRule>();
 
-const selectedId = computed(() => (modalOpen.value ? editing.value?.id ?? null : null));
+const selectedId = computed(() => (modalOpen.value ? editing.value?.id : undefined));
 const modalTitle = computed(() => (editing.value ? t('discounts.page.edit') : t('discounts.page.new')));
-const submit = (payload) => (editing.value ? update(editing.value.id, payload) : create(payload));
+const submit = (payload: Record<string, unknown>) => (editing.value ? update(editing.value.id, payload) : create(payload));
 
 function openCreate() {
-    editing.value = null;
+    editing.value = undefined;
     modalOpen.value = true;
 }
 
-function openEdit(rule) {
+function openEdit(rule: DiscountRule) {
     editing.value = rule;
     modalOpen.value = true;
 }
 
-async function onSaved(name) {
+async function onSaved(name: string) {
     modalOpen.value = false;
     await done(t(editing.value ? 'discounts.page.updated' : 'discounts.page.created', { name }));
 }
 
-async function onToggle(rule, running) {
+async function onToggle(rule: DiscountRule, running: boolean) {
     await run(() => setActive(rule.id, running), t(running ? 'discounts.page.started' : 'discounts.page.stopped', { name: rule.name }));
 }
 
-async function onRemove(rule) {
+async function onRemove(rule: DiscountRule) {
     await run(() => remove(rule.id), t('discounts.page.removed', { name: rule.name }));
 }
 

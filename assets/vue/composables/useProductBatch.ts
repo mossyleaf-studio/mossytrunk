@@ -7,7 +7,7 @@ export function useProductBatch() {
 
     return {
         batchUpdate: (payload: Payload) => api.post('/api/products/batch', payload),
-        removeSelected: (productIds: string[]) => api.post('/api/products/deletion', { productIds }),
+        removeSelected: (productIds: string[]) => api.post<{ deleted: number }>('/api/products/deletion', { productIds }),
         moveVariant: (id: string, payload: Payload) => api.post(`/api/products/${id}/move-variant`, payload),
     };
 }
