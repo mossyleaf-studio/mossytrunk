@@ -285,13 +285,23 @@
         "assets/vue/components/ui/DataTable.vue": 1,
         "assets/vue/components/ui/FormField.vue": 1
     },
-    "paramLimits": {},
+    "paramLimits": {
+        "src/Product/Application/BatchUpdateProducts/BatchUpdateProductsHandler.php::__construct": 8,
+        "src/Product/Application/UpdateProduct/UpdateProductHandler.php::__construct": 8
+    },
+    "publicMethodLimits": {
+        "src/Discount/Application/DiscountTargetUpkeep.php": {"max": 6, "reason": "one callback per catalogue change that leaves a discount target dangling, with the check that decides a variant rename"},
+        "src/Integration/Application/CatalogueIndex.php": {"max": 8, "reason": "one lookup per way a product is found (name, reference, SKU, id) plus the registration of a new one, over one shared index"},
+        "src/Integration/Application/Connectors.php": {"max": 6, "reason": "the registry of connectors: lookup, capability, description and label over one tagged list"},
+        "src/Integration/Application/ImportSales/ExternalItemMemory.php": {"max": 6, "reason": "the memory of one import run: lookup, remember, relink counters over the same item map"},
+        "src/Reporting/Application/SalesLedger.php": {"max": 6, "reason": "the SQL read port of recorded sales: totals by event and month, first and last sale"}
+    },
     "mutationMsi": {
         "src/Discount/Domain": 94,
         "src/Order/Domain": 99,
         "src/Purchasing/Domain": 97,
         "src/Shared/Domain": 95,
-        "src/Stock/Domain": 98
+        "src/Stock/Domain": 99
     },
     "classCrap": {
         "max": 40,
@@ -689,7 +699,7 @@
                 "src/Purchasing/Application/PurchasedItems.php",
                 "src/Reference/Application/ListReferenceFormats/ListReferenceFormatsHandler.php",
                 "src/Sales/Application/OfferSupplies/OfferSuppliesHandler.php",
-                "src/Stock/Application/StockKeeper.php",
+                "src/Stock/Application/SaleStock.php",
                 "src/Stock/Application/TakeStockCheck/TakeStockCheckHandler.php"
             ],
             "allowReasons": {
@@ -704,7 +714,7 @@
                 "src/Purchasing/Application/PurchasedItems.php": "one product lookup per line of one supplier order",
                 "src/Reference/Application/ListReferenceFormats/ListReferenceFormatsHandler.php": "one format lookup per reference kind: a fixed enum",
                 "src/Sales/Application/OfferSupplies/OfferSuppliesHandler.php": "one product lookup per supply ticked for one channel: a handful",
-                "src/Stock/Application/StockKeeper.php": "one stock lookup per line of the order being placed",
+                "src/Stock/Application/SaleStock.php": "one stock lookup per line of the order being placed",
                 "src/Stock/Application/TakeStockCheck/TakeStockCheckHandler.php": "falls back to a lookup only for a product the preloaded batch missed"
             }
         },

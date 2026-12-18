@@ -6,14 +6,14 @@ namespace App\Order\Application\RemoveOrderSupply;
 
 use App\Order\Domain\OrderRepository;
 use App\Shared\Application\Transaction;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\SaleStock;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class RemoveOrderSupplyHandler
 {
     public function __construct(
         private OrderRepository $orders,
-        private StockKeeper $stock,
+        private SaleStock $stock,
         private Transaction $transaction,
     ) {
     }

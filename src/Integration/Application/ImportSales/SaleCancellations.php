@@ -7,13 +7,13 @@ namespace App\Integration\Application\ImportSales;
 use App\Integration\Application\ExternalSale;
 use App\Order\Domain\ImportedOrders;
 use App\Order\Domain\Order;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\SaleStock;
 
 final readonly class SaleCancellations
 {
     public function __construct(
         private ImportedOrders $orders,
-        private StockKeeper $stock,
+        private SaleStock $stock,
     ) {
     }
 

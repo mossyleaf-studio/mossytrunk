@@ -62,7 +62,7 @@ class StockCheck
             if (isset($counted[$key])) {
                 throw new CountedTwice($label);
             }
-            $counted[$key] = true;
+            $counted[$key] = $label;
             $correction = $count->item->correctTo($count->counted, $count->fallbackUnitCost, $checkedAt);
             $this->lines->add(new StockCheckLine($this, $count->item, $label, $correction));
         }
@@ -81,7 +81,7 @@ class StockCheck
         $taken = 0;
         $cost = Money::zero();
         foreach ($this->lines as $line) {
-            if ($taken < $quantity && $line->isFor($key)) {
+            if ($line->isFor($key)) {
                 $consumption = $line->explain($quantity - $taken);
                 $taken += $consumption->quantity;
                 $cost = $cost->add($consumption->cost);
@@ -171,7 +171,7 @@ class StockCheck
      */
     public function lines(): array
     {
-        return array_values($this->lines->toArray());
+        return $this->lines->getValues();
     }
 
     public function workspace(): Workspace

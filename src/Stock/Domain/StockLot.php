@@ -98,7 +98,7 @@ class StockLot
 
     public function consume(int $wanted): LotConsumption
     {
-        $taken = min($wanted, $this->remaining);
+        $taken = max(0, min($wanted, $this->remaining));
         $consumedBefore = $this->quantity - $this->remaining;
         $this->remaining -= $taken;
 
@@ -107,7 +107,7 @@ class StockLot
 
     public function refill(int $wanted): int
     {
-        $given = min($wanted, $this->quantity - $this->remaining);
+        $given = max(0, min($wanted, $this->quantity - $this->remaining));
         $this->remaining += $given;
 
         return $given;
@@ -138,11 +138,9 @@ class StockLot
         return $this->costOfFirst(1);
     }
 
-    public function comesBefore(self $other): bool
+    public function compareTo(self $other): int
     {
-        return $this->receivedAt == $other->receivedAt
-            ? (string) $this->id < (string) $other->id
-            : $this->receivedAt < $other->receivedAt;
+        return [$this->receivedAt, $this->id->toBase32()] <=> [$other->receivedAt, $other->id->toBase32()];
     }
 
     private function costOfFirst(int $units): Money

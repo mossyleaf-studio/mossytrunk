@@ -108,9 +108,26 @@ final class StockLotTest extends TestCase
         $first = $this->lot(1, 1);
         $second = $this->lot(1, 1);
 
-        self::assertTrue($first->comesBefore($second));
-        self::assertFalse($second->comesBefore($first));
-        self::assertFalse($first->comesBefore($first));
+        self::assertLessThan(0, $first->compareTo($second));
+        self::assertGreaterThan(0, $second->compareTo($first));
+        self::assertSame(0, $first->compareTo($first));
+    }
+
+    public function testAnEarlierReceptionComesFirstWhateverTheCreationOrder(): void
+    {
+        $created = $this->lot(1, 1);
+        $earlier = StockLot::received($this->item, 1, 1, Money::cents(500), new \DateTimeImmutable('2025-12-31'), LotOrigin::Purchase, null);
+
+        self::assertLessThan(0, $earlier->compareTo($created));
+        self::assertGreaterThan(0, $created->compareTo($earlier));
+    }
+
+    public function testConsumingOrRefillingANonPositiveNumberOfUnitsChangesNothing(): void
+    {
+        $lot = $this->lot(5, 3);
+
+        self::assertSame([0, 0, 0, 0], [$lot->consume(0)->quantity, $lot->consume(-2)->quantity, $lot->refill(0), $lot->refill(-2)]);
+        self::assertSame(3, $lot->remaining());
     }
 
     private function restated(StockLot $previous, int $quantity): StockLot

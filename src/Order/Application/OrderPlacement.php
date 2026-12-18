@@ -17,14 +17,14 @@ use App\Reference\Application\ReferenceGenerator;
 use App\Reference\Domain\ReferenceKind;
 use App\Reference\Domain\ReferenceSubject;
 use App\Sales\Domain\SalesChannel;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\SaleStock;
 use App\Stock\Domain\StockCheck;
 
 final readonly class OrderPlacement
 {
     public function __construct(
         private OrderPricing $pricing,
-        private StockKeeper $stock,
+        private SaleStock $stock,
         private ReferenceGenerator $references,
     ) {
     }

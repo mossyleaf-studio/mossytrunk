@@ -27,7 +27,11 @@
     "period": {
         "firstQuarter": "Q1 {year}",
         "quarter": "Q{index} {year}",
-        "shortQuarter": "Q{index}"
+        "shortQuarter": "Q{index}",
+        "ofFirstQuarter": "Q1 {year}",
+        "ofQuarter": "Q{index} {year}",
+        "ofMonth": "{month}",
+        "ofMonthElided": "{month}"
     },
     "ledger": {
         "label": "Periods of the year",
@@ -53,7 +57,6 @@
         "payments": "Split by payment method",
         "noPayment": "Payment not given",
         "withdrawTitle": "Withdraw the declaration of {period}?",
-        "withdrawMonthTitle": "Withdraw the declaration of {period}?",
         "keep": "Keep the declaration"
     },
     "export": {
