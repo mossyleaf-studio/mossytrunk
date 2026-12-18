@@ -87,12 +87,15 @@
         },
         {
             "file": "src/Order/Domain/Order.php",
-            "props": ["channelRates"],
-            "writers": ["__construct", "takeIn", "recomputeCharges"],
+            "props": ["billing"],
+            "writers": ["__construct", "imported", "settleSaleFee", "stamp", "takeIn", "recomputeCharges"],
             "writerReasons": {
-                "__construct": "the rates are snapshotted once, when the order is placed or imported"
+                "__construct": "the rates are snapshotted once, when the order is placed or imported",
+                "imported": "an import brings the shipping and the fee label of its receipt",
+                "settleSaleFee": "settling the payment fee of a sale labels it",
+                "stamp": "the postage is typed in by hand, never refused except when negative"
             },
-            "reason": "an order's channel rates change only with a merge or a recalculation, never when its total changes"
+            "reason": "an order's billing (rates, postage, shipping, fee label) is replaced only by the methods that import, settle a fee, stamp, merge or recompute it, and OrderBilling takes new rates only in chargedAt and combined, never when the total changes"
         },
         {
             "file": "src/Order/Domain/Order.php",
@@ -173,7 +176,7 @@
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 599,
+        "src/Order/Domain/Order.php": 569,
         "src/Product/Domain/Product.php": 397
     },
     "fileLimitReasons": {},
@@ -295,7 +298,7 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 79,
+            "App\\Order\\Domain\\Order": 75,
             "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 38
         }

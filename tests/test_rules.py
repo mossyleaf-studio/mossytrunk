@@ -950,14 +950,14 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, "public function recomputeCharges(ChannelChargePolicy $charges): void\n{\n}\n"))
         self.assertEqual([], self.restricted_in_repo(path, "use App\\Order\\Domain\\ChannelChargePolicy;\n"))
 
-    def test_the_channel_rates_of_an_order_change_only_when_it_is_placed_merged_or_recomputed(self):
+    def test_the_billing_of_an_order_changes_only_in_the_methods_that_import_settle_stamp_merge_or_recompute_it(self):
         entry = self.configured("singleWriter", file="src/Order/Domain/Order.php")
         config = {"singleWriter": [entry]}
         path = entry["file"]
-        writers = "".join("function %s() { $this->channelRates = $rates; }\n" % name for name in entry["writers"])
-        self.assertEqual(["__construct", "takeIn", "recomputeCharges"], entry["writers"])
-        self.assertEqual([], self.repo("single-writer", [(path, writers + "function channelCharges() { return $this->channelRates; }\n")], config))
-        self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function grantDiscount() { $this->channelRates = []; }\n")], config)))
+        writers = "".join("function %s() { $this->billing = $billing; }\n" % name for name in entry["writers"])
+        self.assertEqual(["__construct", "imported", "settleSaleFee", "stamp", "takeIn", "recomputeCharges"], entry["writers"])
+        self.assertEqual([], self.repo("single-writer", [(path, writers + "function channelCharges() { return $this->billing; }\n")], config))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, writers + "function grantDiscount() { $this->billing = []; }\n")], config)))
         self.assertEqual([], [name for name in entry["writers"] if name not in ("takeIn", "recomputeCharges") and name not in entry["writerReasons"]])
 
     def order_writer(self, prop):
