@@ -4,9 +4,9 @@ What to prepare before events and releases: restock orders to place with supplie
 
 ## Sub-features
 
-- `page`: `/planning` "Planning" with chips "En retard · n" and "Cette semaine · n" and "Prochaine échéance : …".
-- `overview`: card "Vue d'ensemble": week timeline with "Aujourd'hui"; empty "Aucun événement ni sortie à venir."
-- `agenda`: card "À faire": blocks "En retard", "Cette semaine" ("Rien à faire cette semaine."), "En attente", "Plus tard"; each row ticks, shows "Pour {nom}", "J 1/3", "dans n j".
+- `page`: `/planning` "Planning": the card "À faire" first, then "Vue d'ensemble"; no summary strip.
+- `overview`: card "Vue d'ensemble" (after "À faire"): week timeline with "Aujourd'hui"; a restock row reads its note over the supplier, its diamond has "à commander avant le …" or "commandé" beside it; empty "Aucun événement ni sortie à venir."
+- `agenda`: card "À faire", one-line rows (checkbox, title, context, date, relative day, pill; restocks also "Passer la commande" and icons): blocks "En retard", "Cette semaine" ("Rien à faire cette semaine."), "En attente", "Plus tard"; each row ticks, shows "Pour {nom}", "J 1/3", "dans n j".
 - `restock-new`: "Préparer un réassort": Fournisseur and Événement (optional; "Aucun événement à venir" when none) on one row, Note and "Délai de commande" on the next (aside "jours", then "jours · du fournisseur" while the value is the supplier's; the spinbutton is "Délai de commande en jours"), "Préparer"; toast "Réassort chez … préparé."
 - `restock-row` (on the event page: fixed columns checkbox, name, day, pill, action or supplier order link, icons): "Commander chez {fournisseur}", "À commander avant le …", "Pour le …", pill "En retard" (danger), "À commander" (neutral clock) or "Commandé le …" (success); its icons are labelled "Modifier le réassort {fournisseur}" and "Supprimer le réassort {fournisseur}"; link "Passer la commande" opens `/supplier-orders?restock=<id>&supplier=<id>` with a prefilled supplier order; checkbox to tick it ordered by hand; edit, "Supprimer le réassort".
 - `release-steps`: rows of a release plan (see designs.md) with their dates; "Fait" (success), "En retard" (danger), "En cours" (warning), "À venir" and "En attente" (neutral, clock); the edit icon is "Modifier la sortie du {jour}".
@@ -25,7 +25,7 @@ Preconditions:
 - Stack healthy (`verify doctor` ok), fixtures just loaded (`verify reset`), signed in as `demo`.
 - Fixture "Salon fantastique" (in 20 days) carries two restocks, "Tirages A3 Forêt" (to order) and "Tirages A4 Rivière" (ordered), and a collection release with four steps ("Finaliser les fichiers" done, "Contrôler et conditionner" not). Supplier "Atelier Textile" has no lead time; "Imprimerie du Lac" has 10 days.
 
-- **Open the page.** Menu "Planning". `await page.goto('/planning')`. Heading "Planning", chips, card "Vue d'ensemble" and card "À faire".
+- **Open the page.** Menu "Planning". `await page.goto('/planning')`. Heading "Planning", card "À faire" then card "Vue d'ensemble", no chips.
 - **Prepare a restock.** Press "Préparer un réassort"; "Fournisseur" `Atelier Textile`, "Note" `Verify réassort`, "Événement" `Salon fantastique`, "Délai de commande en jours" `30` (late whatever the margin), then `await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click()`. Toast "Réassort chez Atelier Textile préparé."; a row "Commander chez Atelier Textile" with badge "En retard" and the link "Passer la commande" (`/supplier-orders?restock=…&supplier=…`).
 - **Edit it.** In that row, `await row.getByRole('button', { name: 'Modifier le réassort' }).click()`, "Note" `Verify réassort modifié`, "Enregistrer le réassort". Toast "Réassort chez Atelier Textile modifié."
 - **Tick it ordered.** `await row.getByRole('checkbox', { name: 'Commandé' }).click()`. Its order-by day has passed, so once ordered it is done and leaves "À faire" (`rowOf('Verify réassort modifié')` counts 0 after a reload); an ordered restock whose day is still ahead stays with the badge "Commandé le {date}" and no "Passer la commande", as the fixture "Tirages A4 Rivière".

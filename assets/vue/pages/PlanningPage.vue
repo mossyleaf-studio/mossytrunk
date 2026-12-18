@@ -6,7 +6,6 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import FormModal from '../components/ui/FormModal.vue';
 import AgendaBlock from '../components/planning/AgendaBlock.vue';
-import PlanningSummary from '../components/planning/PlanningSummary.vue';
 import PlanningTimeline from '../components/planning/PlanningTimeline.vue';
 import RestockForm from '../components/planning/RestockForm.vue';
 import { agendaOf, usePlanning, useReleaseActions } from '../composables/usePlanning.ts';
@@ -54,12 +53,6 @@ onMounted(load);
         </template>
 
         <div v-if="planning" class="planning-page">
-            <PlanningSummary :planning="planning" />
-
-            <BaseCard :title="t('planning.overview.title')">
-                <PlanningTimeline :planning="planning" />
-            </BaseCard>
-
             <BaseCard :title="t('planning.agenda.title')">
                 <div class="planning-page__agenda">
                     <AgendaBlock
@@ -108,6 +101,10 @@ onMounted(load);
                         @cancel="onRestockCancelled"
                     />
                 </div>
+            </BaseCard>
+
+            <BaseCard :title="t('planning.overview.title')">
+                <PlanningTimeline :planning="planning" />
             </BaseCard>
         </div>
 

@@ -58,6 +58,7 @@ const titleId = useId();
 .agenda-block__chevron { color: var(--color-muted); transition: transform var(--transition); }
 .agenda-block__trigger[data-state="open"] .agenda-block__chevron { transform: rotate(90deg); }
 .agenda-block__count { min-width: 1.375rem; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-bg); color: var(--color-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; text-align: center; }
+.agenda-block--danger .agenda-block__heading { color: var(--color-danger); }
 .agenda-block--danger .agenda-block__count { background: var(--color-danger-soft); color: var(--color-danger); }
 .agenda-block--warning .agenda-block__count { background: var(--color-warning-soft); color: var(--color-warning); }
 .agenda-block__rows { margin: 0; padding: 0; list-style: none; }
