@@ -198,6 +198,18 @@ test('filter by collection, keep it on reload and remove it from its tag', async
     await expect(page.getByRole('row').filter({ hasText: outside.displayName })).toBeVisible();
 });
 
+test('a long collection name shows whole, without cutting the page', async ({ page, request }) => {
+    const collection = unique('Collection au nom très long').padEnd(30, 'x');
+    const { id } = await (await request.post('/api/design-collections', { data: { name: collection, description: '' } })).json();
+    const product = await createCollectionProduct(request, id);
+
+    await page.goto('/products');
+    const cell = page.getByRole('row').filter({ hasText: product.name }).getByRole('cell', { name: collection });
+    await expect(cell).toBeVisible();
+    expect(await cell.evaluate((td) => td.scrollWidth <= td.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test('the list shows the main channel price alone and the sales last', async ({ page, request }) => {
     const shop = unique('Boutique');
     await request.post('/api/sales-channels', { data: { name: shop, kind: 'online' } });

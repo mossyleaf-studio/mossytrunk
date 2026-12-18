@@ -70,6 +70,7 @@
     "form": {
         "supplier": "Fournisseur",
         "orderedOn": "Commandée le",
+        "orderSection": "Commande",
         "orderedProducts": "Produits commandés",
         "product": "Produit",
         "quantity": "Quantité",
@@ -79,7 +80,7 @@
         "totalPriceOf": "Prix total de {label}",
         "remove": "Retirer {label}",
         "products": "Sous-total",
-        "extras": "Remise et livraison",
+        "extras": "Frais et total",
         "extrasHint": "La remise est répartie selon le prix des lignes, la livraison à parts égales.",
         "discount": "Remise globale",
         "deliveryFees": "Frais de livraison",
