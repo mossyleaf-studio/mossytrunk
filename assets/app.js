@@ -1,4 +1,5 @@
 import './leave-guard.js';
+import { installCommitBeforeClick } from './vue/composables/commitBeforeClick.ts';
 import { registerVueControllerComponents } from '@symfony/ux-vue';
 import '@hotwired/turbo';
 import './stimulus_bootstrap.js';
@@ -12,6 +13,8 @@ import '@fontsource-variable/inter/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/modal.css';
+
+installCommitBeforeClick();
 
 const pages = import.meta.webpackContext('./vue/pages', { recursive: true, regExp: /\.vue$/, mode: 'lazy', prefetch: true });
 registerVueControllerComponents(pages);
