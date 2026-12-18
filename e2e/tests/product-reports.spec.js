@@ -18,6 +18,9 @@ test('the product report ranks what sold and opens its decision sheet', async ({
     const row = palmares.getByRole('button', { name: `Voir le détail de ${product.displayName}` });
     await expect(row).toContainText('15,00');
     await expect(row).toHaveAttribute('aria-pressed', 'false');
+    const cells = await row.locator('span').evaluateAll((spans) => spans.filter((span) => span.children.length === 0 && span.textContent.trim() !== '').map((span) => { const box = span.getBoundingClientRect(); return box.top + box.height / 2; }));
+    expect(cells.length).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...cells) - Math.min(...cells)).toBeLessThan(4);
     await row.click();
     await expect(row).toHaveAttribute('aria-pressed', 'true');
 
@@ -48,7 +51,19 @@ for (const width of [1440, 1024, 390]) {
 
         await page.goto(`/reports/products?period=${event.startDate.slice(0, 4)}&product=${product.id}`);
         await expect(page.getByRole('article', { name: product.displayName })).toBeVisible();
-        await expect(page.getByRole('region', { name: 'Palmarès' }).getByRole('button', { name: 'Marge', exact: true })).toBeVisible();
+        const palmares = page.getByRole('region', { name: 'Palmarès' });
+        const margin = palmares.getByRole('button', { name: 'Marge', exact: true });
+        await expect(margin).toBeVisible();
+        await margin.scrollIntoViewIfNeeded();
+        const box = await margin.boundingBox();
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        const [units, rate, figure] = await palmares.locator('.palmares__head span').evaluateAll((spans) => spans.filter((span) => span.textContent.trim() !== '').map((span) => span.getBoundingClientRect().left));
+        expect(units).toBeLessThan(rate);
+        if (width > 640) {
+            expect(rate).toBeLessThan(figure);
+            const rowUnits = await palmares.locator('.palmares__row .palmares__units').first().evaluate((span) => span.getBoundingClientRect().left);
+            expect(Math.abs(rowUnits - units)).toBeLessThan(2);
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
 }

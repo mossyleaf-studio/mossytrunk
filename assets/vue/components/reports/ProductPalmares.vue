@@ -61,8 +61,11 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
         <p v-if="sort === 'units'" class="palmares__definition">{{ t('reports.analysis.how.discounted') }}</p>
 
         <div class="palmares__head" aria-hidden="true">
+            <span />
+            <span />
             <span class="palmares__units">{{ t('reports.palmares.columns.units') }}</span>
             <span class="palmares__rate">{{ t('reports.palmares.columns.discounted') }}</span>
+            <span />
             <span class="palmares__figure">{{ t(`reports.palmares.sorts.${sort}`) }}</span>
         </div>
 
@@ -123,12 +126,13 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
 <style scoped>
 .palmares { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .palmares .palmares__toolbar { flex-wrap: wrap; }
-.palmares__sortby { display: flex; align-items: center; gap: var(--space-2); }
+.palmares .palmares__toolbar :deep(input[type='search']) { flex: 1 1 10rem; max-width: 16rem; }
+.palmares__sortby { display: flex; align-items: center; gap: var(--space-2); max-width: 100%; min-width: 0; }
 .palmares__sortby-label { color: var(--color-muted); font-size: var(--font-size-sm); white-space: nowrap; }
-.palmares__sorts { display: flex; overflow: hidden; border: 0.0625rem solid var(--color-border-strong); border-radius: var(--radius); }
+.palmares__sorts { display: flex; min-width: 0; overflow-x: auto; border: 0.0625rem solid var(--color-border-strong); border-radius: var(--radius); }
 
 .palmares__sort {
-    padding: var(--space-1) var(--space-3);
+    padding: var(--space-1) var(--space-2);
     border: none;
     background: var(--color-surface);
     color: var(--color-muted);
@@ -136,6 +140,7 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
     font-size: var(--font-size-sm);
     white-space: nowrap;
     cursor: pointer;
+    flex: none;
     transition: color var(--transition), background var(--transition);
 }
 
@@ -154,8 +159,16 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
     background: repeating-linear-gradient(135deg, var(--color-accent) 0 0.125rem, var(--color-accent-soft) 0.125rem 0.3125rem);
 }
 
+.palmares__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.palmares__item { position: relative; }
+
 .palmares__head,
 .palmares__row {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) 4rem 4rem minmax(6rem, 14rem) 6.5rem;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0 var(--space-3);
     width: 100%;
     min-height: 3rem;
     border: none;
@@ -169,6 +182,9 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
     transition: background var(--transition), border-color var(--transition);
 }
 
+.palmares__head { min-height: 2rem; color: var(--color-muted); font-size: var(--font-size-sm); cursor: default; }
+.palmares__units,
+.palmares__rate { font-variant-numeric: tabular-nums; text-align: right; }
 .palmares__row:hover { background: var(--color-surface); }
 .palmares__row:focus-visible { outline-offset: -0.125rem; }
 .palmares__row--selected { border-left-color: var(--color-accent); background: var(--color-surface); }
@@ -203,9 +219,12 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
 .palmares__more { align-self: flex-start; padding: 0; border: none; border-bottom: 0.0625rem dotted currentColor; background: none; color: var(--color-muted); font: inherit; font-size: var(--font-size-md); cursor: pointer; }
 
 @media (max-width: 40rem) {
+    .palmares__sortby { flex-direction: column; align-items: flex-start; width: 100%; }
+    .palmares__sorts { max-width: 100%; }
     .palmares__head,
     .palmares__row { grid-template-columns: 1.5rem minmax(0, 1fr) 3.5rem 4rem; row-gap: var(--space-1); }
-    .palmares__head .palmares__figure { display: none; }
+    .palmares__head .palmares__figure,
+    .palmares__head > :nth-child(5) { display: none; }
     .palmares__row { padding-block: var(--space-2); }
     .palmares__track { grid-column: 2 / 4; grid-row: 2; }
     .palmares__row .palmares__figure { grid-column: 4; grid-row: 2; }
