@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue';
-import { queryFlag, queryList, queryText } from './useQueryState.js';
-import { normalize } from './useSearch.js';
+import { queryFlag, queryList, queryText } from './useQueryState.ts';
+import { normalize } from './useSearch.ts';
 import { t } from '../i18n/index.js';
 
 const MISSING_COST_PARAM = 'purchase-price';

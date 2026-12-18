@@ -1,0 +1,45 @@
+import type { Order, OrderSummary } from '../types/order.ts';
+import type { Product } from '../types/product.ts';
+import type { SupplierOrder } from '../types/supplierOrder.ts';
+
+type Guard<T> = (data: unknown) => data is T;
+type Fields = Record<string, unknown>;
+
+const isFields = (data: unknown): data is Fields => typeof data === 'object' && data !== null && !Array.isArray(data);
+
+const hasAmounts = (data: Fields, keys: string[]): boolean => keys.every((key) => Number.isInteger(data[key]));
+
+const hasTexts = (data: Fields, keys: string[]): boolean => keys.every((key) => typeof data[key] === 'string');
+
+const listOf = <T>(guard: Guard<T>): Guard<T[]> => (data): data is T[] => Array.isArray(data) && data.every(guard);
+
+const itemsOf = (data: Fields, key: string, keys: string[]): boolean => {
+    const items = data[key];
+    return Array.isArray(items) && items.every((item) => isFields(item) && hasAmounts(item, keys));
+};
+
+const isOrderSummary: Guard<OrderSummary> = (data): data is OrderSummary => isFields(data)
+    && hasTexts(data, ['id', 'reference'])
+    && hasAmounts(data, ['subtotal', 'discountTotal', 'total', 'profit', 'unknownCosts', 'unidentifiedLines']);
+
+export const isOrderSummaries = listOf(isOrderSummary);
+
+export const isOrder: Guard<Order> = (data): data is Order => isFields(data)
+    && hasTexts(data, ['id', 'reference'])
+    && hasAmounts(data, ['subtotal', 'discountTotal', 'shipping', 'total', 'costOfGoods', 'margin'])
+    && itemsOf(data, 'lines', ['quantity', 'unitPrice', 'total', 'unitCost', 'cost'])
+    && itemsOf(data, 'discounts', ['amount']);
+
+const isProduct: Guard<Product> = (data): data is Product => isFields(data)
+    && hasTexts(data, ['id'])
+    && hasAmounts(data, ['sellingPrice', 'buyingPrice', 'sales', 'stockUnitCost', 'onHand'])
+    && itemsOf(data, 'stock', ['onHand']);
+
+export const isProducts = listOf(isProduct);
+
+const isSupplierOrder: Guard<SupplierOrder> = (data): data is SupplierOrder => isFields(data)
+    && hasTexts(data, ['id', 'reference'])
+    && hasAmounts(data, ['subtotal', 'discount', 'deliveryFees', 'total', 'totalInEuros'])
+    && itemsOf(data, 'lines', ['totalPrice', 'landedCost']);
+
+export const isSupplierOrders = listOf(isSupplierOrder);

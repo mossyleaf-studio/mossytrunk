@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Trash2 } from '@lucide/vue';
-import { useMutationBusy } from '../../composables/useMutation.js';
+import { useMutationBusy } from '../../composables/useMutation.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
@@ -14,8 +14,8 @@ import StatusBadge from '../ui/StatusBadge.vue';
 import ProductTag from '../products/ProductTag.vue';
 import VariantPicker from '../products/VariantPicker.vue';
 import { useFormFrom } from '../../composables/useFormFrom.ts';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
-import { useProductTypes } from '../../composables/useProductTypes.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useProductTypes } from '../../composables/useProductTypes.ts';
 
 const props = defineProps({
     declination: { type: Object, required: true },

@@ -1,6 +1,6 @@
 import { computed } from 'vue';
 import { t } from '../i18n/index.js';
-import { useProductTypes } from './useProductTypes.js';
+import { useProductTypes } from './useProductTypes.ts';
 
 export const TYPE_COLORS = [
     { value: '#5b7f3a', name: 'moss' },

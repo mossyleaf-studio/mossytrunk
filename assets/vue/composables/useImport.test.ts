@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createImporter } from './useImport.js';
+import { createImporter } from './useImport.ts';
 
 vi.mock('./useApi.ts', () => ({ useApi: vi.fn() }));
-vi.mock('./useToast.js', () => ({ useToast: vi.fn() }));
+vi.mock('./useToast.ts', () => ({ useToast: vi.fn() }));
 vi.mock('../i18n/index.js', () => ({ t: (key: string, value: unknown) => `${key}:${typeof value === 'object' ? (value as { parts: string }).parts : value}` }));
 
 describe('createImporter', () => {
     it('mentions the sales skipped for incomplete data in the summary', async () => {
         const report = { label: 'SumUp', ordersImported: 2, ordersAlreadyImported: 0, productsCreated: 0, typesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 2, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
-        const toast = { success: vi.fn() };
-        const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn() };
+        const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+        const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn(), put: vi.fn() };
 
         await createImporter({ key: 'sumup' }, api, toast).run();
 
@@ -18,8 +18,8 @@ describe('createImporter', () => {
 
     it('mentions the links dropped in the summary', async () => {
         const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, typesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, linksDropped: 1, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
-        const toast = { success: vi.fn() };
-        const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn() };
+        const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+        const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn(), put: vi.fn() };
 
         await createImporter({ key: 'sumup' }, api, toast).run();
 
@@ -28,8 +28,8 @@ describe('createImporter', () => {
 
     it('keeps the import report and warns when only the reload of the items fails', async () => {
         const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, typesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
-        const toast = { success: vi.fn(), warning: vi.fn() };
-        const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn().mockRejectedValue(new Error('Offline')) };
+        const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+        const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn().mockRejectedValue(new Error('Offline')), put: vi.fn() };
         const importer = createImporter({ key: 'sumup' }, api, toast);
 
         expect(await importer.run()).toBe(report);
@@ -40,8 +40,8 @@ describe('createImporter', () => {
     });
 
     it('reports the failure of the import itself', async () => {
-        const toast = { success: vi.fn(), warning: vi.fn() };
-        const api = { post: vi.fn().mockRejectedValue(new Error('Refused')), load: vi.fn() };
+        const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+        const api = { post: vi.fn().mockRejectedValue(new Error('Refused')), load: vi.fn(), put: vi.fn() };
         const importer = createImporter({ key: 'sumup' }, api, toast);
 
         expect(await importer.run()).toBeNull();
@@ -53,7 +53,7 @@ describe('createImporter', () => {
     it('toasts the sign-in link when the import fails on an expired session', async () => {
         const link = { href: '/login', label: 'Sign in' };
         const toast = { success: vi.fn(), warning: vi.fn(), error: vi.fn() };
-        const api = { post: vi.fn().mockRejectedValue(Object.assign(new Error('Expired'), { link })), load: vi.fn() };
+        const api = { post: vi.fn().mockRejectedValue(Object.assign(new Error('Expired'), { link })), load: vi.fn(), put: vi.fn() };
 
         await createImporter({ key: 'sumup' }, api, toast).run();
 
@@ -62,8 +62,8 @@ describe('createImporter', () => {
 
     it('ignores a run started while another is pending', async () => {
         let finish: (report: unknown) => void = () => {};
-        const api = { post: vi.fn(() => new Promise((resolve) => { finish = resolve; })), load: vi.fn() };
-        const importer = createImporter({ key: 'sumup' }, api, { success: vi.fn(), warning: vi.fn() });
+        const api = { post: vi.fn(() => new Promise((resolve) => { finish = resolve; })), load: vi.fn(), put: vi.fn() };
+        const importer = createImporter({ key: 'sumup' }, api, { success: vi.fn(), error: vi.fn(), warning: vi.fn() });
 
         const first = importer.run();
         expect(await importer.run()).toBeNull();

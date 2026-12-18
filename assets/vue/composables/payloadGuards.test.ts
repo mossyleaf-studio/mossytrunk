@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { isOrder, isOrderSummaries, isProducts, isSupplierOrders } from './payloadGuards.ts';
+
+const summary = { id: 'o1', reference: 'CMD-1', subtotal: 1000, discountTotal: 100, total: 900, profit: 300, unknownCosts: 0, unidentifiedLines: 0 };
+const order = {
+    id: 'o1',
+    reference: 'CMD-1',
+    subtotal: 1000,
+    discountTotal: 100,
+    shipping: 0,
+    total: 900,
+    costOfGoods: 600,
+    margin: 300,
+    lines: [{ id: 'l1', quantity: 2, unitPrice: 500, total: 1000, unitCost: 300, cost: 600 }],
+    discounts: [{ label: 'x', amount: 100 }],
+};
+const product = {
+    id: 'p1',
+    sellingPrice: 500,
+    buyingPrice: 200,
+    sales: 0,
+    stockUnitCost: 200,
+    onHand: 3,
+    stock: [{ variant: null, onHand: 3, low: false, negative: false }],
+};
+const supplierOrder = { id: 's1', reference: 'FOU-1', subtotal: 1000, discount: 0, deliveryFees: 0, total: 1000, totalInEuros: 1000, lines: [{ id: 'l', totalPrice: 1000, landedCost: 1000 }] };
+
+describe('payload guards', () => {
+    it('accepts the payloads the API sends', () => {
+        expect(isOrderSummaries([summary])).toBe(true);
+        expect(isOrder(order)).toBe(true);
+        expect(isProducts([product])).toBe(true);
+        expect(isSupplierOrders([supplierOrder])).toBe(true);
+    });
+
+    it('refuses a payload that is not the expected shape', () => {
+        expect(isOrderSummaries({ orders: [] })).toBe(false);
+        expect(isOrder(null)).toBe(false);
+        expect(isProducts('nope')).toBe(false);
+        expect(isSupplierOrders([null])).toBe(false);
+    });
+
+    it('refuses an amount that is not whole cents', () => {
+        expect(isOrderSummaries([{ ...summary, total: '900' }])).toBe(false);
+        expect(isOrderSummaries([{ ...summary, total: 9.5 }])).toBe(false);
+        expect(isOrder({ ...order, margin: undefined })).toBe(false);
+        expect(isProducts([{ ...product, sellingPrice: null }])).toBe(false);
+        expect(isSupplierOrders([{ ...supplierOrder, total: NaN }])).toBe(false);
+    });
+
+    it('checks the lines and stock inside a payload', () => {
+        expect(isOrder({ ...order, lines: [{ ...order.lines[0], total: '1000' }] })).toBe(false);
+        expect(isOrder({ ...order, lines: 'none' })).toBe(false);
+        expect(isProducts([{ ...product, stock: [{ variant: null, onHand: 'many' }] }])).toBe(false);
+        expect(isSupplierOrders([{ ...supplierOrder, lines: [{ id: 'l', totalPrice: 1000 }] }])).toBe(false);
+    });
+});

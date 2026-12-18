@@ -11,10 +11,10 @@ import FormSection from '../ui/FormSection.vue';
 import TypeColorPicker from './TypeColorPicker.vue';
 import TypeVariantsEditor from './TypeVariantsEditor.vue';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
-import { useProductTypes } from '../../composables/useProductTypes.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useProductTypes } from '../../composables/useProductTypes.ts';
 import { useSuggestion } from '../../composables/useSuggestion.js';
-import { useToast } from '../../composables/useToast.js';
+import { useToast } from '../../composables/useToast.ts';
 
 const props = defineProps({
     type: { type: Object, default: null },

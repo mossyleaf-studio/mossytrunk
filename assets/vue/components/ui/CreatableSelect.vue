@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
 import BaseSelect from './BaseSelect.vue';
 import FieldError from './FieldError.vue';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const props = defineProps({
     options: { type: Array, required: true },

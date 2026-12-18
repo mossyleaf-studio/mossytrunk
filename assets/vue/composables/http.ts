@@ -1,5 +1,5 @@
 import { begin, end } from '../../progress-bar.js';
-import { visit } from './useNavigation.js';
+import { visit } from './useNavigation.ts';
 import { t } from '../i18n/index.js';
 
 export interface Violation {

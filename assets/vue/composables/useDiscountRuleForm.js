@@ -1,6 +1,6 @@
 import { computed, reactive } from 'vue';
 import { toBasisPoints } from './cents.ts';
-import { pricingDay, regularPrice, savingOn } from './useRulePrice.js';
+import { pricingDay, regularPrice, savingOn } from './useRulePrice.ts';
 
 export const emptyCondition = () => ({ quantity: 1, targets: [] });
 export const emptyForm = () => ({ name: '', manual: false, conditions: [emptyCondition()], actionKind: 'fixedPrice', amount: null, percent: null, startsOn: '', endsOn: '' });

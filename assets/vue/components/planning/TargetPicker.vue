@@ -7,7 +7,7 @@ import BaseSelect from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import RadioCard from '../ui/RadioCard.vue';
-import { useEvents } from '../../composables/useEvents.js';
+import { useEvents } from '../../composables/useEvents.ts';
 
 const props = defineProps({
     label: { type: String, required: true },

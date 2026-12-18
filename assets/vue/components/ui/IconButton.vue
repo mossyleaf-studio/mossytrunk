@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { useMutationBusy } from '../../composables/useMutation.js';
+import { useMutationBusy } from '../../composables/useMutation.ts';
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 
 defineOptions({ inheritAttrs: false });

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 let element: { textContent: string } | null;
 vi.stubGlobal('document', { getElementById: () => element });
 
-const { useSession } = await import('./useSession.js');
+const { useSession } = await import('./useSession.ts');
 
 beforeEach(() => {
     element = { textContent: '{"workspace":"Atelier"}' };

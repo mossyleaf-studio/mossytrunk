@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred, env, reply, setup } from './useApiHarness.ts';
 
 vi.mock('../../progress-bar.js', () => ({ begin: vi.fn(), end: vi.fn() }));
-vi.mock('./useNavigation.js', () => ({ visit: vi.fn() }));
+vi.mock('./useNavigation.ts', () => ({ visit: vi.fn() }));
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
 beforeEach(setup);

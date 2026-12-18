@@ -46,7 +46,7 @@ describe('load failure guard', { timeout: 60000 }, () => {
     });
 
     it('lets a listed composable load without one', async () => {
-        const messages = await lint('export const useProductTypes = (api, types) => api.load("/api/product-types", types);\n', 'assets/vue/composables/useProductTypes.js');
+        const messages = await lint('export const useProductTypes = (api, types) => api.load("/api/product-types", types);\n', 'assets/vue/composables/useProductTypes.ts');
 
         expect(messages).toHaveLength(0);
     });
@@ -76,7 +76,7 @@ describe('money rounding guard', { timeout: 60000 }, () => {
         expect(messages).toHaveLength(0);
     });
 
-    it.each(['assets/vue/composables/cents.ts', 'assets/vue/composables/usePagination.js', 'assets/vue/pages/OrderCheckPage.vue'])('lets %s round for its own reason', async (filePath) => {
+    it.each(['assets/vue/composables/cents.ts', 'assets/vue/composables/usePagination.ts', 'assets/vue/pages/OrderCheckPage.vue'])('lets %s round for its own reason', async (filePath) => {
         const code = filePath.endsWith('.vue') ? '<script setup>\nexport const f = (x) => Math.round(x);\n</script>\n' : 'export const f = (x) => Math.round(x);\n';
         const messages = await lintRounding(code, filePath);
 
@@ -122,14 +122,14 @@ describe('storage guard', { timeout: 60000 }, () => {
     });
 
     it('accepts storage through the keyed wrapper', async () => {
-        const messages = await lintStorage('import { readStored } from "./storage.js";\nexport const f = () => readStored("localStorage", "a", null);\n', 'assets/vue/pages/Some.js');
+        const messages = await lintStorage('import { readStored } from "./storage.ts";\nexport const f = () => readStored("localStorage", "a", null);\n', 'assets/vue/pages/Some.js');
 
         expect(messages).toHaveLength(0);
     });
 
-    it('lets storage.js reach the browser storage but not the network', async () => {
-        expect(await lintStorage('export const f = () => localStorage.getItem("a");\n', 'assets/vue/composables/storage.js')).toHaveLength(0);
-        expect(await lintStorage('export const f = () => fetch("/a");\n', 'assets/vue/composables/storage.js')).toHaveLength(1);
+    it('lets storage.ts reach the browser storage but not the network', async () => {
+        expect(await lintStorage('export const f = () => localStorage.getItem("a");\n', 'assets/vue/composables/storage.ts')).toHaveLength(0);
+        expect(await lintStorage('export const f = () => fetch("/a");\n', 'assets/vue/composables/storage.ts')).toHaveLength(1);
     });
 
     it('keeps refusing storage in http.ts', async () => {
@@ -150,9 +150,9 @@ describe('current time guard', { timeout: 60000 }, () => {
         expect(messages).toHaveLength(0);
     });
 
-    it('lets useDate.js read the clock but still refuses a stale answer there', async () => {
-        expect(await lint('export const f = () => new Date();\n', 'assets/vue/composables/useDate.js')).toHaveLength(0);
-        expect(await lint('const items = {};\nasync function go(load) { items.value = await load(); }\n', 'assets/vue/composables/useDate.js')).toHaveLength(1);
+    it('lets useDate.ts read the clock but still refuses a stale answer there', async () => {
+        expect(await lint('export const f = () => new Date();\n', 'assets/vue/composables/useDate.ts')).toHaveLength(0);
+        expect(await lint('const items = {};\nasync function go(load) { items.value = await load(); }\n', 'assets/vue/composables/useDate.ts')).toHaveLength(1);
     });
 });
 
@@ -202,13 +202,13 @@ describe('service importer guard', { timeout: 60000 }, () => {
     };
 
     it.each(['assets/vue/pages/Some.js', 'assets/vue/pages/Some.ts'])('refuses a page importing useImport in %s', async (filePath) => {
-        const messages = await lintImports('import { useImport } from "../composables/useImport.js";\nexport const f = useImport;\n', filePath);
+        const messages = await lintImports('import { useImport } from "../composables/useImport.ts";\nexport const f = useImport;\n', filePath);
 
         expect(messages).toHaveLength(1);
     });
 
     it('refuses a page written as a component importing useImport', async () => {
-        const code = '<script setup>\nimport { useImport } from "../composables/useImport.js";\nconst importer = useImport({});\n</script>\n<template><p>{{ importer }}</p></template>\n';
+        const code = '<script setup>\nimport { useImport } from "../composables/useImport.ts";\nconst importer = useImport({});\n</script>\n<template><p>{{ importer }}</p></template>\n';
 
         expect(await lintImports(code, 'assets/vue/pages/Some.vue')).toHaveLength(1);
     });
@@ -220,7 +220,7 @@ describe('service importer guard', { timeout: 60000 }, () => {
     });
 
     it('lets a composable import useImport', async () => {
-        const messages = await lintImports('import { createImporter } from "./useImport.js";\nexport const f = createImporter;\n', 'assets/vue/composables/useServiceImporters.js');
+        const messages = await lintImports('import { createImporter } from "./useImport.ts";\nexport const f = createImporter;\n', 'assets/vue/composables/useServiceImporters.js');
 
         expect(messages).toHaveLength(0);
     });
@@ -263,7 +263,7 @@ describe('URL state guard', { timeout: 60000 }, () => {
         const [result] = await new ESLint().lintText(code, { filePath });
         return result.messages.filter((message) => message.ruleId === 'no-restricted-imports');
     };
-    const code = '<script setup>\nimport { queryText } from "../../composables/useQueryState.js";\nconst q = queryText("q");\n</script>\n<template><p>{{ q }}</p></template>\n';
+    const code = '<script setup>\nimport { queryText } from "../../composables/useQueryState.ts";\nconst q = queryText("q");\n</script>\n<template><p>{{ q }}</p></template>\n';
 
     it('refuses a component reading the query string through useQueryState', async () => {
         expect(await lintQueryState(code, 'assets/vue/components/reports/Some.vue')).toHaveLength(1);
@@ -271,7 +271,7 @@ describe('URL state guard', { timeout: 60000 }, () => {
 
     it('lets a page and a composable use useQueryState', async () => {
         expect(await lintQueryState(code, 'assets/vue/pages/Some.vue')).toHaveLength(0);
-        expect(await lintQueryState('import { queryText } from "./useQueryState.js";\nexport const f = queryText;\n', 'assets/vue/composables/useSome.js')).toHaveLength(0);
+        expect(await lintQueryState('import { queryText } from "./useQueryState.ts";\nexport const f = queryText;\n', 'assets/vue/composables/useSome.js')).toHaveLength(0);
     });
 
     it('lets DataTable keep its page in the URL', async () => {

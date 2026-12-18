@@ -10,7 +10,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import PaymentMethod from './PaymentMethod.vue';
 import { useCheckedRange } from '../../composables/useCheckedRange.js';
-import { formatDay, formatTime } from '../../composables/useDate.js';
+import { formatDay, formatTime } from '../../composables/useDate.ts';
 
 const props = defineProps({
     orders: { type: Array, required: true },

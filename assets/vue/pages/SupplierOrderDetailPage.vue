@@ -14,17 +14,17 @@ import BackLink from '../components/ui/BackLink.vue';
 import MergeSupplierOrderForm from '../components/purchasing/MergeSupplierOrderForm.vue';
 import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderReception from '../components/purchasing/SupplierOrderReception.vue';
-import { formatDate, formatDateTime } from '../composables/useDate.js';
+import { formatDate, formatDateTime } from '../composables/useDate.ts';
 import { formatCents } from '../composables/useMoney.ts';
-import { leaveAfterSave } from '../composables/useNavigation.js';
+import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
-import { listUrl } from '../composables/useQueryState.js';
-import { useProducts } from '../composables/useProducts.js';
-import { useProductTypes } from '../composables/useProductTypes.js';
+import { listUrl } from '../composables/useQueryState.ts';
+import { useProducts } from '../composables/useProducts.ts';
+import { useProductTypes } from '../composables/useProductTypes.ts';
 import { SUPPLIER_ORDER_STATUSES, useSupplierOrders } from '../composables/useSupplierOrders.ts';
 import { useSuppliers } from '../composables/useSuppliers.ts';
-import { useSaved } from '../composables/useSaved.js';
-import { useMutation } from '../composables/useMutation.js';
+import { useSaved } from '../composables/useSaved.ts';
+import { useMutation } from '../composables/useMutation.ts';
 
 const { t } = useI18n();
 

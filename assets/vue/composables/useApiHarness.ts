@@ -73,7 +73,7 @@ export async function setup(): Promise<void> {
     });
     vi.stubGlobal('fetch', env.fetchMock);
     env.begin = vi.mocked((await import('../../progress-bar.js')).begin) as Mock;
-    env.visit = vi.mocked((await import('./useNavigation.js')).visit) as Mock;
+    env.visit = vi.mocked((await import('./useNavigation.ts')).visit) as Mock;
     const module = await import('./useApi.ts');
     env.api = module.useApi();
     env.ApiError = module.ApiError;

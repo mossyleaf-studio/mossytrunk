@@ -10,7 +10,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import QuantityGap from '../ui/QuantityGap.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { inEuros, prorate } from '../../composables/cents.ts';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const { t } = useI18n();
 

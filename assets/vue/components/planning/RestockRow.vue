@@ -1,13 +1,13 @@
 <script setup>
 import { Clock, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
-import { useMutationBusy } from '../../composables/useMutation.js';
+import { useMutationBusy } from '../../composables/useMutation.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { formatDate } from '../../composables/useDate.js';
+import { formatDate } from '../../composables/useDate.ts';
 import { orderRestockUrl } from '../../composables/usePlanning.js';
 
 defineProps({

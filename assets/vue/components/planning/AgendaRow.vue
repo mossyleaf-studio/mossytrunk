@@ -7,9 +7,9 @@ import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { formatDate, formatDays } from '../../composables/useDate.js';
+import { formatDate, formatDays } from '../../composables/useDate.ts';
 import { dueOf, orderRestockUrl, ownerUrl } from '../../composables/usePlanning.js';
-import { daysBetween, useRelativeDay } from '../../composables/useRelativeDay.js';
+import { daysBetween, useRelativeDay } from '../../composables/useRelativeDay.ts';
 
 const props = defineProps({
     item: { type: Object, required: true },

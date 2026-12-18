@@ -18,9 +18,9 @@ import StockStateBadge from './StockStateBadge.vue';
 import VerdictBadge from './VerdictBadge.vue';
 import VerdictTiles from './VerdictTiles.vue';
 import { formatCents } from '../../composables/useMoney.ts';
-import { QUADRANTS, VERDICTS, formatRate, orDash, reasonSentence } from '../../composables/useProductAnalysis.js';
-import { normalize } from '../../composables/useSearch.js';
-import { useSort } from '../../composables/useSort.js';
+import { QUADRANTS, VERDICTS, formatRate, orDash, reasonSentence } from '../../composables/useProductAnalysis.ts';
+import { normalize } from '../../composables/useSearch.ts';
+import { useSort } from '../../composables/useSort.ts';
 
 const props = defineProps({
     analysis: { type: Object, required: true },

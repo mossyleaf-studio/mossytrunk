@@ -5,7 +5,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { formatDate } from '../../composables/useDate.js';
+import { formatDate } from '../../composables/useDate.ts';
 
 defineProps({
     designs: { type: Array, required: true },

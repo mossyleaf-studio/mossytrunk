@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { useFormSubmit } from './useFormSubmit.js';
-import { useToast, resetToastsForTests } from './useToast.js';
+import { useFormSubmit } from './useFormSubmit.ts';
+import { useToast, resetToastsForTests } from './useToast.ts';
 
 describe('useFormSubmit', () => {
     it('sends one request when run twice in a row and exposes saving', async () => {

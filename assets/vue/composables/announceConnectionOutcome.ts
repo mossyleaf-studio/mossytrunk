@@ -1,6 +1,6 @@
 import { connectionOutcome } from './connectedServiceMessages.js';
-import { takeQuery } from './useQueryState.js';
-import { useToast } from './useToast.js';
+import { takeQuery } from './useQueryState.ts';
+import { useToast } from './useToast.ts';
 
 export function announceConnectionOutcome(services: { key: string; label: string }[]): void {
     const outcome = takeQuery('connection');

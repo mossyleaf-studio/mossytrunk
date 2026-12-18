@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatDateSpan, fromToday } from '../../composables/useDate.js';
+import { formatDateSpan, fromToday } from '../../composables/useDate.ts';
 
 defineProps({
     events: { type: Array, required: true },

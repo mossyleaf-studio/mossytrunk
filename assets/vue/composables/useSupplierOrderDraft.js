@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { readStored, writeStored } from './storage.js';
-import { BY_DISCOUNT } from './useSupplierOrderPricing.js';
+import { readStored, writeStored } from './storage.ts';
+import { BY_DISCOUNT } from './useSupplierOrderPricing.ts';
 
 const DRAFT_KEY = 'mossytrunk.supplier-order-draft';
 const DRAFT_DELAY = 300;

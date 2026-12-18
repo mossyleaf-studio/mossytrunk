@@ -15,14 +15,14 @@ import DesignForm from '../components/designs/DesignForm.vue';
 import ReleaseForm from '../components/planning/ReleaseForm.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
 import { useDesign, useDesignBoard, useDesignProgress, useGabarits } from '../composables/useDesigns.js';
-import { formatDateTime } from '../composables/useDate.js';
+import { formatDateTime } from '../composables/useDate.ts';
 import { ownerUrl, useDesignRelease, useReleaseActions } from '../composables/usePlanning.js';
-import { useProductTypes } from '../composables/useProductTypes.js';
-import { leaveAfterSave } from '../composables/useNavigation.js';
+import { useProductTypes } from '../composables/useProductTypes.ts';
+import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
-import { listUrl } from '../composables/useQueryState.js';
-import { useMutation } from '../composables/useMutation.js';
-import { useSaved } from '../composables/useSaved.js';
+import { listUrl } from '../composables/useQueryState.ts';
+import { useMutation } from '../composables/useMutation.ts';
+import { useSaved } from '../composables/useSaved.ts';
 
 const props = defineProps({
     designId: { type: String, required: true },

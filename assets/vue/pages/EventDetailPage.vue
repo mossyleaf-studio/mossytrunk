@@ -16,14 +16,14 @@ import ExpenseList from '../components/events/ExpenseList.vue';
 import EventPreparation from '../components/planning/EventPreparation.vue';
 import RestockForm from '../components/planning/RestockForm.vue';
 import StockDiscrepancies from '../components/stock/StockDiscrepancies.vue';
-import { useEvent } from '../composables/useEvents.js';
+import { useEvent } from '../composables/useEvents.ts';
 import { formatCents } from '../composables/useMoney.ts';
 import { usePlanning } from '../composables/usePlanning.js';
-import { useStock } from '../composables/useStock.js';
+import { useStock } from '../composables/useStock.ts';
 import { firstError } from '../composables/loadErrors.ts';
-import { listUrl } from '../composables/useQueryState.js';
-import { useMutation } from '../composables/useMutation.js';
-import { useSaved } from '../composables/useSaved.js';
+import { listUrl } from '../composables/useQueryState.ts';
+import { useMutation } from '../composables/useMutation.ts';
+import { useSaved } from '../composables/useSaved.ts';
 import { useTypeColors } from '../composables/useTypeColor.js';
 
 const props = defineProps({

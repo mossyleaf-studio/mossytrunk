@@ -19,8 +19,8 @@ import { DESIGN_STATUSES, useDesignFilters } from '../composables/useDesignFilte
 import { useDesignBoard, useGabarits } from '../composables/useDesigns.js';
 import { firstError } from '../composables/loadErrors.ts';
 import { releaseOf, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
-import { useProductTypes } from '../composables/useProductTypes.js';
-import { useMutation } from '../composables/useMutation.js';
+import { useProductTypes } from '../composables/useProductTypes.ts';
+import { useMutation } from '../composables/useMutation.ts';
 
 const { board, loadError: boardError, load, createDesign, saveCollection, removeCollection, workOnCollection, validateCollection } = useDesignBoard();
 const { gabarits, loadError: gabaritsError, load: loadGabarits, save: saveGabarit, remove: removeGabarit } = useGabarits();

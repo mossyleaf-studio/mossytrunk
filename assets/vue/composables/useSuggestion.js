@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { useDebouncedQuery } from './useDebouncedQuery.js';
+import { useDebouncedQuery } from './useDebouncedQuery.ts';
 
 const DELAY = 250;
 

@@ -14,12 +14,12 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import TypeSelect from './TypeSelect.vue';
 import VariantPicker from './VariantPicker.vue';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
-import { useProductTypes } from '../../composables/useProductTypes.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useProductTypes } from '../../composables/useProductTypes.ts';
 import { useReferenceSuggestion } from '../../composables/useReferenceSuggestion.ts';
 import { useSuggestion } from '../../composables/useSuggestion.js';
 import { formatCents } from '../../composables/useMoney.ts';
-import { mainChannelOf, otherChannelsOf } from '../../composables/useChannelPrices.js';
+import { mainChannelOf, otherChannelsOf } from '../../composables/useChannelPrices.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({

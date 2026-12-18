@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
-vi.mock('./useRulePrice.js', () => ({ describeAction: (action: { kind: string; value: number }) => `${action.kind} ${action.value}` }));
+vi.mock('./useRulePrice.ts', () => ({ describeAction: (action: { kind: string; value: number }) => `${action.kind} ${action.value}` }));
 
 const { describeRule, pickTargets, precisionOf, targetColor, targetKey, targetLabel } = await import('./discountTargets.ts');
 

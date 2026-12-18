@@ -10,9 +10,9 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import EventComparison from '../components/events/EventComparison.vue';
 import EventList from '../components/events/EventList.vue';
 import EventForm from '../components/events/EventForm.vue';
-import { useEvents } from '../composables/useEvents.js';
-import { takeQuery } from '../composables/useQueryState.js';
-import { useSaved } from '../composables/useSaved.js';
+import { useEvents } from '../composables/useEvents.ts';
+import { takeQuery } from '../composables/useQueryState.ts';
+import { useSaved } from '../composables/useSaved.ts';
 
 const { loadError, upcoming, past, load, create } = useEvents();
 const { t } = useI18n();

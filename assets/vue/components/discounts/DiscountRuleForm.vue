@@ -19,9 +19,9 @@ import ConditionEditor from './ConditionEditor.vue';
 import { conditionError, emptyCondition, toPayload, useDiscountRuleForm } from '../../composables/useDiscountRuleForm.js';
 import { rowKey } from '../../composables/useRowKey.ts';
 import { describeRule } from '../../composables/discountTargets.ts';
-import { describePeriod, describeRange } from '../../composables/useRulePrice.js';
-import { formatDate } from '../../composables/useDate.js';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { describePeriod, describeRange } from '../../composables/useRulePrice.ts';
+import { formatDate } from '../../composables/useDate.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({

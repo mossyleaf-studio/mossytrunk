@@ -3,8 +3,8 @@ import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatDateTime } from '../../composables/useDate.js';
-import { movementLabel } from '../../composables/useStock.js';
+import { formatDateTime } from '../../composables/useDate.ts';
+import { movementLabel } from '../../composables/useStock.ts';
 
 defineProps({
     movements: { type: Array, required: true },

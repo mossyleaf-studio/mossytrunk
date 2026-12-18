@@ -3,9 +3,9 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CalendarClock, PackageMinus, Truck, TriangleAlert } from '@lucide/vue';
 import BaseCard from '../ui/BaseCard.vue';
-import { formatDate } from '../../composables/useDate.js';
+import { formatDate } from '../../composables/useDate.ts';
 import { dueOf, orderRestockUrl } from '../../composables/usePlanning.js';
-import { useRelativeDay } from '../../composables/useRelativeDay.js';
+import { useRelativeDay } from '../../composables/useRelativeDay.ts';
 import { todoRows } from '../../composables/todoRows.ts';
 
 const props = defineProps({

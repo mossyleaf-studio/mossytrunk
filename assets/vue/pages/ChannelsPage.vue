@@ -10,10 +10,10 @@ import FormModal from '../components/ui/FormModal.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
 import SalesChannels from '../components/channels/SalesChannels.vue';
-import { useSalesChannels } from '../composables/useSalesChannels.js';
+import { useSalesChannels } from '../composables/useSalesChannels.ts';
 import { useServices } from '../composables/useServices.js';
-import { useSaved } from '../composables/useSaved.js';
-import { useMutation } from '../composables/useMutation.js';
+import { useSaved } from '../composables/useSaved.ts';
+import { useMutation } from '../composables/useMutation.ts';
 
 const { t } = useI18n();
 const salesChannels = useSalesChannels();

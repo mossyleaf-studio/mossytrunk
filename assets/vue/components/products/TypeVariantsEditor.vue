@@ -5,8 +5,8 @@ import { useI18n } from 'vue-i18n';
 import FieldError from '../ui/FieldError.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
-import { sameVariant } from '../../composables/useVariantStock.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { sameVariant } from '../../composables/useVariantStock.ts';
 
 const props = defineProps({
     rename: { type: Function, required: true },

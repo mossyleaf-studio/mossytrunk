@@ -6,8 +6,8 @@ import CollectionForm from './CollectionForm.vue';
 import DesignForm from './DesignForm.vue';
 import GabaritManager from './GabaritManager.vue';
 import ReleaseForm from '../planning/ReleaseForm.vue';
-import { leaveAfterSave } from '../../composables/useNavigation.js';
-import { useSaved } from '../../composables/useSaved.js';
+import { leaveAfterSave } from '../../composables/useNavigation.ts';
+import { useSaved } from '../../composables/useSaved.ts';
 
 const props = defineProps({
     collections: { type: Array, required: true },

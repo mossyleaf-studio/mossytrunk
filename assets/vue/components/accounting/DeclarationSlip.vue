@@ -7,7 +7,7 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import Notice from '../ui/Notice.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { formatDate, formatDateTime, fromToday } from '../../composables/useDate.js';
+import { formatDate, formatDateTime, fromToday } from '../../composables/useDate.ts';
 import { formatPercent } from '../../composables/useMoney.ts';
 import { PERIOD_STATUSES, periodLabel, periodOf, periodStatusLabel } from '../../composables/useAccounting.js';
 

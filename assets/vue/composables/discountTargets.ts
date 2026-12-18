@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.js';
 import type { Product } from '../types/product';
-import { describeAction } from './useRulePrice.js';
+import { describeAction } from './useRulePrice.ts';
 
 export interface DiscountTarget {
     kind: 'type' | 'product';

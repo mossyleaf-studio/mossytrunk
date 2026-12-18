@@ -1,13 +1,14 @@
 import { computed, ref, watch, type Ref, type WatchSource } from 'vue';
 import { t } from '../i18n/index.js';
+import type { SalesChannel } from '../types/channel.ts';
 import { sumChecked, type Totalled } from './orderTotals.ts';
-import { useCheckedChannel } from './useOrders.js';
+import { useCheckedChannel } from './useOrders.ts';
 
 type OnChecked<Result> = (ids: string[]) => Promise<Result>;
 
 interface Options {
     orders: Ref<Totalled[]>;
-    channels: Ref<unknown[]>;
+    channels: Ref<SalesChannel[]>;
     clearOn: WatchSource[];
     run: <Result>(action: () => Promise<Result>, message: (result: Result) => string) => Promise<boolean>;
     removeSelected: OnChecked<{ deleted: number }>;

@@ -19,12 +19,12 @@ import PurchaseLinePicker from './PurchaseLinePicker.vue';
 import SupplierOrderLines from './SupplierOrderLines.vue';
 import SupplierSelect from './SupplierSelect.vue';
 import { formatCents } from '../../composables/useMoney.ts';
-import { localDay } from '../../composables/useDate.js';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { localDay } from '../../composables/useDate.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { addLines, groupLines, validate } from '../../composables/supplierOrderGroups.ts';
 import { toPayload } from '../../composables/supplierOrderPayload.ts';
 import { useSupplierOrderDraft } from '../../composables/useSupplierOrderDraft.js';
-import { BY_DISCOUNT, BY_PAID, useSupplierOrderPricing } from '../../composables/useSupplierOrderPricing.js';
+import { BY_DISCOUNT, BY_PAID, useSupplierOrderPricing } from '../../composables/useSupplierOrderPricing.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const { t } = useI18n();

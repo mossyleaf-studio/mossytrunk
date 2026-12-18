@@ -13,7 +13,7 @@ import ProductSheet from '../components/reports/ProductSheet.vue';
 import QuadrantMatrix from '../components/reports/QuadrantMatrix.vue';
 import StockCover from '../components/reports/StockCover.vue';
 import { formatCents } from '../composables/useMoney.ts';
-import { LAST_TWELVE_MONTHS, SINCE_THE_START, VIEWS, useProductReports } from '../composables/useProductReports.js';
+import { LAST_TWELVE_MONTHS, SINCE_THE_START, VIEWS, useProductReports } from '../composables/useProductReports.ts';
 import { useProductReportFilters } from '../composables/useProductReportFilters.ts';
 import { useSheetFocus } from '../composables/useSheetFocus.js';
 

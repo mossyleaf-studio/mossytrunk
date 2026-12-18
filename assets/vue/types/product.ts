@@ -49,3 +49,14 @@ export interface Product {
     kind: string;
     potential: ProductPotential;
 }
+
+export interface ProductType {
+    id: string;
+    name: string;
+    code: string;
+    color: string;
+    variants: string[];
+    prefixesNames: boolean;
+    archivedVariants: string[];
+    archived: boolean;
+}

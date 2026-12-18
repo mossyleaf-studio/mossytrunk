@@ -1,5 +1,6 @@
 import { ref, type Ref } from 'vue';
 import type { SupplierOrder } from '../types/supplierOrder.ts';
+import { isSupplierOrders } from './payloadGuards.ts';
 import { useApi } from './useApi.ts';
 
 type Payload = Record<string, unknown>;
@@ -15,7 +16,7 @@ export function useSupplierOrders() {
     const loadError = ref<Error | null>(null);
 
     async function load() {
-        await api.load('/api/supplier-orders', orders, loadError);
+        await api.load('/api/supplier-orders', orders, loadError, isSupplierOrders);
     }
 
     return {

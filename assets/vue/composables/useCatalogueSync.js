@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import { catalogueImportedMessage, cataloguePublishedMessage, referencesPublishedMessage } from './connectedServiceMessages.js';
-import { useToast } from './useToast.js';
+import { useToast } from './useToast.ts';
 
 export function useCatalogueSync({ services, importerOf, loadProducts }) {
     const toast = useToast();

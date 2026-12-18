@@ -6,7 +6,7 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
-import { formatCostAmount } from '../../composables/useChannelCosts.js';
+import { formatCostAmount } from '../../composables/useChannelCosts.ts';
 
 defineProps({
     costs: { type: Array, required: true },

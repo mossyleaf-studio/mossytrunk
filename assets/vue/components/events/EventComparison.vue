@@ -7,9 +7,9 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import SortableHeader from '../ui/SortableHeader.vue';
 import KeptShareTrack from '../reporting/KeptShareTrack.vue';
 import { prorate } from '../../composables/cents.ts';
-import { formatDate } from '../../composables/useDate.js';
+import { formatDate } from '../../composables/useDate.ts';
 import { formatRatio } from '../../composables/useMoney.ts';
-import { useSort } from '../../composables/useSort.js';
+import { useSort } from '../../composables/useSort.ts';
 
 const props = defineProps({
     events: { type: Array, required: true },

@@ -2,7 +2,7 @@
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from '@lucide/vue';
 import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { useToast } from '../../composables/useToast.js';
+import { useToast } from '../../composables/useToast.ts';
 
 const { t } = useI18n();
 

@@ -6,7 +6,7 @@ import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatCents, formatRatio } from '../../composables/useMoney.ts';
-import { normalize } from '../../composables/useSearch.js';
+import { normalize } from '../../composables/useSearch.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },

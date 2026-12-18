@@ -1,6 +1,6 @@
 import { useI18n } from 'vue-i18n';
 import type { ConnectedServices, Service } from './useConnectedServices.ts';
-import { useToast } from './useToast.js';
+import { useToast } from './useToast.ts';
 
 export function useServiceActions({ services, loadServices }: ConnectedServices) {
     const { t } = useI18n();

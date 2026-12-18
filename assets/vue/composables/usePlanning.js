@@ -1,8 +1,8 @@
 import { ref } from 'vue';
 import { useApi } from './useApi.ts';
-import { useMutation } from './useMutation.js';
-import { useSaved } from './useSaved.js';
-import { useToast } from './useToast.js';
+import { useMutation } from './useMutation.ts';
+import { useSaved } from './useSaved.ts';
+import { useToast } from './useToast.ts';
 import { t } from '../i18n/index.js';
 
 export const releaseOf = (planning, kind, id) => planning?.releases.find((release) => release.owner.kind === kind && release.owner.id === id) ?? null;

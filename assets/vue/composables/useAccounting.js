@@ -2,7 +2,7 @@ import { ref } from 'vue';
 import { firstError } from './loadErrors.ts';
 import { useApi } from './useApi.ts';
 import { t } from '../i18n/index.js';
-import { capitalize, formatLongMonth, formatMonth } from './useDate.js';
+import { capitalize, formatLongMonth, formatMonth } from './useDate.ts';
 
 export const PERIOD_STATUSES = {
     declared: { tone: 'success' },

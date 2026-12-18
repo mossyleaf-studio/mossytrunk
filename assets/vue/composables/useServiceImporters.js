@@ -1,7 +1,7 @@
 import { computed, shallowRef, watch } from 'vue';
 import { useApi } from './useApi.ts';
-import { createImporter } from './useImport.js';
-import { useToast } from './useToast.js';
+import { createImporter } from './useImport.ts';
+import { useToast } from './useToast.ts';
 
 export function useServiceImporters(added) {
     const api = useApi();

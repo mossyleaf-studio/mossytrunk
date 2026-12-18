@@ -14,9 +14,9 @@ const loadFailureGuard = {
 };
 
 const unreportedLoad = {
-    'assets/vue/composables/useProductTypes.js': 'types are shared by every page for colours and pickers, never the data a page is about: a failed load toasts',
+    'assets/vue/composables/useProductTypes.ts': 'types are shared by every page for colours and pickers, never the data a page is about: a failed load toasts',
     'assets/vue/composables/useServices.js': 'connected services only decorate pages (badges, import buttons): a failed load toasts',
-    'assets/vue/composables/useImport.js': 'the items of one service are listed inside the connected services settings: a failed load toasts',
+    'assets/vue/composables/useImport.ts': 'the items of one service are listed inside the connected services settings: a failed load toasts',
 };
 
 const membersGuard = {
@@ -27,13 +27,13 @@ const membersGuard = {
 const wideComposables = {
     'assets/vue/composables/useDesignFilters.js': 'filters, sort and URL state of the designs list, split with the page that reads them',
     'assets/vue/composables/useDesigns.js': 'one design: reads, edits and the declinations it carries, split with its page',
-    'assets/vue/composables/useEvents.js': 'one event: reads, expenses and stock checks, split with its page',
-    'assets/vue/composables/useOrderDraft.js': 'the order being typed: lines, charges, customer and totals, split with the order form',
-    'assets/vue/composables/useOrders.js': 'one order: reads and every write on it, split with the order page',
+    'assets/vue/composables/useEvents.ts': 'one event: reads, expenses and stock checks, split with its page',
+    'assets/vue/composables/useOrderDraft.ts': 'the order being typed: lines, charges, customer and totals, split with the order form',
+    'assets/vue/composables/useOrders.ts': 'one order: reads and every write on it, split with the order page',
     'assets/vue/composables/usePlanning.js': 'planning reads and its releases and restocks writes, split with the planning page',
     'assets/vue/composables/useProductFilters.js': 'every filter, sort and URL state of the products list, split with the list',
-    'assets/vue/composables/useProductTypes.js': 'product types, gabarits and collections together, split with the settings pages',
-    'assets/vue/composables/useSalesChannels.js': 'channels, their costs and their writes, split with the channel pages',
+    'assets/vue/composables/useProductTypes.ts': 'product types, gabarits and collections together, split with the settings pages',
+    'assets/vue/composables/useSalesChannels.ts': 'channels, their costs and their writes, split with the channel pages',
     'assets/vue/composables/useServices.js': 'connected services CRUD and the catalogue calls of each connector, split with the connectors',
 };
 
@@ -69,9 +69,9 @@ const moneyRoundingGuard = [
 
 const nonMoneyRounding = {
     'assets/vue/composables/cents.ts': 'the one place money is rounded',
-    'assets/vue/composables/useRelativeDay.js': 'whole days between two dates',
-    'assets/vue/composables/useDate.js': 'whole days between two dates',
-    'assets/vue/composables/usePagination.js': 'page count',
+    'assets/vue/composables/useRelativeDay.ts': 'whole days between two dates',
+    'assets/vue/composables/useDate.ts': 'whole days between two dates',
+    'assets/vue/composables/usePagination.ts': 'page count',
     'assets/vue/components/reports/EventHeat.vue': 'heat level of a rate',
     'assets/vue/composables/exportPeriods.js': 'first month of a quarter',
     'assets/vue/pages/OrderCheckPage.vue': 'progress percentage',
@@ -88,26 +88,26 @@ const indexKeyedRowGuard = [{
     message: 'A row that holds inputs needs a stable :key (composables/useRowKey.js rowKey), never its v-for index: removing a middle row would leave the local state on the wrong row.',
 }];
 
-const queryStateGuard = { patterns: [{ group: ['**/useQueryState.js'], message: 'URL state belongs to pages (or a composable they own): pass the value to the component with v-model.' }] };
+const queryStateGuard = { patterns: [{ group: ['**/useQueryState.ts'], message: 'URL state belongs to pages (or a composable they own): pass the value to the component with v-model.' }] };
 
 const queryStateInComponents = {
     'assets/vue/components/ui/DataTable.vue': 'remembers its own page size and page in the URL for any table it renders',
 };
 
 const networkGlobals = ['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: 'Send requests through useApi (composables/http.ts adds error wrapping and a timeout).' }));
-const storageGlobals = ['localStorage', 'sessionStorage'].map((name) => ({ name, message: 'Read and write browser storage through composables/storage.js, which keys every entry by workspace.' }));
+const storageGlobals = ['localStorage', 'sessionStorage'].map((name) => ({ name, message: 'Read and write browser storage through composables/storage.ts, which keys every entry by workspace.' }));
 
 const currentTimeGuard = {
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-    message: 'Take now and today from composables/useDate.js, which reads them in the business time zone.',
+    message: 'Take now and today from composables/useDate.ts, which reads them in the business time zone.',
 };
 
 const currentTime = {
-    'assets/vue/composables/useDate.js': 'the one place now and today are read, in the business time zone',
+    'assets/vue/composables/useDate.ts': 'the one place now and today are read, in the business time zone',
 };
 
 const rawStorage = {
-    'assets/vue/composables/storage.js': 'the one place browser storage is read and written, keyed by workspace',
+    'assets/vue/composables/storage.ts': 'the one place browser storage is read and written, keyed by workspace',
 };
 
 export default [
@@ -177,7 +177,7 @@ export default [
     },
     {
         files: ['assets/vue/pages/**/*.{js,ts,vue}'],
-        rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['**/useImport.js'], message: 'Pages go through useServiceImporters.' }] }] },
+        rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['**/useImport.ts'], message: 'Pages go through useServiceImporters.' }] }] },
     },
     {
         files: ['assets/vue/pages/**/*.vue'],

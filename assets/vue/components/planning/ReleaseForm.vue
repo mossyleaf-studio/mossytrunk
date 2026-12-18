@@ -8,7 +8,7 @@ import LoadFailure from '../ui/LoadFailure.vue';
 import FormSection from '../ui/FormSection.vue';
 import StepListEditor from './StepListEditor.vue';
 import TargetPicker from './TargetPicker.vue';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { usePlanning, useTarget } from '../../composables/usePlanning.js';
 import { usePlanningSettings } from '../../composables/usePlanningSettings.js';
 import { useFormDirty } from '../../composables/useFormDirty.ts';

@@ -1,6 +1,6 @@
 import { computed } from 'vue';
-import { queryText } from './useQueryState.js';
-import { normalize } from './useSearch.js';
+import { queryText } from './useQueryState.ts';
+import { normalize } from './useSearch.ts';
 
 export const DESIGN_STATUSES = { open: 'open', validated: 'validated', all: 'all' };
 export const DESIGN_SCOPES = { all: '', standalone: 'none' };

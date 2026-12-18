@@ -16,17 +16,17 @@ import ChannelPriceForm from '../components/channels/ChannelPriceForm.vue';
 import ChannelPrices from '../components/channels/ChannelPrices.vue';
 import ChannelSupplies from '../components/channels/ChannelSupplies.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
-import { mainChannelOf } from '../composables/useChannelPrices.js';
-import { leaveAfterSave } from '../composables/useNavigation.js';
+import { mainChannelOf } from '../composables/useChannelPrices.ts';
+import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
-import { listUrl, queryText } from '../composables/useQueryState.js';
+import { listUrl, queryText } from '../composables/useQueryState.ts';
 import { useProductBatch } from '../composables/useProductBatch.ts';
-import { useProducts } from '../composables/useProducts.js';
-import { useSalesChannels } from '../composables/useSalesChannels.js';
+import { useProducts } from '../composables/useProducts.ts';
+import { useSalesChannels } from '../composables/useSalesChannels.ts';
 import { useServices } from '../composables/useServices.js';
-import { useMutation } from '../composables/useMutation.js';
-import { useSaved } from '../composables/useSaved.js';
-import { normalize } from '../composables/useSearch.js';
+import { useMutation } from '../composables/useMutation.ts';
+import { useSaved } from '../composables/useSaved.ts';
+import { normalize } from '../composables/useSearch.ts';
 
 const props = defineProps({
     channelId: { type: String, required: true },

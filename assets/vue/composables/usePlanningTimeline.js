@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.js';
-import { formatDate, formatDateSpan, formatDayMonth } from './useDate.js';
+import { formatDate, formatDateSpan, formatDayMonth } from './useDate.ts';
 import { ownerUrl } from './usePlanning.js';
-import { addDays, daysBetween } from './useRelativeDay.js';
+import { addDays, daysBetween } from './useRelativeDay.ts';
 
 const MIN_WEEKS = 6;
 const RESTOCK_TONES = { late: 'late', upcoming: 'upcoming', done: 'done' };

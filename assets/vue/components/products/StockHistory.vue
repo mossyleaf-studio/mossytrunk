@@ -7,8 +7,8 @@ import LoadFailure from '../ui/LoadFailure.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StockBadge from './StockBadge.vue';
 import LotStrip from '../stock/LotStrip.vue';
-import { formatDate } from '../../composables/useDate.js';
-import { lotOriginLabel, useStock } from '../../composables/useStock.js';
+import { formatDate } from '../../composables/useDate.ts';
+import { lotOriginLabel, useStock } from '../../composables/useStock.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },

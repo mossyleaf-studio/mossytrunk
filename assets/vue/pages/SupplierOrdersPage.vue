@@ -11,12 +11,12 @@ import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
 import SupplierManager from '../components/purchasing/SupplierManager.vue';
 import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderList from '../components/purchasing/SupplierOrderList.vue';
-import { useProducts } from '../composables/useProducts.js';
-import { useProductTypes } from '../composables/useProductTypes.js';
+import { useProducts } from '../composables/useProducts.ts';
+import { useProductTypes } from '../composables/useProductTypes.ts';
 import { useSupplierOrders } from '../composables/useSupplierOrders.ts';
 import { useSuppliers } from '../composables/useSuppliers.ts';
-import { queryText, takeQuery } from '../composables/useQueryState.js';
-import { useSaved } from '../composables/useSaved.js';
+import { queryText, takeQuery } from '../composables/useQueryState.ts';
+import { useSaved } from '../composables/useSaved.ts';
 import { firstError } from '../composables/loadErrors.ts';
 
 const { t } = useI18n();

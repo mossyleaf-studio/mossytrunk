@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { useServiceImporters } from './useServiceImporters.js';
 
 vi.mock('./useApi.ts', () => ({ useApi: () => ({ load: vi.fn(), post: vi.fn(), put: vi.fn() }) }));
-vi.mock('./useToast.js', () => ({ useToast: () => ({ success: vi.fn(), warning: vi.fn() }) }));
+vi.mock('./useToast.ts', () => ({ useToast: () => ({ success: vi.fn(), warning: vi.fn() }) }));
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
 interface Found {

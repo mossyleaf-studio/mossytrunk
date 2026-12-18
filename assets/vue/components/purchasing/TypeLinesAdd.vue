@@ -8,8 +8,8 @@ import FieldError from '../ui/FieldError.vue';
 import VariantPicker from '../products/VariantPicker.vue';
 import PurchaseLineField from './PurchaseLineField.vue';
 import { lineLabel } from '../../composables/supplierOrderLines.ts';
-import { useProductTypes } from '../../composables/useProductTypes.js';
-import { sameVariant } from '../../composables/useVariantStock.js';
+import { useProductTypes } from '../../composables/useProductTypes.ts';
+import { sameVariant } from '../../composables/useVariantStock.ts';
 
 const { t } = useI18n();
 
