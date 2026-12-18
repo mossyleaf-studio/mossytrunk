@@ -24,9 +24,9 @@ final readonly class ChannelPricing
         foreach ($pricesByChannel as $channelId => $cents) {
             $channel = $this->channels->get(Ulid::fromString($channelId));
             if (null === $cents) {
-                $product->followSellingPriceOn($channel->id());
+                $product->prices()->followCurrentOn($channel->id());
             } else {
-                $product->setPriceOn($channel->isMain() ? null : $channel->id(), Money::cents($cents), $this->clock->now());
+                $product->prices()->setOn($channel->isMain() ? null : $channel->id(), Money::cents($cents), $this->clock->now());
             }
         }
     }

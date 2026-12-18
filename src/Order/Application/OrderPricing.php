@@ -41,7 +41,7 @@ final readonly class OrderPricing
 
             $product = $this->products->get(Ulid::fromString($line->productId));
 
-            return new OrderedItem($product->sellableOn($channel?->id(), $line->variant, $placedAt), $line->quantity);
+            return new OrderedItem($product->prices()->sellableOn($channel?->id(), $line->variant, $placedAt), $line->quantity);
         }, $lines);
     }
 

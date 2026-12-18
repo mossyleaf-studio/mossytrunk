@@ -11,8 +11,8 @@ use App\Product\Domain\Product;
 use App\Product\Domain\ProductKind;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Application\Transaction;
-use App\Shared\Application\WorkspaceContext;
 use App\Shared\Domain\Money;
+use App\Stock\Application\StockKeeper;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -23,7 +23,7 @@ final readonly class CreateProductHandler
         private ProductTypeChoice $types,
         private ProductReferenceChoice $references,
         private Transaction $transaction,
-        private WorkspaceContext $workspace,
+        private StockKeeper $stock,
         private ChannelPricing $channelPricing,
         private ClockInterface $clock,
     ) {
@@ -36,14 +36,14 @@ final readonly class CreateProductHandler
         $variants = array_map($type->offerVariant(...), $command->variants);
 
         $product = match ($command->kind) {
-            ProductKind::Article => Product::create($this->workspace->current(), $this->references->of($command->reference, $type, $command->name), $command->name, Money::cents($command->sellingPriceCents), $type, $this->clock->now(), $variants),
-            ProductKind::Supply => Product::supply($this->workspace->current(), $this->references->of($command->reference, $type, $command->name), $command->name, $type, $this->clock->now(), $variants),
+            ProductKind::Article => Product::create($type->workspace(), $this->references->of($command->reference, $type, $command->name), $command->name, Money::cents($command->sellingPriceCents), $type, $this->clock->now(), $variants),
+            ProductKind::Supply => Product::supply($type->workspace(), $this->references->of($command->reference, $type, $command->name), $command->name, $type, $this->clock->now(), $variants),
         };
 
         $product->assertVariantChosen();
-        $product->alertBelow($command->lowStockThreshold);
         $this->channelPricing->assign($product, $command->channelPrices);
         $this->products->add($product);
+        $this->stock->alertBelow([$product], $command->lowStockThreshold);
         $this->transaction->commit();
 
         return $product->id();

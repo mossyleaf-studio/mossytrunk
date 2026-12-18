@@ -27,12 +27,13 @@ final readonly class DoctrineCatalogueAlerts implements CatalogueAlerts
                     COUNT(*) FILTER (WHERE negative) AS negative_stock
                 FROM (
                     SELECT p.buying_price_cents = 0 AS free,
-                        BOOL_OR(COALESCE(i.on_hand, 0) <= p.low_stock_threshold) AS low,
+                        BOOL_OR(COALESCE(i.on_hand, 0) <= COALESCE(s.low_stock_threshold, 10)) AS low,
                         BOOL_OR(COALESCE(i.on_hand, 0) < 0) AS negative
                     FROM product p
                     CROSS JOIN LATERAL jsonb_array_elements_text(
                         CASE WHEN jsonb_array_length(p.variants::jsonb) = 0 THEN '[null]'::jsonb ELSE p.variants::jsonb END
                     ) AS slot(variant)
+                    LEFT JOIN product_stock_setting s ON s.product_id = p.id
                     LEFT JOIN stock_item i ON i.product_id = p.id AND i.variant IS NOT DISTINCT FROM slot.variant
                     WHERE p.workspace_id = :workspace
                     GROUP BY p.id

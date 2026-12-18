@@ -26,6 +26,7 @@ final class DeclaredForeignKeys
         ['order', 'event_id', 'event', null, 'FK_F529939871F7E88B', 'IDX_F529939871F7E88B'],
         ['product_channel_price', 'channel_id', 'sales_channel', 'CASCADE', 'FK_A70436B372F5A1AA', 'IDX_A70436B372F5A1AA'],
         ['stock_check', 'event_id', 'event', 'CASCADE', 'FK_A09EB0E271F7E88B', 'IDX_A09EB0E271F7E88B'],
+        ['product_stock_setting', 'product_id', 'product', 'CASCADE', 'FK_5C3FB4C94584665A', 'product_stock_setting_product'],
         ['discount_condition_target', 'product_id', 'product', 'CASCADE', 'FK_DED870C74584665A', 'IDX_DED870C74584665A'],
         ['discount_condition_target', 'type_id', 'product_type', 'CASCADE', 'FK_DED870C7C54C8C93', 'IDX_DED870C7C54C8C93'],
         ['discount_condition_target', 'collection_id', 'design_collection', 'CASCADE', 'FK_DED870C7514956FD', 'IDX_DED870C7514956FD'],

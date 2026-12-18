@@ -26,9 +26,6 @@ final readonly class ProductBatchPatch
             $this->selling->reprice($product, Money::cents($this->command->sellingPriceCents));
         }
         $this->repricing?->applyTo($product);
-        if (null !== $this->command->lowStockThreshold) {
-            $product->alertBelow($this->command->lowStockThreshold);
-        }
         if (null !== $this->type) {
             $this->offered->classify($product, $this->type);
         }

@@ -23,22 +23,22 @@ final class SupplyTest extends TestCase
 
         self::assertSame([ProductKind::Supply, 0], [$sleeve->kind(), $sleeve->sellingPrice()->amount()]);
         self::assertSame('Grande', $sleeve->sellable('Grande')->variant);
-        $sleeve->reprice(Money::zero(), TestMoment::get());
+        $sleeve->prices()->reprice(Money::zero(), TestMoment::get());
 
         $this->expectException(SupplyIsNotSold::class);
-        $sleeve->reprice(Money::cents(10), TestMoment::get());
+        $sleeve->prices()->reprice(Money::cents(10), TestMoment::get());
     }
 
     public function testASupplyIsNeverSold(): void
     {
         $this->expectException(SupplyIsNotSold::class);
-        $this->sleeve()->sellableOn(null, 'Grande');
+        $this->sleeve()->prices()->sellableOn(null, 'Grande');
     }
 
     public function testASupplyHasNoChannelPrice(): void
     {
         $this->expectException(SupplyIsNotSold::class);
-        $this->sleeve()->setPriceOn(SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get())->id(), Money::zero(), TestMoment::get());
+        $this->sleeve()->prices()->setOn(SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get())->id(), Money::zero(), TestMoment::get());
     }
 
     public function testAProductIsAnArticleByDefault(): void
