@@ -156,8 +156,8 @@ async function validate() {
                     <td>{{ line.label }}</td>
                     <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
                     <td class="data-table__cell--number">
+                        <QuantityGap :gap="lineGap" surplus="success" />
                         {{ counts[line.id] }}
-                        <QuantityGap :gap="lineGap" />
                     </td>
                     <td class="data-table__cell--number">
                         <MoneyAmount v-if="unitCost !== null" :cents="unitCost" />

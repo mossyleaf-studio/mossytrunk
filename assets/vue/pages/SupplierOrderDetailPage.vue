@@ -112,14 +112,16 @@ onMounted(reload);
             <StatusBadge :tone="SUPPLIER_ORDER_STATUSES[order.status].tone">{{ t(SUPPLIER_ORDER_STATUSES[order.status].label) }}</StatusBadge>
         </template>
 
-        <template v-if="order" #meta>
-            {{ order.supplier.name }}
-            <template v-if="order.supplierReference"> · {{ t('purchasing.detail.supplierReference', { reference: order.supplierReference }) }}</template>
-             · {{ t('purchasing.detail.orderedOn', { date: formatDate(order.orderedOn) }) }}
-            <template v-if="order.receivedAt"> · {{ t('purchasing.detail.receivedAt', { date: formatDateTime(order.receivedAt) }) }}</template>
-        </template>
-
         <div v-if="order" class="supplier-order-page">
+            <BaseCard>
+                <dl class="supplier-order-page__facts">
+                    <div><dt>{{ t('purchasing.detail.supplier') }}</dt><dd>{{ order.supplier.name }}</dd></div>
+                    <div v-if="order.supplierReference"><dt>{{ t('purchasing.detail.supplierReference') }}</dt><dd>{{ order.supplierReference }}</dd></div>
+                    <div><dt>{{ t('purchasing.detail.orderedOn') }}</dt><dd>{{ formatDate(order.orderedOn) }}</dd></div>
+                    <div v-if="order.receivedAt"><dt>{{ t('purchasing.detail.receivedAt') }}</dt><dd>{{ formatDateTime(order.receivedAt) }}</dd></div>
+                </dl>
+            </BaseCard>
+
             <SupplierOrderReception v-if="receiving" :order="order" :submit="submitReception" @received="onReceived" @cancel="receiving = false" />
 
             <BaseCard v-else>
@@ -141,8 +143,8 @@ onMounted(reload);
                         <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
                         <td v-if="received" class="data-table__cell--number">
                             <template v-if="line.receivedQuantity !== null">
+                                <QuantityGap :gap="line.receivedQuantity - line.orderedQuantity" surplus="success" class="supplier-order-page__gap" />
                                 {{ line.receivedQuantity }}
-                                <QuantityGap :gap="line.receivedQuantity - line.orderedQuantity" class="supplier-order-page__gap" />
                             </template>
                         </td>
                         <td class="data-table__cell--number">
@@ -214,7 +216,10 @@ onMounted(reload);
 <style scoped>
 .supplier-order-page { display: flex; flex-direction: column; gap: var(--space-5); }
 .supplier-order-page tr.supplier-order-page__breakdown td { color: var(--color-muted); font-weight: 400; }
-.supplier-order-page__gap { margin-left: var(--space-1); }
+.supplier-order-page__facts { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); margin: 0; }
+.supplier-order-page__facts dt { color: var(--color-muted); font-size: var(--font-size-sm); }
+.supplier-order-page__facts dd { margin: 0; font-weight: 600; }
+.supplier-order-page__gap { margin-right: var(--space-1); }
 .supplier-order-page__planned { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }
 .supplier-order-page__share { color: var(--color-muted); font-size: var(--font-size-md); }
 .supplier-order-page__muted { color: var(--color-subtle); }

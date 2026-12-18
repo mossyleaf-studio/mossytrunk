@@ -103,7 +103,7 @@ test('place a gift on a channel without events with a comment, then edit the com
     const reference = (await toast.textContent()).match(/CMD-\d{8}-\w{6}/)[0];
     await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
     const row = page.getByRole('row').filter({ hasText: reference });
-    await expect(row.getByRole('img', { name: 'Cadeau pour Léa' })).toBeVisible();
+    await expect(row.getByText('Cadeau pour Léa')).toBeVisible();
 
     await row.getByRole('link', { name: reference }).click();
     await expect(page.locator('.app-layout__meta')).toContainText(`canal ${gifts}`);

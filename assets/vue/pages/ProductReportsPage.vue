@@ -61,7 +61,7 @@ onMounted(loadAll);
             <template v-if="view === 'palmares'">
                 <div v-if="report.products.length" :class="['product-reports__grid', { 'product-reports__grid--sheet': sheet }]">
                     <ProductPalmares :products="report.products" :selected-id="productId" @select="select" />
-                    <ProductSheet v-if="sheet" :key="sheet.id" :product="sheet" :analysis="analysed && analysis ? analysis : undefined" class="product-reports__sheet" @close="closeSheet" />
+                    <div v-if="sheet" class="product-reports__sheet"><ProductSheet :key="sheet.id" :product="sheet" :analysis="analysed && analysis ? analysis : undefined" @close="closeSheet" /></div>
                 </div>
             </template>
             <div v-else-if="analysis" :class="['product-reports__wide', { 'product-reports__wide--sheet': sheet }]">
@@ -70,7 +70,7 @@ onMounted(loadAll);
                 <QuadrantMatrix v-else-if="view === 'matrix'" :analysis="analysis" :selected-id="productId" @select="select" />
                 <StockCover v-else-if="view === 'stock'" v-model="stockSort" :analysis="analysis" :selected-id="productId" @select="select" />
                 <EventHeat v-else-if="view === 'events'" :analysis="analysis" :selected-id="productId" @select="select" />
-                <ProductSheet v-if="sheet" :key="sheet.id" :product="sheet" :analysis="analysed && analysis ? analysis : undefined" class="product-reports__sheet" @close="closeSheet" />
+                <div v-if="sheet" class="product-reports__sheet"><ProductSheet :key="sheet.id" :product="sheet" :analysis="analysed && analysis ? analysis : undefined" @close="closeSheet" /></div>
             </div>
         </div>
     </AppLayout>
@@ -103,7 +103,13 @@ onMounted(loadAll);
 .product-reports__grid--sheet { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); }
 .product-reports__wide { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .product-reports__wide--sheet { grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); }
-.product-reports__sheet { position: sticky; top: var(--space-4); max-height: calc(100vh - var(--space-6)); overflow-y: auto; }
+.product-reports__sheet { position: sticky; top: var(--space-4); max-height: calc(100vh - var(--space-6)); overflow-y: auto; animation: product-reports-sheet-in 240ms ease-out; }
+
+@keyframes product-reports-sheet-in { from { opacity: 0; transform: translateX(var(--space-4)); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .product-reports__sheet { animation: none; }
+}
 
 @media (width < 110rem) {
     .product-reports__wide--sheet { grid-template-columns: minmax(0, 1fr); }

@@ -58,7 +58,7 @@ const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 's
 </template>
 
 <style scoped>
-.release-timeline { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); }
+.release-timeline { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .release-timeline__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .release-timeline__release { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-ink); font-weight: 600; }
 .release-timeline__event { color: var(--color-muted); font-weight: 400; }

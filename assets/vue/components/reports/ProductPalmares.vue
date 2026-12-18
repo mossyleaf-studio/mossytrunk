@@ -124,7 +124,7 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
 </template>
 
 <style scoped>
-.palmares { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.palmares { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .palmares .palmares__toolbar { flex-wrap: wrap; }
 .palmares .palmares__toolbar :deep(input[type='search']) { flex: 1 1 10rem; max-width: 16rem; }
 .palmares__sortby { display: flex; align-items: center; gap: var(--space-2); max-width: 100%; min-width: 0; }
@@ -185,9 +185,9 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
 .palmares__head { min-height: 2rem; color: var(--color-muted); font-size: var(--font-size-sm); cursor: default; }
 .palmares__units,
 .palmares__rate { font-variant-numeric: tabular-nums; text-align: right; }
-.palmares__row:hover { background: var(--color-surface); }
+.palmares__row:hover { background: var(--color-bg); }
 .palmares__row:focus-visible { outline-offset: -0.125rem; }
-.palmares__row--selected { border-left-color: var(--color-accent); background: var(--color-surface); }
+.palmares__row--selected { border-left-color: var(--color-accent); background: var(--color-bg); }
 .palmares__rank { color: var(--color-subtle); font-family: var(--font-display); font-size: var(--font-size-lg); font-variant-numeric: tabular-nums; text-align: right; }
 .palmares__name { overflow: hidden; font-size: var(--font-size); text-overflow: ellipsis; white-space: nowrap; }
 .palmares__track { display: block; height: 0.875rem; }
