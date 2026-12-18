@@ -8,7 +8,6 @@ import BaseCard from '../components/ui/BaseCard.vue';
 import FormModal from '../components/ui/FormModal.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import MoneyAmount from '../components/ui/MoneyAmount.vue';
-import StatusBadge from '../components/ui/StatusBadge.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import StockBadge from '../components/products/StockBadge.vue';
 import ChannelPriceForm from '../components/channels/ChannelPriceForm.vue';
@@ -124,7 +123,7 @@ onMounted(reload);
                 <div><dt>{{ t('products.detail.reference') }}</dt><dd>{{ product.reference }}</dd></div>
                 <div><dt>{{ t('products.detail.type') }}</dt><dd>{{ product.typeName }}</dd></div>
                 <div><dt>{{ t('products.detail.variants') }}</dt><dd>{{ product.variants.join(', ') || t('products.single') }}</dd></div>
-                <div v-if="supply"><dt>{{ t('products.form.kind') }}</dt><dd><StatusBadge :title="t('products.detail.supplyHint')">{{ t('products.detail.supply') }}</StatusBadge></dd></div>
+                <div v-if="supply"><dt>{{ t('products.form.kind') }}</dt><dd><span :title="t('products.detail.supplyHint')">{{ t('products.detail.supply') }}</span></dd></div>
                 <div v-if="!supply"><dt>{{ mainPriceLabel }}</dt><dd><MoneyAmount :cents="product.sellingPrice" /></dd></div>
                 <div v-for="channel in supply ? [] : otherChannelsOf(channels)" :key="channel.id">
                     <dt>{{ t('products.form.channelPrice', { channel: channel.name }) }}</dt>

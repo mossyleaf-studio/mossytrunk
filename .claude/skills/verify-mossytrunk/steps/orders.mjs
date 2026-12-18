@@ -83,13 +83,17 @@ export default async ({ page, shot, fillDate, choose }) => {
     await page.getByRole('row').filter({ hasText: refD }).waitFor({ state: 'hidden' });
     await shot('filter-search');
     await search.fill('');
-    await choose(page.getByRole('combobox', { name: 'Canal de vente' }), 'Boutique Etsy');
+    await page.getByRole('button', { name: 'Canal', exact: true }).click();
+    await page.getByRole('option', { name: /Boutique Etsy/ }).click();
+    await page.keyboard.press('Escape');
+    await page.getByText('Canal : Boutique Etsy').waitFor();
     await page.getByRole('row').filter({ hasText: refA }).waitFor({ state: 'hidden' });
     await shot('filter-channel');
-    await choose(page.getByRole('combobox', { name: 'Canal de vente' }), 'Tous les canaux');
+    await page.getByRole('button', { name: 'Tout effacer' }).click();
+    await page.getByRole('row').filter({ hasText: refA }).waitFor();
 
     await page.getByRole('checkbox', { name: `Sélectionner la commande ${refA}` }).check();
-    await page.getByRole('region', { name: 'Sélection' }).getByText('1 commande sélectionnée').waitFor();
+    await page.getByRole('region', { name: 'Sélection' }).getByText(/1 commande sélectionnée · .+ · bénéfice /).waitFor();
     await shot('selection');
     await page.getByRole('button', { name: 'Recalculer les frais du canal' }).click();
     await toast(/Frais recalculés pour 1 commande\./);

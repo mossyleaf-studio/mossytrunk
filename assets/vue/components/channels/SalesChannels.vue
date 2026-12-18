@@ -1,5 +1,5 @@
 <script setup>
-import { Pencil, Trash2 } from '@lucide/vue';
+import { Pencil, Star, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
@@ -20,8 +20,8 @@ const emit = defineEmits(['edit', 'remove']);
             <div class="sales-channels__text">
                 <h3 class="sales-channels__name">
                     <a class="sales-channels__link" :href="`/channels/${channel.id}`">{{ channel.name }}</a>
-                    <StatusBadge>{{ t(`channels.kinds.${channel.kind}`) }}</StatusBadge>
-                    <StatusBadge v-if="channel.main" tone="success" :title="t('channels.mainHint')">{{ t('channels.main') }}</StatusBadge>
+                    <span class="sales-channels__kind">{{ t(`channels.kinds.${channel.kind}`) }}</span>
+                    <StatusBadge v-if="channel.main" tone="success" :icon="Star" :title="t('channels.mainHint')">{{ t('channels.main') }}</StatusBadge>
                 </h3>
                 <p class="sales-channels__service">
                     {{ channel.serviceLabel ? t('channels.linkedTo', { service: channel.serviceLabel }) : t('channels.notLinked') }}
@@ -63,5 +63,6 @@ const emit = defineEmits(['edit', 'remove']);
 .sales-channels__link { color: inherit; text-decoration: none; }
 .sales-channels__link:hover { text-decoration: underline; text-underline-offset: 0.1875rem; }
 .sales-channels__service { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
-.sales-channels__actions { display: flex; gap: var(--space-1); }
+.sales-channels__actions { display: flex; gap: var(--space-3); }
+.sales-channels__kind { color: var(--color-muted); font-size: var(--font-size-sm); font-weight: 400; }
 </style>

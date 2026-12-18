@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
@@ -34,30 +35,28 @@ onMounted(load);
             </header>
             <EmptyState v-if="item.lots.length === 0">{{ t('products.stockHistory.empty') }}</EmptyState>
             <LotStrip v-else :lots="item.lots" />
-            <table v-if="item.lots.length" class="compact-table stock-history__lots">
-                <thead>
+            <DataTable v-if="item.lots.length" fit class="stock-history__lots">
+                <template #head>
                     <tr>
                         <th>{{ t('products.stockHistory.date') }}</th>
                         <th>{{ t('products.stockHistory.origin') }}</th>
-                        <th class="compact-table__number">{{ t('products.stockHistory.received') }}</th>
-                        <th class="compact-table__number">{{ t('products.stockHistory.remaining') }}</th>
-                        <th class="compact-table__number">{{ t('products.stockHistory.unitCost') }}</th>
+                        <th class="data-table__cell--number">{{ t('products.stockHistory.received') }}</th>
+                        <th class="data-table__cell--number">{{ t('products.stockHistory.remaining') }}</th>
+                        <th class="data-table__cell--number">{{ t('products.stockHistory.unitCost') }}</th>
                     </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="lot in item.lots" :key="lot.id" :class="{ 'stock-history__lot--exhausted': lot.remaining === 0 }">
-                        <td>{{ formatDate(lot.receivedAt) }}</td>
-                        <td>
-                            <a v-if="lot.origin === 'supplier_order' && lot.sourceId" :href="`/supplier-orders/${lot.sourceId}`">{{ lotOriginLabel(lot.origin) }}</a>
-                            <a v-else-if="lot.origin === 'return' && lot.sourceId" :href="`/orders/${lot.sourceId}`">{{ lotOriginLabel(lot.origin) }}</a>
-                            <template v-else>{{ lotOriginLabel(lot.origin) }}</template>
-                        </td>
-                        <td class="compact-table__number">{{ lot.quantity }}</td>
-                        <td class="compact-table__number">{{ lot.remaining }}</td>
-                        <td class="compact-table__number"><MoneyAmount :cents="lot.unitCost" /></td>
-                    </tr>
-                </tbody>
-            </table>
+                </template>
+                <tr v-for="lot in item.lots" :key="lot.id" :class="{ 'stock-history__lot--exhausted': lot.remaining === 0 }">
+                    <td>{{ formatDate(lot.receivedAt) }}</td>
+                    <td>
+                        <a v-if="lot.origin === 'supplier_order' && lot.sourceId" :href="`/supplier-orders/${lot.sourceId}`">{{ lotOriginLabel(lot.origin) }}</a>
+                        <a v-else-if="lot.origin === 'return' && lot.sourceId" :href="`/orders/${lot.sourceId}`">{{ lotOriginLabel(lot.origin) }}</a>
+                        <template v-else>{{ lotOriginLabel(lot.origin) }}</template>
+                    </td>
+                    <td class="data-table__cell--number">{{ lot.quantity }}</td>
+                    <td class="data-table__cell--number">{{ lot.remaining }}</td>
+                    <td class="data-table__cell--number"><MoneyAmount :cents="lot.unitCost" /></td>
+                </tr>
+            </DataTable>
         </section>
     </div>
 </template>

@@ -92,7 +92,8 @@
         "added": "Cost “{label}” added.",
         "updated": "Cost “{label}” updated.",
         "removed": "Cost “{label}” deleted.",
-        "summary": "Costs: {costs}"
+        "summary": "Costs: {costs}",
+        "actions": "Actions"
     },
     "subtitle": "Each channel has its own prices and orders."
 }

@@ -34,14 +34,13 @@ const updateCount = (line, value) => emit('update-count', props.keyOf(line), val
         <template #default="{ rows }">
             <tr v-for="line in rows" :key="keyOf(line)">
                 <td>{{ line.label }}</td>
-                <td class="data-table__cell--number">{{ line.soldAtEvent || '—' }}</td>
+                <td class="data-table__cell--number">{{ line.soldAtEvent || '' }}</td>
                 <td class="data-table__cell--number">{{ line.onHand }}</td>
                 <td class="stock-count-table__count">
                     <BaseNumberField :model-value="countOf(line)" :min="0" class="stock-count-table__input" :label="t('stock.count.countedOf', { label: line.label })" @update:model-value="updateCount(line, $event)" />
                 </td>
                 <td class="data-table__cell--number">
-                    <template v-if="difference(line, counts[keyOf(line)]) === null">—</template>
-                    <StatusBadge v-else-if="difference(line, counts[keyOf(line)]) === 0" tone="success">{{ t('stock.count.ok') }}</StatusBadge>
+                    <StatusBadge v-if="difference(line, counts[keyOf(line)]) === 0" tone="success">{{ t('stock.count.ok') }}</StatusBadge>
                     <QuantityGap v-else :gap="difference(line, counts[keyOf(line)])" />
                 </td>
             </tr>

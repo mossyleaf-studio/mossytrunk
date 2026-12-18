@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue';
-import { TriangleAlert } from '@lucide/vue';
+import { Ban, CircleHelp, StickyNote, Undo2, Unlink } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
+import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
@@ -17,7 +18,7 @@ const props = defineProps({
     filtered: { type: Boolean, default: false },
     error: { type: Error, default: null },
 });
-const emit = defineEmits(['retry']);
+const emit = defineEmits(['retry', 'reset']);
 const checkedIds = defineModel('checkedIds', { type: Array, required: true });
 
 const { t } = useI18n();
@@ -39,6 +40,8 @@ const days = computed(() => {
     }
     return totals;
 });
+
+const sourceText = (order) => (order.source === 'manual' ? '' : [order.sourceLabel, order.externalReferences.join(', ')].filter(Boolean).join(' · '));
 
 const checkedSet = computed(() => new Set(checkedIds.value));
 const allChecked = computed(() => props.orders.length > 0 && props.orders.every((order) => checkedSet.value.has(order.id)));
@@ -65,44 +68,51 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
 </script>
 
 <template>
-    <EmptyState v-if="orders.length === 0 && !error">{{ filtered ? t('orders.list.noMatch') : t('orders.list.empty') }}</EmptyState>
+    <EmptyState v-if="orders.length === 0 && !error">
+        <template v-if="filtered">
+            {{ t('orders.list.noMatch') }}
+            <BaseButton variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
+        </template>
+        <template v-else>{{ t('orders.list.empty') }}</template>
+    </EmptyState>
     <DataTable remember-page fixed v-else :items="grouped" :error="error" class="order-list" @retry="emit('retry')">
         <template #head>
             <tr>
-                <th class="order-list__check">
+                <th class="order-list__col-check">
                     <BaseCheckbox :model-value="allChecked" :aria-label="t('orders.list.selectAll')" @update:model-value="checkAll" />
                 </th>
                 <th class="order-list__col-reference">{{ t('orders.list.reference') }}</th>
                 <th class="order-list__col-time">{{ t('orders.list.time') }}</th>
-                <th class="data-table__cell--number order-list__col-figure">{{ t('orders.list.items') }}</th>
-                <th class="data-table__cell--number order-list__col-figure">{{ t('orders.list.discounts') }}</th>
-                <th class="data-table__cell--number order-list__col-figure">{{ t('orders.list.total') }}</th>
-                <th class="data-table__cell--number order-list__col-figure" :title="t('orders.list.profitHint')">{{ t('orders.list.profit') }}</th>
                 <th class="order-list__col-payment">{{ t('orders.list.payment') }}</th>
                 <th>{{ t('orders.list.source') }}</th>
+                <th class="data-table__cell--number order-list__col-items">{{ t('orders.list.items') }}</th>
+                <th class="data-table__cell--number order-list__col-discounts">{{ t('orders.list.discounts') }}</th>
+                <th class="data-table__cell--number order-list__col-figure">{{ t('orders.list.total') }}</th>
+                <th class="data-table__cell--number order-list__col-figure" :title="t('orders.list.profitHint')">{{ t('orders.list.profit') }}</th>
             </tr>
         </template>
         <template #default="{ rows }">
             <template v-for="{ order, day } in withDayHeaders(rows)" :key="order.id">
-                <tr v-if="day" class="order-list__day">
-                    <td class="order-list__check">
+                <tr v-if="day" class="data-table__band">
+                    <td>
                         <BaseCheckbox
                             :model-value="dayChecked(order)"
                             :aria-label="t('orders.list.selectDay', { day: formatDay(order.placedAt), place: placeOf(order) })"
                             @update:model-value="checkDay(order, $event)"
                         />
                     </td>
-                    <th scope="rowgroup" colspan="4">
-                        <span class="order-list__date">{{ formatDay(order.placedAt) }}</span>
-                        <a v-if="order.eventId" class="order-list__event" :href="`/events/${order.eventId}`">{{ order.eventName }}</a>
-                        <span v-else class="order-list__event order-list__event--online">{{ placeOf(order) }}</span>
+                    <th scope="rowgroup" colspan="6">
+                        {{ formatDay(order.placedAt) }}
+                        <span class="order-list__place">
+                            · <a v-if="order.eventId" :href="`/events/${order.eventId}`">{{ order.eventName }}</a><template v-else>{{ placeOf(order) }}</template>
+                            · {{ t('orders.list.dayCount', day.count) }}
+                        </span>
                     </th>
-                    <td class="data-table__cell--number order-list__day-total"><MoneyAmount :cents="day.total" /></td>
-                    <td class="data-table__cell--number order-list__day-total"><MoneyAmount :cents="day.profit" signed /></td>
-                    <td class="order-list__day-count" colspan="2">{{ t('orders.list.count', day.count) }}</td>
+                    <td class="data-table__cell--number"><MoneyAmount :cents="day.total" /></td>
+                    <td class="data-table__cell--number"><MoneyAmount :cents="day.profit" signed /></td>
                 </tr>
-                <tr :class="['order-list__row', { 'order-list__row--new': order.id === highlightId, 'order-list__row--unassigned': order.unidentifiedLines > 0 }]">
-                    <td class="order-list__check">
+                <tr :class="['order-list__row', { 'order-list__row--new': order.id === highlightId }]">
+                    <td>
                         <BaseCheckbox
                             :model-value="checkedSet.has(order.id)"
                             :aria-label="t('orders.list.select', { reference: order.reference })"
@@ -111,44 +121,27 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                             @update:model-value="setChecked(order.id, $event)"
                         />
                     </td>
-                    <td class="order-list__reference">
-                        <TriangleAlert
-                            v-if="order.unidentifiedLines > 0"
-                            class="order-list__unassigned"
-                            size="0.875rem"
-                            role="img"
-                            :aria-label="t('orders.list.unassigned', order.unidentifiedLines)"
-                        />
-                        <a :href="`/orders/${order.id}`">{{ order.reference }}</a>
+                    <td class="order-list__reference data-table__cell--truncate">
+                        <a :href="`/orders/${order.id}`" :title="order.reference">{{ order.reference }}</a>
+                        <StickyNote v-if="order.note" class="order-list__note" size="0.875rem" role="img" :aria-label="order.note" :title="order.note" />
                     </td>
                     <td class="order-list__time">{{ formatTime(order.placedAt) }}</td>
+                    <td class="order-list__payment"><PaymentMethod :method="order.paymentMethod" /></td>
+                    <td>
+                        <div class="order-list__source">
+                            <span v-if="sourceText(order)" class="order-list__source-text" :title="sourceText(order)">{{ sourceText(order) }}</span>
+                            <StatusBadge v-if="order.refundedAt" tone="danger" :icon="order.cancelled ? Ban : Undo2">{{ order.cancelled ? t('orders.list.cancelled') : t('orders.list.refunded') }}</StatusBadge>
+                            <StatusBadge v-else-if="order.unidentifiedLines > 0" tone="warning" :icon="Unlink" :title="t('orders.list.unassigned', order.unidentifiedLines)">{{ t('orders.list.toLink', order.unidentifiedLines) }}</StatusBadge>
+                            <StatusBadge v-else-if="order.unknownCosts > 0" tone="warning" :icon="CircleHelp" :title="t('orders.list.unknownCost', order.unknownCosts)">{{ t('orders.list.unknownCostBadge') }}</StatusBadge>
+                        </div>
+                    </td>
                     <td class="data-table__cell--number">{{ order.itemCount }}</td>
-                    <td class="data-table__cell--number">
+                    <td class="data-table__cell--number order-list__discount">
                         <MoneyAmount v-if="order.discountTotal > 0" :cents="-order.discountTotal" />
-                        <template v-else-if="order.discountTotal < 0">+ <MoneyAmount :cents="-order.discountTotal" /></template>
-                        <span v-else class="order-list__none">—</span>
+                        <template v-else-if="order.discountTotal < 0">+<MoneyAmount :cents="-order.discountTotal" /></template>
                     </td>
                     <td :class="['data-table__cell--number', 'order-list__total', { 'order-list__total--refunded': order.refundedAt }]"><MoneyAmount :cents="order.total" /></td>
-                    <td class="data-table__cell--number order-list__profit">
-                        <span v-if="order.refundedAt" class="order-list__none">—</span>
-                        <template v-else>
-                            <TriangleAlert
-                                v-if="order.unknownCosts > 0"
-                                class="order-list__unassigned"
-                                size="0.875rem"
-                                role="img"
-                                :aria-label="t('orders.list.unknownCost', order.unknownCosts)"
-                            />
-                            <MoneyAmount :cents="order.profit" signed />
-                        </template>
-                    </td>
-                    <td class="order-list__payment"><PaymentMethod :method="order.paymentMethod" /></td>
-                    <td class="order-list__source">
-                        <StatusBadge v-if="order.refundedAt" tone="warning">{{ order.cancelled ? t('orders.list.cancelled') : t('orders.list.refunded') }}</StatusBadge>
-                        <StatusBadge v-if="order.source !== 'manual'" tone="outline">{{ order.sourceLabel }}</StatusBadge>
-                        <span v-if="order.externalReferences.length" class="order-list__external">{{ order.externalReferences.join(', ') }}</span>
-                        <span v-if="order.note" class="order-list__note" :title="order.note">{{ order.note }}</span>
-                    </td>
+                    <td class="data-table__cell--number"><MoneyAmount v-if="!order.refundedAt" :cents="order.profit" signed /></td>
                 </tr>
             </template>
         </template>
@@ -156,31 +149,28 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
 </template>
 
 <style scoped>
-.order-list__check { width: 2.5rem; }
-.order-list__col-reference { width: 17%; }
-.order-list__col-time { width: 9%; }
-.order-list__col-figure { width: 10%; }
-.order-list__col-payment { width: 12%; }
+.order-list :deep(.data-table__table) { min-width: 64rem; }
+.order-list__col-check { width: 2.5rem; }
+.order-list__col-reference { width: 14rem; }
+.order-list__col-time { width: 4.5rem; }
+.order-list__col-payment { width: 6.5rem; }
+.order-list__col-items { width: 5rem; }
+.order-list__col-discounts { width: 6.5rem; }
+.order-list__col-figure { width: 7rem; }
 
-.order-list__day > * { padding-top: var(--space-4); background: var(--color-bg); border-bottom-color: var(--color-border-strong); }
-.order-list__day th { text-align: left; font-size: inherit; color: inherit; white-space: normal; }
-.order-list__date { font-weight: 600; color: var(--color-ink); }
-.order-list__event { margin-left: var(--space-3); color: var(--color-muted); font-weight: 400; }
-.order-list__day-total { font-weight: 700; }
-.order-list__day-count { color: var(--color-muted); font-size: var(--font-size-md); }
-
+.order-list__place { color: var(--color-muted); font-weight: 400; }
 .order-list__time { font-variant-numeric: tabular-nums; }
-.order-list__row--unassigned { background: var(--color-warning-soft); }
-.order-list__unassigned { margin-right: var(--space-1); color: var(--color-warning); vertical-align: -0.125rem; }
 .order-list__payment { color: var(--color-muted); font-size: var(--font-size-md); }
+.order-list__discount { color: var(--color-muted); }
 .order-list__total { font-weight: 600; }
 .order-list__total--refunded { color: var(--color-subtle); text-decoration: line-through; }
-.order-list__none { color: var(--color-subtle); }
 
-.order-list__reference { font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.order-list__source { font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.order-list__note { color: var(--color-muted); font-style: italic; }
-.order-list__external { margin-left: var(--space-2); color: var(--color-subtle); font-size: var(--font-size-xs); }
+.order-list__reference { font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.order-list__note { margin-left: var(--space-2); color: var(--color-muted); vertical-align: -0.125rem; }
+
+.order-list__source { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.order-list__source-text { min-width: 0; overflow: hidden; color: var(--color-muted); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
+.order-list__source :deep(.status-badge) { flex-shrink: 0; }
 
 .order-list__row--new { animation: order-list-highlight 2.4s ease-out; }
 
@@ -188,5 +178,4 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
     from { background: var(--color-accent-soft); }
     to { background: transparent; }
 }
-.order-list__event--online { color: var(--color-muted); }
 </style>

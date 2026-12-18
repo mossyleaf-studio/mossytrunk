@@ -6,6 +6,7 @@ import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import FormModal from '../components/ui/FormModal.vue';
+import ListToolbar from '../components/ui/ListToolbar.vue';
 import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
 import SupplierManager from '../components/purchasing/SupplierManager.vue';
 import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
@@ -84,10 +85,12 @@ onMounted(async () => {
         </template>
 
         <BaseCard>
-            <ChoiceGroup v-model="status" class="supplier-orders-page__filters" :aria-label="t('purchasing.page.filterLabel')">
-                <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
-            </ChoiceGroup>
-            <SupplierOrderList :orders="visible" :error="listError" @retry="reloadList" />
+            <ListToolbar :count="t('purchasing.list.count', visible.length)">
+                <ChoiceGroup v-model="status" class="supplier-orders-page__filters" :aria-label="t('purchasing.page.filterLabel')">
+                    <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
+                </ChoiceGroup>
+            </ListToolbar>
+            <SupplierOrderList :orders="visible" :filtered="orders.length > 0" :error="listError" @retry="reloadList" @reset="status = 'all'" />
         </BaseCard>
 
         <FormModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="large">
@@ -100,5 +103,5 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.supplier-orders-page__filters { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-4); }
+.supplier-orders-page__filters { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 </style>

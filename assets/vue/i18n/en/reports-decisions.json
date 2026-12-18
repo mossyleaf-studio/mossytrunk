@@ -3,7 +3,7 @@
     "empty": "No orders in this period: nothing to judge.",
     "past": "This period is over: pick a period that runs up to today to see the verdicts and the stock.",
     "search": "Search for a product",
-    "noMatch": "No product matches.",
+    "noMatch": "No product matches the filters.",
     "tiles": {
         "label": "Verdict",
         "all": "All"
@@ -44,5 +44,6 @@
             "keep": "it sells well with a margin per unit above the limit, or it sells little but is class A; either way, its stock is enough.",
             "too_early": "under {enough} orders since it arrived, or under half of the period's {orders} orders: not judged yet."
         }
-    }
+    },
+    "count": "{count} product | {count} products"
 }

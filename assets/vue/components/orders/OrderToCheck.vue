@@ -1,5 +1,5 @@
 <script setup>
-import { TriangleAlert } from '@lucide/vue';
+import { TriangleAlert, Undo2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
@@ -29,13 +29,13 @@ const payment = (method) => (method && te(`orders.payment.${method}`) ? t(`order
             <header class="order-to-check__header">
                 <a class="order-to-check__reference" :href="`/orders/${order.id}`">{{ order.reference }}</a>
                 <span class="order-to-check__meta">{{ formatTime(order.placedAt) }} · {{ [order.sourceLabel, payment(order.paymentMethod)].filter(Boolean).join(' · ') }}</span>
-                <StatusBadge v-if="order.refunded">{{ t('check.refunded') }}</StatusBadge>
+                <StatusBadge v-if="order.refunded" tone="danger" :icon="Undo2">{{ t('check.refunded') }}</StatusBadge>
                 <MoneyAmount class="order-to-check__total" :cents="order.total" />
             </header>
             <ul class="order-to-check__lines">
                 <li v-for="(line, index) in order.lines" :key="index" class="order-to-check__line">
                     <span class="tabular">{{ line.quantity }} ×</span> {{ line.label }}
-                    <StatusBadge v-if="line.unidentified" tone="warning"><TriangleAlert size="0.75rem" aria-hidden="true" /> {{ t('check.unidentified') }}</StatusBadge>
+                    <StatusBadge v-if="line.unidentified" tone="warning" :icon="TriangleAlert">{{ t('check.unidentified') }}</StatusBadge>
                 </li>
             </ul>
         </div>
