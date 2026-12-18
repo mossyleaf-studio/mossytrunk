@@ -343,6 +343,52 @@ describe('bare toast.attempt guard', { timeout: 60000 }, () => {
     });
 });
 
+describe('composable members guard', { timeout: 60000 }, () => {
+    const members = (count) => Array.from({ length: count }, (_, index) => `m${index}`).join(', ');
+
+    it('refuses a composable returning more than 10 members', async () => {
+        const messages = await lint(`export function useThing() { return { ${members(11)} }; }\n`, 'assets/vue/composables/useThing.js');
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('counts a spread as a member', async () => {
+        const messages = await lint(`export function useThing(a) { return { ...a, ${members(10)} }; }\n`, 'assets/vue/composables/useThing.ts');
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('refuses an arrow composable returning more than 10 members', async () => {
+        const messages = await lint(`export const useThing = () => ({ ${members(11)} });\n`, 'assets/vue/composables/useThing.js');
+
+        expect(messages).toHaveLength(1);
+    });
+
+    it('accepts 10 members', async () => {
+        const messages = await lint(`export function useThing() { return { ${members(10)} }; }\n`, 'assets/vue/composables/useThing.js');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('does not judge an object returned by a plain function', async () => {
+        const messages = await lint(`export function describeThing() { return { ${members(11)} }; }\n`, 'assets/vue/composables/useThing.js');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('lets a listed composable stay wide', async () => {
+        const messages = await lint(`export function useProductFilters() { return { ${members(23)} }; }\n`, 'assets/vue/composables/useProductFilters.js');
+
+        expect(messages).toHaveLength(0);
+    });
+
+    it('still checks the failure ref of a listed composable', async () => {
+        const messages = await lint('export function useProductFilters(api, items) { return api.load("/api/x", items); }\n', 'assets/vue/composables/useProductFilters.js');
+
+        expect(messages).toHaveLength(1);
+    });
+});
+
 describe('form modal guard', { timeout: 60000 }, () => {
     const page = (inner) => `<script setup>\n</script>\n<template>\n    <div>\n${inner}\n    </div>\n</template>\n`;
     const lintVue = async (code) => {

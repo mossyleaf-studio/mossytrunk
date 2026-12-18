@@ -7,11 +7,17 @@ export function useCatalogueSync({ services, importerOf, loadProducts }) {
     const importingCatalogue = ref(null);
     const publishingCatalogue = ref(null);
 
-    async function track(state, service, action) {
+    const reload = (service) => Promise.all([importerOf(service)?.loadItems(), services.load(), loadProducts()]);
+
+    async function whileBusy(state, service, action) {
         state.value = service.key;
         await toast.attempt(action);
         state.value = null;
-        await Promise.all([importerOf(service)?.loadItems(), services.load(), loadProducts()]);
+    }
+
+    async function track(state, service, action) {
+        await whileBusy(state, service, action);
+        await reload(service);
     }
 
     const onImportCatalogue = (service, importing) => track(importingCatalogue, service, async () => {

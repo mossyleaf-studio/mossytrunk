@@ -14,7 +14,7 @@ import SupplierSelect from '../purchasing/SupplierSelect.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useEvents } from '../../composables/useEvents.js';
 import { usePlanning } from '../../composables/usePlanning.js';
-import { useSuppliers } from '../../composables/usePurchasing.js';
+import { useSuppliers } from '../../composables/useSuppliers.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({

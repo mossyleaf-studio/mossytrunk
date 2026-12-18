@@ -21,7 +21,8 @@ import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.js';
 import { useProducts } from '../composables/useProducts.js';
 import { useProductTypes } from '../composables/useProductTypes.js';
-import { SUPPLIER_ORDER_STATUSES, useSupplierOrders, useSuppliers } from '../composables/usePurchasing.js';
+import { SUPPLIER_ORDER_STATUSES, useSupplierOrders } from '../composables/useSupplierOrders.ts';
+import { useSuppliers } from '../composables/useSuppliers.ts';
 import { useSaved } from '../composables/useSaved.js';
 import { useMutation } from '../composables/useMutation.js';
 
