@@ -8,14 +8,13 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 defineProps({
     supplies: { type: Array, required: true },
     removable: { type: Boolean, default: true },
-    addable: { type: Boolean, default: false },
 });
-const emit = defineEmits(['remove', 'add']);
+const emit = defineEmits(['remove']);
 const { t } = useI18n();
 </script>
 
 <template>
-    <EmptyState v-if="supplies.length === 0" :action="addable ? t('orders.supplies.add') : null" @action="emit('add')">{{ t('orders.supplies.empty') }}</EmptyState>
+    <EmptyState v-if="supplies.length === 0">{{ t('orders.supplies.empty') }}</EmptyState>
     <ul v-else class="order-supplies">
         <li v-for="supply in supplies" :key="supply.id" class="order-supplies__row">
             <span class="order-supplies__label">{{ supply.quantity }} × {{ supply.label }}</span>

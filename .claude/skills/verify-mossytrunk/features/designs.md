@@ -53,3 +53,4 @@ Preconditions:
 - Declination checkboxes are disabled while a tick is being saved; the script clicks them one after another and waits for "Prête" at the end of each card.
 - The "Gabarits" dialog closes with "Fermer", not Escape, and asks "Abandonner la saisie ?" while its form holds typed text.
 - Not driven: gabarit edit and delete, collection edit and delete, design edit and delete, "Retirer la déclinaison", the "Sur l'établi" switch, "Mis de côté", cancelling a release, and the search box. No missing precondition; add them to the recipe when a change touches them.
+- Layout check (not scripted): On a design's page with a planned release, each step of the timeline keeps its checkbox, label, dates and pill on one row (grid of four columns, stacked inside a container narrower than 40rem).

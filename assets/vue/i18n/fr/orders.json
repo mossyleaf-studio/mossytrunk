@@ -17,8 +17,6 @@
         "delete": "Supprimer la commande",
         "importedFrom": "importée depuis {source}",
         "items": "Articles",
-        "amount": "Montant",
-        "margin": "Marge",
         "externalReferences": "réf. {source} {references}",
         "deleteMessage": "Pour une commande saisie par erreur : sa sortie de stock est effacée aussi.",
         "refund": "Rembourser",
@@ -31,7 +29,10 @@
         "refundConsequence": "{amount} rendus · {count} article remis en stock | {amount} rendus · {count} articles remis en stock",
         "refundConsequenceNone": "{amount} rendus",
         "refundConfirm": "Rembourser {amount}",
-        "deleteTitle": "Supprimer {reference} ?"
+        "deleteTitle": "Supprimer {reference} ?",
+        "summary": "Récapitulatif",
+        "articleCount": "{count} article | {count} articles",
+        "unitCount": "{count} unité | {count} unités"
     },
     "eventFilter": {
         "label": "Événement",
@@ -97,12 +98,11 @@
         "note": "Note"
     },
     "margin": {
-        "collected": "Encaissé",
         "buyingCost": "Coût d'achat",
-        "gross": "Marge brute",
         "note": "Avant cotisations URSSAF et dépenses de l'événement.",
-        "supplies": "Fournitures",
-        "postage": "Affranchissement"
+        "postage": "Affranchissement",
+        "suppliesAndCharges": "Fournitures · frais du canal",
+        "profit": "Bénéfice"
     },
     "totals": {
         "subtotal": "Sous-total",
@@ -170,7 +170,9 @@
         "addLine": "Une autre fourniture",
         "removeLine": "Retirer la fourniture {number}",
         "removeConfirm": "Retirer la fourniture",
-        "submit": "Ajouter la fourniture"
+        "submit": "Ajouter la fourniture",
+        "cost": "coût {amount}",
+        "addShort": "Ajouter"
     },
     "postage": {
         "edit": "Modifier l'affranchissement",
@@ -204,8 +206,8 @@
     "note": {
         "title": "Commentaire",
         "edit": "Modifier le commentaire",
-        "empty": "Aucun commentaire.",
         "saved": "Commentaire enregistré.",
-        "submit": "Enregistrer le commentaire"
+        "submit": "Enregistrer le commentaire",
+        "add": "Ajouter un commentaire"
     }
 }

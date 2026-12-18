@@ -14,7 +14,7 @@ const text = (tag) => t('ui.filter.tag', { filter: tag.filter, value: tag.label 
 </script>
 
 <template>
-    <div v-if="tags.length > 0 || $slots.default" class="filter-tags">
+    <div v-if="tags.length > 0" class="filter-tags">
         <ul class="filter-tags__list" :aria-label="t('ui.filter.tags')">
             <li v-for="tag in tags" :key="`${tag.filter}:${tag.value}`" class="filter-tags__tag" :title="text(tag)">
                 <TypeMark v-if="tag.color" :color="tag.color" />
@@ -23,14 +23,12 @@ const text = (tag) => t('ui.filter.tag', { filter: tag.filter, value: tag.label 
             </li>
             <li v-if="tags.length > 0"><button type="button" class="filter-tags__clear" @click="emit('clear')">{{ t('ui.filter.clearAll') }}</button></li>
         </ul>
-        <div v-if="$slots.default" class="filter-tags__extra"><slot /></div>
     </div>
 </template>
 
 <style scoped>
 .filter-tags { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-3); }
 .filter-tags__list { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.filter-tags__extra { display: flex; flex-shrink: 0; gap: var(--space-2); margin-left: auto; }
 
 .filter-tags__tag {
     display: inline-flex;

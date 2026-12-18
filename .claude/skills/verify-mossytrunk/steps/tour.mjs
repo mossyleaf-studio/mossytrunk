@@ -98,14 +98,15 @@ export default async ({ page, shot }) => {
         await page.goto('/orders');
         await page.locator('main a[href^="/orders/"]').first().click();
         await page.getByRole('heading', { name: /^Commande CMD-/ }).waitFor();
-        for (const card of ['Articles', 'Montant', 'Marge', 'Fournitures', 'Commentaire']) {
+        for (const card of ['Articles', 'Fournitures']) {
             await page.getByRole('heading', { name: card, exact: true }).waitFor();
         }
+        await page.getByRole('region', { name: 'Récapitulatif' }).waitFor();
         await shot('order-detail');
         await dialog('order-merge', page.getByRole('button', { name: 'Fusionner avec…' }), /Fusionner/);
         await dialog('order-discount', page.getByRole('button', { name: 'Ajouter une remise' }), /remise/i);
         await dialog('order-postage', page.getByRole('button', { name: /^Modifier l.affranchissement$/ }), 'Affranchissement');
-        await dialog('order-note', page.getByRole('button', { name: 'Modifier le commentaire' }), 'Commentaire');
+        await dialog('order-note', page.getByRole('button', { name: /^(Ajouter un|Modifier le) commentaire$/ }), 'Commentaire');
         await button('Rembourser').click();
         await page.getByRole('button', { name: /^Rembourser \d/ }).waitFor();
         await shot('order-refund-confirm');

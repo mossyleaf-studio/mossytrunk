@@ -58,15 +58,21 @@ const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 's
 </template>
 
 <style scoped>
-.release-timeline { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); }
+.release-timeline { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); }
 .release-timeline__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .release-timeline__release { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-ink); font-weight: 600; }
 .release-timeline__event { color: var(--color-muted); font-weight: 400; }
 .release-timeline__actions { display: flex; align-items: center; gap: var(--space-3); }
 .release-timeline__steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.release-timeline__step { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 0.0625rem solid var(--color-border); }
-.release-timeline__step--done .release-timeline__label { color: var(--color-muted); text-decoration: line-through; }
+.release-timeline__step { display: grid; grid-template-columns: 1.5rem minmax(10rem, 1fr) 14rem 7rem; align-items: center; gap: var(--space-3); min-height: 3rem; padding: var(--space-2) 0; border-top: 0.0625rem solid var(--color-border); }
+.release-timeline__step--done .release-timeline__label { color: var(--color-muted); }
 .release-timeline__hint { color: var(--color-muted); font-size: var(--font-size-sm); }
-.release-timeline__dates { color: var(--color-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.release-timeline__step :deep(.status-badge) { justify-self: start; }
+.release-timeline__dates { white-space: nowrap; color: var(--color-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; text-align: right; }
+
+@container (max-width: 40rem) {
+    .release-timeline__step { grid-template-columns: auto minmax(0, 1fr); padding: var(--space-2) 0; }
+    .release-timeline__step > :nth-child(n + 3) { grid-column: 2; justify-self: start; }
+}
 .release-timeline__empty { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 </style>

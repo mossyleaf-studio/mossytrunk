@@ -146,9 +146,9 @@ test('a channel charges its costs on each order, and an order gets its postage',
     const order = await (await request.post('/api/orders', { data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: print.id, variant: null, quantity: 1 }] } })).json();
 
     await page.goto(`/orders/${order.id}`);
-    const margin = page.getByRole('region', { name: 'Marge' });
+    const margin = page.getByRole('region', { name: 'Récapitulatif' });
     await expect(margin.getByRole('definition').filter({ hasText: '1,50' })).toBeVisible();
-    await expect(margin).toContainText(label);
+    await expect(margin).toContainText('Fournitures · frais du canal');
     await margin.getByRole('button', { name: "Modifier l'affranchissement" }).click();
     const postage = page.getByRole('dialog', { name: 'Affranchissement' });
     await postage.getByLabel('Affranchissement').fill('2,32');

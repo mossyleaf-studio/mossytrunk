@@ -62,5 +62,5 @@ const empty = computed(() => props.preparation.releases.length === 0 && props.pr
 .event-preparation__group { display: flex; flex-direction: column; gap: var(--space-3); }
 .event-preparation__release { display: flex; flex-direction: column; gap: var(--space-2); }
 .event-preparation__owner { align-self: flex-start; color: var(--color-ink); font-weight: 600; }
-.event-preparation__restocks { margin: 0; padding: 0; list-style: none; }
+.event-preparation__restocks { container-type: inline-size; margin: 0; padding: 0; list-style: none; }
 </style>

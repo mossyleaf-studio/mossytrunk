@@ -25,11 +25,11 @@ const { t } = useI18n();
 
 <template>
     <div class="product-filters">
-        <ChoiceGroup v-model="kind" class="product-filters__kinds" :aria-label="t('products.filters.byKind')">
-            <ToggleGroupItem v-for="option in KIND_OPTIONS" :key="option" :value="option" class="product-filters__kind">{{ t(`products.filters.kinds.${option}`) }}</ToggleGroupItem>
-        </ChoiceGroup>
         <slot v-if="selecting" name="selection" />
         <ListToolbar v-else :count="count">
+            <ChoiceGroup v-model="kind" class="segmented product-filters__kinds" :aria-label="t('products.filters.byKind')">
+                <ToggleGroupItem v-for="option in KIND_OPTIONS" :key="option" :value="option" class="segmented__item product-filters__kind">{{ t(`products.filters.kinds.${option}`) }}</ToggleGroupItem>
+            </ChoiceGroup>
             <input v-model="search" class="control control--compact" type="search" :placeholder="t('products.filters.searchPlaceholder')" :aria-label="t('products.filters.searchLabel')">
             <MultiSelectFilter
                 v-if="typeOptions.length > 0"
@@ -57,21 +57,6 @@ const { t } = useI18n();
 
 <style scoped>
 .product-filters { margin-bottom: var(--space-1); }
-.product-filters__kinds { display: flex; gap: var(--space-4); border-bottom: 0.0625rem solid var(--color-border); }
-
-.product-filters__kind {
-    margin-bottom: -0.0625rem;
-    padding: var(--space-2) 0;
-    border: none;
-    border-bottom: 0.125rem solid transparent;
-    background: none;
-    color: var(--color-muted);
-    font: inherit;
-    font-size: var(--font-size-md);
-    cursor: pointer;
-    transition: color var(--transition), border-color var(--transition);
-}
-
-.product-filters__kind:hover { color: var(--color-ink); }
-.product-filters__kind[data-state="on"] { border-bottom-color: var(--color-ink); color: var(--color-ink); font-weight: 600; }
+.product-filters__kinds { flex: none; align-self: auto; }
+.product-filters__kind { min-height: 2.125rem; }
 </style>

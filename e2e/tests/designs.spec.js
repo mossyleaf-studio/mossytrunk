@@ -1,5 +1,5 @@
 import { test, expect } from './support/test.js';
-import { unique } from './support/unique.js';
+import { unique, uniqueDay } from './support/unique.js';
 import { createType } from './support/api.js';
 
 test('create a gabarit, decline a design on it, tick its adaptations and validate it into a product', async ({ page, request }) => {
@@ -92,4 +92,21 @@ test('clear the filters when a search matches no design', async ({ page, request
     await page.getByRole('button', { name: 'Effacer les filtres' }).click();
     await expect(search).toHaveValue('');
     await expect(page.getByRole('table').getByRole('link', { name: design })).toBeVisible();
+});
+
+test('a release step keeps its checkbox, label and pill on one row on the design page', async ({ page, request }) => {
+    const design = unique('Renard');
+    const { id } = await (await request.post('/api/designs', { data: { name: design, collectionId: null, notes: '' } })).json();
+    const planned = await request.post(`/api/designs/${id}/release`, { data: { day: uniqueDay(), steps: [{ label: 'Impression', days: 5 }] } });
+    expect(planned.status()).toBe(201);
+
+    await page.goto(`/designs/${id}`);
+    const step = page.getByRole('listitem').filter({ hasText: 'Impression' });
+    const [box, label, pill] = await Promise.all([
+        step.getByRole('checkbox').boundingBox(),
+        step.getByText('Impression', { exact: true }).boundingBox(),
+        step.locator('.status-badge').boundingBox(),
+    ]);
+    expect(Math.abs(box.y - label.y)).toBeLessThan(label.height);
+    expect(Math.abs(pill.y - label.y)).toBeLessThan(label.height);
 });

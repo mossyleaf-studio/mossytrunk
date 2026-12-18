@@ -267,7 +267,7 @@ test('the dashboard leads to the products never bought', async ({ page, request 
 
     await missingCost.click();
     const row = page.getByRole('row').filter({ hasText: known.name });
-    await expect(row).toContainText('6,00');
+    await expect(row).toContainText('4,00');
 });
 
 test('delete a product', async ({ page, request }) => {
