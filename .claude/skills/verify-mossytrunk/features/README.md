@@ -14,7 +14,7 @@ Read this index, grep a word to find its file, then read that file. Each file ha
 ## Driving conventions
 
 - Start every recipe from the baseline unless its `Preconditions:` say otherwise; a recipe that saves something ends with `verify reset` before the next one.
-- Prefer ARIA roles and the French accessible names (`getByRole`, `getByLabel`); `data-test` only where a role is impractical (`toast`, `order-total`).
+- Prefer ARIA roles and the French accessible names (`getByRole`, `getByLabel`); `data-test` only where a role is impractical (`toast`, `order-total`, `order-form-total`).
 - Every command in a recipe is literal: the Playwright call goes into a steps file as written, and `verify sql '…'` runs as written.
 - Each feature has its journey `steps/<feature>.mjs` that runs its recipe in order: `verify run .claude/skills/verify-mossytrunk/steps/<feature>.mjs`.
 - Read data that moves with today (dates, references with a random suffix) from the page or the database, never hard-code it.

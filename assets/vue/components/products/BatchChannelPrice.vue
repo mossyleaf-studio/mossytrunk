@@ -17,7 +17,6 @@ const props = defineProps({
     channels: { type: Array, required: true },
     products: { type: Array, required: true },
     errors: { type: Object, default: () => ({}) },
-    fixedTarget: { type: Boolean, default: false },
 });
 const change = defineModel({ type: Object, required: true });
 const { t } = useI18n();
@@ -26,7 +25,6 @@ const priceLists = computed(() => props.channels.map((channel) => ({ value: chan
 const channelOf = (id) => props.channels.find((channel) => channel.id === id) ?? null;
 const target = computed(() => channelOf(change.value.target));
 const mainChannel = computed(() => mainChannelOf(props.channels));
-const targetOptions = computed(() => [{ value: UNCHANGED, label: t('products.batch.unchanged') }, ...priceLists.value]);
 const sourceOptions = computed(() => priceLists.value.filter((option) => option.value !== change.value.target));
 const modeOptions = computed(() => [
     { value: CHANNEL_PRICE_MODES.fixed, label: t('products.channelPrice.modes.fixed') },
@@ -53,10 +51,7 @@ watch(() => change.value.target, (targetId) => {
 </script>
 
 <template>
-    <FormSection :title="fixedTarget ? null : t('products.channelPrice.title')" :description="fixedTarget ? null : t('products.channelPrice.intro')">
-        <FormField v-if="!fixedTarget" as="group" :label="t('products.channelPrice.target')" :error="errors['channelPrice.channelId']">
-            <BaseSelect v-model="change.target" :options="targetOptions" :aria-label="t('products.channelPrice.target')" class="control--medium" />
-        </FormField>
+    <FormSection>
         <template v-if="active">
             <FormField as="group" :label="t('products.channelPrice.mode')" :error="errors['channelPrice.mode']">
                 <BaseSelect v-model="change.mode" :options="modeOptions" :aria-label="t('products.channelPrice.mode')" class="control--medium" />

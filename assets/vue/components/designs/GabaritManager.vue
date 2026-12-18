@@ -7,7 +7,9 @@ import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import EditableList from '../ui/EditableList.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import FormActions from '../ui/FormActions.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
@@ -92,13 +94,16 @@ function onSubmit() {
 
         <form class="gabarit-manager__form" novalidate @submit.prevent="onSubmit">
             <fieldset class="form-lock" :disabled="saving">
+                <FormErrors :errors="errors" />
                 <FormSection :title="editingId ? t('designs.gabarits.editTitle') : t('designs.gabarits.newTitle')">
-                    <FormField :label="t('designs.gabarits.name')" :error="errors.name">
-                        <input v-model="form.name" type="text" :placeholder="t('designs.gabarits.namePlaceholder')">
-                    </FormField>
-                    <FormField as="group" :label="t('designs.gabarits.type')" :error="errors.typeId">
-                        <TypeSelect v-model="form.typeId" />
-                    </FormField>
+                    <FormRow tracks="1 2">
+                        <FormField as="group" :label="t('designs.gabarits.type')" :error="errors.typeId">
+                            <TypeSelect v-model="form.typeId" />
+                        </FormField>
+                        <FormField :label="t('designs.gabarits.name')" :error="errors.name">
+                            <input v-model="form.name" type="text" :placeholder="t('designs.gabarits.namePlaceholder')">
+                        </FormField>
+                    </FormRow>
                     <FormField :label="t('designs.gabarits.sellingPrice')" :error="errors.sellingPrice">
                         <BaseMoneyField v-model="form.sellingPrice" class="control--short" />
                     </FormField>

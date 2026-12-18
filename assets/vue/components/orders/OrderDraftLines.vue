@@ -3,9 +3,9 @@ import { computed } from 'vue';
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseNumberField from '../ui/BaseNumberField.vue';
-import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
+import { formatCents } from '../../composables/useMoney.ts';
 
 const props = defineProps({
     lines: { type: Array, required: true },
@@ -21,13 +21,12 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
 </script>
 
 <template>
-    <EmptyState v-if="lines.length === 0">{{ t('orders.draft.empty') }}</EmptyState>
     <TransitionGroup name="order-draft-lines__line" tag="ul" class="order-draft-lines">
         <li v-for="line in lines" :key="line.key" class="order-draft-lines__line">
             <span class="order-draft-lines__label">
                 <span class="order-draft-lines__name">{{ nameOf(line) }}</span>
                 <span class="order-draft-lines__detail">
-                    <template v-if="line.variant">{{ line.variant }} · </template><MoneyAmount :cents="productOf(line)?.sellingPrice ?? 0" />
+                    <template v-if="line.variant">{{ line.variant }} · </template>{{ t('orders.draft.unitPrice', { price: formatCents(productOf(line)?.sellingPrice ?? 0) }) }}
                 </span>
             </span>
             <BaseNumberField
@@ -49,7 +48,7 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
 
 .order-draft-lines__line {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 6.5rem 5.5rem auto;
+    grid-template-columns: minmax(0, 1fr) 6.5rem 5.5rem 2rem;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) 0;
@@ -63,7 +62,7 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
 .order-draft-lines__total { text-align: right; }
 
 @container form (max-width: 24rem) {
-    .order-draft-lines__line { grid-template-columns: minmax(0, 1fr) 5.5rem auto; row-gap: var(--space-1); }
+    .order-draft-lines__line { grid-template-columns: minmax(0, 1fr) 5.5rem 2rem; row-gap: var(--space-1); }
     .order-draft-lines__label { grid-column: 1 / -1; }
     .order-draft-lines__quantity { width: 6.5rem; }
 }

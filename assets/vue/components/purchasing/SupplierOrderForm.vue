@@ -9,8 +9,9 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import NewProductModal from './NewProductModal.vue';
@@ -104,7 +105,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
 <template>
     <form ref="formElement" class="supplier-order-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
             <p v-if="draftRestored" class="supplier-order-form__draft" role="status">
                 {{ t('purchasing.form.draftRestored') }}
                 <BaseButton variant="ghost" @click="discardDraft">{{ t('purchasing.form.draftDiscard') }}</BaseButton>
@@ -112,21 +113,25 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
             <p v-if="otherDraftKept" class="supplier-order-form__draft" role="status">{{ t('purchasing.form.draftKept') }}</p>
 
             <FormSection>
-                <FormField as="group" :label="t('purchasing.form.supplier')" :error="errors.supplierId">
-                    <SupplierSelect v-model="form.supplierId" :suppliers="suppliers" :save="saveSupplier" />
-                </FormField>
-                <FormField as="group" :label="t('purchasing.form.orderedOn')" :error="errors.orderedOn">
-                    <div class="control--short"><BaseDatePicker v-model="form.orderedOn" :aria-label="t('purchasing.form.orderedOn')" /></div>
-                </FormField>
-                <FormField as="group" :label="t('purchasing.form.currency')" :error="errors.currency">
-                    <BaseSelect v-model="form.currency" :options="currencyOptions" :aria-label="t('purchasing.form.currency')" class="control--short" />
-                </FormField>
-                <FormField v-if="dollars" as="group" :label="t('purchasing.form.exchangeRate')" :error="errors.exchangeRate" :hint="t('purchasing.form.exchangeRateHint')">
-                    <BaseNumberField v-model="form.exchangeRate" :min="0" :step="0.01" :format-options="rateFormat" :label="t('purchasing.form.exchangeRate')" class="control--short" />
-                </FormField>
-                <FormField v-if="received" as="group" :label="t('purchasing.form.receivedOn')" :error="errors.receivedOn">
-                    <div class="control--short"><BaseDatePicker v-model="form.receivedOn" :aria-label="t('purchasing.form.receivedOn')" /></div>
-                </FormField>
+                <FormRow tracks="2 1">
+                    <FormField as="group" :label="t('purchasing.form.supplier')" :error="errors.supplierId">
+                        <SupplierSelect v-model="form.supplierId" :suppliers="suppliers" :save="saveSupplier" />
+                    </FormField>
+                    <FormField as="group" :label="t('purchasing.form.orderedOn')" :error="errors.orderedOn">
+                        <BaseDatePicker v-model="form.orderedOn" :aria-label="t('purchasing.form.orderedOn')" />
+                    </FormField>
+                </FormRow>
+                <FormRow tracks="1 1 1">
+                    <FormField as="group" :label="t('purchasing.form.currency')" :error="errors.currency">
+                        <BaseSelect v-model="form.currency" :options="currencyOptions" :aria-label="t('purchasing.form.currency')" />
+                    </FormField>
+                    <FormField v-if="dollars" as="group" :label="t('purchasing.form.exchangeRate')" :error="errors.exchangeRate" :aside="t('purchasing.form.exchangeRateAside')">
+                        <BaseNumberField v-model="form.exchangeRate" :min="0" :step="0.01" :format-options="rateFormat" :label="t('purchasing.form.exchangeRate')" />
+                    </FormField>
+                    <FormField v-if="received" as="group" :label="t('purchasing.form.receivedOn')" :error="errors.receivedOn">
+                        <BaseDatePicker v-model="form.receivedOn" :aria-label="t('purchasing.form.receivedOn')" />
+                    </FormField>
+                </FormRow>
                 <FormField :label="t('purchasing.form.supplierReference')" :error="errors.supplierReference" :hint="t('purchasing.form.supplierReferenceHint')" optional>
                     <input v-model="form.supplierReference" type="text" maxlength="100" autocomplete="off" class="control--medium">
                 </FormField>
@@ -138,15 +143,17 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
             </FormSection>
 
             <FormSection :title="t('purchasing.form.extras')" :description="t('purchasing.form.extrasHint')">
-                <FormField :label="t('purchasing.form.deliveryFees')" :error="errors.deliveryFees">
-                    <BaseMoneyField v-model="form.deliveryFees" :currency="form.currency" class="control--short" />
-                </FormField>
-                <FormField as="group" :label="t('purchasing.form.adjustBy')">
-                    <ChoiceGroup v-model="adjustBy" class="supplier-order-form__adjust" :aria-label="t('purchasing.form.adjustBy')">
-                        <ToggleGroupItem :value="BY_DISCOUNT" class="supplier-order-form__adjust-mode">{{ t('purchasing.form.byDiscount') }}</ToggleGroupItem>
-                        <ToggleGroupItem :value="BY_PAID" class="supplier-order-form__adjust-mode">{{ t('purchasing.form.byPaid') }}</ToggleGroupItem>
-                    </ChoiceGroup>
-                </FormField>
+                <FormRow>
+                    <FormField :label="t('purchasing.form.deliveryFees')" :error="errors.deliveryFees">
+                        <BaseMoneyField v-model="form.deliveryFees" :currency="form.currency" />
+                    </FormField>
+                    <FormField as="group" :label="t('purchasing.form.adjustBy')">
+                        <ChoiceGroup v-model="adjustBy" class="segmented" :aria-label="t('purchasing.form.adjustBy')">
+                            <ToggleGroupItem :value="BY_DISCOUNT" class="segmented__item">{{ t('purchasing.form.byDiscount') }}</ToggleGroupItem>
+                            <ToggleGroupItem :value="BY_PAID" class="segmented__item">{{ t('purchasing.form.byPaid') }}</ToggleGroupItem>
+                        </ChoiceGroup>
+                    </FormField>
+                </FormRow>
                 <FormField v-if="adjustBy === BY_DISCOUNT" :label="t('purchasing.form.discount')" :error="errors.discount">
                     <BaseMoneyField v-model="form.discount" :currency="form.currency" class="control--short" />
                 </FormField>
@@ -186,21 +193,4 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
 .supplier-order-form__draft { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-accent-soft); font-size: var(--font-size-md); }
 .supplier-order-form__in-euros { color: var(--color-muted); font-size: var(--font-size-sm); }
 .supplier-order-form__deduced { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
-.supplier-order-form__adjust { display: inline-flex; align-self: flex-start; border: 0.0625rem solid var(--color-border-strong); border-radius: var(--radius); overflow: hidden; }
-
-.supplier-order-form__adjust-mode {
-    min-height: 2.25rem;
-    padding: 0 var(--space-3);
-    border: none;
-    background: var(--color-surface);
-    color: var(--color-muted);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-    transition: background var(--transition), color var(--transition);
-}
-
-.supplier-order-form__adjust-mode + .supplier-order-form__adjust-mode { border-left: 0.0625rem solid var(--color-border-strong); }
-.supplier-order-form__adjust-mode[data-state='on'] { background: var(--color-ink); color: var(--color-surface); }
-.supplier-order-form__adjust-mode:focus-visible { outline-offset: -0.125rem; }
 </style>

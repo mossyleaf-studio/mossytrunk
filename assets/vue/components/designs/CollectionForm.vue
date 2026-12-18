@@ -3,6 +3,7 @@ import { reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import FormActions from '../ui/FormActions.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
@@ -32,6 +33,7 @@ useFormDirty(dirty, () => form);
 <template>
     <form class="collection-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
+            <FormErrors :errors="errors" />
             <FormSection>
                 <FormField :label="t('designs.collectionForm.name')" :error="errors.name">
                     <input v-model="form.name" type="text">

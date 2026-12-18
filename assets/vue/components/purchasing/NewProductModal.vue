@@ -15,6 +15,7 @@ const { t } = useI18n();
 const { create } = useProducts();
 const toast = useToast();
 const createdId = ref(null);
+const summary = ref('');
 
 async function submit(payload) {
     createdId.value = (await create(payload)).id;
@@ -29,7 +30,7 @@ async function onSaved(name) {
 </script>
 
 <template>
-    <FormModal v-model:open="open" size="lg" :title="t('purchasing.form.newProductTitle')">
-        <ProductForm v-if="open" :product="null" :submit="submit" @saved="onSaved" @cancel="open = false" />
+    <FormModal v-model:open="open" size="lg" :context="summary" :title="t('purchasing.form.newProductTitle')">
+        <ProductForm v-if="open" v-model:summary="summary" :product="null" :submit="submit" @saved="onSaved" @cancel="open = false" />
     </FormModal>
 </template>

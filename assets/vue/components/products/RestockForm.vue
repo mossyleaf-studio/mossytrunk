@@ -6,8 +6,9 @@ import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { prorate } from '../../composables/cents.ts';
@@ -46,24 +47,28 @@ useFormDirty(dirty, () => form);
 <template>
     <form class="restock-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
 
             <FormSection>
-                <FormField v-if="product.variants.length" as="group" :label="t('products.restock.variant')" :error="errors.variant">
-                    <BaseSelect v-model="form.variant" :options="variantOptions" :aria-label="t('products.restock.variant')" class="control--short" />
-                </FormField>
-                <FormField as="group" :label="t('products.restock.quantity')" :error="errors.quantity">
-                    <BaseNumberField v-model="form.quantity" :min="1" :label="t('products.restock.quantity')" class="control--short" />
-                </FormField>
-                <FormField :label="t('products.restock.totalPaid')" :error="errors.totalPaid">
-                    <BaseMoneyField v-model="form.totalPaid" class="control--short" />
-                </FormField>
-                <FormField as="group" :label="t('products.restock.unitCost')">
-                    <p class="restock-form__fact">
-                        <MoneyAmount v-if="unitCost !== null" :cents="unitCost" />
-                        <template v-else>—</template>
-                    </p>
-                </FormField>
+                <FormRow>
+                    <FormField v-if="product.variants.length" as="group" :label="t('products.restock.variant')" :error="errors.variant">
+                        <BaseSelect v-model="form.variant" :options="variantOptions" :aria-label="t('products.restock.variant')" />
+                    </FormField>
+                    <FormField as="group" :label="t('products.restock.quantity')" :error="errors.quantity">
+                        <BaseNumberField v-model="form.quantity" :min="1" :label="t('products.restock.quantity')" />
+                    </FormField>
+                </FormRow>
+                <FormRow>
+                    <FormField :label="t('products.restock.totalPaid')" :error="errors.totalPaid">
+                        <BaseMoneyField v-model="form.totalPaid" />
+                    </FormField>
+                    <FormField as="group" :label="t('products.restock.unitCost')">
+                        <p class="restock-form__fact">
+                            <MoneyAmount v-if="unitCost !== null" :cents="unitCost" />
+                            <template v-else>—</template>
+                        </p>
+                    </FormField>
+                </FormRow>
             </FormSection>
 
             <FormActions sticky>
@@ -76,5 +81,5 @@ useFormDirty(dirty, () => form);
 
 <style scoped>
 .restock-form { display: flex; flex-direction: column; gap: var(--space-5); }
-.restock-form__fact { margin: 0; padding-top: 0.5625rem; font-size: var(--font-size-md); font-variant-numeric: tabular-nums; color: var(--color-text); }
+.restock-form__fact { display: flex; align-items: center; min-height: 2.375rem; margin: 0; font-size: var(--font-size-md); font-variant-numeric: tabular-nums; color: var(--color-text); }
 </style>

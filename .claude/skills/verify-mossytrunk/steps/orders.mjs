@@ -21,7 +21,7 @@ export default async ({ page, shot, fillDate, choose }) => {
         await message.waitFor();
         console.log(`toast: ${(await message.textContent()).trim()}`);
     };
-    const total = (pattern) => page.getByTestId('order-total').filter({ hasText: pattern }).waitFor();
+    const total = (pattern) => page.getByTestId('order-form-total').filter({ hasText: pattern }).waitFor();
 
     await page.goto('/orders');
     await page.getByRole('heading', { name: 'Commandes', exact: true, level: 1 }).waitFor();
@@ -51,7 +51,7 @@ export default async ({ page, shot, fillDate, choose }) => {
         await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
         if (note) await form.getByLabel('Commentaire').fill(note);
         if (gift) await form.getByRole('button', { name: 'Cadeau', exact: true }).click();
-        await form.getByTestId('order-total').waitFor();
+        await form.getByTestId('order-form-total').waitFor();
         await shot(`order-${time.replace(':', 'h')}-filled`);
         await form.getByRole('button', { name: 'Enregistrer la commande' }).click();
         const reference = await nextReference();

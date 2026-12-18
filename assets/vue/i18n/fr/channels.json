@@ -26,7 +26,7 @@
     "kindHints": {
         "market": "Ses commandes ont toujours un événement.",
         "online": "Ventes hors événement (boutique en ligne…).",
-        "direct": "Ventes sans événement ni boutique en ligne (cadeaux, ventes à des proches…)."
+        "direct": "Sans événement ni boutique (cadeaux, proches…)."
     },
     "mainKindHint": "Le canal principal reste un marché.",
     "mainHint": "Canal principal : ses prix sont les prix de vente des produits.",

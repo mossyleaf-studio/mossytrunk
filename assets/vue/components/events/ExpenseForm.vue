@@ -7,7 +7,9 @@ import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import BaseSwitch from '../ui/BaseSwitch.vue';
 import FormActions from '../ui/FormActions.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
@@ -54,22 +56,27 @@ useFormDirty(dirty, () => form);
 <template>
     <form class="expense-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
+            <FormErrors :errors="errors" />
             <FormSection>
-                <FormField :label="t('events.expenseForm.label')" :error="errors.label">
-                    <input v-model="form.label" type="text" :placeholder="t('events.expenseForm.labelPlaceholder')">
-                </FormField>
-                <FormField :label="t('events.expenseForm.amount')" :error="errors.amount">
-                    <BaseMoneyField v-model="form.amount" class="control--short" />
-                </FormField>
+                <FormRow tracks="2 1">
+                    <FormField :label="t('events.expenseForm.label')" :error="errors.label">
+                        <input v-model="form.label" type="text" :placeholder="t('events.expenseForm.labelPlaceholder')">
+                    </FormField>
+                    <FormField :label="t('events.expenseForm.amount')" :error="errors.amount">
+                        <BaseMoneyField v-model="form.amount" />
+                    </FormField>
+                </FormRow>
                 <label class="expense-form__switch"><BaseSwitch v-model="form.shared" /> {{ t('events.expenseForm.shared') }}</label>
                 <template v-if="form.shared">
                     <p class="expense-form__hint">{{ t('events.expenseForm.sharedHint') }}</p>
-                    <FormField as="group" :label="t('events.expenseForm.sharedOverEvents')" :error="errors.sharedOverEvents">
-                        <BaseNumberField v-model="form.sharedOverEvents" :min="2" :label="t('events.expenseForm.sharedOverEvents')" class="control--short" />
-                    </FormField>
-                    <FormField as="group" :label="t('events.expenseForm.sharedUntil')" :error="errors.sharedUntil">
-                        <BaseDatePicker v-model="form.sharedUntil" :aria-label="t('events.expenseForm.sharedUntil')" class="control--short" />
-                    </FormField>
+                    <FormRow>
+                        <FormField as="group" :label="t('events.expenseForm.sharedOverEvents')" :error="errors.sharedOverEvents">
+                            <BaseNumberField v-model="form.sharedOverEvents" :min="2" :label="t('events.expenseForm.sharedOverEvents')" />
+                        </FormField>
+                        <FormField as="group" :label="t('events.expenseForm.sharedUntil')" :error="errors.sharedUntil">
+                            <BaseDatePicker v-model="form.sharedUntil" :aria-label="t('events.expenseForm.sharedUntil')" />
+                        </FormField>
+                    </FormRow>
                 </template>
             </FormSection>
 

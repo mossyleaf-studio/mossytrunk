@@ -74,11 +74,14 @@
         "form": {
             "note": "Note",
             "notePlaceholder": "E.g. holo stickers",
-            "leadTime": "Order lead time (days)",
-            "leadTimeHint": "Pre-filled with the supplier's lead time.",
+            "leadTime": "Order lead time",
             "submit": "Prepare the restock",
             "event": "Event",
-            "save": "Save the restock"
+            "save": "Save the restock",
+            "leadTimeDays": "Order lead time in days",
+            "leadTimeUnit": "days",
+            "leadTimeFromSupplier": "days · from the supplier",
+            "noUpcomingEvent": "No upcoming event"
         },
         "item": {
             "title": "Order from {supplier}",

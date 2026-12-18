@@ -20,5 +20,5 @@ defineProps({
 .form-section + .form-section { padding-top: var(--space-5); border-top: 0.0625rem solid var(--color-border); }
 .form-section__header { display: flex; flex-direction: column; gap: var(--space-1); }
 .form-section__description { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); line-height: 1.4; }
-.form-section__fields { display: flex; flex-direction: column; gap: var(--space-4); }
+.form-section__fields { display: flex; flex-direction: column; gap: var(--space-3); }
 </style>

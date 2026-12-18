@@ -4,7 +4,7 @@ export default async ({ page, shot, fillDate, choose }) => {
         await page.getByRole('button', { name: `Actions : ${name}`, exact: true }).click();
         await page.getByRole('menuitem', { name: action, exact: true }).click();
     };
-    const mainPrice = /^Prix .+ \(canal principal\)$/;
+    const mainPrice = /^Prix .+ principal$/;
     const dayAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
     const said = async (text) => {

@@ -40,21 +40,24 @@
     "draft": {
         "quantityOf": "Quantity {line}",
         "remove": "Remove {line}",
-        "empty": "No items yet."
+        "unitPrice": "{price} each"
     },
     "form": {
         "date": "Date",
         "channel": "Sales channel",
-        "chooseEvent": "Choose an event",
         "event": "Event",
-        "noEvent": "No event on this date.",
+        "noEvent": "No event on this date",
         "createEvent": "Create an event",
         "noLines": "Add at least one product.",
         "submit": "Save order",
         "items": "Items",
         "manualDiscounts": "Manual discounts",
         "note": "Comment",
-        "notePlaceholder": "Who for, why… (e.g. birthday gift for Lea)"
+        "notePlaceholder": "Who for, why… (e.g. birthday gift for Lea)",
+        "noEventThatDay": "none that day",
+        "create": "create",
+        "itemsCount": "{count} item | {count} items",
+        "unitsCount": "{count} unit | {count} units"
     },
     "picker": {
         "quantity": "Quantity"

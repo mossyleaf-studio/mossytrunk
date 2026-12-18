@@ -25,7 +25,7 @@ import { RadioGroupIndicator, RadioGroupItem } from 'reka-ui';
 
 .radio-card:hover:not([data-disabled]) { border-color: var(--color-border-strong); }
 .radio-card[data-disabled] { opacity: 0.6; cursor: not-allowed; }
-.radio-card[data-state='checked'] { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.radio-card[data-state='checked'] { border-color: var(--color-ink); background: var(--color-bg); }
 
 .radio-card__ring {
     display: inline-flex;
@@ -40,6 +40,6 @@ import { RadioGroupIndicator, RadioGroupItem } from 'reka-ui';
     background: var(--color-surface);
 }
 
-.radio-card[data-state='checked'] .radio-card__ring { border-color: var(--color-accent); }
-.radio-card__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-accent); }
+.radio-card[data-state='checked'] .radio-card__ring { border-color: var(--color-ink); }
+.radio-card__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-ink); }
 </style>

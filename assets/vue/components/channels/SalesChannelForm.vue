@@ -1,13 +1,13 @@
 <script setup>
 import { computed, reactive } from 'vue';
+import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
-import ServiceOptions from '../settings/ServiceOptions.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
@@ -20,7 +20,7 @@ const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
 
 const NONE = '__none__';
-const KINDS = ['market', 'online', 'direct'].map((kind) => ({ value: kind, label: `channels.kinds.${kind}`, description: `channels.kindHints.${kind}` }));
+const KINDS = ['market', 'online', 'direct'];
 const form = reactive({ name: props.channel?.name ?? '', kind: props.channel?.kind ?? 'online', service: props.channel?.service ?? NONE });
 const { saving, errors, run } = useFormSubmit();
 
@@ -43,13 +43,15 @@ useFormDirty(dirty, () => form);
 <template>
     <form class="sales-channel-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
             <FormSection>
                 <FormField :label="t('channels.name')" :error="errors.name">
                     <input v-model="form.name" type="text" required maxlength="100" :placeholder="t('channels.namePlaceholder')">
                 </FormField>
-                <FormField as="group" :label="t('channels.kind')" :error="errors.kind" :hint="channel?.main ? t('channels.mainKindHint') : undefined">
-                    <ServiceOptions v-model="form.kind" :options="KINDS" :label="t('channels.kind')" :disabled="channel?.main === true" />
+                <FormField as="group" :label="t('channels.kind')" :error="errors.kind" :aside="channel?.main ? t('channels.mainKindHint') : t(`channels.kindHints.${form.kind}`)">
+                    <RadioGroupRoot v-model="form.kind" class="segmented" :aria-label="t('channels.kind')" :disabled="channel?.main === true">
+                        <RadioGroupItem v-for="option in KINDS" :key="option" :value="option" class="segmented__item">{{ t(`channels.kinds.${option}`) }}</RadioGroupItem>
+                    </RadioGroupRoot>
                 </FormField>
                 <FormField as="group" :label="t('channels.service')" :error="errors.service" :hint="t('channels.serviceHint')">
                     <BaseSelect v-model="form.service" :options="serviceOptions" :aria-label="t('channels.service')" />

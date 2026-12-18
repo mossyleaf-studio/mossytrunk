@@ -35,7 +35,8 @@
         "increment": "Augmenter"
     },
     "form": {
-        "optional": "facultatif"
+        "optional": "facultatif",
+        "errorSummary": "{count} champ à corriger. | {count} champs à corriger."
     },
     "selection": {
         "label": "Sélection",

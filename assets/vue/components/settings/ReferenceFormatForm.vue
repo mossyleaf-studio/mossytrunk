@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import FormActions from '../ui/FormActions.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import Notice from '../ui/Notice.vue';
 import ReferenceTokens from './ReferenceTokens.vue';
@@ -73,6 +74,7 @@ useFormDirty(dirty, () => [template.value, scope.value]);
 <template>
     <form class="reference-format-form" novalidate @submit.prevent="renumbering || onSubmit()">
         <fieldset class="form-lock" :disabled="saving">
+            <FormErrors :errors="errors" />
             <FormField :label="t('settings.references.form.template')" :error="errors.template" :hint="t('settings.references.form.templateHint')">
                 <input ref="input" v-model="template" type="text" class="reference-format-form__input" autocomplete="off" spellcheck="false">
             </FormField>

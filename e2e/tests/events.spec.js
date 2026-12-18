@@ -46,6 +46,16 @@ test('schedule an event and track its expenses', async ({ page }) => {
     await expect(target.getByTestId('target-per-day')).toContainText('122,33');
 });
 
+test('an empty event form counts its errors and focuses the first invalid field', async ({ page }) => {
+    await page.goto('/events');
+    await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouveau marché ou salon' }).locator('form');
+    await form.getByRole('button', { name: "Créer l'événement" }).click();
+
+    await expect(form.getByText(/^\d+ champs? à corriger\.$/)).toBeVisible();
+    await expect(form.getByLabel('Nom')).toBeFocused();
+});
+
 test('an ongoing event shows its sales target', async ({ page, request }) => {
     const { createEvent } = await import('./support/api.js');
     const today = Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()));

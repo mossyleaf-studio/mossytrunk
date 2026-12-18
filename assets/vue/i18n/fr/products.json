@@ -139,38 +139,38 @@
         "more": "Référence et stock",
         "lowStockSummary": "alerte à {threshold}",
         "channelPrice": "Prix {channel}",
-        "channelPriceHint": "Vide : suit le prix {channel}.",
-        "mainPrice": "Prix {channel} (canal principal)",
         "kind": "Nature",
         "kinds": {
             "article": "Article",
             "supply": "Fourniture"
         },
         "kindHints": {
-            "article": "Vendu sur les canaux, avec un prix.",
-            "supply": "Emballage, flyer… Suivi en stock, jamais vendu."
+            "article": "Article : vendu sur les canaux, avec un prix",
+            "supply": "Fourniture : suivie en stock, jamais vendue"
         },
         "save": "Enregistrer le produit",
         "saveSupply": "Enregistrer la fourniture",
-        "addSupply": "Ajouter la fourniture"
+        "addSupply": "Ajouter la fourniture",
+        "main": "principal",
+        "followsMain": "suit {channel}",
+        "summaryUntyped": "Sans type",
+        "summaryUnique": "produit unique",
+        "summaryVariants": "{count} variante | {count} variantes"
     },
     "batch": {
-        "intro": "S'applique au {count} produit sélectionné ; ce qui reste vide ne change pas. | S'applique aux {count} produits sélectionnés ; ce qui reste vide ne change pas.",
+        "intro": "{count} produit · ce qui reste vide ne change pas | {count} produits · ce qui reste vide ne change pas",
         "newType": "Nouveau type",
         "addVariants": "Variantes à ajouter",
         "removeVariants": "Variantes à retirer",
         "apply": "Appliquer à {count} produit | Appliquer à {count} produits",
         "unchanged": "Inchangé",
-        "noTypeVariants": "Aucune variante dans leurs types.",
-        "noProductVariants": "Ces produits n'ont pas de variante.",
-        "lowStockThresholdHint": "Vide : chaque produit garde son seuil.",
         "priceSince": "Prix à partir du",
-        "priceSinceHint": "Vide : dès maintenant. Une date passée ajoute le prix à l'historique du prix de vente (aussi pour le canal principal) ; il ne devient le prix actuel que si aucun prix plus récent n'existe."
+        "priceSinceAside": "vide : dès maintenant",
+        "priceSinceInfo": "À propos de {field}",
+        "priceSinceDetail": "Une date passée ajoute le prix à l'historique du prix de vente (aussi pour le canal principal) ; il ne devient le prix actuel que si aucun prix plus récent n'existe."
     },
     "channelPrice": {
         "title": "Prix d'un canal",
-        "intro": "Fixez ou calculez un prix pour tous les produits sélectionnés.",
-        "target": "Prix à modifier",
         "mode": "Nouveau prix",
         "modes": {
             "fixed": "Montant fixe",

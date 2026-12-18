@@ -54,6 +54,7 @@ const listError = firstError(loadError, channelsError);
 const reloadList = () => Promise.all([load(), loadChannels()]);
 
 const modalOpen = ref(false);
+const productSummary = ref('');
 const typesOpen = ref(false);
 const batchOpen = ref(false);
 const { target: moving, open: moveOpen } = useModalTarget();
@@ -211,8 +212,8 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
             />
         </BaseCard>
 
-        <FormModal v-model:open="modalOpen" size="lg" :context="editing?.displayName" :title="modalTitle">
-            <ProductForm :product="editing" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
+        <FormModal v-model:open="modalOpen" size="lg" :context="productSummary" :title="modalTitle">
+            <ProductForm v-model:summary="productSummary" :product="editing" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
         </FormModal>
         <FormModal v-model:open="moveOpen" size="lg" :context="moving?.displayName" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
             <MoveVariantForm v-if="moving" :product="moving" :products="activeProducts" :submit="(payload) => moveVariant(moving.id, payload)" @moved="onMoved" @cancel="moving = null" />
@@ -224,7 +225,7 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
             <StockHistory v-if="viewingStock" :product="viewingStock" />
         </BaseModal>
         <ProductTypesModal v-model:open="typesOpen" @saved="onTypeSaved" @renamed="load" @changed="load" />
-        <FormModal v-model:open="batchOpen" size="lg" :context="t('products.selection.count', filters.selectedIds.value.length)" :title="t('products.page.batchTitle')" :focus-field="false">
+        <FormModal v-model:open="batchOpen" size="lg" :context="t('products.batch.intro', filters.selectedIds.value.length)" :title="t('products.page.batchTitle')" :focus-field="false">
             <ProductBatchForm :count="filters.selectedIds.value.length" :products="selectedProducts" :channels="channels" :submit="submitBatch" @saved="onBatchSaved" @cancel="batchOpen = false" />
         </FormModal>
     </AppLayout>

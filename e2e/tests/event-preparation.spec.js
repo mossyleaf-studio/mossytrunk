@@ -108,7 +108,7 @@ test('prepare a restock from the event page, ordered a lead time before its read
     await expect(dialog.getByRole('radio', { name: 'Une date' })).toHaveCount(0);
     await expect(dialog.getByRole('combobox', { name: 'Événement' })).toHaveCount(0);
     await choose(page, dialog.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
-    await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande (jours)' })).toHaveValue('7');
+    await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' })).toHaveValue('7');
     await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} préparé.`);
 

@@ -16,12 +16,14 @@ test('create a product with variants and a suggested reference, then change its 
 
     await page.goto('/products');
     await page.getByRole('button', { name: 'Nouveau produit' }).click();
-    const form = page.getByRole('dialog', { name: 'Nouveau produit' }).locator('form');
+    const dialog = page.getByRole('dialog', { name: 'Nouveau produit' });
+    const form = dialog.locator('form');
+    await expect(dialog).toHaveAccessibleDescription('Sans type · produit unique');
     await choose(page, form.getByRole('combobox', { name: 'Type' }), type.name);
     await form.getByLabel('Nom').fill(name);
     await form.getByRole('button', { name: 'Référence et stock' }).click();
     await expect(form.getByLabel('Référence')).toHaveValue(new RegExp(`^${type.code}-TSH`));
-    await form.getByLabel(/^Prix .+ \(canal principal\)$/).fill('20');
+    await form.getByLabel(/^Prix .+ principal$/).fill('20');
     await form.getByRole('button', { name: 'Mousse', exact: true }).click();
     await form.getByRole('button', { name: 'Fougère', exact: true }).click();
     await expect(form.getByRole('button', { name: 'Fougère', exact: true })).toHaveAttribute('data-state', 'on');
@@ -42,7 +44,7 @@ test('create a product with variants and a suggested reference, then change its 
     await expect(edit.getByLabel('Référence')).toHaveValue(new RegExp(`^${type.code}-TSH`));
     await expect(edit.getByText('Pas encore acheté')).toBeVisible();
     await edit.getByLabel('Référence').fill(reference);
-    await edit.getByLabel(/^Prix .+ \(canal principal\)$/).fill('25');
+    await edit.getByLabel(/^Prix .+ principal$/).fill('25');
     await edit.getByRole('button', { name: 'Enregistrer' }).click();
 
     await expect(page.getByTestId('toast').last()).toContainText('mis à jour');
@@ -60,6 +62,44 @@ test('shows validation errors inline', async ({ page }) => {
     await expect(form.getByRole('group', { name: 'Type', exact: true }).getByRole('alert')).toBeVisible();
 });
 
+test('a reference error opens the reference section and focuses its field', async ({ page, request }) => {
+    const type = await createType(request, unique('Carte'));
+    await page.route('**/api/products', (route) => (route.request().method() === 'POST'
+        ? route.fulfill({ status: 422, json: { detail: 'Invalide', violations: [{ propertyPath: 'reference', title: 'Référence déjà utilisée.' }] } })
+        : route.fallback()));
+
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Nouveau produit' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouveau produit' }).locator('form');
+    await choose(page, form.getByRole('combobox', { name: 'Type' }), type.name);
+    await form.getByLabel('Nom').fill(unique('Héron'));
+    await form.getByLabel(/^Prix .+ principal$/).fill('5');
+    await expect(form.getByLabel('Référence')).toBeHidden();
+    await form.getByRole('button', { name: 'Ajouter le produit' }).click();
+
+    await expect(form.getByText('1 champ à corriger.')).toBeVisible();
+    await expect(form.getByLabel('Référence')).toBeFocused();
+});
+
+test('nature is a segmented choice and secondary channels follow the main price while empty', async ({ page, request }) => {
+    const shop = unique('Boutique');
+    await request.post('/api/sales-channels', { data: { name: shop, kind: 'online' } });
+
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Nouveau produit' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouveau produit' }).locator('form');
+    await expect(form.getByText('Article : vendu sur les canaux, avec un prix')).toBeVisible();
+    await expect(form.getByLabel(`Prix ${shop}`)).toBeVisible();
+    await expect(form.getByText(/^suit /)).toBeVisible();
+    await form.getByLabel(`Prix ${shop}`).fill('7');
+    await form.getByLabel(`Prix ${shop}`).press('Tab');
+    await expect(form.getByText(/^suit /)).toHaveCount(0);
+
+    await form.getByRole('radio', { name: /^Fourniture/ }).click();
+    await expect(form.getByText('Fourniture : suivie en stock, jamais vendue')).toBeVisible();
+    await expect(form.getByLabel(/^Prix /)).toHaveCount(0);
+});
+
 test('create a type inline with its colour and display products as "Type Nom"', async ({ page, request }) => {
     const typeName = unique('Print');
 
@@ -75,8 +115,8 @@ test('create a type inline with its colour and display products as "Type Nom"', 
     expect(types.find((type) => type.name === typeName).color).toBe('#a3485a');
 
     await form.getByLabel('Nom').fill('Forêt');
-    await expect(form.getByRole('figure', { name: "Aperçu de l'étiquette" })).toContainText(`${typeName} Forêt`);
-    await form.getByLabel(/^Prix .+ \(canal principal\)$/).fill('15');
+    await expect(page.getByRole('dialog', { name: 'Nouveau produit' })).toHaveAccessibleDescription(`${typeName} Forêt · produit unique`);
+    await form.getByLabel(/^Prix .+ principal$/).fill('15');
     await form.getByRole('button', { name: 'Ajouter le produit' }).click();
 
     await expect(page.getByTestId('toast')).toContainText(`Produit « ${typeName} Forêt » ajouté.`);
@@ -115,7 +155,9 @@ test('filter by type and edit the selection in batch', async ({ page, request })
 
     await page.getByRole('button', { name: 'Modifier les produits' }).click();
     const batch = page.getByRole('dialog', { name: 'Modifier la sélection' });
-    await batch.getByLabel(/^Prix .+ \(canal principal\)$/).fill('5');
+    await expect(batch).toHaveAccessibleDescription('2 produits · ce qui reste vide ne change pas');
+    await expect(batch.getByRole('group', { name: 'Variantes à retirer' })).toHaveCount(0);
+    await batch.getByLabel(/^Prix .+ principal$/).fill('5');
     await batch.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('2');
     await batch.getByRole('group', { name: 'Variantes à ajouter' }).getByRole('button', { name: 'Brillant' }).click();
     await batch.getByRole('button', { name: 'Appliquer à 2 produits' }).click();
@@ -136,6 +178,30 @@ test('filter by type and edit the selection in batch', async ({ page, request })
     await expect(toAdd.getByRole('button', { name: 'Brillant' })).toHaveCount(0);
 });
 
+test('the batch price date explains itself in a popover and a channel price opens its fields', async ({ page, request }) => {
+    const type = await createType(request, unique('Carte'));
+    await createProduct(request, { name: 'Héron', sellingPrice: 300, type });
+    const shop = unique('Boutique');
+    await request.post('/api/sales-channels', { data: { name: shop, kind: 'online' } });
+
+    await page.goto('/products');
+    await pickOption(page, 'Type', type.name);
+    await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
+    await page.getByRole('button', { name: 'Modifier les produits' }).click();
+    const batch = page.getByRole('dialog', { name: 'Modifier la sélection' });
+    await expect(batch.getByText('vide : dès maintenant')).toBeVisible();
+    const info = batch.getByRole('button', { name: 'À propos de Prix à partir du' });
+    await info.click();
+    await expect(page.getByText(/Une date passée ajoute le prix à l'historique/)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText(/Une date passée ajoute le prix à l'historique/)).toHaveCount(0);
+    await expect(info).toBeFocused();
+
+    await expect(batch.getByLabel('Nouveau prix')).toHaveCount(0);
+    await choose(page, batch.getByRole('combobox', { name: "Prix d'un canal" }), shop);
+    await expect(batch.getByRole('combobox', { name: 'Nouveau prix' })).toBeVisible();
+});
+
 test('a batch price can start on a past day, kept in the price history', async ({ page, request }) => {
     const type = await createType(request, unique('Carte'));
     const card = await createProduct(request, { name: 'Héron', sellingPrice: 300, type });
@@ -146,7 +212,7 @@ test('a batch price can start on a past day, kept in the price history', async (
     await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
     await page.getByRole('button', { name: 'Modifier les produits' }).click();
     const batch = page.getByRole('dialog', { name: 'Modifier la sélection' });
-    await batch.getByLabel(/^Prix .+ \(canal principal\)$/).fill('3,50');
+    await batch.getByLabel(/^Prix .+ principal$/).fill('3,50');
     await fillDate(batch.getByRole('group', { name: 'Prix à partir du' }), since);
     await batch.getByRole('button', { name: 'Appliquer à 1 produit' }).click();
     await expect(page.getByTestId('toast')).toContainText('1 produit mis à jour.');

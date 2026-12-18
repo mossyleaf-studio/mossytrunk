@@ -82,7 +82,7 @@
     },
     "form": {
         "name": "Nom du design",
-        "nameHint": "Devient le nom des produits.",
+        "nameHint": "devient le nom des produits",
         "collection": "Collection",
         "declineOn": "Décliner sur",
         "gabarits": "Gabarits",

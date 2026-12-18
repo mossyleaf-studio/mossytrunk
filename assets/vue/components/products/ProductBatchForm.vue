@@ -1,5 +1,7 @@
 <script setup>
 import { computed, reactive } from 'vue';
+import { Info } from '@lucide/vue';
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
@@ -7,12 +9,14 @@ import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
+import IconButton from '../ui/IconButton.vue';
 import BatchChannelPrice from './BatchChannelPrice.vue';
 import VariantPicker from './VariantPicker.vue';
-import { channelPriceChangePayload, emptyChannelPriceChange, mainChannelOf } from '../../composables/useChannelPrices.js';
+import { UNCHANGED, channelPriceChangePayload, emptyChannelPriceChange, mainChannelOf } from '../../composables/useChannelPrices.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
 import { sameVariant } from '../../composables/useVariantStock.js';
@@ -28,7 +32,6 @@ const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
 const { activeTypes, variantsOf } = useProductTypes();
 
-const UNCHANGED = '__unchanged__';
 const typeOptions = computed(() => [
     { value: UNCHANGED, label: t('products.batch.unchanged') },
     ...activeTypes.value.map((type) => ({ value: type.id, label: type.name })),
@@ -39,6 +42,8 @@ const { saving, errors, run } = useFormSubmit();
 
 const mainChannel = computed(() => mainChannelOf(props.channels));
 const priced = computed(() => props.products.some((product) => product.kind !== 'supply'));
+const channelPriceable = computed(() => priced.value && props.channels.length > 0);
+const channelOptions = computed(() => [{ value: UNCHANGED, label: t('products.batch.unchanged') }, ...props.channels.map((channel) => ({ value: channel.id, label: channel.name }))]);
 const changeType = computed(() => form.typeId !== UNCHANGED);
 const union = (lists) => [...new Set(lists.flat())];
 const everyProductHas = (variant) => props.products.every((product) => product.variants.some((existing) => sameVariant(existing, variant)));
@@ -70,30 +75,50 @@ useFormDirty(dirty, () => form);
 <template>
     <form class="product-batch-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
 
-            <FormSection :description="t('products.batch.intro', count)">
-                <FormField v-if="priced" :label="mainChannel ? t('products.form.mainPrice', { channel: mainChannel.name }) : t('products.form.sellingPrice')" :error="errors.sellingPrice">
-                    <BaseMoneyField v-model="form.sellingPrice" class="control--short" />
+            <FormSection>
+                <FormRow v-if="priced">
+                    <FormField
+                        :label="mainChannel ? t('products.form.channelPrice', { channel: mainChannel.name }) : t('products.form.sellingPrice')"
+                        :aside="mainChannel ? t('products.form.main') : null"
+                        :error="errors.sellingPrice"
+                    >
+                        <BaseMoneyField v-model="form.sellingPrice" :placeholder="t('products.batch.unchanged')" />
+                    </FormField>
+                    <FormField as="group" :label="t('products.batch.priceSince')" :error="errors.priceSince">
+                        <template #aside>
+                            {{ t('products.batch.priceSinceAside') }}
+                            <PopoverRoot>
+                                <PopoverTrigger as-child><IconButton :icon="Info" :label="t('products.batch.priceSinceInfo', { field: t('products.batch.priceSince') })" /></PopoverTrigger>
+                                <PopoverPortal>
+                                    <PopoverContent class="popover product-batch-form__info" side="bottom" align="end" :side-offset="4">{{ t('products.batch.priceSinceDetail') }}</PopoverContent>
+                                </PopoverPortal>
+                            </PopoverRoot>
+                        </template>
+                        <BaseDatePicker v-model="form.priceSince" :aria-label="t('products.batch.priceSince')" />
+                    </FormField>
+                </FormRow>
+                <FormRow :tracks="channelPriceable ? '1 1 1' : '1 1'">
+                    <FormField as="group" :label="t('products.form.lowStockThreshold')" :error="errors.lowStockThreshold">
+                        <BaseNumberField v-model="form.lowStockThreshold" :min="0" :label="t('products.form.lowStockThreshold')" :placeholder="t('products.batch.unchanged')" />
+                    </FormField>
+                    <FormField as="group" :label="t('products.form.type')" :error="errors.typeId">
+                        <BaseSelect v-model="form.typeId" :options="typeOptions" :aria-label="t('products.batch.newType')" :class="{ 'product-batch-form__type--unchanged': !changeType }" />
+                    </FormField>
+                    <FormField v-if="channelPriceable" as="group" :label="t('products.channelPrice.title')" :error="errors['channelPrice.channelId']">
+                        <BaseSelect v-model="form.channelPrice.target" :options="channelOptions" :aria-label="t('products.channelPrice.title')" :class="{ 'product-batch-form__type--unchanged': form.channelPrice.target === UNCHANGED }" />
+                    </FormField>
+                </FormRow>
+                <FormField v-if="addable.length > 0" as="group" :label="t('products.batch.addVariants')" :error="errors.addVariants">
+                    <VariantPicker v-model="form.addVariants" :options="addable" />
                 </FormField>
-                <FormField v-if="priced" as="group" :label="t('products.batch.priceSince')" :error="errors.priceSince" :hint="t('products.batch.priceSinceHint')">
-                    <BaseDatePicker v-model="form.priceSince" :aria-label="t('products.batch.priceSince')" class="control--short" />
-                </FormField>
-                <FormField as="group" :label="t('products.form.lowStockThreshold')" :error="errors.lowStockThreshold" :hint="t('products.batch.lowStockThresholdHint')">
-                    <BaseNumberField v-model="form.lowStockThreshold" :min="0" :label="t('products.form.lowStockThreshold')" class="control--short" />
-                </FormField>
-                <FormField as="group" :label="t('products.form.type')" :error="errors.typeId">
-                    <BaseSelect v-model="form.typeId" :options="typeOptions" :aria-label="t('products.batch.newType')" :class="['control--medium', { 'product-batch-form__type--unchanged': !changeType }]" />
-                </FormField>
-                <FormField as="group" :label="t('products.batch.addVariants')" :error="errors.addVariants">
-                    <VariantPicker v-model="form.addVariants" :options="addable" :empty="t('products.batch.noTypeVariants')" />
-                </FormField>
-                <FormField as="group" :label="t('products.batch.removeVariants')" :error="errors.removeVariants">
-                    <VariantPicker v-model="form.removeVariants" :options="removable" :empty="t('products.batch.noProductVariants')" />
+                <FormField v-if="removable.length > 0" as="group" :label="t('products.batch.removeVariants')" :error="errors.removeVariants">
+                    <VariantPicker v-model="form.removeVariants" :options="removable" />
                 </FormField>
             </FormSection>
 
-            <BatchChannelPrice v-if="priced && channels.length" v-model="form.channelPrice" :channels="channels" :products="products" :errors="errors" />
+            <BatchChannelPrice v-if="channelPriceable && form.channelPrice.target !== UNCHANGED" v-model="form.channelPrice" :channels="channels" :products="products" :errors="errors" />
 
             <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
@@ -106,4 +131,8 @@ useFormDirty(dirty, () => form);
 <style scoped>
 .product-batch-form { display: flex; flex-direction: column; gap: var(--space-5); }
 .product-batch-form :deep(.product-batch-form__type--unchanged) { color: var(--color-muted); }
+</style>
+
+<style>
+.product-batch-form__info { max-width: 20rem; padding: var(--space-3); color: var(--color-text); font-size: var(--font-size-sm); line-height: 1.4; }
 </style>

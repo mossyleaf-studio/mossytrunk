@@ -54,12 +54,10 @@
         "addTarget": "Add a product or type",
         "targetNumber": "{condition}, option {target}",
         "removeTarget": "Remove option {number}",
-        "application": "Application",
         "manual": "Manual discount",
-        "automaticHint": "Applied automatically to orders meeting the conditions.",
-        "manualHint": "Chosen by hand on an order, when creating it or on its page. It applies to the whole order, after the automatic discounts.",
         "orderPrice": "Order price",
-        "save": "Save the discount"
+        "save": "Save the discount",
+        "manualAside": "otherwise applied automatically"
     },
     "status": {
         "running": "Running",

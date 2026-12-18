@@ -6,8 +6,8 @@ Where products are sold (a market stall, an online shop, direct sales), each wit
 
 - `help`: under the title the line "Chaque canal a ses prix et ses commandes." and the toggle "Comment ça marche ?" (`aria-expanded`) revealing the full explanation.
 - `list`: `/channels` "Canaux de vente": name link, kind as muted text after the name (Marché, En ligne, Vente directe), "Canal principal" success pill with a star, "Lié à {service}" or "Lié à aucun service", costs summary "Frais : …", edit and delete icons.
-- `add`: "Ajouter un canal": Nom ("Boutique Etsy"), Type cards (Marché: orders always have an event; En ligne; Vente directe), Service lié; toast "Canal « … » ajouté."
-- `edit-main`: editing the main channel "Marchés": the Type cards are disabled with the hint "Le canal principal reste un marché." (the API answers 422 to another kind).
+- `add`: "Ajouter un canal": Nom ("Boutique Etsy"), Type as a neutral segmented radio group (Marché, En ligne, Vente directe; the selected kind's hint sits on the label line), Service lié; toast "Canal « … » ajouté."
+- `edit-main`: editing the main channel "Marchés": the Type choices are disabled with the aside "Le canal principal reste un marché." (the API answers 422 to another kind).
 - `detail`: `/channels/{id}`: "Réglages" (Type, Service lié), "Modifier", and the red "Supprimer {nom}" first, set apart (trash icon, not on the main channel).
 - `costs`: card "Frais par commande": "Ajouter un frais" (Nom "Commission Etsy", Montant "€ par commande" or "% de la commande"), edit, delete; empty "Aucun frais. Ajouter un frais" (the add button sits in that line, not in the card header, until a cost exists).
 - `supplies`: card "Fournitures": chips of the supplies offered on this channel (they can be added to its orders).
@@ -28,7 +28,7 @@ Preconditions:
 - Fixtures: channels "Marchés" (main, offers "Pochette"), "Boutique Etsy", "Site web"; supplies "Pochette", "Enveloppe kraft", "Flyer"; ten "Sticker" products, each at its main price. The journey creates its own channels, named "Verify …".
 
 - **Look at the list.** Menu "Canaux de vente". `await page.goto('/channels')`. Heading "Canaux de vente", the link "Marchés" with the badge "Canal principal".
-- **Check the main channel.** `await page.getByRole('button', { name: 'Modifier Marchés' }).click()`. The dialog "Modifier le canal" (described by "Marchés") shows the hint "Le canal principal reste un marché." with the Type cards disabled; Esc closes it unsaved. There is no "Supprimer Marchés" button.
+- **Check the main channel.** `await page.getByRole('button', { name: 'Modifier Marchés' }).click()`. The dialog "Modifier le canal" (described by "Marchés") shows the aside "Le canal principal reste un marché." with the Type choices disabled; Esc closes it unsaved. There is no "Supprimer Marchés" button.
 - **Add two channels.** `await page.getByRole('button', { name: 'Ajouter un canal' }).click()`, `dialog.getByLabel('Nom').fill('Verify Boutique')`, `dialog.getByRole('radio', { name: /^En ligne/ }).click()`, `dialog.getByRole('button', { name: 'Ajouter le canal' }).click()`. Toast "Canal « Verify Boutique » ajouté." and the link in the list. Repeat for "Verify éphémère" with "Vente directe".
 - **Delete the throwaway one.** `page.getByRole('button', { name: 'Supprimer Verify éphémère' })`, then `page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le canal' })`. Toast "Canal « Verify éphémère » supprimé.".
 - **Edit.** Open the "Verify Boutique" link, `page.getByRole('button', { name: 'Modifier', exact: true })`: the dialog "Modifier le canal" (described by "Verify Boutique"); the name becomes "Verify Comptoir" and the type "Vente directe"; "Enregistrer le canal". Toast "Canal « Verify Comptoir » modifié." and the heading changes.

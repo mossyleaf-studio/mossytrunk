@@ -35,7 +35,8 @@
         "increment": "Increase"
     },
     "form": {
-        "optional": "optional"
+        "optional": "optional",
+        "errorSummary": "{count} field to fix. | {count} fields to fix."
     },
     "selection": {
         "label": "Selection",

@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import FormActions from '../ui/FormActions.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
@@ -34,13 +36,16 @@ useFormDirty(dirty, () => form);
 <template>
     <form class="donation-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
+            <FormErrors :errors="errors" />
             <FormSection>
-                <FormField :label="t('events.donationForm.amount')" :error="errors.amount">
-                    <BaseMoneyField v-model="form.amount" class="control--short" />
-                </FormField>
-                <FormField optional :label="t('events.donationForm.label')" :error="errors.label">
-                    <input v-model="form.label" type="text" :placeholder="t('events.donationForm.labelPlaceholder')">
-                </FormField>
+                <FormRow tracks="1 2">
+                    <FormField :label="t('events.donationForm.amount')" :error="errors.amount">
+                        <BaseMoneyField v-model="form.amount" />
+                    </FormField>
+                    <FormField optional :label="t('events.donationForm.label')" :error="errors.label">
+                        <input v-model="form.label" type="text" :placeholder="t('events.donationForm.labelPlaceholder')">
+                    </FormField>
+                </FormRow>
             </FormSection>
 
             <FormActions sticky>

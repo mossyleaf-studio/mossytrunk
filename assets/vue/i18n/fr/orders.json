@@ -40,21 +40,24 @@
     "draft": {
         "quantityOf": "Quantité {line}",
         "remove": "Supprimer {line}",
-        "empty": "Aucun article pour l'instant."
+        "unitPrice": "{price} l'unité"
     },
     "form": {
         "date": "Date",
         "channel": "Canal de vente",
-        "chooseEvent": "Choisir un événement",
         "event": "Événement",
-        "noEvent": "Aucun événement à cette date.",
+        "noEvent": "Aucun événement à cette date",
         "createEvent": "Créer un événement",
         "noLines": "Ajoutez au moins un produit.",
         "submit": "Enregistrer la commande",
         "items": "Articles",
         "manualDiscounts": "Remises manuelles",
         "note": "Commentaire",
-        "notePlaceholder": "Pour qui, pourquoi… (ex. cadeau pour l'anniversaire de Léa)"
+        "notePlaceholder": "Pour qui, pourquoi… (ex. cadeau pour l'anniversaire de Léa)",
+        "noEventThatDay": "aucun ce jour-là",
+        "create": "créer",
+        "itemsCount": "{count} article | {count} articles",
+        "unitsCount": "{count} unité | {count} unités"
     },
     "picker": {
         "quantity": "Quantité"

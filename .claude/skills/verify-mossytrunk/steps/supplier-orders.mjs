@@ -67,7 +67,7 @@ export default async ({ page, shot, choose }) => {
     const suppliers = page.getByRole('dialog', { name: 'Fournisseurs' });
     await suppliers.getByRole('textbox', { name: 'Nom', exact: true }).fill('Verify Papeterie');
     await suppliers.getByRole('textbox', { name: /^Contact/ }).fill('verify@papeterie.test');
-    await suppliers.getByRole('spinbutton', { name: 'Délai de commande (jours)' }).fill('7');
+    await suppliers.getByRole('spinbutton', { name: 'Délai de commande en jours' }).fill('7');
     await shot('supplier-filled');
     await suppliers.getByRole('button', { name: 'Ajouter le fournisseur' }).click();
     await said('Fournisseur « Verify Papeterie » enregistré.');

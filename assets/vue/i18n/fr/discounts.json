@@ -54,12 +54,10 @@
         "addTarget": "Ajouter un produit ou un type",
         "targetNumber": "{condition}, choix {target}",
         "removeTarget": "Retirer le choix {number}",
-        "application": "Application",
         "manual": "Remise manuelle",
-        "automaticHint": "Appliquée automatiquement aux commandes qui remplissent les conditions.",
-        "manualHint": "Choisie à la main sur une commande, à sa création ou sur sa fiche. Elle porte sur toute la commande, après les remises automatiques.",
         "orderPrice": "Prix de la commande",
-        "save": "Enregistrer la remise"
+        "save": "Enregistrer la remise",
+        "manualAside": "sinon appliquée automatiquement"
     },
     "status": {
         "running": "En cours",
