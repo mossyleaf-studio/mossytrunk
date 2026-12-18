@@ -11,10 +11,18 @@ test('the product report ranks what sold and opens its decision sheet', async ({
 
     await page.goto(`/reports/products?period=${event.startDate.slice(0, 4)}`);
     const palmares = page.getByRole('region', { name: 'Palmarès' });
+    await expect(page.getByText('Choisissez un produit')).toHaveCount(0);
+    await expect(palmares.getByRole('group', { name: 'Classer par' })).toBeVisible();
+    await expect(palmares.getByRole('heading')).toHaveCount(0);
     await palmares.getByRole('searchbox', { name: 'Rechercher un produit' }).fill(product.name);
     const row = palmares.getByRole('button', { name: `Voir le détail de ${product.displayName}` });
-    await expect(row).toContainText('3 vendus');
+    await expect(row).toContainText('15,00');
+    await expect(row).toHaveAttribute('aria-pressed', 'false');
+    const cells = await row.locator('span').evaluateAll((spans) => spans.filter((span) => span.children.length === 0 && span.textContent.trim() !== '').map((span) => { const box = span.getBoundingClientRect(); return box.top + box.height / 2; }));
+    expect(cells.length).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...cells) - Math.min(...cells)).toBeLessThan(4);
     await row.click();
+    await expect(row).toHaveAttribute('aria-pressed', 'true');
 
     await expect(page).toHaveURL(/product=/);
     const sheet = page.getByRole('article', { name: product.displayName });
@@ -32,6 +40,33 @@ test('the product report ranks what sold and opens its decision sheet', async ({
     await expect(page).not.toHaveURL(/product=/);
     await expect(sheet).toHaveCount(0);
 });
+
+for (const width of [1440, 1024, 390]) {
+    test(`the palmarès with its sheet open does not overflow at ${width} wide`, async ({ page, request }) => {
+        const event = await createEvent(request);
+        const product = await createProduct(request, { name: unique('Carte'), sellingPrice: 500 });
+        await restock(request, product, { quantity: 20, totalPaid: 2_000 });
+        await request.post('/api/orders', { data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: product.id, variant: null, quantity: 3 }] } });
+        await page.setViewportSize({ width, height: 900 });
+
+        await page.goto(`/reports/products?period=${event.startDate.slice(0, 4)}&product=${product.id}`);
+        await expect(page.getByRole('article', { name: product.displayName })).toBeVisible();
+        const palmares = page.getByRole('region', { name: 'Palmarès' });
+        const margin = palmares.getByRole('button', { name: 'Marge', exact: true });
+        await expect(margin).toBeVisible();
+        await margin.scrollIntoViewIfNeeded();
+        const box = await margin.boundingBox();
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        const [units, rate, figure] = await palmares.locator('.palmares__head span').evaluateAll((spans) => spans.filter((span) => span.textContent.trim() !== '').map((span) => span.getBoundingClientRect().left));
+        expect(units).toBeLessThan(rate);
+        if (width > 640) {
+            expect(rate).toBeLessThan(figure);
+            const rowUnits = await palmares.locator('.palmares__row .palmares__units').first().evaluate((span) => span.getBoundingClientRect().left);
+            expect(Math.abs(rowUnits - units)).toBeLessThan(2);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
+}
 
 test('the report tells what sold at full price from what sold discounted', async ({ page, request }) => {
     const event = await createEvent(request);
@@ -57,7 +92,9 @@ test('the report tells what sold at full price from what sold discounted', async
     await palmares.getByRole('searchbox', { name: 'Rechercher un produit' }).fill(product.name);
     await palmares.getByRole('button', { name: 'Articles vendus', exact: true }).click();
     const palmaresRow = palmares.getByRole('button', { name: `Voir le détail de ${product.displayName}` });
-    await expect(palmaresRow).toContainText('5 vendus, dont 3 remisés');
+    await expect(palmaresRow).toContainText(/\b5\b/);
+    await expect(palmaresRow.locator('.palmares__rate')).not.toBeEmpty();
+    await expect(palmares.getByText('Au plein tarif')).toBeVisible();
 
     await palmaresRow.click();
     const receipt = page.getByRole('article', { name: product.displayName }).getByRole('region', { name: "D'où vient la marge" });
