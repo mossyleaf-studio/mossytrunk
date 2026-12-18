@@ -51,6 +51,14 @@ final class StockLotsTest extends TestCase
         self::assertSame(100, $this->lots->nextUnitCost()?->amount());
     }
 
+    public function testDrawingNothingOrANegativeNumberOfUnitsTakesNothing(): void
+    {
+        $lot = $this->add(4, 400, '2026-01-01');
+
+        self::assertSame([0, 0, 0, 0], [$this->lots->draw(0)->quantity, $this->lots->draw(-3)->quantity, $this->lots->draw(0)->cost->amount(), $this->lots->draw(-3)->cost->amount()]);
+        self::assertSame(4, $lot->remaining());
+    }
+
     public function testDrawingMoreThanTheLotsHoldTakesOnlyWhatIsThere(): void
     {
         $this->add(2, 200, '2026-01-01');
@@ -78,6 +86,17 @@ final class StockLotsTest extends TestCase
         $this->lots->rebalance(12);
 
         self::assertSame([2, 10], [$first->remaining(), $second->remaining()]);
+    }
+
+    public function testRebalancingToTheBalanceAlreadyThereChangesNothing(): void
+    {
+        $first = $this->add(10, 500, '2026-01-01');
+        $second = $this->add(10, 1_000, '2026-02-01');
+        $this->lots->draw(5);
+
+        $this->lots->rebalance(15);
+
+        self::assertSame([5, 10], [$first->remaining(), $second->remaining()]);
     }
 
     public function testANegativeBalanceLeavesNoUnitInTheLots(): void

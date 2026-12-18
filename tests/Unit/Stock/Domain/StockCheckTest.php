@@ -49,6 +49,15 @@ final class StockCheckTest extends TestCase
         self::assertSame(1, $check->unexplainedUnits());
     }
 
+    public function testNothingOrANegativeNumberOfUnitsExplainsNothing(): void
+    {
+        $check = $this->check(7);
+        $key = new ItemKey($this->sticker->id(), null);
+
+        self::assertSame([0, 0], [$check->explain($key, 0)->quantity, $check->explain($key, -2)->quantity]);
+        self::assertSame(3, $check->unexplainedUnits());
+    }
+
     public function testAnOrderCannotExplainMoreThanWhatIsMissing(): void
     {
         $check = $this->check(9);
