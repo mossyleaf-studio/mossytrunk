@@ -192,7 +192,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
     font-weight: 500;
 }
 
-.supplier-order-form__total strong { font-family: var(--font-display); font-size: 1.2rem; font-weight: 400; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.supplier-order-form__total strong { font-family: var(--font-display); font-size: var(--font-size-xl); font-weight: 400; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .supplier-order-form__draft { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-accent-soft); font-size: var(--font-size-md); }
 .supplier-order-form__in-euros { color: var(--color-muted); font-size: var(--font-size-sm); }
 .supplier-order-form__deduced { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }

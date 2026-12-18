@@ -98,7 +98,7 @@ async function onSubmit() {
 .declination { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border: 0.0625rem solid var(--color-border); border-top: 0.25rem solid var(--color-warning); border-radius: var(--radius); background: var(--color-surface); }
 .declination--ready { border-top-color: var(--color-accent); }
 .declination__header { display: flex; align-items: center; gap: var(--space-2); }
-.declination__gabarit { flex: 1; margin: 0; font-size: 1.1rem; }
+.declination__gabarit { flex: 1; margin: 0; font-size: var(--font-size-lg); }
 .declination__checklist { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius); background: var(--color-bg); }
 .declination__adaptation { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 .declination__adaptation--done { color: var(--color-muted); text-decoration: line-through; }

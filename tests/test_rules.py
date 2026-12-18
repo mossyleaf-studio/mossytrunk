@@ -779,6 +779,57 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.spacing(".a { margin: 0; }\n", path="assets/styles/base.css"))
         self.assertEqual(1, len(self.spacing(".a { margin: 0; }\n", {"assets/styles/gone.css": 1})))
 
+    def vue(self, rule, text, config=None, path="assets/vue/components/a/A.vue"):
+        return [why for _, _, why in rules_local.PER_REPO[rule](".", [(path, text)], config or {})]
+
+    def styled(self, rule, css, config=None, path="assets/vue/components/a/A.vue"):
+        return self.vue(rule, "<template><div /></template>\n<style scoped>\n%s</style>\n" % css, config, path)
+
+    def test_font_sizes_use_the_tokens(self):
+        self.assertEqual(1, len(self.styled("font-size-scale", ".a { font-size: 1.35rem; }\n")))
+        self.assertEqual(1, len(self.styled("font-size-scale", ".a { font-size: 14px; }\n", path="assets/styles/base.css")))
+        for allowed in ("font-size: var(--font-size-lg);", "font-size: inherit;", "font-size: 100%;", "width: 6rem;", "padding: 0.5rem;"):
+            self.assertEqual([], self.styled("font-size-scale", ".a { %s }\n" % allowed), allowed)
+
+    def test_font_size_offenders_are_a_ratchet(self):
+        css, path = ".a { font-size: 1.35rem; }\n.b { font-size: 1rem; }\n", "assets/vue/components/a/A.vue"
+        self.assertEqual([], self.styled("font-size-scale", css, {"fontSizeScale": {path: 2}}))
+        self.assertEqual(1, len(self.styled("font-size-scale", css, {"fontSizeScale": {path: 1}})))
+        self.assertEqual(1, len(self.styled("font-size-scale", css, {"fontSizeScale": {path: 3}})))
+
+    FIELD = "<FormField %s>\n<BaseMoneyField :placeholder=\"formatCents(price)\" />\n</FormField>\n"
+
+    def test_a_computed_default_is_marked_in_its_field(self):
+        self.assertEqual(1, len(self.vue("computed-default", self.FIELD % ':label="x"')))
+        self.assertEqual([], self.vue("computed-default", self.FIELD % ':label="x" :aside="t(\'follows\', { a: b => c })"'))
+        self.assertEqual(1, len(self.vue("computed-default", self.FIELD % ':aside="x"' + "<FormField :label=\"y\"><input :placeholder=\"p\"></FormField>")))
+        self.assertEqual([], self.vue("computed-default", "<input :placeholder=\"t('a.example')\">"))
+
+    def test_a_computed_default_allow_needs_a_reason_and_a_hit(self):
+        path = "assets/vue/components/a/A.vue"
+        self.assertEqual([], self.vue("computed-default", self.FIELD % "", {"computedDefault": {path: "forwards the prop"}}))
+        self.assertEqual(1, len(self.vue("computed-default", "<input>", {"computedDefault": {path: "forwards the prop"}})))
+
+    def test_an_accent_border_means_a_state(self):
+        for decorative in (".a { border-left: 0.25rem solid var(--color-accent); }", ".a { border: 0.0625rem solid var(--color-accent-soft); }", ".b { border-color: var(--color-accent); }"):
+            self.assertEqual(1, len(self.styled("accent-border", decorative + "\n")), decorative)
+        for state in (".a--selected { border-color: var(--color-accent); }", ".a[data-state='on'] { border-top-color: var(--color-accent); }", ".a:hover { border-color: var(--color-accent); }", ".a:focus-visible { border-color: var(--color-accent); }", ".a__done { border: 1px solid var(--color-accent); }", ".a { border-color: var(--color-subtle); background: var(--color-accent); }"):
+            self.assertEqual([], self.styled("accent-border", state + "\n"), state)
+        self.assertEqual(1, len(self.styled("accent-border", "@media (width < 40rem) {\n.a { border-color: var(--color-accent); }\n}\n")))
+
+    def test_an_accent_border_allow_needs_a_hit(self):
+        path = "assets/vue/components/a/A.vue"
+        self.assertEqual([], self.styled("accent-border", ".a--next { border-color: var(--color-accent); }\n", {"accentBorder": {path: "the next lot"}}))
+        self.assertEqual(1, len(self.styled("accent-border", ".a { color: red; }\n", {"accentBorder": {path: "the next lot"}})))
+
+    def test_tables_go_through_data_table(self):
+        self.assertEqual(1, len(self.vue("data-table", "<template><table /></template>")))
+        self.assertEqual([], self.vue("data-table", "<template><table /></template>", path="assets/vue/components/ui/DataTable.vue"))
+        self.assertEqual([], self.vue("data-table", "<template><DataTable /></template>"))
+        path = "assets/vue/components/a/A.vue"
+        self.assertEqual([], self.vue("data-table", "<template><table /></template>", {"dataTable": {path: "editable lines"}}))
+        self.assertEqual(1, len(self.vue("data-table", "<template><div /></template>", {"dataTable": {path: "editable lines"}})))
+
     def merge_keys(self, body):
         files = [("src/Order/Domain/Order.php", "class Order {\n    private function mergeObstacleWith(self $other): ?string\n    {\n%s    }\n}\n" % body)]
         config = {"mergeKeys": {"src/Order/Domain/Order.php": ["eventId", "source", "channelId"]}}

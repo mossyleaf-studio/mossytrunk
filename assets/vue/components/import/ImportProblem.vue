@@ -34,7 +34,7 @@ const { t } = useI18n();
     border: none;
     background: none;
     cursor: pointer;
-    font-size: 1.2rem;
+    font-size: var(--font-size-xl);
     line-height: 1;
     color: var(--color-muted);
 }

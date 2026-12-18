@@ -59,11 +59,11 @@ const { t } = useI18n();
 
 <style scoped>
 .sales-target { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 0.0625rem solid var(--color-border); }
-.sales-target__title { margin: 0 0 var(--space-3); font-size: 1.2rem; color: var(--color-muted); }
+.sales-target__title { margin: 0 0 var(--space-3); font-size: var(--font-size-xl); color: var(--color-muted); }
 .sales-target__figures { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); margin: 0 0 var(--space-3); }
 .sales-target__figure dt { font-size: var(--font-size-xs); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--color-muted); }
 .sales-target__figure dd { margin: var(--space-1) 0 0; font-family: var(--font-display); font-size: 1.75rem; line-height: 1.1; }
 .sales-target__figure--usual dd { font-family: inherit; font-size: var(--font-size); color: var(--color-muted); }
-.sales-target__reached { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: 1.25rem; }
+.sales-target__reached { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: var(--font-size-xl); }
 .sales-target__hint { margin: 0; font-size: var(--font-size-md); color: var(--color-muted); }
 </style>

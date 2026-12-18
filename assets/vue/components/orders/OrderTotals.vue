@@ -65,7 +65,7 @@ const { t } = useI18n();
     margin-top: var(--space-1);
     padding-top: var(--space-2);
     border-top: 0.0625rem solid var(--color-border);
-    font-size: 1.125rem;
+    font-size: var(--font-size-lg);
     font-weight: 600;
 }
 </style>

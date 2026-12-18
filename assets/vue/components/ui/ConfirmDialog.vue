@@ -45,7 +45,7 @@ const emit = defineEmits(['confirm', 'closeAutoFocus']);
 </template>
 
 <style>
-.confirm-dialog__consequence { flex: none; margin: 0; font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.confirm-dialog__consequence { flex: none; margin: 0; font-size: var(--font-size-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
 .confirm-dialog__message { min-height: 0; margin: 0; overflow-y: auto; color: var(--color-muted); font-size: var(--font-size-md); }
 .confirm-dialog__actions { flex: none; padding-top: var(--space-3); }
 </style>

@@ -291,6 +291,37 @@
         "assets/vue/components/settings/ServicePicker.vue": 2,
         "assets/vue/components/ui/DataTable.vue": 1
     },
+    "fontSizeScale": {
+        "assets/styles/base.css": 2,
+        "assets/vue/components/events/SalesTarget.vue": 1,
+        "assets/vue/components/products/PriceHistory.vue": 1,
+        "assets/vue/components/purchasing/SupplierOrderReception.vue": 2,
+        "assets/vue/components/reporting/ResultReceipt.vue": 1,
+        "assets/vue/components/reports/ProductPalmares.vue": 1,
+        "assets/vue/components/reports/ProductSheet.vue": 1,
+        "assets/vue/components/reports/VerdictTiles.vue": 1,
+        "assets/vue/components/settings/ConnectedServices.vue": 1,
+        "assets/vue/components/settings/ServicePicker.vue": 1,
+        "assets/vue/components/stock/StockDiscrepancies.vue": 1,
+        "assets/vue/components/ui/DataTable.vue": 1,
+        "assets/vue/layouts/AppLayout.vue": 1,
+        "assets/vue/pages/AccountingPage.vue": 1,
+        "assets/vue/pages/DesignsPage.vue": 2
+    },
+    "computedDefault": {
+        "assets/vue/components/ui/BaseMoneyField.vue": "forwards the placeholder prop to its input: the field that binds the value owns the aside",
+        "assets/vue/components/ui/BaseNumberField.vue": "forwards the placeholder prop to its input: the field that binds the value owns the aside",
+        "assets/vue/components/ui/CreatableSelect.vue": "forwards its placeholder props to the select and the name input: the field that binds the value owns the aside",
+        "assets/vue/components/planning/ReadyMarginField.vue": "forwards the placeholder prop to its input: EventForm binds the value and carries the aside",
+        "assets/vue/components/settings/ServiceForm.vue": "the placeholder of a secret field is the masked hint of the kept secret, not a default that the field would take when left empty"
+    },
+    "accentBorder": {
+        "assets/vue/components/accounting/PeriodLedger.vue": "the accent top border marks a declared period, a done state",
+        "assets/vue/components/stock/LotStrip.vue": "the accent border marks the next lot to be consumed, the current one of the strip"
+    },
+    "dataTable": {
+        "assets/vue/components/purchasing/SupplierOrderLineRows.vue": "editable lines in a form, not a read-only table of data"
+    },
     "paramLimits": {
         "src/Product/Application/BatchUpdateProducts/BatchUpdateProductsHandler.php::__construct": 8,
         "src/Product/Application/UpdateProduct/UpdateProductHandler.php::__construct": 8

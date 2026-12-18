@@ -129,7 +129,7 @@ const tip = (product, index) => t('reports-concentration.tip', {
 
 <style scoped>
 .concentration { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; }
-.concentration__headline { margin: 0; color: var(--color-ink); font-family: var(--font-display); font-size: 1.25rem; line-height: 1.3; }
+.concentration__headline { margin: 0; color: var(--color-ink); font-family: var(--font-display); font-size: var(--font-size-xl); line-height: 1.3; }
 
 .concentration__how { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); line-height: 1.5; }
 

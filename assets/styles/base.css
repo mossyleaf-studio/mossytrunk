@@ -14,7 +14,7 @@ body {
 
 h1, h2, h3 { line-height: 1.2; margin: 0 0 var(--space-3); font-family: var(--font-display); font-weight: 400; }
 h1 { font-size: 1.9rem; }
-h2 { font-size: 1.2rem; }
+h2 { font-size: var(--font-size-xl); }
 h3 { font-size: 1rem; }
 
 a { color: var(--color-ink); text-decoration-color: var(--color-border-strong); text-underline-offset: 0.1875rem; transition: text-decoration-color var(--transition); }

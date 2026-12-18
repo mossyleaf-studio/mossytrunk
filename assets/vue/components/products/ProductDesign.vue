@@ -83,7 +83,7 @@ function onSubmit() {
 .product-design__link { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); color: var(--color-text); text-decoration: none; transition: border-color var(--transition); }
 .product-design__link:hover { border-color: var(--color-ink); }
 .product-design__link svg { flex: none; color: var(--color-accent); }
-.product-design__link strong { display: block; font-family: var(--font-display); font-size: 1.2rem; font-weight: 400; }
+.product-design__link strong { display: block; font-family: var(--font-display); font-size: var(--font-size-xl); font-weight: 400; }
 .product-design__intro { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .product-design__hint { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
 .product-design__choices { display: flex; gap: var(--space-2); flex-wrap: wrap; }

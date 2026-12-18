@@ -58,7 +58,7 @@ const { t } = useI18n();
 
 .event-list__link { display: flex; flex-direction: column; min-width: 0; color: inherit; text-decoration: none; }
 .event-list__link:hover .event-list__name { text-decoration: underline; text-underline-offset: 0.1875rem; }
-.event-list__name { font-family: var(--font-display); font-size: 1.2rem; line-height: 1.25; }
+.event-list__name { font-family: var(--font-display); font-size: var(--font-size-xl); line-height: 1.25; }
 .event-list__meta { color: var(--color-muted); font-size: var(--font-size-md); }
 
 .event-list__figures { display: flex; gap: var(--space-5); margin: 0; }

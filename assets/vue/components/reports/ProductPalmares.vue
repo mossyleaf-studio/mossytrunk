@@ -175,7 +175,7 @@ const figure = (product) => (sort.value === 'units' ? t('reports.palmares.units'
 .palmares__row:hover { background: var(--color-surface); }
 .palmares__row:focus-visible { outline-offset: -0.125rem; }
 .palmares__row--selected { border-left-color: var(--color-accent); background: var(--color-surface); }
-.palmares__rank { color: var(--color-subtle); font-family: var(--font-display); font-size: 1.1rem; font-variant-numeric: tabular-nums; text-align: right; }
+.palmares__rank { color: var(--color-subtle); font-family: var(--font-display); font-size: var(--font-size-lg); font-variant-numeric: tabular-nums; text-align: right; }
 .palmares__name { display: flex; flex-direction: column; min-width: 0; overflow: hidden; font-size: var(--font-size); text-overflow: ellipsis; white-space: nowrap; }
 .palmares__product { overflow: hidden; text-overflow: ellipsis; }
 .palmares__meta { overflow: hidden; color: var(--color-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; }

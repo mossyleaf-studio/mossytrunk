@@ -200,7 +200,7 @@ onMounted(reload);
 
 .designs-page__shelf-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 .designs-page__shelf-heading { min-width: 0; }
-.designs-page__shelf-title { margin: 0; font-size: 1.5rem; line-height: 1.2; }
+.designs-page__shelf-title { margin: 0; font-size: var(--font-size-2xl); line-height: 1.2; }
 .designs-page__description { max-width: 40rem; margin: var(--space-1) 0 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .designs-page__bench-switch { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-md); white-space: nowrap; }
 

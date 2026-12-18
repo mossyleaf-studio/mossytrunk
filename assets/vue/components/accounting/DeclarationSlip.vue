@@ -96,13 +96,13 @@ const over = computed(() => !['current', 'upcoming', 'inactive'].includes(props.
     gap: var(--space-4);
     padding: var(--space-5);
     border: 0.0625rem solid var(--color-border);
-    border-left: 0.25rem solid var(--color-accent);
+    border-left: 0.25rem solid var(--color-subtle);
     border-radius: var(--radius);
     background: var(--color-surface);
 }
 
 .declaration-slip__header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
-.declaration-slip__period { margin: 0; font-size: 1.5rem; }
+.declaration-slip__period { margin: 0; font-size: var(--font-size-2xl); }
 .declaration-slip__dates { margin: var(--space-1) 0 0; color: var(--color-muted); font-size: var(--font-size-md); }
 
 .declaration-slip__line {
@@ -119,7 +119,7 @@ const over = computed(() => !['current', 'upcoming', 'inactive'].includes(props.
 .declaration-slip__box { display: flex; flex-direction: column; }
 .declaration-slip__box-label { font-weight: 600; }
 .declaration-slip__box-hint { color: var(--color-muted); font-size: var(--font-size-md); }
-.declaration-slip__amount { font-family: var(--font-display); font-size: 2.5rem; line-height: 1; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.declaration-slip__amount { font-family: var(--font-display); font-size: var(--font-size-4xl); line-height: 1; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 
 .declaration-slip__facts { display: flex; gap: var(--space-6); flex-wrap: wrap; margin: 0; }
 .declaration-slip__facts dt { color: var(--color-muted); font-size: var(--font-size-sm); }
@@ -132,6 +132,6 @@ const over = computed(() => !['current', 'upcoming', 'inactive'].includes(props.
 
 @media (max-width: 40rem) {
     .declaration-slip__line { flex-direction: column; align-items: flex-start; }
-    .declaration-slip__amount { font-size: 2rem; }
+    .declaration-slip__amount { font-size: var(--font-size-3xl); }
 }
 </style>

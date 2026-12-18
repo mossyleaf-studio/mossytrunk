@@ -64,7 +64,7 @@ const expandable = computed(() => props.lines.some((line) => hasDetail(line.key)
 }
 
 .receipt__summary { display: flex; flex-direction: column; gap: var(--space-1); }
-.receipt__title { margin: 0; font-size: 1.2rem; color: var(--color-muted); }
+.receipt__title { margin: 0; font-size: var(--font-size-xl); color: var(--color-muted); }
 
 .receipt__result {
     margin: 0;
@@ -115,12 +115,12 @@ const expandable = computed(() => props.lines.some((line) => hasDetail(line.key)
     padding-top: var(--space-3);
     border-top: 0.1875rem double var(--color-ink);
     border-bottom: none;
-    font-size: 1.1rem;
+    font-size: var(--font-size-lg);
     font-weight: 700;
 }
 
 @media (max-width: 56rem) {
     .receipt { grid-template-columns: 1fr; gap: var(--space-4); padding: var(--space-5); }
-    .receipt__result { font-size: 2.5rem; }
+    .receipt__result { font-size: var(--font-size-4xl); }
 }
 </style>

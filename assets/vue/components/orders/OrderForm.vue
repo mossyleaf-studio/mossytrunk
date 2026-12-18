@@ -132,5 +132,5 @@ const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds
 
 .order-form__discounts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .order-form__total { display: inline-flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
-.order-form__total strong { color: var(--color-ink); font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.order-form__total strong { color: var(--color-ink); font-size: var(--font-size-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
 </style>

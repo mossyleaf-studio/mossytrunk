@@ -187,8 +187,16 @@ def off_scale_tokens(path, text):
                 yield line_of(text, offset + token.start()), token.group(1)
 
 
+def ratchet(counted, limits, key, noun, hint):
+    for path in sorted(set(counted) | set(limits)):
+        lines, limit = counted.get(path, []), limits.get(path, 0)
+        if len(lines) > limit:
+            yield path, lines[limit], "%d raw %s, the ratchet allows %d: %s" % (len(lines), noun, limit, hint)
+        elif len(lines) < limit:
+            yield "rules.json", 1, "%s has %d raw %s: lower its %s entry from %d" % (path, len(lines), noun, key, limit)
+
+
 def rule_spacing_scale(root, files, config):
-    limits = config.get("spacingScale", {})
     counted = {}
     for path, text in files:
         if not path.startswith("assets/"):
@@ -198,12 +206,80 @@ def rule_spacing_scale(root, files, config):
             counted[path] = lines
         for number, name in off_scale_tokens(path, text):
             yield path, number, "%s is off the spacing scale (1, 2, 4, 8, 12, 16, 24, 32, 48, 64 px)" % name
-    for path in sorted(set(counted) | set(limits)):
-        lines, limit = counted.get(path, []), limits.get(path, 0)
-        if len(lines) > limit:
-            yield path, lines[limit], "%d raw spacing values, the ratchet allows %d: use a --space-* token" % (len(lines), limit)
-        elif len(lines) < limit:
-            yield "rules.json", 1, "%s has %d raw spacing values: lower its spacingScale entry from %d" % (path, len(lines), limit)
+    yield from ratchet(counted, config.get("spacingScale", {}), "spacingScale", "spacing values", "use a --space-* token")
+
+
+FONT_SIZE_DECLARATION = re.compile(r"(?<![\w-])font-size\s*:\s*([^;{}]+)")
+FONT_SIZE_TOKEN_USE = re.compile(r"var\(\s*--font-size[\w-]*\s*\)")
+
+
+def raw_font_sizes(path, text):
+    for offset, css in style_sources(path, text):
+        for declaration in FONT_SIZE_DECLARATION.finditer(css):
+            if SPACING_RAW_LENGTH.search(FONT_SIZE_TOKEN_USE.sub("", declaration.group(1))):
+                yield line_of(text, offset + declaration.start())
+
+
+def rule_font_size_scale(root, files, config):
+    counted = {path: lines for path, text in files if path.startswith("assets/") and (lines := list(raw_font_sizes(path, text)))}
+    yield from ratchet(counted, config.get("fontSizeScale", {}), "fontSizeScale", "font sizes", "use a --font-size-* token (add a step to tokens.css when none is within 0.05rem)")
+
+
+def allowed_files(config, key, flagged, why):
+    reasons = config.get(key, {})
+    for path, number in flagged:
+        if path not in reasons:
+            yield path, number, why
+    flagged_paths = {path for path, _ in flagged}
+    for path in reasons:
+        if path not in flagged_paths:
+            yield "rules.json", 1, "%s no longer needs its %s entry: remove it" % (path, key)
+
+
+PLACEHOLDER_BINDING = re.compile(r':placeholder="([^"]*)"')
+FORM_FIELD_TAG = re.compile(r"<FormField\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>")
+
+
+def has_aside(template, offset):
+    start = template.rfind("<FormField", 0, offset)
+    if start < 0 or "</FormField>" in template[start:offset]:
+        return False
+    tag = FORM_FIELD_TAG.match(template, start)
+    return bool(tag) and ":aside=" in tag.group(0)
+
+
+def unmarked_defaults(path, text):
+    for binding in PLACEHOLDER_BINDING.finditer(text):
+        if not re.search(r"\bt\(", binding.group(1)) and not has_aside(text, binding.start()):
+            yield path, line_of(text, binding.start())
+
+
+def rule_computed_default(root, files, config):
+    flagged = [hit for path, text in files if path.startswith("assets/vue/") and path.endswith(".vue") for hit in unmarked_defaults(path, text)]
+    yield from allowed_files(config, "computedDefault", flagged, "a :placeholder bound to a computed value sits in a FormField whose aside says where the value comes from (suit Marchés): a grey value alone reads as an empty or an already filled field")
+
+
+ACCENT_BORDER = re.compile(r"(?<![\w-])border[\w-]*\s*:[^;{}]*--color-accent")
+ACCENT_STATE = re.compile(r"selected|checked|current|done|ready|\[data-state|\[aria-|:hover|:focus")
+CSS_RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+
+
+def decorative_accent_borders(path, text):
+    for offset, css in style_sources(path, text):
+        for block in CSS_RULE.finditer(css):
+            border = ACCENT_BORDER.search(block.group(2))
+            if border and not ACCENT_STATE.search(block.group(1)):
+                yield path, line_of(text, offset + block.start(2) + border.start())
+
+
+def rule_accent_border(root, files, config):
+    flagged = [hit for path, text in files if path.startswith("assets/") for hit in decorative_accent_borders(path, text)]
+    yield from allowed_files(config, "accentBorder", flagged, "the accent is kept for actions and state: a border using --color-accent needs a selected, checked, current, done, ready, hover or focus selector (a frame that groups items is --color-subtle, --color-danger only while it holds an error)")
+
+
+def rule_data_table(root, files, config):
+    flagged = [(path, line_of(text, text.index("<table"))) for path, text in files if path.startswith("assets/vue/") and path.endswith(".vue") and path != "assets/vue/components/ui/DataTable.vue" and "<table" in text]
+    yield from allowed_files(config, "dataTable", flagged, "tables go through components/ui/DataTable.vue, which carries the row height, the sticky header, the pagination and the empty cells: no <table> elsewhere")
 
 
 def closing(text, start, pair="()"):
@@ -573,6 +649,10 @@ PER_REPO = {
     "converted-folder": rule_converted_folder,
     "bare-strings": rule_bare_strings,
     "spacing-scale": rule_spacing_scale,
+    "font-size-scale": rule_font_size_scale,
+    "computed-default": rule_computed_default,
+    "accent-border": rule_accent_border,
+    "data-table": rule_data_table,
     "merge-keys": rule_merge_keys,
     "single-writer": rule_single_writer,
     "must-call": rule_must_call,
