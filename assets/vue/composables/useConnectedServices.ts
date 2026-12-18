@@ -1,7 +1,7 @@
 import { computed, onMounted } from 'vue';
 import { intlLocale } from '../i18n/locale.js';
 import { announceConnectionOutcome } from './announceConnectionOutcome.ts';
-import { useProducts } from './useProducts.js';
+import { useProducts } from './useProducts.ts';
 import { useServiceImporters } from './useServiceImporters.js';
 import { useServices } from './useServices.js';
 

@@ -18,8 +18,8 @@ import TypeSelect from '../products/TypeSelect.vue';
 import VariantPicker from '../products/VariantPicker.vue';
 import VariantsInput from '../products/VariantsInput.vue';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
-import { useProductTypes } from '../../composables/useProductTypes.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useProductTypes } from '../../composables/useProductTypes.ts';
 
 const props = defineProps({
     gabarits: { type: Array, required: true },

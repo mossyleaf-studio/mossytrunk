@@ -2,9 +2,9 @@
 import { computed } from 'vue';
 import { CalendarDays, Flag, TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
-import { formatDate } from '../../composables/useDate.js';
+import { formatDate } from '../../composables/useDate.ts';
 import { dueOf, nextDeadline, pending } from '../../composables/usePlanning.js';
-import { daysBetween } from '../../composables/useRelativeDay.js';
+import { daysBetween } from '../../composables/useRelativeDay.ts';
 
 const props = defineProps({
     planning: { type: Object, required: true },

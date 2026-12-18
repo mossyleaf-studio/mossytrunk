@@ -108,8 +108,8 @@ class LocalRulesTest(unittest.TestCase):
     def test_a_page_shows_its_success_toast_through_use_mutation(self):
         self.assertEqual(1, len(self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    toast.success(t('x'));\n")))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    const archive = useMutation(archiveProduct, t('x'));\n"))
-        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useMutation.js", "    if (message) toast.success(message);\n"))
-        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useSaved.js", "        toast.success(message);\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useMutation.ts", "    if (message) toast.success(message);\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useSaved.ts", "        toast.success(message);\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    await done(t('x'));\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    await run(() => archive(id), t('x'));\n"))
 
@@ -1146,7 +1146,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.repo("restricted", [("assets/vue/pages/StockCheckPage.vue", code)], config)))
         self.assertEqual(1, len(self.repo("restricted", [("assets/vue/components/stock/Form.vue", "busy.value = false;\n")], config)))
         self.assertEqual([], self.repo("restricted", [("assets/vue/pages/OrderCheckPage.vue", code)], config))
-        self.assertEqual([], self.repo("restricted", [("assets/vue/composables/useFormSubmit.js", code)], config))
+        self.assertEqual([], self.repo("restricted", [("assets/vue/composables/useFormSubmit.ts", code)], config))
         self.assertEqual([], self.repo("restricted", [("assets/vue/pages/StockCheckPage.vue", "const { run, busy } = useMutation();\n")], config))
 
     def test_a_sort_comparing_one_key_must_break_ties(self):

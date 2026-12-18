@@ -11,8 +11,8 @@ import ReferenceFormatForm from '../components/settings/ReferenceFormatForm.vue'
 import PlanningSettingsForm from '../components/settings/PlanningSettingsForm.vue';
 import FormModal from '../components/ui/FormModal.vue';
 import { firstError } from '../composables/loadErrors.ts';
-import { useSaved } from '../composables/useSaved.js';
-import { useSession } from '../composables/useSession.js';
+import { useSaved } from '../composables/useSaved.ts';
+import { useSession } from '../composables/useSession.ts';
 import { useReferenceFormats } from '../composables/useReferenceFormats.js';
 import { usePlanningSettings } from '../composables/usePlanningSettings.js';
 

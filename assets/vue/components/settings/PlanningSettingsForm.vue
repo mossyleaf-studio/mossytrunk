@@ -9,7 +9,7 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import ReadyMarginField from '../planning/ReadyMarginField.vue';
 import StepListEditor from '../planning/StepListEditor.vue';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { intlLocale } from '../../i18n/locale.js';
 
 const props = defineProps({

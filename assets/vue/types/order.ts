@@ -59,3 +59,27 @@ export interface Order {
     note: string | null;
     cancelled: boolean;
 }
+
+export interface OrderSummary {
+    id: string;
+    reference: string;
+    placedAt: string;
+    eventId: string | null;
+    eventName: string | null;
+    itemCount: number;
+    subtotal: Cents;
+    discountTotal: Cents;
+    total: Cents;
+    source: string;
+    sourceLabel: string;
+    paymentMethod: string | null;
+    externalReferences: string[];
+    refundedAt: string | null;
+    unidentifiedLines: number;
+    channelId: string | null;
+    channelName: string | null;
+    profit: Cents;
+    unknownCosts: number;
+    note: string | null;
+    cancelled: boolean;
+}

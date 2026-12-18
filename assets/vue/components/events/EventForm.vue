@@ -10,7 +10,7 @@ import FormField from '../ui/FormField.vue';
 import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import ReadyMarginField from '../planning/ReadyMarginField.vue';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { usePlanningSettings } from '../../composables/usePlanningSettings.js';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 

@@ -10,8 +10,8 @@ import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import TypeMark from '../ui/TypeMark.vue';
 import { targetColor, targetLabel } from '../../composables/discountTargets.ts';
-import { describeAction, describePeriod, describeRange, pricingDay, regularPrice, savingOn } from '../../composables/useRulePrice.js';
-import { formatDate } from '../../composables/useDate.js';
+import { describeAction, describePeriod, describeRange, pricingDay, regularPrice, savingOn } from '../../composables/useRulePrice.ts';
+import { formatDate } from '../../composables/useDate.ts';
 
 const props = defineProps({
     rules: { type: Array, required: true },

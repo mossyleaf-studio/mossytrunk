@@ -12,10 +12,10 @@ import ResultsTable from '../components/dashboard/ResultsTable.vue';
 import TodoCard from '../components/dashboard/TodoCard.vue';
 import ResultBars from '../components/reporting/ResultBars.vue';
 import ResultReceipt from '../components/reporting/ResultReceipt.vue';
-import { monthName, useDashboard } from '../composables/useDashboard.js';
+import { monthName, useDashboard } from '../composables/useDashboard.ts';
 import { resultLines } from '../composables/useResultLines.js';
 import { useTypeColors } from '../composables/useTypeColor.js';
-import { formatDate } from '../composables/useDate.js';
+import { formatDate } from '../composables/useDate.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { usePlanning } from '../composables/usePlanning.js';
 

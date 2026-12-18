@@ -10,8 +10,8 @@ import LoadFailure from '../ui/LoadFailure.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import RadioCard from '../ui/RadioCard.vue';
 import PaymentMethod from './PaymentMethod.vue';
-import { formatDateTime } from '../../composables/useDate.js';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { formatDateTime } from '../../composables/useDate.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({

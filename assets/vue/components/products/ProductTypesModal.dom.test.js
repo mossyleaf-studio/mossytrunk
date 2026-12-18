@@ -9,7 +9,7 @@ vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
 const archive = vi.fn(() => new Promise(() => {}));
 const type = { id: 't1', name: 'Poster', color: '#000000', code: 'PO', variants: [], archivedVariants: [], archived: false };
 
-vi.mock('../../composables/useProductTypes.js', () => ({
+vi.mock('../../composables/useProductTypes.ts', () => ({
     useProductTypes: () => ({ types: ref([type]), create: vi.fn(), update: vi.fn(), archive, restore: vi.fn(), remove: vi.fn() }),
 }));
 

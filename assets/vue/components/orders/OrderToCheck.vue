@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { formatTime } from '../../composables/useDate.js';
+import { formatTime } from '../../composables/useDate.ts';
 
 const props = defineProps({
     order: { type: Object, required: true },

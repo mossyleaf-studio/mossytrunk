@@ -1,4 +1,5 @@
-import { request, send } from './http.ts';
+import { ApiError, request, send } from './http.ts';
+import { t } from '../i18n/index.js';
 
 const MAX_RESPONSES = 50;
 const responses = new Map<string, unknown>();
@@ -8,6 +9,8 @@ let generation = 0;
 let writesStarted = 0;
 let writesApplied = 0;
 let preloaded = new Map<string, unknown>();
+
+type Guard<T> = (data: unknown) => data is NonNullable<T>;
 
 type Preloaded = { found: false } | { found: true; data: unknown };
 
@@ -34,11 +37,18 @@ function takePreloaded(url: string): Preloaded {
     return { found: true, data };
 }
 
-function fresh(url: string, quietly: boolean): Promise<unknown> {
+function trusted(url: string, data: unknown, guard?: (data: unknown) => boolean): boolean {
+    if (!guard || guard(data)) return true;
+    responses.delete(url);
+    return false;
+}
+
+function fresh(url: string, quietly: boolean, guard?: (data: unknown) => boolean): Promise<unknown> {
     if (!fetching.has(url)) {
         const startedAt = generation;
         const pending: Promise<unknown> = (quietly ? send<unknown>('GET', url) : request<unknown>('GET', url))
             .then((data) => {
+                if (guard && !guard(data)) throw new ApiError(t('common.error'), 200);
                 if (startedAt === generation) remember(url, data);
                 return data;
             })
@@ -50,23 +60,23 @@ function fresh(url: string, quietly: boolean): Promise<unknown> {
     return fetching.get(url) as Promise<unknown>;
 }
 
-function resume<T>(url: string, target: { value: T }, failure?: { value: Error | null }): Promise<T> {
-    if (!responses.has(url)) return load(url, target, failure);
+function resume<T>(url: string, target: { value: T }, failure?: { value: Error | null }, guard?: Guard<T>): Promise<T> {
+    if (!responses.has(url) || !trusted(url, responses.get(url), guard)) return load(url, target, failure, guard);
     target.value = responses.get(url) as T;
     if (failure) failure.value = null;
     return Promise.resolve(target.value);
 }
 
-export async function load<T>(url: string, target: { value: T }, failure?: { value: Error | null }): Promise<T> {
+export async function load<T>(url: string, target: { value: T }, failure?: { value: Error | null }, guard?: Guard<T>): Promise<T> {
     loadedOnPage.set(target, url);
     const preload = takePreloaded(url);
-    if (preload.found) {
+    if (preload.found && trusted(url, preload.data, guard)) {
         remember(url, preload.data);
         if (failure) failure.value = null;
         target.value = preload.data as T;
         return preload.data as T;
     }
-    const cached = responses.has(url);
+    const cached = responses.has(url) && trusted(url, responses.get(url), guard);
     if (cached) {
         target.value = responses.get(url) as T;
         if (failure) failure.value = null;
@@ -74,16 +84,16 @@ export async function load<T>(url: string, target: { value: T }, failure?: { val
     const startedAt = generation;
     let data: T;
     try {
-        data = (await fresh(url, cached)) as T;
+        data = (await fresh(url, cached, guard)) as T;
     } catch (error) {
         const current = loadedOnPage.get(target) === url;
-        if (startedAt !== generation && current) return resume(url, target, failure);
+        if (startedAt !== generation && current) return resume(url, target, failure, guard);
         if (!failure || cached) throw error;
         if (current) failure.value = error as Error;
         return target.value;
     }
     const current = loadedOnPage.get(target) === url;
-    if (startedAt !== generation && current) return resume(url, target, failure);
+    if (startedAt !== generation && current) return resume(url, target, failure, guard);
     if (current) {
         target.value = data;
         if (failure) failure.value = null;

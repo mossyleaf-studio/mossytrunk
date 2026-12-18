@@ -15,9 +15,9 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import OrderDraftLines from './OrderDraftLines.vue';
 import OrderLinePicker from './OrderLinePicker.vue';
 import OrderTotals from './OrderTotals.vue';
-import { useOrderDraft } from '../../composables/useOrderDraft.js';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
-import { manualRulesOn } from '../../composables/useDiscountRules.js';
+import { useOrderDraft } from '../../composables/useOrderDraft.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { manualRulesOn } from '../../composables/useDiscountRules.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({

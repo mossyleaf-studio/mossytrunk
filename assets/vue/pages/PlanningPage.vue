@@ -10,8 +10,8 @@ import PlanningSummary from '../components/planning/PlanningSummary.vue';
 import PlanningTimeline from '../components/planning/PlanningTimeline.vue';
 import RestockForm from '../components/planning/RestockForm.vue';
 import { agendaOf, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
-import { useSaved } from '../composables/useSaved.js';
-import { useMutation } from '../composables/useMutation.js';
+import { useSaved } from '../composables/useSaved.ts';
+import { useMutation } from '../composables/useMutation.ts';
 
 const { planning, loadError, load, cancelRestock } = usePlanning();
 const { tickedItem: onTick } = useReleaseActions({ reload: load });

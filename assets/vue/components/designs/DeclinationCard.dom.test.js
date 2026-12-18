@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import DeclinationCard from './DeclinationCard.vue';
 
 vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
-vi.mock('../../composables/useProductTypes.js', () => ({
+vi.mock('../../composables/useProductTypes.ts', () => ({
     useProductTypes: () => ({ types: ref([]), variantsOf: () => [] }),
 }));
 

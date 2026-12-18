@@ -12,8 +12,8 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatDate } from '../../composables/useDate.js';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { formatDate } from '../../composables/useDate.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { formatSignedCents } from '../../composables/useMoney.ts';
 
 const props = defineProps({

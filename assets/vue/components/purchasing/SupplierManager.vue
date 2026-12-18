@@ -13,7 +13,7 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const { t } = useI18n();
 

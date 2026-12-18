@@ -1,4 +1,4 @@
-import { queryText, takeQuery } from './useQueryState.js';
+import { queryText, takeQuery } from './useQueryState.ts';
 
 function scopedText(name: string, legacyName: string, fallback = '') {
     const legacy = takeQuery(legacyName);

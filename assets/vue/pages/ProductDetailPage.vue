@@ -19,18 +19,18 @@ import RestockForm from '../components/products/RestockForm.vue';
 import StockHistory from '../components/products/StockHistory.vue';
 import { useDesignBoard, useGabarits } from '../composables/useDesigns.js';
 import { formatRatio } from '../composables/useMoney.ts';
-import { leaveAfterSave } from '../composables/useNavigation.js';
+import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
-import { listUrl } from '../composables/useQueryState.js';
+import { listUrl } from '../composables/useQueryState.ts';
 import { useProductCrud } from '../composables/useProductCrud.ts';
 import { useProductDesign } from '../composables/useProductDesign.ts';
 import { useProductPrices } from '../composables/useProductPrices.ts';
-import { useProductTypes } from '../composables/useProductTypes.js';
-import { useSalesChannels } from '../composables/useSalesChannels.js';
-import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../composables/useChannelPrices.js';
-import { useStock } from '../composables/useStock.js';
-import { useMutation } from '../composables/useMutation.js';
-import { useSaved } from '../composables/useSaved.js';
+import { useProductTypes } from '../composables/useProductTypes.ts';
+import { useSalesChannels } from '../composables/useSalesChannels.ts';
+import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../composables/useChannelPrices.ts';
+import { useStock } from '../composables/useStock.ts';
+import { useMutation } from '../composables/useMutation.ts';
+import { useSaved } from '../composables/useSaved.ts';
 
 const props = defineProps({
     productId: { type: String, required: true },

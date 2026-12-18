@@ -5,8 +5,8 @@ import BaseButton from '../ui/BaseButton.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormError from '../ui/FormError.vue';
 import BatchChannelPrice from '../products/BatchChannelPrice.vue';
-import { channelPriceChangePayload, emptyChannelPriceChange } from '../../composables/useChannelPrices.js';
-import { useFormSubmit } from '../../composables/useFormSubmit.js';
+import { channelPriceChangePayload, emptyChannelPriceChange } from '../../composables/useChannelPrices.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({

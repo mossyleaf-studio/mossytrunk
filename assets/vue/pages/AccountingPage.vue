@@ -12,7 +12,7 @@ import OrdersExport from '../components/accounting/OrdersExport.vue';
 import PeriodLedger from '../components/accounting/PeriodLedger.vue';
 import StockPotential from '../components/stock/StockPotential.vue';
 import { periodLabel, periodOf, useAccounting } from '../composables/useAccounting.js';
-import { useMutation } from '../composables/useMutation.js';
+import { useMutation } from '../composables/useMutation.ts';
 
 const { t } = useI18n();
 const { overview, potential, loadError, load, loadPotential, setPeriodicity, declare, withdraw, exportUrl } = useAccounting();

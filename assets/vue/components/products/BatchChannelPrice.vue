@@ -11,7 +11,7 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { CURRENCY, currencySymbol } from '../../composables/useMoney.ts';
-import { ADJUSTMENT_UNITS, CHANNEL_PRICE_MODES, UNCHANGED, mainChannelOf, previewChannelPrice, priceOn } from '../../composables/useChannelPrices.js';
+import { ADJUSTMENT_UNITS, CHANNEL_PRICE_MODES, UNCHANGED, mainChannelOf, previewChannelPrice, priceOn } from '../../composables/useChannelPrices.ts';
 
 const props = defineProps({
     channels: { type: Array, required: true },

@@ -6,7 +6,7 @@ import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { ownPriceOn, priceOn } from '../../composables/useChannelPrices.js';
+import { ownPriceOn, priceOn } from '../../composables/useChannelPrices.ts';
 
 const props = defineProps({
     channel: { type: Object, required: true },

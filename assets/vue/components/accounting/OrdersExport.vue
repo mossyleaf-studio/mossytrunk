@@ -7,7 +7,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseDateRangePicker from '../ui/BaseDateRangePicker.vue';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import { exportPeriods } from '../../composables/exportPeriods.js';
-import { formatDate, localDay } from '../../composables/useDate.js';
+import { formatDate, localDay } from '../../composables/useDate.ts';
 
 const props = defineProps({
     urlFor: { type: Function, required: true },

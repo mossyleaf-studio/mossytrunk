@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CreatableSelect from '../ui/CreatableSelect.vue';
 import TypeColorPicker from './TypeColorPicker.vue';
-import { useProductTypes } from '../../composables/useProductTypes.js';
+import { useProductTypes } from '../../composables/useProductTypes.ts';
 import { nextTypeColor } from '../../composables/useTypeColor.js';
 
 const typeId = defineModel({ type: String, default: '' });

@@ -14,10 +14,10 @@ import StatusBadge from '../ui/StatusBadge.vue';
 import StockBadge from './StockBadge.vue';
 import TypeMark from '../ui/TypeMark.vue';
 import { useCheckedRange } from '../../composables/useCheckedRange.js';
-import { useSort } from '../../composables/useSort.js';
-import { localDay } from '../../composables/useDate.js';
-import { variantStock } from '../../composables/useVariantStock.js';
-import { mainChannelOf } from '../../composables/useChannelPrices.js';
+import { useSort } from '../../composables/useSort.ts';
+import { localDay } from '../../composables/useDate.ts';
+import { variantStock } from '../../composables/useVariantStock.ts';
+import { mainChannelOf } from '../../composables/useChannelPrices.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },

@@ -4,7 +4,7 @@ import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import VerdictBadge from './VerdictBadge.vue';
-import { VERDICTS } from '../../composables/useProductAnalysis.js';
+import { VERDICTS } from '../../composables/useProductAnalysis.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },

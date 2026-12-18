@@ -5,7 +5,7 @@ import AppLayout from '../layouts/AppLayout.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import FormDisclosure from '../components/ui/FormDisclosure.vue';
-import { formatDate } from '../composables/useDate.js';
+import { formatDate } from '../composables/useDate.ts';
 import { isUserSection, pullRequestUrl, useChangelog } from '../composables/useChangelog.ts';
 
 const { t } = useI18n();

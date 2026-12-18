@@ -6,13 +6,13 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
 import StockCountTable from '../components/stock/StockCountTable.vue';
-import { normalize } from '../composables/useSearch.js';
+import { normalize } from '../composables/useSearch.ts';
 import { firstError } from '../composables/loadErrors.ts';
-import { useEvent } from '../composables/useEvents.js';
-import { useStock } from '../composables/useStock.js';
-import { useMutation } from '../composables/useMutation.js';
-import { useStockCountDraft } from '../composables/useStockCountDraft.js';
-import { leaveAfterSave } from '../composables/useNavigation.js';
+import { useEvent } from '../composables/useEvents.ts';
+import { useStock } from '../composables/useStock.ts';
+import { useMutation } from '../composables/useMutation.ts';
+import { useStockCountDraft } from '../composables/useStockCountDraft.ts';
+import { leaveAfterSave } from '../composables/useNavigation.ts';
 import BackLink from '../components/ui/BackLink.vue';
 
 const props = defineProps({

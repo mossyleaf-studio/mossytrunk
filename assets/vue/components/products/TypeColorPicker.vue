@@ -4,7 +4,7 @@ import { Check } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { ColorSwatchPickerItem, ColorSwatchPickerItemIndicator, ColorSwatchPickerRoot } from 'reka-ui';
 import TypeCustomColor from './TypeCustomColor.vue';
-import { useProductTypes } from '../../composables/useProductTypes.js';
+import { useProductTypes } from '../../composables/useProductTypes.ts';
 import { availableTypeColors } from '../../composables/useTypeColor.js';
 
 const color = defineModel({ type: String, required: true });

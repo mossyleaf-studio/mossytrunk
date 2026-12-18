@@ -3,8 +3,8 @@ import { computed } from 'vue';
 import { ScrollAreaRoot, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from 'reka-ui';
 import LoadFailure from './LoadFailure.vue';
 import TablePagination from './TablePagination.vue';
-import { PAGE_SIZES, usePagination } from '../../composables/usePagination.js';
-import { queryNumber } from '../../composables/useQueryState.js';
+import { PAGE_SIZES, usePagination } from '../../composables/usePagination.ts';
+import { queryNumber } from '../../composables/useQueryState.ts';
 
 const props = defineProps({
     items: { type: Array, default: null },

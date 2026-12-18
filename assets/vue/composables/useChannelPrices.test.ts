@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../../../tests/Fixtures/channel-price.json';
-import { channelPriceChangePayload, previewChannelPrice } from './useChannelPrices.js';
+import { channelPriceChangePayload, previewChannelPrice } from './useChannelPrices.ts';
 
 const derived = (unit: string, adjustment: number) => ({ target: 'c1', mode: 'derived', price: null, source: null, adjustment, unit });
 

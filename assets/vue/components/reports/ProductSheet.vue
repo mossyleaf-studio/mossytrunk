@@ -8,7 +8,7 @@ import SheetChecks from './SheetChecks.vue';
 import SheetEvents from './SheetEvents.vue';
 import SheetReceipt from './SheetReceipt.vue';
 import VerdictBadge from './VerdictBadge.vue';
-import { reasonSentence } from '../../composables/useProductAnalysis.js';
+import { reasonSentence } from '../../composables/useProductAnalysis.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },

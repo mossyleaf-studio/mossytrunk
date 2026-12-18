@@ -7,7 +7,7 @@ import FormDisclosure from '../ui/FormDisclosure.vue';
 import Notice from '../ui/Notice.vue';
 import QuadrantPanel from './QuadrantPanel.vue';
 import VerdictBadge from './VerdictBadge.vue';
-import { QUADRANTS } from '../../composables/useProductAnalysis.js';
+import { QUADRANTS } from '../../composables/useProductAnalysis.ts';
 
 const props = defineProps({
     analysis: { type: Object, required: true },

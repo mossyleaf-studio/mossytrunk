@@ -8,9 +8,9 @@ import FormModal from '../ui/FormModal.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import ProductTypeForm from './ProductTypeForm.vue';
 import ProductTypeList from './ProductTypeList.vue';
-import { useProductTypes } from '../../composables/useProductTypes.js';
+import { useProductTypes } from '../../composables/useProductTypes.ts';
 import { nextTypeColor } from '../../composables/useTypeColor.js';
-import { useMutation } from '../../composables/useMutation.js';
+import { useMutation } from '../../composables/useMutation.ts';
 
 const emit = defineEmits(['saved', 'renamed', 'changed']);
 const open = defineModel('open', { type: Boolean, required: true });

@@ -1,7 +1,7 @@
 import { useI18n } from 'vue-i18n';
 import type { ConnectedServices, Importer } from './useConnectedServices.ts';
 import type { useServiceModal } from './useServiceModal.js';
-import { useToast } from './useToast.js';
+import { useToast } from './useToast.ts';
 
 type Service = Importer['service'];
 

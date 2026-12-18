@@ -3,7 +3,7 @@ import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RovingFocusGroup, RovingFocusItem } from 'reka-ui';
 import ChartTip from '../ui/ChartTip.vue';
-import { QUADRANTS, formatRate } from '../../composables/useProductAnalysis.js';
+import { QUADRANTS, formatRate } from '../../composables/useProductAnalysis.ts';
 import { formatCents } from '../../composables/useMoney.ts';
 
 const props = defineProps({

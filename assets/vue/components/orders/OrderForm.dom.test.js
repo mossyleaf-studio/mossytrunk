@@ -3,7 +3,7 @@ import { createI18n } from 'vue-i18n';
 import { TooltipProvider } from 'reka-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import OrderForm from './OrderForm.vue';
-import { nowForInput } from '../../composables/useDate.js';
+import { nowForInput } from '../../composables/useDate.ts';
 
 vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
 vi.mock('../ui/BaseSelect.vue', () => ({

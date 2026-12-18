@@ -13,7 +13,7 @@ import {
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseSelect from './BaseSelect.vue';
-import { PAGE_SIZES } from '../../composables/usePagination.js';
+import { PAGE_SIZES } from '../../composables/usePagination.ts';
 
 const { t } = useI18n();
 

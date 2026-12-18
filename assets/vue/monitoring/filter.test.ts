@@ -4,7 +4,7 @@ import { ApiError } from '../composables/http.ts';
 import { beforeBreadcrumb, beforeSend } from './filter.ts';
 
 vi.mock('../../progress-bar.js', () => ({ begin: vi.fn(), end: vi.fn() }));
-vi.mock('../composables/useNavigation.js', () => ({ visit: vi.fn() }));
+vi.mock('../composables/useNavigation.ts', () => ({ visit: vi.fn() }));
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
 const event = (extra: Partial<ErrorEvent> = {}): ErrorEvent => ({ type: undefined, ...extra });

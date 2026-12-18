@@ -3,8 +3,8 @@ import { computed, ref } from 'vue';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseColorPicker from '../ui/BaseColorPicker.vue';
-import { useToast } from '../../composables/useToast.js';
-import { THEMES, applyTheme, presetOf, themeNamed, useTheme } from '../../composables/useTheme.js';
+import { useToast } from '../../composables/useToast.ts';
+import { THEMES, applyTheme, presetOf, themeNamed, useTheme } from '../../composables/useTheme.ts';
 
 const { t } = useI18n();
 const toast = useToast();

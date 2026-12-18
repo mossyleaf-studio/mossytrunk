@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetToastsForTests, useToast } from './useToast.js';
+import { resetToastsForTests, useToast } from './useToast.ts';
 
 const toast = useToast();
 const last = () => toast.toasts[toast.toasts.length - 1] as { type: string; duration: number; action: { run: () => void } | null };

@@ -5,7 +5,7 @@ import BaseCombobox from '../ui/BaseCombobox.vue';
 import FieldError from '../ui/FieldError.vue';
 import VariantChoice from './VariantChoice.vue';
 import { formatCents } from '../../composables/useMoney.ts';
-import { sameVariant } from '../../composables/useVariantStock.js';
+import { sameVariant } from '../../composables/useVariantStock.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },

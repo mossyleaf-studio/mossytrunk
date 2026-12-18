@@ -1,9 +1,9 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { formatDate } from '../../composables/useDate.js';
+import { formatDate } from '../../composables/useDate.ts';
 import { formatCents } from '../../composables/useMoney.ts';
-import { lotOriginLabel } from '../../composables/useStock.js';
+import { lotOriginLabel } from '../../composables/useStock.ts';
 
 const props = defineProps({
     lots: { type: Array, required: true },
