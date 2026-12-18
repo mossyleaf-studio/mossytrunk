@@ -389,6 +389,22 @@ test('the source is the last column and a positive profit is green', async ({ pa
     await expect(page.getByRole('row').filter({ hasText: placed.reference }).locator('.money--positive')).toHaveCount(1);
 });
 
+test('at 1280 wide the orders list shows whole references without any sideways scroll', async ({ page, request }) => {
+    const event = await createEvent(request);
+    const sticker = await createProduct(request, { name: unique('Sticker') });
+    const placed = await (await request.post('/api/orders', {
+        data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: sticker.id, variant: null, quantity: 1 }] },
+    })).json();
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/orders?event=${event.id}`);
+    const link = page.getByRole('link', { name: placed.reference });
+    await link.evaluate((element) => { element.textContent = 'CMD-20261212-2KW0MK'; });
+    const cell = page.getByRole('cell', { name: 'CMD-20261212-2KW0MK' });
+    expect(await cell.evaluate((td) => td.scrollWidth - td.clientWidth)).toBe(0);
+    expect(await page.getByRole('table').evaluate((table) => table.offsetWidth - table.parentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 test('filters that hide every order say so and can be cleared', async ({ page, request }) => {
     const event = await createEvent(request);
     const sticker = await createProduct(request, { name: unique('Sticker') });
