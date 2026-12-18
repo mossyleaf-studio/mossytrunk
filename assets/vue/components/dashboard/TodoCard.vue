@@ -22,6 +22,8 @@ const ICONS = { step: CalendarClock, restock: Truck, more: CalendarClock, cost: 
 const tone = (row) => (row.late ? 'danger' : 'warning');
 const eventName = (item) => item.event?.name;
 
+const productsUrl = (row, filter) => `/products?${filter}${row.productKind === 'supply' ? '&kind=supply' : ''}`;
+
 function stockSentence({ out, low }) {
     return [out > 0 ? t('dashboard.todo.outOfStock', out) : null, low > 0 ? t('dashboard.todo.lowOnStock', low) : null].filter(Boolean).join(', ');
 }
@@ -58,15 +60,15 @@ function stockSentence({ out, low }) {
                 </template>
 
                 <template v-else-if="row.kind === 'cost'">
-                    <span class="todo-card__sentence">{{ t('dashboard.todo.withoutCost', row.count) }}</span>
+                    <span class="todo-card__sentence">{{ t(`dashboard.todo.withoutCost.${row.productKind}`, row.count) }}</span>
                     <span class="todo-card__context">{{ t('dashboard.todo.withoutCostContext') }}</span>
-                    <a class="todo-card__link" href="/products?purchase-price=missing" :aria-label="t('dashboard.todo.seeWithoutCost')">{{ t('dashboard.todo.seeLink') }}</a>
+                    <a class="todo-card__link" :href="productsUrl(row, 'purchase-price=missing')" :aria-label="t(`dashboard.todo.seeWithoutCost.${row.productKind}`)">{{ t('dashboard.todo.seeLink') }}</a>
                 </template>
 
                 <template v-else>
                     <span class="todo-card__sentence">{{ stockSentence(row) }}</span>
-                    <span class="todo-card__context" />
-                    <a class="todo-card__link" href="/products?stock=low" :aria-label="t('dashboard.todo.seeLowOnStock')">{{ t('dashboard.todo.restockLink') }}</a>
+                    <span class="todo-card__context">{{ t(`dashboard.todo.kinds.${row.productKind}`) }}</span>
+                    <a class="todo-card__link" :href="productsUrl(row, 'stock=low')" :aria-label="t(`dashboard.todo.seeLowOnStock.${row.productKind}`)">{{ t('dashboard.todo.restockLink') }}</a>
                 </template>
             </li>
         </ul>

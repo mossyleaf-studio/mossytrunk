@@ -64,9 +64,7 @@ final readonly class GetDashboardHandler
                 'sales' => $product->sales->amount(),
             ], \array_slice($sales, 0, self::TOP_PRODUCTS)),
             SalesByType::of($sales, $typeNames),
-            $alerts->withoutCost,
-            $alerts->lowStock,
-            $alerts->negativeStock,
+            $alerts,
         );
     }
 }

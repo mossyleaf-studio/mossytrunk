@@ -7,25 +7,41 @@ export interface PlanningItem {
     state: string;
 }
 
+export const PRODUCT_KINDS = ['article', 'supply'] as const;
+export type ProductKind = (typeof PRODUCT_KINDS)[number];
+
+export interface KindAlerts {
+    withoutCost: number;
+    negativeStock: number;
+    lowStock: number;
+}
+
 export interface DashboardChecks {
-    productsWithoutCost: number;
-    productsOutOfStock: number;
-    productsLowOnStock: number;
+    alerts: Record<ProductKind, KindAlerts>;
 }
 
 export type TodoRow =
     | { kind: 'step' | 'restock'; key: string; late: boolean; item: PlanningItem }
     | { kind: 'more'; key: string; count: number }
-    | { kind: 'cost'; key: string; count: number }
-    | { kind: 'stock'; key: string; out: number; low: number };
+    | { kind: 'cost'; key: string; productKind: ProductKind; count: number }
+    | { kind: 'stock'; key: string; productKind: ProductKind; out: number; low: number };
+
+function checkRows(dashboard: DashboardChecks | null): TodoRow[] {
+    if (!dashboard) return [];
+    const costs = PRODUCT_KINDS.flatMap((productKind): TodoRow[] => {
+        const count = dashboard.alerts[productKind].withoutCost;
+        return count > 0 ? [{ kind: 'cost', key: `cost-${productKind}`, productKind, count }] : [];
+    });
+    const stocks = PRODUCT_KINDS.flatMap((productKind): TodoRow[] => {
+        const { negativeStock: out, lowStock: low } = dashboard.alerts[productKind];
+        return out + low > 0 ? [{ kind: 'stock', key: `stock-${productKind}`, productKind, out, low }] : [];
+    });
+    return [...costs, ...stocks];
+}
 
 export function todoRows(planning: object | null, dashboard: DashboardChecks | null): TodoRow[] {
     const due: PlanningItem[] = planning ? pending([...agendaOf(planning, 'late'), ...agendaOf(planning, 'thisWeek')]) : [];
     const rows: TodoRow[] = due.slice(0, PLANNING_ROWS).map((item) => ({ kind: item.kind, key: itemKey(item), late: item.state === 'late', item }));
     if (due.length > PLANNING_ROWS) rows.push({ kind: 'more', key: 'more', count: due.length - PLANNING_ROWS });
-    if (dashboard && dashboard.productsWithoutCost > 0) rows.push({ kind: 'cost', key: 'cost', count: dashboard.productsWithoutCost });
-    const out = dashboard?.productsOutOfStock ?? 0;
-    const low = dashboard?.productsLowOnStock ?? 0;
-    if (out + low > 0) rows.push({ kind: 'stock', key: 'stock', out, low });
-    return rows;
+    return [...rows, ...checkRows(dashboard)];
 }
