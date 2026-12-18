@@ -21,6 +21,7 @@ final readonly class ProductSales
         public bool $unknownCost,
         public int $discountedUnits,
         public Money $discountedGross,
+        public bool $outsideCatalogue = false,
     ) {
     }
 

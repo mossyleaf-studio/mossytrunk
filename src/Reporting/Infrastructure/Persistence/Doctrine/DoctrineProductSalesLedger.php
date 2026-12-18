@@ -79,7 +79,7 @@ final readonly class DoctrineProductSalesLedger implements ProductSalesLedger
                     (ARRAY_AGG(l.product_name ORDER BY o.placed_at DESC, l.id))[1] AS product_name,
                     SUM(l.quantity) AS quantity, SUM(l.unit_price_cents * l.quantity) AS gross,
                     SUM(l.unit_price_cents * l.quantity - l.discount_cents) AS sales,
-                    SUM(COALESCE(l.cost_cents, 0)) AS cost, BOOL_OR(l.cost_cents IS NULL) AS unknown_cost,
+                    SUM(COALESCE(l.cost_cents, 0)) AS cost, BOOL_OR(l.cost_cents IS NULL) AS unknown_cost, BOOL_OR(l.outside_catalogue) AS outside_catalogue,
                     SUM(CASE WHEN l.discount_cents > 0 THEN l.quantity ELSE 0 END) AS discounted_units,
                     SUM(CASE WHEN l.discount_cents > 0 THEN l.unit_price_cents * l.quantity ELSE 0 END) AS discounted_gross
                 FROM order_line l
@@ -112,6 +112,7 @@ final readonly class DoctrineProductSalesLedger implements ProductSalesLedger
             SqlValue::bool($row['unknown_cost']),
             SqlValue::int($row['discounted_units']),
             Money::cents(SqlValue::int($row['discounted_gross'])),
+            SqlValue::bool($row['outside_catalogue']),
         );
     }
 }

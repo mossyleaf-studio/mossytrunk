@@ -61,6 +61,21 @@ final class OrderRecapTest extends TestCase
         self::assertSame(1_700, $groups[0]['sales']);
     }
 
+    public function testMarkedLineNamedLikeAnUnidentifiedOneKeepsItsOwnRow(): void
+    {
+        $groups = OrderRecap::group([
+            new ProductSales('Produit inconnu', null, 'Produit inconnu', null, 1, Money::cents(500), Money::cents(500), Money::zero(), true, 0, Money::zero()),
+            new ProductSales('Produit inconnu', null, 'Produit inconnu', null, 1, Money::cents(1_000), Money::cents(1_000), Money::zero(), false, 0, Money::zero(), true),
+        ], []);
+
+        $products = $groups[0]['products'];
+        self::assertCount(2, $products);
+        self::assertSame([1_000, 500], array_column($products, 'sales'));
+        self::assertSame([true, false], array_column($products, 'outsideCatalogue'));
+        self::assertSame([false, true], array_column($products, 'unknownCost'));
+        self::assertSame(1_500, $groups[0]['sales']);
+    }
+
     private static function sales(Product $product, ?string $variant, int $quantity, int $sales, int $cost = 100): ProductSales
     {
         return new ProductSales($product->displayName(), $product->id(), $product->displayName(), $variant, $quantity, Money::cents($sales), Money::cents($sales), Money::cents($cost * $quantity), 0 === $cost, 0, Money::zero());

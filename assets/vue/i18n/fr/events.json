@@ -103,6 +103,7 @@
         "showItems": "Afficher le détail des articles",
         "itemCount": "{count} art.",
         "unknownCost": "Coût d'achat inconnu (0 €)",
+        "outsideCatalogue": "Hors catalogue",
         "untyped": "Sans type"
     },
     "donationForm": {
