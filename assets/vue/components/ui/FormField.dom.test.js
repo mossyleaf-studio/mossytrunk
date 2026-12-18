@@ -1,4 +1,4 @@
-import { createApp, h, nextTick } from 'vue';
+import { createApp, h, nextTick, ref } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { afterEach, describe, expect, it } from 'vitest';
 import ui from '../../i18n/fr/ui.json';
@@ -47,5 +47,29 @@ describe('FormField', () => {
     it('describes nothing without aside nor hint', async () => {
         await mount({ as: 'group', label: 'Prix' });
         expect(host.querySelector('[role="group"]').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('follows an aside slot that appears and disappears after mount', async () => {
+        const withAside = ref(false);
+        host = document.createElement('div');
+        document.body.append(host);
+        const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { ui } } });
+        createApp({
+            render: () => h(FormField, { as: 'group', label: 'Prix' }, {
+                default: () => h('input'),
+                ...(withAside.value ? { aside: () => 'créer' } : {}),
+            }),
+        }).use(i18n).mount(host);
+        await nextTick();
+        expect(host.querySelector('.form-field__aside')).toBeNull();
+        withAside.value = true;
+        await nextTick();
+        const group = host.querySelector('[role="group"]');
+        expect(host.querySelector('.form-field__aside').textContent).toBe('créer');
+        expect(group.getAttribute('aria-describedby')).toBe(host.querySelector('.form-field__aside').id);
+        withAside.value = false;
+        await nextTick();
+        expect(host.querySelector('.form-field__aside')).toBeNull();
+        expect(group.hasAttribute('aria-describedby')).toBe(false);
     });
 });

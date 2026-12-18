@@ -5,6 +5,7 @@ import FormError from './FormError.vue';
 
 const props = defineProps({
     errors: { type: Object, required: true },
+    submits: { type: Number, default: null },
 });
 const { t } = useI18n();
 const root = ref(null);
@@ -18,7 +19,7 @@ function focusFirstInvalid() {
     return control !== undefined && control !== null;
 }
 
-watch(() => Object.keys(props.errors).join('|'), async () => {
+watch(() => props.submits ?? Object.keys(props.errors).join('|'), async () => {
     if (fieldCount.value === 0) return;
     await nextTick();
     if (!focusFirstInvalid()) requestAnimationFrame(focusFirstInvalid);

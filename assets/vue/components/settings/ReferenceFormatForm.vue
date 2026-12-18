@@ -29,6 +29,7 @@ const template = ref(props.format.template);
 const scope = ref('future');
 const { saving, errors, run } = useFormSubmit('template');
 const input = ref(null);
+const previewError = ref(null);
 
 const kindLabel = computed(() => t(`settings.references.kinds.${props.format.kind}`));
 const renumbering = computed(() => scope.value === 'existing');
@@ -46,7 +47,7 @@ const { result: example } = useDebouncedQuery(template, () => props.preview(prop
     delay: PREVIEW_DELAY,
     initial: props.format.example,
     onSettled: ({ error }) => {
-        errors.value = error ? { template: error.message } : {};
+        previewError.value = error ? error.message : null;
     },
 });
 
@@ -75,7 +76,7 @@ useFormDirty(dirty, () => [template.value, scope.value]);
     <form class="reference-format-form" novalidate @submit.prevent="renumbering || onSubmit()">
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
-            <FormField :label="t('settings.references.form.template')" :error="errors.template" :hint="t('settings.references.form.templateHint')">
+            <FormField :label="t('settings.references.form.template')" :error="errors.template ?? previewError" :hint="t('settings.references.form.templateHint')">
                 <input ref="input" v-model="template" type="text" class="reference-format-form__input" autocomplete="off" spellcheck="false">
             </FormField>
             <p class="reference-format-form__example" aria-live="polite">

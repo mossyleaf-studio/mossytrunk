@@ -21,7 +21,7 @@ export default async ({ page, shot, fillDate, choose }) => {
         await message.waitFor();
         console.log(`toast: ${(await message.textContent()).trim()}`);
     };
-    const total = (pattern) => page.getByTestId('order-form-total').filter({ hasText: pattern }).waitFor();
+    const total = (pattern) => page.getByTestId('order-total').filter({ hasText: pattern }).waitFor();
 
     await page.goto('/orders');
     await page.getByRole('heading', { name: 'Commandes', exact: true, level: 1 }).waitFor();

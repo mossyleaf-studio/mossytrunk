@@ -7,17 +7,19 @@ import FormField from './FormField.vue';
 
 let host;
 let errors;
+let submits;
 
 afterEach(() => host.remove());
 
-async function mount() {
+async function mount(counted = false) {
     host = document.createElement('div');
     document.body.append(host);
     errors = ref({});
+    submits = ref(0);
     const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { ui } } });
     createApp({
         render: () => h('form', null, [
-            h(FormErrors, { errors: errors.value }),
+            h(FormErrors, { errors: errors.value, submits: counted ? submits.value : null }),
             h(FormField, { label: 'Nom', error: errors.value.name }, () => h('input', { id: 'name' })),
             h(FormField, { label: 'Lieu', error: errors.value.location }, () => h('input', { id: 'location' })),
         ]),
@@ -57,5 +59,16 @@ describe('FormErrors', () => {
     it('shows nothing without errors', async () => {
         await mount();
         expect(host.querySelector('.form-errors').textContent).toBe('');
+    });
+
+    it('with a submit counter, moves focus on a submit and not on a live change of the errors', async () => {
+        await mount(true);
+        host.querySelector('#location').focus();
+        await fail({ name: 'Requis' });
+        expect(document.activeElement).toBe(host.querySelector('#location'));
+        submits.value += 1;
+        await nextTick();
+        await nextTick();
+        expect(document.activeElement).toBe(host.querySelector('#name'));
     });
 });

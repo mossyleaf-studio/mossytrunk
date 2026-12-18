@@ -55,6 +55,7 @@ const fromOrder = (order) => ({
 const form = reactive(props.order ? fromOrder(props.order) : blank());
 const { saving, errors: serverErrors, run } = useFormSubmit();
 const attempted = ref(false);
+const submits = ref(0);
 const received = computed(() => props.order?.status === 'received');
 const { adjustBy, paid, prices, subtotal, paidTooHigh, discount, total, dollars, inEuros, unitCosts } = useSupplierOrderPricing(form);
 const { restored: draftRestored, otherKept: otherDraftKept, discard: discardDraft, forget: forgetDraft } = useSupplierOrderDraft({ form, adjustBy, paid, blank, supplierId: props.supplierId, enabled: !props.order });
@@ -87,6 +88,7 @@ async function onSubmit() {
     if (paidTooHigh.value) return;
     attempted.value = true;
     if (Object.keys(validate(form, priceMessages())).length) {
+        submits.value += 1;
         await nextTick();
         formElement.value.querySelector(FIRST_FAULT)?.scrollIntoView({ block: 'center' });
         return;
@@ -96,6 +98,7 @@ async function onSubmit() {
         forgetDraft();
         emit('saved');
     });
+    submits.value += 1;
 }
 
 const dirty = defineModel('dirty', { type: Boolean, default: false });
@@ -105,7 +108,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
 <template>
     <form ref="formElement" class="supplier-order-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormErrors :errors="errors" />
+            <FormErrors :errors="errors" :submits="submits" />
             <p v-if="draftRestored" class="supplier-order-form__draft" role="status">
                 {{ t('purchasing.form.draftRestored') }}
                 <BaseButton variant="ghost" @click="discardDraft">{{ t('purchasing.form.draftDiscard') }}</BaseButton>

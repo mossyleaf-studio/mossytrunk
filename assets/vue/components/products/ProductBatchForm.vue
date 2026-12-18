@@ -110,7 +110,7 @@ useFormDirty(dirty, () => form);
                         <BaseSelect v-model="form.channelPrice.target" :options="channelOptions" :aria-label="t('products.channelPrice.title')" :class="{ 'product-batch-form__type--unchanged': form.channelPrice.target === UNCHANGED }" />
                     </FormField>
                 </FormRow>
-                <FormField v-if="addable.length > 0" as="group" :label="t('products.batch.addVariants')" :error="errors.addVariants">
+                <FormField v-if="addable.length > 0 || form.addVariants.length > 0" as="group" :label="t('products.batch.addVariants')" :error="errors.addVariants">
                     <VariantPicker v-model="form.addVariants" :options="addable" />
                 </FormField>
                 <FormField v-if="removable.length > 0" as="group" :label="t('products.batch.removeVariants')" :error="errors.removeVariants">
