@@ -1159,7 +1159,6 @@
             "pattern": "\\.[\\w-]+__(?:line|row)\\b[^{}]*\\{[^}]*grid-template-columns:[^;}]*(?<![\\w-])(?:auto|min-content|max-content|fit-content)(?![\\w-])",
             "reason": "a repeated row (__line, __row) lays its columns out on fixed tracks (rem, fr, minmax with a rem floor), never auto or content-sized ones, or the columns drift from one row to the next",
             "allow": [
-                "assets/vue/components/settings/ConnectedServices.vue",
                 "assets/vue/components/reporting/ResultBars.vue",
                 "assets/vue/components/products/ProductTypeList.vue",
                 "assets/vue/components/designs/DesignRows.vue",
@@ -1167,7 +1166,6 @@
                 "assets/vue/components/reports/SheetReceipt.vue"
             ],
             "allowReasons": {
-                "assets/vue/components/settings/ConnectedServices.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
                 "assets/vue/components/reporting/ResultBars.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
                 "assets/vue/components/products/ProductTypeList.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
                 "assets/vue/components/designs/DesignRows.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",

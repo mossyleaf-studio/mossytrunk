@@ -48,7 +48,8 @@
         "hex": "Code hexadécimal"
     },
     "rowActions": {
-        "label": "Actions : {name}"
+        "label": "Actions : {name}",
+        "labelled": "{label} : {name}"
     },
     "filter": {
         "selected": "{count} sélectionné | {count} sélectionnés",

@@ -325,7 +325,6 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, grid % "repeat(auto-fill, minmax(10rem, 1fr))"))
         self.assertEqual([], self.restricted_in_repo(path, ".a__rows { grid-template-columns: 1fr auto; }\n"))
         self.assertEqual([], self.restricted_in_repo(path, ".a__grid { grid-template-columns: 1fr auto; }\n"))
-        self.assertEqual([], self.restricted_in_repo("assets/vue/components/settings/ConnectedServices.vue", grid % "6.5rem auto"))
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
         entry = next(entry for entry in config["restricted"] if "grid-template-columns" in entry["pattern"])
         self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))

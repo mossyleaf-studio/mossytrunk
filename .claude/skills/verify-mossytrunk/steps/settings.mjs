@@ -7,12 +7,11 @@ export default async ({ page, shot }) => {
     const open = async () => {
         await page.goto('/settings');
         await page.getByRole('heading', { name: 'Paramètres', exact: true }).first().waitFor();
-        await page.getByText('Services connectés', { exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'Services connectés' }).waitFor();
         await page.waitForLoadState('networkidle');
     };
 
     await open();
-    await page.getByText('Espace de travail').first().waitFor();
     await page.getByText('Atelier Mousse', { exact: true }).first().waitFor();
     const account = page.getByRole('link', { name: 'Gérer mon compte mossyleaf' });
     console.log(`proof: account link goes to ${await account.getAttribute('href')}`);
@@ -33,16 +32,18 @@ export default async ({ page, shot }) => {
     await sumup.waitFor({ state: 'hidden' });
     console.log('proof: "Ajouter SumUp" typed, guarded with Esc, left with "Annuler"');
 
-    await page.getByRole('button', { name: 'Modifier Etsy' }).click();
+    await page.getByRole('button', { name: 'Plus : Etsy', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Modifier', exact: true }).click();
     const etsy = page.getByRole('dialog', { name: 'Modifier le service' });
     await etsy.getByText('Adresse de retour').first().waitFor();
     await etsy.getByRole('button', { name: "Copier l'adresse de retour" }).waitFor();
     await shot('service-form-etsy');
     await etsy.getByRole('button', { name: 'Annuler', exact: true }).click();
     await etsy.waitFor({ state: 'hidden' });
-    console.log('proof: "Modifier Etsy" opened and cancelled, nothing typed');
+    console.log('proof: "Plus" > "Modifier" opened on Etsy and cancelled, nothing typed');
 
-    await page.getByRole('button', { name: 'Articles', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Plus : Etsy', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Articles', exact: true }).click();
     await page.getByRole('dialog').first().waitFor();
     await shot('items-linker');
     await page.keyboard.press('Escape');

@@ -20,7 +20,12 @@ const open = defineModel('open', { type: Boolean, required: true });
 const discarding = ref(false);
 let trigger = null;
 
-watch(open, (value) => { if (value) trigger = document.activeElement; }, { immediate: true, flush: 'sync' });
+function triggerOf(active) {
+    const menu = active?.closest('[role="menu"]');
+    return menu ? document.getElementById(menu.getAttribute('aria-labelledby')) ?? active : active;
+}
+
+watch(open, (value) => { if (value) trigger = triggerOf(document.activeElement); }, { immediate: true, flush: 'sync' });
 
 function requestOpen(value) {
     if (!value && props.dirty) {

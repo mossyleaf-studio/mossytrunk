@@ -51,7 +51,7 @@ Model: `src/Reference/Domain/` — `ReferenceFormat` (per workspace and kind: te
 
 ## UI
 
-**Paramètres › Références**: one row per kind (format and an example), Modifier opens a form: the format field, the
+**Paramètres › Références**: one table, one row per kind (element, format, example, an edit button), the edit button opens a form: the format field, the
 live example (or why the format is refused), one button per tag of the kind (inserted at the cursor), « Revenir au format
 d'origine », and — when items exist — « Prochaines créations seulement » / « Renuméroter aussi l'existant » (count of items,
 warning about SumUp/Etsy SKUs for products); renumbering asks for a confirmation.

@@ -1,14 +1,16 @@
 <script setup>
 import { ref } from 'vue';
-import { MoreHorizontal } from '@lucide/vue';
+import { ChevronDown, MoreHorizontal } from '@lucide/vue';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import BaseButton from './BaseButton.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
 import IconButton from './IconButton.vue';
 
 defineProps({
     name: { type: String, required: true },
     items: { type: Array, required: true },
+    label: { type: String, default: null },
 });
 const { t } = useI18n();
 
@@ -17,7 +19,7 @@ const asking = ref(null);
 const open = ref(false);
 
 function choose(item) {
-    if (!item.destructive) {
+    if (!item.destructive && !item.message) {
         item.run();
         return;
     }
@@ -35,13 +37,16 @@ function refocus(event) {
 <template>
     <DropdownMenuRoot>
         <DropdownMenuTrigger as-child>
-            <IconButton ref="trigger" :icon="MoreHorizontal" :label="t('ui.rowActions.label', { name })" aria-haspopup="menu" />
+            <BaseButton v-if="label" ref="trigger" variant="secondary" :aria-label="t('ui.rowActions.labelled', { label, name })" aria-haspopup="menu">
+                {{ label }} <ChevronDown size="1rem" aria-hidden="true" />
+            </BaseButton>
+            <IconButton v-else ref="trigger" :icon="MoreHorizontal" :label="t('ui.rowActions.label', { name })" aria-haspopup="menu" />
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
             <DropdownMenuContent class="popover row-actions__content" align="end" :side-offset="4">
                 <template v-for="item in items" :key="item.label">
                     <DropdownMenuSeparator v-if="item.destructive" class="row-actions__separator" />
-                    <DropdownMenuItem :class="['popover__item', 'row-actions__item', { 'row-actions__item--danger': item.destructive }]" @select="choose(item)">
+                    <DropdownMenuItem :class="['popover__item', 'row-actions__item', { 'row-actions__item--danger': item.destructive }]" :disabled="item.disabled" @select="choose(item)">
                         <component :is="item.icon" size="1rem" :stroke-width="1.75" aria-hidden="true" />
                         {{ item.label }}
                     </DropdownMenuItem>

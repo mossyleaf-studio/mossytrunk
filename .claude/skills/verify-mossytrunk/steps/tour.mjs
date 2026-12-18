@@ -272,7 +272,7 @@ export default async ({ page, shot }) => {
 
     await step('settings', async () => {
         await visit('settings', '/settings', 'Paramètres');
-        await page.getByText('Services connectés', { exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'Services connectés' }).waitFor();
         await page.getByText('Références', { exact: true }).first().waitFor();
         await page.getByText('Apparence', { exact: true }).first().waitFor();
         await dialog('settings-add-service', button('Ajouter un service'), 'Ajouter un service');
@@ -325,9 +325,13 @@ export default async ({ page, shot }) => {
     });
     await step('settings-dialogs', async () => {
         await page.goto('/settings');
-        await dialog('settings-edit-etsy', page.getByRole('button', { name: 'Modifier Etsy' }), /Etsy/);
-        await dialog('settings-edit-website', page.getByRole('button', { name: 'Modifier Site web' }), /Site web/);
-        await dialog('settings-items-linker', page.getByRole('button', { name: 'Articles', exact: true }).first(), /Articles/);
+        const fromMenu = async (service, item) => {
+            await page.getByRole('button', { name: `Plus : ${service}`, exact: true }).click();
+            return page.getByRole('menuitem', { name: item, exact: true });
+        };
+        await dialog('settings-edit-etsy', await fromMenu('Etsy', 'Modifier'), /Etsy/);
+        await dialog('settings-edit-website', await fromMenu('Site web', 'Modifier'), /Site web/);
+        await dialog('settings-items-linker', await fromMenu('Etsy', 'Articles'), /Articles/);
         await dialog('settings-reference-orders', page.getByRole('button', { name: 'Modifier le format des commandes', exact: true }), /format|Commandes/i);
         await page.getByText('Jour de repos', { exact: true }).waitFor();
         await shot('settings-planning');

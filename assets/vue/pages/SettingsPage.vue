@@ -9,6 +9,7 @@ import ConnectedServicesSettings from '../components/settings/ConnectedServicesS
 import ReferenceFormats from '../components/settings/ReferenceFormats.vue';
 import ReferenceFormatForm from '../components/settings/ReferenceFormatForm.vue';
 import PlanningSettingsForm from '../components/settings/PlanningSettingsForm.vue';
+import SettingsSections from '../components/settings/SettingsSections.vue';
 import FormModal from '../components/ui/FormModal.vue';
 import type { ReferenceFormat } from '../types/referenceFormat.ts';
 import { firstError } from '../composables/loadErrors.ts';
@@ -49,30 +50,39 @@ onMounted(reload);
 
 <template>
     <AppLayout :title="t('settings.title')" :failure="failure" @retry="reload">
+        <template v-if="session?.workspace" #meta>{{ session.workspace }}</template>
+        <template v-if="session?.accountsUrl" #actions>
+            <BaseButton :href="session.accountsUrl" variant="secondary">{{ t('settings.manageAccount') }}</BaseButton>
+        </template>
         <div class="settings-page">
-            <div class="settings-page__account">
-                <p class="settings-page__workspace">{{ t('settings.workspace') }} <strong>{{ session?.workspace }}</strong></p>
-                <BaseButton v-if="session?.accountsUrl" :href="session.accountsUrl" variant="secondary">{{ t('settings.manageAccount') }}</BaseButton>
+            <SettingsSections />
+            <div class="settings-page__sections">
+                <div id="services" class="settings-page__section" tabindex="-1">
+                    <ConnectedServicesSettings />
+                </div>
+                <div id="references" class="settings-page__section" tabindex="-1">
+                    <BaseCard v-if="!references.loadError.value" :title="t('settings.references.title')">
+                        <p class="settings-page__intro">{{ t('settings.references.intro') }}</p>
+                        <ReferenceFormats :formats="references.formats.value" @edit="openFormat" />
+                    </BaseCard>
+                </div>
+                <div id="planning" class="settings-page__section" tabindex="-1">
+                    <BaseCard :title="t('settings.planning.title')">
+                        <PlanningSettingsForm
+                            v-if="planningSettings.settings.value"
+                            :settings="planningSettings.settings.value"
+                            :submit="planningSettings.define"
+                            @saved="planningSaved(t('settings.planning.saved'))"
+                        />
+                    </BaseCard>
+                </div>
+                <div id="appearance" class="settings-page__section" tabindex="-1">
+                    <BaseCard :title="t('settings.appearance.title')">
+                        <p class="settings-page__intro">{{ t('settings.appearance.intro') }}</p>
+                        <AppearanceSettings />
+                    </BaseCard>
+                </div>
             </div>
-            <ConnectedServicesSettings />
-            <BaseCard v-if="!references.loadError.value" :title="t('settings.references.title')">
-                <p class="settings-page__intro">{{ t('settings.references.intro') }}</p>
-                <ReferenceFormats :formats="references.formats.value" @edit="openFormat" />
-            </BaseCard>
-            <BaseCard :title="t('settings.planning.title')">
-                <p class="settings-page__intro">{{ t('settings.planning.intro') }}</p>
-                <PlanningSettingsForm
-                    v-if="planningSettings.settings.value"
-                    :settings="planningSettings.settings.value"
-                    :submit="planningSettings.define"
-                    @saved="planningSaved(t('settings.planning.saved'))"
-                />
-            </BaseCard>
-            <BaseCard :title="t('settings.appearance.title')">
-                <p class="settings-page__intro">{{ t('settings.appearance.intro') }}</p>
-                <AppearanceSettings />
-            </BaseCard>
-            <p class="settings-page__changelog"><a href="/settings/changelog">{{ t('settings.changelog') }}</a></p>
         </div>
         <FormModal v-model:open="formatModalOpen" :title="t('settings.references.edit', { kind: formatKind })">
             <ReferenceFormatForm
@@ -89,9 +99,12 @@ onMounted(reload);
 </template>
 
 <style scoped>
-.settings-page { display: flex; flex-direction: column; gap: var(--space-4); }
-.settings-page__account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.settings-page__workspace { margin: 0; color: var(--color-muted); }
-.settings-page__changelog { margin: 0; font-size: var(--font-size-sm); text-align: right; }
+.settings-page { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--space-6); }
+.settings-page__sections { display: flex; flex-direction: column; gap: var(--space-4); }
+.settings-page__section { scroll-margin-top: var(--space-4); }
 .settings-page__intro { margin: 0 0 var(--space-4); color: var(--color-muted); font-size: var(--font-size-md); }
+
+@media (max-width: 40rem) {
+    .settings-page { grid-template-columns: minmax(0, 1fr); }
+}
 </style>

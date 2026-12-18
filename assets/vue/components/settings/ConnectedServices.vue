@@ -1,16 +1,14 @@
 <script setup>
-import { Download, Link2, Pencil, RefreshCw, Trash2 } from '@lucide/vue';
+import { Download, Link2, Pencil, RefreshCw, Trash2, Unplug, Upload } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
-import ConfirmButton from '../ui/ConfirmButton.vue';
-import CatalogueImportButton from './CatalogueImportButton.vue';
-import IconButton from '../ui/IconButton.vue';
+import RowActions from '../ui/RowActions.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { isReady, SALES_CONTEXTS, UNKNOWN_ITEMS } from '../../composables/useServices.ts';
 
 const { t } = useI18n();
 
-defineProps({
+const props = defineProps({
     services: { type: Array, required: true },
     importing: { type: String, default: null },
     importingSales: { type: String, default: null },
@@ -18,9 +16,21 @@ defineProps({
 });
 const emit = defineEmits(['edit', 'remove', 'disconnect', 'import-sales', 'open-items', 'import-catalogue', 'read-catalogue', 'publish-references', 'publish-catalogue']);
 
+const pickers = {};
+
 const labelOf = (options, value) => {
     const label = options.find((option) => option.value === value)?.label;
-    return label ? t(label) : value;
+    return (label ? t(label) : value).toLocaleLowerCase();
+};
+
+const optionsLine = ({ connection }) => t('settings.connected.options', {
+    sales: labelOf(SALES_CONTEXTS, connection.salesContext),
+    unknown: labelOf(UNKNOWN_ITEMS, connection.unknownItems),
+});
+
+const busyLine = ({ key }) => {
+    if (props.importing === key) return t('settings.connected.importingCatalogue');
+    return props.publishing === key ? t('settings.connected.publishingCatalogue') : null;
 };
 
 function status(service) {
@@ -28,6 +38,57 @@ function status(service) {
     if (!connection.configured) return { tone: 'danger', label: t('settings.connected.status.incomplete') };
     if (!service.authorizes) return { tone: 'success', label: t('settings.connected.status.ready') };
     return connection.authorized ? { tone: 'success', label: t('settings.connected.status.connected') } : { tone: 'warning', label: t('settings.connected.status.toConnect') };
+}
+
+function menuOf(service) {
+    const { label, connection } = service;
+    const ask = (action) => t('ui.confirm.title', { action });
+    return [
+        { label: t('settings.connected.items'), icon: Link2, run: () => emit('open-items', service) },
+        service.importsCatalogue && { label: t('settings.connected.importCatalogue'), icon: Upload, disabled: props.importing === service.key, run: () => pickers[service.key].click() },
+        service.readsCatalogue && connection.authorized && { label: t('settings.connected.importCatalogue'), icon: Download, disabled: props.importing === service.key, run: () => emit('read-catalogue', service) },
+        service.publishesReferences && connection.authorized && {
+            label: t('settings.connected.publishReferences', { label }),
+            icon: Upload,
+            title: ask(t('settings.connected.publishReferences', { label })),
+            message: t('settings.connected.publishReferencesMessage', { label }),
+            confirmLabel: t('settings.connected.publishReferencesConfirm'),
+            run: () => emit('publish-references', service),
+        },
+        service.publishesCatalogue && isReady(service) && {
+            label: t('settings.connected.publishCatalogue'),
+            icon: Upload,
+            title: t('settings.connected.publishCatalogueTitle', { label }),
+            message: t('settings.connected.publishCatalogueMessage', { label }),
+            confirmLabel: t('settings.connected.publishCatalogue'),
+            disabled: [props.importingSales, props.publishing].includes(service.key),
+            run: () => emit('publish-catalogue', service),
+        },
+        { label: t('settings.connected.edit'), icon: Pencil, run: () => emit('edit', service) },
+        connection.authorized && {
+            label: t('settings.connected.disconnect'),
+            icon: Unplug,
+            title: t('settings.connected.disconnectTitle', { label }),
+            message: t('settings.connected.disconnectMessage'),
+            confirmLabel: t('settings.connected.disconnectConfirm', { label }),
+            run: () => emit('disconnect', service),
+        },
+        {
+            label: t('settings.connected.delete'),
+            icon: Trash2,
+            destructive: true,
+            title: ask(t('settings.connected.remove', { label })),
+            message: t('settings.connected.removeMessage'),
+            confirmLabel: t('settings.connected.removeConfirm'),
+            run: () => emit('remove', service),
+        },
+    ].filter(Boolean);
+}
+
+function picked(service, event) {
+    const [file] = event.target.files;
+    if (file) emit('import-catalogue', service, file);
+    event.target.value = '';
 }
 </script>
 
@@ -41,81 +102,31 @@ function status(service) {
                     <span v-if="service.connection.accountName" class="connected-services__account">{{ service.connection.accountName }}</span>
                     <StatusBadge :tone="status(service).tone">{{ status(service).label }}</StatusBadge>
                 </p>
-                <dl class="connected-services__options">
-                    <div>
-                        <dt>{{ t('settings.connected.sales') }}</dt>
-                        <dd>{{ labelOf(SALES_CONTEXTS, service.connection.salesContext) }}</dd>
-                    </div>
-                    <div>
-                        <dt>{{ t('settings.connected.unknownItem') }}</dt>
-                        <dd>{{ labelOf(UNKNOWN_ITEMS, service.connection.unknownItems) }}</dd>
-                    </div>
-                </dl>
-                <p v-if="service.connection.itemsToLink" class="connected-services__waiting">
-                    <button type="button" @click="emit('open-items', service)">{{ t('settings.connected.itemsToLink', service.connection.itemsToLink) }}</button>
+                <p class="connected-services__options">
+                    {{ optionsLine(service) }}
+                    <template v-if="service.connection.itemsToLink">
+                        · <button type="button" class="connected-services__waiting" @click="emit('open-items', service)">{{ t('settings.connected.itemsToLink', service.connection.itemsToLink) }}</button>
+                    </template>
                 </p>
+                <p v-if="busyLine(service)" class="connected-services__busy" role="status">{{ busyLine(service) }}</p>
             </div>
             <div class="actions-row connected-services__actions">
-                <BaseButton v-if="isReady(service)" variant="secondary" :loading="importingSales === service.key" :disabled="publishing === service.key" @click="emit('import-sales', service)">
+                <BaseButton v-if="!service.connection.configured" variant="secondary" @click="emit('edit', service)">{{ t('settings.connected.completeAccess') }}</BaseButton>
+                <BaseButton v-else-if="!isReady(service)" :href="`/settings/${service.key}/connect`" data-turbo="false">{{ t('settings.connected.connect') }}</BaseButton>
+                <BaseButton v-else variant="secondary" :loading="importingSales === service.key" :disabled="publishing === service.key" @click="emit('import-sales', service)">
                     <RefreshCw size="1rem" aria-hidden="true" /> {{ t('settings.connected.importSales') }}
                 </BaseButton>
-                <BaseButton variant="secondary" @click="emit('open-items', service)">
-                    <Link2 size="1rem" aria-hidden="true" /> {{ t('settings.connected.items') }}
-                </BaseButton>
-                <CatalogueImportButton
+                <RowActions :name="service.label" :label="t('common.more')" :items="menuOf(service)" />
+                <input
                     v-if="service.importsCatalogue"
-                    :label="t('settings.connected.importCatalogue')"
-                    :loading="importing === service.key"
-                    @chosen="emit('import-catalogue', service, $event)"
-                />
-                <BaseButton
-                    v-if="service.readsCatalogue && service.connection.authorized"
-                    variant="secondary"
-                    :loading="importing === service.key"
-                    @click="emit('read-catalogue', service)"
+                    :ref="(element) => (pickers[service.key] = element)"
+                    class="connected-services__picker"
+                    type="file"
+                    accept=".csv,text/csv"
+                    tabindex="-1"
+                    :aria-label="t('settings.connected.importCatalogue')"
+                    @change="picked(service, $event)"
                 >
-                    <Download size="1rem" aria-hidden="true" /> {{ t('settings.connected.importCatalogue') }}
-                </BaseButton>
-                <ConfirmButton
-                    v-if="service.publishesReferences && service.connection.authorized"
-                    :label="t('settings.connected.publishReferences', { label: service.label })"
-                    :confirm-label="t('settings.connected.publishReferencesConfirm')"
-                    :message="t('settings.connected.publishReferencesMessage', { label: service.label })"
-                    @confirm="emit('publish-references', service)"
-                />
-                <ConfirmButton
-                    v-if="service.publishesCatalogue && isReady(service)"
-                    :label="t('settings.connected.publishCatalogue')"
-                    :title="t('settings.connected.publishCatalogueTitle', { label: service.label })"
-                    :message="t('settings.connected.publishCatalogueMessage', { label: service.label })"
-                    :loading="publishing === service.key"
-                    :disabled="importingSales === service.key"
-                    @confirm="emit('publish-catalogue', service)"
-                />
-                <BaseButton
-                    v-if="service.authorizes && service.connection.configured && !service.connection.authorized"
-                    :href="`/settings/${service.key}/connect`"
-                    data-turbo="false"
-                >
-                    {{ t('settings.connected.connect') }}
-                </BaseButton>
-                <ConfirmButton
-                    v-if="service.connection.authorized"
-                    :label="t('settings.connected.disconnect')"
-                    :title="t('settings.connected.disconnectTitle', { label: service.label })"
-                    :confirm-label="t('settings.connected.disconnectConfirm', { label: service.label })"
-                    :message="t('settings.connected.disconnectMessage', { label: service.label })"
-                    @confirm="emit('disconnect', service)"
-                />
-                <IconButton :icon="Pencil" :label="t('settings.connected.edit', { label: service.label })" @click="emit('edit', service)" />
-                <ConfirmButton
-                    destructive
-                    :icon="Trash2"
-                    :label="t('settings.connected.remove', { label: service.label })"
-                    :confirm-label="t('settings.connected.removeConfirm')"
-                    :message="t('settings.connected.removeMessage')"
-                    @confirm="emit('remove', service)"
-                />
             </div>
         </li>
     </ul>
@@ -126,8 +137,8 @@ function status(service) {
 
 .connected-services__row {
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: start;
+    grid-template-columns: 2.25rem minmax(0, 1fr) 19rem;
+    align-items: center;
     gap: var(--space-3) var(--space-4);
     padding: var(--space-4) 0;
     border-top: 0.0625rem solid var(--color-border);
@@ -148,22 +159,26 @@ function status(service) {
     font-size: 1rem;
 }
 
-.connected-services__body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.connected-services__body { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .connected-services__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
 .connected-services__name { font-family: var(--font-display); font-size: var(--font-size-lg); color: var(--color-ink); }
-.connected-services__account { color: var(--color-muted); }
+.connected-services__account { color: var(--color-muted); overflow-wrap: anywhere; }
 
-.connected-services__options { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: 0; font-size: var(--font-size-md); }
-.connected-services__options div { display: flex; gap: var(--space-2); }
-.connected-services__options dt { color: var(--color-muted); }
-.connected-services__options dd { margin: 0; color: var(--color-text); }
+.connected-services__options,
+.connected-services__busy { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
+.connected-services__waiting { padding: 0; border: none; background: none; color: var(--color-warning); font: inherit; text-decoration: underline; cursor: pointer; }
 
-.connected-services__waiting { margin: 0; font-size: var(--font-size-md); }
-.connected-services__waiting button { padding: 0; border: none; background: none; color: var(--color-warning); font: inherit; text-decoration: underline; cursor: pointer; }
-
+.connected-services__picker {
+    position: absolute;
+    width: 0.0625rem;
+    height: 0.0625rem;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
 
 @media (max-width: 40rem) {
-    .connected-services__row { grid-template-columns: auto 1fr; }
+    .connected-services__row { grid-template-columns: 2.25rem minmax(0, 1fr); }
     .connected-services__actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
 </style>

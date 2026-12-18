@@ -1,6 +1,7 @@
 import { test, expect } from './support/test.js';
 import { choose } from './support/select.js';
 import { createProduct, forgetService } from './support/api.js';
+import { serviceAction } from './support/serviceMenu.js';
 
 async function connectEtsyAndImportItsSales(page, request) {
     await forgetService(request, 'etsy');
@@ -16,13 +17,13 @@ async function connectEtsyAndImportItsSales(page, request) {
 
     const services = page.getByRole('region', { name: 'Services connectés' });
     await expect(services).toContainText('À connecter');
-    await services.getByRole('link', { name: 'Connecter la boutique' }).click();
+    await services.getByRole('link', { name: 'Connecter', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Etsy connecté');
     await expect(services).toContainText('Atelier Mousse sur Etsy');
 
-    await services.getByRole('button', { name: 'Importer le catalogue' }).click();
+    await serviceAction(page, 'Etsy', 'Importer le catalogue');
     await expect(page.getByTestId('toast').last()).toContainText('Catalogue Etsy importé');
-    await services.getByRole('button', { name: 'Écrire les références sur Etsy' }).click();
+    await serviceAction(page, 'Etsy', 'Écrire les références sur Etsy');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Écrire les références' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Etsy :');
 
