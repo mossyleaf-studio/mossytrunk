@@ -1,12 +1,15 @@
 <script setup>
 import { computed } from 'vue';
-import { ArrowRight, CalendarRange, Pencil, Trash2 } from '@lucide/vue';
+import { CalendarRange, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseSwitch from '../ui/BaseSwitch.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
+import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
+import StatusBadge from '../ui/StatusBadge.vue';
 import TypeMark from '../ui/TypeMark.vue';
+import { targetColor, targetLabel } from '../../composables/discountTargets.ts';
 import { describeAction, describePeriod, describeRange, pricingDay, regularPrice, savingOn } from '../../composables/useRulePrice.js';
 import { formatDate } from '../../composables/useDate.js';
 
@@ -14,29 +17,14 @@ const props = defineProps({
     rules: { type: Array, required: true },
     products: { type: Array, required: true },
     types: { type: Array, default: () => [] },
+    title: { type: String, required: true },
     selectedId: { type: String, default: null },
 });
 const emit = defineEmits(['edit', 'toggle', 'remove']);
 const { t } = useI18n();
 
-const typesById = computed(() => new Map(props.types.map((type) => [type.id, type])));
-const productsById = computed(() => new Map(props.products.map((product) => [product.id, product])));
-
-function describe(target) {
-    if (target.kind === 'type') {
-        const type = typesById.value.get(target.id);
-        return { name: type?.name ?? target.name, color: type?.color ?? null };
-    }
-    const product = productsById.value.get(target.id);
-    return { name: product?.displayName ?? target.name, color: typesById.value.get(product?.typeId)?.color ?? null };
-}
-
 const targetKey = (target) => `${target.kind}-${target.id}-${target.collectionId}-${target.variant}`;
 const conditionKey = (condition) => condition.targets.map(targetKey).join('|');
-
-const period = (rule) => describePeriod(rule.startsOn, rule.endsOn);
-
-const status = (key) => t(`discounts.status.${key}`);
 
 function savingOf(rule) {
     const day = pricingDay(rule.startsOn, rule.endsOn);
@@ -55,57 +43,71 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
 </script>
 
 <template>
-    <EmptyState v-if="rules.length === 0">{{ t('discounts.list.empty') }}</EmptyState>
-    <TransitionGroup v-else name="drop" tag="ul" class="discount-rule-list">
-        <li
+    <DataTable fixed class="discount-rule-list">
+        <template #head>
+            <tr>
+                <th class="discount-rule-list__col-name">{{ title }}</th>
+                <th>{{ t('discounts.list.conditionsToAction') }}</th>
+                <th class="discount-rule-list__col-figure data-table__cell--number">{{ t('discounts.list.regularPrice') }}</th>
+                <th class="discount-rule-list__col-figure data-table__cell--number">{{ t('discounts.list.customerSaving') }}</th>
+                <th class="discount-rule-list__col-actions data-table__cell--actions">{{ t('discounts.list.active') }}</th>
+            </tr>
+        </template>
+        <tr v-if="rules.length === 0">
+            <td colspan="5"><EmptyState>{{ t('discounts.list.empty') }}</EmptyState></td>
+        </tr>
+        <tr
             v-for="rule in rules"
             :key="rule.id"
-            :class="['discount-rule-list__item', {
-                'discount-rule-list__item--inactive': rule.status !== 'running',
-                'discount-rule-list__item--selected': rule.id === selectedId,
-            }]"
+            :class="['discount-rule-list__row', { 'discount-rule-list__row--selected': rule.id === selectedId }]"
             :data-test="`discount-rule-${rule.name}`"
         >
-            <div class="discount-rule-list__main">
-                <span class="discount-rule-list__name">{{ rule.name }}</span>
-                <p class="discount-rule-list__deal">
-                    <span v-if="rule.manual" class="discount-rule-list__condition">{{ t('discounts.list.manual') }}</span>
-                    <template v-for="(condition, index) in rule.conditions" :key="conditionKey(condition)">
-                        <span v-if="index > 0" class="discount-rule-list__plus">+</span>{{ ' ' }}
-                        <span class="discount-rule-list__condition">
-                            <span class="discount-rule-list__quantity">{{ condition.quantity }} ×</span>
-                            <template v-for="(target, position) in condition.targets" :key="targetKey(target)">
-                                {{ ' ' }}<span v-if="position > 0" class="discount-rule-list__or">{{ t('discounts.list.or') }}</span>{{ position > 0 ? ' ' : '' }}<TypeMark :color="describe(target).color" /> <span>{{ describe(target).name }}</span> <span v-if="target.collectionName" class="discount-rule-list__variant">{{ target.collectionName }}</span> <span v-if="target.variant" class="discount-rule-list__variant">{{ target.variant }}</span>
-                            </template>
-                        </span>{{ ' ' }}
-                    </template>
-                    <ArrowRight class="discount-rule-list__arrow" size="1rem" aria-hidden="true" /> <span class="discount-rule-list__action">{{ describeAction(rule.action) }}</span>
-                </p>
+            <td>
+                <span class="discount-rule-list__name" :title="rule.name">{{ rule.name }}</span>
                 <span class="discount-rule-list__period">
                     <CalendarRange size="0.875rem" aria-hidden="true" />
-                    {{ period(rule) }}
+                    {{ describePeriod(rule.startsOn, rule.endsOn) }}
+                    <StatusBadge v-if="rule.status === 'upcoming'">{{ t('discounts.status.upcoming') }}</StatusBadge>
                 </span>
-            </div>
-            <dl v-if="savings.get(rule.id)" class="discount-rule-list__figures">
-                <div class="discount-rule-list__figure">
-                    <dt class="eyebrow">{{ t('discounts.list.regularPrice') }}</dt>
-                    <dd>
-                        {{ savings.get(rule.id).regular }}
-                        <span v-if="savings.get(rule.id).day" class="discount-rule-list__priced-on">{{ t('discounts.list.pricedOn', { date: formatDate(savings.get(rule.id).day) }) }}</span>
-                    </dd>
-                </div>
-                <div class="discount-rule-list__figure">
-                    <dt class="eyebrow">{{ t('discounts.list.customerSaving') }}</dt>
-                    <dd class="discount-rule-list__saved">{{ savings.get(rule.id).saved }}</dd>
-                </div>
-            </dl>
-            <span v-else class="discount-rule-list__figures" />
-            <label v-if="rule.status !== 'expired'" class="discount-rule-list__toggle" :title="rule.status === 'running' ? t('discounts.list.stop') : t('discounts.list.start')">
-                <BaseSwitch :key="rule.status" :default-value="rule.status === 'running'" @update:model-value="emit('toggle', rule, $event)" />
-                {{ status(rule.status) }}
-            </label>
-            <span v-else class="discount-rule-list__toggle discount-rule-list__toggle--expired">{{ status('expired') }}</span>
-            <div class="discount-rule-list__actions">
+            </td>
+            <td>
+                <p class="discount-rule-list__deal">
+                    <span v-if="rule.manual" class="discount-rule-list__chip">{{ t('discounts.list.manual') }}</span>
+                    <template v-for="(condition, index) in rule.conditions" :key="conditionKey(condition)">
+                        <span v-if="index > 0" class="discount-rule-list__muted">+</span>
+                        <span class="discount-rule-list__chip">
+                            <strong class="discount-rule-list__quantity">{{ condition.quantity }} ×</strong>{{ ' ' }}
+                            <template v-for="(target, position) in condition.targets" :key="targetKey(target)">
+                                <span v-if="position > 0" class="discount-rule-list__muted">{{ t('discounts.list.or') }}</span>{{ ' ' }}
+                                <span class="discount-rule-list__target">
+                                    <TypeMark :color="targetColor(target, types, products)" />{{ ' ' }}
+                                    <span class="discount-rule-list__label" :title="targetLabel(target, types, products)">{{ targetLabel(target, types, products) }}</span>{{ ' ' }}
+                                </span>
+                            </template>
+                        </span>
+                    </template>
+                    <span class="discount-rule-list__muted" aria-hidden="true">→</span>
+                    <span class="discount-rule-list__chip discount-rule-list__action">{{ describeAction(rule.action) }}</span>
+                </p>
+            </td>
+            <td class="data-table__cell--number discount-rule-list__col-figure">
+                <template v-if="savings.get(rule.id)">
+                    {{ savings.get(rule.id).regular }}
+                    <span v-if="savings.get(rule.id).day" class="discount-rule-list__priced-on">{{ t('discounts.list.pricedOn', { date: formatDate(savings.get(rule.id).day) }) }}</span>
+                </template>
+            </td>
+            <td class="data-table__cell--number discount-rule-list__col-figure discount-rule-list__saved">
+                <template v-if="savings.get(rule.id)">{{ savings.get(rule.id).saved }}</template>
+            </td>
+            <td class="data-table__cell--actions">
+                <BaseSwitch
+                    v-if="rule.status !== 'expired'"
+                    :model-value="rule.status === 'running'"
+                    :aria-label="t('discounts.list.active')"
+                    :title="rule.status === 'running' ? t('discounts.list.stop') : t('discounts.list.start')"
+                    @update:model-value="emit('toggle', rule, $event)"
+                />
+                <span v-else class="discount-rule-list__muted">{{ t('discounts.status.expired') }}</span>
                 <IconButton :icon="Pencil" :label="t('discounts.list.edit', { name: rule.name })" @click="emit('edit', rule)" />
                 <ConfirmButton
                     destructive
@@ -115,86 +117,43 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
                     :message="t('discounts.list.removeMessage')"
                     @confirm="emit('remove', rule)"
                 />
-            </div>
-        </li>
-    </TransitionGroup>
+            </td>
+        </tr>
+    </DataTable>
 </template>
 
 <style scoped>
-.discount-rule-list { margin: 0; padding: 0; list-style: none; }
+.discount-rule-list__col-name { width: 18%; }
+.discount-rule-list__col-figure { width: 10rem; }
+.discount-rule-list .discount-rule-list__col-figure { padding-inline: var(--space-3); }
+.discount-rule-list__col-actions { width: 9rem; }
 
-.discount-rule-list__item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 7rem auto;
-    align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-2);
-    border-bottom: 0.0625rem solid var(--color-border);
-    transition: opacity var(--transition), background var(--transition);
-}
+.discount-rule-list__row > td { height: 4rem; padding-block: var(--space-2); }
+.discount-rule-list__row--selected { background: var(--color-accent-soft); }
 
-.discount-rule-list__item:last-child { border-bottom: none; }
-.discount-rule-list__item--inactive .discount-rule-list__main,
-.discount-rule-list__item--inactive .discount-rule-list__figures { opacity: 0.6; }
-.discount-rule-list__item--selected { background: var(--color-accent-soft); }
+.discount-rule-list__name { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.discount-rule-list__period { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-muted); font-size: var(--font-size-sm); }
 
-.discount-rule-list__main { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.discount-rule-list__name { font-weight: 600; }
+.discount-rule-list__deal { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--font-size-md); }
 
-.discount-rule-list__deal {
-    display: flex;
+.discount-rule-list__chip {
+    display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    font-size: var(--font-size-md);
-}
-
-.discount-rule-list__condition {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0.125rem var(--space-3) 0.125rem var(--space-2);
+    max-width: 100%;
+    min-width: 0;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-3);
     border: 0.0625rem solid var(--color-border);
     border-radius: var(--radius-pill);
-    background: var(--color-bg);
-}
-
-.discount-rule-list__quantity { font-weight: 600; font-variant-numeric: tabular-nums; }
-.discount-rule-list__variant {
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
     background: var(--color-surface);
-    color: var(--color-muted);
-    font-size: var(--font-size-sm);
 }
 
-.discount-rule-list__plus,
-.discount-rule-list__or { color: var(--color-muted); }
-.discount-rule-list__arrow { color: var(--color-subtle); }
-.discount-rule-list__action {
-    padding: 0.125rem var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-strong);
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.discount-rule-list__period { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-muted); font-size: var(--font-size-md); }
-
-.discount-rule-list__figures { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; }
-.discount-rule-list__figure { display: flex; flex-direction: column; align-items: flex-end; }
-.discount-rule-list__figure dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.discount-rule-list__saved { color: var(--color-success); }
-
-.discount-rule-list__toggle { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-md); cursor: pointer; }
-.discount-rule-list__toggle--expired { color: var(--color-muted); cursor: default; }
-.discount-rule-list__actions { display: flex; align-items: center; gap: var(--space-1); }
-
-@media (max-width: 50rem) {
-    .discount-rule-list__item { grid-template-columns: minmax(0, 1fr) auto; }
-    .discount-rule-list__main { grid-column: 1 / -1; }
-}
+.discount-rule-list__quantity { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.discount-rule-list__target { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; min-width: 0; white-space: nowrap; }
+.discount-rule-list__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.discount-rule-list__muted { color: var(--color-muted); white-space: nowrap; }
+.discount-rule-list__action { font-weight: 600; white-space: nowrap; }
+.discount-rule-list__saved { font-weight: 600; color: var(--color-ink); }
 .discount-rule-list__priced-on { display: block; color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 400; }
 </style>
