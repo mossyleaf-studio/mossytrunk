@@ -104,6 +104,8 @@ test('the supplier order form groups its fields into Commande, Produits command�
 
     await form.getByRole('combobox', { name: 'Fournisseur' }).focus();
     await page.keyboard.press('Tab');
+    await expect(order.getByRole('button', { name: 'Nouveau fournisseur' })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(form.getByLabel('Référence fournisseur')).toBeFocused();
     await form.getByLabel('Frais de livraison').focus();
     await page.keyboard.press('Tab');
