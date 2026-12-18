@@ -41,7 +41,7 @@ test('the product report ranks what sold and opens its decision sheet', async ({
     await expect(sheet).toHaveCount(0);
 });
 
-for (const width of [1440, 1024, 390]) {
+for (const width of [1440, 1280, 1024, 390]) {
     test(`the palmarès with its sheet open does not overflow at ${width} wide`, async ({ page, request }) => {
         const event = await createEvent(request);
         const product = await createProduct(request, { name: unique('Carte'), sellingPrice: 500 });
@@ -57,10 +57,11 @@ for (const width of [1440, 1024, 390]) {
         await margin.scrollIntoViewIfNeeded();
         const box = await margin.boundingBox();
         expect(box.x + box.width).toBeLessThanOrEqual(width);
-        const [units, rate, figure] = await palmares.locator('.palmares__head span').evaluateAll((spans) => spans.filter((span) => span.textContent.trim() !== '').map((span) => span.getBoundingClientRect().left));
+        const name = palmares.locator('.palmares__name').filter({ hasText: product.displayName });
+        expect(await name.evaluate((span) => span.clientWidth > 0 && span.scrollWidth <= span.clientWidth)).toBe(true);
+        const [units, rate] = await palmares.locator('.palmares__head span').evaluateAll((spans) => spans.filter((span) => span.textContent.trim() !== '').map((span) => span.getBoundingClientRect().left));
         expect(units).toBeLessThan(rate);
         if (width > 640) {
-            expect(rate).toBeLessThan(figure);
             const rowUnits = await palmares.locator('.palmares__row .palmares__units').first().evaluate((span) => span.getBoundingClientRect().left);
             expect(Math.abs(rowUnits - units)).toBeLessThan(2);
         }

@@ -124,7 +124,7 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
 </template>
 
 <style scoped>
-.palmares { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.palmares { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .palmares .palmares__toolbar { flex-wrap: wrap; }
 .palmares .palmares__toolbar :deep(input[type='search']) { flex: 1 1 10rem; max-width: 16rem; }
 .palmares__sortby { display: flex; align-items: center; gap: var(--space-2); max-width: 100%; min-width: 0; }
@@ -221,11 +221,15 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
 @media (max-width: 40rem) {
     .palmares__sortby { flex-direction: column; align-items: flex-start; width: 100%; }
     .palmares__sorts { max-width: 100%; }
+}
+
+@container (max-width: 48rem) {
     .palmares__head,
-    .palmares__row { grid-template-columns: 1.5rem minmax(0, 1fr) 3.5rem 4rem; row-gap: var(--space-1); }
+    .palmares__row { grid-template-columns: 1.5rem minmax(0, 1fr) 3.5rem 5.5rem; row-gap: var(--space-1); }
     .palmares__head .palmares__figure,
     .palmares__head > :nth-child(5) { display: none; }
     .palmares__row { padding-block: var(--space-2); }
+    .palmares__name { white-space: normal; }
     .palmares__track { grid-column: 2 / 4; grid-row: 2; }
     .palmares__row .palmares__figure { grid-column: 4; grid-row: 2; }
 }
