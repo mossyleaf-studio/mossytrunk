@@ -6,14 +6,13 @@ namespace App\Product\Domain;
 
 use App\Identity\Domain\Workspace;
 use App\Product\Domain\Exception\EmptyProductName;
-use App\Product\Domain\Exception\EmptyProductReference;
 use App\Product\Domain\Exception\NegativeLowStockThreshold;
-use App\Product\Domain\Exception\ProductReferenceTooLong;
 use App\Product\Domain\Exception\SupplyIsNotSold;
 use App\Reference\Domain\Referenced;
 use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\Reference;
 use App\Shared\Domain\SellableItem;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -27,7 +26,6 @@ use Symfony\Component\Uid\Ulid;
 class Product implements Referenced
 {
     public const int DEFAULT_LOW_STOCK_THRESHOLD = 10;
-    public const int REFERENCE_MAX_LENGTH = 64;
 
     #[ORM\Id]
     #[ORM\Column(type: UlidType::NAME, unique: true)]
@@ -37,7 +35,7 @@ class Product implements Referenced
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Workspace $workspace;
 
-    #[ORM\Column(length: self::REFERENCE_MAX_LENGTH)]
+    #[ORM\Column(length: Reference::MAX_LENGTH)]
     private string $reference;
 
     #[ORM\Column(length: 255)]
@@ -88,7 +86,7 @@ class Product implements Referenced
         $this->createdAt = $now;
         $this->priceHistory = new ArrayCollection();
         $this->channelPrices = new ArrayCollection();
-        $this->changeReference($reference);
+        $this->changeReference(Reference::of($reference));
         $this->rename($name);
         $this->type = $type;
         $this->sellingPrice = Money::zero();
@@ -143,17 +141,9 @@ class Product implements Referenced
         return new ProductPrices($this, $this->priceHistory, $this->channelPrices, $this->sellingPrice);
     }
 
-    public function changeReference(string $reference): void
+    public function changeReference(Reference $reference): void
     {
-        $reference = trim($reference);
-        if ('' === $reference) {
-            throw new EmptyProductReference();
-        }
-        if (mb_strlen($reference) > self::REFERENCE_MAX_LENGTH) {
-            throw new ProductReferenceTooLong(self::REFERENCE_MAX_LENGTH);
-        }
-
-        $this->reference = $reference;
+        $this->reference = $reference->value;
     }
 
     public function classify(ProductType $type): void

@@ -18,6 +18,7 @@ use App\Order\Domain\OrderLine;
 use App\Order\Domain\PaymentMethod;
 use App\Product\Domain\Product;
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\SellableItem;
@@ -112,7 +113,7 @@ final class OrderSplitLineTest extends TestCase
         return Order::imported('CMD-1', TestWorkspace::get(), new EventReference($this->event->id(), $this->event->name(), $this->event->period()), null, [
             ...$others,
             new OrderedItem(SellableItem::unknown('Unknown', Money::cents($amount)), 1),
-        ], new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents($charged ?? $amount), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', 'Frais'), []);
+        ], new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents($charged ?? $amount), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
     }
 
     private function unknownLine(Order $order): OrderLine

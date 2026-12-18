@@ -9,6 +9,7 @@ use App\Order\Domain\ImportedReceipt;
 use App\Purchasing\Application\SupplierOrderStock;
 use App\Order\Application\MissingCosts;
 use App\Order\Application\RevisedLotCosts;
+use App\Shared\Domain\CostLabel;
 use App\Stock\Application\CountedGap;
 use App\Stock\Application\LaterTakings;
 use App\Stock\Application\MovedTakings;
@@ -333,7 +334,7 @@ final class Shelf
         $this->book($name, $explained - $quantity);
         $at = null === $event ? null : $this->events[$event]->period()->start();
         $this->orders[$number] = null === $event
-            ? Order::imported("CMD-{$number}", $this->channel->workspace(), null, null, $items, new ImportedReceipt('website', "W-{$number}", "W-{$number}", $this->now, Money::cents(1_000_000), Money::zero(), null, null, [], 'Remise', 'Frais'), [])
+            ? Order::imported("CMD-{$number}", $this->channel->workspace(), null, null, $items, new ImportedReceipt('website', "W-{$number}", "W-{$number}", $this->now, Money::cents(1_000_000), Money::zero(), null, null, [], 'Remise', CostLabel::of('Frais')), [])
             : Order::place("CMD-{$number}", $this->events[$event]->workspace(), new EventReference($this->events[$event]->id(), $this->events[$event]->name(), $this->events[$event]->period()), new \DateTimeImmutable('Lyon' === $event ? '2026-07-10 12:00' : '2026-08-10 12:00'), new Basket($items), $this->channel->id(), []);
         if ($explained > 0) {
             $this->countedSince[$number] = true;

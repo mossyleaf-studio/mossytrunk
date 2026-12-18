@@ -7,6 +7,7 @@ namespace App\Sales\Domain;
 use App\Sales\Domain\Exception\EmptyCostLabel;
 use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\ChannelRate;
+use App\Shared\Domain\CostLabel;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -23,7 +24,7 @@ class ChannelCost
     #[ORM\JoinColumn(name: 'channel_id', nullable: false, onDelete: 'CASCADE')]
     private SalesChannel $channel;
 
-    #[ORM\Column(length: 100)]
+    #[ORM\Column(length: CostLabel::MAX_LENGTH)]
     private string $label;
 
     #[ORM\Column(length: 16, enumType: ChannelCostKind::class)]
@@ -41,7 +42,7 @@ class ChannelCost
 
     public function revise(string $label, ChannelCostKind $kind, int $amount): void
     {
-        $label = trim($label);
+        $label = CostLabel::of($label)->value;
         if ('' === $label) {
             throw new EmptyCostLabel();
         }

@@ -1055,14 +1055,31 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", single)], config))
 
     def test_a_domain_value_is_never_cut_silently(self):
-        entry = {"paths": ["src/*/Domain/*"], "pattern": r"\b(mb_)?substr\(", "allow": ["src/Integration/Domain/ExternalItem.php"], "reason": "refuse or keep whole"}
+        entry = {"paths": ["src/*/Domain/*"], "pattern": r"\b(mb_)?substr\(", "allow": ["src/Integration/Domain/Authorization.php"], "reason": "refuse or keep whole"}
         config = {"restricted": [entry]}
         cut = "$this->label = mb_substr($label, 0, 255);\n"
         self.assertEqual(1, len(self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", cut)], config)))
         self.assertEqual(1, len(self.repo("restricted", [("src/Product/Domain/Abbreviation.php", "return substr($a, 0, 3);\n")], config)))
         self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", "mb_strlen($joined) > 100;\n")], config))
-        self.assertEqual([], self.repo("restricted", [("src/Integration/Domain/ExternalItem.php", cut)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Integration/Domain/Authorization.php", cut)], config))
         self.assertEqual([], self.repo("restricted", [("src/Integration/Application/Cut.php", cut)], config))
+
+    def test_a_reference_or_a_cost_label_crosses_the_domain_as_a_value_object(self):
+        rules = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))["restricted"]
+        entry = next(entry for entry in rules if "reference|label" in entry["pattern"])
+        config = {"restricted": [entry]}
+        raw = "    public function changeReference(string $reference): void\n    {\n    }\n"
+        label = "    public function reviseCost(Ulid $costId, string $label, int $amount): void\n    {\n    }\n"
+        wrapped = "    public function changeReference(Reference $reference): void\n    {\n    }\n"
+        self.assertEqual(1, len(self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", raw)], config)))
+        self.assertEqual(1, len(self.repo("restricted", [("src/Billing/Domain/Invoice.php", label)], config)))
+        self.assertEqual(1, len(self.repo("restricted", [("src/Billing/Domain/Invoice.php", "    public function tag(?string $label): void\n")], config)))
+        self.assertEqual([], self.repo("restricted", [("src/Purchasing/Domain/SupplierOrder.php", wrapped)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Billing/Domain/Invoice.php", "    public function __construct(string $reference, string $label)\n")], config))
+        self.assertEqual([], self.repo("restricted", [("src/Billing/Domain/Invoice.php", "    public static function open(string $reference): self\n")], config))
+        self.assertEqual([], self.repo("restricted", [("src/Billing/Application/Invoicing.php", raw)], config))
+        self.assertEqual([], self.repo("restricted", [("src/Sales/Domain/ChannelCost.php", label)], config))
+        self.assertTrue(all((Path(__file__).parents[1] / path).is_file() and path in entry["allowReasons"] for path in entry["allow"]))
 
     def test_a_public_domain_method_never_returns_silently_first(self):
         entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"] if "return;" in entry["pattern"])

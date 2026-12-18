@@ -155,7 +155,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
         self::assertNotNull($items);
         self::assertSame([$badge, 'Bleu', 2], [(string) $items[0]->item->productId, $items[0]->item->variant, $items[0]->quantity]);
         self::assertNull($lookup->resolve($context, null, $this->line('Etsy Badge', 300)));
-        self::assertNull($lookup->resolve($context, ExternalItem::seen($this->workspace, 'sumup', 'x', 'X', null, new \DateTimeImmutable()), $this->line('X', 100)));
+        self::assertNull($lookup->resolve($context, ExternalItem::seen($this->workspace, 'sumup', ExternalItem::keyOf('x', null), 'x', 'X', null, new \DateTimeImmutable()), $this->line('X', 100)));
     }
 
     public function testTheMemoryRemembersASeenItemOnceAndCountsTheOnesStillToLink(): void
@@ -200,7 +200,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
 
     private function rememberedLinkedTo(string $productId, ?string $variant): ExternalItem
     {
-        $item = ExternalItem::seen($this->workspace, 'sumup', 'etsy badge', 'Etsy Badge', null, new \DateTimeImmutable());
+        $item = ExternalItem::seen($this->workspace, 'sumup', ExternalItem::keyOf('etsy badge', null), 'etsy badge', 'Etsy Badge', null, new \DateTimeImmutable());
         $item->link(new Ulid($productId), $variant);
 
         return $item;

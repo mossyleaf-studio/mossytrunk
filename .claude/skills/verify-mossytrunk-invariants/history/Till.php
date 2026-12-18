@@ -20,6 +20,7 @@ use App\Product\Domain\ProductType;
 use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\ChannelCostKind;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\CoveredUnits;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Exception\DomainException;
@@ -233,7 +234,7 @@ final class Till
             return null;
         }
         $items = [...$this->items($quantities), new OrderedItem(SellableItem::unknown('Divers', Money::cents($unknown)), 1)];
-        $this->orders[$number] = Order::imported("CMD-{$number}", $this->workspace, null, $this->channel->id(), $items, new ImportedReceipt('website', "W-{$number}", "W-{$number}", $this->now, Money::cents($charged), Money::cents($shipping), null, null, [], 'Remise', 'Frais'), $this->channel->rates());
+        $this->orders[$number] = Order::imported("CMD-{$number}", $this->workspace, null, $this->channel->id(), $items, new ImportedReceipt('website', "W-{$number}", "W-{$number}", $this->now, Money::cents($charged), Money::cents($shipping), null, null, [], 'Remise', CostLabel::of('Frais')), $this->channel->rates());
 
         return $this->orders[$number]->figures()->total()->amount() === $charged + $shipping ? null : "imported for {$this->orders[$number]->figures()->total()->amount()} cents, ".($charged + $shipping).' charged';
     }

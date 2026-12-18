@@ -6,6 +6,7 @@ namespace App\Integration\Domain;
 
 use App\Identity\Domain\Workspace;
 use App\Integration\Domain\Exception\EmptyItemLink;
+use App\Integration\Domain\Exception\ExternalTextTooLong;
 use App\Integration\Domain\Exception\NonPositiveLinkedQuantity;
 use App\Shared\Domain\ItemKey;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -20,6 +21,8 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\UniqueConstraint(name: 'external_item_workspace_service_key', columns: ['workspace_id', 'service', 'item_key'])]
 class ExternalItem
 {
+    public const int TEXT_MAX_LENGTH = 255;
+
     #[ORM\Id]
     #[ORM\Column(type: UlidType::NAME, unique: true)]
     private Ulid $id;
@@ -34,13 +37,13 @@ class ExternalItem
     #[ORM\Column(length: 300)]
     private string $itemKey;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: self::TEXT_MAX_LENGTH)]
     private string $externalRef;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: self::TEXT_MAX_LENGTH)]
     private string $label;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(length: self::TEXT_MAX_LENGTH, nullable: true)]
     private ?string $variation;
 
     /** @var Collection<int, ExternalItemComponent> */
@@ -51,33 +54,42 @@ class ExternalItem
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
     private \DateTimeImmutable $seenAt;
 
-    private function __construct(Workspace $workspace, string $service, string $externalRef, string $label, ?string $variation, \DateTimeImmutable $seenAt)
+    private function __construct(Workspace $workspace, string $service, string $itemKey, string $externalRef, string $label, ?string $variation, \DateTimeImmutable $seenAt)
     {
         $this->id = new Ulid();
         $this->workspace = $workspace;
         $this->service = $service;
-        $this->itemKey = self::keyOf($externalRef, $variation);
-        $this->externalRef = mb_substr($externalRef, 0, 255);
-        $this->label = mb_substr($label, 0, 255);
-        $this->variation = null === $variation ? null : mb_substr($variation, 0, 255);
+        $this->itemKey = $itemKey;
+        $this->externalRef = self::fit($externalRef);
+        $this->label = self::fit($label);
+        $this->variation = null === $variation ? null : self::fit($variation);
         $this->seenAt = $seenAt;
         $this->components = new ArrayCollection();
     }
 
-    public static function seen(Workspace $workspace, string $service, string $externalRef, string $label, ?string $variation, \DateTimeImmutable $seenAt): self
+    public static function seen(Workspace $workspace, string $service, string $itemKey, string $externalRef, string $label, ?string $variation, \DateTimeImmutable $seenAt): self
     {
-        return new self($workspace, $service, $externalRef, $label, $variation, $seenAt);
+        return new self($workspace, $service, $itemKey, $externalRef, $label, $variation, $seenAt);
     }
 
     public static function keyOf(string $externalRef, ?string $variation): string
     {
-        return mb_substr($externalRef.'|'.mb_strtolower(trim((string) $variation)), 0, 300);
+        return hash('sha256', $externalRef.'|'.mb_strtolower(trim((string) $variation)));
     }
 
     public function seenAgain(string $label, \DateTimeImmutable $seenAt): void
     {
-        $this->label = mb_substr($label, 0, 255);
+        $this->label = self::fit($label);
         $this->seenAt = $seenAt;
+    }
+
+    private static function fit(string $text): string
+    {
+        if (mb_strlen($text) > self::TEXT_MAX_LENGTH) {
+            throw new ExternalTextTooLong(self::TEXT_MAX_LENGTH);
+        }
+
+        return $text;
     }
 
     public function link(Ulid $productId, ?string $variant): void

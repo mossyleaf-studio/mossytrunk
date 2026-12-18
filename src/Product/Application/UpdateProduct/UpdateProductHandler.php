@@ -10,6 +10,7 @@ use App\Product\Application\ReferenceAvailability;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Application\Transaction;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\Reference;
 use App\Stock\Application\StockKeeper;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
@@ -33,7 +34,7 @@ final readonly class UpdateProductHandler
 
         if (null !== $command->reference) {
             $this->availability->assertAvailable($command->reference, $product);
-            $product->changeReference($command->reference);
+            $product->changeReference(Reference::of($command->reference));
         }
         $product->rename($command->name);
         $product->reprice(Money::cents($command->sellingPriceCents), $this->clock->now());

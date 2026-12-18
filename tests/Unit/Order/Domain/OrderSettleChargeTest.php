@@ -15,6 +15,7 @@ use App\Order\Domain\OrderLine;
 use App\Order\Domain\PaymentMethod;
 use App\Product\Domain\Product;
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Money;
 use App\Tests\Support\DomainExceptions;
@@ -79,6 +80,6 @@ final class OrderSettleChargeTest extends TestCase
         $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
         $items = [new OrderedItem($sticker->sellable(null)->at(Money::cents(300)), 6)];
 
-        return Order::imported('CMD-1', TestWorkspace::get(), null, null, $items, new ImportedReceipt('etsy', '310', 'ETSY-310', new \DateTimeImmutable('2026-10-02 09:00'), Money::cents($charged), Money::cents(100), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), []);
+        return Order::imported('CMD-1', TestWorkspace::get(), null, null, $items, new ImportedReceipt('etsy', '310', 'ETSY-310', new \DateTimeImmutable('2026-10-02 09:00'), Money::cents($charged), Money::cents(100), PaymentMethod::Card, null, [], 'Remise Etsy', CostLabel::of('Frais')), []);
     }
 }

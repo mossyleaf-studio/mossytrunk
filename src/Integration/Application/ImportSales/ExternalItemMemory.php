@@ -34,7 +34,7 @@ final class ExternalItemMemory
             return $remembered;
         }
 
-        $item = ExternalItem::seen($this->connection->workspace(), $this->connection->service(), $line->externalRef, $name, $variant, $this->now);
+        $item = ExternalItem::seen($this->connection->workspace(), $this->connection->service(), ExternalItem::keyOf($line->externalRef, $variant), $this->cut($line->externalRef), $this->cut($name), null === $variant ? null : $this->cut($variant), $this->now);
         $this->items->add($item);
         $this->remembered[$item->itemKey()] = $item;
 
@@ -43,7 +43,12 @@ final class ExternalItemMemory
 
     public function seenAgain(ExternalItem $item, string $name): void
     {
-        $item->seenAgain($name, $this->now);
+        $item->seenAgain($this->cut($name), $this->now);
+    }
+
+    private function cut(string $text): string
+    {
+        return mb_substr($text, 0, ExternalItem::TEXT_MAX_LENGTH);
     }
 
     public function itemsToLink(): int

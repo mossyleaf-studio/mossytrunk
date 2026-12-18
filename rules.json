@@ -173,8 +173,8 @@
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 599,
-        "src/Product/Domain/Product.php": 397,
+        "src/Order/Domain/Order.php": 597,
+        "src/Product/Domain/Product.php": 387,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 137,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 122
     },
@@ -301,7 +301,7 @@
         "max": 40,
         "ratchet": {
             "App\\Order\\Domain\\Order": 79,
-            "App\\Product\\Domain\\Product": 58,
+            "App\\Product\\Domain\\Product": 56,
             "App\\Discount\\Domain\\DiscountRule": 38
         }
     },
@@ -937,7 +937,6 @@
             "allow": [
                 "src/Identity/Domain/Theme.php",
                 "src/Integration/Domain/Authorization.php",
-                "src/Integration/Domain/ExternalItem.php",
                 "src/Product/Domain/Abbreviation.php",
                 "src/Reference/Domain/ReferencePlaceholder.php",
                 "src/Reference/Domain/ReferenceTemplate.php",
@@ -947,12 +946,50 @@
             "allowReasons": {
                 "src/Identity/Domain/Theme.php": "splits a validated hex colour into its channels, nothing is lost",
                 "src/Integration/Domain/Authorization.php": "the account name is display text from the remote service, cut to its 255-character column",
-                "src/Integration/Domain/ExternalItem.php": "labels and keys of an imported item are cut to their 255 and 300-character columns, the remote cannot be refused",
                 "src/Product/Domain/Abbreviation.php": "an abbreviation is by definition the first letters of a name",
                 "src/Reference/Domain/ReferencePlaceholder.php": "reads the size out of a placeholder, no value is cut",
                 "src/Reference/Domain/ReferenceTemplate.php": "strips the braces of a placeholder when parsing a template, no value is cut",
                 "src/Reference/Domain/ReferenceToken.php": "a year token is the last digits of the year by definition",
                 "src/Reporting/Domain/SalesYears.php": "reads the year out of a month key, no value is cut"
+            }
+        },
+        {
+            "paths": [
+                "src/*/Domain/*"
+            ],
+            "pattern": "public function (?!__construct)\\w+\\([^)]*\\bstring \\$(?:reference|label)\\b",
+            "reason": "a reference or a cost label crosses the Domain as a Reference or a CostLabel, which trim and refuse the empty and the too long: a raw string here is a lookup or free text that is not a reference",
+            "allow": [
+                "src/Design/Domain/Declinations.php",
+                "src/Discount/Domain/DiscountConditions.php",
+                "src/Event/Domain/Event.php",
+                "src/Event/Domain/Expense.php",
+                "src/Integration/Domain/ExternalItem.php",
+                "src/Order/Domain/Order.php",
+                "src/Order/Domain/OrderRepository.php",
+                "src/Planning/Domain/Release.php",
+                "src/Product/Domain/ProductRepository.php",
+                "src/Product/Domain/ProductVariants.php",
+                "src/Product/Domain/TypeVariants.php",
+                "src/Reference/Domain/ReferencedItems.php",
+                "src/Sales/Domain/ChannelCost.php",
+                "src/Sales/Domain/SalesChannel.php"
+            ],
+            "allowReasons": {
+                "src/Design/Domain/Declinations.php": "a question about a variant label, nothing is stored",
+                "src/Discount/Domain/DiscountConditions.php": "a question about a variant label, nothing is stored",
+                "src/Event/Domain/Event.php": "an expense or donation label is free text of the organiser, trimmed and kept by Expense and Donation",
+                "src/Event/Domain/Expense.php": "an expense label is free text of the organiser, trimmed and required inside",
+                "src/Integration/Domain/ExternalItem.php": "the label comes from the remote service, already cut by the import to the column, and refused here when longer",
+                "src/Order/Domain/Order.php": "the label of a discount settled from the remote charge, a name kept in an applied discount",
+                "src/Order/Domain/OrderRepository.php": "a lookup, nothing is stored",
+                "src/Planning/Domain/Release.php": "ticks the step the user names, nothing is stored",
+                "src/Product/Domain/ProductRepository.php": "a lookup, nothing is stored",
+                "src/Product/Domain/ProductVariants.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
+                "src/Product/Domain/TypeVariants.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
+                "src/Reference/Domain/ReferencedItems.php": "a lookup, nothing is stored",
+                "src/Sales/Domain/ChannelCost.php": "the cost name typed by the user, trimmed and measured by CostLabel::of inside",
+                "src/Sales/Domain/SalesChannel.php": "the cost name typed by the user, handed to ChannelCost which measures it with CostLabel::of"
             }
         },
         {

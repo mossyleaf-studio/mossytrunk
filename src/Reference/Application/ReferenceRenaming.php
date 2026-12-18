@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Reference\Application;
 
 use App\Reference\Domain\Referenced;
+use App\Shared\Domain\Reference;
 
 final readonly class ReferenceRenaming
 {
@@ -20,14 +21,14 @@ final readonly class ReferenceRenaming
     public function park(): void
     {
         foreach ($this->renamed as [$item]) {
-            $item->changeReference(self::PROVISIONAL_PREFIX.bin2hex(random_bytes(12)));
+            $item->changeReference(Reference::of(self::PROVISIONAL_PREFIX.bin2hex(random_bytes(12))));
         }
     }
 
     public function settle(): void
     {
         foreach ($this->renamed as [$item, $reference]) {
-            $item->changeReference($reference);
+            $item->changeReference(Reference::of($reference));
         }
     }
 

@@ -32,6 +32,7 @@ use App\Purchasing\Domain\Supplier;
 use App\Purchasing\Domain\SupplierOrder;
 use App\Purchasing\Domain\SupplierOrderLine;
 use App\Sales\Domain\SalesChannel;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Money;
 use App\Stock\Domain\LotOrigin;
@@ -124,7 +125,7 @@ final class ProductionVolumeStory extends Story
         $this->purchase(\array_slice($ranked, self::BEST_SELLERS + self::NEWCOMERS, -self::NEVER_SOLD));
         $this->designs($types, $catalogue);
         for ($i = 0; $i < 128; ++$i) {
-            $this->entityManager->persist(ExternalItem::seen($this->workspace, 'sumup', (string) (900_000 + $i), \sprintf('Article %d', $i), [null, 'A4', 'M', 'Noir'][$i % 4], new \DateTimeImmutable('-30 days')));
+            $this->entityManager->persist(ExternalItem::seen($this->workspace, 'sumup', ExternalItem::keyOf((string) (900_000 + $i), [null, 'A4', 'M', 'Noir'][$i % 4]), (string) (900_000 + $i), \sprintf('Article %d', $i), [null, 'A4', 'M', 'Noir'][$i % 4], new \DateTimeImmutable('-30 days')));
         }
 
         $this->entityManager->flush();
@@ -290,7 +291,7 @@ final class ProductionVolumeStory extends Story
         }
         $charged = array_reduce($items, static fn (Money $total, OrderedItem $ordered): Money => $total->add($ordered->item->sellingPrice->multiply($ordered->quantity)), Money::zero());
         $transaction = (string) new Ulid();
-        $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, null === $event ? null : new EventReference($event->id(), $event->name(), $event->period()), (null === $event ? $shop : $market)->id(), $items, new ImportedReceipt('sumup', $transaction, 'TX'.substr($transaction, -10), $placedAt, $charged, Money::zero(), PaymentMethod::Card, $charged->percentage(175), [], 'Remise', 'Frais SumUp'), []));
+        $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, null === $event ? null : new EventReference($event->id(), $event->name(), $event->period()), (null === $event ? $shop : $market)->id(), $items, new ImportedReceipt('sumup', $transaction, 'TX'.substr($transaction, -10), $placedAt, $charged, Money::zero(), PaymentMethod::Card, $charged->percentage(175), [], 'Remise', CostLabel::of('Frais SumUp')), []));
         if (null === $event) {
             return;
         }

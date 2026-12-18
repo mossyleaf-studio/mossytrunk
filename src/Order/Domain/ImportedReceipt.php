@@ -6,6 +6,7 @@ namespace App\Order\Domain;
 
 use App\Order\Domain\Exception\NegativeShippingCost;
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 
@@ -25,7 +26,7 @@ final readonly class ImportedReceipt
         public ?Money $fee,
         public array $ruleDiscounts,
         public string $discountLabel,
-        public string $feeLabel,
+        public CostLabel $feeLabel,
     ) {
         if ($shipping->isNegative()) {
             throw new NegativeShippingCost();
