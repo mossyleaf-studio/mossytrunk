@@ -173,7 +173,7 @@
         "leadTimeUnit": "jours"
     },
     "supplierSelect": {
-        "new": "Nouveau fournisseur…",
+        "new": "Nouveau fournisseur",
         "placeholder": "Choisir un fournisseur",
         "label": "Fournisseur",
         "namePlaceholder": "Ex. Imprimerie du Lac",

@@ -134,6 +134,7 @@ useFormDirty(dirty, () => form);
                     <FormField
                         :label="mainChannel ? t('products.form.channelPrice', { channel: mainChannel.name }) : t('products.form.sellingPrice')"
                         :aside="mainChannel ? t('products.form.main') : null"
+                        aside-below
                         :error="errors.sellingPrice"
                     >
                         <BaseMoneyField v-model="form.sellingPrice" />
@@ -143,6 +144,7 @@ useFormDirty(dirty, () => form);
                         :key="channel.id"
                         :label="t('products.form.channelPrice', { channel: channel.name })"
                         :aside="(form.channelPrices[channel.id] ?? null) === null ? t('products.form.followsMain', { channel: mainChannel?.name ?? '' }) : null"
+                        aside-below
                         :error="errors[`channelPrices[${index}].price`]"
                     >
                         <BaseMoneyField

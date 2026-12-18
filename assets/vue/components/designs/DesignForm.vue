@@ -3,7 +3,7 @@ import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
-import BaseSelect from '../ui/BaseSelect.vue';
+import CreatableSelect from '../ui/CreatableSelect.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
@@ -17,6 +17,7 @@ const props = defineProps({
     gabarits: { type: Array, default: () => [] },
     collectionId: { type: String, default: '' },
     submit: { type: Function, required: true },
+    createCollection: { type: Function, required: true },
 });
 const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
@@ -48,7 +49,16 @@ useFormDirty(dirty, () => form);
                     <input v-model="form.name" type="text">
                 </FormField>
                 <FormField as="group" :label="t('designs.form.collection')" :error="errors.collectionId" optional>
-                    <BaseSelect v-model="form.collectionId" :options="collectionOptions" :aria-label="t('designs.form.collection')" />
+                    <CreatableSelect
+                        v-model="form.collectionId"
+                        :options="collectionOptions"
+                        :create="createCollection"
+                        :label="t('designs.form.collection')"
+                        :placeholder="t('designs.noCollection')"
+                        :create-label="t('designs.form.newCollection')"
+                        :name-label="t('designs.form.newCollectionName')"
+                        :name-placeholder="t('designs.form.newCollectionPlaceholder')"
+                    />
                 </FormField>
                 <FormField v-if="!design && gabarits.length" as="group" :label="t('designs.form.declineOn')" optional>
                     <ToggleGroupRoot v-model="form.gabaritIds" type="multiple" class="design-form__gabarits" :aria-label="t('designs.form.gabarits')">

@@ -338,10 +338,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, "    { value: ANY, label: t('x') },\n"))
         self.assertEqual([], self.restricted_in_repo(path, "    { value: '__all__', label: t('x') },\n"))
         self.assertEqual([], self.restricted_in_repo("assets/vue/components/products/PriceHistory.vue", "const NEW = '__new__';\n"))
-        self.assertEqual([], self.restricted_in_repo("assets/vue/components/ui/CreatableSelect.vue", "[{ value: CREATE, label: props.createOption }]\n"))
-        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
-        entry = next(entry for entry in config["restricted"] if "NEW" in entry["pattern"])
-        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+        self.assertEqual(1, len(self.restricted_in_repo("assets/vue/components/ui/CreatableSelect.vue", "[{ value: CREATE, label: props.createLabel }]\n")))
 
     def test_a_domain_check_the_caller_must_remember_is_refused(self):
         public = "    public function assertRemovable(): void\n    {\n    }\n"

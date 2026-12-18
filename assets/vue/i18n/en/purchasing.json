@@ -173,7 +173,7 @@
         "leadTimeUnit": "days"
     },
     "supplierSelect": {
-        "new": "New supplier…",
+        "new": "New supplier",
         "placeholder": "Choose a supplier",
         "label": "Supplier",
         "namePlaceholder": "E.g. Lakeside Printing",

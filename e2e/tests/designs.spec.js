@@ -34,6 +34,27 @@ test('create a gabarit, decline a design on it, tick its adaptations and validat
     await expect(page.getByRole('row').filter({ hasText: design })).toContainText('2,50');
 });
 
+test('create a collection from a new design, keep what was typed, and find the collection after cancelling', async ({ page }) => {
+    const design = unique('Lichen');
+    const collection = unique('Sous-bois');
+
+    await page.goto('/designs');
+    await page.getByRole('button', { name: 'Nouveau design' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nouveau design' });
+    const form = dialog.locator('form');
+    await form.getByLabel('Nom du design').fill(design);
+    await form.getByRole('button', { name: 'Nouvelle collection' }).click();
+    await form.getByLabel('Nom de la nouvelle collection').fill(collection);
+    await form.getByRole('button', { name: 'Créer', exact: true }).click();
+
+    await expect(form.getByRole('combobox', { name: 'Collection' })).toHaveText(collection);
+    await expect(form.getByLabel('Nom du design')).toHaveValue(design);
+
+    await form.getByRole('button', { name: 'Annuler' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('navigation', { name: 'Collections' }).getByRole('button', { name: new RegExp(collection) })).toBeVisible();
+});
+
 test('a gabarit needs a type', async ({ page }) => {
     await page.goto('/designs');
     await page.getByRole('button', { name: 'Gabarits' }).click();

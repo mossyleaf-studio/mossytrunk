@@ -28,7 +28,7 @@ test('order from a new supplier, receive more than ordered, and stock the real u
     await page.goto('/supplier-orders');
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).locator('form');
-    await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), 'Nouveau fournisseur…');
+    await form.getByRole('button', { name: 'Nouveau fournisseur' }).click();
     await form.getByLabel('Nom du nouveau fournisseur').fill(supplier);
     await form.getByRole('button', { name: 'Créer', exact: true }).click();
     await expect(form.getByRole('combobox', { name: 'Fournisseur' })).toHaveText(supplier);
@@ -103,6 +103,8 @@ test('the supplier order form groups its fields into Commande, Produits command�
     await expect(fees.getByText('Remise déduite')).toBeVisible();
 
     await form.getByRole('combobox', { name: 'Fournisseur' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(order.getByRole('button', { name: 'Nouveau fournisseur' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(form.getByLabel('Référence fournisseur')).toBeFocused();
     await form.getByLabel('Frais de livraison').focus();

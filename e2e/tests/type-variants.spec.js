@@ -1,5 +1,4 @@
 import { test, expect } from './support/test.js';
-import { rowAction } from './support/rowActions.js';
 import { clearFilter, pickOption } from './support/multiSelect.js';
 import { choose } from './support/select.js';
 import { unique, uniqueTypeCode } from './support/unique.js';
@@ -27,7 +26,7 @@ test('a type owns its variants: rename one everywhere, then filter products by v
     await expect(page.getByTestId('toast')).toContainText(`Type « ${print} » créé.`);
     await expect(types.getByRole('row').filter({ hasText: print })).toContainText('A5 · A4 · A3');
 
-    await rowAction(page, print, 'Modifier', types);
+    await types.getByRole('button', { name: `Modifier le type ${print}` }).click();
     const edit = page.getByRole('dialog', { name: 'Modifier le type' });
     await edit.getByRole('button', { name: 'Renommer A4', exact: true }).click();
     await edit.getByRole('textbox', { name: 'Nouveau nom de A4' }).fill('A4+');
@@ -84,6 +83,22 @@ test('a type owns its variants: rename one everywhere, then filter products by v
     await expect(page.locator('button.multi-select__trigger').filter({ hasText: /^Variante/ })).toHaveCount(0);
 });
 
+test('a product type shows its actions on its row, and archiving moves it to the archived ones', async ({ page, request }) => {
+    const print = unique('Print');
+    await createType(request, print);
+
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Types de produit' }).click();
+    const types = page.getByRole('dialog', { name: 'Types de produit' });
+    const row = types.getByRole('row').filter({ hasText: print });
+    await expect(row.getByRole('button', { name: `Modifier le type ${print}` })).toBeVisible();
+    await expect(row.getByRole('button', { name: `Supprimer le type ${print}` })).toBeVisible();
+
+    await row.getByRole('button', { name: `Archiver le type ${print}` }).click();
+    await expect(page.getByTestId('toast').last()).toContainText(print);
+    await expect(types.getByRole('row').filter({ hasText: print }).getByRole('button', { name: `Désarchiver le type ${print}` })).toBeVisible();
+});
+
 test('a variant still used by a product cannot be dropped from its type', async ({ page, request }) => {
     const print = unique('Print');
     const type = await createType(request, print, { variants: ['A4', 'A3'] });
@@ -91,7 +106,7 @@ test('a variant still used by a product cannot be dropped from its type', async 
 
     await page.goto('/products');
     await page.getByRole('button', { name: 'Types de produit' }).click();
-    await rowAction(page, print, 'Modifier', page.getByRole('dialog', { name: 'Types de produit' }));
+    await page.getByRole('dialog', { name: 'Types de produit' }).getByRole('button', { name: `Modifier le type ${print}` }).click();
     const edit = page.getByRole('dialog', { name: 'Modifier le type' });
     await edit.getByRole('button', { name: 'Retirer A3' }).click();
     await edit.getByRole('button', { name: 'Enregistrer' }).click();

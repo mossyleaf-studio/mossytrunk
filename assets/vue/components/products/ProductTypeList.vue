@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import DataTable from '../ui/DataTable.vue';
 import IconButton from '../ui/IconButton.vue';
-import RowActions from '../ui/RowActions.vue';
 import TypeMark from '../ui/TypeMark.vue';
 
 defineProps({
@@ -15,20 +14,6 @@ const emit = defineEmits(['edit', 'archive', 'restore', 'remove']);
 const { t } = useI18n();
 
 const activeVariants = (type) => type.variants.filter((variant) => !type.archivedVariants.includes(variant));
-
-const actionsOf = (type) => [
-    { label: t('products.types.menu.edit'), icon: Pencil, run: () => emit('edit', type) },
-    { label: t('products.types.menu.archive'), icon: Archive, run: () => emit('archive', type) },
-    {
-        label: t('products.types.menu.remove'),
-        title: t('products.types.remove', { name: type.name }),
-        message: t('products.types.removeMessage'),
-        confirmLabel: t('products.types.removeConfirm'),
-        icon: Trash2,
-        destructive: true,
-        run: () => emit('remove', type),
-    },
-];
 </script>
 
 <template>
@@ -46,18 +31,19 @@ const actionsOf = (type) => [
             <td class="product-type-list__code">{{ type.code }}</td>
             <td class="data-table__cell--truncate product-type-list__variants" :title="activeVariants(type).join(' · ')">{{ activeVariants(type).join(' · ') }}</td>
             <td class="data-table__cell--actions">
-                <template v-if="type.archived">
-                    <IconButton :icon="ArchiveRestore" :label="t('products.types.restore', { name: type.name })" @click="emit('restore', type)" />
-                    <ConfirmButton
-                        destructive
-                        :icon="Trash2"
-                        :label="t('products.types.remove', { name: type.name })"
-                        :confirm-label="t('products.types.removeConfirm')"
-                        :message="t('products.types.removeMessage')"
-                        @confirm="emit('remove', type)"
-                    />
+                <IconButton v-if="type.archived" :icon="ArchiveRestore" :label="t('products.types.restore', { name: type.name })" @click="emit('restore', type)" />
+                <template v-else>
+                    <IconButton :icon="Pencil" :label="t('products.types.edit', { name: type.name })" @click="emit('edit', type)" />
+                    <IconButton :icon="Archive" :label="t('products.types.archive', { name: type.name })" @click="emit('archive', type)" />
                 </template>
-                <RowActions v-else :name="type.name" :items="actionsOf(type)" />
+                <ConfirmButton
+                    destructive
+                    :icon="Trash2"
+                    :label="t('products.types.remove', { name: type.name })"
+                    :confirm-label="t('products.types.removeConfirm')"
+                    :message="t('products.types.removeMessage')"
+                    @confirm="emit('remove', type)"
+                />
             </td>
         </tr>
     </DataTable>

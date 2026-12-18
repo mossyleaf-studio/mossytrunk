@@ -10,6 +10,7 @@ const props = defineProps({
     hint: { type: String, default: null },
     optional: { type: Boolean, default: false },
     aside: { type: String, default: null },
+    asideBelow: { type: Boolean, default: false },
     as: { type: String, default: 'label' },
 });
 
@@ -25,7 +26,7 @@ const describedBy = () => [props.aside || slots.aside ? asideId : null, !props.e
     <Label v-if="as === 'label'" :class="['form-field', { 'form-field--invalid': error }]">
         <span class="form-field__line">
             <span class="form-field__title"><span class="form-field__label">{{ label }}</span>{{ ' ' }}<span v-if="optional" class="form-field__optional">{{ t('ui.form.optional') }}</span></span>{{ ' ' }}
-            <span v-if="aside || $slots.aside" class="form-field__aside"><slot name="aside">{{ aside }}</slot></span>
+            <span v-if="aside || $slots.aside" :class="['form-field__aside', { 'form-field__aside--below': asideBelow }]"><slot name="aside">{{ aside }}</slot></span>
         </span>
         <span class="form-field__control">
             <slot />
@@ -36,7 +37,7 @@ const describedBy = () => [props.aside || slots.aside ? asideId : null, !props.e
     <div v-else :class="['form-field', { 'form-field--invalid': error }]" role="group" :aria-labelledby="id" :aria-describedby="describedBy()">
         <div class="form-field__line">
             <span class="form-field__title"><span :id="id" class="form-field__label">{{ label }}</span>{{ ' ' }}<span v-if="optional" class="form-field__optional">{{ t('ui.form.optional') }}</span></span>{{ ' ' }}
-            <span v-if="aside || $slots.aside" :id="asideId" class="form-field__aside"><slot name="aside">{{ aside }}</slot></span>
+            <span v-if="aside || $slots.aside" :id="asideId" :class="['form-field__aside', { 'form-field__aside--below': asideBelow }]"><slot name="aside">{{ aside }}</slot></span>
         </div>
         <div class="form-field__control">
             <slot />
@@ -54,6 +55,8 @@ const describedBy = () => [props.aside || slots.aside ? asideId : null, !props.e
 .form-field__label { font-weight: 500; font-size: var(--font-size-md); color: var(--color-text); }
 .form-field__optional { margin-left: var(--space-1); font-size: var(--font-size-sm); font-weight: 400; color: var(--color-subtle); }
 .form-field__aside { margin-left: auto; font-size: var(--font-size-sm); color: var(--color-muted); text-align: right; }
+
+.form-field__aside--below { flex-basis: 100%; margin-left: 0; text-align: left; }
 
 .form-field__aside :deep(.icon-button) { margin-block: calc(-1 * var(--space-2)); }
 
