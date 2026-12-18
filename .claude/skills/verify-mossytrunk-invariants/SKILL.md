@@ -100,8 +100,8 @@ And what serializes them, in `src/Shared/Infrastructure/Persistence/Doctrine/`: 
 **StockHistoryTest** (`history/Shelf.php`): the real classes, repositories in memory.
 
 - `src/Stock/Application/StockKeeper.php`: `withdraw`, `giveBack`, `takeBack`, `cancelSale`, `move`.
-- `src/Purchasing/Application/SupplierOrderStock.php`: `follow`, `moveInto`, with `src/Order/Application/MissingCosts.php` and `RevisedLotCosts.php`.
-- `src/Stock/Domain/StockItem.php`: `open`, `receive`, `withdraw`, `cancelWithdrawal`, `takeBack`, `cancelReturnOf`, `correctTo`, `absorb`, `restate`, `moveLotsOf`, `remainingValue`; `returnsOf`, `StockLots.php` (the FIFO ledger behind them); `StockLot.php`: `consume`, `refill`, `revisedAs`, `remainingValue`; `StockCheck.php`: `take`, `widen`, `narrow`, with `StockCheckLine.php`, `Narrowing.php`, `ReturnedUnits.php` and `StockCount.php`; `src/Stock/Application/CountedGap.php`, `LaterTakings.php`, `MovedTakings.php`, `WithdrawalCancellation.php`; `src/Order/Domain/Takings.php`, `Taking.php`; `LotRevision.php`.
+- `src/Purchasing/Application/SupplierOrderStock.php`: `follow`, `moveInto`, and `SupplierOrderLinesMove.php` (the lines follow a moved product), with `src/Order/Application/MissingCosts.php` and `RevisedLotCosts.php`.
+- `src/Stock/Domain/StockItem.php`: `open`, `receive`, `withdraw`, `cancelWithdrawal`, `takeBack`, `cancelReturnOf`, `correctTo`, `absorb`, `restate`, `moveLotsOf`, `remainingValue`; `returnsOf`, `StockLots.php` (the FIFO ledger behind them); `StockLot.php`: `consume`, `refill`, `revisedAs`, `remainingValue`; `StockCheck.php`: `take`, `widen`, `narrow`, with `StockCheckLine.php`, `Narrowing.php`, `ReturnedUnits.php` and `StockCount.php`; `ItemMoves.php`; `src/Stock/Application/CountedGap.php`, `LaterTakings.php`, `MovedTakings.php`, `WithdrawalCancellation.php`; `src/Order/Domain/Takings.php`, `Taking.php`; `LotRevision.php`.
 - `src/Purchasing/Domain/SupplierOrder.php`: `place`, `receive`, `revise`, `absorb`, with `SupplierOrderLine.php`.
 - `src/Order/Domain/Order.php`: `place`, `imported`, `refund`, `useSupply`, `returnSupply`, `moveSales`, `costOfGoods`, `suppliesCost`.
 - `src/Shared/Domain/Money.php`: `prorate`, `add`, `sum`.
@@ -130,8 +130,7 @@ Every write request holds its workspace's advisory lock (`WorkspaceLock`), so al
 
 ## Known findings
 
-1. **Merging received parcels after a product was moved.** Parcel A brings 2 shirts. The shirts are moved onto another product: the stock follows, the parcel's line does not. Merging A into B finds no line for those units and takes them out of the stock.
-2. **Deleting an order after an inventory that counted an item moved onto it.** An order for the shirts is placed, then the print is counted, then the shirts are moved onto the print and the order is deleted. The print's inventory never counted the order's units, but the moved item carries the print's last count, so the unit is not given back and the stock stays one short.
+None at the moment.
 
 ## Scope, bounds, assumptions
 

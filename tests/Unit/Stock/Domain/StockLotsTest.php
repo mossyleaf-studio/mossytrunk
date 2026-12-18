@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Stock\Domain;
 
 use App\Product\Domain\Product;
 use App\Shared\Domain\Money;
+use App\Stock\Domain\AbsorbedLots;
 use App\Stock\Domain\LotOrigin;
 use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockLot;
@@ -149,7 +150,7 @@ final class StockLotsTest extends TestCase
         $lot = $this->add(3, 300, '2026-02-01');
         $other = new StockLots(new ArrayCollection());
 
-        $other->addCopiesOf([$lot], $this->item);
+        new AbsorbedLots($other, $this->item)->add([$lot]);
 
         self::assertSame([3, 300], [$other->sorted()[0]->quantity(), $other->sorted()[0]->totalCost()->amount()]);
         self::assertNotSame($lot, $other->sorted()[0]);

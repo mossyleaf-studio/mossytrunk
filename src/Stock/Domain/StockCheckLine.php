@@ -52,6 +52,9 @@ class StockCheckLine
     #[ORM\Column(options: ['default' => false])]
     private bool $supply;
 
+    #[ORM\Column(type: 'item_moves')]
+    private ItemMoves $moves;
+
     public function __construct(StockCheck $check, StockItem $item, string $label, StockCorrection $correction)
     {
         $this->id = new Ulid();
@@ -64,6 +67,7 @@ class StockCheckLine
         $this->lossCost = $correction->lossCost;
         $this->unexplained = $correction->missing();
         $this->supply = $item->product()->isSupply();
+        $this->moves = new ItemMoves();
     }
 
     public function explain(int $wanted): LotConsumption
@@ -117,8 +121,19 @@ class StockCheckLine
         $this->unexplained = 0;
     }
 
-    public function moveTo(SellableItem $to, bool $supply): void
+    public function covers(Ulid $takenWith, ?ItemKey $item): bool
     {
+        return null === $item || $item->equals($this->itemAt($takenWith));
+    }
+
+    private function itemAt(Ulid $moment): ItemKey
+    {
+        return $this->moves->itemAt($moment, new ItemKey($this->productId, $this->variant));
+    }
+
+    public function moveTo(SellableItem $to, bool $supply, Ulid $moment): void
+    {
+        $this->moves = $this->moves->from(new ItemKey($this->productId, $this->variant), $moment);
         $this->productId = $to->productId ?? throw new \LogicException('A line moves onto a known product.');
         $this->variant = $to->variant;
         $this->label = $to->label();

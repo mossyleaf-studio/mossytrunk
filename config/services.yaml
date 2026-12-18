@@ -18,6 +18,8 @@ services:
             tags: ['app.sales_connector']
         App\Reference\Domain\ReferencedItems:
             tags: ['app.referenced_items']
+        App\Shared\Application\MovedItemFollower:
+            tags: ['app.moved_item_follower']
 
     App\Integration\Application\Connectors:
         arguments: [!tagged_iterator app.sales_connector]

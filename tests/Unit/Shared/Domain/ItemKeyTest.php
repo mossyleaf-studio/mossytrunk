@@ -40,6 +40,8 @@ final class ItemKeyTest extends TestCase
         $product = new Ulid();
 
         self::assertSame((new ItemKey($product, 'Rouge'))->signature(), (new ItemKey($product, ' rouge'))->signature());
+        self::assertSame($product.'|=rouge', (new ItemKey($product, ' Rouge'))->signature());
+        self::assertSame($product.'|', (new ItemKey($product, null))->signature());
         self::assertNotSame((new ItemKey($product, 'A4'))->signature(), (new ItemKey($product, null))->signature());
         self::assertNotSame((new ItemKey($product, 'A4'))->signature(), (new ItemKey(new Ulid(), 'A4'))->signature());
     }

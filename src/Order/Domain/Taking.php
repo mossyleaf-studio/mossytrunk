@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Order\Domain;
 
+use App\Shared\Domain\ItemKey;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class Taking
@@ -12,6 +13,7 @@ final readonly class Taking
         public Ulid $takenWith,
         public int $quantity,
         public ?Ulid $countedFrom = null,
+        public ?ItemKey $item = null,
     ) {
     }
 

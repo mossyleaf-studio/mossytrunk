@@ -13,14 +13,7 @@ final class StockHistoryTest extends TestCase
 {
     public function testTheUnitsOnHandAreWhatCameInMinusWhatWentOut(): void
     {
-        $this->assertNoFailure(Generated::firstFailure($this->history(...), fn (array $steps): ?string => $this->unitsProblem($steps, false)));
-    }
-
-    public function testKnownFindingMergingParcelsAfterAMove(): void
-    {
-        $finding = Generated::firstFailure(fn (): array => $this->history(['receive parcel', 'receive parcel', 'place', 'move', 'merge parcels', 'merge parcels']), fn (array $steps): ?string => $this->unitsProblem($steps, true));
-        self::assertNotNull($finding, 'MENDED: merging parcels after a product was moved now keeps its units. Remove this test and the second argument of unitsProblem().');
-        fwrite(\STDOUT, "\nKNOWN FINDING, merging parcels after a product was moved\n{$finding}\n");
+        $this->assertNoFailure(Generated::firstFailure($this->history(...), $this->unitsProblem(...)));
     }
 
     public function testTheCostOfTheUnitsSoldAndLeftIsWhatWasPaid(): void
@@ -214,7 +207,7 @@ final class StockHistoryTest extends TestCase
             'merge parcels' => ['merge parcels', $parcel, 'A' === $parcel ? 'B' : 'A'],
             'place' => ['place', $number, $event, $items[mt_rand(0, 3)], mt_rand(1, 5)],
             'use sleeves on' => ['use sleeves on', $order, mt_rand(1, 4)],
-            'count' => ['count', $event ?? 'Lyon', $item, mt_rand(0, 8)],
+            'count' => ['count', $event ?? 'Lyon', $item, mt_rand(0, 8), ...(0 === mt_rand(0, 2) ? [array_values(array_diff($items, [$item]))[mt_rand(0, 3)], mt_rand(0, 8)] : [])],
             'class the gap' => ['class the gap', $event ?? 'Lyon', $item],
             'move' => ['move', 'shirt S', 'print'],
             default => [$kind, $order],
@@ -224,7 +217,7 @@ final class StockHistoryTest extends TestCase
     /**
      * @param list<array<mixed>> $steps
      */
-    private function unitsProblem(array $steps, bool $afterAMove): ?string
+    private function unitsProblem(array $steps): ?string
     {
         $shelf = $this->shelf();
         foreach ($steps as $step) {
@@ -232,12 +225,6 @@ final class StockHistoryTest extends TestCase
                 continue;
             }
             $shelf->apply($step);
-            if ($shelf->parcelMergedAfterAMove !== $afterAMove) {
-                if ($shelf->parcelMergedAfterAMove) {
-                    return null;
-                }
-                continue;
-            }
             $problem = $shelf->problem();
             if (null !== $problem) {
                 return $problem;

@@ -59,7 +59,7 @@ class OrderLine
         }
 
         $this->id = new Ulid();
-        $this->takings = Takings::at(new Ulid(), $quantity);
+        $this->takings = Takings::at(new Ulid(), $quantity, $item->key());
         $this->order = $order;
         $this->productId = $item->productId;
         $this->variant = $item->variant;
@@ -112,7 +112,7 @@ class OrderLine
         }
 
         $this->reassign($item);
-        $this->takings = Takings::at(new Ulid(), $this->takings->quantity());
+        $this->takings = Takings::at(new Ulid(), $this->takings->quantity(), $item->key());
         $this->costCents = $cost?->amount();
     }
 
