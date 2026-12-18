@@ -226,6 +226,6 @@ onMounted(reload);
 .product-page__main, .product-page__side { display: flex; flex-direction: column; gap: var(--space-5); }
 
 @media (max-width: 60rem) {
-    .product-page__grid { grid-template-columns: 1fr; }
+    .product-page__grid { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

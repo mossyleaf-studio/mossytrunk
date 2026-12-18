@@ -232,6 +232,6 @@ async function validate() {
 
 
 @media (max-width: 48rem) {
-    .reception { grid-template-columns: 1fr; }
+    .reception { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

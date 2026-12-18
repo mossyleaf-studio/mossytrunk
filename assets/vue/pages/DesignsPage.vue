@@ -242,7 +242,7 @@ onMounted(reload);
 .designs-page__group-link:focus-visible { border-radius: var(--radius); }
 
 @media (max-width: 56rem) {
-    .designs-page__atelier { grid-template-columns: 1fr; }
+    .designs-page__atelier { grid-template-columns: minmax(0, 1fr); }
     .designs-page__index { position: static; max-height: none; overflow: visible; }
     .designs-page__shelf { padding: var(--space-4); }
     .designs-page__shelf-header { flex-wrap: wrap; }

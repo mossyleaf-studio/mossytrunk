@@ -120,7 +120,7 @@ const expandable = computed(() => props.lines.some((line) => hasDetail(line.key)
 }
 
 @media (max-width: 56rem) {
-    .receipt { grid-template-columns: 1fr; gap: var(--space-4); padding: var(--space-5); }
+    .receipt { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5); }
     .receipt__result { font-size: var(--font-size-4xl); }
 }
 </style>
