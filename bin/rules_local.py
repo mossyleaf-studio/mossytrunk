@@ -308,6 +308,19 @@ def rule_file_size(root, files, config):
             yield "rules.json", 1, "%s is gone: remove its fileLimits entry" % path
 
 
+def rule_claude_guide(root, files, config):
+    text = read_text(root, "CLAUDE.md")
+    limit = config.get("claudeMdMaxBytes")
+    size = len(text.encode("utf-8"))
+    if limit is not None and size > limit:
+        yield "CLAUDE.md", 1, "%d bytes, %d allowed: move the rules a ticket rarely needs into docs/guides/" % (size, limit)
+    folder = os.path.join(root, "docs", "guides")
+    names = sorted(name for name in os.listdir(folder) if name.endswith(".md")) if os.path.isdir(folder) else []
+    for name in names:
+        if "docs/guides/%s" % name not in text:
+            yield "docs/guides/" + name, 1, "link it from CLAUDE.md with when to read it"
+
+
 def rule_converted_folder(root, files, config):
     listed = dict(config.get("unconvertedJs", {}))
     paths = [path for path, _ in files if path.startswith("assets/")]
@@ -556,6 +569,7 @@ PER_REPO = {
     "port-size": rule_port_size,
     "public-methods": rule_public_methods,
     "file-size": rule_file_size,
+    "claude-guide": rule_claude_guide,
     "converted-folder": rule_converted_folder,
     "bare-strings": rule_bare_strings,
     "spacing-scale": rule_spacing_scale,

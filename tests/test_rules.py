@@ -701,6 +701,25 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.sizes([("assets/vue/composables/big.ts", "x\n" * 151)])))
         self.assertEqual([], self.sizes([("assets/vue/composables/small.ts", "x\n" * 150)]))
 
+    def claude_guides(self, claude, guides, limit=20000):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs" / "guides").mkdir(parents=True)
+            (root / "CLAUDE.md").write_text(claude, encoding="utf-8")
+            for name in guides:
+                (root / "docs" / "guides" / name).write_text("# guide\n", encoding="utf-8")
+            return [(path, why) for path, _, why in rules_local.PER_REPO["claude-guide"](tmp, [], {"claudeMdMaxBytes": limit})]
+
+    def test_claude_md_within_its_limit_with_every_guide_linked_passes(self):
+        self.assertEqual([], self.claude_guides("x" * 20000 + " docs/guides/a.md", ["a.md"], 20017))
+        self.assertEqual([], self.claude_guides("short", []))
+
+    def test_claude_md_above_its_limit_is_rejected(self):
+        self.assertEqual(["CLAUDE.md"], [path for path, _ in self.claude_guides("é" * 10001, [])])
+
+    def test_a_guide_not_linked_from_claude_md_is_rejected(self):
+        self.assertEqual(["docs/guides/b.md"], [path for path, _ in self.claude_guides("[a](docs/guides/a.md)", ["a.md", "b.md"])])
+
     def converted(self, paths, listed=None):
         files = [(path, "") for path in paths]
         return [path for path, _, _ in rules_local.PER_REPO["converted-folder"](".", files, {"unconvertedJs": listed or {}})]
