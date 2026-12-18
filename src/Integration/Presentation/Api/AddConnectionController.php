@@ -17,6 +17,6 @@ final class AddConnectionController extends AbstractController
     {
         $add($settings->settings($payload->service, $payload->fields, $payload->salesContext, $payload->unknownItems, true));
 
-        return new Response(status: Response::HTTP_CREATED);
+        return $this->json(null, Response::HTTP_CREATED);
     }
 }

@@ -2,6 +2,8 @@ import { onBeforeUnmount, watch } from 'vue';
 import { readStored, writeStored } from './storage.js';
 
 const DRAFT_DELAY = 300;
+const DRAFT_VERSION = 1;
+const DRAFT_LIFETIME = 7 * 24 * 3600 * 1000;
 
 export function useStockCountDraft(eventId, counts) {
     const key = `mossytrunk.stock-count-draft.${eventId}`;
@@ -14,7 +16,7 @@ export function useStockCountDraft(eventId, counts) {
 
     function save() {
         cancelSave();
-        writeStored('localStorage', key, { ...counts });
+        writeStored('localStorage', key, { version: DRAFT_VERSION, savedAt: Date.now(), counts: { ...counts } });
     }
 
     watch(counts, () => {
@@ -26,11 +28,18 @@ export function useStockCountDraft(eventId, counts) {
         if (timer !== null) save();
     });
 
-    return {
-        restore: () => Object.assign(counts, readStored('localStorage', key, {})),
-        forget() {
-            cancelSave();
-            writeStored('localStorage', key, null);
-        },
-    };
+    function forget() {
+        cancelSave();
+        writeStored('localStorage', key, null);
+    }
+
+    function restore(lastCheckedAt = null) {
+        const draft = readStored('localStorage', key, null);
+        if (draft === null) return;
+        const checkedAt = lastCheckedAt === null ? 0 : Date.parse(lastCheckedAt);
+        if (draft.version !== DRAFT_VERSION || !(Date.now() - draft.savedAt < DRAFT_LIFETIME) || draft.savedAt <= checkedAt) forget();
+        else Object.assign(counts, draft.counts);
+    }
+
+    return { restore, forget };
 }

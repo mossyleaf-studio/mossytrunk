@@ -4,15 +4,16 @@ import { useApi } from './useApi.ts';
 export function useProducts() {
     const api = useApi();
     const products = shallowRef([]);
-    const loading = ref(false);
+    const pending = ref(0);
+    const loading = computed(() => pending.value > 0);
     const loadError = ref(null);
 
     async function load() {
-        loading.value = true;
+        pending.value += 1;
         try {
             await api.load('/api/products', products, loadError);
         } finally {
-            loading.value = false;
+            pending.value -= 1;
         }
     }
 
