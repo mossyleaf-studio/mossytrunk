@@ -601,9 +601,9 @@ test('an order without fees shows one Total column and its total once', async ({
 
     await page.goto(`/supplier-orders/${order.id}`);
     await expect(page.getByRole('heading', { level: 1, name: order.reference })).toBeVisible();
-    await expect(page.locator('.app-layout__meta')).toContainText('Commandée');
+    await expect(page.locator('.app-layout__titleline')).toContainText('Commandée');
     await expect(page.locator('.app-layout__meta')).toContainText('Réf. fournisseur REF-471');
-    expect(await columnTitles(page)).toEqual(['Produit', 'Commandé', 'Total', 'Coût unitaire']);
+    expect(await columnTitles(page)).toEqual(['Produit', 'Commandé', 'Coût unitaire', 'Total']);
     await expect(page.locator('.money', { hasText: '252,00' })).toHaveCount(1);
     await expect(page.getByRole('row').filter({ hasText: 'Total payé' })).toContainText('15');
 });
@@ -612,7 +612,7 @@ test('an order with a discount and delivery fees shows the shares and a breakdow
     const { order } = await placeOrder(request, { lines: [['Autocollant', 10, 10_000], ['Badge', 5, 15_200]], discount: 1_000, deliveryFees: 500 });
 
     await page.goto(`/supplier-orders/${order.id}`);
-    expect(await columnTitles(page)).toEqual(['Produit', 'Commandé', 'Prix', 'Remise', 'Frais', 'Coût total', 'Coût unitaire']);
+    expect(await columnTitles(page)).toEqual(['Produit', 'Commandé', 'Coût unitaire', 'Prix', 'Remise', 'Frais', 'Coût total']);
     await expect(page.getByRole('row').filter({ hasText: 'Produits' })).toContainText('252,00');
     await expect(page.getByRole('row').filter({ hasText: /^Remise/ })).toContainText('10,00');
     await expect(page.getByRole('row').filter({ hasText: 'Livraison' })).toContainText('5,00');
@@ -624,7 +624,7 @@ test('a received order with a gap shows what came, the gap and the planned unit 
     await request.post(`/api/supplier-orders/${order.id}/reception`, { data: { lines: [{ lineId: order.lines[0].id, received: 8 }] } });
 
     await page.goto(`/supplier-orders/${order.id}`);
-    expect(await columnTitles(page)).toEqual(['Produit', 'Commandé', 'Reçu', 'Total', 'Coût unitaire']);
+    expect(await columnTitles(page)).toEqual(['Produit', 'Commandé', 'Reçu', 'Coût unitaire', 'Total']);
     const row = page.getByRole('row').filter({ hasText: 'Autocollant' });
     await expect(row).toContainText('8');
     await expect(row).toContainText('-2');

@@ -49,7 +49,7 @@ const isOrdered = computed(() => order.value?.status === 'ordered');
 const received = computed(() => order.value?.status === 'received');
 const shared = computed(() => Boolean(order.value?.discount || order.value?.deliveryFees));
 const leadingColumns = computed(() => 2 + Number(received.value));
-const costColumn = computed(() => leadingColumns.value + (shared.value ? 1 + Number(Boolean(order.value?.discount)) + Number(Boolean(order.value?.deliveryFees)) : 0));
+const columnsBeforeTotal = computed(() => leadingColumns.value + 1 + (shared.value ? 1 + Number(Boolean(order.value?.discount)) + Number(Boolean(order.value?.deliveryFees)) : 0));
 
 const load = () => loadOne(props.orderId, order, orderError);
 
@@ -108,8 +108,11 @@ onMounted(reload);
             </template>
         </template>
 
-        <template v-if="order" #meta>
+        <template v-if="order" #badge>
             <StatusBadge :tone="SUPPLIER_ORDER_STATUSES[order.status].tone">{{ t(SUPPLIER_ORDER_STATUSES[order.status].label) }}</StatusBadge>
+        </template>
+
+        <template v-if="order" #meta>
             {{ order.supplier.name }}
             <template v-if="order.supplierReference"> · {{ t('purchasing.detail.supplierReference', { reference: order.supplierReference }) }}</template>
              · {{ t('purchasing.detail.orderedOn', { date: formatDate(order.orderedOn) }) }}
@@ -126,11 +129,11 @@ onMounted(reload);
                             <th>{{ t('purchasing.detail.product') }}</th>
                             <th class="data-table__cell--number">{{ t('purchasing.detail.ordered') }}</th>
                             <th v-if="received" class="data-table__cell--number">{{ t('purchasing.detail.receivedQuantity') }}</th>
+                            <th class="data-table__cell--number">{{ t('purchasing.detail.unitCost') }}</th>
                             <th v-if="shared" class="data-table__cell--number">{{ t('purchasing.detail.price') }}</th>
                             <th v-if="order.discount" class="data-table__cell--number">{{ t('purchasing.detail.discountShare') }}</th>
                             <th v-if="order.deliveryFees" class="data-table__cell--number">{{ t('purchasing.detail.feesShare') }}</th>
                             <th class="data-table__cell--number">{{ t(shared ? 'purchasing.detail.totalCost' : 'purchasing.detail.total') }}</th>
-                            <th class="data-table__cell--number">{{ t('purchasing.detail.unitCost') }}</th>
                         </tr>
                     </template>
                     <tr v-for="line in order.lines" :key="line.id">
@@ -142,14 +145,6 @@ onMounted(reload);
                                 <QuantityGap :gap="line.receivedQuantity - line.orderedQuantity" class="supplier-order-page__gap" />
                             </template>
                         </td>
-                        <td v-if="shared" class="data-table__cell--number"><MoneyAmount :cents="line.totalPrice" :currency="order.currency" /></td>
-                        <td v-if="order.discount" class="data-table__cell--number supplier-order-page__share">
-                            <template v-if="line.discountShare">−<MoneyAmount :cents="line.discountShare" :currency="order.currency" /></template>
-                        </td>
-                        <td v-if="order.deliveryFees" class="data-table__cell--number supplier-order-page__share">
-                            <template v-if="line.feesShare">+<MoneyAmount :cents="line.feesShare" :currency="order.currency" /></template>
-                        </td>
-                        <td class="data-table__cell--number"><MoneyAmount :cents="line.landedCost" :currency="order.currency" /></td>
                         <td class="data-table__cell--number">
                             <template v-if="line.unitCost !== null">
                                 <MoneyAmount :cents="line.unitCost" />
@@ -158,35 +153,39 @@ onMounted(reload);
                             <span v-else-if="line.receivedQuantity === 0" class="supplier-order-page__muted">{{ t('purchasing.detail.nothingReceived') }}</span>
                             <MoneyAmount v-else :cents="line.plannedUnitCost" />
                         </td>
+                        <td v-if="shared" class="data-table__cell--number"><MoneyAmount :cents="line.totalPrice" :currency="order.currency" /></td>
+                        <td v-if="order.discount" class="data-table__cell--number supplier-order-page__share">
+                            <template v-if="line.discountShare">−<MoneyAmount :cents="line.discountShare" :currency="order.currency" /></template>
+                        </td>
+                        <td v-if="order.deliveryFees" class="data-table__cell--number supplier-order-page__share">
+                            <template v-if="line.feesShare">+<MoneyAmount :cents="line.feesShare" :currency="order.currency" /></template>
+                        </td>
+                        <td class="data-table__cell--number"><MoneyAmount :cents="line.landedCost" :currency="order.currency" /></td>
                     </tr>
                     <template #foot>
                         <template v-if="shared">
                             <tr class="supplier-order-page__breakdown">
-                                <td :colspan="costColumn">{{ t('purchasing.detail.products') }}</td>
+                                <td :colspan="columnsBeforeTotal">{{ t('purchasing.detail.products') }}</td>
                                 <td class="data-table__cell--number"><MoneyAmount :cents="order.subtotal" :currency="order.currency" /></td>
-                                <td />
                             </tr>
                             <tr v-if="order.discount" class="supplier-order-page__breakdown">
-                                <td :colspan="costColumn">{{ t('purchasing.detail.discount') }}</td>
+                                <td :colspan="columnsBeforeTotal">{{ t('purchasing.detail.discount') }}</td>
                                 <td class="data-table__cell--number">−<MoneyAmount :cents="order.discount" :currency="order.currency" /></td>
-                                <td />
                             </tr>
                             <tr v-if="order.deliveryFees" class="supplier-order-page__breakdown">
-                                <td :colspan="costColumn">{{ t('purchasing.detail.delivery') }}</td>
+                                <td :colspan="columnsBeforeTotal">{{ t('purchasing.detail.delivery') }}</td>
                                 <td class="data-table__cell--number"><MoneyAmount :cents="order.deliveryFees" :currency="order.currency" /></td>
-                                <td />
                             </tr>
                         </template>
                         <tr>
                             <td>{{ t('purchasing.detail.totalPaid') }}</td>
                             <td class="data-table__cell--number">{{ order.orderedUnits }}</td>
                             <td v-if="received" class="data-table__cell--number">{{ order.receivedUnits }}</td>
-                            <td v-if="costColumn > leadingColumns" :colspan="costColumn - leadingColumns" />
+                            <td :colspan="columnsBeforeTotal - leadingColumns" />
                             <td class="data-table__cell--number"><MoneyAmount :cents="order.total" :currency="order.currency" /></td>
-                            <td />
                         </tr>
                         <tr v-if="order.currency !== 'EUR'" class="supplier-order-page__breakdown">
-                            <td :colspan="costColumn + 2" class="data-table__cell--number">{{ t('purchasing.detail.exchangeRate') }} 1 $ = {{ order.exchangeRate }} € · {{ t('purchasing.form.inEuros', { amount: formatCents(order.totalInEuros) }) }}</td>
+                            <td :colspan="columnsBeforeTotal + 1" class="data-table__cell--number">{{ t('purchasing.detail.exchangeRate') }} 1 $ = {{ order.exchangeRate }} € · {{ t('purchasing.form.inEuros', { amount: formatCents(order.totalInEuros) }) }}</td>
                         </tr>
                     </template>
                 </DataTable>
