@@ -14,9 +14,14 @@ trait RunsChildProcesses
     private const int CHILD_SECONDS = 120;
     private const int SETUP_SECONDS = 60;
 
+    private static function token(): string
+    {
+        return self::TOKEN.getenv('TEST_TOKEN');
+    }
+
     private static function database(): string
     {
-        return 'app_test'.self::TOKEN;
+        return 'app_test'.self::token();
     }
 
     private static function createDatabase(): void
@@ -66,7 +71,7 @@ trait RunsChildProcesses
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
             \dirname(__DIR__, 3),
-            [...getenv(), 'APP_ENV' => 'test', 'APP_DEBUG' => '1', 'TEST_TOKEN' => self::TOKEN, ...$environment],
+            [...getenv(), 'APP_ENV' => 'test', 'APP_DEBUG' => '1', 'TEST_TOKEN' => self::token(), ...$environment],
         );
         self::assertIsResource($process);
 
