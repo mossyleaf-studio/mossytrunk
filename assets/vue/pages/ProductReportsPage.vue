@@ -59,10 +59,9 @@ onMounted(loadAll);
             </ChoiceGroup>
 
             <template v-if="view === 'palmares'">
-                <div v-if="report.products.length" class="product-reports__grid">
+                <div v-if="report.products.length" :class="['product-reports__grid', { 'product-reports__grid--sheet': sheet }]">
                     <ProductPalmares :products="report.products" :selected-id="productId" @select="select" />
                     <ProductSheet v-if="sheet" :key="sheet.id" :product="sheet" :analysis="analysed && analysis ? analysis : undefined" class="product-reports__sheet" @close="closeSheet" />
-                    <p v-else class="product-reports__hint">{{ t('reports-sheet.choose') }}</p>
                 </div>
             </template>
             <div v-else-if="analysis" :class="['product-reports__wide', { 'product-reports__wide--sheet': sheet }]">
@@ -100,11 +99,11 @@ onMounted(loadAll);
 .product-reports__view:hover { color: var(--color-ink); }
 .product-reports__view[data-state='on'] { border-bottom-color: var(--color-accent); color: var(--color-ink); font-weight: 600; }
 
-.product-reports__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: var(--space-6); align-items: start; }
+.product-reports__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.product-reports__grid--sheet { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); }
 .product-reports__wide { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .product-reports__wide--sheet { grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); }
 .product-reports__sheet { position: sticky; top: var(--space-4); max-height: calc(100vh - var(--space-6)); overflow-y: auto; }
-.product-reports__hint { margin: var(--space-6) 0 0; padding: var(--space-5); border: 0.0625rem dashed var(--color-border-strong); border-radius: var(--radius); color: var(--color-muted); font-size: var(--font-size); }
 
 @media (width < 110rem) {
     .product-reports__wide--sheet { grid-template-columns: minmax(0, 1fr); }
@@ -112,9 +111,8 @@ onMounted(loadAll);
 }
 
 @media (max-width: 64rem) {
-    .product-reports__grid { grid-template-columns: minmax(0, 1fr); }
+    .product-reports__grid--sheet { grid-template-columns: minmax(0, 1fr); }
 
     .product-reports__sheet { position: static; order: -1; max-height: none; overflow: visible; }
-    .product-reports__hint { display: none; }
-}
+    }
 </style>

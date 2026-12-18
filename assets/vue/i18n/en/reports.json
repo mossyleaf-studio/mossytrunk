@@ -20,11 +20,14 @@
         },
         "legendRevenue": "Cashed",
         "legendDiscount": "Given in discounts",
+        "columns": {
+            "units": "Sold",
+            "discounted": "Discounted"
+        },
         "showAll": "Show all {count} products",
         "showLess": "Show the first 15",
         "select": "See the details of {name}",
         "units": "{count} sold | {count} sold",
-        "discountShare": "{share} discounted",
         "tooltip": {
             "gross": "Full price",
             "discount": "Discounts",

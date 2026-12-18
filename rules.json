@@ -224,7 +224,6 @@
         "assets/vue/components/products/PriceHistory.vue": 1,
         "assets/vue/components/purchasing/SupplierOrderReception.vue": 2,
         "assets/vue/components/reporting/ResultReceipt.vue": 1,
-        "assets/vue/components/reports/ProductPalmares.vue": 1,
         "assets/vue/components/reports/ProductSheet.vue": 1,
         "assets/vue/components/reports/VerdictTiles.vue": 1,
         "assets/vue/components/settings/ConnectedServices.vue": 1,
