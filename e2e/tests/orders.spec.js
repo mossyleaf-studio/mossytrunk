@@ -3,7 +3,7 @@ import { pickOption } from './support/multiSelect.js';
 import { fillDate } from './support/date.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
-import { createDiscountRule, createEvent, createProduct } from './support/api.js';
+import { createDiscountRule, createEvent, createProduct, placeOrder } from './support/api.js';
 
 test('place an order with automatic bundle discount', async ({ page, request }) => {
     const event = await createEvent(request);
@@ -371,4 +371,26 @@ test('filters that hide every order say so and can be cleared', async ({ page, r
     await expect(page.getByText('Aucune commande ne correspond aux filtres.')).toBeVisible();
     await page.getByRole('button', { name: 'Effacer les filtres' }).click();
     await expect(page.getByRole('row').filter({ hasText: order.reference })).toBeVisible();
+});
+
+test('the table header stays visible while a 100-row page scrolls', async ({ page, request }) => {
+    const event = await createEvent(request);
+    const sticker = await createProduct(request, { name: unique('Sticker') });
+    for (let minute = 0; minute < 60; minute += 1) {
+        await placeOrder(request, `${event.startDate}T10:${String(minute).padStart(2, '0')}`, [{ product: sticker }]);
+    }
+
+    await page.goto(`/orders?event=${event.id}&perPage=100`);
+    const header = page.getByRole('columnheader', { name: 'Total' });
+    await expect(header).toBeInViewport();
+    const stays = () => page.locator('.data-table__viewport').evaluate((viewport) => {
+        const top = viewport.getBoundingClientRect().top;
+        const head = viewport.querySelector('thead th').getBoundingClientRect().top;
+        return { scrolled: viewport.scrollTop, offset: Math.abs(head - top) };
+    });
+    expect((await stays()).scrolled).toBe(0);
+    await page.locator('.data-table__viewport').evaluate((viewport) => { viewport.scrollTop = viewport.scrollHeight; });
+    const after = await stays();
+    expect(after.scrolled).toBeGreaterThan(0);
+    expect(after.offset).toBeLessThan(2);
 });

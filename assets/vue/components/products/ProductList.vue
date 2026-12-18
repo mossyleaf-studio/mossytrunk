@@ -162,8 +162,11 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 .product-list__row { transition: background var(--transition); }
 .product-list__row--selected { background: var(--color-accent-soft); }
 .product-list__check { width: 2.5rem; }
-.product-list__name { --column-max: 18rem; min-width: 11rem; }
-.product-list__variants { --column-max: 9rem; }
+.product-list__row :deep(.data-table__cell--actions) { position: sticky; right: 0; background: var(--color-surface); }
+.product-list__row:hover :deep(.data-table__cell--actions) { background: var(--color-hover); }
+.product-list__row--selected :deep(.data-table__cell--actions) { background: var(--color-accent-soft); }
+.product-list__name { --column-max: 14rem; min-width: 11rem; }
+.product-list__variants { --column-max: 7rem; }
 .product-list__type { display: inline-flex; align-items: center; gap: var(--space-2); margin-right: var(--space-2); white-space: nowrap; }
 .product-list__collection { white-space: nowrap; }
 .product-list__follows { color: var(--color-subtle); }

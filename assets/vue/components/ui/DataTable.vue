@@ -28,7 +28,7 @@ const showPagination = computed(() => !props.error && paginated.value && paginat
 <template>
     <div :class="['data-table', { 'data-table--dense': dense, 'data-table--fit': fit, 'data-table--fixed': fixed }]">
         <LoadFailure v-if="error" :error="error" @retry="emit('retry')" />
-        <ScrollAreaRoot v-else class="data-table__scroll" type="hover">
+        <ScrollAreaRoot v-else class="data-table__scroll" type="auto">
             <ScrollAreaViewport class="data-table__viewport">
                 <table class="data-table__table">
                     <thead class="data-table__head"><slot name="head" /></thead>
@@ -60,7 +60,7 @@ const showPagination = computed(() => !props.error && paginated.value && paginat
 
 <style scoped>
 .data-table__scroll { position: relative; overflow: hidden; }
-.data-table__viewport { width: 100%; max-height: calc(100vh - 8rem); scroll-padding-top: 2.5rem; }
+.data-table :deep(.data-table__viewport) { width: 100%; max-height: calc(100vh - 8rem); scroll-padding-top: 2.5rem; }
 
 .data-table__scrollbar {
     display: flex;

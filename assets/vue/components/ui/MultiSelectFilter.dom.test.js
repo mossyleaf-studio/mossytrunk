@@ -77,4 +77,18 @@ describe('MultiSelectFilter', () => {
 
         expect(model.value).toEqual(['a']);
     });
+
+    it('closes on Escape and returns focus to the trigger', async () => {
+        await mount();
+        trigger().focus();
+        await click(trigger());
+        optionNodes()[0].focus();
+
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await nextTick();
+
+        expect(document.querySelector('.multi-select__content')).toBeNull();
+        expect(document.activeElement).toBe(trigger());
+    });
 });

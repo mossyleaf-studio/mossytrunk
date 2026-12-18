@@ -149,9 +149,9 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
 </template>
 
 <style scoped>
-.order-list :deep(.data-table__table) { min-width: 60rem; }
+.order-list :deep(.data-table__table) { min-width: 64rem; }
 .order-list__col-check { width: 2.5rem; }
-.order-list__col-reference { width: 12rem; }
+.order-list__col-reference { width: 14rem; }
 .order-list__col-time { width: 4.5rem; }
 .order-list__col-payment { width: 6.5rem; }
 .order-list__col-items { width: 5rem; }

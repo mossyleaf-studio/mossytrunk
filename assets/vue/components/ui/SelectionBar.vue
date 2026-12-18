@@ -25,15 +25,17 @@ const { t } = useI18n();
     z-index: 2;
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
     min-height: 3.5rem;
-    padding: 0 var(--space-2) 0 var(--space-4);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
     background: var(--color-ink);
     color: var(--color-surface);
     border-radius: var(--radius);
 }
 
 .selection-bar__count { font-weight: 600; white-space: nowrap; }
+.selection-bar :deep(button) { white-space: nowrap; }
 .selection-bar :deep(.selection-bar__clear) { margin-left: auto; color: var(--color-surface); }
 .selection-bar :deep(.selection-bar__clear:hover) { color: var(--color-ink); }
 </style>

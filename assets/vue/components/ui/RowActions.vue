@@ -27,7 +27,8 @@ function choose(item) {
 
 function refocus(event) {
     event.preventDefault();
-    trigger.value?.$el?.focus?.();
+    const anchor = trigger.value?.$el;
+    (anchor?.nodeType === Node.TEXT_NODE ? anchor.nextElementSibling : anchor)?.focus();
 }
 </script>
 

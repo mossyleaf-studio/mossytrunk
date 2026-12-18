@@ -110,13 +110,13 @@ onMounted(reload);
                         </ChoiceGroup>
                     </ListToolbar>
 
-                    <DesignRows v-if="selected" :designs="selected.shown" :empty="emptyShelf" />
+                    <DesignRows v-if="selected" :designs="selected.shown" :empty="emptyShelf" :resettable="filters.searching.value" @reset="filters.reset()" />
                     <template v-else>
                         <div v-for="group in filters.groups.value" :key="group.key" class="designs-page__group">
                             <h3 class="designs-page__group-title"><button type="button" class="designs-page__group-link" @click="filters.scope.value = group.key">{{ shelfName(group) }}</button></h3>
                             <DesignRows :designs="group.shown" />
                         </div>
-                        <EmptyState v-if="filters.groups.value.length === 0">{{ emptyShelf }}</EmptyState>
+                        <DesignRows v-if="filters.groups.value.length === 0" :designs="[]" :empty="emptyShelf" :resettable="filters.searching.value" @reset="filters.reset()" />
                     </template>
 
                     <ReleaseTimeline

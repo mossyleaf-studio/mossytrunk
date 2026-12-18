@@ -138,5 +138,4 @@ function dissolve(group) {
 
 .supplier-order-lines__error { display: block; margin: 0; color: var(--color-danger); font-size: var(--font-size-sm); }
 
-.supplier-order-lines :deep(.selection-bar) { flex-wrap: wrap; padding-block: var(--space-2); }
 </style>

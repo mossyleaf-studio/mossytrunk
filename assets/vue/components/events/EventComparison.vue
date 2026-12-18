@@ -56,16 +56,18 @@ const headers = [
         </template>
         <template #default="{ rows }">
             <tr v-for="event in rows" :key="event.id">
-                <td>
-                    <a :href="`/events/${event.id}`">{{ event.name }}</a>
-                    <PackageSearch
-                        v-if="event.unexplainedUnits > 0"
-                        class="event-comparison__missing"
-                        size="0.875rem"
-                        role="img"
-                        :aria-label="t('events.comparison.missingOrder', { units: event.unexplainedUnits })"
-                    />
-                    <span class="event-comparison__location">{{ event.location }}</span>
+                <td class="data-table__cell--truncate event-comparison__event">
+                    <span class="event-comparison__title">
+                        <a class="data-table__name" :href="`/events/${event.id}`" :title="event.name">{{ event.name }}</a>
+                        <PackageSearch
+                            v-if="event.unexplainedUnits > 0"
+                            class="event-comparison__missing"
+                            size="0.875rem"
+                            role="img"
+                            :aria-label="t('events.comparison.missingOrder', { units: event.unexplainedUnits })"
+                        />
+                    </span>
+                    <span class="data-table__code" :title="event.location">{{ event.location }}</span>
                 </td>
                 <td class="event-comparison__date">{{ formatDate(event.startDate) }}</td>
                 <td class="data-table__cell--number">{{ event.days }}</td>
@@ -86,10 +88,11 @@ const headers = [
 </template>
 
 <style scoped>
-.event-comparison__location { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
+.event-comparison__event { --column-max: 14rem; min-width: 10rem; }
+.event-comparison__title { display: flex; align-items: center; gap: var(--space-1); }
 .event-comparison__date { white-space: nowrap; }
 .event-comparison__result { font-weight: 600; }
 .event-comparison__margin { display: inline-flex; align-items: center; gap: var(--space-2); }
-.event-comparison__track { width: 5rem; height: 0.375rem; }
-.event-comparison__missing { margin-left: var(--space-1); color: var(--color-warning); vertical-align: -0.125rem; }
+.event-comparison__track { width: 3rem; height: 0.375rem; }
+.event-comparison__missing { flex: none; color: var(--color-warning); }
 </style>
