@@ -9,6 +9,7 @@ use App\Product\Application\ProductTypeChoice;
 use App\Product\Domain\ProductRepository;
 use App\Sales\Domain\SalesChannelRepository;
 use App\Shared\Application\Transaction;
+use App\Stock\Application\LowStockThresholds;
 use App\Stock\Application\VariantStock;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
@@ -19,6 +20,7 @@ final readonly class BatchUpdateProductsHandler
         private ProductRepository $products,
         private ProductTypeChoice $types,
         private VariantStock $stock,
+        private LowStockThresholds $thresholds,
         private SalesChannelRepository $channels,
         private ClockInterface $clock,
         private OfferedVariants $offered,
@@ -40,7 +42,7 @@ final readonly class BatchUpdateProductsHandler
         }
         $this->stock->followVariantsOf($products);
         if (null !== $command->lowStockThreshold) {
-            $this->stock->alertBelow($products, $command->lowStockThreshold);
+            $this->thresholds->alertBelow($products, $command->lowStockThreshold);
         }
 
         $this->transaction->commit();

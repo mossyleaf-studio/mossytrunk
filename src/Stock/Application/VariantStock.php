@@ -6,8 +6,6 @@ namespace App\Stock\Application;
 
 use App\Product\Domain\Product;
 use App\Shared\Domain\ItemKey;
-use App\Stock\Domain\ProductStockSetting;
-use App\Stock\Domain\ProductStockSettingRepository;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockRepository;
@@ -19,7 +17,6 @@ final readonly class VariantStock
         private StockRepository $stock,
         private StockCheckRepository $checks,
         private MovedTakings $movedTakings,
-        private ProductStockSettingRepository $settings,
     ) {
     }
 
@@ -36,22 +33,6 @@ final readonly class VariantStock
         $items = $this->stock->ofProducts(array_map(static fn (Product $product): Ulid => $product->id(), $products));
         foreach ($products as $product) {
             $this->follow($product, $items[(string) $product->id()] ?? []);
-        }
-    }
-
-    /**
-     * @param list<Product> $products
-     */
-    public function alertBelow(array $products, int $threshold): void
-    {
-        $known = $this->settings->ofProducts(array_map(static fn (Product $product): Ulid => $product->id(), $products));
-        foreach ($products as $product) {
-            $setting = $known[(string) $product->id()] ?? null;
-            if (null === $setting) {
-                $this->settings->add(ProductStockSetting::for($product->workspace(), $product->id(), $threshold));
-            } else {
-                $setting->alertBelow($threshold);
-            }
         }
     }
 

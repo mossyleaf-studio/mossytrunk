@@ -11,6 +11,7 @@ use App\Product\Domain\ProductRepository;
 use App\Shared\Application\Transaction;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\Reference;
+use App\Stock\Application\LowStockThresholds;
 use App\Stock\Application\VariantStock;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
@@ -22,6 +23,7 @@ final readonly class UpdateProductHandler
         private ProductTypeChoice $types,
         private ReferenceAvailability $availability,
         private VariantStock $stock,
+        private LowStockThresholds $thresholds,
         private ChannelPricing $channelPricing,
         private ClockInterface $clock,
         private Transaction $transaction,
@@ -42,7 +44,7 @@ final readonly class UpdateProductHandler
         $type = $this->types->of($command->typeId);
         $product->replaceVariants(array_map($type->offerVariant(...), $command->variants));
         $this->stock->followVariants($product);
-        $this->stock->alertBelow([$product], $command->lowStockThreshold);
+        $this->thresholds->alertBelow([$product], $command->lowStockThreshold);
         $product->classify($type);
         $product->assertVariantChosen();
 

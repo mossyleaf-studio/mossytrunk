@@ -35,7 +35,6 @@ use App\Shared\Domain\DateRange;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Stock\Domain\LotOrigin;
-use App\Stock\Domain\ProductStockSettingRepository;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockCount;
@@ -124,7 +123,7 @@ final class Shelf
         $orders->method('selling')->willReturnCallback(fn (): array => array_values($this->orders));
         $orders->method('using')->willReturnCallback(fn (): array => array_values($this->orders));
         $this->keeper = new SaleStock($stock, $checks, $products, new WithdrawalCancellation($checks, $laterTakings = new LaterTakings($orders), new CountedGap($checks, $laterTakings)));
-        $this->variants = new VariantStock($stock, $checks, new MovedTakings($stock, $orders), $stub(ProductStockSettingRepository::class));
+        $this->variants = new VariantStock($stock, $checks, new MovedTakings($stock, $orders));
         $this->parcelStock = new SupplierOrderStock($products, $stock, new MissingCosts($orders), new RevisedLotCosts($orders));
     }
 
