@@ -174,9 +174,9 @@
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
         "src/Discount/Domain/DiscountRule.php": 246,
         "src/Order/Domain/Order.php": 599,
-        "src/Integration/Application/ImportSales/ImportSalesHandler.php": 137,
-        "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 122,
-        "src/Product/Domain/Product.php": 397
+        "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
+        "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 72,
+        "src/Product/Domain/Product.php": 300
     },
     "fileLimitReasons": {
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": "imports a connector's sales, items and cancellations in one use case: split its steps into services",
