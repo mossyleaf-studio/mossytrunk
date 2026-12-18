@@ -39,7 +39,11 @@ export class ApiError extends Error {
     }
 
     get fieldErrors(): Record<string, string | undefined> {
-        return Object.fromEntries(this.violations.map((v) => [v.propertyPath, v.title ?? v.message]));
+        const messages: Record<string, string[]> = {};
+        for (const { propertyPath, title, message } of this.violations) {
+            (messages[propertyPath] ??= []).push((title ?? message) as string);
+        }
+        return Object.fromEntries(Object.entries(messages).map(([path, found]) => [path, found.join(' ')]));
     }
 }
 
@@ -83,7 +87,14 @@ export async function send(method: 'GET' | WriteMethod, url: string, body?: unkn
         return new Promise(() => {});
     }
 
-    const payload: unknown = response.status === 204 ? null : await response.json().catch(() => null);
+    let payload: unknown = null;
+    if (response.status !== 204) {
+        try {
+            payload = await response.json();
+        } catch {
+            if (response.ok) throw new ApiError(t('common.error'), response.status);
+        }
+    }
 
     if (!response.ok) {
         const failure = (payload ?? {}) as ErrorPayload;

@@ -56,4 +56,36 @@ describe('useStockCountDraft', () => {
         useStockCountDraft('e1', reopened).restore();
         expect(reopened).toEqual({});
     });
+
+    it('restores a draft saved a day ago', async () => {
+        const counts = reactive({});
+        useStockCountDraft('e1', counts);
+        await typed(counts, 'p1|', 7);
+        vi.setSystemTime(Date.now() + 24 * 3600 * 1000);
+
+        const reopened = reactive({});
+        useStockCountDraft('e1', reopened).restore();
+        expect(reopened).toEqual({ 'p1|': 7 });
+    });
+
+    it('ignores and forgets a draft older than a week', async () => {
+        const counts = reactive({});
+        useStockCountDraft('e1', counts);
+        await typed(counts, 'p1|', 7);
+        vi.setSystemTime(Date.now() + 8 * 24 * 3600 * 1000);
+
+        const reopened = reactive({});
+        useStockCountDraft('e1', reopened).restore();
+        expect(reopened).toEqual({});
+        expect(entries.size).toBe(0);
+    });
+
+    it('ignores and forgets a draft saved before drafts were versioned', () => {
+        entries.set('Atelier Mousse:mossytrunk.stock-count-draft.e1', JSON.stringify({ 'p1|': 7 }));
+
+        const reopened = reactive({});
+        useStockCountDraft('e1', reopened).restore();
+        expect(reopened).toEqual({});
+        expect(entries.size).toBe(0);
+    });
 });
