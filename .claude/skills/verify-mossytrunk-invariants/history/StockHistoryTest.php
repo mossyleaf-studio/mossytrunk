@@ -207,7 +207,7 @@ final class StockHistoryTest extends TestCase
             'merge parcels' => ['merge parcels', $parcel, 'A' === $parcel ? 'B' : 'A'],
             'place' => ['place', $number, $event, $items[mt_rand(0, 3)], mt_rand(1, 5)],
             'use sleeves on' => ['use sleeves on', $order, mt_rand(1, 4)],
-            'count' => ['count', $event ?? 'Lyon', $item, mt_rand(0, 8)],
+            'count' => ['count', $event ?? 'Lyon', $item, mt_rand(0, 8), ...(0 === mt_rand(0, 2) ? [array_values(array_diff($items, [$item]))[mt_rand(0, 3)], mt_rand(0, 8)] : [])],
             'class the gap' => ['class the gap', $event ?? 'Lyon', $item],
             'move' => ['move', 'shirt S', 'print'],
             default => [$kind, $order],

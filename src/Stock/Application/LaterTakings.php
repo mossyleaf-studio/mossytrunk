@@ -9,6 +9,7 @@ use App\Order\Domain\OrderRepository;
 use App\Order\Domain\Taking;
 use App\Shared\Domain\ItemKey;
 use App\Stock\Domain\StockCheck;
+use App\Stock\Domain\StockCheckLine;
 
 final readonly class LaterTakings
 {
@@ -19,9 +20,9 @@ final readonly class LaterTakings
     /**
      * @param list<string> $own
      */
-    public function unitsAfter(StockCheck $check, ItemKey $key, bool $supply, array $own): int
+    public function unitsAfter(StockCheck $check, ItemKey $key, bool $supply, array $own, ?StockCheckLine $line = null): int
     {
-        return array_sum(array_map(static fn (Taking $taking): int => $taking->quantity, $this->after($check, $key, $supply, $own)));
+        return array_sum(array_map(static fn (Taking $taking): int => $taking->quantity, $this->after($check, $key, $supply, $own, $line)));
     }
 
     /**
@@ -29,11 +30,11 @@ final readonly class LaterTakings
      *
      * @return list<Taking>
      */
-    public function after(StockCheck $check, ItemKey $key, bool $supply, array $own): array
+    public function after(StockCheck $check, ItemKey $key, bool $supply, array $own, ?StockCheckLine $line = null): array
     {
         $takings = [];
         foreach ($supply ? $this->orders->using($key->productId) : $this->orders->selling($key->productId) as $order) {
-            array_push($takings, ...$this->takingsOf($order, $check, $key, $own));
+            array_push($takings, ...$this->takingsOf($order, $check, $key, $own, $line));
         }
         usort($takings, static fn (Taking $a, Taking $b): int => $a->takenWith->compare($b->takenWith));
 
@@ -45,7 +46,7 @@ final readonly class LaterTakings
      *
      * @return list<Taking>
      */
-    private function takingsOf(Order $order, StockCheck $check, ItemKey $key, array $own): array
+    private function takingsOf(Order $order, StockCheck $check, ItemKey $key, array $own, ?StockCheckLine $counting): array
     {
         if (!$check->eventId()->equals($order->eventId())) {
             return [];
@@ -56,7 +57,7 @@ final readonly class LaterTakings
                 continue;
             }
             foreach ($line->takings()->entries() as $taking) {
-                if ($taking->takenWith->compare($check->id()) > 0 && !\in_array((string) $taking->takenWith, $own, true) && $check->covers($key, $taking->takenWith, $taking->item)) {
+                if ($taking->takenWith->compare($check->id()) > 0 && !\in_array((string) $taking->takenWith, $own, true) && ($counting?->covers($taking->takenWith, $taking->item) ?? $check->covers($key, $taking->takenWith, $taking->item))) {
                     $takings[] = $taking;
                 }
             }

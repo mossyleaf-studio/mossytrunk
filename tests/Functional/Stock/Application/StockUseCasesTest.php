@@ -62,6 +62,7 @@ use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\ExternalSales;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -539,6 +540,35 @@ final class StockUseCasesTest extends KernelTestCase
 
         self::assertSame(5, $this->checks()[0]->unexplainedUnits);
         self::assertSame(10, $this->product($hoodie)->onHand);
+    }
+
+    #[DataProvider('countingOrders')]
+    public function testAnInventoryCountingBothMovedItemsIsNotExplainedByTheOrdersTakenOnTheOtherItem(bool $shirtFirst): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        $this->restock($this->tshirt, 'S', 10, 9_000);
+        $this->restock($hoodie, 'M', 10, 9_000);
+        $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 3), new RequestedLine($hoodie, 'M', 6)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, $shirtFirst ? [new CountedItem($this->tshirt, 'S', 5), new CountedItem($hoodie, 'M', 3)] : [new CountedItem($hoodie, 'M', 3), new CountedItem($this->tshirt, 'S', 5)]));
+        $hoodies = $this->place('2026-07-11 15:00', [new RequestedLine($hoodie, 'M', 1)]);
+        $this->place('2026-07-11 16:00', [new RequestedLine($this->tshirt, 'S', 2)]);
+        $this->clear();
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $hoodies->id());
+        $this->clear();
+
+        self::assertEquals([4 => 1, 7 => 0], array_column($this->checks()[0]->lines, 'unexplained', 'expected'));
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function countingOrders(): iterable
+    {
+        yield 'shirt counted first' => [true];
+        yield 'hoodie counted first' => [false];
     }
 
     public function testADismissedInventoryLineIsMovedWithItsItem(): void
