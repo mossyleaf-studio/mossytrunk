@@ -4,8 +4,7 @@ import { ArrowRight, Clock, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
-import ConfirmButton from '../ui/ConfirmButton.vue';
-import IconButton from '../ui/IconButton.vue';
+import RowActions from '../ui/RowActions.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate, formatDays } from '../../composables/useDate.ts';
 import { dueOf, orderRestockUrl, ownerUrl } from '../../composables/usePlanning.ts';
@@ -27,6 +26,18 @@ const RESTOCK_TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 const restock = computed(() => props.item.kind === 'restock');
 const due = computed(() => dueOf(props.item));
 const span = computed(() => (restock.value ? 1 : daysBetween(props.item.start, props.item.end) + 1));
+const menuOf = (restock) => [
+    { label: t('planning.restock.item.edit', { supplier: restock.supplier.name }), icon: Pencil, run: () => emit('edit', restock) },
+    {
+        label: t('planning.restock.item.cancel', { supplier: restock.supplier.name }),
+        title: t('planning.restock.item.cancelTitle', { item: t('planning.restock.item.title', { supplier: restock.supplier.name }) }),
+        message: t('planning.restock.item.cancelMessage'),
+        confirmLabel: t('planning.restock.item.confirmCancel'),
+        icon: Trash2,
+        destructive: true,
+        run: () => emit('cancel', restock),
+    },
+];
 const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.state) && span.value > 1 ? daysBetween(props.item.start, props.today) + 1 : null));
 </script>
 
@@ -67,18 +78,7 @@ const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.sta
             </span>
             <span v-if="restock" class="agenda-row__actions">
                 <BaseButton v-if="!item.ordered" variant="secondary" :href="orderRestockUrl(item)">{{ t('planning.restock.item.order') }}</BaseButton>
-                <template v-if="editable">
-                    <IconButton :icon="Pencil" :label="t('planning.restock.item.edit', { supplier: item.supplier.name })" @click="emit('edit', item)" />
-                    <ConfirmButton
-                        destructive
-                        :icon="Trash2"
-                        :label="t('planning.restock.item.cancel', { supplier: item.supplier.name })"
-                        :title="t('planning.restock.item.cancelTitle', { item: t('planning.restock.item.title', { supplier: item.supplier.name }) })"
-                        :confirm-label="t('planning.restock.item.confirmCancel')"
-                        :message="t('planning.restock.item.cancelMessage')"
-                        @confirm="emit('cancel', item)"
-                    />
-                </template>
+                <RowActions v-if="editable" :name="item.supplier.name" :items="menuOf(item)" />
             </span>
         </span>
     </li>
@@ -87,7 +87,8 @@ const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.sta
 <style scoped>
 .agenda-row {
     display: grid;
-    grid-template-columns: 1.5rem minmax(0, 1fr) 11rem 7.5rem 17.5rem;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
     gap: var(--space-4);
     min-height: 3rem;
@@ -103,16 +104,16 @@ const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.sta
 .agenda-row__context a { color: var(--color-text); }
 .agenda-row__arrow { flex-shrink: 0; color: var(--color-subtle); }
 .agenda-row__progress { color: var(--color-warning); font-weight: 600; font-variant-numeric: tabular-nums; }
-.agenda-row__when { display: flex; gap: var(--space-3); font-variant-numeric: tabular-nums; }
-.agenda-row__date { flex: 0 0 5.25rem; color: var(--color-muted); font-size: var(--font-size-sm); }
+.agenda-row__when { display: flex; gap: var(--space-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.agenda-row__date { flex: 0 0 6.5rem; color: var(--color-muted); font-size: var(--font-size-sm); }
 .agenda-row__relative { color: var(--color-ink); font-weight: 600; }
 .agenda-row--late .agenda-row__relative { color: var(--color-danger); }
-.agenda-row__end { display: contents; }
+.agenda-row__end { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .agenda-row__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
 
-@media (max-width: 48rem) {
-    .agenda-row { grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--space-2) var(--space-3); }
+@container (max-width: 56rem) {
+    .agenda-row { gap: var(--space-2) var(--space-3); }
     .agenda-row > :nth-child(n + 2) { grid-column: 2; }
-    .agenda-row__end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+    .agenda-row__end { flex-wrap: wrap; justify-content: flex-start; gap: var(--space-2) var(--space-4); }
 }
 </style>

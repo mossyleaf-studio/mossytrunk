@@ -408,9 +408,38 @@ test('on a phone the planning page has no horizontal scroll and keeps the restoc
     await page.goto('/planning');
     const row = page.getByRole('region', { name: 'Cette semaine' }).getByRole('listitem').filter({ hasText: supplier.name });
     await expect(row.getByRole('link', { name: 'Passer la commande' })).toBeInViewport();
-    await expect(row.getByRole('button', { name: `Modifier le réassort ${supplier.name}` })).toBeInViewport();
+    await expect(row.getByRole('button', { name: `Actions : ${supplier.name}` })).toBeInViewport();
     await expect(row.getByRole('checkbox', { name: 'Commandé' })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('a step row is one line at 1440', async ({ page, request }) => {
+    const event = await createEvent(request, { startDate: inDays(10) });
+    const collection = await createCollection(request);
+    await planRelease(request, { collectionId: collection.id, eventId: event.id, steps: [{ label: 'Commander les tirages', days: 2 }] });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/planning');
+    const step = page.getByRole('region', { name: 'À faire', exact: true }).getByRole('listitem').filter({ hasText: 'Commander les tirages' });
+    await expect(step).toBeVisible();
+    expect((await step.boundingBox()).height).toBeLessThan(52);
+});
+
+test('a restock row at 1024 keeps its title apart from its date and its menu in view', async ({ page, request }) => {
+    const event = await createEvent(request, { startDate: inDays(10) });
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Imprimerie'), leadDays: 5 } })).json();
+    await planRestock(request, supplier, event, 'stickers holo');
+
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto('/planning');
+    const restock = page.getByRole('region', { name: 'À faire', exact: true }).getByRole('listitem').filter({ hasText: supplier.name });
+    await expect(restock.getByRole('button', { name: `Actions : ${supplier.name}` })).toBeInViewport({ ratio: 1 });
+    const overlaps = await restock.evaluate((row) => {
+        const title = row.querySelector('.agenda-row__title').getBoundingClientRect();
+        const date = row.querySelector('.agenda-row__when').getBoundingClientRect();
+        return title.width < 1 || (title.right > date.left && title.bottom > date.top && title.top < date.bottom && title.left < date.right);
+    });
+    expect(overlaps).toBe(false);
 });
 
 test('on a phone the overview opens scrolled to today', async ({ page, request }) => {

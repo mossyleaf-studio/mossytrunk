@@ -61,10 +61,14 @@ const titleId = useId();
 .agenda-block--danger .agenda-block__heading { color: var(--color-danger); }
 .agenda-block--danger .agenda-block__count { background: var(--color-danger-soft); color: var(--color-danger); }
 .agenda-block--warning .agenda-block__count { background: var(--color-warning-soft); color: var(--color-warning); }
-.agenda-block__rows { margin: 0; padding: 0; list-style: none; }
-.agenda-block__content { overflow: hidden; }
+.agenda-block__rows { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto auto; column-gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.agenda-block__content { overflow: hidden; container-type: inline-size; }
 .agenda-block__content[data-state="open"] { animation: agenda-block-open var(--transition); }
 .agenda-block__content[data-state="closed"] { animation: agenda-block-close var(--transition); }
+
+@container (max-width: 56rem) {
+    .agenda-block__rows { grid-template-columns: 1.5rem minmax(0, 1fr); }
+}
 
 @keyframes agenda-block-open { from { height: 0; } to { height: var(--reka-collapsible-content-height); } }
 @keyframes agenda-block-close { from { height: var(--reka-collapsible-content-height); } to { height: 0; } }
