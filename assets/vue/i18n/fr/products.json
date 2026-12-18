@@ -192,7 +192,9 @@
         "delete": "Supprimer les produits",
         "confirmDelete": "Supprimer {count} produit ? | Supprimer {count} produits ?",
         "deleteMessage": "Les commandes passées gardent leurs lignes ; les conditions de remise sur ces produits sont retirées.",
-        "deleteConfirm": "Supprimer {count} produit | Supprimer {count} produits"
+        "deleteConfirm": "Supprimer {count} produit | Supprimer {count} produits",
+        "hidden": "dont {count} masqué par les filtres | dont {count} masqués par les filtres",
+        "hiddenWarning": "{count} produit masqué par les filtres sera supprimé aussi. | {count} produits masqués par les filtres seront supprimés aussi."
     },
     "move": {
         "variant": "Variante",

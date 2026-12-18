@@ -65,12 +65,7 @@ function dissolve(group) {
     <div ref="root" :class="['supplier-order-lines', { 'supplier-order-lines--received': received }]">
         <p v-if="!lines.length" class="supplier-order-lines__empty">{{ t('purchasing.form.emptyLines') }}</p>
         <template v-else>
-            <SelectionBar v-if="picked.length > 0" :summary="t('purchasing.form.group.selected', { count: picked.length }, picked.length)" @clear="selected = []">
-                <BaseButton variant="secondary" @click="newGroup">{{ t('purchasing.form.group.new') }}</BaseButton>
-                <BaseButton v-for="group in joinable" :key="group.id" variant="secondary" @click="addTo(group)">{{ t('purchasing.form.group.addTo', { group: titleOf(group) }) }}</BaseButton>
-                <BaseButton v-if="releasable" variant="secondary" @click="release">{{ t('purchasing.form.group.release') }}</BaseButton>
-            </SelectionBar>
-            <p v-else-if="lines.length > 1" class="supplier-order-lines__hint">{{ t('purchasing.form.group.hint') }}</p>
+            <p v-if="!picked.length && lines.length > 1" class="supplier-order-lines__hint">{{ t('purchasing.form.group.hint') }}</p>
             <SupplierOrderGroup
                 v-for="group in groups"
                 :id="group.id"
@@ -89,6 +84,11 @@ function dissolve(group) {
             <p v-if="groups.length && loose.length" class="supplier-order-lines__ungrouped">{{ t('purchasing.form.group.none') }}</p>
             <SupplierOrderLineRows v-if="loose.length" v-model:lines="lines" :indices="loose" v-bind="rowProps" @toggle="toggle" @remove="remove" />
             <p class="supplier-order-lines__subtotal"><span>{{ t('purchasing.form.products') }}</span> <MoneyAmount class="supplier-order-lines__amount" :cents="subtotal" :currency="currency" /></p>
+            <SelectionBar v-if="picked.length > 0" :summary="t('purchasing.form.group.selected', { count: picked.length }, picked.length)" @clear="selected = []">
+                <BaseButton variant="secondary" @click="newGroup">{{ t('purchasing.form.group.new') }}</BaseButton>
+                <BaseButton v-for="group in joinable" :key="group.id" variant="secondary" @click="addTo(group)">{{ t('purchasing.form.group.addTo', { group: titleOf(group) }) }}</BaseButton>
+                <BaseButton v-if="releasable" variant="secondary" @click="release">{{ t('purchasing.form.group.release') }}</BaseButton>
+            </SelectionBar>
         </template>
         <p v-if="errors.lines" class="supplier-order-lines__error" role="alert">{{ errors.lines }}</p>
     </div>
@@ -97,6 +97,7 @@ function dissolve(group) {
 <style scoped>
 .supplier-order-lines {
     --supplier-order-tracks: 1.125rem minmax(0, 1fr) 6rem 6.5rem 2rem;
+    --selection-bar-bottom: var(--form-actions-height);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);

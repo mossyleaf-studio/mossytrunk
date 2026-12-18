@@ -111,4 +111,8 @@ const emit = defineEmits<{ retry: [] }>();
 
     .app-layout__main { padding: var(--space-4); }
 }
+
+.app-layout__main:has(.selection-bar) {
+    padding-bottom: calc(var(--selection-bar-size, var(--selection-bar-height)) + 2 * var(--space-4) + env(safe-area-inset-bottom));
+}
 </style>

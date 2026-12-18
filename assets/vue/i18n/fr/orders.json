@@ -142,7 +142,9 @@
         "recompute": "Recalculer les frais du canal",
         "recomputed": "Frais recalculés pour {count} commande. | Frais recalculés pour {count} commandes.",
         "deleteConfirm": "Supprimer {count} commande | Supprimer {count} commandes",
-        "summary": "{count} commande sélectionnée · {total} · bénéfice {profit} | {count} commandes sélectionnées · {total} · bénéfice {profit}"
+        "summary": "{count} commande sélectionnée · {total} · bénéfice {profit} | {count} commandes sélectionnées · {total} · bénéfice {profit}",
+        "hidden": "dont {count} masquée par les filtres | dont {count} masquées par les filtres",
+        "hiddenWarning": "{count} commande masquée par les filtres sera supprimée aussi. | {count} commandes masquées par les filtres seront supprimées aussi."
     },
     "filters": {
         "searchLabel": "Rechercher une commande",

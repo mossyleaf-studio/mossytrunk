@@ -49,3 +49,18 @@ export async function expectCleanLayout(page, path) {
         await expect.poll(() => page.evaluate(findFaults), { message: `${path} at ${size} size`, timeout: 5000 }).toEqual([]);
     }
 }
+
+export async function expectNothingUnderSelectionBar(page, steps) {
+    const underBar = () => page.evaluate(() => {
+        const bar = document.querySelector('.selection-bar');
+        const focused = document.activeElement;
+        if (!bar || !focused || focused === document.body || bar.contains(focused)) return null;
+        const [barBox, box] = [bar, focused].map((element) => element.getBoundingClientRect());
+        const covered = barBox.top < box.bottom && box.top < barBox.bottom && barBox.left < box.right && box.left < barBox.right;
+        return covered ? `${focused.tagName.toLowerCase()} ${focused.getAttribute('aria-label') ?? ''} at ${Math.round(box.top)}-${Math.round(box.bottom)} under the bar at ${Math.round(barBox.top)}-${Math.round(barBox.bottom)}` : null;
+    });
+    for (let step = 0; step < steps; step += 1) {
+        await page.keyboard.press('Tab');
+        expect(await underBar()).toBeNull();
+    }
+}

@@ -192,7 +192,9 @@
         "delete": "Delete products",
         "confirmDelete": "Delete {count} product? | Delete {count} products?",
         "deleteMessage": "Past orders keep their lines; discount conditions on these products are removed.",
-        "deleteConfirm": "Delete {count} product | Delete {count} products"
+        "deleteConfirm": "Delete {count} product | Delete {count} products",
+        "hidden": "{count} hidden by the filters",
+        "hiddenWarning": "{count} product hidden by the filters will be deleted too. | {count} products hidden by the filters will be deleted too."
     },
     "move": {
         "variant": "Variant",

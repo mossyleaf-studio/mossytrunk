@@ -60,6 +60,8 @@
     --tracking-caps: 0.04rem;
 
     --sidebar-width: 15.5rem;
+    --selection-bar-height: 3.5rem;
+    --form-actions-height: 4.5rem;
     --shadow: 0 0.0625rem 0.125rem rgb(17 17 17 / 6%), 0 0.5rem 1.5rem rgb(17 17 17 / 8%);
     --shadow-knob: 0 0.0625rem 0.125rem rgb(17 17 17 / 20%);
     --shadow-ring: 0 0 0 0.0625rem rgb(0 0 0 / 35%);

@@ -1,6 +1,5 @@
 <script setup>
-import { computed } from 'vue';
-import { ScrollAreaRoot, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from 'reka-ui';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import LoadFailure from './LoadFailure.vue';
 import TablePagination from './TablePagination.vue';
 import { PAGE_SIZES, usePagination } from '../../composables/usePagination.ts';
@@ -22,30 +21,31 @@ const pagination = usePagination(
     props.rememberPage ? { page: queryNumber('page', 1), pageSize: queryNumber('perPage', props.pageSize) } : undefined,
 );
 const paginated = computed(() => props.items !== null);
+const scroller = ref(null);
+const wide = ref(false);
+const measure = () => { wide.value = scroller.value !== null && scroller.value.scrollWidth > scroller.value.clientWidth; };
+const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+watch(scroller, (element) => {
+    observer?.disconnect();
+    if (element) [element, element.firstElementChild].forEach((node) => observer?.observe(node));
+}, { flush: 'post' });
+onBeforeUnmount(() => observer?.disconnect());
 const showPagination = computed(() => !props.error && paginated.value && pagination.total.value > PAGE_SIZES[0]);
 </script>
 
 <template>
     <div :class="['data-table', { 'data-table--dense': dense, 'data-table--fit': fit, 'data-table--fixed': fixed }]">
         <LoadFailure v-if="error" :error="error" @retry="emit('retry')" />
-        <ScrollAreaRoot v-else class="data-table__scroll" type="auto">
-            <ScrollAreaViewport class="data-table__viewport">
-                <table class="data-table__table">
-                    <thead class="data-table__head"><slot name="head" /></thead>
-                    <tbody class="data-table__body">
-                        <slot v-if="paginated" :rows="pagination.pageItems.value" />
-                        <slot v-else />
-                    </tbody>
-                    <tfoot v-if="$slots.foot" class="data-table__foot"><slot name="foot" /></tfoot>
-                </table>
-            </ScrollAreaViewport>
-            <ScrollAreaScrollbar class="data-table__scrollbar" orientation="horizontal">
-                <ScrollAreaThumb class="data-table__thumb" />
-            </ScrollAreaScrollbar>
-            <ScrollAreaScrollbar class="data-table__scrollbar data-table__scrollbar--vertical" orientation="vertical">
-                <ScrollAreaThumb class="data-table__thumb" />
-            </ScrollAreaScrollbar>
-        </ScrollAreaRoot>
+        <div v-else ref="scroller" :class="['data-table__scroll', { 'data-table__scroll--wide': wide }]">
+            <table class="data-table__table">
+                <thead class="data-table__head"><slot name="head" /></thead>
+                <tbody class="data-table__body">
+                    <slot v-if="paginated" :rows="pagination.pageItems.value" />
+                    <slot v-else />
+                </tbody>
+                <tfoot v-if="$slots.foot" class="data-table__foot"><slot name="foot" /></tfoot>
+            </table>
+        </div>
         <TablePagination
             v-if="showPagination"
             v-model:page-size="pagination.pageSize.value"
@@ -59,25 +59,10 @@ const showPagination = computed(() => !props.error && paginated.value && paginat
 </template>
 
 <style scoped>
-.data-table__scroll { position: relative; overflow: hidden; }
-.data-table :deep(.data-table__scroll:has(.data-table__scrollbar:not(.data-table__scrollbar--vertical)) .data-table__viewport) { padding-bottom: var(--space-3); }
-.data-table :deep(.data-table__viewport) { width: 100%; max-height: calc(100vh - 8rem); scroll-padding-top: 2.5rem; }
-
-.data-table__scrollbar {
-    display: flex;
-    height: 0.5rem;
-    padding: 0.0625rem;
-    user-select: none;
-    touch-action: none;
-}
-
-.data-table__scrollbar--vertical { flex-direction: column; width: 0.5rem; height: auto; }
-
-.data-table__thumb {
-    position: relative;
-    flex: 1;
-    border-radius: var(--radius-pill);
-    background: var(--color-border-strong);
+.data-table__scroll--wide {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
 }
 
 .data-table__table { width: 100%; min-width: 40rem; border-collapse: collapse; }

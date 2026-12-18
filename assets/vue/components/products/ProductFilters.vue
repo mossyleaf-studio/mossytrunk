@@ -13,7 +13,6 @@ defineProps({
     archivedCount: { type: Number, default: 0 },
     count: { type: String, default: null },
     resultLabel: { type: String, default: '' },
-    selecting: { type: Boolean, default: false },
 });
 const typeIds = defineModel('typeIds', { type: Array, default: () => [] });
 const collectionIds = defineModel('collectionIds', { type: Array, default: () => [] });
@@ -27,8 +26,7 @@ const { t } = useI18n();
 
 <template>
     <div class="product-filters">
-        <slot v-if="selecting" name="selection" />
-        <ListToolbar v-else :count="count">
+        <ListToolbar :count="count">
             <ChoiceGroup v-model="kind" class="segmented product-filters__kinds" :aria-label="t('products.filters.byKind')">
                 <ToggleGroupItem v-for="option in KIND_OPTIONS" :key="option" :value="option" class="segmented__item product-filters__kind">{{ t(`products.filters.kinds.${option}`) }}</ToggleGroupItem>
             </ChoiceGroup>

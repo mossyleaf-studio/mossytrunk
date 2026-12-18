@@ -178,6 +178,33 @@ test('filter by type and edit the selection in batch', async ({ page, request })
     await expect(toAdd.getByRole('button', { name: 'Brillant' })).toHaveCount(0);
 });
 
+test('tick, search, tick again and edit both products in batch', async ({ page, request }) => {
+    const type = await createType(request, unique('Badge'));
+    const lune = await createProduct(request, { name: 'Lune', type });
+    const soleil = await createProduct(request, { name: 'Soleil', type });
+
+    await page.goto('/products');
+    await pickOption(page, 'Type', type.name);
+    const search = page.getByRole('searchbox', { name: 'Rechercher un produit' });
+    const bar = page.getByRole('region', { name: 'Sélection' });
+    await search.fill('Lune');
+    await page.getByRole('checkbox', { name: `Sélectionner ${lune.displayName}` }).check();
+    await search.fill('Soleil');
+    await expect(bar).toContainText('1 produit sélectionné, dont 1 masqué par les filtres');
+    await page.getByRole('checkbox', { name: `Sélectionner ${soleil.displayName}` }).check();
+    await expect(bar).toContainText('2 produits sélectionnés, dont 1 masqué par les filtres');
+    await expect(search).toBeVisible();
+
+    await bar.getByRole('button', { name: 'Modifier les produits' }).click();
+    const batch = page.getByRole('dialog', { name: 'Modifier la sélection' });
+    await batch.getByLabel(/^Prix .+ principal$/).fill('7');
+    await batch.getByRole('button', { name: 'Appliquer à 2 produits' }).click();
+
+    await expect(page.getByTestId('toast')).toContainText('2 produits mis à jour.');
+    const listed = await (await request.get('/api/products')).json();
+    expect(listed.filter((product) => [lune.id, soleil.id].includes(product.id)).map((product) => product.sellingPrice)).toEqual([700, 700]);
+});
+
 test('filter by collection, keep it on reload and remove it from its tag', async ({ page, request }) => {
     const collection = unique('Sous-bois');
     const { id } = await (await request.post('/api/design-collections', { data: { name: collection, description: '' } })).json();
