@@ -89,6 +89,21 @@ describe('PeriodLedger', () => {
         expect(selected).toEqual(['2026-01']);
     });
 
+    it('marks the folded cell that holds the selected period', async () => {
+        await mountLedger(year(['inactive', 'inactive', 'declared', 'late']), '2026-01');
+
+        const [fold] = host.querySelectorAll('.period-ledger__fold');
+        expect(fold.getAttribute('aria-current')).toBe('true');
+        expect(fold.classList.contains('period-ledger__fold--selected')).toBe(true);
+        expect(buttons().every((button) => button.getAttribute('aria-pressed') === 'false')).toBe(true);
+    });
+
+    it('does not mark a fold when the selection is elsewhere', async () => {
+        await mountLedger(year(['inactive', 'inactive', 'declared', 'late']), '2026-03');
+
+        expect(host.querySelector('.period-ledger__fold').hasAttribute('aria-current')).toBe(false);
+    });
+
     it('lists the quarters of a quarterly year', async () => {
         const quarters = [1, 2, 3, 4].map((index) => ({ ...month(index, index < 3 ? 'inactive' : 'current'), periodicity: 'quarterly', key: `2026-T${index}` }));
         await mountLedger(quarters.map((quarter, position) => (position === 3 ? { ...quarter, status: 'upcoming' } : quarter)));

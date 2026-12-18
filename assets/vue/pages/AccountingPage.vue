@@ -76,7 +76,12 @@ onMounted(loadAll);
                             {{ t('accounting.otherYears') }}
                             <template v-for="(period, index) in otherYearsPending" :key="period.key">
                                 <span v-if="index">, </span>
-                                <button type="button" :class="['accounting-page__pending-link', { 'accounting-page__pending-link--late': period.status === 'late' }]" @click="selectedKey = period.key">{{ periodLabel(period) }}</button>
+                                <button
+                                    type="button"
+                                    :class="['accounting-page__pending-link', { 'accounting-page__pending-link--late': period.status === 'late', 'accounting-page__pending-link--selected': period.key === selected?.key }]"
+                                    :aria-pressed="period.key === selected?.key"
+                                    @click="selectedKey = period.key"
+                                >{{ periodLabel(period) }}</button>
                             </template>
                         </template>
                         ·
@@ -113,7 +118,9 @@ onMounted(loadAll);
 .accounting-page__intro { display: flex; flex-direction: column; gap: var(--space-1); }
 .accounting-page__heading { margin: 0; font-size: 1.35rem; }
 .accounting-page__subtitle { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
-.accounting-page__pending-link { padding: 0; border: none; border-bottom: 0.0625rem dotted currentColor; background: none; color: var(--color-ink); font: inherit; cursor: pointer; }
+.accounting-page__pending-link { padding: 0; border: none; background: none; color: var(--color-accent-strong); font: inherit; cursor: pointer; }
+.accounting-page__pending-link:hover, .accounting-page__pending-link--selected { text-decoration: underline; text-underline-offset: 0.1875rem; }
+.accounting-page__pending-link--selected { font-weight: 600; }
 .accounting-page__pending-link--late { color: var(--color-danger); }
 .accounting-page__declaration { display: flex; flex-direction: column; gap: var(--space-5); }
 .accounting-page__tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-6); align-items: start; }

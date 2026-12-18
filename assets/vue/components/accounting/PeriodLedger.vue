@@ -14,7 +14,9 @@ const emit = defineEmits(['select']);
 const { t } = useI18n();
 
 const groups = computed(() => foldPeriods(props.periods));
+const columns = computed(() => Math.min(props.periods.length, 6));
 const isFold = (group) => group.length > 1;
+const holdsSelection = (group) => group.some((period) => period.key === props.selectedKey);
 const isIdle = (period) => ['upcoming', 'inactive'].includes(period.status);
 const foldLabel = (group) => t('accounting.ledger.fold', {
     from: capitalize(periodShortLabel(group[0])),
@@ -24,9 +26,14 @@ const foldLabel = (group) => t('accounting.ledger.fold', {
 </script>
 
 <template>
-    <ol class="period-ledger" :aria-label="t('accounting.ledger.label')">
+    <ol class="period-ledger" :style="{ '--columns': columns }" :aria-label="t('accounting.ledger.label')">
         <template v-for="group in groups" :key="group[0].key">
-            <li v-if="isFold(group)" class="period-ledger__fold" :style="{ flexGrow: group.length }">{{ foldLabel(group) }}</li>
+            <li
+                v-if="isFold(group)"
+                :class="['period-ledger__fold', { 'period-ledger__fold--selected': holdsSelection(group) }]"
+                :style="{ '--span': Math.min(group.length, columns) }"
+                :aria-current="holdsSelection(group) ? 'true' : null"
+            >{{ foldLabel(group) }}</li>
             <li v-else class="period-ledger__item">
                 <button
                     type="button"
@@ -45,8 +52,8 @@ const foldLabel = (group) => t('accounting.ledger.fold', {
 </template>
 
 <style scoped>
-.period-ledger { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.period-ledger__item { display: flex; flex: 1 1 0; min-width: 7rem; }
+.period-ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.period-ledger__item { display: flex; min-width: 0; }
 
 .period-ledger__cell {
     display: flex;
@@ -70,11 +77,10 @@ const foldLabel = (group) => t('accounting.ledger.fold', {
 .period-ledger__cell--muted { color: var(--color-muted); }
 
 .period-ledger__fold {
+    grid-column: 1 / -1;
     display: flex;
-    flex: 1 1 0;
     align-items: center;
     justify-content: center;
-    min-width: 7rem;
     padding: var(--space-2);
     border: 0.0625rem solid var(--color-border);
     border-radius: var(--radius);
@@ -84,10 +90,17 @@ const foldLabel = (group) => t('accounting.ledger.fold', {
     text-align: center;
 }
 
+.period-ledger__fold--selected { border-color: var(--color-ink); }
+
 .period-ledger__label { font-size: var(--font-size-sm); color: var(--color-muted); text-transform: capitalize; }
 .period-ledger__amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-@media (max-width: 36rem) {
-    .period-ledger__fold { flex-basis: 100%; }
+@media (min-width: 48rem) {
+    .period-ledger { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 75rem) {
+    .period-ledger { grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
+    .period-ledger__fold { grid-column: span var(--span); }
 }
 </style>

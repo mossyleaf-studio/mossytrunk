@@ -6,8 +6,8 @@ URSSAF turnover declarations by month or quarter, and a CSV export of orders for
 
 - `year`: select "Année".
 - `periodicity`: toggle group (aria-label "Déclarer à l'URSSAF") in the page header next to "Année": "Chaque mois" and "Chaque trimestre" (toasts "Vous déclarez désormais chaque …").
-- `subtitle`: under "Déclarations URSSAF", "N périodes à déclarer" (or "Rien à déclarer"), "dont Octobre 2025" buttons that open a pending period of another year (hidden when none), then "{année} : CA, cotisations".
-- `ledger`: list "Périodes de l'année" on top of the card, each cell with a short label, the amount and a status pill: Déclarée, Montant modifié, En retard, À déclarer, En cours, À venir, Avant l'activité. Consecutive "Avant l'activité" (or "À venir") periods are one muted cell "Janv. → août · Avant l'activité" that is not a button.
+- `subtitle`: under "Déclarations URSSAF", "N périodes à déclarer" (or "Rien à déclarer"), "dont Octobre 2025" buttons that open a pending period of another year (hidden when none; the open one is `aria-pressed`), then "{année} : CA, cotisations".
+- `ledger`: list "Périodes de l'année" on top of the card, each cell with a short label, the amount and a status pill: Déclarée, Montant modifié, En retard, À déclarer, En cours, À venir, Avant l'activité. Consecutive "Avant l'activité" (or "À venir") periods are one muted cell "Janv. → août · Avant l'activité" that is not a button (it gets `aria-current` when the selected period sits inside it).
 - `slip`: below the strip in the same card, the selected period's declaration: period and "À déclarer avant le … · il y a N jours" (red when late) on the left, the amount and "Ventes de marchandises (BIC)" on the right, "Répartition par moyen de paiement" (only with two methods or more), Commandes, "Cotisations estimées".
 - `declare`: "Marquer septembre comme déclaré" (or "Marquer le 3e trimestre comme déclaré"; toast "Déclaration {période} marquée comme déclarée."); "Annuler la déclaration" with confirmation; "Montant modifié" when orders changed after declaring.
 - `stock-potential`: card (next to the export card on wide screens) "Stock à vendre": "Articles en stock", "Chiffre d'affaires potentiel", "URSSAF estimée", "Coût du stock restant", "Revenu potentiel".
@@ -15,7 +15,7 @@ URSSAF turnover declarations by month or quarter, and a CSV export of orders for
 
 ## How to get to it (user POV)
 
-- Menu "Comptabilité" (`/accounting`); opens on the first pending period, else the current one; the ledger cells select a period; at 390px the cells wrap, two per row, and the folded cell takes a full row.
+- Menu "Comptabilité" (`/accounting`); opens on the first pending period, else the current one; the ledger cells select a period; at 390px the cells wrap, two per row, and the folded cell takes a full row; from 1200px a monthly year is 6 columns and a quarterly one 4, a folded cell spanning as many columns as the periods it holds.
 
 ## Driving it with verify
 
