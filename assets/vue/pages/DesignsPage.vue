@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Trash2 } from '@lucide/vue';
 import { ToggleGroupItem } from 'reka-ui';
@@ -15,10 +15,11 @@ import ListToolbar from '../components/ui/ListToolbar.vue';
 import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
 import WorkbenchCard from '../components/designs/WorkbenchCard.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
-import { DESIGN_STATUSES, useDesignFilters } from '../composables/useDesignFilters.js';
-import { useDesignBoard, useGabarits } from '../composables/useDesigns.js';
+import type { DesignCollection } from '../types/design.ts';
+import { DESIGN_STATUSES, useDesignFilters } from '../composables/useDesignFilters.ts';
+import { useDesignBoard, useGabarits } from '../composables/useDesigns.ts';
 import { firstError } from '../composables/loadErrors.ts';
-import { releaseOf, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
+import { releaseOf, usePlanning, useReleaseActions } from '../composables/usePlanning.ts';
 import { useProductTypes } from '../composables/useProductTypes.ts';
 import { useMutation } from '../composables/useMutation.ts';
 
@@ -30,28 +31,26 @@ const failure = firstError(boardError, gabaritsError, planningError);
 const releases = useReleaseActions({ reload: loadPlanning });
 const { run } = useMutation({ reload: () => load() });
 const { t } = useI18n();
-const modals = ref(null);
+const modals = ref<InstanceType<typeof DesignsModals> | null>(null);
 const modalActions = { createDesign, saveCollection, saveGabarit, removeGabarit, load, loadGabarits, loadTypes };
 const filters = useDesignFilters(board);
 const collections = computed(() => board.value?.collections ?? []);
 const { selected, allDesigns, onBench } = filters;
 const collectionRelease = computed(() => (selected.value?.collection ? releaseOf(planning.value, 'collection', selected.value.collection.id) : null));
-const shelfName = (shelf) => shelf.collection?.name ?? t('designs.noCollection');
+const shelfName = (shelf: { collection: DesignCollection | null }) => shelf.collection?.name ?? t('designs.noCollection');
 const emptyShelf = computed(() => {
     if (filters.searching.value) return t('designs.shelf.nothingFound');
     if (selected.value && selected.value.designs.length === 0) return t(selected.value.collection ? 'designs.page.collectionEmpty' : 'designs.page.standaloneEmpty');
     return t(`designs.shelf.none.${filters.status.value}`);
 });
 
-async function onRemoveCollection(collection) {
-    await run(() => removeCollection(collection.id), t('designs.page.collectionRemoved', { name: collection.name }));
-}
+const onRemoveCollection = ({ id, name }: DesignCollection) => run(() => removeCollection(id), t('designs.page.collectionRemoved', { name }));
 
-async function onBenchToggled(collection, current) {
+async function onBenchToggled(collection: DesignCollection, current: boolean) {
     await run(() => workOnCollection(collection.id, current));
 }
 
-async function onValidateCollection(collection) {
+async function onValidateCollection(collection: DesignCollection) {
     await run(() => validateCollection(collection.id), ({ productsCreated }) => t('designs.page.collectionValidated', { name: collection.name, count: productsCreated }, productsCreated));
 }
 const reload = () => Promise.all([load(), loadGabarits(), loadTypes(), loadPlanning()]);
@@ -61,9 +60,9 @@ onMounted(reload);
 <template>
     <AppLayout :title="t('designs.page.title')" :failure="failure" @retry="reload">
         <template #actions>
-            <BaseButton variant="secondary" @click="modals.openGabarits()">{{ t('designs.page.gabarits') }}</BaseButton>
-            <BaseButton variant="secondary" @click="modals.openCollection()">{{ t('designs.page.newCollection') }}</BaseButton>
-            <BaseButton @click="modals.newDesign()">{{ t('designs.page.newDesign') }}</BaseButton>
+            <BaseButton variant="secondary" @click="modals?.openGabarits()">{{ t('designs.page.gabarits') }}</BaseButton>
+            <BaseButton variant="secondary" @click="modals?.openCollection()">{{ t('designs.page.newCollection') }}</BaseButton>
+            <BaseButton @click="modals?.newDesign()">{{ t('designs.page.newDesign') }}</BaseButton>
         </template>
 
         <div v-if="board" class="designs-page">
@@ -123,9 +122,9 @@ onMounted(reload);
                         v-if="collectionRelease"
                         :release="collectionRelease"
                         editable
-                        @tick="(step, done) => releases.ticked(collectionRelease, step, done)"
-                        @edit="modals.openRelease()"
-                        @cancel="releases.cancelled(selected.collection.name, collectionRelease)"
+                        @tick="(step, done) => collectionRelease && releases.ticked(collectionRelease, step, done)"
+                        @edit="modals?.openRelease()"
+                        @cancel="selected?.collection && releases.cancelled(selected.collection.name, collectionRelease)"
                     />
                     <footer v-if="selected" class="actions-row">
                         <template v-if="selected.collection">
@@ -134,19 +133,19 @@ onMounted(reload);
                                 :label="t('designs.page.removeCollection', { name: selected.collection.name })"
                                 :consequence="t('designs.page.removeCollectionConsequence', { count: selected.designs.length }, selected.designs.length)"
                                 :message="t('designs.page.removeCollectionMessage')" :confirm-label="t('designs.page.removeCollectionConfirm')"
-                                @confirm="onRemoveCollection(selected.collection)"
+                                @confirm="selected.collection && onRemoveCollection(selected.collection)"
                             />
-                            <BaseButton variant="ghost" @click="modals.openCollection(selected.collection)">{{ t('common.edit') }}</BaseButton>
-                            <BaseButton v-if="!collectionRelease" variant="secondary" @click="modals.openRelease()">{{ t('planning.form.planTitle') }}</BaseButton>
+                            <BaseButton variant="ghost" @click="selected.collection && modals?.openCollection(selected.collection)">{{ t('common.edit') }}</BaseButton>
+                            <BaseButton v-if="!collectionRelease" variant="secondary" @click="modals?.openRelease()">{{ t('planning.form.planTitle') }}</BaseButton>
                         </template>
-                        <BaseButton variant="secondary" @click="modals.newDesign(selected.collection?.id ?? '')">{{ t('designs.page.addDesign') }}</BaseButton>
+                        <BaseButton variant="secondary" @click="modals?.newDesign(selected.collection?.id ?? '')">{{ t('designs.page.addDesign') }}</BaseButton>
                         <ConfirmButton
                             v-if="selected.collection?.readyToValidate"
                             variant="primary" :label="t('designs.page.validateCollection')"
                             :title="t('designs.page.validateTitle', { name: selected.collection.name })"
                             :consequence="t('designs.page.validateConsequence', { count: selected.open }, selected.open)"
                             :message="t('designs.page.validateCollectionMessage')" :confirm-label="t('designs.page.validateConfirm', { count: selected.open }, selected.open)"
-                            @confirm="onValidateCollection(selected.collection)"
+                            @confirm="selected.collection && onValidateCollection(selected.collection)"
                         />
                     </footer>
                 </section>
@@ -157,8 +156,8 @@ onMounted(reload);
             ref="modals"
             :collections="collections"
             :gabarits="gabarits"
-            :collection="selected?.collection ?? null"
-            :release="collectionRelease"
+            :collection="selected?.collection ?? undefined"
+            :release="collectionRelease ?? undefined"
             :actions="modalActions"
             :releases="releases"
         />

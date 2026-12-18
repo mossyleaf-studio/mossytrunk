@@ -1,15 +1,52 @@
 import { t } from '../i18n/index.js';
+import type { Planning, PlanningEvent, Release, Restock } from '../types/planning.ts';
 import { formatDate, formatDateSpan, formatDayMonth } from './useDate.ts';
-import { ownerUrl } from './usePlanning.js';
+import { ownerUrl } from './usePlanning.ts';
 import { addDays, daysBetween } from './useRelativeDay.ts';
 
 const MIN_WEEKS = 6;
-const RESTOCK_TONES = { late: 'late', upcoming: 'upcoming', done: 'done' };
+const RESTOCK_TONES: Record<string, string> = { late: 'late', upcoming: 'upcoming', done: 'done' };
 
-const mondayOf = (day) => addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
-const latest = (days) => days.reduce((last, day) => (day > last ? day : last));
+interface Range {
+    start: string;
+    weeks: number;
+    days: number;
+}
 
-function rangeOf(planning, releases) {
+interface Mark {
+    shape: 'segment' | 'diamond' | 'flag' | 'bar';
+    tone: string;
+    text?: string;
+    waiting?: boolean;
+    parts: string[];
+}
+
+export interface TimelineItem extends Mark {
+    from: number;
+    span: number;
+    label: string;
+}
+
+export interface TimelineRow {
+    key: string;
+    head?: boolean;
+    label: string;
+    href?: string;
+    meta?: string | null;
+    items: TimelineItem[];
+}
+
+export interface TimelineLane {
+    key: string;
+    name: string;
+    day: string;
+    rows: TimelineRow[];
+}
+
+const mondayOf = (day: string) => addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
+const latest = (days: string[]) => days.reduce((last, day) => (day > last ? day : last));
+
+function rangeOf(planning: Planning, releases: Release[]): Range {
     const start = addDays(mondayOf(planning.today), -7);
     const last = latest([
         planning.today,
@@ -22,7 +59,7 @@ function rangeOf(planning, releases) {
     return { start, weeks, days: weeks * 7 };
 }
 
-function place(range, from, to, item) {
+function place(range: Range, from: string, to: string, item: Mark): TimelineItem[] {
     const first = Math.max(0, daysBetween(range.start, from));
     const end = item.tone === 'late' ? Math.max(0, daysBetween(range.start, to)) : daysBetween(range.start, to);
     if (end < 0) return [];
@@ -31,7 +68,7 @@ function place(range, from, to, item) {
     return [{ ...item, parts, from: first, span: end - first + 1, label: parts.join(' · ') }];
 }
 
-const stepItems = (range, release) => release.steps.flatMap((step) => place(range, step.start, step.end, {
+const stepItems = (range: Range, release: Release) => release.steps.flatMap((step) => place(range, step.start, step.end, {
     shape: 'segment',
     tone: step.state,
     waiting: step.waiting && step.state !== 'done',
@@ -39,13 +76,13 @@ const stepItems = (range, release) => release.steps.flatMap((step) => place(rang
     parts: [step.label, release.owner.name, formatDateSpan(step.start, step.end), t(`planning.states.${step.state}`)],
 }));
 
-const restockItem = (range, restock) => place(range, restock.orderBy, restock.orderBy, {
+const restockItem = (range: Range, restock: Restock) => place(range, restock.orderBy, restock.orderBy, {
     shape: 'diamond',
     tone: RESTOCK_TONES[restock.state],
     parts: [t('planning.restock.item.title', { supplier: restock.supplier.name }), formatDate(restock.orderBy), t(`planning.restock.states.${restock.state}`, { day: formatDate(restock.orderedOn) })],
 });
 
-const releaseRow = (range, release, head = false) => ({
+const releaseRow = (range: Range, release: Release, head = false): TimelineRow => ({
     key: release.id,
     head,
     label: release.owner.name,
@@ -54,8 +91,8 @@ const releaseRow = (range, release, head = false) => ({
     items: stepItems(range, release),
 });
 
-function eventLane(range, event, releases, restocks) {
-    const rows = [{
+function eventLane(range: Range, event: PlanningEvent, releases: Release[], restocks: Restock[]): TimelineLane {
+    const rows: TimelineRow[] = [{
         key: event.id,
         head: true,
         label: event.name,
@@ -71,18 +108,18 @@ function eventLane(range, event, releases, restocks) {
     return { key: event.id, name: event.name, day: event.start, rows };
 }
 
-const legacyRestockLane = (range, restock) => {
+const legacyRestockLane = (range: Range, restock: Restock): TimelineLane => {
     const name = t('planning.restock.item.title', { supplier: restock.supplier.name });
 
     return { key: restock.id, name, day: restock.day, rows: [{ key: restock.id, head: true, label: name, meta: t('planning.restock.item.target', { day: formatDate(restock.day) }), items: restockItem(range, restock) }] };
 };
 
-export function timelineOf(planning) {
+export function timelineOf(planning: Planning) {
     const releases = planning.releases.filter((release) => !release.past);
     const range = rangeOf(planning, releases);
-    const events = new Set(planning.events.map((event) => event.id));
-    const onEvent = (item, event) => item.event?.id === event.id;
-    const lanes = [
+    const events = new Set<string | undefined>(planning.events.map((event) => event.id));
+    const onEvent = (item: { event: { id: string } | null }, event: PlanningEvent) => item.event?.id === event.id;
+    const lanes: TimelineLane[] = [
         ...planning.events.map((event) => eventLane(range, event, releases.filter((release) => onEvent(release, event)), planning.restocks.filter((restock) => onEvent(restock, event)))),
         ...releases.filter((release) => !events.has(release.event?.id)).map((release) => ({ key: release.id, name: release.owner.name, day: release.day, rows: [releaseRow(range, release, true)] })),
         ...planning.restocks.filter((restock) => !events.has(restock.event?.id)).map((restock) => legacyRestockLane(range, restock)),

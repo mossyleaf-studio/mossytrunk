@@ -1,18 +1,25 @@
-import { ref } from 'vue';
+import { ref, type Ref } from 'vue';
 import { useDebouncedQuery } from './useDebouncedQuery.ts';
 
 const DELAY = 250;
 
-export function useSuggestion(target, source, fetchSuggestion, { follow = true } = {}) {
+interface Suggested {
+    before: string;
+    suggestion: string | null;
+}
+
+export function useSuggestion<S>(target: Ref<string>, source: () => S, fetchSuggestion: (source: S) => Promise<string>, { follow = true }: { follow?: boolean } = {}) {
     const following = ref(follow);
 
-    async function suggest() {
+    async function suggest(): Promise<Suggested> {
         const before = target.value;
-        const suggestion = await fetchSuggestion(source()).catch(() => null);
+        const suggestion = await fetchSuggestion(source()).catch((): null => null);
         return { before, suggestion };
     }
 
-    function apply({ result: { before, suggestion } }) {
+    function apply({ result }: { result: Suggested | null }) {
+        if (!result) return;
+        const { before, suggestion } = result;
         if (following.value && suggestion !== null && target.value === before) {
             target.value = suggestion;
         }
@@ -30,7 +37,7 @@ export function useSuggestion(target, source, fetchSuggestion, { follow = true }
         following.value = value.trim() === '';
     }
 
-    function reset(shouldFollow) {
+    function reset(shouldFollow: boolean) {
         following.value = shouldFollow;
         if (shouldFollow) refresh();
     }

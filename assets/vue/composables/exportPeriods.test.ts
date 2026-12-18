@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exportPeriods } from './exportPeriods.js';
+import { exportPeriods } from './exportPeriods.ts';
 
 describe('exportPeriods', () => {
     it('gives last month, last quarter and this year from today', () => {

@@ -10,6 +10,7 @@ const form = (overrides: Partial<SupplierOrderForm> = {}): SupplierOrderForm => 
     supplierReference: '  REF-1 ',
     lines: [{ productId: 'p1', variant: 'M', label: 'Shirt', quantity: 3, totalPrice: 900, received: 2, group: null }],
     groups: [],
+    discount: null,
     deliveryFees: null,
     currency: 'EUR',
     exchangeRate: 0.9,

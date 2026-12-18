@@ -1,5 +1,6 @@
 import { computed } from 'vue';
 import { t } from '../i18n/index.js';
+import type { ProductType } from '../types/product.ts';
 import { useProductTypes } from './useProductTypes.ts';
 
 export const TYPE_COLORS = [
@@ -17,21 +18,21 @@ export const TYPE_COLORS = [
     { value: '#9c7b5b', name: 'sand' },
 ];
 
-export const customColorLabel = (color) => t('products.colors.customNamed', { color: color.toUpperCase() });
+export const customColorLabel = (color: string) => t('products.colors.customNamed', { color: color.toUpperCase() });
 
-export function availableTypeColors(types, ...extra) {
+export function availableTypeColors(types: Pick<ProductType, 'color'>[], ...extra: (string | null | undefined)[]) {
     const known = new Set(TYPE_COLORS.map((color) => color.value));
     const custom = [...types.map((type) => type.color), ...extra]
-        .filter(Boolean)
+        .filter((color): color is string => Boolean(color))
         .map((color) => color.toLowerCase())
         .filter((color) => !known.has(color) && known.add(color));
 
     return [...TYPE_COLORS.map(({ value, name }) => ({ value, label: t(`products.colors.${name}`) })), ...custom.map((color) => ({ value: color, label: customColorLabel(color) }))];
 }
 
-export const nextTypeColor = (types) => TYPE_COLORS[types.length % TYPE_COLORS.length].value;
+export const nextTypeColor = (types: unknown[]) => TYPE_COLORS[types.length % TYPE_COLORS.length].value;
 
-export function typeColors(types) {
+export function typeColors(types: Pick<ProductType, 'name' | 'color'>[]) {
     return new Map(types.map((type) => [type.name, type.color]));
 }
 

@@ -1,31 +1,39 @@
-import { computed } from 'vue';
+import { computed, type Ref } from 'vue';
+import type { Design, DesignBoard, DesignCollection } from '../types/design.ts';
 import { queryText } from './useQueryState.ts';
 import { normalize } from './useSearch.ts';
+
+interface Shelf {
+    key: string;
+    collection: DesignCollection | null;
+    designs: Design[];
+}
 
 export const DESIGN_STATUSES = { open: 'open', validated: 'validated', all: 'all' };
 export const DESIGN_SCOPES = { all: '', standalone: 'none' };
 
-export const isValidated = (design) => design.status === 'validated';
-const words = (design, collection) => normalize([design.name, collection?.name ?? '', ...design.declinations.map((declination) => declination.gabarit.name)].join(' '));
+export const isValidated = (design: Design) => design.status === 'validated';
+const words = (design: Design, collection: DesignCollection | null) => normalize([design.name, collection?.name ?? '', ...design.declinations.map((declination) => declination.gabarit.name)].join(' '));
 
-export function useDesignFilters(board) {
+export function useDesignFilters(board: Ref<DesignBoard | null>) {
     const search = queryText('q');
     const status = queryText('status', DESIGN_STATUSES.open);
     const scope = queryText('collection', DESIGN_SCOPES.all);
 
     const needle = computed(() => normalize(search.value.trim()));
     const searching = computed(() => needle.value !== '');
-    const found = (design, collection) => !searching.value || words(design, collection).includes(needle.value);
-    const hasStatus = (design) => status.value === DESIGN_STATUSES.all || (status.value === DESIGN_STATUSES.validated) === isValidated(design);
+    const found = (design: Design, collection: DesignCollection | null) => !searching.value || words(design, collection).includes(needle.value);
+    const hasStatus = (design: Design) => status.value === DESIGN_STATUSES.all || (status.value === DESIGN_STATUSES.validated) === isValidated(design);
 
-    const rank = (collection) => (collection.current ? 0 : collection.designs.some((design) => !isValidated(design)) ? 1 : 2);
+    const rank = (collection: DesignCollection) => (collection.current ? 0 : collection.designs.some((design) => !isValidated(design)) ? 1 : 2);
     const shelves = computed(() => {
         if (!board.value) return [];
         const collections = [...board.value.collections].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-        return [
+        const all: Shelf[] = [
             ...collections.map((collection) => ({ key: collection.id, collection, designs: collection.designs })),
             { key: DESIGN_SCOPES.standalone, collection: null, designs: board.value.standalone },
-        ].map((shelf) => {
+        ];
+        return all.map((shelf) => {
             const matching = shelf.designs.filter((design) => found(design, shelf.collection));
             return { ...shelf, matching, open: shelf.designs.filter((design) => !isValidated(design)).length };
         });

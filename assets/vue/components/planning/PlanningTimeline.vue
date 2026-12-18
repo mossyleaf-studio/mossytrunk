@@ -4,7 +4,7 @@ import { Flag } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { ScrollAreaRoot, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport, TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 import EmptyState from '../ui/EmptyState.vue';
-import { timelineOf } from '../../composables/usePlanningTimeline.js';
+import { timelineOf } from '../../composables/usePlanningTimeline.ts';
 
 const props = defineProps({
     planning: { type: Object, required: true },

@@ -10,6 +10,7 @@ interface ImportService {
     key: string;
 }
 
+
 interface Problem {
     message: string;
     dates: string[];
@@ -33,7 +34,7 @@ export function useImport(service: ImportService) {
     return createImporter(service, useApi(), useToast());
 }
 
-export function createImporter(service: ImportService, api: Api, toast: Toast, { importing = ref(false), problem = ref<Problem | null>(null), items = ref<ExternalItem[]>([]) }: Partial<ImporterState> = {}) {
+export function createImporter<S extends ImportService>(service: S, api: Api, toast: Toast, { importing = ref(false), problem = ref<Problem | null>(null), items = ref<ExternalItem[]>([]) }: Partial<ImporterState> = {}) {
     const unlinked = computed(() => items.value.filter((item) => item.components.length === 0));
 
     async function loadItems() {

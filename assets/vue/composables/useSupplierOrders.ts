@@ -1,9 +1,7 @@
 import { ref, type Ref } from 'vue';
-import type { SupplierOrder } from '../types/supplierOrder.ts';
+import type { SupplierOrder, SupplierOrderPayload } from '../types/supplierOrder.ts';
 import { isSupplierOrder, isSupplierOrders } from './payloadGuards.ts';
 import { useApi } from './useApi.ts';
-
-type Payload = Record<string, unknown>;
 
 export const SUPPLIER_ORDER_STATUSES = {
     ordered: { label: 'purchasing.status.ordered', tone: 'warning' },
@@ -24,8 +22,8 @@ export function useSupplierOrders() {
         loadError,
         load,
         loadOne: (id: string, target: Ref<SupplierOrder | null>, failure: Ref<Error | null>) => api.load(`/api/supplier-orders/${id}`, target, failure, isSupplierOrder),
-        create: (payload: Payload) => api.post('/api/supplier-orders', payload),
-        update: (id: string, payload: Payload) => api.put(`/api/supplier-orders/${id}`, payload),
+        create: (payload: SupplierOrderPayload & { restockId?: string | null }) => api.post('/api/supplier-orders', payload),
+        update: (id: string, payload: SupplierOrderPayload) => api.put(`/api/supplier-orders/${id}`, payload),
         remove: (id: string) => api.del(`/api/supplier-orders/${id}`),
         receive: (id: string, lines: unknown) => api.post(`/api/supplier-orders/${id}/reception`, { lines }),
         merge: (id: string, absorbedId: string) => api.post(`/api/supplier-orders/${id}/merge`, { orderId: absorbedId }),

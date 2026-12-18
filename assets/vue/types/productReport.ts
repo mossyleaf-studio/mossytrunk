@@ -1,0 +1,98 @@
+import type { Cents } from '../composables/cents.ts';
+
+export interface ReportPeriod {
+    choice: string;
+    from: string;
+    to: string;
+}
+
+export interface ReportedProduct {
+    id: string;
+    name: string;
+    typeId: string;
+    typeName: string;
+    units: number;
+    fullPriceUnits: number;
+    discountedUnits: number;
+    gross: Cents;
+    discountedGross: Cents;
+    discount: Cents;
+    revenue: Cents;
+    cost: Cents;
+    margin: Cents;
+    unknownCost: boolean;
+    onHand: number;
+}
+
+export interface ProductsReport {
+    period: ReportPeriod;
+    years: number[];
+    products: ReportedProduct[];
+    totals: {
+        units: number;
+        discountedUnits: number;
+        gross: Cents;
+        revenue: Cents;
+        discount: Cents;
+        margin: Cents;
+    };
+}
+
+export interface AnalysisEvent {
+    id: string;
+    name: string;
+    from: string;
+    to: string;
+    orders: number;
+}
+
+export interface AnalysisType {
+    id: string;
+    name: string;
+    judged: number;
+    averagePace: number | null;
+    popularFrom: number | null;
+    averageUnitMargin: Cents | null;
+    unitMarginFrom: Cents | null;
+}
+
+export interface AnalysisProduct extends ReportedProduct {
+    unitMargin: Cents | null;
+    availableSince: string;
+    exposure: number;
+    ordersSinceArrival: number;
+    per100Orders: number | null;
+    class: string;
+    quadrant: string | null;
+    cumulativeMargin: Cents;
+    coverOrders: number | null;
+    stock: string | null;
+    byEvent: (number | null)[];
+    offEvent: number;
+    reason: string | null;
+    verdict: string | null;
+}
+
+export interface ProductsAnalysis {
+    rules: {
+        enoughOrders: number;
+        popularPercent: number;
+        profitablePercent: number;
+        classAPercent: number;
+        classBPercent: number;
+    };
+    period: ReportPeriod & { current: boolean };
+    orders: number;
+    offEventOrders: number;
+    events: AnalysisEvent[];
+    busiestEvent: AnalysisEvent | null;
+    types: AnalysisType[];
+    products: AnalysisProduct[];
+    totals: {
+        units: number;
+        discountedUnits: number;
+        revenue: Cents;
+        margin: Cents;
+        onHand: number;
+    };
+}

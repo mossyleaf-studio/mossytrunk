@@ -24,7 +24,7 @@ export interface SupplierOrder {
     supplierReference: string | null;
     supplier: { id: string; name: string };
     orderedOn: string;
-    status: string;
+    status: 'ordered' | 'received';
     receivedAt: string | null;
     receivedOn: string | null;
     subtotal: Cents;

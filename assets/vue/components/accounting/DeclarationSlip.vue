@@ -9,7 +9,7 @@ import Notice from '../ui/Notice.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate, formatDateTime, fromToday } from '../../composables/useDate.ts';
 import { formatPercent } from '../../composables/useMoney.ts';
-import { PERIOD_STATUSES, periodLabel, periodOf, periodStatusLabel } from '../../composables/useAccounting.js';
+import { PERIOD_STATUSES, periodLabel, periodOf, periodStatusLabel } from '../../composables/useAccounting.ts';
 
 const props = defineProps({
     period: { type: Object, required: true },

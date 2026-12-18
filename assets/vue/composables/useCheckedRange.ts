@@ -1,19 +1,19 @@
-export function useCheckedRange(checkedIds, orderedIds) {
-    let anchor = null;
+export function useCheckedRange(checkedIds: { value: string[] }, orderedIds: () => string[]) {
+    let anchor: string | null = null;
     let extending = false;
 
-    const noteShift = (event) => {
+    const noteShift = (event: { shiftKey: boolean }) => {
         extending = event.shiftKey;
     };
 
-    function rangeTo(id) {
+    function rangeTo(id: string) {
         const ids = orderedIds();
         const from = extending && anchor !== null ? ids.indexOf(anchor) : -1;
         const to = ids.indexOf(id);
         return from >= 0 && to >= 0 ? ids.slice(Math.min(from, to), Math.max(from, to) + 1) : [id];
     }
 
-    function setChecked(id, checked) {
+    function setChecked(id: string, checked: boolean) {
         const checkedSet = new Set(checkedIds.value);
         for (const rangeId of rangeTo(id)) {
             if (checked) {

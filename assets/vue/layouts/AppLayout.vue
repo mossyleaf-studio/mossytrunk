@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
 import AccountMenu from '../components/layout/AccountMenu.vue';
 import SidebarNav from '../components/layout/SidebarNav.vue';
@@ -6,15 +6,12 @@ import LoadFailure from '../components/ui/LoadFailure.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
 import { intlLocale } from '../i18n/locale.js';
 
-defineProps({
-    title: { type: String, required: true },
-    failure: { type: Error, default: null },
-});
-const emit = defineEmits(['retry']);
+defineProps<{ title: string; failure?: Error | null }>();
+const emit = defineEmits<{ retry: [] }>();
 </script>
 
 <template>
-    <ConfigProvider :locale="intlLocale()">
+    <ConfigProvider :locale="intlLocale() ?? undefined">
         <TooltipProvider :delay-duration="400">
             <div class="app-layout">
                 <aside class="app-layout__sidebar">

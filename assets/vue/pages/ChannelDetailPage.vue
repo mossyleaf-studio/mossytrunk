@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Plus, Star } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -16,6 +16,8 @@ import ChannelPriceForm from '../components/channels/ChannelPriceForm.vue';
 import ChannelPrices from '../components/channels/ChannelPrices.vue';
 import ChannelSupplies from '../components/channels/ChannelSupplies.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
+import type { ChannelCost, SalesChannel } from '../types/channel.ts';
+import type { Product } from '../types/product.ts';
 import { mainChannelOf } from '../composables/useChannelPrices.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
@@ -23,14 +25,12 @@ import { listUrl, queryText } from '../composables/useQueryState.ts';
 import { useProductBatch } from '../composables/useProductBatch.ts';
 import { useProducts } from '../composables/useProducts.ts';
 import { useSalesChannels } from '../composables/useSalesChannels.ts';
-import { useServices } from '../composables/useServices.js';
+import { useServices } from '../composables/useServices.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { useSaved } from '../composables/useSaved.ts';
 import { normalize } from '../composables/useSearch.ts';
 
-const props = defineProps({
-    channelId: { type: String, required: true },
-});
+const props = defineProps<{ channelId: string }>();
 
 const { t } = useI18n();
 const salesChannels = useSalesChannels();
@@ -40,16 +40,20 @@ const services = useServices();
 const { activeArticles, activeSupplies, loadError: productsError, load: loadProducts } = useProducts();
 const { batchUpdate } = useProductBatch();
 
-const channel = ref(null);
-const channelError = ref(null);
+const channel = ref<SalesChannel | null>(null);
+const channelError = ref<Error | null>(null);
 const failure = firstError(channelError, salesChannels.loadError, productsError);
 const search = queryText('q', '');
 const editOpen = ref(false);
 const batchOpen = ref(false);
-const pricing = ref(null);
+const pricing = ref<Product | null>(null);
 const priceOpen = ref(false);
 
-function openPrice(product) {
+const savePrice = async (price: number | null, custom: boolean) => {
+    if (pricing.value) await salesChannels.setPrice(pricing.value.id, props.channelId, price, custom);
+};
+
+function openPrice(product: Product) {
     pricing.value = product;
     priceOpen.value = true;
 }
@@ -60,46 +64,47 @@ const shownProducts = computed(() => {
     return activeArticles.value.filter((product) => needle === '' || normalize(`${product.displayName} ${product.reference}`).includes(needle));
 });
 
+const submitChannel = (payload: Record<string, unknown>) => salesChannels.update(props.channelId, payload);
 const loadChannel = () => salesChannels.loadOne(props.channelId, channel, channelError);
 
-async function onSaved(name) {
+async function onSaved(name: string) {
     editOpen.value = false;
     await done(t('channels.updated', { name }), () => Promise.all([loadChannel(), salesChannels.load()]));
 }
 
 async function onRemoved() {
-    if (await useMutation().run(() => salesChannels.remove(props.channelId), t('channels.removed', { name: channel.value.name }))) leaveAfterSave(listUrl('/channels'));
+    if (channel.value && await useMutation().run(() => salesChannels.remove(props.channelId), t('channels.removed', { name: channel.value?.name ?? '' }))) leaveAfterSave(listUrl('/channels'));
 }
 
-const editingCost = ref(null);
+const editingCost = ref<ChannelCost>();
 const costOpen = ref(false);
 
-function openCost(cost) {
+function openCost(cost?: ChannelCost) {
     editingCost.value = cost;
     costOpen.value = true;
 }
 
-const saveCost = (payload) => (editingCost.value ? salesChannels.reviseCost(props.channelId, editingCost.value.id, payload) : salesChannels.addCost(props.channelId, payload));
+const saveCost = (payload: Record<string, unknown>) => (editingCost.value ? salesChannels.reviseCost(props.channelId, editingCost.value.id, payload) : salesChannels.addCost(props.channelId, payload));
 
-async function onCostSaved(label) {
+async function onCostSaved(label: string) {
     costOpen.value = false;
     await done(t(editingCost.value ? 'channels.costs.updated' : 'channels.costs.added', { label }));
 }
 
-async function onCostRemoved(cost) {
+async function onCostRemoved(cost: ChannelCost) {
     await run(() => salesChannels.removeCost(props.channelId, cost.id), t('channels.costs.removed', { label: cost.label }));
 }
 
-async function onSuppliesChanged(supplyIds) {
+async function onSuppliesChanged(supplyIds: string[]) {
     await run(() => salesChannels.offerSupplies(props.channelId, supplyIds), t('channels.supplies.saved'));
 }
 
-async function onPriceSaved(name) {
+async function onPriceSaved(name: string) {
     priceOpen.value = false;
     await done(t('channels.prices.saved', { name }), loadProducts);
 }
 
-async function onBatchSaved(count) {
+async function onBatchSaved(count: number) {
     batchOpen.value = false;
     await done(t('channels.prices.batchSaved', count), loadProducts);
 }
@@ -141,10 +146,10 @@ onMounted(reload);
 
             <BaseCard :title="t('channels.costs.title')">
                 <template v-if="channel.costs.length" #actions>
-                    <BaseButton variant="secondary" @click="openCost(null)"><Plus size="1rem" aria-hidden="true" /> {{ t('channels.costs.add') }}</BaseButton>
+                    <BaseButton variant="secondary" @click="openCost()"><Plus size="1rem" aria-hidden="true" /> {{ t('channels.costs.add') }}</BaseButton>
                 </template>
                 <p class="channel-page__intro">{{ t('channels.costs.intro') }}</p>
-                <ChannelCosts :costs="channel.costs" @add="openCost(null)" @edit="openCost" @remove="onCostRemoved" />
+                <ChannelCosts :costs="channel.costs" @add="openCost()" @edit="openCost" @remove="onCostRemoved" />
             </BaseCard>
 
             <BaseCard :title="t('channels.supplies.title')">
@@ -167,7 +172,7 @@ onMounted(reload);
                 v-if="editOpen && channel"
                 :channel="channel"
                 :services="services.services.value"
-                :submit="(payload) => salesChannels.update(channelId, payload)"
+                :submit="submitChannel"
                 @saved="onSaved"
                 @cancel="editOpen = false"
             />
@@ -182,7 +187,7 @@ onMounted(reload);
                 :product="pricing"
                 :channel="channel"
                 :main="main"
-                :submit="(price, custom) => salesChannels.setPrice(pricing.id, channelId, price, custom)"
+                :submit="savePrice"
                 @saved="onPriceSaved"
                 @cancel="priceOpen = false"
             />

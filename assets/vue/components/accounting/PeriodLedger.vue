@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { Check } from '@lucide/vue';
 import { formatWholeCents } from '../../composables/useMoney.ts';
-import { periodLabel, periodShortLabel, periodStatusLabel } from '../../composables/useAccounting.js';
+import { periodLabel, periodShortLabel, periodStatusLabel } from '../../composables/useAccounting.ts';
 
 defineProps({
     periods: { type: Array, required: true },

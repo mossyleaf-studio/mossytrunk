@@ -8,7 +8,7 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate, formatDays } from '../../composables/useDate.ts';
-import { dueOf, orderRestockUrl, ownerUrl } from '../../composables/usePlanning.js';
+import { dueOf, orderRestockUrl, ownerUrl } from '../../composables/usePlanning.ts';
 import { daysBetween, useRelativeDay } from '../../composables/useRelativeDay.ts';
 
 const props = defineProps({

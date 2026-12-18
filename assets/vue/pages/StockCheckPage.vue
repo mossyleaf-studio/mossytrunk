@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -6,6 +6,7 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
 import StockCountTable from '../components/stock/StockCountTable.vue';
+import type { StockCheck, StockSheetLine } from '../types/stock.ts';
 import { normalize } from '../composables/useSearch.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { useEvent } from '../composables/useEvents.ts';
@@ -15,27 +16,25 @@ import { useStockCountDraft } from '../composables/useStockCountDraft.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import BackLink from '../components/ui/BackLink.vue';
 
-const props = defineProps({
-    eventId: { type: String, required: true },
-});
+const props = defineProps<{ eventId: string }>();
 
 const { event, loadError: eventError, load } = useEvent(props.eventId);
 const { stockSheet, stockChecks, takeStockCheck } = useStock();
 const { run, busy } = useMutation();
 const { t } = useI18n();
 
-const sheet = ref([]);
-const checks = ref([]);
-const sheetError = ref(null);
+const sheet = ref<StockSheetLine[]>([]);
+const checks = ref<StockCheck[]>([]);
+const sheetError = ref<Error | null>(null);
 const failure = firstError(sheetError, eventError);
-const counts = reactive({});
+const counts = reactive<Record<string, number | null>>({});
 const search = ref('');
 const soldOnly = ref(true);
 const saved = ref(false);
 
 const draft = useStockCountDraft(props.eventId, counts);
-const keyOf = (line) => `${line.productId}|${line.variant ?? ''}`;
-const updateCount = (key, value) => { counts[key] = value; };
+const keyOf = (line: StockSheetLine) => `${line.productId}|${line.variant ?? ''}`;
+const updateCount = (key: string, value: number | null) => { counts[key] = value; };
 const counted = computed(() => sheet.value.filter((line) => counts[keyOf(line)] !== null && counts[keyOf(line)] !== undefined));
 const visible = computed(() => {
     const needle = normalize(search.value.trim());
@@ -51,7 +50,7 @@ async function onSubmit() {
     leaveAfterSave(`/events/${props.eventId}`);
 }
 
-const reload = () => Promise.all([stockSheet(props.eventId, sheet, sheetError), stockChecks(props.eventId, checks, ref(null)), load()]);
+const reload = () => Promise.all([stockSheet(props.eventId, sheet, sheetError), stockChecks(props.eventId, checks, ref<Error | null>(null)), load()]);
 const lastCheckedAt = () => checks.value.map((check) => check.checkedAt).sort().at(-1) ?? null;
 
 onMounted(async () => {

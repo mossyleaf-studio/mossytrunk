@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { CircleCheck } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -11,25 +11,24 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import OrderToCheck from '../components/orders/OrderToCheck.vue';
+import type { OrderCheckItem } from '../types/order.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { useEvent } from '../composables/useEvents.ts';
 import { useOrderCheck } from '../composables/useOrderCheck.ts';
 import { useToast } from '../composables/useToast.ts';
 
-const props = defineProps({
-    eventId: { type: String, required: true },
-});
+const props = defineProps<{ eventId: string }>();
 
 const { event, loadError: eventError, load: loadEvent } = useEvent(props.eventId);
 const orderCheck = useOrderCheck(props.eventId);
 const toast = useToast();
 const { t } = useI18n();
 
-const orders = ref([]);
-const ordersError = ref(null);
+const orders = ref<OrderCheckItem[]>([]);
+const ordersError = ref<Error | null>(null);
 const failure = firstError(ordersError, eventError);
 const toCheckOnly = ref(false);
-const saving = ref(new Set());
+const saving = ref(new Set<string>());
 
 const checkedCount = computed(() => orders.value.filter((order) => order.checked).length);
 const allChecked = computed(() => orders.value.length > 0 && checkedCount.value === orders.value.length);
@@ -37,11 +36,11 @@ const visible = computed(() => (toCheckOnly.value ? orders.value.filter((order) 
 const percent = computed(() => (orders.value.length ? Math.round((checkedCount.value / orders.value.length) * 100) : 0));
 const stockCheckUrl = computed(() => `/events/${props.eventId}/stock-check`);
 
-const setChecked = (id, checked) => {
+const setChecked = (id: string, checked: boolean) => {
     orders.value = orders.value.map((order) => (order.id === id ? { ...order, checked } : order));
 };
 
-async function onToggle(order) {
+async function onToggle(order: OrderCheckItem) {
     const checked = !order.checked;
     setChecked(order.id, checked);
     saving.value = new Set([...saving.value, order.id]);

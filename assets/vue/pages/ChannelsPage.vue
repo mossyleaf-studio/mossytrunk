@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -11,8 +11,9 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
 import SalesChannels from '../components/channels/SalesChannels.vue';
 import { useSalesChannels } from '../composables/useSalesChannels.ts';
-import { useServices } from '../composables/useServices.js';
+import { useServices } from '../composables/useServices.ts';
 import { useSaved } from '../composables/useSaved.ts';
+import type { SalesChannel } from '../types/channel.ts';
 import { useMutation } from '../composables/useMutation.ts';
 
 const { t } = useI18n();
@@ -23,22 +24,22 @@ const reload = () => salesChannels.load();
 const { run } = useMutation({ reload });
 const done = useSaved({ reload });
 
-const editing = ref(null);
+const editing = ref<SalesChannel>();
 const modalOpen = ref(false);
 
-function open(channel) {
+function open(channel?: SalesChannel) {
     editing.value = channel;
     modalOpen.value = true;
 }
 
-const save = (payload) => (editing.value ? salesChannels.update(editing.value.id, payload) : salesChannels.create(payload));
+const save = (payload: Record<string, unknown>) => (editing.value ? salesChannels.update(editing.value.id, payload) : salesChannels.create(payload));
 
-async function onSaved(name) {
+async function onSaved(name: string) {
     modalOpen.value = false;
     await done(t(editing.value ? 'channels.updated' : 'channels.created', { name }));
 }
 
-async function onRemoved(channel) {
+async function onRemoved(channel: SalesChannel) {
     await run(() => salesChannels.remove(channel.id), t('channels.removed', { name: channel.name }));
 }
 
@@ -48,7 +49,7 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
 <template>
     <AppLayout :title="t('channels.title')" :failure="loadError" @retry="reload">
         <template #actions>
-            <BaseButton @click="open(null)"><Plus size="1rem" aria-hidden="true" /> {{ t('channels.add') }}</BaseButton>
+            <BaseButton @click="open()"><Plus size="1rem" aria-hidden="true" /> {{ t('channels.add') }}</BaseButton>
         </template>
         <template #meta><PageHelp :summary="t('channels.subtitle')">{{ t('channels.intro') }}</PageHelp></template>
 
