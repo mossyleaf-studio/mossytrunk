@@ -95,6 +95,10 @@
             "confirmCancel": "Supprimer le réassort",
             "cancelTitle": "Supprimer le réassort de {item} ?"
         },
+        "mark": {
+            "toOrder": "à commander avant le {day}",
+            "ordered": "commandé"
+        },
         "states": {
             "late": "En retard",
             "upcoming": "À commander",
@@ -119,14 +123,6 @@
         "releases": "Sorties",
         "restocks": "Réassorts",
         "empty": "Rien à préparer pour cet événement pour l'instant."
-    },
-    "summary": {
-        "label": "Résumé du planning",
-        "late": "En retard · {n}",
-        "thisWeek": "Cette semaine · {n}",
-        "next": "Prochaine échéance : {what} · {day} · {when}",
-        "step": "{label} ({owner})",
-        "when": "aujourd'hui | demain | dans {n} jours"
     },
     "overview": {
         "title": "Vue d'ensemble",
