@@ -16,7 +16,7 @@ import TypeSelect from './TypeSelect.vue';
 import VariantPicker from './VariantPicker.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
 import { useProductTypes } from '../../composables/useProductTypes.js';
-import { useProducts } from '../../composables/useProducts.js';
+import { useReferenceSuggestion } from '../../composables/useReferenceSuggestion.ts';
 import { useSuggestion } from '../../composables/useSuggestion.js';
 import { formatCents } from '../../composables/useMoney.ts';
 import { mainChannelOf, otherChannelsOf } from '../../composables/useChannelPrices.js';
@@ -49,7 +49,7 @@ const { saving, errors, run } = useFormSubmit();
 const isEditing = computed(() => props.product !== null);
 const supply = computed(() => form.kind === 'supply');
 const { types, variantsOf, allVariantsOf, load: loadTypes } = useProductTypes();
-const { suggestReference } = useProducts();
+const { suggestReference } = useReferenceSuggestion();
 const referenceSuggestion = useSuggestion(
     toRef(form, 'reference'),
     () => [form.name, form.typeId],

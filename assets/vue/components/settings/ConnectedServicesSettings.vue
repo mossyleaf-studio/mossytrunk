@@ -10,38 +10,20 @@ import ImportProblem from '../import/ImportProblem.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import ConnectedServices from './ConnectedServices.vue';
 import ServiceModal from './ServiceModal.vue';
-import { useConnectedServicesSettings } from '../../composables/useConnectedServicesSettings.js';
+import { useCatalogueSync } from '../../composables/useCatalogueSync.js';
+import { useConnectedServices } from '../../composables/useConnectedServices.ts';
+import { useServiceActions } from '../../composables/useServiceActions.ts';
+import { useServiceImport } from '../../composables/useServiceImport.ts';
+import { useServiceModal } from '../../composables/useServiceModal.js';
 import { isReady } from '../../composables/useServices.js';
 
 const { t } = useI18n();
-const {
-    allAdded,
-    available,
-    editing,
-    importSales,
-    importerOf,
-    importingCatalogue,
-    importingSales,
-    importers,
-    linkerOpen,
-    linking,
-    modalOpen,
-    onDisconnect,
-    onImportCatalogue,
-    onItemLinked,
-    onPublishCatalogue,
-    onPublishReferences,
-    onRemove,
-    onSaved,
-    openAdd,
-    openEdit,
-    loadProducts,
-    products,
-    productsError,
-    publishingCatalogue,
-    reimport,
-    services,
-} = useConnectedServicesSettings();
+const connected = useConnectedServices();
+const { allAdded, available, importerOf, importers, importingSales, loadProducts, products, productsError, services } = connected;
+const { editing, linkerOpen, linking, modalOpen, openAdd, openEdit } = useServiceModal();
+const { onDisconnect, onRemove, onSaved } = useServiceActions(connected);
+const { importSales, onItemLinked, reimport } = useServiceImport(connected, { linking });
+const { importingCatalogue, onImportCatalogue, onPublishCatalogue, onPublishReferences, publishingCatalogue } = useCatalogueSync(connected);
 </script>
 
 <template>

@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
 import { inEuros as convert, prorate } from './cents.ts';
-import { landedCosts } from './usePurchasing.js';
+import { landedCosts } from './supplierOrderLines.ts';
 import { effectivePrices } from './supplierOrderGroups.ts';
 
 export const BY_DISCOUNT = 'discount';

@@ -19,6 +19,24 @@ const unreportedLoad = {
     'assets/vue/composables/useImport.js': 'the items of one service are listed inside the connected services settings: a failed load toasts',
 };
 
+const membersGuard = {
+    selector: ":matches(FunctionDeclaration[id.name=/^use[A-Z]/] > BlockStatement > ReturnStatement, VariableDeclarator[id.name=/^use[A-Z]/] > ArrowFunctionExpression) > ObjectExpression[properties.length>10]",
+    message: 'A use* composable returns at most 10 members: split it by concern (one composable per list, per set of writes, per modal) instead of growing the object.',
+};
+
+const wideComposables = {
+    'assets/vue/composables/useDesignFilters.js': 'filters, sort and URL state of the designs list, split with the page that reads them',
+    'assets/vue/composables/useDesigns.js': 'one design: reads, edits and the declinations it carries, split with its page',
+    'assets/vue/composables/useEvents.js': 'one event: reads, expenses and stock checks, split with its page',
+    'assets/vue/composables/useOrderDraft.js': 'the order being typed: lines, charges, customer and totals, split with the order form',
+    'assets/vue/composables/useOrders.js': 'one order: reads and every write on it, split with the order page',
+    'assets/vue/composables/usePlanning.js': 'planning reads and its releases and restocks writes, split with the planning page',
+    'assets/vue/composables/useProductFilters.js': 'every filter, sort and URL state of the products list, split with the list',
+    'assets/vue/composables/useProductTypes.js': 'product types, gabarits and collections together, split with the settings pages',
+    'assets/vue/composables/useSalesChannels.js': 'channels, their costs and their writes, split with the channel pages',
+    'assets/vue/composables/useServices.js': 'connected services CRUD and the catalogue calls of each connector, split with the connectors',
+};
+
 const formResetGuard = {
     selector: "CallExpression[callee.name='watch'][arguments.0.body.object.name='props']:has(CallExpression[callee.object.name='Object'][callee.property.name='assign'][arguments.0.name='form'], AssignmentExpression[left.object.name='form'])",
     message: 'A form reset from a prop wipes what the user is typing on every refresh: fill the form with useFormFrom(source, read), which skips the reset while it is dirty.',
@@ -179,9 +197,12 @@ export default [
     },
     {
         files: ['assets/vue/composables/**/*.{js,ts}'],
-        rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, loadFailureGuard] },
+        rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, loadFailureGuard, membersGuard] },
     },
-    ...Object.keys(unreportedLoad).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard] } })),
+    ...Object.keys({ ...unreportedLoad, ...wideComposables }).map((file) => ({
+        files: [file],
+        rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, ...(file in unreportedLoad ? [] : [loadFailureGuard]), ...(file in wideComposables ? [] : [membersGuard])] },
+    })),
     ...Object.keys(queryStateInComponents).map((file) => ({ files: [file], rules: { 'no-restricted-imports': 'off' } })),
     ...Object.keys(nonMoneyRounding).map((file) => ({ files: [file], rules: { 'no-restricted-properties': 'off' } })),
     ...Object.keys(rawNetwork).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...storageGlobals] } })),

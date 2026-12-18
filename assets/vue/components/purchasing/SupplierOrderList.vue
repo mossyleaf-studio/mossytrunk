@@ -6,7 +6,7 @@ import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate } from '../../composables/useDate.js';
-import { SUPPLIER_ORDER_STATUSES } from '../../composables/usePurchasing.js';
+import { SUPPLIER_ORDER_STATUSES } from '../../composables/useSupplierOrders.ts';
 
 const { t } = useI18n();
 
