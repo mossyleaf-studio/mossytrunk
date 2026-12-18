@@ -32,7 +32,7 @@ const { board, loadError: boardError, load: loadBoard, saveCollection } = useDes
 const { gabarits, loadError: gabaritsError, load: loadGabarits } = useGabarits();
 const { load: loadTypes } = useProductTypes();
 const { designRelease, loadError: releaseError, load: loadRelease } = useDesignRelease(props.designId);
-async function createCollection(name) {
+async function createCollection(name: string) {
     const created = await saveCollection(null, { name });
     await loadBoard();
     return created;
