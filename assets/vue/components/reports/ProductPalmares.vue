@@ -77,7 +77,7 @@ const figure = (product) => (sort.value === 'units' ? t('reports.palmares.units'
                 >
                     <span class="palmares__rank">{{ rankOf.get(product.id) }}</span>
                     <span class="palmares__name">
-                        {{ product.name }}
+                        <span class="palmares__product">{{ product.name }}</span>
                         <span class="palmares__meta">{{ meta(product) }}</span>
                     </span>
                     <span class="palmares__track" aria-hidden="true">
@@ -177,6 +177,7 @@ const figure = (product) => (sort.value === 'units' ? t('reports.palmares.units'
 .palmares__row--selected { border-left-color: var(--color-accent); background: var(--color-surface); }
 .palmares__rank { color: var(--color-subtle); font-family: var(--font-display); font-size: 1.1rem; font-variant-numeric: tabular-nums; text-align: right; }
 .palmares__name { display: flex; flex-direction: column; min-width: 0; overflow: hidden; font-size: var(--font-size); text-overflow: ellipsis; white-space: nowrap; }
+.palmares__product { overflow: hidden; text-overflow: ellipsis; }
 .palmares__meta { overflow: hidden; color: var(--color-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; }
 .palmares__track { display: block; height: 0.875rem; }
 .palmares__bar { display: flex; height: 100%; min-width: 0.25rem; gap: 0.125rem; }

@@ -4,7 +4,6 @@ import { Pencil } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatCents } from '../../composables/useMoney.ts';
 
 const emit = defineEmits(['edit-postage']);
 
@@ -19,26 +18,33 @@ const props = defineProps({
 
 const { t } = useI18n();
 const chargesCost = computed(() => props.suppliesCost + props.charges.reduce((sum, charge) => sum + charge.amount, 0));
-const chargesDetail = computed(() => props.charges.map((charge) => `${charge.label} ${formatCents(charge.amount)}`).join(', '));
+const paidCharges = computed(() => props.charges.filter((charge) => charge.amount > 0));
 </script>
 
 <template>
-    <dl class="order-margin">
-        <div class="order-margin__row"><dt>{{ t('orders.margin.buyingCost') }}</dt><dd>− <MoneyAmount :cents="costOfGoods" /></dd></div>
-        <div v-if="chargesCost > 0" class="order-margin__row" :title="chargesDetail || null"><dt>{{ t('orders.margin.suppliesAndCharges') }}</dt><dd>− <MoneyAmount :cents="chargesCost" /></dd></div>
-        <div v-if="postage > 0 || postageEditable" class="order-margin__row">
-            <dt class="order-margin__postage">
-                {{ t('orders.margin.postage') }}
-                <IconButton v-if="postageEditable" :icon="Pencil" :label="t('orders.postage.edit')" @click="emit('edit-postage')" />
-            </dt>
-            <dd>− <MoneyAmount :cents="postage" /></dd>
-        </div>
-        <div class="order-margin__row order-margin__row--result"><dt :title="t('orders.margin.note')">{{ t('orders.margin.profit') }}</dt><dd><MoneyAmount :cents="margin" signed /></dd></div>
-    </dl>
+    <div class="order-margin">
+        <dl class="order-margin__rows">
+            <div class="order-margin__row"><dt>{{ t('orders.margin.buyingCost') }}</dt><dd>− <MoneyAmount :cents="costOfGoods" /></dd></div>
+            <div v-if="chargesCost > 0" class="order-margin__row"><dt>{{ t('orders.margin.suppliesAndCharges') }}</dt><dd>− <MoneyAmount :cents="chargesCost" /></dd></div>
+            <div v-for="(charge, index) in paidCharges" :key="`${charge.label}-${index}`" class="order-margin__row order-margin__row--detail"><dt>{{ charge.label }}</dt><dd>− <MoneyAmount :cents="charge.amount" /></dd></div>
+            <div v-if="postage > 0 || postageEditable" class="order-margin__row">
+                <dt class="order-margin__postage">
+                    {{ t('orders.margin.postage') }}
+                    <IconButton v-if="postageEditable" :icon="Pencil" :label="t('orders.postage.edit')" @click="emit('edit-postage')" />
+                </dt>
+                <dd>− <MoneyAmount :cents="postage" /></dd>
+            </div>
+            <div class="order-margin__row order-margin__row--result"><dt>{{ t('orders.margin.profit') }}</dt><dd><MoneyAmount :cents="margin" signed /></dd></div>
+        </dl>
+        <p class="order-margin__note">{{ t('orders.margin.note') }}</p>
+    </div>
 </template>
 
 <style scoped>
-.order-margin { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; color: var(--color-muted); }
+.order-margin { display: flex; flex-direction: column; gap: var(--space-2); color: var(--color-muted); }
+.order-margin__rows { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
+.order-margin__row--detail { padding-left: var(--space-4); font-size: var(--font-size-sm); }
+.order-margin__note { margin: 0; font-size: var(--font-size-sm); }
 .order-margin__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .order-margin__row dd { margin: 0; }
 .order-margin__postage { display: flex; align-items: center; gap: var(--space-1); }

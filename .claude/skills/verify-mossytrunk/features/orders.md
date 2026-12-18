@@ -4,7 +4,7 @@ Sales recorded as orders, usually attached to a market or fair. Each order recor
 
 ## Sub-features
 
-- `list`: `/orders` grouped by day with the event or "Boutique {source}" or "Hors événement"; toolbar (search, "Événement" select, "Canal" multi-select, "n à associer" toggle, "{n} commandes · {total}" on the right) over the table; columns Référence (a note icon when the order has one), Heure, Paiement (blank when unknown), Source (plain text, then at most one pill), Articles, Remises (blank at 0; "+ 6,00 €" for a surplus), Total, Bénéfice (blank for a refunded order); a day band names the day, market and count with the day total and profit; header sticky, 20 per page with pagination.
+- `list`: `/orders` grouped by day with the event or "Boutique {source}" or "Hors événement"; toolbar (search, "Événement" select, "Canal" multi-select, "n à associer" toggle, "{n} commandes · {total}" on the right, the total in bold ink) over the table; columns Référence (a note icon when the order has one), Heure, Paiement (blank when unknown), Source (plain text, then at most one pill), Articles, Remises (blank at 0; "+ 6,00 €" for a surplus), Total, Bénéfice (blank for a refunded order); a day band names the day, market and count with the day total and profit; header sticky, 20 per page with pagination.
 - `load-failed`: when the orders (or products, supplier orders) list fails to load, a red notice "Impossible de charger les données." with the reason and a "Réessayer" button replaces the table, never "Aucune commande.".
 - `filter-event`: select "Événement" in the toolbar ("Tous les marchés" or one event).
 - `filter-search`: box "Rechercher une commande" (N° de commande, date, heure…) and the "Canal" multi-select (checkboxes, "Tous les canaux · n sur N", "Effacer"; picked channels show as removable tags "Canal : …" with "Tout effacer"). Filters that hide every order show "Aucune commande ne correspond aux filtres." with "Effacer les filtres".
@@ -21,9 +21,9 @@ Sales recorded as orders, usually attached to a market or fair. Each order recor
 - `identify`: dialog "Choisir le produit" for a sale typed on the terminal without a product, button "Associer".
 - `split`: dialog "Répartir en plusieurs produits" (Montant payé, Valeur des produits, Remise ajoutée), "Répartir".
 - `detail-layout`: "Articles" ("{n} article · {m} unités" in its header) and "Fournitures" full width in the main column; one aside card (region "Récapitulatif") on the right.
-- `amount`: top of the aside card: Sous-total, remises (each with a remove icon), Frais de port, "Ajouter une remise" link (dialog: Remise, "Appliquer"), then Total in larger type.
+- `amount`: top of the aside card: Sous-total, remises (each with a remove icon), Frais de port, Total in larger type; the "Ajouter une remise" link sits between them, outside the list of figures (dialog: Remise, "Appliquer").
 - `supplies`: card "Fournitures" ("coût {montant}" in its header) with "Ajouter" (button named "Ajouter une fourniture"; Fourniture, Variante, Quantité, "Une autre fourniture") whenever the channel offers supplies, "Aucune fourniture." when empty, and remove.
-- `margin`: bottom of the aside card, muted: Coût d'achat, "Fournitures · frais du canal" (the channel fees in its tooltip), Affranchissement with pencil (dialog "Affranchissement"), then Bénéfice (coloured by sign).
+- `margin`: bottom of the aside card, muted: Coût d'achat, "Fournitures · frais du canal" (each channel fee listed on its own indented line under it), Affranchissement with pencil (dialog "Affranchissement"), then Bénéfice (coloured by sign) and the note "Avant cotisations URSSAF et dépenses de l'événement." in small text.
 - `comment`: the inline link "Ajouter un commentaire" while empty; once a comment exists, card "Commentaire" with pencil (dialog).
 - `merge`: button "Fusionner avec…" (dialog "Fusionner deux commandes": "Commande à fusionner", "Fusionner les commandes").
 - `refund`: button "Rembourser" opens "Rembourser {référence} ?" with "{montant} rendus · {n} articles remis en stock", then "Rembourser {montant}" (normal primary): items return to stock, badge "Remboursée".

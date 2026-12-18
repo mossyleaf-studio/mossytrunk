@@ -80,7 +80,7 @@
         "total": "Total",
         "payment": "Payment",
         "reference": "Reference",
-        "count": "{count} order · {total} | {count} orders · {total}",
+        "count": "{count} order | {count} orders",
         "source": "Source",
         "selectAll": "Select all",
         "select": "Select order {reference}",

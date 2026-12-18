@@ -1,13 +1,14 @@
 <script setup>
 defineProps({
     count: { type: String, default: null },
+    total: { type: String, default: null },
 });
 </script>
 
 <template>
     <div class="list-toolbar">
         <slot />
-        <span v-if="count" class="list-toolbar__count" role="status">{{ count }}</span>
+        <span v-if="count" class="list-toolbar__count" role="status">{{ count }}<template v-if="total"> · <strong class="list-toolbar__total">{{ total }}</strong></template></span>
     </div>
 </template>
 
@@ -21,6 +22,7 @@ defineProps({
 }
 
 .list-toolbar :deep(input[type="search"]) { flex: 0 1 16rem; min-width: 10rem; }
+.list-toolbar__total { color: var(--color-text); font-weight: 600; }
 .list-toolbar__count { margin-left: auto; color: var(--color-muted); font-size: var(--font-size-md); white-space: nowrap; }
 
 @media (min-width: 48rem) {

@@ -16,6 +16,7 @@ const emit = defineEmits(['action']);
 .empty-state { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
 
 .empty-state__action {
+    margin-left: var(--space-2);
     padding: 0;
     border: none;
     background: none;

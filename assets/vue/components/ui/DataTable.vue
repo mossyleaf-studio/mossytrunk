@@ -60,6 +60,7 @@ const showPagination = computed(() => !props.error && paginated.value && paginat
 
 <style scoped>
 .data-table__scroll { position: relative; overflow: hidden; }
+.data-table :deep(.data-table__scroll:has(.data-table__scrollbar:not(.data-table__scrollbar--vertical)) .data-table__viewport) { padding-bottom: var(--space-3); }
 .data-table :deep(.data-table__viewport) { width: 100%; max-height: calc(100vh - 8rem); scroll-padding-top: 2.5rem; }
 
 .data-table__scrollbar {

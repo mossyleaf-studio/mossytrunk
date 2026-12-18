@@ -41,7 +41,7 @@ const showMissingCost = computed(() => props.missingCostCount > 0 || missingCost
 </template>
 
 <style scoped>
-.product-caption { display: flex; align-items: center; gap: var(--space-4); padding-bottom: var(--space-3); color: var(--color-muted); font-size: var(--font-size-md); }
+.product-caption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding-bottom: var(--space-3); color: var(--color-muted); font-size: var(--font-size-md); }
 .product-caption__figures { min-width: 0; }
 .product-caption__figures strong { color: var(--color-ink); font-weight: 600; }
 .product-caption__alerts { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-left: auto; }
