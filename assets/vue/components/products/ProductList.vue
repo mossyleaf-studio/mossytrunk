@@ -127,7 +127,7 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                         <StatusBadge v-if="product.archived && !product.archivedItself" :icon="Archive">{{ t('products.list.typeArchived') }}</StatusBadge>
                     </span>
                 </td>
-                <td class="product-list__collection" :title="product.collectionName">{{ product.collectionName }}</td>
+                <td :title="product.collectionName"><span class="product-list__collection">{{ product.collectionName }}</span></td>
                 <td class="data-table__cell--truncate product-list__variants" :title="product.variants.join(', ')">
                     {{ product.variants.join(', ') }}
                 </td>
@@ -161,7 +161,7 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 .product-list__type-cell { --column-max: 6rem; }
 .product-list__type { display: flex; align-items: center; gap: var(--space-2); }
 .product-list__type-name { overflow: hidden; text-overflow: ellipsis; }
-.product-list__collection { min-width: 9.5rem; white-space: normal; overflow-wrap: break-word; }
+.product-list__collection { display: block; width: max-content; max-width: 7.5rem; font-size: var(--font-size-sm); line-height: 1.3; overflow-wrap: anywhere; }
 .product-list__stock { white-space: nowrap; }
 .product-list__on-hand {
     padding: 0;
@@ -176,4 +176,9 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 }
 .product-list__on-hand:hover { border-bottom-color: var(--color-ink); }
 .product-list__flag { margin-right: var(--space-1); }
+
+@media (max-width: 80rem) {
+    .product-list.data-table :deep(th),
+    .product-list.data-table :deep(td) { padding-inline: var(--space-1); }
+}
 </style>

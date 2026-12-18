@@ -234,6 +234,9 @@ test('a long collection name shows whole, without cutting the page', async ({ pa
     const cell = page.getByRole('row').filter({ hasText: product.name }).getByRole('cell', { name: collection });
     await expect(cell).toBeVisible();
     expect(await cell.evaluate((td) => td.scrollWidth <= td.clientWidth)).toBe(true);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    expect(await page.getByRole('table').evaluate((table) => table.offsetWidth - table.closest('.data-table').clientWidth)).toBeLessThanOrEqual(0);
+    expect(await cell.evaluate((td) => td.offsetHeight)).toBeLessThanOrEqual(52);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
