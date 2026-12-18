@@ -171,12 +171,12 @@
         }
     ],
     "fileLimits": {
-        "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
+        "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
         "src/Discount/Domain/DiscountRule.php": 246,
         "src/Order/Domain/Order.php": 597,
-        "src/Product/Domain/Product.php": 387,
-        "src/Integration/Application/ImportSales/ImportSalesHandler.php": 137,
-        "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 122
+        "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
+        "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 72,
+        "src/Product/Domain/Product.php": 290
     },
     "fileLimitReasons": {
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": "imports a connector's sales, items and cancellations in one use case: split its steps into services",
@@ -286,8 +286,7 @@
         "assets/vue/components/reports/VerdictBadge.vue": 1,
         "assets/vue/components/settings/ServicePicker.vue": 2,
         "assets/vue/components/ui/DataTable.vue": 1,
-        "assets/vue/components/ui/FormField.vue": 1,
-        "assets/vue/pages/DashboardPage.vue": 1
+        "assets/vue/components/ui/FormField.vue": 1
     },
     "paramLimits": {},
     "mutationMsi": {
@@ -301,7 +300,6 @@
         "max": 40,
         "ratchet": {
             "App\\Order\\Domain\\Order": 79,
-            "App\\Product\\Domain\\Product": 56,
             "App\\Discount\\Domain\\DiscountRule": 38
         }
     },
@@ -516,12 +514,8 @@
             "paths": ["src/*/Domain/*"],
             "pattern": "public static function normalize",
             "reason": "a value that is normalized and validated is a value object (Email), so the entity and its callers never repeat the normalization",
-            "allow": [
-                "src/Product/Domain/ProductType.php"
-            ],
-            "allowReasons": {
-                "src/Product/Domain/ProductType.php": "normalizedCode trims and uppercases a product type code: it moves into a code value object with the rest of the type's codes"
-            }
+            "allow": [],
+            "allowReasons": {}
         },
         {
             "paths": [
@@ -595,11 +589,10 @@
                 "src/Design/Application/ListGabarits/ListGabaritsHandler.php",
                 "src/Discount/Application/ListDiscountRules/ListDiscountRulesHandler.php",
                 "src/Discount/Application/ListDiscountRules/RuleTargetNames.php",
-                "src/Event/Application/EventResults.php",
                 "src/Event/Application/GetEvent/GetEventHandler.php",
-                "src/Event/Application/GetEventReport/GetEventReportHandler.php",
-                "src/Event/Application/GetSalesTarget/GetSalesTargetHandler.php",
-                "src/Event/Application/ListEvents/ListEventsHandler.php",
+                "src/Reporting/Application/GetEventReport/GetEventReportHandler.php",
+                "src/Reporting/Application/GetSalesTarget/GetSalesTargetHandler.php",
+                "src/Reporting/Application/ListEvents/ListEventsHandler.php",
                 "src/Integration/Application/ListServices/ListServicesHandler.php",
                 "src/Order/Application/FillMissingCosts/FillMissingCostsHandler.php",
                 "src/Order/Application/ListMergeCandidates/ListMergeCandidatesHandler.php",
@@ -620,11 +613,10 @@
                 "src/Design/Application/ListGabarits/ListGabaritsHandler.php": "lists the workspace's gabarits, a small setup table",
                 "src/Discount/Application/ListDiscountRules/ListDiscountRulesHandler.php": "lists the workspace's discount rules, a small setup table",
                 "src/Discount/Application/ListDiscountRules/RuleTargetNames.php": "names the product types and collections the rules target: small setup tables",
-                "src/Event/Application/EventResults.php": "events are few per workspace and their expense shares need every event",
                 "src/Event/Application/GetEvent/GetEventHandler.php": "an event's expense shares are spread across every event of the workspace",
-                "src/Event/Application/GetEventReport/GetEventReportHandler.php": "an event's expense shares are spread across every event of the workspace",
-                "src/Event/Application/GetSalesTarget/GetSalesTargetHandler.php": "the sales target is judged against every event of the workspace",
-                "src/Event/Application/ListEvents/ListEventsHandler.php": "lists the workspace's events, a few dozen a year",
+                "src/Reporting/Application/GetEventReport/GetEventReportHandler.php": "an event's expense shares are spread across every event of the workspace",
+                "src/Reporting/Application/GetSalesTarget/GetSalesTargetHandler.php": "the sales target is judged against every event of the workspace",
+                "src/Reporting/Application/ListEvents/ListEventsHandler.php": "lists the workspace's events, a few dozen a year",
                 "src/Integration/Application/ListServices/ListServicesHandler.php": "lists the connections of the workspace and the connector registry, both a handful of rows",
                 "src/Order/Application/FillMissingCosts/FillMissingCostsHandler.php": "fills the unit costs of every stock item, one use case run by hand",
                 "src/Order/Application/ListMergeCandidates/ListMergeCandidatesHandler.php": "reads the workspace's sales channels, a handful of rows",

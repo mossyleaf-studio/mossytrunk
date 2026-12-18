@@ -20,7 +20,7 @@ export default async ({ page, shot, choose }) => {
         ["Voir les produits sans coût d'achat", 'purchase-price=missing'],
         ['Voir les produits à réapprovisionner', 'stock=low'],
     ]) {
-        const warning = page.getByRole('link', { name: label });
+        const warning = page.getByRole('region', { name: 'À traiter', exact: true }).getByRole('link', { name: label });
         if (await warning.count()) {
             await warning.click();
             await page.waitForURL(new RegExp(address));
@@ -72,21 +72,15 @@ export default async ({ page, shot, choose }) => {
         console.log('skip: every month has activity, no toggle');
     }
 
-    const planning = page.getByRole('region', { name: 'Planning', exact: true });
-    if (await planning.count()) {
-        await shot('planning-card');
-        check((await planning.getByRole('link', { name: 'Voir le planning' }).getAttribute('href')) === '/planning', 'planning link is off');
-        const row = planning.getByRole('listitem').first();
-        const text = (await row.innerText()).replace(/\s+/g, ' ');
-        const [saved] = await Promise.all([
-            page.waitForResponse((response) => response.request().method() === 'PUT' && /\/api\/(releases|restocks)\//.test(response.url())),
-            row.getByRole('checkbox').click(),
-        ]);
-        check(saved.ok(), `tick answered ${saved.status()}`);
-        await page.waitForLoadState('networkidle');
-        await shot('planning-card-ticked');
-        console.log(`proof: ticked "${text}" (${saved.request().method()} ${new URL(saved.url()).pathname}, ${saved.status()})`);
+    const todo = page.getByRole('region', { name: 'À traiter', exact: true });
+    if (await todo.count()) {
+        await shot('todo-card');
+        const rows = await todo.getByRole('listitem').allInnerTexts();
+        const planningLink = todo.getByRole('link', { name: 'Voir le planning' }).first();
+        if (await planningLink.count()) check((await planningLink.getAttribute('href')) === '/planning', 'planning link is off');
+        check((await todo.getByRole('checkbox').count()) === 0, 'the to-do card must not hold tick boxes');
+        console.log(`proof: to-do card ${rows.length} rows: ${rows.map((row) => row.replace(/\s+/g, ' ')).join(' | ')}`);
     } else {
-        console.log('skip: no planning card, nothing late or due this week');
+        console.log('skip: no to-do card, nothing due, no product without cost, no low stock');
     }
 };

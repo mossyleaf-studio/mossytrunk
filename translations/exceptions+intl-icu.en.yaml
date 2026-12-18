@@ -20,6 +20,7 @@ conflict:
     product_type_workspace_code: 'A product type with this code already exists.'
     product_channel_price_unique: 'This product already has a price on this channel.'
     stock_item_product_variant_uniq: 'This product and variant already have a stock item.'
+    product_stock_setting_product: 'This product already has a stock setting.'
     reference_format_workspace_kind: 'A reference format already exists for this kind of item.'
 design:
     gabarit_in_use: 'The template “{name}” is still used by {designs, plural, one {# design} other {# designs}}: withdraw the adaptations to this template first.'

@@ -4,11 +4,12 @@ export default async ({ page, shot, choose }) => {
         if (!condition) throw new Error(message);
     };
     const onMock = () => page.locator('input[name="username"]').waitFor();
+    const openAccountMenu = () => page.getByRole('button', { name: /^(Compte|Account) / }).click();
     const signOut = async () => {
         await page.goto('/dashboard');
         await Promise.all([
             page.waitForURL(/localhost:21012|\/login/, { waitUntil: 'commit' }),
-            page.getByRole('button', { name: 'Se déconnecter' }).click({ noWaitAfter: true }),
+            openAccountMenu().then(() => page.getByRole('menuitem', { name: 'Se déconnecter' }).click({ noWaitAfter: true })),
         ]);
         await onMock();
     };
@@ -34,7 +35,8 @@ export default async ({ page, shot, choose }) => {
     console.log('proof: brand link goes back to /');
 
     await shot('language-before');
-    await choose(page.getByRole('combobox', { name: 'Langue' }), 'English');
+    await openAccountMenu();
+    await page.getByRole('menuitemradio', { name: 'English' }).click();
     await link('Orders').waitFor();
     check((await page.locator('html').getAttribute('lang')) === 'en', 'html lang is not en');
     await shot('language-english');
@@ -42,7 +44,8 @@ export default async ({ page, shot, choose }) => {
     await page.reload();
     await link('Orders').waitFor();
     console.log('proof: English survives a reload without the locale cookie, so the account holds it');
-    await choose(page.getByRole('combobox', { name: 'Language' }), 'Français');
+    await openAccountMenu();
+    await page.getByRole('menuitemradio', { name: 'Français' }).click();
     await link('Commandes').waitFor();
     check((await page.locator('html').getAttribute('lang')) === 'fr', 'html lang is not fr');
     await shot('language-back-to-french');

@@ -6,8 +6,6 @@ namespace App\Product\Domain;
 
 use App\Identity\Domain\Workspace;
 use App\Product\Domain\Exception\EmptyProductName;
-use App\Product\Domain\Exception\NegativeLowStockThreshold;
-use App\Product\Domain\Exception\SupplyIsNotSold;
 use App\Reference\Domain\Referenced;
 use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Domain\Exception\NegativeAmount;
@@ -25,7 +23,6 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\UniqueConstraint(name: 'product_workspace_reference', columns: ['workspace_id', 'reference'])]
 class Product implements Referenced
 {
-    public const int DEFAULT_LOW_STOCK_THRESHOLD = 10;
 
     #[ORM\Id]
     #[ORM\Column(type: UlidType::NAME, unique: true)]
@@ -67,9 +64,6 @@ class Product implements Referenced
     #[ORM\OneToMany(targetEntity: ChannelPrice::class, mappedBy: 'product', cascade: ['persist'], orphanRemoval: true)]
     private Collection $channelPrices;
 
-    #[ORM\Column(options: ['default' => self::DEFAULT_LOW_STOCK_THRESHOLD])]
-    private int $lowStockThreshold = self::DEFAULT_LOW_STOCK_THRESHOLD;
-
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $archivedAt = null;
 
@@ -90,7 +84,7 @@ class Product implements Referenced
         $this->rename($name);
         $this->type = $type;
         $this->sellingPrice = Money::zero();
-        $this->sellingPrice = $this->prices()->first($sellingPrice, $now);
+        $this->prices()->first($sellingPrice, $now);
         $this->buyingPrice = Money::zero();
         $this->replaceVariants($variants);
     }
@@ -124,21 +118,14 @@ class Product implements Referenced
         return ProductKind::Supply === $this->kind;
     }
 
-    private function assertSellable(): void
-    {
-        if ($this->isSupply()) {
-            throw new SupplyIsNotSold($this->displayName());
-        }
-    }
-
     private function variantSet(): ProductVariants
     {
         return ProductVariants::of($this->variants);
     }
 
-    private function prices(): ProductPrices
+    public function prices(): ProductPrices
     {
-        return new ProductPrices($this, $this->priceHistory, $this->channelPrices, $this->sellingPrice);
+        return new ProductPrices($this, $this->priceHistory, $this->channelPrices, $this->sellingPrice, fn (Money $price) => $this->sellingPrice = $price);
     }
 
     public function changeReference(Reference $reference): void
@@ -161,76 +148,6 @@ class Product implements Referenced
         $this->name = $name;
     }
 
-    public function reprice(Money $sellingPrice, \DateTimeImmutable $now): void
-    {
-        $this->sellingPrice = $this->prices()->reprice($sellingPrice, $now);
-    }
-
-    public function setPriceOn(?Ulid $channelId, Money $price, \DateTimeImmutable $now): void
-    {
-        $this->assertSellable();
-        if (null === $channelId) {
-            $this->reprice($price, $now);
-
-            return;
-        }
-
-        $this->prices()->setOn($channelId, $price);
-    }
-
-    public function followSellingPriceOn(Ulid $channelId): void
-    {
-        $this->prices()->followCurrentOn($channelId);
-    }
-
-    public function priceOn(?Ulid $channelId): Money
-    {
-        return $this->prices()->on($channelId);
-    }
-
-    public function sellableOn(?Ulid $channelId, ?string $variant, ?\DateTimeImmutable $soldAt = null): SellableItem
-    {
-        $this->assertSellable();
-
-        return $this->sellable($variant)->at($this->prices()->on($channelId, $soldAt));
-    }
-
-    public function priceAt(\DateTimeImmutable $moment): Money
-    {
-        return $this->prices()->at($moment);
-    }
-
-    /**
-     * @return list<ChannelPrice>
-     */
-    public function channelPrices(): array
-    {
-        return $this->prices()->channelPrices();
-    }
-
-    public function recordPrice(Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now): void
-    {
-        $this->sellingPrice = $this->prices()->record($price, $since, $now);
-    }
-
-    public function amendPrice(Ulid $changeId, Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now): void
-    {
-        $this->sellingPrice = $this->prices()->amend($changeId, $price, $since, $now);
-    }
-
-    public function forgetPrice(Ulid $changeId): void
-    {
-        $this->sellingPrice = $this->prices()->forget($changeId);
-    }
-
-    /**
-     * @return list<SellingPriceChange>
-     */
-    public function priceHistory(): array
-    {
-        return $this->prices()->history();
-    }
-
     public function bought(Money $unitCost): void
     {
         if ($unitCost->isNegative()) {
@@ -238,15 +155,6 @@ class Product implements Referenced
         }
 
         $this->buyingPrice = $unitCost;
-    }
-
-    public function alertBelow(int $threshold): void
-    {
-        if ($threshold < 0) {
-            throw new NegativeLowStockThreshold();
-        }
-
-        $this->lowStockThreshold = $threshold;
     }
 
     public function archive(\DateTimeImmutable $at): void
@@ -280,11 +188,6 @@ class Product implements Referenced
     public function activeVariants(): array
     {
         return $this->variantSet()->activeIn($this->type);
-    }
-
-    public function lowStockThreshold(): int
-    {
-        return $this->lowStockThreshold;
     }
 
     public function addVariant(string $variant): void

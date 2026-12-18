@@ -3,10 +3,12 @@ import { reactive } from 'vue';
 const state = reactive({ toasts: [] });
 let nextId = 1;
 
-const DURATION = { success: 3500, error: 7000, warning: 7000, info: 4000 };
+const DURATION = { success: 3500, error: Infinity, warning: 7000, info: 4000 };
+const DURATION_WITH_ACTION = 7000;
 
-function push(type, message, link) {
-    state.toasts.push({ id: nextId++, type, message, link, duration: DURATION[type] });
+function push(type, message, link, undo) {
+    const action = undo ? { run: undo } : null;
+    state.toasts.push({ id: nextId++, type, message, link, action, duration: action ? DURATION_WITH_ACTION : DURATION[type] });
 }
 
 function dismiss(id) {
@@ -35,7 +37,7 @@ export function resetToastsForTests() {
 export function useToast() {
     return {
         toasts: state.toasts,
-        success: (message) => push('success', message),
+        success: (message, { undo } = {}) => push('success', message, undefined, undo),
         error: (message, link) => push('error', message, link),
         warning: (message) => push('warning', message),
         info: (message) => push('info', message),

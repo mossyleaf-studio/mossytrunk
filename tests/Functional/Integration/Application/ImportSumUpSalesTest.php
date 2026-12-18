@@ -657,7 +657,7 @@ final class ImportSumUpSalesTest extends KernelTestCase
         $this->sellZines('Zine', 'TX-1', 'TX-2');
         $report = $this->import();
 
-        self::assertSame([1, 1, 0], [$report->ordersImported, $report->productsCreated, $report->itemsToLink]);
+        self::assertSame([1, 1, 0, 1], [$report->ordersImported, $report->productsCreated, $report->itemsToLink, $report->linksDropped]);
     }
 
     public function testAnItemSeenAgainIsFoundThroughItsHashedKey(): void

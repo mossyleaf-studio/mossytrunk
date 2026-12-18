@@ -20,6 +20,7 @@ conflict:
     product_type_workspace_code: 'Un type de produit portant ce code existe déjà.'
     product_channel_price_unique: 'Ce produit a déjà un prix sur ce canal.'
     stock_item_product_variant_uniq: 'Ce produit et cette variante ont déjà une ligne de stock.'
+    product_stock_setting_product: 'Ce produit a déjà un réglage de stock.'
     reference_format_workspace_kind: 'Un format de référence existe déjà pour ce type d''élément.'
 design:
     gabarit_in_use: 'Le gabarit « {name} » sert encore à {designs, plural, one {# design} other {# designs}} : retirez d''abord ses déclinaisons.'

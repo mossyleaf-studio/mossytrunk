@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Product\Application\UpdateProduct;
 
-use App\Product\Domain\Product;
+use App\Stock\Domain\ProductStockSetting;
 
 final readonly class UpdateProduct
 {
@@ -18,7 +18,7 @@ final readonly class UpdateProduct
         public int $sellingPriceCents,
         public array $variants,
         public ?string $typeId = null,
-        public int $lowStockThreshold = Product::DEFAULT_LOW_STOCK_THRESHOLD,
+        public int $lowStockThreshold = ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD,
         public ?string $reference = null,
         public array $channelPrices = [],
     ) {

@@ -258,11 +258,11 @@ final class ConventionSeasonStory extends Story
         $shop->addCost('Commission Etsy', ChannelCostKind::Percent, 650);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(100)->applyTo($product->sellingPrice()), new \DateTimeImmutable());
+            $product->prices()->setOn($shop->id(), PriceAdjustment::byCents(100)->applyTo($product->sellingPrice()), new \DateTimeImmutable());
         }
         foreach ([[-40, $stickers[0], 3, 0, 350], [-25, $forest, 1, 150, 490], [-6, $stickers[3], 2, 0, 350]] as [$daysAgo, $product, $quantity, $discount, $shipping]) {
             $variant = $product->hasVariants() ? 'A4' : null;
-            $item = $product->sellableOn($shop->id(), $variant);
+            $item = $product->prices()->sellableOn($shop->id(), $variant);
             $placedAt = new \DateTimeImmutable(\sprintf('%d days 14:00', $daysAgo));
             $receiptId = (string) (3_100_000_000 + abs($daysAgo));
             $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, null, $shop->id(), [(new OrderedItem($item, $quantity))->costing($this->stockOf($product, $variant)->withdraw($quantity, $item->buyingPrice))], new ImportedReceipt('etsy', $receiptId, 'ETSY-'.$receiptId, $placedAt, $item->sellingPrice->multiply($quantity)->subtract(Money::cents($discount)), Money::cents($shipping), PaymentMethod::Card, null, [], 'Remise Etsy', CostLabel::of('Frais')), $shop->rates()));
@@ -282,7 +282,7 @@ final class ConventionSeasonStory extends Story
         $shop->addCost('Frais de paiement SumUp', ChannelCostKind::Percent, 250);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->setPriceOn($shop->id(), PriceAdjustment::byCents(50)->applyTo($product->sellingPrice()), new \DateTimeImmutable());
+            $product->prices()->setOn($shop->id(), PriceAdjustment::byCents(50)->applyTo($product->sellingPrice()), new \DateTimeImmutable());
         }
         $sales = [
             [-30, null, 'ML-4F7W-2KHD', $stickers[1], 4, 0, 250],
@@ -292,7 +292,7 @@ final class ConventionSeasonStory extends Story
         ];
         foreach ($sales as [$daysAgo, $cancelledDaysAgo, $saleId, $product, $quantity, $discount, $shipping]) {
             $variant = $product->hasVariants() ? 'A4' : null;
-            $item = $product->sellableOn($shop->id(), $variant);
+            $item = $product->prices()->sellableOn($shop->id(), $variant);
             $stock = $this->stockOf($product, $variant);
             $placedAt = new \DateTimeImmutable(\sprintf('%d days 19:30', $daysAgo));
             $order = $this->persisted(Order::imported(self::reference('CMD', $placedAt), $this->workspace, null, $shop->id(), [(new OrderedItem($item, $quantity))->costing($stock->withdraw($quantity, $item->buyingPrice))], new ImportedReceipt('website', $saleId, $saleId, $placedAt, $item->sellingPrice->multiply($quantity)->subtract(Money::cents($discount)), Money::cents($shipping), PaymentMethod::Card, Money::zero(), [], 'Remise Site web', CostLabel::of('Frais Site web')), $shop->rates()));

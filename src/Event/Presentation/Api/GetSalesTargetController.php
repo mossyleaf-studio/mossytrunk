@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Event\Presentation\Api;
 
-use App\Event\Application\GetSalesTarget\GetSalesTargetHandler;
+use App\Reporting\Application\GetSalesTarget\GetSalesTargetHandler;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;

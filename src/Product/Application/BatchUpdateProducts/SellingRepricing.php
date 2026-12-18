@@ -26,9 +26,9 @@ final readonly class SellingRepricing
     public function reprice(Product $product, Money $price): void
     {
         if (null === $this->since) {
-            $product->reprice($price, $this->now);
+            $product->prices()->reprice($price, $this->now);
         } else {
-            $product->recordPrice($price, $this->since, $this->now);
+            $product->prices()->record($price, $this->since, $this->now);
         }
     }
 }

@@ -10,7 +10,7 @@ counts exactly like an article (see [products.md](products.md), [stock.md](stock
 | # | Rule | Where | Tests |
 |---|---|---|---|
 | S1 | The kind is chosen when the product is created and does not change | `Product::supply()`, `CreateProductHandler` | `SupplyTest`, `ProductApiTest` |
-| S2 | A supply has no price: its selling price is 0, it has no channel price and cannot be repriced; it is never sold (no order line, no discount rule, no catalogue export, never matched by an imported sale) | `Product::reprice()`, `setPriceOn()`, `sellableOn()` → `SupplyIsNotSold`; `ProductRepository::articles()` | `SupplyTest` |
+| S2 | A supply has no price: its selling price is 0, it has no channel price and cannot be repriced; it is never sold (no order line, no discount rule, no catalogue export, never matched by an imported sale) | `ProductPrices::reprice()`, `setOn()`, `sellableOn()` → `SupplyIsNotSold`; `ProductRepository::articles()` | `SupplyTest` |
 | S3 | A channel offers some supplies; an order uses them by hand, one by one from the order page or in batch for orders of one channel (C10, O17). They leave the stock at that moment and their cost lowers the order's margin | `SalesChannel::offerSupplies()`, `Order::useSupply()` | `OrderSuppliesTest` |
 | S4 | Supplies never added to orders (flyers left at the stall) are counted at the inventory after the event: what is missing is consumed by the event and its cost lowers the event's result, without flagging a missing order (K17, R6) | `StockCheckLine::consumedCost()`, `ConsumedSupplies` | `StockCheckTest`, `StockUseCasesTest` |
 

@@ -54,7 +54,7 @@ final class ProductPricesTest extends TestCase
     {
         $prices = $this->prices(Money::cents(1_700), history: [[1_000, '2026-01-01'], [1_700, '2026-05-01']]);
         $etsy = new Ulid();
-        $prices->setOn($etsy, Money::cents(2_000));
+        $prices->setOn($etsy, Money::cents(2_000), $this->at(self::NOW));
 
         self::assertSame(2_000, $prices->on($etsy, $this->at('2026-02-01'))->amount());
         self::assertSame(1_000, $prices->on(null, $this->at('2026-02-01'))->amount());
@@ -83,10 +83,47 @@ final class ProductPricesTest extends TestCase
             new ArrayCollection(array_reverse($prices->history())),
             new ArrayCollection(),
             Money::cents(1_400),
+            static function (Money $price): void {
+            },
         );
 
         self::assertSame([1_000, 1_200, 1_400], $this->amounts($reloaded));
         self::assertSame(1_400, $reloaded->forget($reloaded->history()[0]->id())->amount());
+    }
+
+    public function testEveryChangeOfTheLatestPriceIsHandedToTheOwner(): void
+    {
+        $kept = [];
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_000), TestProductType::get(), TestMoment::get());
+        $prices = new ProductPrices($product, new ArrayCollection(), new ArrayCollection(), Money::cents(1_000), static function (Money $price) use (&$kept): void {
+            $kept[] = $price->amount();
+        });
+
+        $prices->first(Money::cents(1_000), TestMoment::get());
+        $prices->reprice(Money::cents(1_000), TestMoment::get());
+        $prices->reprice(Money::cents(1_200), TestMoment::get());
+        $prices->record(Money::cents(1_300), $this->at('2026-03-01'), $this->at(self::NOW));
+
+        self::assertSame([1_000, 1_200, 1_300], $kept);
+    }
+
+    public function testSettingThePriceOnNoChannelRepricesTheProduct(): void
+    {
+        $prices = $this->prices(Money::cents(1_000), history: [[1_000, '2026-01-01']]);
+
+        $prices->setOn(null, Money::cents(1_100), $this->at(self::NOW));
+
+        self::assertSame([1_000, 1_100], $this->amounts($prices));
+        self::assertSame([], $prices->channelPrices());
+    }
+
+    public function testASupplyIsNeverSoldNorGivenAChannelPrice(): void
+    {
+        $supply = Product::supply(TestWorkspace::get(), 'SUP-1', 'Pochette', TestProductType::get(), TestMoment::get());
+        $prices = $supply->prices();
+
+        $this->expectException(SupplyIsNotSold::class);
+        $prices->setOn(new Ulid(), Money::zero(), TestMoment::get());
     }
 
     public function testTheLastChangeIsKept(): void
@@ -122,7 +159,8 @@ final class ProductPricesTest extends TestCase
     public function testASupplyOnlyKeepsAZeroPrice(): void
     {
         $supply = Product::supply(TestWorkspace::get(), 'SUP-1', 'Pochette', TestProductType::get(), TestMoment::get());
-        $prices = new ProductPrices($supply, new ArrayCollection(), new ArrayCollection(), Money::zero());
+        $prices = new ProductPrices($supply, new ArrayCollection(), new ArrayCollection(), Money::zero(), static function (Money $price): void {
+        });
 
         $this->expectException(SupplyIsNotSold::class);
         $prices->reprice(Money::cents(100), new \DateTimeImmutable());
@@ -139,7 +177,8 @@ final class ProductPricesTest extends TestCase
             $history,
         ));
 
-        return new ProductPrices($product, $changes, new ArrayCollection(), $current);
+        return new ProductPrices($product, $changes, new ArrayCollection(), $current, static function (Money $price): void {
+        });
     }
 
     /**
