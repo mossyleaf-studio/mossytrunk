@@ -804,6 +804,8 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.vue("computed-default", self.FIELD % ':label="x" :aside="t(\'follows\', { a: b => c })"'))
         self.assertEqual(1, len(self.vue("computed-default", self.FIELD % ':aside="x"' + "<FormField :label=\"y\"><input :placeholder=\"p\"></FormField>")))
         self.assertEqual([], self.vue("computed-default", "<input :placeholder=\"t('a.example')\">"))
+        self.assertEqual([], self.vue("computed-default", "<input :placeholder=\"ok ? undefined : t('a.example')\">"))
+        self.assertEqual(1, len(self.vue("computed-default", "<input :placeholder=\"share ?? t('a.example')\">")))
 
     def test_a_computed_default_allow_needs_a_reason_and_a_hit(self):
         path = "assets/vue/components/a/A.vue"
@@ -811,9 +813,9 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.vue("computed-default", "<input>", {"computedDefault": {path: "forwards the prop"}})))
 
     def test_an_accent_border_means_a_state(self):
-        for decorative in (".a { border-left: 0.25rem solid var(--color-accent); }", ".a { border: 0.0625rem solid var(--color-accent-soft); }", ".b { border-color: var(--color-accent); }"):
+        for decorative in (".a { border-left: 0.25rem solid var(--color-accent); }", ".a { border: 0.0625rem solid var(--color-accent-soft); }", ".b { border-color: var(--color-accent); }", ".a, .a:hover { border: 1px solid var(--color-accent); }", ".a--abandoned { border-color: var(--color-accent); }", ".a--unchecked { border-color: var(--color-accent); }", ".a__already { border-color: var(--color-accent); }"):
             self.assertEqual(1, len(self.styled("accent-border", decorative + "\n")), decorative)
-        for state in (".a--selected { border-color: var(--color-accent); }", ".a[data-state='on'] { border-top-color: var(--color-accent); }", ".a:hover { border-color: var(--color-accent); }", ".a:focus-visible { border-color: var(--color-accent); }", ".a__done { border: 1px solid var(--color-accent); }", ".a { border-color: var(--color-subtle); background: var(--color-accent); }"):
+        for state in (".a--selected { border-color: var(--color-accent); }", ".a[data-state='on'] { border-top-color: var(--color-accent); }", ".a:hover { border-color: var(--color-accent); }", ".a:focus-visible { border-color: var(--color-accent); }", ".a__done { border: 1px solid var(--color-accent); }", ".a--on, .a:hover { border-color: var(--color-accent); }", ":is(input, textarea):focus { border-color: var(--color-accent); }", ".a { border-color: var(--color-subtle); background: var(--color-accent); }"):
             self.assertEqual([], self.styled("accent-border", state + "\n"), state)
         self.assertEqual(1, len(self.styled("accent-border", "@media (width < 40rem) {\n.a { border-color: var(--color-accent); }\n}\n")))
 

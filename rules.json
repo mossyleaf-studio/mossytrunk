@@ -303,12 +303,16 @@
         "assets/vue/components/settings/ConnectedServices.vue": 1,
         "assets/vue/components/settings/ServicePicker.vue": 1,
         "assets/vue/components/stock/StockDiscrepancies.vue": 1,
-        "assets/vue/components/ui/DataTable.vue": 1,
         "assets/vue/layouts/AppLayout.vue": 1,
         "assets/vue/pages/AccountingPage.vue": 1,
         "assets/vue/pages/DesignsPage.vue": 2
     },
     "computedDefault": {
+        "assets/vue/components/ui/BaseSelect.vue": "forwards the placeholder prop to its input, or the translated example of its own: the field that binds the value owns the aside",
+        "assets/vue/components/ui/BaseCombobox.vue": "forwards the placeholder prop to its input, or the translated example of its own: the field that binds the value owns the aside",
+        "assets/vue/components/products/VariantsInput.vue": "forwards the placeholder prop to its input, or the translated example of its own: the field that binds the value owns the aside",
+        "assets/vue/components/products/ProductPicker.vue": "forwards the placeholder prop to its input, or the translated example of its own: the field that binds the value owns the aside",
+        "assets/vue/components/purchasing/SupplierOrderLineRows.vue": "the line's share of the group price shows in the grey value and in the small caption under the field (supplier-order-rows__share), editable lines in a form",
         "assets/vue/components/ui/BaseMoneyField.vue": "forwards the placeholder prop to its input: the field that binds the value owns the aside",
         "assets/vue/components/ui/BaseNumberField.vue": "forwards the placeholder prop to its input: the field that binds the value owns the aside",
         "assets/vue/components/ui/CreatableSelect.vue": "forwards its placeholder props to the select and the name input: the field that binds the value owns the aside",

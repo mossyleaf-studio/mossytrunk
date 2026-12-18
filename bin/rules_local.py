@@ -237,6 +237,7 @@ def allowed_files(config, key, flagged, why):
 
 
 PLACEHOLDER_BINDING = re.compile(r':placeholder="([^"]*)"')
+TRANSLATED_EXAMPLE = re.compile(r"(?:[^?]*\? undefined : )?t\(")
 FORM_FIELD_TAG = re.compile(r"<FormField\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>")
 
 
@@ -250,7 +251,7 @@ def has_aside(template, offset):
 
 def unmarked_defaults(path, text):
     for binding in PLACEHOLDER_BINDING.finditer(text):
-        if not re.search(r"\bt\(", binding.group(1)) and not has_aside(text, binding.start()):
+        if not TRANSLATED_EXAMPLE.match(binding.group(1)) and not has_aside(text, binding.start()):
             yield path, line_of(text, binding.start())
 
 
@@ -260,7 +261,8 @@ def rule_computed_default(root, files, config):
 
 
 ACCENT_BORDER = re.compile(r"(?<![\w-])border[\w-]*\s*:[^;{}]*--color-accent")
-ACCENT_STATE = re.compile(r"selected|checked|current|done|ready|\[data-state|\[aria-|:hover|:focus")
+ACCENT_STATE = re.compile(r"(?<![a-z])(?:selected|checked|current|done|ready)(?![a-z])|--on(?![a-z])|\[data-state|\[aria-|:hover|:focus")
+SELECTOR_SEPARATOR = re.compile(r",(?![^(]*\))")
 CSS_RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 
 
@@ -268,7 +270,7 @@ def decorative_accent_borders(path, text):
     for offset, css in style_sources(path, text):
         for block in CSS_RULE.finditer(css):
             border = ACCENT_BORDER.search(block.group(2))
-            if border and not ACCENT_STATE.search(block.group(1)):
+            if border and not all(ACCENT_STATE.search(selector) for selector in SELECTOR_SEPARATOR.split(block.group(1))):
                 yield path, line_of(text, offset + block.start(2) + border.start())
 
 

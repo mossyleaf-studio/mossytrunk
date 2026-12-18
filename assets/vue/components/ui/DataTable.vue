@@ -148,7 +148,7 @@ const showPagination = computed(() => !props.error && paginated.value && paginat
 }
 
 .data-table :deep(.data-table__name) { font-size: var(--font-size-md); font-weight: 500; }
-.data-table :deep(.data-table__code) { color: var(--color-muted); font-size: 0.6875rem; letter-spacing: 0.02rem; }
+.data-table :deep(.data-table__code) { color: var(--color-muted); font-size: var(--font-size-2xs); letter-spacing: 0.02rem; }
 
 .data-table__foot :deep(td) { font-weight: 700; border-bottom: none; }
 </style>
