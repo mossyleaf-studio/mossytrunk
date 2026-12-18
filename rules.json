@@ -191,6 +191,7 @@
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 70,
         "src/Product/Domain/Product.php": 289
     },
+    "claudeMdMaxBytes": 20000,
     "fileLimitReasons": {
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": "imports a connector's sales, items and cancellations in one use case: split its steps into services",
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": "shapes the dashboard figures itself: move them into a view like ProductsAnalysisView"
