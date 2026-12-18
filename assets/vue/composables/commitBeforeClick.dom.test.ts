@@ -3,10 +3,10 @@ import { installCommitBeforeClick } from './commitBeforeClick.ts';
 
 installCommitBeforeClick();
 
-const press = (target: Element) => {
+const press = (target: Element, detail = 1) => {
     const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
     target.dispatchEvent(down);
-    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, detail });
     target.dispatchEvent(click);
     return down.defaultPrevented;
 };
@@ -31,7 +31,7 @@ describe('commit before click', () => {
     it('keeps focus on mousedown and blurs the field before the button handler runs', () => {
         expect(press(button)).toBe(true);
         expect(clicked).toHaveBeenCalledTimes(1);
-        expect(document.activeElement).not.toBe(field);
+        expect(document.activeElement).toBe(button);
     });
 
     it('does the same for a link', () => {
@@ -44,6 +44,12 @@ describe('commit before click', () => {
         expect(press(document.querySelector('select') as Element)).toBe(false);
         expect(press(document.body)).toBe(false);
         expect(committed).not.toHaveBeenCalled();
+    });
+
+    it('keeps focus in the field on a keyboard click (detail 0)', () => {
+        press(document.querySelector('a') as Element, 0);
+        expect(committed).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(field);
     });
 
     it('leaves a click alone while another input is focused', () => {
