@@ -2,6 +2,8 @@ twig:
     file_name_pattern: '*.twig'
     globals:
         accounts_url: '%env(ACCOUNTS_URL)%'
+        sentry_dsn: '%env(default::SENTRY_DSN)%'
+        sentry_release: '%env(default::SENTRY_RELEASE)%'
 
 when@test:
     twig:
