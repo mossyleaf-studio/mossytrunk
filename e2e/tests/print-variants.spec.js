@@ -1,5 +1,6 @@
 import { test, expect } from './support/test.js';
 import { choose } from './support/select.js';
+import { condition, pickTarget } from './support/discount.js';
 import { fillDate } from './support/date.js';
 import { unique } from './support/unique.js';
 import { createEvent, createType } from './support/api.js';
@@ -53,15 +54,19 @@ test('a design drops A4 from its Print declination, and a discount on A3 prints 
     await page.getByRole('button', { name: 'Nouvelle remise' }).click();
     const ruleForm = page.getByRole('dialog', { name: 'Nouvelle remise' }).locator('form');
     await ruleForm.getByLabel('Nom').fill(rule);
-    await choose(page, ruleForm.getByRole('combobox', { name: 'Type de la condition 1' }), printType.name);
-    await ruleForm.getByRole('group', { name: 'Variante de la condition 1' }).getByRole('button', { name: 'A3', exact: true }).click();
+    await pickTarget(page, condition(ruleForm, 1), printType.name);
+    await condition(ruleForm, 1).getByRole('button', { name: `Préciser ${printType.name}` }).click();
+    await page.getByRole('dialog', { name: `Préciser ${printType.name}` }).getByRole('button', { name: 'A3', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(condition(ruleForm, 1)).toContainText(`${printType.name} · A3`);
     await ruleForm.getByRole('group', { name: 'Type d\'action' }).getByRole('button', { name: 'Remise en %' }).click();
     await ruleForm.getByRole('spinbutton', { name: 'Pourcentage' }).fill('10');
     await ruleForm.getByRole('spinbutton', { name: 'Pourcentage' }).press('Tab');
     await expect(ruleForm.getByTestId('discount-rule-pricing')).toContainText('20,00');
-    await expect(ruleForm.getByTestId('discount-rule-pricing')).toContainText('18,00');
+    await expect(ruleForm.getByTestId('discount-rule-pricing')).toContainText('économie 2,00');
     await ruleForm.getByRole('button', { name: 'Créer la remise' }).click();
-    await expect(page.getByTestId(`discount-rule-${rule}`)).toContainText(`1 × ${printType.name} A3 −10 %`);
+    await expect(page.getByTestId(`discount-rule-${rule}`)).toContainText(`1 × ${printType.name} · A3`);
+    await expect(page.getByTestId(`discount-rule-${rule}`)).toContainText('−10 %');
 
     await page.goto('/orders');
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
