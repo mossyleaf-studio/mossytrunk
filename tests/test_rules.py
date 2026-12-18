@@ -1198,10 +1198,11 @@ class LocalRulesTest(unittest.TestCase):
 
     def test_secrets_are_not_sealed_with_secretbox_or_with_empty_associated_data(self):
         entries = json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"]
-        config = {"restricted": [next(entry for entry in entries if "secretbox" in entry["pattern"]), next(entry for entry in entries if "aead" in entry["pattern"])]}
+        config = {"restricted": [*(entry for entry in entries if "secretbox" in entry["pattern"]), next(entry for entry in entries if "aead" in entry["pattern"])]}
         path = "src/Identity/Infrastructure/Crypto/SodiumSecretCipher.php"
         self.assertEqual(1, len(self.repo("restricted", [(path, "$a = sodium_crypto_secretbox($text, $nonce, $key);\n")], config)))
-        self.assertEqual([], self.repo("restricted", [(path, "$a = sodium_crypto_secretbox_open($text, $nonce, $key);\n$k = sodium_crypto_secretbox_keygen();\n")], config))
+        self.assertEqual(1, len(self.repo("restricted", [(path, "$a = sodium_crypto_secretbox_open($text, $nonce, $key);\n")], config)))
+        self.assertEqual([], self.repo("restricted", [(path, "$k = sodium_crypto_secretbox_keygen();\n")], config))
         self.assertEqual(1, len(self.repo("restricted", [(path, "sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($text, '', $nonce, $key);\n")], config)))
         self.assertEqual([], self.repo("restricted", [(path, "sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($text, $binding, $nonce, $key);\n")], config))
 
