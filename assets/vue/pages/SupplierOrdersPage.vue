@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -14,6 +14,7 @@ import SupplierOrderList from '../components/purchasing/SupplierOrderList.vue';
 import { useProducts } from '../composables/useProducts.ts';
 import { useProductTypes } from '../composables/useProductTypes.ts';
 import { useSupplierOrders } from '../composables/useSupplierOrders.ts';
+import type { SupplierOrderPayload } from '../types/supplierOrder.ts';
 import { useSuppliers } from '../composables/useSuppliers.ts';
 import { queryText, takeQuery } from '../composables/useQueryState.ts';
 import { useSaved } from '../composables/useSaved.ts';
@@ -30,7 +31,7 @@ const { load: loadTypes } = useProductTypes();
 
 const done = useSaved({ reload: () => load() });
 
-const restock = ref(takeQuery('restock'));
+const restock = ref<string | null>(takeQuery('restock'));
 const restockSupplier = ref(takeQuery('supplier') ?? '');
 const formOpen = ref(restock.value !== null);
 const suppliersOpen = ref(false);
@@ -44,7 +45,7 @@ const filters = computed(() => [
     { value: 'all', label: t('purchasing.page.filters.all') },
 ]);
 
-async function saveAndReload(id, payload) {
+async function saveAndReload(id: string | null | undefined, payload: Record<string, unknown>) {
     const supplier = await saveSupplier(id, payload);
     await loadSuppliers();
     return supplier;
@@ -56,7 +57,7 @@ watch(formOpen, (open) => {
     restockSupplier.value = '';
 });
 
-function place(payload) {
+function place(payload: SupplierOrderPayload) {
     return create({ ...payload, restockId: restock.value });
 }
 
@@ -66,7 +67,7 @@ async function onOrderSaved() {
     await done(t('purchasing.page.orderPlaced'));
 }
 
-async function onSupplierSaved(name) {
+async function onSupplierSaved(name: string) {
     await done(t('purchasing.page.supplierSaved', { name }), () => Promise.all([loadSuppliers(), load()]));
 }
 
@@ -91,7 +92,7 @@ onMounted(async () => {
                     <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
                 </ChoiceGroup>
             </ListToolbar>
-            <SupplierOrderList :orders="visible" :filtered="orders.length > 0" :error="listError" @retry="reloadList" @reset="status = 'all'" />
+            <SupplierOrderList :orders="visible" :filtered="orders.length > 0" :error="listError ?? undefined" @retry="reloadList" @reset="status = 'all'" />
         </BaseCard>
 
         <FormModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="large">

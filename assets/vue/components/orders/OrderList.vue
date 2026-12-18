@@ -9,7 +9,7 @@ import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import PaymentMethod from './PaymentMethod.vue';
-import { useCheckedRange } from '../../composables/useCheckedRange.js';
+import { useCheckedRange } from '../../composables/useCheckedRange.ts';
 import { formatDay, formatTime } from '../../composables/useDate.ts';
 
 const props = defineProps({

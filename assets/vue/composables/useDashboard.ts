@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import type { Dashboard } from '../types/dashboard.ts';
 import { useApi } from './useApi.ts';
 import { formatMonth } from './useDate.ts';
 
@@ -8,7 +9,7 @@ export function monthName(month: number): string {
 
 export function useDashboard() {
     const api = useApi();
-    const dashboard = ref<unknown>(null);
+    const dashboard = ref<Dashboard | null>(null);
     const loadError = ref<Error | null>(null);
 
     async function load(year: number | null = null) {

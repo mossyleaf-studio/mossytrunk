@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -14,6 +14,7 @@ import BackLink from '../components/ui/BackLink.vue';
 import MergeSupplierOrderForm from '../components/purchasing/MergeSupplierOrderForm.vue';
 import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderReception from '../components/purchasing/SupplierOrderReception.vue';
+import type { SupplierOrder, SupplierOrderPayload } from '../types/supplierOrder.ts';
 import { formatDate, formatDateTime } from '../composables/useDate.ts';
 import { formatCents } from '../composables/useMoney.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
@@ -28,9 +29,7 @@ import { useMutation } from '../composables/useMutation.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    orderId: { type: String, required: true },
-});
+const props = defineProps<{ orderId: string }>();
 
 const { loadOne, update, remove, receive, merge, list } = useSupplierOrders();
 const { suppliers, loadError: suppliersError, load: loadSuppliers, save: saveSupplier } = useSuppliers();
@@ -40,40 +39,43 @@ const { load: loadTypes } = useProductTypes();
 const { run } = useMutation();
 const done = useSaved({ reload: () => load() });
 
-const order = ref(null);
-const orderError = ref(null);
+const order = ref<SupplierOrder | null>(null);
+const orderError = ref<Error | null>(null);
 const failure = firstError(orderError, suppliersError, productsError);
 const editOpen = ref(false);
 const mergeOpen = ref(false);
 const receiving = ref(false);
 const isOrdered = computed(() => order.value?.status === 'ordered');
-const status = computed(() => (order.value ? SUPPLIER_ORDER_STATUSES[order.value.status] : null));
 
 const load = () => loadOne(props.orderId, order, orderError);
 
-async function saveAndReload(id, payload) {
+async function saveAndReload(id: string | null | undefined, payload: Record<string, unknown>) {
     const supplier = await saveSupplier(id, payload);
     await loadSuppliers();
     return supplier;
 }
 
+const submitReception = (lines: { lineId: string; received: number | null }[]) => receive(props.orderId, lines);
+const submitOrder = (payload: SupplierOrderPayload) => update(props.orderId, payload);
+const submitMerge = (absorbedId: string) => merge(props.orderId, absorbedId);
+
 async function onSaved() {
     editOpen.value = false;
-    await done(t('purchasing.detail.updated', { reference: order.value.reference }));
+    await done(t('purchasing.detail.updated', { reference: order.value?.reference }));
 }
 
 async function onRemove() {
-    if (await run(() => remove(props.orderId), t('purchasing.detail.deleted', { reference: order.value.reference }))) leaveAfterSave(listUrl('/supplier-orders'));
+    if (await run(() => remove(props.orderId), t('purchasing.detail.deleted', { reference: order.value?.reference }))) leaveAfterSave(listUrl('/supplier-orders'));
 }
 
-async function onMerged(absorbed) {
+async function onMerged(absorbed: SupplierOrder) {
     mergeOpen.value = false;
-    await done(t('purchasing.detail.merged', { reference: absorbed.reference, target: order.value.reference }), () => Promise.all([load(), loadProducts()]));
+    await done(t('purchasing.detail.merged', { reference: absorbed.reference, target: order.value?.reference }), () => Promise.all([load(), loadProducts()]));
 }
 
 async function onReceived() {
     receiving.value = false;
-    await done(t('purchasing.detail.received', { reference: order.value.reference }));
+    await done(t('purchasing.detail.received', { reference: order.value?.reference }));
 }
 
 const reload = () => Promise.all([load(), loadSuppliers(), loadProducts(), loadTypes()]);
@@ -113,10 +115,10 @@ onMounted(reload);
                 <div v-if="order.deliveryFees"><dt>{{ t('purchasing.detail.delivery') }}</dt><dd><MoneyAmount :cents="order.deliveryFees" :currency="order.currency" /></dd></div>
                 <div><dt>{{ t('purchasing.detail.totalPaid') }}</dt><dd><MoneyAmount :cents="order.total" :currency="order.currency" /><span v-if="order.currency !== 'EUR'" class="supplier-order-page__muted">&nbsp;{{ t('purchasing.form.inEuros', { amount: formatCents(order.totalInEuros) }) }}</span></dd></div>
                 <div v-if="order.currency !== 'EUR'"><dt>{{ t('purchasing.detail.exchangeRate') }}</dt><dd>1 $ = {{ order.exchangeRate }} €</dd></div>
-                <div><dt>{{ t('purchasing.detail.status') }}</dt><dd><StatusBadge :tone="status.tone">{{ t(status.label) }}</StatusBadge></dd></div>
+                <div><dt>{{ t('purchasing.detail.status') }}</dt><dd><StatusBadge :tone="SUPPLIER_ORDER_STATUSES[order.status].tone">{{ t(SUPPLIER_ORDER_STATUSES[order.status].label) }}</StatusBadge></dd></div>
             </dl>
 
-            <SupplierOrderReception v-if="receiving" :order="order" :submit="(lines) => receive(orderId, lines)" @received="onReceived" @cancel="receiving = false" />
+            <SupplierOrderReception v-if="receiving" :order="order" :submit="submitReception" @received="onReceived" @cancel="receiving = false" />
 
             <BaseCard v-else>
                 <DataTable fit>
@@ -169,14 +171,14 @@ onMounted(reload);
                 :products="products"
                 :suppliers="suppliers"
                 :save-supplier="saveAndReload"
-                :submit="(payload) => update(orderId, payload)"
+                :submit="submitOrder"
                 :reload-products="loadProducts"
                 @saved="onSaved"
                 @cancel="editOpen = false"
             />
         </FormModal>
         <FormModal v-model:open="mergeOpen" :context="order?.reference" :title="t('purchasing.detail.mergeTitle')">
-            <MergeSupplierOrderForm v-if="mergeOpen && order" :order="order" :orders="list" :submit="(absorbedId) => merge(orderId, absorbedId)" @merged="onMerged" @cancel="mergeOpen = false" />
+            <MergeSupplierOrderForm v-if="mergeOpen && order" :order="order" :orders="list" :submit="submitMerge" @merged="onMerged" @cancel="mergeOpen = false" />
         </FormModal>
     </AppLayout>
 </template>

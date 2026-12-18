@@ -13,7 +13,7 @@ import TypeVariantsEditor from './TypeVariantsEditor.vue';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useProductTypes } from '../../composables/useProductTypes.ts';
-import { useSuggestion } from '../../composables/useSuggestion.js';
+import { useSuggestion } from '../../composables/useSuggestion.ts';
 import { useToast } from '../../composables/useToast.ts';
 
 const props = defineProps({

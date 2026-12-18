@@ -7,7 +7,7 @@ import EmptyState from '../ui/EmptyState.vue';
 import ReleaseTimeline from './ReleaseTimeline.vue';
 import RestockRow from './RestockRow.vue';
 import { formatDate } from '../../composables/useDate.ts';
-import { ownerUrl } from '../../composables/usePlanning.js';
+import { ownerUrl } from '../../composables/usePlanning.ts';
 
 const props = defineProps({
     preparation: { type: Object, required: true },

@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../i18n/index.js', () => ({
-    t: (key, params, count) => `${key}|${JSON.stringify(typeof params === 'object' ? params : { count: params })}${count === undefined ? '' : `#${count}`}`,
+    t: (key: string, params: unknown, count?: number) => `${key}|${JSON.stringify(typeof params === 'object' ? params : { count: params })}${count === undefined ? '' : `#${count}`}`,
 }));
 
-const { catalogueImportedMessage, cataloguePublishedMessage, connectionOutcome, referencesPublishedMessage } = await import('./connectedServiceMessages.js');
+const { catalogueImportedMessage, cataloguePublishedMessage, connectionOutcome, referencesPublishedMessage } = await import('./connectedServiceMessages.ts');
 
 describe('connectionOutcome', () => {
     it('maps the outcomes to a tone', () => {
-        expect(connectionOutcome('connected', 'Etsy').tone).toBe('success');
-        expect(connectionOutcome('refused', 'Etsy').tone).toBe('error');
-        expect(connectionOutcome('unavailable', 'Etsy').tone).toBe('error');
+        expect(connectionOutcome('connected', 'Etsy')?.tone).toBe('success');
+        expect(connectionOutcome('refused', 'Etsy')?.tone).toBe('error');
+        expect(connectionOutcome('unavailable', 'Etsy')?.tone).toBe('error');
     });
 
     it('ignores an unknown outcome', () => {
@@ -18,8 +18,8 @@ describe('connectionOutcome', () => {
     });
 
     it('names the service, or a generic one', () => {
-        expect(connectionOutcome('error', 'Etsy').message).toContain('"label":"Etsy"');
-        expect(connectionOutcome('error', null).message).toContain('settings.services.someService');
+        expect(connectionOutcome('error', 'Etsy')?.message).toContain('"label":"Etsy"');
+        expect(connectionOutcome('error', null)?.message).toContain('settings.services.someService');
     });
 });
 
@@ -42,7 +42,7 @@ describe('messages', () => {
             sales: { ordersWaitingForItems: 1, ordersWithoutEvent: 2, ordersImported: 3, productsCreated: 0 },
             catalogue: {
                 label: 'Site', created: 1, updated: 0, retired: 0, products: 5,
-                descriptions: [{ label: 'Etsy', read: true, listings: 4, described: 3, notReached: 1, withoutText: 0, unlinked: 0, bundles: 0 }, { label: 'Other', read: false }],
+                descriptions: [{ label: 'Etsy', read: true, listings: 4, described: 3, notReached: 1, withoutText: 0, unlinked: 0, bundles: 0 }, { label: 'Other', read: false, listings: 0, described: 0, notReached: 0, withoutText: 0, unlinked: 0, bundles: 0 }],
             },
         });
         expect(message).toContain('catalogueNewHidden');

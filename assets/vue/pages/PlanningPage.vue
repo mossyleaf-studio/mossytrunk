@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -9,8 +9,9 @@ import AgendaBlock from '../components/planning/AgendaBlock.vue';
 import PlanningSummary from '../components/planning/PlanningSummary.vue';
 import PlanningTimeline from '../components/planning/PlanningTimeline.vue';
 import RestockForm from '../components/planning/RestockForm.vue';
-import { agendaOf, usePlanning, useReleaseActions } from '../composables/usePlanning.js';
+import { agendaOf, usePlanning, useReleaseActions } from '../composables/usePlanning.ts';
 import { useSaved } from '../composables/useSaved.ts';
+import type { Restock } from '../types/planning.ts';
 import { useMutation } from '../composables/useMutation.ts';
 
 const { planning, loadError, load, cancelRestock } = usePlanning();
@@ -19,21 +20,29 @@ const { t } = useI18n();
 const { run } = useMutation({ reload: load });
 const done = useSaved({ reload: load });
 
-const agenda = computed(() => ({ late: agendaOf(planning.value, 'late'), thisWeek: agendaOf(planning.value, 'thisWeek'), later: agendaOf(planning.value, 'later'), waiting: agendaOf(planning.value, 'waiting') }));
+const agenda = computed(() => {
+    const current = planning.value;
+    return {
+        late: current ? agendaOf(current, 'late') : [],
+        thisWeek: current ? agendaOf(current, 'thisWeek') : [],
+        later: current ? agendaOf(current, 'later') : [],
+        waiting: current ? agendaOf(current, 'waiting') : [],
+    };
+});
 const restockOpen = ref(false);
-const editingRestock = ref(null);
+const editingRestock = ref<Restock>();
 
-function openRestock(restock = null) {
+function openRestock(restock?: Restock) {
     editingRestock.value = restock;
     restockOpen.value = true;
 }
 
-async function onRestockSaved(supplier) {
+async function onRestockSaved(supplier: string) {
     restockOpen.value = false;
     await done(t(editingRestock.value ? 'planning.restock.toast.revised' : 'planning.restock.toast.planned', { supplier }));
 }
 
-const onRestockCancelled = (restock) => run(() => cancelRestock(restock.id), t('planning.restock.toast.cancelled', { supplier: restock.supplier.name }));
+const onRestockCancelled = (restock: Restock) => run(() => cancelRestock(restock.id), t('planning.restock.toast.cancelled', { supplier: restock.supplier.name }));
 
 onMounted(load);
 </script>

@@ -16,3 +16,52 @@ export interface EventSummary {
     timing: string;
     unexplainedUnits: number;
 }
+
+export interface EventExpense {
+    id: string;
+    label: string;
+    amount: Cents;
+    fullAmount: Cents;
+    sharedBy: number;
+    sharedOverEvents: number | null;
+    sharedUntil: string | null;
+    own: boolean;
+    originId: string;
+    originName: string;
+}
+
+export interface EventDonation {
+    id: string;
+    label: string | null;
+    amount: Cents;
+}
+
+export interface EventDetail {
+    id: string;
+    name: string;
+    location: string;
+    startDate: string;
+    endDate: string;
+    expenses: EventExpense[];
+    expensesTotal: Cents;
+    timing: string;
+    donations: EventDonation[];
+    donationsTotal: Cents;
+    readyDaysBefore: number | null;
+    readyBy: string;
+}
+
+export interface SalesTarget {
+    expenses: Cents;
+    days: number;
+    urssafRate: number;
+    costRate: number;
+    usualPerDay: Cents | null;
+    basedOnEvents: number;
+    total: Cents | null;
+    perDay: Cents | null;
+    sold: Cents;
+    daysLeft: number;
+    remaining: Cents | null;
+    remainingPerDay: Cents | null;
+}

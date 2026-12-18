@@ -10,10 +10,10 @@ const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { account
 vi.mock('./useApi.ts', () => ({ useApi: vi.fn() }));
 vi.mock('../i18n/index.js', () => ({ t: (...args: Parameters<typeof i18n.global.t>) => i18n.global.t(...args) }));
 
-const { periodOf } = await import('./useAccounting.js');
+const { periodOf } = await import('./useAccounting.ts');
 
-const quarter = (index: number) => ({ periodicity: 'quarterly', index, year: 2026, start: `2026-0${index * 3 - 2}-01` });
-const month = (start: string) => ({ periodicity: 'monthly', start });
+const quarter = (index: number) => ({ periodicity: 'quarterly' as const, index, year: 2026, start: `2026-0${index * 3 - 2}-01` });
+const month = (start: string) => ({ periodicity: 'monthly' as const, index: 1, year: 2026, start });
 
 function inLocale(locale: 'fr' | 'en') {
     i18n.global.locale.value = locale;

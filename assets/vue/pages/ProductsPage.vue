@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Tags } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -21,19 +21,20 @@ import StockHistory from '../components/products/StockHistory.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import FilterTags from '../components/ui/FilterTags.vue';
 import SelectionBar from '../components/ui/SelectionBar.vue';
-import { KINDS, useProductFilters } from '../composables/useProductFilters.js';
+import { KINDS, useProductFilters } from '../composables/useProductFilters.ts';
 import { useProductBatch } from '../composables/useProductBatch.ts';
 import { useProductCrud } from '../composables/useProductCrud.ts';
 import { useProducts } from '../composables/useProducts.ts';
 import { useProductTypes } from '../composables/useProductTypes.ts';
 import { useSalesChannels } from '../composables/useSalesChannels.ts';
 import { firstError } from '../composables/loadErrors.ts';
-import { useServices } from '../composables/useServices.js';
+import type { Product } from '../types/product.ts';
+import { useServices } from '../composables/useServices.ts';
 import { useStock } from '../composables/useStock.ts';
 import { useModalTarget } from '../composables/useModalTarget.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { useSaved } from '../composables/useSaved.ts';
-import { typeColors } from '../composables/useTypeColor.js';
+import { typeColors } from '../composables/useTypeColor.ts';
 
 const { products, activeProducts, loadError, load } = useProducts();
 const { create, update, remove, archive, restore } = useProductCrud();
@@ -41,13 +42,7 @@ const { batchUpdate, removeSelected, moveVariant } = useProductBatch();
 const { types, activeTypes, load: loadTypes } = useProductTypes();
 const colors = computed(() => typeColors(types.value));
 const filters = useProductFilters(products, types, activeTypes, colors);
-const productTags = computed(() => filters.tags.value.map((tag) => ({
-    filter: t(`products.filters.${tag.filter}`),
-    value: tag.value,
-    label: tag.label,
-    color: tag.color,
-    kind: tag.filter,
-})));
+const productTags = computed(() => filters.tags.value.map((tag) => ({ ...tag, filter: t(`products.filters.${tag.kind}`) })));
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
@@ -60,48 +55,49 @@ const modalOpen = ref(false);
 const productSummary = ref('');
 const typesOpen = ref(false);
 const batchOpen = ref(false);
-const { target: moving, open: moveOpen } = useModalTarget();
-const editing = ref(null);
-const { target: restocking, open: restockOpen } = useModalTarget();
-const { target: viewingStock, open: historyOpen } = useModalTarget();
+const { target: moving, open: moveOpen } = useModalTarget<Product>();
+const editing = ref<Product>();
+const { target: restocking, open: restockOpen } = useModalTarget<Product>();
+const { target: viewingStock, open: historyOpen } = useModalTarget<Product>();
 
 const shownPotential = computed(() => sumPotential(filters.filtered.value));
 const creatingSupply = computed(() => filters.kind.value === KINDS.supply);
 const modalTitle = computed(() => t(editing.value ? 'products.page.editTitle' : creatingSupply.value ? 'products.page.newSupply' : 'products.page.new'));
-const submit = (payload) => (editing.value ? update(editing.value.id, payload) : create(payload));
+const submit = (payload: Record<string, unknown>) => (editing.value ? update(editing.value.id, payload) : create(payload));
 const selectedProducts = computed(() => {
     const selected = new Set(filters.selectedIds.value);
     return products.value.filter((product) => selected.has(product.id));
 });
-const submitBatch = (changes) => batchUpdate({ productIds: filters.selectedIds.value, ...changes });
+const submitMove = (payload: Record<string, unknown>) => (moving.value ? moveVariant(moving.value.id, payload) : Promise.resolve());
+const submitBatch = (changes: Record<string, unknown>) => batchUpdate({ productIds: filters.selectedIds.value, ...changes });
 
 function openCreate() {
-    editing.value = null;
+    editing.value = undefined;
     modalOpen.value = true;
 }
 
-function openEdit(product) {
+function openEdit(product: Product) {
     editing.value = product;
     modalOpen.value = true;
 }
 
-async function onSaved(name) {
+async function onSaved(name: string) {
     modalOpen.value = false;
     await done(t(editing.value ? 'products.toast.updated' : 'products.toast.added', { name }));
 }
 
-async function onMoved({ variant, target }) {
+async function onMoved({ variant, target }: { variant: string | null; target: string }) {
     moving.value = null;
     await done(t(variant ? 'products.toast.movedToVariant' : 'products.toast.moved', { target, variant }));
 }
 
-async function onRestocked({ quantity, variant }) {
-    const name = restocking.value.displayName;
+async function onRestocked({ quantity, variant }: { quantity: number; variant: string | null }) {
+    const name = restocking.value?.displayName ?? '';
     restocking.value = null;
     await done(t('products.toast.restockedInto', { name: variant ? `${name} — ${variant}` : name }, quantity));
 }
 
-async function onRemove(product) {
+async function onRemove(product: Product) {
     if (await run(() => remove(product.id), t('products.toast.removed', { name: product.displayName }))) {
         filters.selectedIds.value = filters.selectedIds.value.filter((id) => id !== product.id);
     }
@@ -113,21 +109,21 @@ async function onRemoveSelected() {
     }
 }
 
-async function onArchive(product) {
+async function onArchive(product: Product) {
     if (await run(() => archive(product.id), t('products.toast.archived', { name: product.displayName }), { undo: () => onRestore(product) })) {
         filters.selectedIds.value = filters.selectedIds.value.filter((id) => id !== product.id);
     }
 }
 
-async function onRestore(product) {
+async function onRestore(product: Product) {
     await run(() => restore(product.id), t('products.toast.restored', { name: product.displayName }));
 }
 
-async function onTypeSaved(name, created) {
+async function onTypeSaved(name: string, created: boolean) {
     await done(t(created ? 'products.toast.typeCreated' : 'products.toast.typeUpdated', { name }));
 }
 
-async function onBatchSaved(count) {
+async function onBatchSaved(count: number) {
     batchOpen.value = false;
     filters.clearSelection();
     await done(t('products.toast.batchUpdated', count));
@@ -184,7 +180,7 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
             <ProductCaption
                 v-model:low-stock="filters.lowStock.value"
                 v-model:missing-cost="filters.missingCost.value"
-                :potential="filters.kind.value === KINDS.article && shownPotential.units > 0 ? shownPotential : null"
+                :potential="filters.kind.value === KINDS.article && shownPotential.units > 0 ? shownPotential : undefined"
                 :low-stock-count="filters.lowStockCount.value"
                 :missing-cost-count="filters.missingCostCount.value"
             />
@@ -197,8 +193,8 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
                 :filtered="filters.filtering.value"
                 :all-selected="filters.allVisibleSelected.value"
                 :type-colors="colors"
-                :error="listError"
-                :selected-id="modalOpen ? editing?.id ?? null : null"
+                :error="listError ?? undefined"
+                :selected-id="modalOpen ? editing?.id : undefined"
                 @retry="reloadList"
                 @reset="filters.reset"
                 @toggle-all="filters.toggleAllVisible"
@@ -216,7 +212,7 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
             <ProductForm v-model:summary="productSummary" :product="editing" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
         </FormModal>
         <FormModal v-model:open="moveOpen" size="lg" :context="moving?.displayName" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
-            <MoveVariantForm v-if="moving" :product="moving" :products="activeProducts" :submit="(payload) => moveVariant(moving.id, payload)" @moved="onMoved" @cancel="moving = null" />
+            <MoveVariantForm v-if="moving" :product="moving" :products="activeProducts" :submit="submitMove" @moved="onMoved" @cancel="moving = null" />
         </FormModal>
         <FormModal v-model:open="restockOpen" :context="restocking?.displayName" :title="t('products.page.restockTitle')">
             <RestockForm v-if="restocking" :product="restocking" :submit="restock" @saved="onRestocked" @cancel="restocking = null" />

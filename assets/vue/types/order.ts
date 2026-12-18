@@ -83,3 +83,28 @@ export interface OrderSummary {
     note: string | null;
     cancelled: boolean;
 }
+
+export interface OrderCheckItem {
+    id: string;
+    reference: string;
+    placedAt: string;
+    source: string;
+    sourceLabel: string;
+    paymentMethod: string | null;
+    total: Cents;
+    refunded: boolean;
+    checked: boolean;
+    lines: { label: string; quantity: number; unidentified: boolean }[];
+}
+
+export interface OrderPreview {
+    subtotal: Cents;
+    discounts: OrderDiscount[];
+    discountTotal: Cents;
+    total: Cents;
+}
+
+export interface PlacedOrder {
+    id: string;
+    reference: string;
+}

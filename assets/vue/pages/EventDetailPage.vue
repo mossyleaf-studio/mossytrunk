@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -16,19 +16,20 @@ import ExpenseList from '../components/events/ExpenseList.vue';
 import EventPreparation from '../components/planning/EventPreparation.vue';
 import RestockForm from '../components/planning/RestockForm.vue';
 import StockDiscrepancies from '../components/stock/StockDiscrepancies.vue';
+import type { EventDonation, EventExpense } from '../types/event.ts';
+import type { Restock } from '../types/planning.ts';
+import type { StockCheck, StockCheckLine } from '../types/stock.ts';
 import { useEvent } from '../composables/useEvents.ts';
 import { formatCents } from '../composables/useMoney.ts';
-import { usePlanning } from '../composables/usePlanning.js';
+import { usePlanning } from '../composables/usePlanning.ts';
 import { useStock } from '../composables/useStock.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { useSaved } from '../composables/useSaved.ts';
-import { useTypeColors } from '../composables/useTypeColor.js';
+import { useTypeColors } from '../composables/useTypeColor.ts';
 
-const props = defineProps({
-    eventId: { type: String, required: true },
-});
+const props = defineProps<{ eventId: string }>();
 
 const { event, report, target, preparation, loadError: eventError, load, update, addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation } = useEvent(props.eventId);
 const { colors: typeColors, load: loadTypes } = useTypeColors();
@@ -36,67 +37,67 @@ const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const { stockChecks, dismiss } = useStock();
-const checks = ref([]);
-const checksError = ref(null);
+const checks = ref<StockCheck[]>([]);
+const checksError = ref<Error | null>(null);
 const failure = firstError(eventError, checksError);
 const loadChecks = () => stockChecks(props.eventId, checks, checksError);
 const editOpen = ref(false);
 const expenseOpen = ref(false);
-const editingExpense = ref(null);
+const editingExpense = ref<EventExpense>();
 const donationOpen = ref(false);
 const restockOpen = ref(false);
-const editingRestock = ref(null);
+const editingRestock = ref<Restock>();
 const { tick, tickRestock, cancelRestock } = usePlanning();
 const moreItems = computed(() => (event.value ? [
     { label: t('events.detail.checkOrders'), href: `/events/${event.value.id}/check` },
     { label: t('events.detail.addDonation'), select: () => { donationOpen.value = true; } },
 ] : []));
 const upcoming = computed(() => event.value?.timing === 'upcoming');
-const hasPreparation = computed(() => upcoming.value || preparation.value?.releases.length > 0 || preparation.value?.restocks.length > 0);
+const hasPreparation = computed(() => upcoming.value || (preparation.value?.releases.length ?? 0) > 0 || (preparation.value?.restocks.length ?? 0) > 0);
 
-function openRestock(restock = null) {
+function openRestock(restock?: Restock) {
     editingRestock.value = restock;
     restockOpen.value = true;
 }
 
-const onRestockCancelled = (restock) => run(() => cancelRestock(restock.id), t('planning.restock.toast.cancelled', { supplier: restock.supplier.name }));
+const onRestockCancelled = (restock: Restock) => run(() => cancelRestock(restock.id), t('planning.restock.toast.cancelled', { supplier: restock.supplier.name }));
 
-const submitExpense = (payload) => (editingExpense.value ? reviseExpense(editingExpense.value.id, payload) : addExpense(payload));
+const submitExpense = (payload: Record<string, unknown>) => (editingExpense.value ? reviseExpense(editingExpense.value.id, payload) : addExpense(payload));
 
-function openExpense(expense = null) {
+function openExpense(expense?: EventExpense) {
     editingExpense.value = expense;
     expenseOpen.value = true;
 }
 
-async function onEventSaved(name) {
+async function onEventSaved(name: string) {
     editOpen.value = false;
     await done(t('events.detail.updated', { name }));
 }
 
-async function onExpenseSaved(label) {
+async function onExpenseSaved(label: string) {
     expenseOpen.value = false;
     await done(t(editingExpense.value ? 'events.detail.expenseUpdated' : 'events.detail.expenseAdded', { label }));
 }
 
-async function onRestockSaved(supplier) {
+async function onRestockSaved(supplier: string) {
     restockOpen.value = false;
     await done(t(editingRestock.value ? 'planning.restock.toast.revised' : 'planning.restock.toast.planned', { supplier }));
 }
 
-async function onDismissed(line) {
+async function onDismissed(line: StockCheckLine & { checkId: string }) {
     if (await run(() => dismiss(line.checkId, line.id), t('events.detail.discrepancyDismissed', { label: line.label }))) await loadChecks();
 }
 
-async function onExpenseRemoved(expense) {
+async function onExpenseRemoved(expense: EventExpense) {
     await run(() => removeExpense(expense.id), t('events.detail.expenseRemoved', { label: expense.label }));
 }
 
-async function onDonationSaved(amount) {
+async function onDonationSaved(amount: number) {
     donationOpen.value = false;
     await done(t('events.detail.donationAdded', { amount: formatCents(amount) }));
 }
 
-async function onDonationRemoved(donation) {
+async function onDonationRemoved(donation: EventDonation) {
     await run(() => removeDonation(donation.id), t('events.detail.donationRemoved', { amount: formatCents(donation.amount) }));
 }
 
@@ -131,7 +132,7 @@ onMounted(reload);
                 @cancel-restock="onRestockCancelled"
             />
 
-            <EventReport :report="report" :event-id="event.id" :timing="event.timing" :target="target" :type-colors="typeColors">
+            <EventReport v-if="report" :report="report" :event-id="event.id" :timing="event.timing" :target="target ?? undefined" :type-colors="typeColors">
                 <template #aside>
                     <section class="event-detail-page__expenses" aria-labelledby="event-expenses">
                         <h3 id="event-expenses" class="event-detail-page__expenses-title">{{ t('events.detail.expenses') }}</h3>

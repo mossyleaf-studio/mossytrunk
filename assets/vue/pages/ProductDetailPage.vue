@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Pencil } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -17,7 +17,9 @@ import ProductForm from '../components/products/ProductForm.vue';
 import ProductMovements from '../components/products/ProductMovements.vue';
 import RestockForm from '../components/products/RestockForm.vue';
 import StockHistory from '../components/products/StockHistory.vue';
-import { useDesignBoard, useGabarits } from '../composables/useDesigns.js';
+import type { SalesChannel } from '../types/channel.ts';
+import type { ProductDetail } from '../types/product.ts';
+import { useDesignBoard, useGabarits } from '../composables/useDesigns.ts';
 import { formatRatio } from '../composables/useMoney.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
@@ -32,9 +34,7 @@ import { useStock } from '../composables/useStock.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { useSaved } from '../composables/useSaved.ts';
 
-const props = defineProps({
-    productId: { type: String, required: true },
-});
+const props = defineProps<{ productId: string }>();
 
 const { loadOne, update } = useProductCrud();
 const { designProduct } = useProductDesign();
@@ -49,17 +49,17 @@ const done = useSaved({ reload: () => load() });
 const announced = useSaved();
 const { t } = useI18n();
 
-const detail = ref(null);
-const detailError = ref(null);
+const detail = ref<ProductDetail | null>(null);
+const detailError = ref<Error | null>(null);
 const failure = firstError(detailError, gabaritsError, boardError, channelsError);
 const version = ref(0);
 const editOpen = ref(false);
 const productSummary = ref('');
 const restockOpen = ref(false);
-const pricingChannel = ref(null);
+const pricingChannel = ref<SalesChannel>();
 const channelPriceOpen = ref(false);
 
-function openChannelPrice(channel) {
+function openChannelPrice(channel: SalesChannel) {
     pricingChannel.value = channel;
     channelPriceOpen.value = true;
 }
@@ -76,17 +76,23 @@ async function load() {
     version.value += 1;
 }
 
-async function onSaved(name) {
+async function onSaved(name: string) {
     editOpen.value = false;
     await done(t('products.toast.updated', { name }));
 }
 
-async function onChannelPriceSaved(name) {
+const submitChannelPrice = (price: number | null, custom: boolean) => (pricingChannel.value ? setPrice(props.productId, pricingChannel.value.id, price, custom) : Promise.resolve());
+
+const saveHistoryPrice = (changeId: string | null | undefined, payload: Record<string, unknown>) => savePrice(props.productId, changeId, payload);
+const submitDesign = (payload: Record<string, unknown>) => designProduct(props.productId, payload);
+const submitProduct = (payload: Record<string, unknown>) => update(props.productId, payload);
+
+async function onChannelPriceSaved(name: string) {
     channelPriceOpen.value = false;
     await done(t('channels.prices.saved', { name }));
 }
 
-async function onRestocked({ quantity }) {
+async function onRestocked({ quantity }: { quantity: number }) {
     restockOpen.value = false;
     await done(t('products.toast.restocked', quantity));
 }
@@ -95,17 +101,17 @@ async function onPriceSaved() {
     await done(t('products.toast.priceSaved'));
 }
 
-async function onPriceForgotten(changeId) {
+async function onPriceForgotten(changeId: string) {
     await run(() => forgetPrice(props.productId, changeId), t('products.toast.priceForgotten'));
 }
 
-function onDesigned(designId) {
+function onDesigned(designId: string) {
     announced(t('products.toast.designed'));
     leaveAfterSave(`/designs/${designId}`);
 }
 
 async function loadDesignChoices() {
-    if (product.value && !supply.value && !detail.value.design) await Promise.all([loadGabarits(), loadBoard()]);
+    if (product.value && !supply.value && !detail.value?.design) await Promise.all([loadGabarits(), loadBoard()]);
 }
 
 const reload = () => Promise.all([load().then(loadDesignChoices), loadTypes(), loadChannels()]);
@@ -123,7 +129,7 @@ onMounted(reload);
             </template>
         </template>
 
-        <div v-if="product" class="product-page">
+        <div v-if="product && detail" class="product-page">
             <dl class="product-page__facts">
                 <div><dt>{{ t('products.detail.reference') }}</dt><dd>{{ product.reference }}</dd></div>
                 <div><dt>{{ t('products.detail.type') }}</dt><dd>{{ product.typeName }}</dd></div>
@@ -179,15 +185,15 @@ onMounted(reload);
                 </div>
                 <aside class="product-page__side">
                     <BaseCard v-if="!supply" :title="mainPriceLabel">
-                        <PriceHistory :history="detail.priceHistory" :save="(changeId, payload) => savePrice(productId, changeId, payload)" :forget="onPriceForgotten" @saved="onPriceSaved" />
+                        <PriceHistory :history="detail.priceHistory" :save="saveHistoryPrice" :forget="onPriceForgotten" @saved="onPriceSaved" />
                     </BaseCard>
                     <BaseCard v-if="!supply" :title="t('products.detail.design')">
                         <ProductDesign
                             :product="product"
-                            :design="detail.design"
+                            :design="detail.design ?? undefined"
                             :gabarits="gabarits"
                             :designs="designs"
-                            :submit="(payload) => designProduct(productId, payload)"
+                            :submit="submitDesign"
                             @designed="onDesigned"
                         />
                     </BaseCard>
@@ -196,7 +202,7 @@ onMounted(reload);
         </div>
 
         <FormModal v-model:open="editOpen" size="lg" :context="productSummary" :title="t('products.page.editTitle')">
-            <ProductForm v-if="product" v-model:summary="productSummary" :product="product" :channels="channels" :submit="(payload) => update(productId, payload)" @saved="onSaved" @cancel="editOpen = false" />
+            <ProductForm v-if="product" v-model:summary="productSummary" :product="product" :channels="channels" :submit="submitProduct" @saved="onSaved" @cancel="editOpen = false" />
         </FormModal>
         <FormModal v-model:open="channelPriceOpen" size="sm" :context="product?.displayName" :title="t('channels.prices.editTitle', { channel: pricingChannel?.name ?? '' })">
             <ChannelPriceForm
@@ -205,7 +211,7 @@ onMounted(reload);
                 :product="product"
                 :channel="pricingChannel"
                 :main="mainChannel"
-                :submit="(price, custom) => setPrice(productId, pricingChannel.id, price, custom)"
+                :submit="submitChannelPrice"
                 @saved="onChannelPriceSaved"
                 @cancel="channelPriceOpen = false"
             />

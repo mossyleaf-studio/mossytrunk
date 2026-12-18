@@ -50,8 +50,29 @@ export interface Product {
     potential: ProductPotential;
 }
 
+export interface ProductMovement {
+    date: string;
+    kind: string;
+    variant: string | null;
+    quantity: number;
+    cost: Cents;
+    link: string | null;
+    label: string | null;
+}
+
+export interface ProductPriceHistoryEntry {
+    id: string;
+    price: Cents;
+    since: string;
+    sinceDay: string;
+}
+
 export interface ProductDetail {
     product: Product;
+    unitsSoldEver: number;
+    movements: ProductMovement[];
+    priceHistory: ProductPriceHistoryEntry[];
+    design: { id: string; name: string } | null;
 }
 
 export interface StockLot {

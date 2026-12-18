@@ -9,7 +9,7 @@ import EmptyState from '../ui/EmptyState.vue';
 import ProductTypeForm from './ProductTypeForm.vue';
 import ProductTypeList from './ProductTypeList.vue';
 import { useProductTypes } from '../../composables/useProductTypes.ts';
-import { nextTypeColor } from '../../composables/useTypeColor.js';
+import { nextTypeColor } from '../../composables/useTypeColor.ts';
 import { useMutation } from '../../composables/useMutation.ts';
 
 const emit = defineEmits(['saved', 'renamed', 'changed']);
