@@ -95,6 +95,10 @@
             "confirmCancel": "Delete the restock",
             "cancelTitle": "Delete the restock of {item}?"
         },
+        "mark": {
+            "toOrder": "order by {day}",
+            "ordered": "ordered"
+        },
         "states": {
             "late": "Late",
             "upcoming": "To order",
@@ -119,14 +123,6 @@
         "releases": "Releases",
         "restocks": "Restocks",
         "empty": "Nothing to prepare for this event yet."
-    },
-    "summary": {
-        "label": "Planning summary",
-        "late": "Late · {n}",
-        "thisWeek": "This week · {n}",
-        "next": "Next deadline: {what} · {day} · {when}",
-        "step": "{label} ({owner})",
-        "when": "today | tomorrow | in {n} days"
     },
     "overview": {
         "title": "Overview",

@@ -70,7 +70,8 @@ test('prepare a restock for an event, move its order-by day, tick it ordered, th
     await expect(item).toContainText('À commander');
     await expect(item.getByRole('link', { name: 'Passer la commande' })).toHaveAttribute('href', new RegExp(`^/supplier-orders\\?restock=\\w+&supplier=${supplier.id}$`));
 
-    await item.getByRole('button', { name: 'Modifier le réassort' }).click();
+    await item.getByRole('button', { name: `Actions : ${supplier.name}` }).click();
+    await page.getByRole('menuitem', { name: 'Modifier le réassort' }).click();
     const edit = page.getByRole('dialog', { name: 'Modifier le réassort' });
     await expect(edit.getByRole('combobox', { name: 'Fournisseur' })).toHaveText(supplier.name);
     await expect(edit.getByRole('textbox', { name: 'Note' })).toHaveValue('stickers holo');

@@ -76,9 +76,13 @@ const stepItems = (range: Range, release: Release) => release.steps.flatMap((ste
     parts: [step.label, release.owner.name, formatDateSpan(step.start, step.end), t(`planning.states.${step.state}`)],
 }));
 
+const restockLabel = (restock: Restock) => restock.note || restock.supplier.name;
+const restockMeta = (restock: Restock) => (restock.note ? restock.supplier.name : null);
+
 const restockItem = (range: Range, restock: Restock) => place(range, restock.orderBy, restock.orderBy, {
     shape: 'diamond',
     tone: RESTOCK_TONES[restock.state],
+    text: restock.ordered ? t('planning.restock.mark.ordered') : t('planning.restock.mark.toOrder', { day: formatDayMonth(restock.orderBy) }),
     parts: [t('planning.restock.item.title', { supplier: restock.supplier.name }), formatDate(restock.orderBy), t(`planning.restock.states.${restock.state}`, { day: formatDate(restock.orderedOn) })],
 });
 
@@ -103,15 +107,21 @@ function eventLane(range: Range, event: PlanningEvent, releases: Release[], rest
             ...place(range, event.start, event.end, { shape: 'bar', tone: 'event', parts: [event.name, formatDateSpan(event.start, event.end)] }),
         ],
     }, ...releases.map((release) => releaseRow(range, release))];
-    rows.push(...restocks.map((restock) => ({ key: restock.id, label: t('planning.restock.item.title', { supplier: restock.supplier.name }), items: restockItem(range, restock) })));
+    rows.push(...restocks.map((restock) => ({ key: restock.id, label: restockLabel(restock), meta: restockMeta(restock), items: restockItem(range, restock) })));
 
     return { key: event.id, name: event.name, day: event.start, rows };
 }
 
 const legacyRestockLane = (range: Range, restock: Restock): TimelineLane => {
-    const name = t('planning.restock.item.title', { supplier: restock.supplier.name });
+    const target = t('planning.restock.item.target', { day: formatDate(restock.day) });
+    const meta = [restockMeta(restock), target].filter(Boolean).join(' · ');
 
-    return { key: restock.id, name, day: restock.day, rows: [{ key: restock.id, head: true, label: name, meta: t('planning.restock.item.target', { day: formatDate(restock.day) }), items: restockItem(range, restock) }] };
+    return {
+        key: restock.id,
+        name: t('planning.restock.item.title', { supplier: restock.supplier.name }),
+        day: restock.day,
+        rows: [{ key: restock.id, head: true, label: restockLabel(restock), meta, items: restockItem(range, restock) }],
+    };
 };
 
 export function timelineOf(planning: Planning) {

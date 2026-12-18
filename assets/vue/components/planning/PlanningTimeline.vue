@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
-import { Flag } from '@lucide/vue';
+import { computed, onMounted, onUpdated, ref } from 'vue';
+import { Check, Flag } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { ScrollAreaRoot, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport, TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 import EmptyState from '../ui/EmptyState.vue';
@@ -16,12 +16,21 @@ const DAYS_SHOWN_BEFORE_TODAY = 2;
 const scrollArea = ref(null);
 const chart = ref(null);
 
+function fitSegments() {
+    chart.value?.querySelectorAll('.planning-timeline__item--segment').forEach((segment) => segment.toggleAttribute('data-cramped', segment.scrollWidth > segment.clientWidth));
+}
+
+onUpdated(fitSegments);
+
 onMounted(() => {
     const viewport = scrollArea.value?.viewport;
     if (!viewport) return;
     const label = chart.value.querySelector('.planning-timeline__label').offsetWidth;
     const day = (chart.value.offsetWidth - label) / timeline.value.days;
     viewport.scrollLeft = day * (timeline.value.today - DAYS_SHOWN_BEFORE_TODAY);
+    fitSegments();
+    document.fonts?.ready.then(fitSegments);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitSegments).observe(chart.value);
 });
 </script>
 
@@ -61,7 +70,13 @@ onMounted(() => {
                                         :style="{ '--from': item.from, '--span': item.span }"
                                     >
                                         <template v-if="item.shape === 'flag'"><span class="planning-timeline__flag-text">{{ item.text }}</span><Flag size="0.875rem" aria-hidden="true" /></template>
-                                        <template v-else-if="item.text">{{ item.text }}</template>
+                                        <template v-else-if="item.shape === 'diamond'">
+                                            <span :class="['planning-timeline__diamond-text', { 'planning-timeline__diamond-text--before': item.from * 2 >= timeline.days }]">{{ item.text }}</span>
+                                        </template>
+                                        <template v-else-if="item.shape === 'segment'">
+                                            <span class="planning-timeline__segment-text">{{ item.text }}</span>
+                                            <Check v-if="item.tone === 'done'" class="planning-timeline__segment-icon" size="0.875rem" aria-hidden="true" />
+                                        </template>
                                     </span>
                                 </TooltipTrigger>
                                 <TooltipPortal>
@@ -109,9 +124,9 @@ onMounted(() => {
     background: var(--color-surface);
 }
 
-.planning-timeline__name { overflow: hidden; color: var(--color-text); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
+.planning-timeline__name { color: var(--color-text); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
 .planning-timeline__row--head .planning-timeline__name { color: var(--color-ink); font-size: var(--font-size-md); font-weight: 600; }
-.planning-timeline__meta { overflow: hidden; color: var(--color-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; white-space: nowrap; }
+.planning-timeline__meta { color: var(--color-muted); font-size: var(--font-size-xs); overflow-wrap: anywhere; }
 
 .planning-timeline__track {
     position: relative;
@@ -147,9 +162,12 @@ onMounted(() => {
     font-size: var(--font-size-2xs);
     font-weight: 600;
     line-height: 1.25rem;
-    text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+.planning-timeline__item--segment[data-cramped] .planning-timeline__segment-text { visibility: hidden; }
+.planning-timeline__segment-icon { display: none; position: absolute; inset: 0; margin: auto; }
+.planning-timeline__item--segment[data-cramped] .planning-timeline__segment-icon { display: block; }
 
 .planning-timeline__item--segment.planning-timeline__item--done { border-color: transparent; background: var(--color-success-soft); color: var(--color-success); text-decoration: line-through; }
 .planning-timeline__item--segment.planning-timeline__item--late { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); }
@@ -160,6 +178,11 @@ onMounted(() => {
 
 .planning-timeline__item--flag { display: flex; align-items: center; justify-content: center; color: var(--color-success); }
 .planning-timeline__flag-text { position: absolute; right: 100%; color: var(--color-success); font-size: var(--font-size-xs); font-weight: 600; white-space: nowrap; }
+
+.planning-timeline__diamond-text { position: absolute; top: 50%; left: 100%; margin-left: var(--space-1); color: var(--color-muted); font-size: var(--font-size-xs); white-space: nowrap; transform: translateY(-50%); }
+.planning-timeline__diamond-text--before { right: 100%; left: auto; margin-right: var(--space-1); margin-left: 0; }
+.planning-timeline__item--late .planning-timeline__diamond-text { color: var(--color-danger); }
+.planning-timeline__item--done .planning-timeline__diamond-text { color: var(--color-success); }
 
 .planning-timeline__item--diamond::before {
     position: absolute;
