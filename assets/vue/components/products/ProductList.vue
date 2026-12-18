@@ -161,7 +161,7 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 .product-list__type-cell { --column-max: 6rem; }
 .product-list__type { display: flex; align-items: center; gap: var(--space-2); }
 .product-list__type-name { overflow: hidden; text-overflow: ellipsis; }
-.product-list__collection { min-width: 6.5rem; white-space: normal; overflow-wrap: anywhere; }
+.product-list__collection { min-width: 9.5rem; white-space: normal; overflow-wrap: break-word; }
 .product-list__stock { white-space: nowrap; }
 .product-list__on-hand {
     padding: 0;
