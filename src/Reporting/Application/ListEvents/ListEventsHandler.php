@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Event\Application\ListEvents;
+namespace App\Reporting\Application\ListEvents;
 
 use App\Event\Domain\EventRepository;
 use App\Reporting\Application\EventResults;

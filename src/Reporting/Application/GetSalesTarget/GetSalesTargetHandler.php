@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Event\Application\GetSalesTarget;
+namespace App\Reporting\Application\GetSalesTarget;
 
 use App\Event\Domain\EventRepository;
 use App\Event\Domain\EventTiming;
