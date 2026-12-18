@@ -7,7 +7,8 @@
         "monthly": "Chaque mois",
         "quarterly": "Chaque trimestre"
     },
-    "pending": "Encore {count} période à déclarer : | Encore {count} périodes à déclarer :",
+    "subtitle": "Rien à déclarer | {count} période à déclarer | {count} périodes à déclarer",
+    "otherYears": "dont",
     "yearTotal": "{year} : {turnover} de chiffre d'affaires, environ {contribution} de cotisations.",
     "toast": {
         "monthly": "Vous déclarez désormais chaque mois.",
@@ -31,20 +32,21 @@
         "ofFirstQuarter": "du 1er trimestre {year}",
         "ofQuarter": "du {index}e trimestre {year}",
         "ofMonth": "de {month}",
+        "namedFirstQuarter": "le 1er trimestre",
+        "namedQuarter": "le {index}e trimestre",
         "ofMonthElided": "d'{month}"
     },
     "ledger": {
         "label": "Périodes de l'année",
+        "fold": "{from} → {to} · {status}",
         "cell": "{period} : {amount}, {status}"
     },
     "slip": {
         "label": "Déclaration {period}",
-        "dates": "Du {from} au {to}",
         "box": "Ventes de marchandises (BIC)",
-        "boxHint": "Chiffre d'affaires à déclarer",
         "orders": "Commandes",
         "contribution": "Cotisations estimées ({rate})",
-        "deadline": "À déclarer avant le",
+        "deadline": "À déclarer avant le {date} · {relative}",
         "changed": "Déclaré {amount} le {date} ; les commandes de la période ont changé depuis. Corrigez la déclaration sur urssaf.fr puis marquez-la à nouveau.",
         "declaredOn": "Déclarée le {date}",
         "inactive": "Cette période précède la première vente enregistrée dans MossyTrunk.",
@@ -53,7 +55,7 @@
         "withdraw": "Annuler la déclaration",
         "withdrawConfirm": "Annuler la déclaration",
         "withdrawMessage": "La période repasse « à déclarer » ; rien ne change sur urssaf.fr.",
-        "declare": "Marquer comme déclarée ({count} commande) | Marquer comme déclarée ({count} commandes)",
+        "declare": "Marquer {period} comme déclaré",
         "payments": "Répartition par moyen de paiement",
         "noPayment": "Paiement non précisé",
         "withdrawTitle": "Annuler la déclaration {period} ?",

@@ -27,11 +27,6 @@ export function agendaOf(planning: Planning, group: AgendaGroup): AgendaEntry[] 
     return planning[group].map((item): AgendaEntry => (item.kind === 'step' ? { ...item, event: events.get(item.release.id) ?? null } : item));
 }
 
-export function nextDeadline(planning: Planning): AgendaEntry | null {
-    const upcoming = pending([...agendaOf(planning, 'thisWeek'), ...agendaOf(planning, 'later')]).filter((item) => dueOf(item) >= planning.today);
-    return upcoming.reduce<AgendaEntry | null>((next, item) => (next === null || dueOf(item) < dueOf(next) ? item : next), null);
-}
-
 export function usePlanning() {
     const api = useApi();
     const planning = ref<Planning | null>(null);

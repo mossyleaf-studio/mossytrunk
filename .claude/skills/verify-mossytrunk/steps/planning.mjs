@@ -44,7 +44,8 @@ export default async ({ page, shot, choose }) => {
     console.log(`proof: order link ${await row.getByRole('link', { name: 'Passer la commande' }).getAttribute('href')}`);
     await shot('planning-restock-prepared');
 
-    await row.getByRole('button', { name: 'Modifier le réassort' }).click();
+    await row.getByRole('button', { name: /^Actions : / }).click();
+    await page.getByRole('menuitem', { name: 'Modifier le réassort' }).click();
     dialog = page.getByRole('dialog', { name: 'Modifier le réassort' });
     await dialog.getByLabel('Note').fill('Verify réassort modifié');
     await shot('planning-restock-edit-filled');
@@ -84,7 +85,8 @@ export default async ({ page, shot, choose }) => {
     await page.getByRole('heading', { name: 'Planning', exact: true }).first().waitFor();
     await openLater();
     row = rowOf('Tirages A3 Forêt');
-    await row.getByRole('button', { name: 'Supprimer le réassort' }).click();
+    await row.getByRole('button', { name: /^Actions : / }).click();
+    await page.getByRole('menuitem', { name: 'Supprimer le réassort' }).click();
     await shot('planning-restock-delete-confirm');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le réassort' }).click();
     await toast('Réassort chez Imprimerie du Lac supprimé.');

@@ -10,7 +10,7 @@ export default async ({ page, shot }) => {
     };
     const slip = page.getByRole('region', { name: /^Déclaration / });
     const periodOfSlip = async () => (await slip.getByRole('heading').first().textContent()).trim();
-    const declareButton = () => slip.getByRole('button', { name: /^Marquer comme déclarée/ });
+    const declareButton = () => slip.getByRole('button', { name: /^Marquer .* comme déclaré/ });
     const download = async (label) => {
         const pending = page.waitForEvent('download');
         await page.getByRole('link', { name: 'Télécharger le CSV' }).click();

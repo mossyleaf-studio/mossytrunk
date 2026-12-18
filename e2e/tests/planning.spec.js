@@ -10,6 +10,7 @@ const span = (iso, from, to) => (from === to ? dayBefore(iso, from) : `${dayBefo
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 const inDays = (days) => new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
 const dayIn = (days) => dayBefore(inDays(days), 0);
+const dayMonthIn = (days) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(inDays(days)));
 const between = (from, to) => `${dayIn(from)} → ${dayIn(to)}`;
 
 async function createCollection(request) {
@@ -248,18 +249,18 @@ async function arrangeLateNearAndFarSteps(request) {
     return { collection, design };
 }
 
-test('the planning page sums up, lists the steps left to do by block and draws them on the overview', async ({ page, request }) => {
+test('the planning page opens on the steps left to do by block, late first, then draws them on the overview', async ({ page, request }) => {
     const { collection, design } = await arrangeLateNearAndFarSteps(request);
 
     await page.goto('/dashboard');
     await page.getByRole('navigation').getByRole('link', { name: 'Planning' }).click();
     await expect(page).toHaveURL(/\/planning$/);
 
-    const summary = page.getByRole('group', { name: 'Résumé du planning' });
-    await expect(summary.getByRole('link', { name: 'En retard · 1' })).toBeVisible();
-    await expect(summary).toContainText(`Prochaine échéance : Vernis (${collection.name}) · ${dayIn(0)} · aujourd'hui`);
-    await summary.getByRole('link', { name: 'Cette semaine · 1' }).click();
-    await expect(page).toHaveURL(/#planning-this-week$/);
+    await expect(page.getByRole('group', { name: 'Résumé du planning' })).toHaveCount(0);
+    const agenda = page.getByRole('region', { name: 'À faire', exact: true });
+    const overview = page.getByRole('region', { name: "Vue d'ensemble" });
+    await expect(agenda.getByRole('region').first()).toHaveAccessibleName('En retard');
+    expect((await agenda.boundingBox()).y).toBeLessThan((await overview.boundingBox()).y);
 
     const late = page.getByRole('region', { name: 'En retard' });
     const thisWeek = page.getByRole('region', { name: 'Cette semaine' });
@@ -285,7 +286,6 @@ test('the planning page sums up, lists the steps left to do by block and draws t
     await expect(annonce).toContainText(dayIn(39));
     await expect(annonce.getByRole('link', { name: design.name })).toHaveAttribute('href', `/designs/${design.id}`);
 
-    const overview = page.getByRole('region', { name: "Vue d'ensemble" });
     const collectionLane = overview.getByRole('group', { name: collection.name });
     await expect(collectionLane.getByRole('img', { name: `Encrage · ${collection.name} · ${between(-3, -1)} · En retard` })).toBeVisible();
     await expect(collectionLane.getByRole('img', { name: `Vernis · ${collection.name} · ${dayIn(0)} · En cours` })).toBeVisible();
@@ -293,7 +293,6 @@ test('the planning page sums up, lists the steps left to do by block and draws t
 
     await encrage.getByRole('checkbox', { name: 'Encrage' }).click();
     await expect(late).toHaveCount(0);
-    await expect(summary.getByRole('link', { name: /^En retard/ })).toHaveCount(0);
     await expect(collectionLane.getByRole('img', { name: `Encrage · ${collection.name} · ${between(-3, -1)} · Fait` })).toBeVisible();
 });
 
@@ -313,11 +312,6 @@ test('the overview draws a lane per upcoming event with its ready-by flag, its r
     }
 
     await page.goto('/planning');
-    const summary = page.getByRole('group', { name: 'Résumé du planning' });
-    await expect(summary.getByRole('link', { name: /^En retard/ })).toHaveCount(0);
-    await expect(summary.getByRole('link', { name: 'Cette semaine · 4' })).toBeVisible();
-    await expect(summary).toContainText(`Prochaine échéance : Annonce (${design.name}) · ${dayIn(1)} · demain`);
-
     const overview = page.getByRole('region', { name: "Vue d'ensemble" });
     const lane = overview.getByRole('group', { name: event.name });
     await expect(lane.getByRole('img', { name: `Prêt le ${dayIn(7)}` })).toBeVisible();
@@ -350,9 +344,104 @@ test('the overview keeps a late step that ended before its first week, on its le
     await planRelease(request, { collectionId: collection.id, day: inDays(12), steps: [{ label: 'Croquis', days: 2 }, { label: 'Encrage', days: 30 }] });
 
     await page.goto('/planning');
-    await expect(page.getByRole('group', { name: 'Résumé du planning' }).getByRole('link', { name: 'En retard · 1' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'En retard' })).toBeVisible();
     const lane = page.getByRole('region', { name: "Vue d'ensemble" }).getByRole('group', { name: collection.name });
     await expect(lane.getByRole('img', { name: `Croquis · ${collection.name} · ${between(-20, -19)} · En retard` })).toBeVisible();
+});
+
+async function planRestock(request, supplier, event, note) {
+    const planned = await request.post('/api/restocks', { data: { supplierId: supplier.id, note, eventId: event.id, leadDays: 5 } });
+    expect(planned.status()).toBe(201);
+    return planned.json();
+}
+
+test('two restocks of the same supplier for the same event read differently on the overview, with their state beside the diamond', async ({ page, request }) => {
+    const event = await createEvent(request, { startDate: inDays(30) });
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Imprimerie'), leadDays: 5 } })).json();
+    await planRestock(request, supplier, event, 'stickers holo');
+    const postcards = await planRestock(request, supplier, event, 'cartes postales');
+    expect((await request.put(`/api/restocks/${postcards.id}/ordered`, { data: { ordered: true } })).ok()).toBe(true);
+
+    await page.goto('/planning');
+    const lane = page.getByRole('region', { name: "Vue d'ensemble" }).getByRole('group', { name: event.name });
+    await expect(lane.getByText('stickers holo')).toBeVisible();
+    await expect(lane.getByText('cartes postales')).toBeVisible();
+    await expect(lane.getByText(supplier.name, { exact: true })).toHaveCount(2);
+    await expect(lane.getByText('Commander chez')).toHaveCount(0);
+    await expect(lane.getByText(`à commander avant le ${dayMonthIn(22)}`)).toBeVisible();
+    await expect(lane.getByText('commandé', { exact: true })).toBeVisible();
+});
+
+test('on the overview nothing is cut at 1440 and the text beside a diamond stays inside the chart', async ({ page, request }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const event = await createEvent(request, { startDate: inDays(10) });
+    const collection = await createCollection(request);
+    await planRelease(request, { collectionId: collection.id, eventId: event.id, steps: [{ label: 'Dessins', days: 5 }, { label: 'Photos', days: 1 }] });
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Imprimerie'), leadDays: 5 } })).json();
+    await planRestock(request, supplier, event, 'stickers holo');
+    await planRestock(request, supplier, await createEvent(request, { startDate: inDays(60) }), null);
+
+    await page.goto('/planning');
+    const overview = page.getByRole('region', { name: "Vue d'ensemble" });
+    await expect(overview.getByText('stickers holo')).toBeVisible();
+
+    const cramped = overview.locator('.planning-timeline__item--segment[data-cramped]');
+    await expect(cramped).not.toHaveCount(0);
+    await expect(cramped.first().locator('.planning-timeline__segment-text')).toBeHidden();
+    const problems = await page.evaluate(() => {
+        const chart = document.querySelector('.planning-timeline__chart').getBoundingClientRect();
+        const label = document.querySelector('.planning-timeline__label').getBoundingClientRect();
+        const cut = [...document.querySelectorAll('.planning-timeline__name, .planning-timeline__meta, .planning-timeline__item--segment:not([data-cramped])')].filter((el) => el.scrollWidth > el.clientWidth);
+        const outside = [...document.querySelectorAll('.planning-timeline__diamond-text')].filter((el) => {
+            const box = el.getBoundingClientRect();
+            return box.right > chart.right || box.left < label.right;
+        });
+        return { cut: cut.map((el) => el.textContent), outside: outside.map((el) => el.textContent), ellipsis: document.querySelector('.planning-timeline').textContent.includes('…') };
+    });
+    expect(problems).toEqual({ cut: [], outside: [], ellipsis: false });
+});
+
+test('on a phone the planning page has no horizontal scroll and keeps the restock actions reachable', async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const event = await createEvent(request, { startDate: inDays(10) });
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Imprimerie'), leadDays: 5 } })).json();
+    await planRestock(request, supplier, event, 'stickers holo');
+
+    await page.goto('/planning');
+    const row = page.getByRole('region', { name: 'Cette semaine' }).getByRole('listitem').filter({ hasText: supplier.name });
+    await expect(row.getByRole('link', { name: 'Passer la commande' })).toBeInViewport();
+    await expect(row.getByRole('button', { name: `Actions : ${supplier.name}` })).toBeInViewport();
+    await expect(row.getByRole('checkbox', { name: 'Commandé' })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('a step row is one line at 1440', async ({ page, request }) => {
+    const event = await createEvent(request, { startDate: inDays(10) });
+    const collection = await createCollection(request);
+    await planRelease(request, { collectionId: collection.id, eventId: event.id, steps: [{ label: 'Commander les tirages', days: 2 }] });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/planning');
+    const step = page.getByRole('region', { name: 'À faire', exact: true }).getByRole('listitem').filter({ hasText: 'Commander les tirages' });
+    await expect(step).toBeVisible();
+    expect((await step.boundingBox()).height).toBeLessThan(52);
+});
+
+test('a restock row at 1024 keeps its title apart from its date and its menu in view', async ({ page, request }) => {
+    const event = await createEvent(request, { startDate: inDays(10) });
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Imprimerie'), leadDays: 5 } })).json();
+    await planRestock(request, supplier, event, 'stickers holo');
+
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto('/planning');
+    const restock = page.getByRole('region', { name: 'À faire', exact: true }).getByRole('listitem').filter({ hasText: supplier.name });
+    await expect(restock.getByRole('button', { name: `Actions : ${supplier.name}` })).toBeInViewport({ ratio: 1 });
+    const overlaps = await restock.evaluate((row) => {
+        const title = row.querySelector('.agenda-row__title').getBoundingClientRect();
+        const date = row.querySelector('.agenda-row__when').getBoundingClientRect();
+        return title.width < 1 || (title.right > date.left && title.bottom > date.top && title.top < date.bottom && title.left < date.right);
+    });
+    expect(overlaps).toBe(false);
 });
 
 test('on a phone the overview opens scrolled to today', async ({ page, request }) => {
@@ -422,10 +511,7 @@ test('the release form shows a domain error and keeps a past event when editing'
 test('the planning page says when there is nothing to do', async ({ page }) => {
     await page.goto('/planning');
 
-    const summary = page.getByRole('group', { name: 'Résumé du planning' });
-    await expect(summary.getByRole('link', { name: 'Cette semaine · 0' })).toBeVisible();
-    await expect(summary.getByRole('link', { name: /^En retard/ })).toHaveCount(0);
-    await expect(summary).not.toContainText('Prochaine échéance');
+    await expect(page.getByRole('group', { name: 'Résumé du planning' })).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Cette semaine' })).toContainText('Rien à faire cette semaine.');
     await expect(page.getByRole('region', { name: 'En retard' })).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Plus tard' })).toHaveCount(0);
