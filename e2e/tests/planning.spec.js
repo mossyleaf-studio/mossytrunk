@@ -200,8 +200,10 @@ test('a design follows its collection release until it is planned on its own', a
     const design = await createDesign(request, collection.id);
 
     await page.goto(`/designs/${design.id}`);
-    await expect(page.getByText(`Sortie de la collection ${collection.name}`)).toBeVisible();
-    await expect(page.getByRole('link', { name: collection.name })).toHaveAttribute('href', `/designs?collection=${collection.id}`);
+    const inherited = page.getByText(`Sortie de la collection ${collection.name}`);
+    await expect(inherited).toBeVisible();
+    await expect(inherited.getByRole('link', { name: collection.name })).toHaveAttribute('href', `/designs?collection=${collection.id}`);
+    await expect(page.getByRole('link', { name: collection.name })).toHaveCount(2);
     const timeline = page.getByRole('region', { name: 'Planning de sortie' });
     await expect(timeline).toContainText(dayBefore(collectionDay, 0));
     await expect(timeline.getByRole('listitem').filter({ hasText: 'Dessins' })).toContainText(span(collectionDay, 3, 1));

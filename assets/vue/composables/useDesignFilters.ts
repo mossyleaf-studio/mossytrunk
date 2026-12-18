@@ -13,6 +13,8 @@ export const DESIGN_STATUSES = { open: 'open', validated: 'validated', all: 'all
 export const DESIGN_SCOPES = { all: '', standalone: 'none' };
 
 export const isValidated = (design: Design) => design.status === 'validated';
+const onBench = (design: Design) => design.current && !isValidated(design);
+const benchFirst = (a: Design, b: Design) => Number(onBench(b)) - Number(onBench(a));
 const words = (design: Design, collection: DesignCollection | null) => normalize([design.name, collection?.name ?? '', ...design.declinations.map((declination) => declination.gabarit.name)].join(' '));
 
 export function useDesignFilters(board: Ref<DesignBoard | null>) {
@@ -51,16 +53,15 @@ export function useDesignFilters(board: Ref<DesignBoard | null>) {
         };
     });
     const groups = computed(() => inScope.value
-        .map((shelf) => ({ ...shelf, shown: shelf.matching.filter(hasStatus) }))
+        .map((shelf) => ({ ...shelf, shown: shelf.matching.filter(hasStatus).sort(benchFirst) }))
         .filter((shelf) => activeScope.value !== DESIGN_SCOPES.all || shelf.shown.length > 0));
     const selected = computed(() => (activeScope.value === DESIGN_SCOPES.all ? null : groups.value[0] ?? null));
     const allDesigns = computed(() => [...(board.value?.collections.flatMap((collection) => collection.designs) ?? []), ...(board.value?.standalone ?? [])]);
-    const onBench = computed(() => allDesigns.value.filter((design) => design.current && !isValidated(design)));
 
     const reset = () => {
         search.value = '';
         status.value = DESIGN_STATUSES.open;
     };
 
-    return { reset, search, status, scope, activeScope, searching, index, counts, groups, selected, allDesigns, onBench };
+    return { reset, search, status, scope, activeScope, searching, index, counts, groups, selected, allDesigns };
 }

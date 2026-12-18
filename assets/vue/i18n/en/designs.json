@@ -10,7 +10,6 @@
         "newCollection": "New collection",
         "editCollection": "Edit collection",
         "newDesign": "New design",
-        "benchEmpty": "Nothing in progress. Start a design, or put one back on the workbench from its page.",
         "collectionEmpty": "No designs in this collection.",
         "standaloneEmpty": "No designs without a collection.",
         "addDesign": "Add a design",
@@ -57,7 +56,8 @@
         "validateTitle": "Release {name} from the workshop?",
         "createTitle": "Create the new products of {name}?",
         "validateConsequence": "{count} product created | {count} products created",
-        "createConfirm": "Create {count} product | Create {count} products"
+        "createConfirm": "Create {count} product | Create {count} products",
+        "declinations": "Adaptations"
     },
     "collectionForm": {
         "name": "Name",
@@ -78,7 +78,9 @@
         "productName": "Product name",
         "sellingPrice": "Selling price",
         "save": "Save adaptation",
-        "withdrawConfirm": "Remove the adaptation"
+        "withdrawConfirm": "Remove the adaptation",
+        "becomes": "Becomes",
+        "edit": "Edit product {name}"
     },
     "form": {
         "name": "Design name",
@@ -98,7 +100,9 @@
         "empty": "No designs.",
         "name": "Name",
         "gabarits": "Gabarits",
-        "status": "Status"
+        "status": "Status",
+        "ready": "Ready",
+        "progress": "Progress"
     },
     "gabarits": {
         "empty": "No templates. A template describes a format (15×15 print, glossy sticker…) and what must be adapted to put a design on it.",
@@ -123,7 +127,6 @@
     },
     "workbench": {
         "progress": "Adjustments of {name}",
-        "chooseGabarits": "Choose templates",
         "remaining": "{count} adjustment to do | {count} adjustments to do",
         "ready": "Ready to confirm"
     },
@@ -134,13 +137,13 @@
             "validated": "Out of the workshop",
             "all": "All"
         },
-        "count": "{count} design | {count} designs"
+        "count": "{count} design | {count} designs",
+        "search": "Search for a design, collection or template",
+        "placeholder": "Design, collection, template…"
     },
     "index": {
         "label": "Collections",
-        "search": "Search for a design, collection or template",
         "all": "All designs",
-        "placeholder": "Design, collection, template…",
         "inProgress": "{count} in progress",
         "done": "done",
         "empty": "empty",

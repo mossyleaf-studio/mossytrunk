@@ -6,14 +6,12 @@ import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
-import EmptyState from '../components/ui/EmptyState.vue';
 import DesignIndex from '../components/designs/DesignIndex.vue';
 import DesignRows from '../components/designs/DesignRows.vue';
 import DesignsModals from '../components/designs/DesignsModals.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
 import ListToolbar from '../components/ui/ListToolbar.vue';
 import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
-import WorkbenchCard from '../components/designs/WorkbenchCard.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
 import type { DesignCollection } from '../types/design.ts';
 import { DESIGN_STATUSES, useDesignFilters } from '../composables/useDesignFilters.ts';
@@ -35,9 +33,10 @@ const modals = ref<InstanceType<typeof DesignsModals> | null>(null);
 const modalActions = { createDesign, saveCollection, saveGabarit, removeGabarit, load, loadGabarits, loadTypes };
 const filters = useDesignFilters(board);
 const collections = computed(() => board.value?.collections ?? []);
-const { selected, allDesigns, onBench } = filters;
+const { selected, allDesigns } = filters;
 const collectionRelease = computed(() => (selected.value?.collection ? releaseOf(planning.value, 'collection', selected.value.collection.id) : null));
 const shelfName = (shelf: { collection: DesignCollection | null }) => shelf.collection?.name ?? t('designs.noCollection');
+const bands = computed(() => filters.groups.value.map((group) => ({ key: group.key, name: shelfName(group), designs: group.shown })));
 const emptyShelf = computed(() => {
     if (filters.searching.value) return t('designs.shelf.nothingFound');
     if (selected.value && selected.value.designs.length === 0) return t(selected.value.collection ? 'designs.page.collectionEmpty' : 'designs.page.standaloneEmpty');
@@ -65,91 +64,78 @@ onMounted(reload);
             <BaseButton @click="modals?.newDesign()">{{ t('designs.page.newDesign') }}</BaseButton>
         </template>
 
-        <div v-if="board" class="designs-page">
-            <section class="designs-page__bench" aria-labelledby="bench-title">
-                <h2 id="bench-title" class="designs-page__bench-title">
-                    {{ t('designs.onBench') }}
-                    <span v-if="onBench.length" class="designs-page__bench-count">{{ onBench.length }}</span>
-                </h2>
-                <div v-if="onBench.length" class="designs-page__strip">
-                    <WorkbenchCard v-for="design in onBench" :key="design.id" :design="design" class="designs-page__card" />
-                </div>
-                <EmptyState v-else>{{ t('designs.page.benchEmpty') }}</EmptyState>
-            </section>
+        <div v-if="board" class="designs-page__atelier">
+            <aside class="designs-page__index">
+                <DesignIndex
+                    :scope="filters.activeScope.value"
+                    @update:scope="filters.scope.value = $event"
+                    :shelves="filters.index.value"
+                    :total="allDesigns.length"
+                    :searching="filters.searching.value"
+                />
+            </aside>
 
-            <div class="designs-page__atelier">
-                <aside class="designs-page__index">
-                    <DesignIndex
-                        :scope="filters.activeScope.value"
-                        @update:scope="filters.scope.value = $event"
-                        v-model:search="filters.search.value"
-                        :shelves="filters.index.value"
-                        :total="allDesigns.length"
-                        :searching="filters.searching.value"
-                    />
-                </aside>
+            <section class="designs-page__shelf" aria-labelledby="shelf-title">
+                <header class="designs-page__shelf-header">
+                    <div class="designs-page__shelf-heading">
+                        <h2 id="shelf-title" class="designs-page__shelf-title">{{ selected ? shelfName(selected) : t('designs.index.all') }}</h2>
+                        <p v-if="selected?.collection?.description" class="designs-page__description">{{ selected.collection.description }}</p>
+                    </div>
+                    <label v-if="selected?.collection" class="designs-page__bench-switch">
+                        <BaseSwitch :model-value="selected.collection.current" @update:model-value="onBenchToggled(selected.collection, $event)" />
+                        {{ t('designs.onBench') }}
+                    </label>
+                </header>
 
-                <section class="designs-page__shelf" aria-labelledby="shelf-title">
-                    <header class="designs-page__shelf-header">
-                        <div class="designs-page__shelf-heading">
-                            <h2 id="shelf-title" class="designs-page__shelf-title">{{ selected ? shelfName(selected) : t('designs.index.all') }}</h2>
-                            <p v-if="selected?.collection?.description" class="designs-page__description">{{ selected.collection.description }}</p>
-                        </div>
-                        <label v-if="selected?.collection" class="designs-page__bench-switch">
-                            <BaseSwitch :model-value="selected.collection.current" @update:model-value="onBenchToggled(selected.collection, $event)" />
-                            {{ t('designs.onBench') }}
-                        </label>
-                    </header>
+                <ListToolbar :count="t('designs.filters.count', filters.counts.value[filters.status.value])">
+                    <input v-model="filters.search.value" class="control control--compact" type="search" :placeholder="t('designs.filters.placeholder')" :aria-label="t('designs.filters.search')">
+                    <ChoiceGroup v-model="filters.status.value" class="designs-page__statuses" :aria-label="t('designs.filters.status')">
+                        <ToggleGroupItem v-for="value in Object.values(DESIGN_STATUSES)" :key="value" :value="value" class="designs-page__status">
+                            {{ t(`designs.filters.statuses.${value}`) }} <span class="designs-page__status-count">{{ filters.counts.value[value] }}</span>
+                        </ToggleGroupItem>
+                    </ChoiceGroup>
+                </ListToolbar>
 
-                    <ListToolbar :count="t('designs.filters.count', filters.counts.value[filters.status.value])">
-                        <ChoiceGroup v-model="filters.status.value" class="designs-page__statuses" :aria-label="t('designs.filters.status')">
-                            <ToggleGroupItem v-for="value in Object.values(DESIGN_STATUSES)" :key="value" :value="value" class="designs-page__status">
-                                {{ t(`designs.filters.statuses.${value}`) }} <span class="designs-page__status-count">{{ filters.counts.value[value] }}</span>
-                            </ToggleGroupItem>
-                        </ChoiceGroup>
-                    </ListToolbar>
+                <DesignRows
+                    :designs="selected?.shown ?? []"
+                    :groups="selected ? undefined : bands"
+                    :empty="emptyShelf"
+                    :resettable="filters.searching.value"
+                    @open="filters.scope.value = $event"
+                    @reset="filters.reset()"
+                />
 
-                    <DesignRows v-if="selected" :designs="selected.shown" :empty="emptyShelf" :resettable="filters.searching.value" @reset="filters.reset()" />
-                    <template v-else>
-                        <div v-for="group in filters.groups.value" :key="group.key" class="designs-page__group">
-                            <h3 class="designs-page__group-title"><button type="button" class="designs-page__group-link" @click="filters.scope.value = group.key">{{ shelfName(group) }}</button></h3>
-                            <DesignRows :designs="group.shown" />
-                        </div>
-                        <DesignRows v-if="filters.groups.value.length === 0" :designs="[]" :empty="emptyShelf" :resettable="filters.searching.value" @reset="filters.reset()" />
-                    </template>
-
-                    <ReleaseTimeline
-                        v-if="collectionRelease"
-                        :release="collectionRelease"
-                        editable
-                        @tick="(step, done) => collectionRelease && releases.ticked(collectionRelease, step, done)"
-                        @edit="modals?.openRelease()"
-                        @cancel="selected?.collection && releases.cancelled(selected.collection.name, collectionRelease)"
-                    />
-                    <footer v-if="selected" class="actions-row">
-                        <template v-if="selected.collection">
-                            <ConfirmButton
-                                destructive :icon="Trash2"
-                                :label="t('designs.page.removeCollection', { name: selected.collection.name })"
-                                :consequence="t('designs.page.removeCollectionConsequence', { count: selected.designs.length }, selected.designs.length)"
-                                :message="t('designs.page.removeCollectionMessage')" :confirm-label="t('designs.page.removeCollectionConfirm')"
-                                @confirm="selected.collection && onRemoveCollection(selected.collection)"
-                            />
-                            <BaseButton variant="ghost" @click="selected.collection && modals?.openCollection(selected.collection)">{{ t('common.edit') }}</BaseButton>
-                            <BaseButton v-if="!collectionRelease" variant="secondary" @click="modals?.openRelease()">{{ t('planning.form.planTitle') }}</BaseButton>
-                        </template>
-                        <BaseButton variant="secondary" @click="modals?.newDesign(selected.collection?.id ?? '')">{{ t('designs.page.addDesign') }}</BaseButton>
+                <ReleaseTimeline
+                    v-if="collectionRelease"
+                    :release="collectionRelease"
+                    editable
+                    @tick="(step, done) => collectionRelease && releases.ticked(collectionRelease, step, done)"
+                    @edit="modals?.openRelease()"
+                    @cancel="selected?.collection && releases.cancelled(selected.collection.name, collectionRelease)"
+                />
+                <footer v-if="selected" class="actions-row">
+                    <template v-if="selected.collection">
                         <ConfirmButton
-                            v-if="selected.collection?.readyToValidate"
-                            variant="primary" :label="t('designs.page.validateCollection')"
-                            :title="t('designs.page.validateTitle', { name: selected.collection.name })"
-                            :consequence="t('designs.page.validateConsequence', { count: selected.open }, selected.open)"
-                            :message="t('designs.page.validateCollectionMessage')" :confirm-label="t('designs.page.validateConfirm', { count: selected.open }, selected.open)"
-                            @confirm="selected.collection && onValidateCollection(selected.collection)"
+                            destructive :icon="Trash2"
+                            :label="t('designs.page.removeCollection', { name: selected.collection.name })"
+                            :consequence="t('designs.page.removeCollectionConsequence', { count: selected.designs.length }, selected.designs.length)"
+                            :message="t('designs.page.removeCollectionMessage')" :confirm-label="t('designs.page.removeCollectionConfirm')"
+                            @confirm="selected.collection && onRemoveCollection(selected.collection)"
                         />
-                    </footer>
-                </section>
-            </div>
+                        <BaseButton variant="ghost" @click="selected.collection && modals?.openCollection(selected.collection)">{{ t('common.edit') }}</BaseButton>
+                        <BaseButton v-if="!collectionRelease" variant="secondary" @click="modals?.openRelease()">{{ t('planning.form.planTitle') }}</BaseButton>
+                    </template>
+                    <BaseButton variant="secondary" @click="modals?.newDesign(selected.collection?.id ?? '')">{{ t('designs.page.addDesign') }}</BaseButton>
+                    <ConfirmButton
+                        v-if="selected.collection?.readyToValidate"
+                        variant="primary" :label="t('designs.page.validateCollection')"
+                        :title="t('designs.page.validateTitle', { name: selected.collection.name })"
+                        :consequence="t('designs.page.validateConsequence', { count: selected.open }, selected.open)"
+                        :message="t('designs.page.validateCollectionMessage')" :confirm-label="t('designs.page.validateConfirm', { count: selected.open }, selected.open)"
+                        @confirm="selected.collection && onValidateCollection(selected.collection)"
+                    />
+                </footer>
+            </section>
         </div>
 
         <DesignsModals
@@ -165,24 +151,6 @@ onMounted(reload);
 </template>
 
 <style scoped>
-.designs-page { display: flex; flex-direction: column; gap: var(--space-6); }
-
-.designs-page__bench-title { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-3); font-size: 1.35rem; }
-.designs-page__bench-count { color: var(--color-muted); font-family: var(--font-body); font-size: var(--font-size); font-weight: 400; }
-
-.designs-page__strip {
-    display: grid;
-    grid-auto-columns: minmax(15rem, 17rem);
-    grid-auto-flow: column;
-    gap: var(--space-3);
-    overflow-x: auto;
-    padding-bottom: var(--space-2);
-    scroll-snap-type: x proximity;
-    overscroll-behavior-x: contain;
-}
-
-.designs-page__card { scroll-snap-align: start; }
-
 .designs-page__atelier { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 .designs-page__index { position: sticky; top: var(--space-4); max-height: calc(100vh - var(--space-6)); overflow-y: auto; }
 
@@ -225,22 +193,7 @@ onMounted(reload);
 .designs-page__status[data-state="on"] { border-bottom-color: var(--color-ink); color: var(--color-ink); font-weight: 600; }
 .designs-page__status-count { font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; font-weight: 400; }
 
-.designs-page__group + .designs-page__group { margin-top: var(--space-3); }
-.designs-page__group-title { margin: 0 0 var(--space-1); font-size: 1rem; }
-
-.designs-page__group-link {
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--color-ink);
-    font: inherit;
-    cursor: pointer;
-}
-
-.designs-page__group-link:hover { text-decoration: underline; text-underline-offset: 0.1875rem; }
-.designs-page__group-link:focus-visible { border-radius: var(--radius); }
-
-@media (max-width: 56rem) {
+@media (max-width: 72rem) {
     .designs-page__atelier { grid-template-columns: minmax(0, 1fr); }
     .designs-page__index { position: static; max-height: none; overflow: visible; }
     .designs-page__shelf { padding: var(--space-4); }

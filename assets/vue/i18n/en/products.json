@@ -355,11 +355,6 @@
         "chooseTypeFirst": "Choose a type first.",
         "archived": "{variant} (archived)"
     },
-    "tag": {
-        "label": "Tag preview",
-        "namePlaceholder": "Product name",
-        "unique": "Single product"
-    },
     "picker": {
         "product": "Product",
         "search": "Search for a product…",

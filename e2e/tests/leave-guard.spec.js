@@ -53,7 +53,9 @@ test('a link click asks before dropping a dirty declination form outside a modal
 
     await page.goto(`/designs/${design.id}`);
     await page.evaluate(() => { window.__sameDocument = true; });
-    const field = page.getByRole('article', { name: gabarit }).getByLabel('Nom du produit');
+    const card = page.getByRole('article', { name: gabarit });
+    await card.getByRole('button', { name: /Modifier le produit/ }).click();
+    const field = card.getByLabel('Nom du produit');
     await field.fill('Brouillon');
     const products = page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Produits', exact: true });
 

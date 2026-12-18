@@ -10,7 +10,6 @@ const props = defineProps({
     searching: { type: Boolean, default: false },
 });
 const scope = defineModel('scope', { type: String, required: true });
-const search = defineModel('search', { type: String, required: true });
 const { t } = useI18n();
 
 const ALL_OPTION = '__all__';
@@ -33,7 +32,6 @@ const selectedOption = computed({
 
 <template>
     <nav class="design-index" :aria-label="t('designs.index.label')">
-        <input v-model="search" class="control control--compact design-index__search" type="search" :placeholder="t('designs.index.placeholder')" :aria-label="t('designs.index.search')">
         <BaseSelect v-model="selectedOption" :options="options" :aria-label="t('designs.index.label')" class="design-index__select" />
         <ul class="design-index__list">
             <li>
@@ -65,8 +63,6 @@ const selectedOption = computed({
 
 <style scoped>
 .design-index { display: flex; flex-direction: column; gap: var(--space-3); }
-
-.design-index__search { width: 100%; }
 
 .design-index :deep(.design-index__select) { display: none; }
 .design-index__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
