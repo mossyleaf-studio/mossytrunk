@@ -171,17 +171,12 @@
         }
     ],
     "fileLimits": {
-        "src/Integration/Application/ImportSales/ExternalItemResolver.php": 65,
+        "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 603,
-        "src/Product/Domain/Product.php": 397,
-        "src/Integration/Application/ImportSales/ImportSalesHandler.php": 137,
-        "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 122
+        "src/Order/Domain/Order.php": 599,
+        "src/Product/Domain/Product.php": 397
     },
-    "fileLimitReasons": {
-        "src/Integration/Application/ImportSales/ImportSalesHandler.php": "imports a connector's sales, items and cancellations in one use case: split its steps into services",
-        "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": "shapes the dashboard figures itself: move them into a view like ProductsAnalysisView"
-    },
+    "fileLimitReasons": {},
     "unconvertedJs": {
         "assets/vue/composables/connectedServiceMessages.js": "converts with the form that uses it, in the later part of #172",
         "assets/vue/composables/connectedServiceMessages.test.js": "converts with the form that uses it, in the later part of #172",
@@ -299,11 +294,19 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 80,
+            "App\\Order\\Domain\\Order": 79,
             "App\\Product\\Domain\\Product": 58,
             "App\\Discount\\Domain\\DiscountRule": 38
         }
     },
+    "mustCall": [
+        {
+            "file": "src/Order/Domain/Order.php",
+            "call": "assertOpen",
+            "methods": ["settleCharge", "recost", "useSupply", "returnSupply", "lineToIdentify", "splitLine", "grantDiscount", "withdrawDiscount", "takeIn"],
+            "reason": "what the user changes by hand about a sale is refused on a refunded order (O25); identifyLine is guarded through lineToIdentify"
+        }
+    ],
     "onlyCallers": [
         {
             "method": "reschedule",
@@ -586,11 +589,10 @@
                 "src/Design/Application/ListGabarits/ListGabaritsHandler.php",
                 "src/Discount/Application/ListDiscountRules/ListDiscountRulesHandler.php",
                 "src/Discount/Application/ListDiscountRules/RuleTargetNames.php",
-                "src/Event/Application/EventResults.php",
                 "src/Event/Application/GetEvent/GetEventHandler.php",
-                "src/Event/Application/GetEventReport/GetEventReportHandler.php",
-                "src/Event/Application/GetSalesTarget/GetSalesTargetHandler.php",
-                "src/Event/Application/ListEvents/ListEventsHandler.php",
+                "src/Reporting/Application/GetEventReport/GetEventReportHandler.php",
+                "src/Reporting/Application/GetSalesTarget/GetSalesTargetHandler.php",
+                "src/Reporting/Application/ListEvents/ListEventsHandler.php",
                 "src/Integration/Application/ListServices/ListServicesHandler.php",
                 "src/Order/Application/FillMissingCosts/FillMissingCostsHandler.php",
                 "src/Order/Application/ListMergeCandidates/ListMergeCandidatesHandler.php",
@@ -611,11 +613,10 @@
                 "src/Design/Application/ListGabarits/ListGabaritsHandler.php": "lists the workspace's gabarits, a small setup table",
                 "src/Discount/Application/ListDiscountRules/ListDiscountRulesHandler.php": "lists the workspace's discount rules, a small setup table",
                 "src/Discount/Application/ListDiscountRules/RuleTargetNames.php": "names the product types and collections the rules target: small setup tables",
-                "src/Event/Application/EventResults.php": "events are few per workspace and their expense shares need every event",
                 "src/Event/Application/GetEvent/GetEventHandler.php": "an event's expense shares are spread across every event of the workspace",
-                "src/Event/Application/GetEventReport/GetEventReportHandler.php": "an event's expense shares are spread across every event of the workspace",
-                "src/Event/Application/GetSalesTarget/GetSalesTargetHandler.php": "the sales target is judged against every event of the workspace",
-                "src/Event/Application/ListEvents/ListEventsHandler.php": "lists the workspace's events, a few dozen a year",
+                "src/Reporting/Application/GetEventReport/GetEventReportHandler.php": "an event's expense shares are spread across every event of the workspace",
+                "src/Reporting/Application/GetSalesTarget/GetSalesTargetHandler.php": "the sales target is judged against every event of the workspace",
+                "src/Reporting/Application/ListEvents/ListEventsHandler.php": "lists the workspace's events, a few dozen a year",
                 "src/Integration/Application/ListServices/ListServicesHandler.php": "lists the connections of the workspace and the connector registry, both a handful of rows",
                 "src/Order/Application/FillMissingCosts/FillMissingCostsHandler.php": "fills the unit costs of every stock item, one use case run by hand",
                 "src/Order/Application/ListMergeCandidates/ListMergeCandidatesHandler.php": "reads the workspace's sales channels, a handful of rows",

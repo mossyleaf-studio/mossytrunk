@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Event\Application;
+namespace App\Reporting\Application;
 
 use App\Event\Domain\Event;
-use App\Event\Domain\EventRepository;
 use App\Event\Domain\ExpenseShares;
-use App\Reporting\Application\SalesLedger;
 use App\Reporting\Domain\SalesFigures;
 use App\Reporting\Domain\SalesTotals;
 use App\Stock\Application\ConsumedSupplies;
@@ -15,18 +13,18 @@ use App\Stock\Application\ConsumedSupplies;
 final readonly class EventResults
 {
     public function __construct(
-        private EventRepository $events,
         private SalesLedger $sales,
         private ConsumedSupplies $consumedSupplies,
     ) {
     }
 
     /**
+     * @param list<Event> $events
+     *
      * @return array<string, SalesFigures>
      */
-    public function byEvent(): array
+    public function byEvent(array $events): array
     {
-        $events = $this->events->all();
         $shares = ExpenseShares::among($events);
         $sales = $this->sales->totalsByEvent();
         $consumed = $this->consumedSupplies->byEvent();
@@ -40,11 +38,14 @@ final readonly class EventResults
         return $results;
     }
 
-    public function of(Event $event): SalesFigures
+    /**
+     * @param list<Event> $events
+     */
+    public function of(Event $event, array $events): SalesFigures
     {
         return SalesFigures::of(
             $this->sales->totalsOfEvent($event->id()),
-            ExpenseShares::among($this->events->all())->totalOf($event),
+            ExpenseShares::among($events)->totalOf($event),
             $this->consumedSupplies->atEvent($event->id()),
             $event->donationsTotal(),
         );

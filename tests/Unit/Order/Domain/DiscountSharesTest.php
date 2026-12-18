@@ -41,6 +41,28 @@ final class DiscountSharesTest extends TestCase
         self::assertSame([375, 125], self::amounts(DiscountShares::of($discounts, $lines)));
     }
 
+    public function testALineNeverCarriesMoreThanItsPriceAndTheExcessGoesToTheOthers(): void
+    {
+        $lines = $this->lines([new OrderedItem($this->sticker->sellable(null), 3), new OrderedItem($this->tshirt->sellable(null), 1)]);
+        $stickers = new AppliedDiscount('3 stickers', Money::cents(1_000), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 3)]);
+
+        self::assertSame([1_200, 1_000], self::amounts(DiscountShares::of([$stickers, new AppliedDiscount('Cadeau', Money::cents(1_200))], $lines)));
+        self::assertSame([1_200, 2_000], self::amounts(DiscountShares::of([$stickers, new AppliedDiscount('Cadeau', Money::cents(5_000))], $lines)));
+    }
+
+    public function testDiscountsBeyondWhatTheLinesCanTakeAreReducedFromTheLastOne(): void
+    {
+        $lines = $this->lines([new OrderedItem($this->sticker->sellable(null), 3), new OrderedItem($this->tshirt->sellable(null), 1)]);
+        $stickers = new AppliedDiscount('3 stickers', Money::cents(1_000), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 3)]);
+
+        $reduced = DiscountShares::onto($lines, [$stickers, new AppliedDiscount('Cadeau', Money::cents(5_000)), new AppliedDiscount('Geste', Money::cents(300))]);
+
+        self::assertSame([1_000, 2_200, 0], array_map(static fn (AppliedDiscount $discount): int => $discount->amount->amount(), $reduced));
+        self::assertSame($stickers, $reduced[0]);
+        self::assertSame([1_200, 2_000], array_map(static fn (OrderLine $line): int => $line->discount()->amount(), $lines));
+        self::assertSame(['3 stickers', 'Cadeau', 'Geste'], array_map(static fn (AppliedDiscount $discount): string => $discount->label, $reduced));
+    }
+
     public function testTwoCoversOfTheSameItemNeverCoverMoreUnitsThanTheLineHolds(): void
     {
         $lines = $this->lines([new OrderedItem($this->sticker->sellable(null), 3), new OrderedItem($this->tshirt->sellable(null), 1)]);

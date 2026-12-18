@@ -335,6 +335,21 @@ def rule_single_writer(root, files, config):
                 yield "rules.json", 1, "%s::%s is gone: remove it from its singleWriter entry" % (path, name)
 
 
+def rule_must_call(root, files, config):
+    for entry in config.get("mustCall", []):
+        path, call, why = entry["file"], entry["call"], entry["reason"]
+        text = dict(files).get(path)
+        if text is None:
+            yield "rules.json", 1, "%s is gone: remove its mustCall entry" % path
+            continue
+        bodies = {name: (offset, body) for name, offset, body in methods(text)}
+        for name in entry["methods"]:
+            if name not in bodies:
+                yield "rules.json", 1, "%s::%s is gone: remove it from its mustCall entry" % (path, name)
+            elif not re.search(r"\b%s\(" % re.escape(call), bodies[name][1]):
+                yield path, line_of(text, bodies[name][0]), "%s() must call %s(): %s" % (name, call, why)
+
+
 def rule_only_callers(root, files, config):
     for entry in config.get("onlyCallers", []):
         pattern = r"(?:->|::)%s\(" % re.escape(entry["method"])
@@ -493,6 +508,7 @@ PER_REPO = {
     "spacing-scale": rule_spacing_scale,
     "merge-keys": rule_merge_keys,
     "single-writer": rule_single_writer,
+    "must-call": rule_must_call,
     "only-callers": rule_only_callers,
     "restricted": rule_restricted,
     "get-handler-writes": rule_get_handler_writes,

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Integration\Application\PublishCatalogue;
 
+use App\Integration\Application\CatalogueIndex;
 use App\Integration\Application\DescribedListing;
 use App\Integration\Application\ExternalLine;
-use App\Integration\Application\ImportSales\CatalogueIndex;
 use App\Integration\Domain\ExternalItem;
 use App\Integration\Domain\ExternalItemComponent;
 use App\Shared\Domain\OptionalText;

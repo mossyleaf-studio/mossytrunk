@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Functional\Event\Application;
+namespace App\Tests\Functional\Reporting\Application;
 
 use App\Event\Application\AddExpense\AddExpense;
 use App\Event\Application\AddExpense\AddExpenseHandler;
-use App\Event\Application\GetEventReport\GetEventReportHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
+use App\Reporting\Application\GetEventReport\GetEventReportHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;

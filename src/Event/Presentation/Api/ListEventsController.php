@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Event\Presentation\Api;
 
-use App\Event\Application\ListEvents\ListEventsHandler;
+use App\Reporting\Application\ListEvents\ListEventsHandler;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;

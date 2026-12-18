@@ -22,6 +22,7 @@ final readonly class ImportReport
         public int $ordersWaitingForItems,
         public int $itemsToLink,
         public int $salesWithoutItems,
+        public int $linksDropped,
         public int $feesUpdated = 0,
         public int $ordersCancelled = 0,
         public int $salesUnreadable = 0,

@@ -8,6 +8,7 @@
         "ordersWaitingForItems": "{count} commande en attente d'association | {count} commandes en attente d'association",
         "done": "Import {service} terminé : {parts}.",
         "salesUnreadable": "{count} vente ignorée (données incomplètes) | {count} ventes ignorées (données incomplètes)",
+        "linksDropped": "{count} association retirée (produit ou variante supprimé) | {count} associations retirées (produit ou variante supprimé)",
         "ordersCancelled": "{count} commande annulée | {count} commandes annulées"
     },
     "problem": {
