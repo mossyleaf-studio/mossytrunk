@@ -41,7 +41,7 @@ const emit = defineEmits(['retry', 'reset']);
         <template #default="{ rows }">
             <tr v-for="order in rows" :key="order.id">
                 <td>
-                    <a :href="`/supplier-orders/${order.id}`">{{ order.reference }}</a>
+                    <a class="supplier-order-list__reference" :href="`/supplier-orders/${order.id}`">{{ order.reference }}</a>
                     <span v-if="order.supplierReference" class="supplier-order-list__supplier-reference">{{ t('purchasing.list.supplierReference', { reference: order.supplierReference }) }}</span>
                 </td>
                 <td>{{ order.supplier.name }}</td>
@@ -61,6 +61,7 @@ const emit = defineEmits(['retry', 'reset']);
 </template>
 
 <style scoped>
+.supplier-order-list__reference { white-space: nowrap; }
 .supplier-order-list__supplier-reference { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }
 .supplier-order-list__planned { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }
 </style>

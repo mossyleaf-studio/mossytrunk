@@ -16,7 +16,7 @@ import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderReception from '../components/purchasing/SupplierOrderReception.vue';
 import type { SupplierOrder, SupplierOrderPayload } from '../types/supplierOrder.ts';
 import { formatDate, formatDateTime } from '../composables/useDate.ts';
-import { formatCents } from '../composables/useMoney.ts';
+import { formatCents, formatRate } from '../composables/useMoney.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.ts';
@@ -185,7 +185,7 @@ onMounted(reload);
                             <td class="data-table__cell--number"><MoneyAmount :cents="order.total" :currency="order.currency" /></td>
                         </tr>
                         <tr v-if="order.currency !== 'EUR'" class="supplier-order-page__breakdown">
-                            <td :colspan="columnsBeforeTotal + 1" class="data-table__cell--number">{{ t('purchasing.detail.exchangeRate') }} 1 $ = {{ order.exchangeRate }} € · {{ t('purchasing.form.inEuros', { amount: formatCents(order.totalInEuros) }) }}</td>
+                            <td :colspan="columnsBeforeTotal + 1" class="data-table__cell--number">{{ t('purchasing.detail.exchangeRate') }} 1 $ = {{ formatRate(order.exchangeRate) }} € · {{ t('purchasing.form.inEuros', { amount: formatCents(order.totalInEuros) }) }}</td>
                         </tr>
                     </template>
                 </DataTable>

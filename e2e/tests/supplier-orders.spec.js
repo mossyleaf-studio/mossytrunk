@@ -637,7 +637,7 @@ test('an order in dollars keeps its exchange rate and its euro amount in the foo
 
     await page.goto(`/supplier-orders/${order.id}`);
     await expect(page.getByRole('row').filter({ hasText: 'Total payé' })).toContainText('100,00');
-    await expect(page.getByRole('row').filter({ hasText: 'Taux de change' })).toContainText(/1 \$ = 0\.9 €.*soit 90,00/);
+    await expect(page.getByRole('row').filter({ hasText: 'Taux de change' })).toContainText(/1 \$ = 0,9 €.*soit 90,00/);
 });
 
 test('on a phone a supplier order keeps its meta line and footer inside the page', async ({ page, request }) => {

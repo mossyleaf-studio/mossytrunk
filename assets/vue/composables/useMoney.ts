@@ -9,6 +9,7 @@ const dollarFormatter = perLocaleFormat({ style: 'currency', currency: 'USD' });
 const signedFormatter = perLocaleFormat({ style: 'currency', currency: CURRENCY, signDisplay: 'exceptZero' });
 const wholeFormatter = perLocaleFormat({ style: 'currency', currency: CURRENCY, maximumFractionDigits: 0 });
 const symbolFormatter = perLocaleFormat({ style: 'currency', currency: CURRENCY, currencyDisplay: 'narrowSymbol' });
+const rateFormatter = perLocaleFormat({ maximumFractionDigits: 6 });
 const percentFormatters = new Map<number, () => Intl.NumberFormat>();
 
 const withTrueMinus = (text: string): string => text.replace('-', '−');
@@ -24,6 +25,8 @@ export function formatWholeCents(cents: number | null | undefined): string {
 export function formatSignedCents(cents: number | null | undefined): string {
     return withTrueMinus(signedFormatter().format((cents ?? 0) / 100));
 }
+
+export const formatRate = (rate: number): string => rateFormatter().format(rate);
 
 function percentFormatter(digits: number): Intl.NumberFormat {
     let formatter = percentFormatters.get(digits);
