@@ -75,13 +75,15 @@ final class SodiumSecretCipherTest extends TestCase
         $cipher->decrypt($ciphertext, TestWorkspace::get(), SecretName::of('etsy', 'refresh_token'));
     }
 
-    public function testAnOldFormatSecretStillDecrypts(): void
+    public function testAnOldFormatSecretIsRefusedLikeAnyUnreadableValue(): void
     {
         $key = sodium_crypto_secretbox_keygen();
         $nonce = random_bytes(\SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
         $old = 'v1:'.base64_encode($nonce.sodium_crypto_secretbox('sup_sk_secret', $nonce, $key));
 
-        self::assertSame('sup_sk_secret', (new SodiumSecretCipher(base64_encode($key)))->decrypt($old, TestWorkspace::get(), SecretName::of('sumup', 'api_key')));
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Unknown secret format.');
+        (new SodiumSecretCipher(base64_encode($key)))->decrypt($old, TestWorkspace::get(), SecretName::of('sumup', 'api_key'));
     }
 
     public function testRejectsAMalformedKey(): void

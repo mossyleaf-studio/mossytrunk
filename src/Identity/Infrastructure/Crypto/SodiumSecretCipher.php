@@ -11,7 +11,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class SodiumSecretCipher implements SecretCipher
 {
-    private const string LEGACY_VERSION = 'v1:';
     private const string VERSION = 'v2:';
 
     public function __construct(
@@ -35,40 +34,27 @@ final readonly class SodiumSecretCipher implements SecretCipher
 
     public function decrypt(string $ciphertext, Workspace $workspace, SecretName $name): string
     {
-        if (str_starts_with($ciphertext, self::LEGACY_VERSION)) {
-            return $this->open($ciphertext, self::LEGACY_VERSION, \SODIUM_CRYPTO_SECRETBOX_NONCEBYTES, static fn (string $sealed, string $nonce, string $key): string|false => sodium_crypto_secretbox_open($sealed, $nonce, $key));
-        }
-
         if (!str_starts_with($ciphertext, self::VERSION)) {
             throw new \RuntimeException('Unknown secret format.');
         }
 
-        $binding = $this->boundTo($workspace, $name);
-
-        return $this->open($ciphertext, self::VERSION, \SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES, static fn (string $sealed, string $nonce, string $key): string|false => sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($sealed, $binding, $nonce, $key));
-    }
-
-    private function boundTo(Workspace $workspace, SecretName $name): string
-    {
-        return $workspace->id()->toRfc4122().':'.$name->value;
-    }
-
-    /**
-     * @param \Closure(string, string, string): (string|false) $opener
-     */
-    private function open(string $ciphertext, string $version, int $nonceBytes, \Closure $opener): string
-    {
-        $payload = base64_decode(substr($ciphertext, \strlen($version)), true);
+        $payload = base64_decode(substr($ciphertext, \strlen(self::VERSION)), true);
+        $nonceBytes = \SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
         if (false === $payload || \strlen($payload) <= $nonceBytes) {
             throw new \RuntimeException('Corrupted secret.');
         }
 
-        $plaintext = $opener(substr($payload, $nonceBytes), substr($payload, 0, $nonceBytes), $this->key());
+        $plaintext = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(substr($payload, $nonceBytes), $this->boundTo($workspace, $name), substr($payload, 0, $nonceBytes), $this->key());
         if (false === $plaintext) {
             throw new \RuntimeException('Secret cannot be decrypted with the current APP_ENCRYPTION_KEY, workspace and name.');
         }
 
         return $plaintext;
+    }
+
+    private function boundTo(Workspace $workspace, SecretName $name): string
+    {
+        return $workspace->id()->toRfc4122().':'.$name->value;
     }
 
     private function key(): string
