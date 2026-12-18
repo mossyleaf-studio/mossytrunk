@@ -1,19 +1,48 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const api = { post: vi.fn(() => Promise.resolve({})), load: vi.fn(() => Promise.resolve()) };
+const api = { post: vi.fn(() => Promise.resolve({})), load: vi.fn(() => Promise.resolve()), peek: vi.fn(() => Promise.resolve({ reference: 'REF-1' })) };
 vi.mock('./useApi.ts', () => ({ useApi: () => api }));
 
 const { useProducts } = await import('./useProducts.js');
+const { useProductDesign } = await import('./useProductDesign.ts');
+const { useReferenceSuggestion } = await import('./useReferenceSuggestion.ts');
 
 describe('designProduct', () => {
     it('creates a design when no design is attached', () => {
-        useProducts().designProduct('p1', { gabaritId: 'g1', designId: null });
+        useProductDesign().designProduct('p1', { gabaritId: 'g1', designId: null });
         expect(api.post).toHaveBeenLastCalledWith('/api/products/p1/design', { gabaritId: 'g1' });
     });
 
     it('attaches even when no design is chosen yet, so the API refuses it', () => {
-        useProducts().designProduct('p1', { gabaritId: 'g1', designId: '' });
+        useProductDesign().designProduct('p1', { gabaritId: 'g1', designId: '' });
         expect(api.post).toHaveBeenLastCalledWith('/api/products/p1/attach-design', { designId: '', gabaritId: 'g1' });
+    });
+});
+
+describe('suggestReference', () => {
+    it('asks nothing for a blank name', async () => {
+        expect(await useReferenceSuggestion().suggestReference('  ', 't1')).toBe('');
+        expect(api.peek).not.toHaveBeenCalled();
+    });
+
+    it('asks for the reference of a name and a type', async () => {
+        expect(await useReferenceSuggestion().suggestReference('Aurore', null)).toBe('REF-1');
+        expect(api.peek).toHaveBeenLastCalledWith('/api/products/reference-suggestion?name=Aurore&typeId=');
+    });
+});
+
+describe('derived lists', () => {
+    it('keeps active articles apart from supplies', () => {
+        const { products, activeArticles, activeSupplies, activeProducts } = useProducts();
+        products.value = [
+            { id: 'a', kind: 'article', archived: false },
+            { id: 'b', kind: 'article', archived: true },
+            { id: 'c', kind: 'supply', archived: false },
+        ] as never[];
+
+        expect(activeArticles.value.map((product: { id: string }) => product.id)).toEqual(['a']);
+        expect(activeSupplies.value.map((product: { id: string }) => product.id)).toEqual(['c']);
+        expect(activeProducts.value.map((product: { id: string }) => product.id)).toEqual(['a', 'c']);
     });
 });
 

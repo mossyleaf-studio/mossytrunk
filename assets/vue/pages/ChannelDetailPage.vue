@@ -20,6 +20,7 @@ import { mainChannelOf } from '../composables/useChannelPrices.js';
 import { leaveAfterSave } from '../composables/useNavigation.js';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl, queryText } from '../composables/useQueryState.js';
+import { useProductBatch } from '../composables/useProductBatch.ts';
 import { useProducts } from '../composables/useProducts.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { useServices } from '../composables/useServices.js';
@@ -36,7 +37,8 @@ const salesChannels = useSalesChannels();
 const { run } = useMutation({ reload: () => loadChannel() });
 const done = useSaved({ reload: () => loadChannel() });
 const services = useServices();
-const { activeArticles, activeSupplies, loadError: productsError, load: loadProducts, batchUpdate } = useProducts();
+const { activeArticles, activeSupplies, loadError: productsError, load: loadProducts } = useProducts();
+const { batchUpdate } = useProductBatch();
 
 const channel = ref(null);
 const channelError = ref(null);

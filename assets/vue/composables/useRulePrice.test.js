@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import fixture from '../../../tests/Fixtures/rule-price.json';
 
 vi.mock('../i18n/index.js', () => ({ t: (key) => key }));
 
@@ -78,5 +79,11 @@ describe('savingOn', () => {
     it('rounds a percentage to the cent like the PHP DiscountAction', () => {
         expect(savingOn(3400, { kind: 'percentOff', value: 1000 })).toBe(340);
         expect(savingOn(100, { kind: 'percentOff', value: 3333 })).toBe(33);
+    });
+});
+
+describe('savingOn shared fixture', () => {
+    it.each(fixture.saving)('saves $expected with $kind $value on $regular', ({ kind, value, regular, expected }) => {
+        expect(savingOn(regular, { kind, value })).toBe(expected);
     });
 });

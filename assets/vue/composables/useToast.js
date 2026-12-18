@@ -18,7 +18,7 @@ function dismiss(id) {
     }
 }
 
-async function attempt(action, successMessage = null) {
+async function attempt(action, successMessage = '') {
     try {
         await action();
         if (successMessage) push('success', successMessage);

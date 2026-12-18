@@ -1,0 +1,15 @@
+{
+    "derived": [
+        {"base": 1500, "unit": "percent", "adjustment": 10, "sent": 10, "expected": 1650},
+        {"base": 400, "unit": "percent", "adjustment": -8.33, "sent": -8.33, "expected": 367},
+        {"base": 1234, "unit": "percent", "adjustment": 12.8, "sent": 12.8, "expected": 1392},
+        {"base": 1001, "unit": "percent", "adjustment": -12.5, "sent": -12.5, "expected": 876},
+        {"base": 5, "unit": "percent", "adjustment": 50, "sent": 50, "expected": 8},
+        {"base": 5, "unit": "percent", "adjustment": -50, "sent": -50, "expected": 2},
+        {"base": 1500, "unit": "percent", "adjustment": 0, "sent": 0, "expected": 1500},
+        {"base": 1500, "unit": "cents", "adjustment": 1.5, "sent": 150, "expected": 1650},
+        {"base": 1500, "unit": "cents", "adjustment": -1, "sent": -100, "expected": 1400},
+        {"base": 1500, "unit": "cents", "adjustment": 0.1, "sent": 10, "expected": 1510},
+        {"base": 1500, "unit": "cents", "adjustment": 0, "sent": 0, "expected": 1500}
+    ]
+}

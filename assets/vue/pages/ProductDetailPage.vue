@@ -22,7 +22,9 @@ import { formatRatio } from '../composables/useMoney.ts';
 import { leaveAfterSave } from '../composables/useNavigation.js';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.js';
-import { useProducts } from '../composables/useProducts.js';
+import { useProductCrud } from '../composables/useProductCrud.ts';
+import { useProductDesign } from '../composables/useProductDesign.ts';
+import { useProductPrices } from '../composables/useProductPrices.ts';
 import { useProductTypes } from '../composables/useProductTypes.js';
 import { useSalesChannels } from '../composables/useSalesChannels.js';
 import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../composables/useChannelPrices.js';
@@ -34,7 +36,9 @@ const props = defineProps({
     productId: { type: String, required: true },
 });
 
-const { loadOne, update, designProduct, savePrice, forgetPrice } = useProducts();
+const { loadOne, update } = useProductCrud();
+const { designProduct } = useProductDesign();
+const { savePrice, forgetPrice } = useProductPrices();
 const { restock } = useStock();
 const { gabarits, loadError: gabaritsError, load: loadGabarits } = useGabarits();
 const { board, loadError: boardError, load: loadBoard } = useDesignBoard();
