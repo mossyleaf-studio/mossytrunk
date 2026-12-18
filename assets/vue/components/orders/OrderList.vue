@@ -9,7 +9,7 @@ import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import PaymentMethod from './PaymentMethod.vue';
-import { useCheckedRange } from '../../composables/useCheckedRange.ts';
+import { toggleIds, useCheckedRange } from '../../composables/useCheckedRange.ts';
 import { formatDay, formatTime } from '../../composables/useDate.ts';
 
 const props = defineProps({
@@ -50,14 +50,8 @@ const idsByDay = computed(() => Map.groupBy(props.orders, dayKey));
 const dayIds = (order) => (idsByDay.value.get(dayKey(order)) ?? []).map((dayOrder) => dayOrder.id);
 const dayChecked = (order) => dayIds(order).every((id) => checkedSet.value.has(id));
 
-function checkDay(order, checked) {
-    const ids = new Set(dayIds(order));
-    checkedIds.value = checked ? [...new Set([...checkedIds.value, ...ids])] : checkedIds.value.filter((id) => !ids.has(id));
-}
-
-function checkAll(checked) {
-    checkedIds.value = checked ? props.orders.map((order) => order.id) : [];
-}
+const checkDay = (order, checked) => { checkedIds.value = toggleIds(checkedIds.value, dayIds(order), checked); };
+const checkAll = (checked) => { checkedIds.value = toggleIds(checkedIds.value, props.orders.map((order) => order.id), checked); };
 
 const { noteShift, setChecked } = useCheckedRange(checkedIds, () => grouped.value.map((order) => order.id));
 

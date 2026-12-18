@@ -43,7 +43,7 @@ The colour marks the type everywhere it is shown (product list and filters, dash
 
 ## Filters & batch edit
 
-The product list can be filtered by type (chips) and text. When a type with variants is chosen, its variants appear as a second row of chips: picking some keeps the products having one of them, and the stock column then shows **only the stock of those variants**. Ticked products (« Tout sélectionner » ticks what is visible)
+The product list can be filtered by type (chips) and text. When a type with variants is chosen, its variants appear as a second row of chips: picking some keeps the products having one of them, and the stock column then shows **only the stock of those variants**. Ticked products (« Tout sélectionner » ticks or unticks what is visible only; search, filters and page keep the ticked products, the floating selection bar says « dont N masqués par les filtres » and the deletion confirmation names them, batch edit and deletion act on every ticked product, hidden ones included)
 can be edited together: selling price (optionally **starting on a past day**: the price is then recorded in the history at that day, P18, and becomes current only when no later entry exists; today or empty = from now), the price on one sales channel (fixed, or from another channel ± € / % — see [channels.md](channels.md) C7), « Alerte stock bas » (empty keeps each product's threshold), type, variants to add (a variant every selected product already has is not offered; skipped on the products already having it), variants to remove. The batch form opens without focusing a field, so a tablet does not pop its keyboard up when only the type or variants change.
 
 | # | Rule | Where | Tests |

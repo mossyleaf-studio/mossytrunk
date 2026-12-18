@@ -8,6 +8,7 @@ type OnChecked<Result> = (ids: string[]) => Promise<Result>;
 
 interface Options {
     orders: Ref<Totalled[]>;
+    visible: Ref<{ id: string }[]>;
     channels: Ref<SalesChannel[]>;
     clearOn: WatchSource[];
     run: <Result>(action: () => Promise<Result>, message: (result: Result) => string) => Promise<boolean>;
@@ -15,11 +16,16 @@ interface Options {
     recomputeCharges: OnChecked<{ updated: number }>;
 }
 
-export function useOrderSelection({ orders, channels, clearOn, run, removeSelected, recomputeCharges }: Options) {
+export function useOrderSelection({ orders, visible, channels, clearOn, run, removeSelected, recomputeCharges }: Options) {
     const checkedIds = ref<string[]>([]);
     const { channel: checkedChannel, supplyBlocker } = useCheckedChannel(orders, checkedIds, channels);
 
     const checkedTotals = computed(() => sumChecked(orders.value, checkedIds.value));
+
+    const hiddenCount = computed(() => {
+        const listed = new Set(visible.value.map((order) => order.id));
+        return checkedIds.value.filter((id) => !listed.has(id)).length;
+    });
 
     const clear = () => { checkedIds.value = []; };
     async function runOnChecked<Result>(action: OnChecked<Result>, message: (result: Result) => string) {
@@ -32,6 +38,7 @@ export function useOrderSelection({ orders, channels, clearOn, run, removeSelect
         checkedIds,
         checkedChannel,
         checkedTotals,
+        hiddenCount,
         supplyBlocker,
         clear,
         deleteChecked: () => runOnChecked(removeSelected, ({ deleted }) => t('orders.selection.deleted', deleted)),

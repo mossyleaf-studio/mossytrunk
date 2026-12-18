@@ -68,6 +68,14 @@ const selectedProducts = computed(() => {
     const selected = new Set(filters.selectedIds.value);
     return products.value.filter((product) => selected.has(product.id));
 });
+const selectionSummary = computed(() => {
+    const summary = t('products.selection.count', filters.selectedIds.value.length);
+    return filters.hiddenSelectedCount.value > 0 ? `${summary}, ${t('products.selection.hidden', filters.hiddenSelectedCount.value)}` : summary;
+});
+const deleteMessage = computed(() => [
+    filters.hiddenSelectedCount.value > 0 ? t('products.selection.hiddenWarning', filters.hiddenSelectedCount.value) : '',
+    t('products.selection.deleteMessage'),
+].filter(Boolean).join(' '));
 const submitMove = (payload: Record<string, unknown>) => (moving.value ? moveVariant(moving.value.id, payload) : Promise.resolve());
 const submitBatch = (changes: Record<string, unknown>) => batchUpdate({ productIds: filters.selectedIds.value, ...changes });
 
@@ -159,23 +167,7 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
                 :variant-options="filters.variantOptions.value"
                 :count="t('products.list.count', filters.filtered.value.length)"
                 :result-label="t('products.list.count', filters.filtered.value.length)"
-                :selecting="filters.selectedIds.value.length > 0"
-            >
-                <template #selection>
-                    <SelectionBar :summary="t('products.selection.count', filters.selectedIds.value.length)" @clear="filters.clearSelection">
-                        <BaseButton variant="secondary" @click="batchOpen = true">{{ t('products.selection.edit') }}</BaseButton>
-                        <ConfirmButton
-                            variant="danger"
-                            destructive
-                            :label="t('products.selection.delete')"
-                            :title="t('products.selection.confirmDelete', filters.selectedIds.value.length)"
-                            :confirm-label="t('products.selection.deleteConfirm', filters.selectedIds.value.length)"
-                            :message="t('products.selection.deleteMessage')"
-                            @confirm="onRemoveSelected"
-                        />
-                    </SelectionBar>
-                </template>
-            </ProductFilters>
+            />
             <FilterTags :tags="productTags" @remove="filters.removeTag" @clear="filters.clearTags" />
             <ProductCaption
                 v-model:low-stock="filters.lowStock.value"
@@ -206,6 +198,18 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
                 @archive="onArchive"
                 @restore="onRestore"
             />
+            <SelectionBar v-if="filters.selectedIds.value.length > 0" :summary="selectionSummary" @clear="filters.clearSelection">
+                <BaseButton variant="secondary" @click="batchOpen = true">{{ t('products.selection.edit') }}</BaseButton>
+                <ConfirmButton
+                    variant="danger"
+                    destructive
+                    :label="t('products.selection.delete')"
+                    :title="t('products.selection.confirmDelete', filters.selectedIds.value.length)"
+                    :confirm-label="t('products.selection.deleteConfirm', filters.selectedIds.value.length)"
+                    :message="deleteMessage"
+                    @confirm="onRemoveSelected"
+                />
+            </SelectionBar>
         </BaseCard>
 
         <FormModal v-model:open="modalOpen" size="lg" :context="productSummary" :title="modalTitle">

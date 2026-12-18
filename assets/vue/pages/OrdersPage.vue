@@ -51,10 +51,11 @@ const servicesToLink = computed(() => importers.value.flatMap((importer) => {
     const count = importer.service.connection?.itemsToLink;
     return count ? [{ label: importer.service.label, count }] : [];
 }));
-const { checkedIds, checkedChannel, checkedTotals, supplyBlocker, clear: clearChecked, deleteChecked, recomputeChecked } = useOrderSelection({
+const { checkedIds, checkedChannel, checkedTotals, hiddenCount, supplyBlocker, clear: clearChecked, deleteChecked, recomputeChecked } = useOrderSelection({
     orders,
+    visible,
     channels,
-    clearOn: [eventFilter, search, unassigned, channel],
+    clearOn: [eventFilter],
     run,
     removeSelected,
     recomputeCharges,
@@ -63,11 +64,18 @@ const shownTotal = computed(() => sumOrders(visible.value).total);
 const countLabel = computed(() => t('orders.list.count', visible.value.length));
 const totalLabel = computed(() => formatCents(shownTotal.value));
 const resultLabel = computed(() => t('orders.list.dayCount', visible.value.length));
-const selectionSummary = computed(() => t('orders.selection.summary', {
-    count: checkedIds.value.length,
-    total: formatCents(checkedTotals.value.total),
-    profit: formatCents(checkedTotals.value.profit),
-}, checkedIds.value.length));
+const selectionSummary = computed(() => {
+    const summary = t('orders.selection.summary', {
+        count: checkedIds.value.length,
+        total: formatCents(checkedTotals.value.total),
+        profit: formatCents(checkedTotals.value.profit),
+    }, checkedIds.value.length);
+    return hiddenCount.value > 0 ? `${summary}, ${t('orders.selection.hidden', hiddenCount.value)}` : summary;
+});
+const deleteMessage = computed(() => [
+    hiddenCount.value > 0 ? t('orders.selection.hiddenWarning', hiddenCount.value) : '',
+    t('orders.selection.deleteMessage', checkedIds.value.length),
+].filter(Boolean).join(' '));
 const formOpen = ref(false);
 const lastPlacedId = ref<string>();
 const supplyOpen = ref(false);
@@ -117,21 +125,7 @@ onMounted(async () => {
         <ExternalItemsNotice v-if="servicesToLink.length" class="orders-page__problem" :services="servicesToLink" />
 
         <BaseCard>
-            <SelectionBar v-if="checkedIds.length > 0" :summary="selectionSummary" @clear="clearChecked">
-                <BaseButton variant="secondary" @click="recomputeChecked">{{ t('orders.selection.recompute') }}</BaseButton>
-                <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlocker" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>
-                <ConfirmButton
-                    variant="danger"
-                    destructive
-                    :label="t('orders.selection.delete')"
-                    :title="t('orders.selection.confirmDelete', checkedIds.length)"
-                    :confirm-label="t('orders.selection.deleteConfirm', checkedIds.length)"
-                    :message="t('orders.selection.deleteMessage', checkedIds.length)"
-                    @confirm="deleteChecked"
-                />
-            </SelectionBar>
             <OrderFilters
-                v-else
                 v-model:search="search"
                 v-model:unassigned="unassigned"
                 v-model:channel="channel"
@@ -145,6 +139,19 @@ onMounted(async () => {
             />
             <FilterTags :tags="channelTags" @remove="removeChannel" @clear="channel = []" />
             <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="listError ?? undefined" @retry="reloadList" @reset="reset" />
+            <SelectionBar v-if="checkedIds.length > 0" :summary="selectionSummary" @clear="clearChecked">
+                <BaseButton variant="secondary" @click="recomputeChecked">{{ t('orders.selection.recompute') }}</BaseButton>
+                <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlocker" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>
+                <ConfirmButton
+                    variant="danger"
+                    destructive
+                    :label="t('orders.selection.delete')"
+                    :title="t('orders.selection.confirmDelete', checkedIds.length)"
+                    :confirm-label="t('orders.selection.deleteConfirm', checkedIds.length)"
+                    :message="deleteMessage"
+                    @confirm="deleteChecked"
+                />
+            </SelectionBar>
         </BaseCard>
 
         <FormModal v-model:open="supplyOpen" size="md" :context="t('orders.selection.count', checkedIds.length)" :title="t('orders.supplies.add')">

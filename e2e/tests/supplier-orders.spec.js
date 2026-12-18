@@ -474,7 +474,7 @@ test('the received quantity of a line of a received order shows what it is on de
     await expectHeadingOver(rows.locator('.supplier-order-rows__heading--price'), price);
 });
 
-test('the selection bar stays at the top of the lines and never covers the products subtotal', async ({ page, request }) => {
+test('the selection bar floats at the bottom of the form above the actions and never covers them', async ({ page, request }) => {
     const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
     const products = await Promise.all(['Renard', 'Loup', 'Chouette', 'Badge', 'Lynx', 'Cerf'].map((name) => createProduct(request, { name: unique(name), sellingPrice: 500 })));
     await page.setViewportSize({ width: 1440, height: 1300 });
@@ -490,6 +490,10 @@ test('the selection bar stays at the top of the lines and never covers the produ
     await form.getByRole('checkbox', { name: `Sélectionner ${products[0].name}` }).click();
     await form.getByRole('checkbox', { name: `Sélectionner ${products[1].name}` }).click();
 
-    await expect(form.getByRole('region', { name: 'Sélection' })).toBeInViewport();
-    await expect(form.locator('.supplier-order-lines__subtotal')).toBeInViewport();
+    const bar = form.getByRole('region', { name: 'Sélection' });
+    await expect(bar).toBeInViewport();
+    const actions = form.getByRole('button', { name: 'Passer la commande' });
+    await expect(actions).toBeInViewport();
+    const [barBox, actionsBox] = [await bar.boundingBox(), await actions.boundingBox()];
+    expect(barBox.y + barBox.height).toBeLessThanOrEqual(actionsBox.y);
 });

@@ -142,7 +142,9 @@
         "recompute": "Recompute channel costs",
         "recomputed": "Costs recomputed for {count} order. | Costs recomputed for {count} orders.",
         "deleteConfirm": "Delete {count} order | Delete {count} orders",
-        "summary": "{count} order selected · {total} · profit {profit} | {count} orders selected · {total} · profit {profit}"
+        "summary": "{count} order selected · {total} · profit {profit} | {count} orders selected · {total} · profit {profit}",
+        "hidden": "{count} hidden by the filters",
+        "hiddenWarning": "{count} order hidden by the filters will be deleted too. | {count} orders hidden by the filters will be deleted too."
     },
     "filters": {
         "searchLabel": "Search orders",

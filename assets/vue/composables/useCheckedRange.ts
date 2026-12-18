@@ -1,3 +1,8 @@
+export function toggleIds(checked: readonly string[], ids: readonly string[], on: boolean) {
+    const target = new Set(ids);
+    return on ? [...new Set([...checked, ...target])] : checked.filter((id) => !target.has(id));
+}
+
 export function useCheckedRange(checkedIds: { value: string[] }, orderedIds: () => string[]) {
     let anchor: string | null = null;
     let extending = false;

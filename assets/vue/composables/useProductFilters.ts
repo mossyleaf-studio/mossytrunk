@@ -1,5 +1,6 @@
 import { computed, ref, watch } from 'vue';
 import { queryFlag, queryList, queryText } from './useQueryState.ts';
+import { toggleIds } from './useCheckedRange.ts';
 import { normalize } from './useSearch.ts';
 import { t } from '../i18n/index.js';
 import type { Product, ProductType } from '../types/product.ts';
@@ -96,13 +97,14 @@ export function useProductFilters<P extends FilterableProduct>(allProducts: Read
     const selectedSet = computed(() => new Set(selectedIds.value));
     const allVisibleSelected = computed(() => filtered.value.length > 0 && filtered.value.every((product) => selectedSet.value.has(product.id)));
 
-    function toggleAllVisible() {
-        const visible = filtered.value.map((p) => p.id);
-        const visibleSet = new Set(visible);
-        selectedIds.value = allVisibleSelected.value
-            ? selectedIds.value.filter((id) => !visibleSet.has(id))
-            : [...new Set([...selectedIds.value, ...visible])];
-    }
+    const hiddenSelectedCount = computed(() => {
+        const listed = new Set(filtered.value.map((product) => product.id));
+        return selectedIds.value.filter((id) => !listed.has(id)).length;
+    });
+
+    const toggleAllVisible = () => {
+        selectedIds.value = toggleIds(selectedIds.value, filtered.value.map((product) => product.id), !allVisibleSelected.value);
+    };
 
     const tags = computed((): (FilterOption & { kind: FilterKind })[] => [
         ...typeOptions.value.filter((option) => typeIds.value.includes(option.value)).map((option) => ({ ...option, kind: 'type' as const })),
@@ -129,5 +131,5 @@ export function useProductFilters<P extends FilterableProduct>(allProducts: Read
 
     const clearSelection = () => { selectedIds.value = []; };
 
-    return { kind, archived, archivedCount, typesOfKind, typeIds, typeOptions, collectionIds, collectionOptions, variantOptions, tags, removeTag, clearTags, filtering, reset, variants, search, missingCost, missingCostCount, lowStock, lowStockCount, filtered, selectedIds, allVisibleSelected, toggleAllVisible, clearSelection };
+    return { kind, archived, archivedCount, typesOfKind, typeIds, typeOptions, collectionIds, collectionOptions, variantOptions, tags, removeTag, clearTags, filtering, reset, variants, search, missingCost, missingCostCount, lowStock, lowStockCount, filtered, selectedIds, hiddenSelectedCount, allVisibleSelected, toggleAllVisible, clearSelection };
 }
