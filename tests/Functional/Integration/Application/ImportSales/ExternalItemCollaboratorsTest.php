@@ -26,6 +26,7 @@ use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
 use App\Sales\Application\CreateChannel\CreateChannelHandler;
 use App\Sales\Domain\ChannelKind;
+use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -169,7 +170,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
         $again = $memory->remember($memory->find($line->externalRef, null), 'Mousse v2', null, $line);
 
         self::assertSame([$first, 'Mousse v2', 1], [$again, $again->label(), $memory->itemsToLink()]);
-        $first->link(new Ulid(), null);
+        $first->link(new ItemKey(new Ulid(), null));
         self::assertSame(0, $memory->itemsToLink());
     }
 
@@ -201,7 +202,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
     private function rememberedLinkedTo(string $productId, ?string $variant): ExternalItem
     {
         $item = ExternalItem::seen($this->workspace, 'sumup', ExternalItem::keyOf('etsy badge', null), 'etsy badge', 'Etsy Badge', null, new \DateTimeImmutable());
-        $item->link(new Ulid($productId), $variant);
+        $item->link(new ItemKey(new Ulid($productId), $variant));
 
         return $item;
     }

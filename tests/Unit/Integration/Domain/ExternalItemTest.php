@@ -61,7 +61,7 @@ final class ExternalItemTest extends TestCase
         self::assertFalse($item->isLinked());
 
         $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
-        $item->link($tote->id(), 'Noir');
+        $item->link(new ItemKey($tote->id(), 'Noir'));
 
         self::assertTrue($item->isLinked());
         self::assertTrue($item->isSingle());
@@ -118,8 +118,8 @@ final class ExternalItemTest extends TestCase
         $bag = Product::create(TestWorkspace::get(), 'BAG', 'Sac', Money::cents(2_000), TestProductType::get(), TestMoment::get());
         $item->linkAll([new LinkedComponent(new ItemKey($tote->id(), 'Vert'), 1, 'Tote — Vert'), new LinkedComponent(new ItemKey($sticker->id(), null), 2, 'Sticker')]);
 
-        $item->relink($tote->id(), 'Noir', $bag->id(), null);
-        $item->relink($tote->id(), 'vert', $bag->id(), null);
+        $item->relink(new ItemKey($tote->id(), 'Noir'), new ItemKey($bag->id(), null));
+        $item->relink(new ItemKey($tote->id(), 'vert'), new ItemKey($bag->id(), null));
 
         self::assertEquals([[$sticker->id(), null, 2], [$bag->id(), null, 1]], self::components($item));
     }
@@ -137,8 +137,8 @@ final class ExternalItemTest extends TestCase
             new LinkedComponent(new ItemKey($bag->id(), null), 3, 'Sac'),
         ]);
 
-        $item->relink($tote->id(), 'Noir', $tote->id(), 'vert');
-        $item->relink($sticker->id(), null, $bag->id(), null);
+        $item->relink(new ItemKey($tote->id(), 'Noir'), new ItemKey($tote->id(), 'vert'));
+        $item->relink(new ItemKey($sticker->id(), null), new ItemKey($bag->id(), null));
 
         self::assertEquals([[$tote->id(), 'Vert', 3], [$bag->id(), null, 4]], self::components($item));
     }

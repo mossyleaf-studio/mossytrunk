@@ -46,7 +46,7 @@ final readonly class DoctrineExternalItemRepository implements ExternalItemRepos
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('item', 'component')->from(ExternalItem::class, 'item'), 'item')
             ->leftJoin('item.components', 'component')
-            ->andWhere('item.id IN (SELECT IDENTITY(linked.item) FROM '.ExternalItemComponent::class.' linked WHERE linked.productId = :product)')
+            ->andWhere('item.id IN (SELECT IDENTITY(linked.item) FROM '.ExternalItemComponent::class.' linked WHERE linked.itemKey.productId = :product)')
             ->setParameter('product', $productId, UlidType::NAME)
             ->getQuery()
             ->getResult();

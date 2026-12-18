@@ -12,6 +12,7 @@ use App\Order\Domain\RecordedFigures;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\ChannelRate;
+use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OrderCharge;
 use App\Shared\Domain\SellableItem;
@@ -58,7 +59,7 @@ final class RecordedFiguresTest extends TestCase
             new OrderLine($order, $item('Print', 2_000), 3, Money::cents(1_500)),
             new OrderLine($order, $item('Keychain', 2_000), 2, Money::cents(500)),
         ];
-        $supplies = [new OrderSupply($order, new Ulid(), $item('Sleeve', 0), 3, Money::cents(300))];
+        $supplies = [new OrderSupply($order, new ItemKey(new Ulid(), null), $item('Sleeve', 0), 3, Money::cents(300))];
 
         return RecordedFigures::of($lines, $supplies, [new AppliedDiscount('Pack', Money::cents(1_000))], Money::zero(), $billing);
     }

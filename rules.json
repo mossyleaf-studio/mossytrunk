@@ -272,7 +272,7 @@
         "src/Purchasing/Domain/SupplierOrderMerge.php": ["supplier", "status", "exchangeRate"]
     },
     "bareStrings": {
-        "variant": 53
+        "variant": 45
     },
     "spacingScale": {
         "assets/vue/components/dashboard/BestSellers.vue": 1,

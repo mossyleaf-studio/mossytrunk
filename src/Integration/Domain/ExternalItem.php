@@ -92,10 +92,10 @@ class ExternalItem
         return $text;
     }
 
-    public function link(Ulid $productId, ?string $variant): void
+    public function link(ItemKey $key): void
     {
         $this->unlink();
-        $this->place(new ItemKey($productId, $variant), 1);
+        $this->place($key, 1);
     }
 
     /**
@@ -118,22 +118,22 @@ class ExternalItem
         }
     }
 
-    public function relink(Ulid $productId, ?string $variant, Ulid $toProductId, ?string $toVariant): void
+    public function relink(ItemKey $from, ItemKey $to): void
     {
-        $moved = $this->components->findFirst(static fn (int $key, ExternalItemComponent $component): bool => $component->isOf($productId, $variant));
+        $moved = $this->components->findFirst(static fn (int $key, ExternalItemComponent $component): bool => $component->isFor($from));
         if (null === $moved) {
             return;
         }
 
         $this->components->removeElement($moved);
-        $this->place(new ItemKey($toProductId, $toVariant), $moved->quantity());
+        $this->place($to, $moved->quantity());
     }
 
     private function place(ItemKey $item, int $quantity): void
     {
-        $twin = $this->components->findFirst(static fn (int $key, ExternalItemComponent $component): bool => $component->isOf($item->productId, $item->variant));
+        $twin = $this->components->findFirst(static fn (int $key, ExternalItemComponent $component): bool => $component->isFor($item));
         if (null === $twin) {
-            $this->components->add(new ExternalItemComponent($this, $item->productId, $item->variant, $quantity));
+            $this->components->add(new ExternalItemComponent($this, $item, $quantity));
 
             return;
         }

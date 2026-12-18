@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Integration\Domain;
 
-use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\ItemKey;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -22,27 +22,23 @@ class ExternalItemComponent
     #[ORM\JoinColumn(name: 'external_item_id', nullable: false, onDelete: 'CASCADE')]
     private ExternalItem $item;
 
-    #[ORM\Column(type: UlidType::NAME)]
-    private Ulid $productId;
-
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $variant;
+    #[ORM\Embedded(class: ItemKey::class, columnPrefix: false)]
+    private ItemKey $itemKey;
 
     #[ORM\Column]
     private int $quantity;
 
-    public function __construct(ExternalItem $item, Ulid $productId, ?string $variant, int $quantity)
+    public function __construct(ExternalItem $item, ItemKey $key, int $quantity)
     {
         $this->id = new Ulid();
         $this->item = $item;
-        $this->productId = $productId;
-        $this->variant = $variant;
+        $this->itemKey = $key;
         $this->quantity = $quantity;
     }
 
-    public function isOf(Ulid $productId, ?string $variant): bool
+    public function isFor(ItemKey $key): bool
     {
-        return $this->productId->equals($productId) && VariantLabel::same($this->variant, $variant);
+        return $this->itemKey->equals($key);
     }
 
     public function absorb(int $quantity): void
@@ -52,12 +48,12 @@ class ExternalItemComponent
 
     public function productId(): Ulid
     {
-        return $this->productId;
+        return $this->itemKey->productId;
     }
 
     public function variant(): ?string
     {
-        return $this->variant;
+        return $this->itemKey->variant;
     }
 
     public function quantity(): int

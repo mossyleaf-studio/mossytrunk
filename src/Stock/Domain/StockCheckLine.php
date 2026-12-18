@@ -25,11 +25,8 @@ class StockCheckLine
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private StockCheck $check;
 
-    #[ORM\Column(type: UlidType::NAME)]
-    private Ulid $productId;
-
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $variant;
+    #[ORM\Embedded(class: ItemKey::class, columnPrefix: false)]
+    private ItemKey $itemKey;
 
     #[ORM\Column(length: 255)]
     private string $label;
@@ -59,8 +56,7 @@ class StockCheckLine
     {
         $this->id = new Ulid();
         $this->check = $check;
-        $this->productId = $item->product()->id();
-        $this->variant = $item->variant();
+        $this->itemKey = new ItemKey($item->product()->id(), $item->variant());
         $this->label = $label;
         $this->expected = $correction->expected;
         $this->counted = $correction->counted;
@@ -128,21 +124,20 @@ class StockCheckLine
 
     private function itemAt(Ulid $moment): ItemKey
     {
-        return $this->moves->itemAt($moment, new ItemKey($this->productId, $this->variant));
+        return $this->moves->itemAt($moment, $this->itemKey);
     }
 
-    public function moveTo(SellableItem $to, bool $supply, Ulid $moment): void
+    public function moveTo(ItemKey $to, SellableItem $item, bool $supply, Ulid $moment): void
     {
-        $this->moves = $this->moves->from(new ItemKey($this->productId, $this->variant), $moment);
-        $this->productId = $to->productId ?? throw new \LogicException('A line moves onto a known product.');
-        $this->variant = $to->variant;
-        $this->label = $to->label();
+        $this->moves = $this->moves->from($this->itemKey, $moment);
+        $this->itemKey = $to;
+        $this->label = $item->label();
         $this->supply = $supply;
     }
 
     public function isFor(ItemKey $key): bool
     {
-        return new ItemKey($this->productId, $this->variant)->equals($key);
+        return $this->itemKey->equals($key);
     }
 
     public function missing(): int
@@ -177,12 +172,12 @@ class StockCheckLine
 
     public function productId(): Ulid
     {
-        return $this->productId;
+        return $this->itemKey->productId;
     }
 
     public function variant(): ?string
     {
-        return $this->variant;
+        return $this->itemKey->variant;
     }
 
     public function label(): string

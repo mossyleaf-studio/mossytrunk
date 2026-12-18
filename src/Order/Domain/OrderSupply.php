@@ -28,11 +28,8 @@ class OrderSupply
     #[ORM\JoinColumn(name: 'order_id', nullable: false, onDelete: 'CASCADE')]
     private Order $order;
 
-    #[ORM\Column(type: UlidType::NAME)]
-    private Ulid $productId;
-
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $variant;
+    #[ORM\Embedded(class: ItemKey::class, columnPrefix: false)]
+    private ItemKey $itemKey;
 
     #[ORM\Column(length: 255)]
     private string $label;
@@ -43,17 +40,16 @@ class OrderSupply
     #[ORM\Embedded(class: Money::class, columnPrefix: 'cost_')]
     private Money $cost;
 
-    public function __construct(Order $order, Ulid $productId, SellableItem $item, int $quantity, Money $cost)
+    public function __construct(Order $order, ItemKey $key, SellableItem $item, int $quantity, Money $cost)
     {
         if ($quantity < 1) {
             throw new InvalidOrderQuantity();
         }
 
         $this->id = new Ulid();
-        $this->takings = Takings::at(new Ulid(), $quantity, new ItemKey($productId, $item->variant));
+        $this->takings = Takings::at(new Ulid(), $quantity, $key);
         $this->order = $order;
-        $this->productId = $productId;
-        $this->variant = $item->variant;
+        $this->itemKey = $key;
         $this->label = $item->label();
         $this->quantity = $this->takings->quantity();
         $this->cost = $cost;
@@ -61,7 +57,7 @@ class OrderSupply
 
     public function isFor(ItemKey $key): bool
     {
-        return new ItemKey($this->productId, $this->variant)->equals($key);
+        return $this->itemKey->equals($key);
     }
 
     public function add(Takings $taken, Money $cost): void
@@ -111,12 +107,17 @@ class OrderSupply
 
     public function productId(): Ulid
     {
-        return $this->productId;
+        return $this->itemKey->productId;
     }
 
     public function variant(): ?string
     {
-        return $this->variant;
+        return $this->itemKey->variant;
+    }
+
+    public function key(): ItemKey
+    {
+        return $this->itemKey;
     }
 
     public function label(): string

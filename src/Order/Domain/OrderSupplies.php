@@ -29,7 +29,7 @@ final readonly class OrderSupplies
         $key = $supply->key() ?? throw new SupplyNotOnChannel($supply->label(), $this->order->reference());
         $twin = $this->supplies->findFirst(static fn (int $position, OrderSupply $held): bool => $held->isFor($key));
         if (null === $twin) {
-            $this->supplies->add(new OrderSupply($this->order, $key->productId, $supply, $quantity, $cost));
+            $this->supplies->add(new OrderSupply($this->order, $key, $supply, $quantity, $cost));
         } else {
             $twin->add(Takings::at(new Ulid(), $quantity, $key), $cost);
         }
@@ -50,7 +50,7 @@ final readonly class OrderSupplies
     public function absorb(array $others): void
     {
         foreach ($others as $supply) {
-            $twin = $this->supplies->findFirst(static fn (int $key, OrderSupply $held): bool => $held->isFor(new ItemKey($supply->productId(), $supply->variant())));
+            $twin = $this->supplies->findFirst(static fn (int $key, OrderSupply $held): bool => $held->isFor($supply->key()));
             if (null === $twin) {
                 $this->supplies->add($supply->copyInto($this->order));
             } else {
