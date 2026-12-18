@@ -49,6 +49,9 @@ class OrderLine
     #[ORM\Column]
     private int $quantity;
 
+    #[ORM\Column]
+    private bool $outsideCatalogue;
+
     #[ORM\Embedded(class: Money::class, columnPrefix: 'discount_')]
     private Money $discount;
 
@@ -67,6 +70,7 @@ class OrderLine
         $this->unitPrice = $item->sellingPrice;
         $this->costCents = $cost?->amount();
         $this->quantity = $this->takings->quantity();
+        $this->outsideCatalogue = $item->outsideCatalogue;
         $this->discount = Money::zero();
     }
 
@@ -82,7 +86,7 @@ class OrderLine
 
     public function sellable(): SellableItem
     {
-        return new SellableItem($this->productId, $this->variant, $this->productName, $this->unitPrice, Money::zero(), null);
+        return new SellableItem($this->productId, $this->variant, $this->productName, $this->unitPrice, Money::zero(), null, $this->outsideCatalogue);
     }
 
     public function reassign(SellableItem $item): void
@@ -90,6 +94,7 @@ class OrderLine
         $this->productId = $item->productId;
         $this->variant = $item->variant;
         $this->productName = $item->productName;
+        $this->outsideCatalogue = $item->outsideCatalogue;
     }
 
     public function copyInto(Order $order): self
@@ -104,9 +109,7 @@ class OrderLine
 
     public function identify(SellableItem $item, ?Money $cost): void
     {
-        if (!$this->sellsUnknownProduct()) {
-            throw new LineAlreadyIdentified($this->label());
-        }
+        $this->requireNoProduct();
         if (!$item->isKnown()) {
             throw new UnknownProductChosen();
         }
@@ -114,6 +117,20 @@ class OrderLine
         $this->reassign($item);
         $this->takings = Takings::at(new Ulid(), $this->takings->quantity(), $item->key());
         $this->costCents = $cost?->amount();
+    }
+
+    public function markOutsideCatalogue(): void
+    {
+        $this->requireNoProduct();
+        $this->outsideCatalogue = true;
+        $this->costCents = 0;
+    }
+
+    private function requireNoProduct(): void
+    {
+        if ($this->hasProduct()) {
+            throw new LineAlreadyIdentified($this->label());
+        }
     }
 
     public function hasUnknownCost(): bool
@@ -213,9 +230,19 @@ class OrderLine
         return $this->productId;
     }
 
+    public function hasProduct(): bool
+    {
+        return null !== $this->productId;
+    }
+
     public function sellsUnknownProduct(): bool
     {
-        return null === $this->productId;
+        return null === $this->productId && !$this->outsideCatalogue;
+    }
+
+    public function isOutsideCatalogue(): bool
+    {
+        return $this->outsideCatalogue;
     }
 
     public function variant(): ?string

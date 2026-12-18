@@ -9,6 +9,7 @@ export interface OrderLine {
     total: Cents;
     unitCost: Cents;
     cost: Cents;
+    outsideCatalogue: boolean;
 }
 
 export interface OrderDiscount {

@@ -19,7 +19,7 @@ final class LineSplit
     public static function gap(array $lines, array $items): Money
     {
         foreach ($lines as $line) {
-            if (!$line->sellsUnknownProduct()) {
+            if ($line->hasProduct()) {
                 throw new LineAlreadyIdentified($line->label());
             }
         }

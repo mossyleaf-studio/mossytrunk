@@ -109,6 +109,12 @@ final readonly class OrderLines
         $this->order->recordFigures();
     }
 
+    public function markOutsideCatalogue(Ulid $lineId): void
+    {
+        $this->toIdentify($lineId)->markOutsideCatalogue();
+        $this->order->recordFigures();
+    }
+
     /**
      * @param callable(int, Money): ?Money $newCost
      */

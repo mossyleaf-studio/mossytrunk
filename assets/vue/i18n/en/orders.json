@@ -70,7 +70,11 @@
         "total": "Total",
         "unknownProductHint": "Amount typed on the terminal without a product: it counts in the turnover, not in the stock.",
         "identify": "Identify {label}",
-        "split": "Split {label}"
+        "split": "Split {label}",
+        "markOutsideCatalogue": "Mark {label} as outside the catalogue",
+        "outsideCatalogue": "Outside the catalogue",
+        "outsideCatalogueHint": "Counts in the turnover, with no stock and a cost of €0.",
+        "markedOutsideCatalogue": "“{label}” is now outside the catalogue."
     },
     "list": {
         "empty": "No orders.",

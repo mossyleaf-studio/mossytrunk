@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
 import { createImporter } from './useImport.ts';
 
 vi.mock('./useApi.ts', () => ({ useApi: vi.fn() }));
@@ -71,5 +72,20 @@ describe('createImporter', () => {
         await first;
 
         expect(api.post).toHaveBeenCalledOnce();
+    });
+
+    it('marks an item outside the catalogue instead of linking products and settles it', () => {
+        const api = { post: vi.fn(), load: vi.fn(), put: vi.fn() };
+        const item = { id: 'a', externalRef: 'a', label: 'Mug', variation: null, components: [], outsideCatalogue: false, seenAt: '' };
+        const importer = createImporter({ key: 'etsy' }, api, { success: vi.fn(), error: vi.fn(), warning: vi.fn() }, { items: ref([item, { ...item, id: 'b', outsideCatalogue: true }]) });
+
+        importer.link('a', [], true);
+        importer.link('b', [{ productId: 'p', variant: null, quantity: 1 }]);
+
+        expect(api.put.mock.calls).toEqual([
+            ['/api/services/etsy/items/a/outside-catalogue', undefined],
+            ['/api/services/etsy/items/b', { lines: [{ productId: 'p', variant: null, quantity: 1 }] }],
+        ]);
+        expect(importer.unlinked.value.map(({ id }) => id)).toEqual(['a']);
     });
 });

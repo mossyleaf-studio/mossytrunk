@@ -121,6 +121,7 @@
         "importSales": "Importer les ventes",
         "items": "Articles",
         "itemLinked": "Article « {label} » associé.",
+        "itemOutsideCatalogue": "Article « {label} » marqué hors catalogue.",
         "connect": "Connecter la boutique",
         "disconnect": "Déconnecter",
         "disconnectMessage": "Les commandes déjà importées restent.",

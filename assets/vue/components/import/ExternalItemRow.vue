@@ -13,7 +13,7 @@ const emit = defineEmits(['linked']);
 const { t } = useI18n();
 
 const editing = ref(false);
-const linked = computed(() => props.item.components.length > 0);
+const linked = computed(() => props.item.components.length > 0 || props.item.outsideCatalogue);
 const summary = computed(() => props.item.components
     .map(({ name, variant, quantity }) => `${variant ? `${name} — ${variant}` : name} ×${quantity}`)
     .join(', '));
@@ -30,7 +30,7 @@ function onSaved(item) {
             <div class="external-item__source">
                 <span class="external-item__title" :title="item.label">{{ item.label }}</span>
                 <span v-if="item.variation" class="external-item__variation">{{ item.variation }}</span>
-                <span :class="['external-item__target', { 'external-item__target--missing': !linked }]">{{ linked ? summary : t('import.row.toLink') }}</span>
+                <span :class="['external-item__target', { 'external-item__target--missing': !linked }]">{{ item.outsideCatalogue ? t('import.form.outsideCatalogue') : linked ? summary : t('import.row.toLink') }}</span>
             </div>
             <BaseButton v-if="!editing" :variant="linked ? 'ghost' : 'secondary'" @click="editing = true">{{ linked ? t('common.edit') : t('import.row.link') }}</BaseButton>
         </div>

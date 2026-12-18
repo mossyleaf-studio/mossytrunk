@@ -69,6 +69,33 @@ final class ExternalItemTest extends TestCase
         self::assertSame(['etsy', '548adc11bdfc464de02b921d3cf763c97a1f4abade6eeee94183a3d4b39bb00f'], [$item->service(), $item->itemKey()]);
     }
 
+    public function testAnItemMarkedOutsideTheCatalogueIsSettledWithoutProducts(): void
+    {
+        $item = self::seen('etsy', '7', 'Mug', 'Bleu', new \DateTimeImmutable('2030-01-01'));
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get());
+        $item->link(new ItemKey($tote->id(), null));
+
+        $item->markOutsideCatalogue();
+        $item->markOutsideCatalogue();
+
+        self::assertSame([true, false, true, []], [$item->isLinked(), $item->isSingle(), $item->isOutsideCatalogue(), self::components($item)]);
+    }
+
+    public function testLinkingAnItemOutsideTheCatalogueRemovesTheMark(): void
+    {
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get());
+        $single = self::seen('etsy', '7', 'Mug', null, new \DateTimeImmutable('2030-01-01'));
+        $bundle = self::seen('etsy', '8', 'Set', null, new \DateTimeImmutable('2030-01-01'));
+        $single->markOutsideCatalogue();
+        $bundle->markOutsideCatalogue();
+
+        $single->link(new ItemKey($tote->id(), null));
+        $bundle->linkAll([new LinkedComponent(new ItemKey($tote->id(), null), 2, 'Tote')]);
+
+        self::assertSame([false, true], [$single->isOutsideCatalogue(), $single->isSingle()]);
+        self::assertSame([false, false], [$bundle->isOutsideCatalogue(), $bundle->isSingle()]);
+    }
+
     public function testABundleLinksToSeveralProductsWithTheirQuantities(): void
     {
         $item = self::seen('etsy', '8', 'Lot tote + stickers', null, new \DateTimeImmutable('2030-01-01'));

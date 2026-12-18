@@ -121,6 +121,7 @@
         "importSales": "Import sales",
         "items": "Items",
         "itemLinked": "Item “{label}” linked.",
+        "itemOutsideCatalogue": "Item “{label}” marked as outside the catalogue.",
         "connect": "Connect the shop",
         "disconnect": "Disconnect",
         "disconnectMessage": "Orders already imported are kept.",

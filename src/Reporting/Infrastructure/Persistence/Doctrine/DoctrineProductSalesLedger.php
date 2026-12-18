@@ -25,7 +25,7 @@ final readonly class DoctrineProductSalesLedger implements ProductSalesLedger
 
     public function ofEvent(Ulid $eventId): array
     {
-        return $this->sales('l.product_id, l.variant', 'l.variant', 'o.event_id = :event', ['event' => $eventId->toRfc4122()]);
+        return $this->sales('l.product_id, l.variant, l.outside_catalogue, CASE WHEN l.outside_catalogue THEN l.product_name END', 'l.variant', 'o.event_id = :event', ['event' => $eventId->toRfc4122()]);
     }
 
     public function within(DateRange $period): array

@@ -41,6 +41,7 @@ final class OrderRefundedTest extends TestCase
         yield 'useSupply' => [static fn (Order $order) => $order->supplySet()->add(SellableItem::unknown('Pochette', Money::zero()), 1, Money::cents(10))];
         yield 'returnSupply' => [static fn (Order $order) => $order->supplySet()->remove(new Ulid())];
         yield 'lineToIdentify' => [static fn (Order $order) => $order->lineSet()->toIdentify($order->lines()[0]->id())];
+        yield 'markLineOutsideCatalogue' => [static fn (Order $order) => $order->lineSet()->markOutsideCatalogue($order->lines()[0]->id())];
         yield 'identifyLine' => [static fn (Order $order, Product $created) => $order->lineSet()->identify($order->lines()[0]->id(), $created->sellable(null), null)];
         yield 'splitLine' => [static fn (Order $order, Product $created) => $order->discounts()->splitLine($order->lines()[0]->id(), [new OrderedItem($created->sellable(null), 1)], [], 'Remise', [])];
         yield 'grantDiscount' => [static fn (Order $order) => $order->discounts()->grant(DiscountRule::create(TestWorkspace::get(), 'Cadeau', [], DiscountAction::percentOff(1_000), null, DiscountTrigger::Manual)->grantOn(...))];

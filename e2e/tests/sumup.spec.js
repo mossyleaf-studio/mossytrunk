@@ -72,6 +72,28 @@ test('an amount typed on the terminal is imported without product, then linked t
     await expect(page.getByRole('row').filter({ hasText: 'Tote bag' })).toHaveCount(2);
 });
 
+test('an amount typed on the terminal is marked outside the catalogue in one click and leaves the lines without product', async ({ page, request }) => {
+    await addSumUp(request);
+    await request.post('/api/events', { data: { name: 'Salon de printemps 2030', location: 'Lyon', startDate: '2030-03-14', endDate: '2030-03-15' } });
+    await request.post('/api/services/sumup/import');
+
+    await page.goto('/orders');
+    await choose(page, page.getByRole('combobox', { name: 'Événement' }), 'Salon de printemps 2030');
+    await page.getByRole('row').filter({ hasText: 'TFAKE0002' }).getByRole('link', { name: /^CMD-/ }).click();
+    const total = await page.getByTestId('order-total').innerText();
+
+    await page.getByRole('button', { name: /^Marquer .* hors catalogue/ }).click();
+
+    await expect(page.getByTestId('toast')).toContainText('est maintenant hors catalogue');
+    await expect(page.getByRole('row').filter({ hasText: 'Produit inconnu' })).toContainText('Hors catalogue');
+    await expect(page.getByRole('button', { name: /^Marquer .* hors catalogue/ })).toHaveCount(0);
+    await expect(page.getByTestId('order-total')).toHaveText(total);
+
+    await page.goto('/orders');
+    await choose(page, page.getByRole('combobox', { name: 'Événement' }), 'Salon de printemps 2030');
+    await expect(page.getByRole('row').filter({ hasText: 'TFAKE0002' })).not.toContainText('à associer');
+});
+
 test('an amount typed on the terminal for several items is split into their products, the difference becoming a discount', async ({ page, request }) => {
     await addSumUp(request);
     const badge = await createProduct(request, { name: unique('Badge'), sellingPrice: 150 });

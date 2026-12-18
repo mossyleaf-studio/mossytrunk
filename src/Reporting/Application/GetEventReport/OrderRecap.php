@@ -20,7 +20,7 @@ final class OrderRecap
         /** @var array<string, RecapNode> $types */
         $types = [];
         foreach ($sales as $line) {
-            $productKey = (string) $line->productId;
+            $productKey = null === $line->productId ? $line->productName : (string) $line->productId;
             $product = $products[$productKey] ?? null;
             $typeName = $product?->type()?->name() ?? '';
 

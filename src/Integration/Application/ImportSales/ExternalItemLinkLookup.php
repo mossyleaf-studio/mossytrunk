@@ -7,6 +7,8 @@ namespace App\Integration\Application\ImportSales;
 use App\Integration\Application\ExternalLine;
 use App\Integration\Domain\ExternalItem;
 use App\Order\Domain\OrderedItem;
+use App\Shared\Domain\OptionalText;
+use App\Shared\Domain\SellableItem;
 
 final readonly class ExternalItemLinkLookup
 {
@@ -21,6 +23,11 @@ final readonly class ExternalItemLinkLookup
     {
         if (null === $remembered || !$remembered->isLinked()) {
             return null;
+        }
+        if ($remembered->isOutsideCatalogue()) {
+            $variant = OptionalText::of($line->variant);
+
+            return [new OrderedItem(SellableItem::outsideCatalogue($this->cut(trim($line->name)), null === $variant ? null : $this->cut($variant), $line->unitPrice), $line->quantity)];
         }
         if ($remembered->isSingle()) {
             $component = $remembered->components()[0];
@@ -41,5 +48,10 @@ final readonly class ExternalItemLinkLookup
         }
 
         return $items;
+    }
+
+    private function cut(string $text): string
+    {
+        return mb_substr($text, 0, ExternalItem::TEXT_MAX_LENGTH);
     }
 }
