@@ -17,8 +17,10 @@ use App\Order\Domain\Exception\DiscountAlreadyGranted;
 use App\Order\Domain\Exception\RefundedOrderLocked;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
+use App\Order\Domain\OrderLine;
 use App\Product\Domain\Product;
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\CoveredUnits;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Exception\NotFound;
@@ -28,6 +30,7 @@ use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class OrderManualDiscountTest extends TestCase
 {
@@ -91,6 +94,33 @@ final class OrderManualDiscountTest extends TestCase
         $order->grantDiscount($gift->grantOn(...));
 
         self::assertSame(['Offre' => 100, 'Cadeau' => 110], $this->amounts($order));
+    }
+
+    public function testAGiftNeverTakesALineBelowNothing(): void
+    {
+        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(399), TestProductType::get(), TestMoment::get());
+        $freeStickers = new AppliedDiscount('2 stickers offerts', Money::cents(800), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 2)]);
+        $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($this->event->id(), $this->event->name(), $this->event->period()), new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), new Basket([new OrderedItem($this->sticker->sellable(null), 2), new OrderedItem($print->sellable(null), 2)], [$freeStickers]), null, []);
+
+        $order->grantDiscount($this->manual('Cadeau', DiscountAction::percentOff(10_000))->grantOn(...));
+
+        self::assertSame([800, 798], array_map(static fn (OrderLine $line): int => $line->discount()->amount(), $order->lines()));
+        self::assertSame([0, 0], array_map(static fn (OrderLine $line): int => $line->revenue()->amount(), $order->lines()));
+        self::assertSame(['2 stickers offerts' => 800, 'Cadeau' => 798], $this->amounts($order));
+        self::assertSame(1_598, $order->figures()->discountTotal()->amount());
+        self::assertSame(0, $order->figures()->total()->amount());
+    }
+
+    public function testAPartialGiftIsSharedOnWhatTheLinesStillCost(): void
+    {
+        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(399), TestProductType::get(), TestMoment::get());
+        $freeStickers = new AppliedDiscount('2 stickers offerts', Money::cents(800), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 2)]);
+        $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($this->event->id(), $this->event->name(), $this->event->period()), new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), new Basket([new OrderedItem($this->sticker->sellable(null), 2), new OrderedItem($print->sellable(null), 2)], [$freeStickers]), null, []);
+
+        $order->grantDiscount($this->manual('Moitié', DiscountAction::percentOff(5_000))->grantOn(...));
+
+        self::assertSame([800, 399], array_map(static fn (OrderLine $line): int => $line->discount()->amount(), $order->lines()));
+        self::assertSame(1_199, $order->figures()->discountTotal()->amount());
     }
 
     /**

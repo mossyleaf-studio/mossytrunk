@@ -779,6 +779,20 @@ class LocalRulesTest(unittest.TestCase):
         self.assertTrue(any("add() must call takings->quantity()" in why for why in problems(constructor + guarded + identify + counted)))
         self.assertTrue(any("reprice() changes takings, quantity" in why for why in problems(constructor + add + identify + counted + sneaky)))
 
+    def test_the_listed_order_mutations_check_that_the_order_is_open(self):
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        path = "src/Order/Domain/Order.php"
+        entry = config["mustCall"][0]
+        guarded = "class Order {\n" + "".join("    public function %s(): void\n    {\n        $this->assertOpen();\n    }\n" % name for name in entry["methods"]) + "}\n"
+        unguarded = guarded.replace("function recost(): void\n    {\n        $this->assertOpen();", "function recost(): void\n    {")
+
+        self.assertEqual([], self.repo("must-call", [(path, guarded)], config))
+        problems = self.repo("must-call", [(path, unguarded)], config)
+        self.assertEqual(1, len(problems))
+        self.assertIn("recost() must call assertOpen()", problems[0])
+        self.assertEqual(1, len(self.repo("must-call", [(path, guarded.replace("function takeIn", "function takenIn"))], config)))
+        self.assertEqual(1, len(self.repo("must-call", [], config)))
+
     def test_single_writer_entries_follow_the_code(self):
         entry = {"file": "src/Order/Domain/Order.php", "props": ["lines"], "writers": ["addLine"], "reason": "guarded"}
         self.assertEqual(1, len(self.repo("single-writer", [], {"singleWriter": [entry]})))

@@ -72,7 +72,7 @@ final class Till
     /**
      * @param list<array<mixed>> $steps
      */
-    public function problemAfter(array $steps, bool $overDiscounted): ?string
+    public function problemAfter(array $steps): ?string
     {
         foreach ($steps as $step) {
             try {
@@ -81,7 +81,7 @@ final class Till
                 $problem = null;
             }
             foreach ($this->orders as $number => $order) {
-                $problem ??= $overDiscounted ? $this->overDiscounted($number, $order) : $this->wrongFigure($number, $order);
+                $problem ??= $this->wrongFigure($number, $order) ?? $this->overDiscounted($number, $order);
             }
             if (null !== $problem) {
                 return $problem;
