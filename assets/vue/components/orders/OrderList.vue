@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Ban, CircleHelp, StickyNote, Undo2, Unlink } from '@lucide/vue';
+import { Ban, CircleHelp, Undo2, Unlink } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
@@ -118,7 +118,6 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                     </td>
                     <td class="order-list__reference data-table__cell--truncate">
                         <a :href="`/orders/${order.id}`" :title="order.reference">{{ order.reference }}</a>
-                        <StickyNote v-if="order.note" class="order-list__note" size="0.875rem" role="img" :aria-label="order.note" :title="order.note" />
                     </td>
                     <td class="order-list__time">{{ formatTime(order.placedAt) }}</td>
                     <td class="order-list__payment"><PaymentMethod :method="order.paymentMethod" /></td>
@@ -136,6 +135,7 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                             <StatusBadge v-else-if="order.unidentifiedLines > 0" tone="warning" :icon="Unlink" :title="t('orders.list.unassigned', order.unidentifiedLines)">{{ t('orders.list.toLink', order.unidentifiedLines) }}</StatusBadge>
                             <StatusBadge v-else-if="order.unknownCosts > 0" tone="warning" :icon="CircleHelp" :title="t('orders.list.unknownCost', order.unknownCosts)">{{ t('orders.list.unknownCostBadge') }}</StatusBadge>
                         </div>
+                        <span v-if="order.note" class="order-list__note" :title="order.note">{{ order.note }}</span>
                     </td>
                 </tr>
             </template>
@@ -174,7 +174,7 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
 .order-list__reference { font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
 .order-list__reference a { text-decoration: none; }
 .order-list__reference a:hover { text-decoration: underline; }
-.order-list__note { margin-left: var(--space-2); color: var(--color-muted); vertical-align: -0.125rem; }
+.order-list__note { display: block; overflow: hidden; color: var(--color-muted); font-size: var(--font-size-sm); font-style: italic; text-overflow: ellipsis; white-space: nowrap; }
 
 .order-list__source { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .order-list__source-text { min-width: 0; overflow: hidden; color: var(--color-muted); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }

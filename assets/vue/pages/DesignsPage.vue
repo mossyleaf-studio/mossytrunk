@@ -81,10 +81,13 @@ onMounted(reload);
                         <h2 id="shelf-title" class="designs-page__shelf-title">{{ selected ? shelfName(selected) : t('designs.index.all') }}</h2>
                         <p v-if="selected?.collection?.description" class="designs-page__description">{{ selected.collection.description }}</p>
                     </div>
-                    <label v-if="selected?.collection" class="designs-page__bench-switch">
-                        <BaseSwitch :model-value="selected.collection.current" @update:model-value="onBenchToggled(selected.collection, $event)" />
-                        {{ t('designs.onBench') }}
-                    </label>
+                    <div v-if="selected?.collection" class="designs-page__shelf-actions">
+                        <label class="designs-page__bench-switch">
+                            <BaseSwitch :model-value="selected.collection.current" @update:model-value="onBenchToggled(selected.collection, $event)" />
+                            {{ t('designs.onBench') }}
+                        </label>
+                        <BaseButton v-if="!collectionRelease" variant="secondary" @click="modals?.openRelease()">{{ t('planning.form.planTitle') }}</BaseButton>
+                    </div>
                 </header>
 
                 <ListToolbar :count="t('designs.filters.count', filters.counts.value[filters.status.value])">
@@ -123,7 +126,6 @@ onMounted(reload);
                             @confirm="selected.collection && onRemoveCollection(selected.collection)"
                         />
                         <BaseButton variant="ghost" @click="selected.collection && modals?.openCollection(selected.collection)">{{ t('common.edit') }}</BaseButton>
-                        <BaseButton v-if="!collectionRelease" variant="secondary" @click="modals?.openRelease()">{{ t('planning.form.planTitle') }}</BaseButton>
                     </template>
                     <BaseButton variant="secondary" @click="modals?.newDesign(selected.collection?.id ?? '')">{{ t('designs.page.addDesign') }}</BaseButton>
                     <ConfirmButton
@@ -167,6 +169,7 @@ onMounted(reload);
 
 .designs-page__shelf-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 .designs-page__shelf-heading { min-width: 0; }
+.designs-page__shelf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .designs-page__shelf-title { margin: 0; font-size: var(--font-size-2xl); line-height: 1.2; }
 .designs-page__description { max-width: 40rem; margin: var(--space-1) 0 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .designs-page__bench-switch { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-md); white-space: nowrap; }

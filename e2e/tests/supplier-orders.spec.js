@@ -602,7 +602,7 @@ test('an order without fees shows one Total column and its total once', async ({
     await page.goto(`/supplier-orders/${order.id}`);
     await expect(page.getByRole('heading', { level: 1, name: order.reference })).toBeVisible();
     await expect(page.locator('.app-layout__titleline')).toContainText('Commandée');
-    await expect(page.locator('.app-layout__meta')).toContainText('Réf. fournisseur REF-471');
+    await expect(page.locator('.supplier-order-page__facts')).toContainText('REF-471');
     expect(await columnTitles(page)).toEqual(['Produit', 'Commandé', 'Coût unitaire', 'Total']);
     await expect(page.locator('.money', { hasText: '252,00' })).toHaveCount(1);
     await expect(page.getByRole('row').filter({ hasText: 'Total payé' })).toContainText('15');

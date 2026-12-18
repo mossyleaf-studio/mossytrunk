@@ -1,69 +1,52 @@
 <script setup>
-import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import StatusBadge from '../ui/StatusBadge.vue';
-import { capitalize } from '../../composables/useDate.ts';
+import { Check } from '@lucide/vue';
 import { formatWholeCents } from '../../composables/useMoney.ts';
-import { PERIOD_STATUSES, foldPeriods, periodLabel, periodShortLabel, periodStatusLabel } from '../../composables/useAccounting.ts';
+import { periodLabel, periodShortLabel, periodStatusLabel } from '../../composables/useAccounting.ts';
 
-const props = defineProps({
+defineProps({
     periods: { type: Array, required: true },
     selectedKey: { type: String, default: null },
 });
 const emit = defineEmits(['select']);
 const { t } = useI18n();
-
-const groups = computed(() => foldPeriods(props.periods));
-const columns = computed(() => Math.min(props.periods.length, 6));
-const isFold = (group) => group.length > 1;
-const holdsSelection = (group) => group.some((period) => period.key === props.selectedKey);
-const isIdle = (period) => ['upcoming', 'inactive'].includes(period.status);
-const foldLabel = (group) => t('accounting.ledger.fold', {
-    from: capitalize(periodShortLabel(group[0])),
-    to: periodShortLabel(group[group.length - 1]),
-    status: periodStatusLabel(group[0].status),
-});
 </script>
 
 <template>
-    <ol class="period-ledger" :style="{ '--columns': columns }" :aria-label="t('accounting.ledger.label')">
-        <template v-for="group in groups" :key="group[0].key">
-            <li
-                v-if="isFold(group)"
-                :class="['period-ledger__fold', { 'period-ledger__fold--selected': holdsSelection(group) }]"
-                :style="{ '--span': Math.min(group.length, columns) }"
-                :aria-current="holdsSelection(group) ? 'true' : null"
-            >{{ foldLabel(group) }}</li>
-            <li v-else class="period-ledger__item">
-                <button
-                    type="button"
-                    :class="['period-ledger__cell', { 'period-ledger__cell--muted': isIdle(group[0]), 'period-ledger__cell--selected': group[0].key === selectedKey }]"
-                    :aria-pressed="group[0].key === selectedKey"
-                    :aria-label="t('accounting.ledger.cell', { period: periodLabel(group[0]), amount: formatWholeCents(group[0].turnover), status: periodStatusLabel(group[0].status) })"
-                    @click="emit('select', group[0])"
-                >
-                    <span class="period-ledger__label">{{ periodShortLabel(group[0]) }}</span>
-                    <span class="period-ledger__amount">{{ isIdle(group[0]) ? '—' : formatWholeCents(group[0].turnover) }}</span>
-                    <StatusBadge :tone="PERIOD_STATUSES[group[0].status].tone">{{ periodStatusLabel(group[0].status) }}</StatusBadge>
-                </button>
-            </li>
-        </template>
+    <ol :class="['period-ledger', `period-ledger--${periods.length}`]" :aria-label="t('accounting.ledger.label')">
+        <li v-for="period in periods" :key="period.key">
+            <button
+                type="button"
+                :class="['period-ledger__cell', `period-ledger__cell--${period.status}`, { 'period-ledger__cell--selected': period.key === selectedKey }]"
+                :aria-pressed="period.key === selectedKey"
+                :aria-label="t('accounting.ledger.cell', { period: periodLabel(period), amount: formatWholeCents(period.turnover), status: periodStatusLabel(period.status) })"
+                @click="emit('select', period)"
+            >
+                <span class="period-ledger__label">{{ periodShortLabel(period) }}</span>
+                <span class="period-ledger__amount">{{ ['upcoming', 'inactive'].includes(period.status) ? '—' : formatWholeCents(period.turnover) }}</span>
+                <span class="period-ledger__status">
+                    <Check v-if="period.status === 'declared'" size="0.75rem" :stroke-width="3" aria-hidden="true" />
+                    {{ periodStatusLabel(period.status) }}
+                </span>
+            </button>
+        </li>
     </ol>
 </template>
 
 <style scoped>
-.period-ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.period-ledger__item { display: flex; min-width: 0; }
+.period-ledger { display: grid; gap: 0.125rem; margin: 0; padding: 0; list-style: none; }
+.period-ledger--12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.period-ledger--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .period-ledger__cell {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     gap: var(--space-1);
     width: 100%;
+    height: 100%;
     padding: var(--space-2);
     border: 0.0625rem solid var(--color-border);
-    border-radius: var(--radius);
+    border-top: 0.25rem solid var(--color-border-strong);
     background: var(--color-surface);
     color: var(--color-text);
     font: inherit;
@@ -74,33 +57,34 @@ const foldLabel = (group) => t('accounting.ledger.fold', {
 
 .period-ledger__cell:hover { background: var(--color-bg); }
 .period-ledger__cell--selected { border-color: var(--color-ink); background: var(--color-bg); }
-.period-ledger__cell--muted { color: var(--color-muted); }
 
-.period-ledger__fold {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-2);
-    border: 0.0625rem solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-bg);
-    color: var(--color-muted);
-    font-size: var(--font-size-sm);
-    text-align: center;
-}
-
-.period-ledger__fold--selected { border-color: var(--color-ink); }
+.period-ledger__cell--declared { border-top-color: var(--color-accent); }
+.period-ledger__cell--due,
+.period-ledger__cell--changed { border-top-color: var(--color-warning); }
+.period-ledger__cell--late { border-top-color: var(--color-danger); }
+.period-ledger__cell--current { border-top-color: var(--color-ink); }
+.period-ledger__cell--upcoming,
+.period-ledger__cell--inactive { color: var(--color-subtle); }
 
 .period-ledger__label { font-size: var(--font-size-sm); color: var(--color-muted); text-transform: capitalize; }
 .period-ledger__amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.period-ledger__status { display: inline-flex; align-items: center; gap: 0.125rem; font-size: var(--font-size-2xs); color: var(--color-muted); }
+.period-ledger__cell--declared .period-ledger__status { color: var(--color-accent-strong); }
+.period-ledger__cell--late .period-ledger__status { color: var(--color-danger); }
+.period-ledger__cell--due .period-ledger__status,
+.period-ledger__cell--changed .period-ledger__status { color: var(--color-warning); }
 
-@media (min-width: 48rem) {
-    .period-ledger { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (width > 60rem) {
+    .period-ledger li:first-child .period-ledger__cell { border-radius: var(--radius) 0 0 var(--radius); }
+    .period-ledger li:last-child .period-ledger__cell { border-radius: 0 var(--radius) var(--radius) 0; }
 }
 
-@media (min-width: 75rem) {
-    .period-ledger { grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
-    .period-ledger__fold { grid-column: span var(--span); }
+@media (max-width: 60rem) {
+    .period-ledger--12 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+@media (max-width: 36rem) {
+    .period-ledger--12 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .period-ledger--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

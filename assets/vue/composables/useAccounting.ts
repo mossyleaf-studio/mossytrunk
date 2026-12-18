@@ -4,7 +4,7 @@ import type { ProductPotential } from '../types/product.ts';
 import { firstError } from './loadErrors.ts';
 import { useApi } from './useApi.ts';
 import { t } from '../i18n/index.js';
-import { capitalize, formatLongMonth, formatMonth, formatMonthName } from './useDate.ts';
+import { capitalize, formatLongMonth, formatMonth } from './useDate.ts';
 
 export const PERIOD_STATUSES: Record<PeriodStatus, { tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {
     declared: { tone: 'success' },
@@ -39,28 +39,6 @@ export function periodOf(period: PeriodNaming) {
 
 export function periodShortLabel(period: Pick<DeclarationPeriod, 'periodicity' | 'start' | 'index'>) {
     return period.periodicity === 'monthly' ? formatMonth(period.start) : t('accounting.period.shortQuarter', { index: period.index });
-}
-
-export function periodNamed(period: PeriodNaming) {
-    if (period.periodicity === 'monthly') {
-        return formatMonthName(period.start);
-    }
-    return t(period.index === 1 ? 'accounting.period.namedFirstQuarter' : 'accounting.period.namedQuarter', { index: period.index });
-}
-
-const FOLDED_STATUSES: PeriodStatus[] = ['inactive', 'upcoming'];
-
-export function foldPeriods(periods: DeclarationPeriod[]) {
-    const groups: DeclarationPeriod[][] = [];
-    for (const period of periods) {
-        const last = groups.at(-1);
-        if (last && FOLDED_STATUSES.includes(period.status) && last[0].status === period.status) {
-            last.push(period);
-        } else {
-            groups.push([period]);
-        }
-    }
-    return groups;
 }
 
 export function useAccounting() {

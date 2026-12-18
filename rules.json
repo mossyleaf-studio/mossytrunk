@@ -244,6 +244,7 @@
         "assets/vue/components/settings/ServiceForm.vue": "the placeholder of a secret field is the masked hint of the kept secret, not a default that the field would take when left empty"
     },
     "accentBorder": {
+        "assets/vue/components/accounting/PeriodLedger.vue": "the accent top border marks a declared period, a done state",
         "assets/vue/components/stock/LotStrip.vue": "the accent border marks the next lot to be consumed, the current one of the strip"
     },
     "dataTable": {

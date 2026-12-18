@@ -105,6 +105,7 @@ onMounted(reload);
                     :message="t('designs.detail.deleteMessage')"
                     @confirm="onRemove"
                 />
+                <BaseButton v-if="designRelease && !ownRelease" variant="secondary" @click="releaseOpen = true">{{ designRelease.inherited ? t('planning.design.planApart') : t('planning.form.planTitle') }}</BaseButton>
                 <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
                 <ConfirmButton
                     v-if="ready"
@@ -170,9 +171,6 @@ onMounted(reload);
                         <ReleaseTimeline :release="designRelease.release" readonly />
                     </template>
                     <ReleaseTimeline v-else-if="ownRelease" :release="ownRelease" editable @tick="onTickRelease" @edit="releaseOpen = true" @cancel="onCancelRelease" />
-                    <div v-if="!ownRelease" class="design-page__release-actions">
-                        <BaseButton variant="secondary" @click="releaseOpen = true">{{ designRelease.inherited ? t('planning.design.planApart') : t('planning.form.planTitle') }}</BaseButton>
-                    </div>
                 </template>
             </aside>
         </div>
@@ -200,7 +198,6 @@ onMounted(reload);
 .design-page__side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .design-page__bench { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font-weight: 600; }
 .design-page__inherited { margin: 0; color: var(--color-muted); }
-.design-page__release-actions { display: flex; justify-content: flex-start; }
 
 @media (max-width: 68.75rem) {
     .design-page { grid-template-columns: minmax(0, 1fr); }
