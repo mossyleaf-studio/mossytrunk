@@ -10,6 +10,7 @@ export interface ImportReport {
     ordersWaitingForItems: number;
     itemsToLink: number;
     salesWithoutItems: number;
+    linksDropped: number;
     feesUpdated: number;
     ordersCancelled: number;
     salesUnreadable: number;

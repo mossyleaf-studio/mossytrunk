@@ -8,7 +8,6 @@ use App\Integration\Application\ConnectionOpening;
 use App\Integration\Application\ExternalSale;
 use App\Order\Domain\OrderedItem;
 use App\Shared\Application\AtomicChange;
-use App\Shared\Domain\BusinessTime;
 
 final readonly class ImportSalesHandler
 {
@@ -28,37 +27,17 @@ final readonly class ImportSalesHandler
         $opened = $this->opening->ofService($service);
         $sales = $this->serviceSales->read($opened);
 
-        return $this->atomically->apply(fn (): ImportReport => $this->import($service, $this->serviceSales->settle($opened, $sales)));
+        return $this->atomically->apply(fn (): ImportReport => $this->import($this->serviceSales->settle($opened, $sales)));
     }
 
-    private function import(string $service, FetchedSales $fetched): ImportReport
+    private function import(FetchedSales $fetched): ImportReport
     {
         $catalogue = $this->catalogues->create();
         $import = $this->imports->start($fetched, $this->resolution->resolver($catalogue, $fetched->connection, $fetched->description->linePrices));
-        $outcomes = [];
-        foreach ($fetched->toImport as $id => $sale) {
-            $outcomes[$id] = $this->importSale($sale, $import);
-        }
+        $outcomes = new ImportOutcomes($fetched->sales, array_map(fn (ExternalSale $sale): SaleOutcome => $this->importSale($sale, $import), $fetched->toImport));
+        $fetched->connection->waitFrom($outcomes->oldestWaiting());
 
-        $fetched->connection->waitFrom(self::oldestWaiting($fetched->sales, $outcomes));
-
-        return new ImportReport(
-            $service,
-            $fetched->description->label,
-            self::countOf(SaleOutcome::Imported, $outcomes),
-            $fetched->alreadyImported,
-            $catalogue->growth->createdCount(),
-            $catalogue->growth->typesCreatedCount(),
-            self::countOf(SaleOutcome::WithoutEvent, $outcomes),
-            self::datesWithoutEvent($fetched->sales, $outcomes),
-            self::countOf(SaleOutcome::WaitingForItems, $outcomes),
-            $import->resolver->itemsToLink(),
-            self::countOf(SaleOutcome::WithoutItems, $outcomes),
-            $fetched->feesUpdated,
-            $fetched->cancelled,
-            $fetched->unreadable,
-            $fetched->unreadableReferences,
-        );
+        return $outcomes->report($fetched, $catalogue->growth, $import->resolver);
     }
 
     private function importSale(ExternalSale $sale, SalesImport $import): SaleOutcome
@@ -96,42 +75,5 @@ final readonly class ImportSalesHandler
         }
 
         return $resolved ? $items : null;
-    }
-
-    /**
-     * @param array<array-key, ExternalSale> $sales
-     * @param array<array-key, SaleOutcome>  $outcomes
-     */
-    private static function oldestWaiting(array $sales, array $outcomes): ?\DateTimeImmutable
-    {
-        $waiting = array_keys(array_filter($outcomes, static fn (SaleOutcome $outcome): bool => SaleOutcome::WithoutEvent === $outcome || SaleOutcome::WaitingForItems === $outcome));
-
-        return [] === $waiting ? null : min(array_map(static fn (int|string $id): \DateTimeImmutable => $sales[$id]->placedAt, $waiting));
-    }
-
-    /**
-     * @param array<array-key, SaleOutcome> $outcomes
-     */
-    private static function countOf(SaleOutcome $outcome, array $outcomes): int
-    {
-        return \count(array_filter($outcomes, static fn (SaleOutcome $each): bool => $each === $outcome));
-    }
-
-    /**
-     * @param array<array-key, ExternalSale> $sales
-     * @param array<array-key, SaleOutcome>  $outcomes
-     *
-     * @return list<string>
-     */
-    private static function datesWithoutEvent(array $sales, array $outcomes): array
-    {
-        $dates = [];
-        foreach (array_keys($outcomes, SaleOutcome::WithoutEvent, true) as $id) {
-            $dates[BusinessTime::day($sales[$id]->placedAt)] = true;
-        }
-        $dates = array_map(strval(...), array_keys($dates));
-        sort($dates);
-
-        return $dates;
     }
 }

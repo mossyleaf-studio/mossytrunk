@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Stock\Application;
 
-use App\Event\Application\GetEventReport\GetEventReportHandler;
-use App\Event\Application\ListEvents\EventSummaryView;
-use App\Event\Application\ListEvents\ListEventsHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
@@ -36,6 +33,9 @@ use App\Product\Application\MoveVariant\MoveVariantHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Product\Domain\ProductKind;
+use App\Reporting\Application\GetEventReport\GetEventReportHandler;
+use App\Reporting\Application\ListEvents\EventSummaryView;
+use App\Reporting\Application\ListEvents\ListEventsHandler;
 use App\Reporting\Application\ProductMovement;
 use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
 use App\Sales\Domain\SalesChannelRepository;
