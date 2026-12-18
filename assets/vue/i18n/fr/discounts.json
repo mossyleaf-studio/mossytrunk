@@ -12,7 +12,8 @@
         "started": "Remise « {name} » lancée à partir d'aujourd'hui.",
         "stopped": "Remise « {name} » arrêtée : elle s'est terminée hier.",
         "removed": "Remise « {name} » supprimée.",
-        "notFound": "Cette remise n'existe plus."
+        "notFound": "Cette remise n'existe plus.",
+        "subtitle": "Appliquées automatiquement pendant leur période, la plus avantageuse d'abord."
     },
     "form": {
         "fixedPrice": "Prix fixe",

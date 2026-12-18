@@ -46,8 +46,8 @@ const {
 
 <template>
     <BaseCard :title="t('settings.services.title')">
-        <template #actions>
-            <BaseButton v-if="!allAdded" variant="secondary" @click="openAdd"><Plus size="1rem" aria-hidden="true" /> {{ t('settings.services.add') }}</BaseButton>
+        <template v-if="!allAdded && services.added.value.length" #actions>
+            <BaseButton variant="secondary" @click="openAdd"><Plus size="1rem" aria-hidden="true" /> {{ t('settings.services.add') }}</BaseButton>
         </template>
         <p class="connected-settings__intro">{{ t('settings.services.intro') }}</p>
         <template v-for="importer in importers" :key="importer.service.key">
@@ -72,7 +72,7 @@ const {
             @publish-references="onPublishReferences"
             @publish-catalogue="onPublishCatalogue"
         />
-        <EmptyState v-else>{{ t('settings.services.empty', { available }) }}</EmptyState>
+        <EmptyState v-else :action="allAdded ? null : t('settings.services.add')" @action="openAdd">{{ t('settings.services.empty', { available }) }}</EmptyState>
     </BaseCard>
     <ServiceModal
         v-model:open="modalOpen"

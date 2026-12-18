@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
-import { RotateCcw, TriangleAlert } from '@lucide/vue';
+import { RotateCcw } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
@@ -91,7 +91,7 @@ useFormDirty(dirty, () => [template.value, scope.value]);
                 <ServiceOptions v-model="scope" :label="t('settings.references.form.scope')" :options="scopes" />
             </FormField>
             <Notice v-if="renumbering && format.kind === 'product'" class="reference-format-form__warning">
-                <TriangleAlert size="1rem" aria-hidden="true" /> {{ t('settings.references.form.skuWarning') }}
+                {{ t('settings.references.form.skuWarning') }}
             </Notice>
 
             <FormActions sticky>

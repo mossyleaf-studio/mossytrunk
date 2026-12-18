@@ -137,11 +137,11 @@ onMounted(reload);
             </dl>
 
             <BaseCard :title="t('channels.costs.title')">
-                <template #actions>
+                <template v-if="channel.costs.length" #actions>
                     <BaseButton variant="secondary" @click="openCost(null)"><Plus size="1rem" aria-hidden="true" /> {{ t('channels.costs.add') }}</BaseButton>
                 </template>
                 <p class="channel-page__intro">{{ t('channels.costs.intro') }}</p>
-                <ChannelCosts :costs="channel.costs" @edit="openCost" @remove="onCostRemoved" />
+                <ChannelCosts :costs="channel.costs" @add="openCost(null)" @edit="openCost" @remove="onCostRemoved" />
             </BaseCard>
 
             <BaseCard :title="t('channels.supplies.title')">

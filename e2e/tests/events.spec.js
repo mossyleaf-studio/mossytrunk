@@ -102,7 +102,8 @@ test('record donations received at an event', async ({ page, request }) => {
 
     await page.goto(`/events/${event.id}`);
     for (const [label, amount] of [['Boîte à dons', '25'], ['', '5']]) {
-        await page.getByRole('button', { name: 'Ajouter un don' }).click();
+        await page.getByRole('button', { name: 'Plus', exact: true }).click();
+        await page.getByRole('menuitem', { name: 'Ajouter un don' }).click();
         const donation = page.getByRole('dialog', { name: 'Nouveau don' });
         await donation.getByLabel('Montant').fill(amount);
         await donation.getByLabel('Libellé').fill(label);

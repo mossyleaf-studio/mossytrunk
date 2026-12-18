@@ -99,5 +99,6 @@
         "removeConfirm": "Supprimer le frais"
     },
     "removeConfirm": "Supprimer le canal",
-    "save": "Enregistrer le canal"
+    "save": "Enregistrer le canal",
+    "subtitle": "Chaque canal a ses prix et ses commandes."
 }

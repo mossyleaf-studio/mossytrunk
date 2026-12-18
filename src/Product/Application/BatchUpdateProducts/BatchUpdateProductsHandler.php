@@ -39,6 +39,9 @@ final readonly class BatchUpdateProductsHandler
             $patch->applyTo($product);
         }
         $this->stock->followVariantsOf($products);
+        if (null !== $command->lowStockThreshold) {
+            $this->stock->alertBelow($products, $command->lowStockThreshold);
+        }
 
         $this->transaction->commit();
 

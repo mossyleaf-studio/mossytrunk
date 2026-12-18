@@ -12,7 +12,8 @@
         "started": "Discount “{name}” started from today.",
         "stopped": "Discount “{name}” stopped: it ended yesterday.",
         "removed": "Discount “{name}” deleted.",
-        "notFound": "This discount no longer exists."
+        "notFound": "This discount no longer exists.",
+        "subtitle": "Applied automatically during their period, the most favourable first."
     },
     "form": {
         "fixedPrice": "Fixed price",

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { CircleCheck } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
+import PageHelp from '../components/layout/PageHelp.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
@@ -60,6 +61,7 @@ onMounted(reload);
         <template #actions>
             <BaseButton variant="secondary" :href="stockCheckUrl">{{ t('check.toStockCheck') }}</BaseButton>
         </template>
+        <template #meta><PageHelp :summary="t('check.subtitle')">{{ t('check.intro') }}</PageHelp></template>
 
         <div class="order-check-page">
             <section v-if="allChecked" class="order-check-page__done" role="status">
@@ -70,7 +72,6 @@ onMounted(reload);
             </section>
 
             <BaseCard v-if="!ordersError">
-                <p class="order-check-page__intro">{{ t('check.intro') }}</p>
                 <div class="order-check-page__progress">
                     <ProgressBar :percent="percent" :label="t('check.progressLabel')" class="order-check-page__bar" />
                     <span class="order-check-page__count">{{ t('check.progress', { checked: checkedCount, total: orders.length }, orders.length) }}</span>
@@ -94,7 +95,6 @@ onMounted(reload);
 
 <style scoped>
 .order-check-page { display: flex; flex-direction: column; gap: var(--space-4); }
-.order-check-page__intro { margin: 0 0 var(--space-4); color: var(--color-muted); }
 .order-check-page__progress { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
 .order-check-page__bar { flex: 1 1 12rem; }
 .order-check-page__count { color: var(--color-ink); font-weight: 600; font-size: var(--font-size-md); }

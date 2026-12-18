@@ -37,7 +37,7 @@ final readonly class ChannelRepricing
     {
         if (ChannelPriceMode::SellingPrice === $this->change->mode) {
             if (null !== $this->target) {
-                $product->followSellingPriceOn($this->target->id());
+                $product->prices()->followCurrentOn($this->target->id());
             }
 
             return;
@@ -45,12 +45,12 @@ final readonly class ChannelRepricing
 
         $price = ChannelPriceMode::Fixed === $this->change->mode
             ? Money::cents($this->change->priceCents ?? 0)
-            : $this->adjustment->applyTo($product->priceOn($this->source?->id()));
+            : $this->adjustment->applyTo($product->prices()->on($this->source?->id()));
 
         if (null === $this->target || $this->target->isMain()) {
             $this->selling->reprice($product, $price);
         } else {
-            $product->setPriceOn($this->target->id(), $price, $this->now);
+            $product->prices()->setOn($this->target->id(), $price, $this->now);
         }
     }
 }

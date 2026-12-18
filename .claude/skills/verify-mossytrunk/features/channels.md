@@ -4,11 +4,12 @@ Where products are sold (a market stall, an online shop, direct sales), each wit
 
 ## Sub-features
 
+- `help`: under the title the line "Chaque canal a ses prix et ses commandes." and the toggle "Comment ça marche ?" (`aria-expanded`) revealing the full explanation.
 - `list`: `/channels` "Canaux de vente": name link, kind badge (Marché, En ligne, Vente directe), "Canal principal" badge, "Lié à {service}" or "Lié à aucun service", costs summary "Frais : …", edit and delete icons.
 - `add`: "Ajouter un canal": Nom ("Boutique Etsy"), Type cards (Marché: orders always have an event; En ligne; Vente directe), Service lié; toast "Canal « … » ajouté."
 - `edit-main`: editing the main channel "Marchés": the Type cards are disabled with the hint "Le canal principal reste un marché." (the API answers 422 to another kind).
-- `detail`: `/channels/{id}`: "Réglages" (Type, Service lié), "Modifier", "Supprimer {nom}" (not on the main channel).
-- `costs`: card "Frais par commande": "Ajouter un frais" (Nom "Commission Etsy", Montant "€ par commande" or "% de la commande"), edit, delete; empty "Aucun frais."
+- `detail`: `/channels/{id}`: "Réglages" (Type, Service lié), "Modifier", and the red "Supprimer {nom}" first, set apart (trash icon, not on the main channel).
+- `costs`: card "Frais par commande": "Ajouter un frais" (Nom "Commission Etsy", Montant "€ par commande" or "% de la commande"), edit, delete; empty "Aucun frais. Ajouter un frais" (the add button sits in that line, not in the card header, until a cost exists).
 - `supplies`: card "Fournitures": chips of the supplies offered on this channel (they can be added to its orders).
 - `prices`: card "Prix": search "Rechercher un produit", table Produit, Prix {principal} (not on the main channel), Prix {canal} ("Suit le prix …"), edit pencil (dialog "Prix sur {canal}", described by the product name, "Suivre le prix …").
 - `prices-batch`: button "Modifier les prix affichés" (dialog "Modifier les prix", described by the channel name, on the products the search shows): new price fixed, derived from another price with an adjustment in % or €, or follow the main price; preview; "Appliquer à n produits".

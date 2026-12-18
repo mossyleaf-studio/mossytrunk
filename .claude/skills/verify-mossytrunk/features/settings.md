@@ -5,7 +5,7 @@ The workspace's own configuration: connected selling services, order, supplier o
 ## Sub-features
 
 - `account`: the workspace name "Espace de travail" and the button-link "Gérer mon compte mossyleaf" (only when the accounts URL is set; it is on this stack).
-- `services`: card "Services connectés": "Ajouter un service" lists SumUp, Etsy, the website shop ("Autre service"), and "Déjà ajouté" on those in use; each connected service shows a status (Accès incomplets, Prêt, Connecté, À connecter).
+- `services`: card "Services connectés": "Ajouter un service" (in the card header once a service exists; in the empty line "Aucun service…" before) lists SumUp, Etsy, the website shop ("Autre service"), and "Déjà ajouté" on those in use; each connected service shows a status (Accès incomplets, Prêt, Connecté, À connecter).
 - `service-form`: dialog "Ajouter {service}" / "Modifier {service}": fields per service (SumUp: Code marchand, Clé API; Etsy: Keystring, Shared secret, "Adresse de retour" with "Copier l'adresse de retour"; website: Adresse du site, Jeton), "Où rattacher les ventes" (Au marché du jour / En ligne), "Quand un article est inconnu" (Créer le produit / Me demander).
 - `service-actions`: per service "Importer les ventes", "Importer le catalogue", "Publier le catalogue", "Écrire les références sur {service}", "Connecter la boutique" (Etsy sign-in), "Déconnecter", edit, "Retirer".
 - `items-linker`: "Articles" (described by the service): "Articles à associer" and "Articles déjà associés (N)" with "Associer" per row (button "Enregistrer l'association"), "Relancer l'import {service}".

@@ -266,7 +266,7 @@ final class OrderTest extends TestCase
     {
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
-        $this->sticker->reprice(Money::cents(500), TestMoment::get());
+        $this->sticker->prices()->reprice(Money::cents(500), TestMoment::get());
         $this->sticker->bought(Money::cents(100));
 
         self::assertSame(400, $order->figures()->total()->amount());

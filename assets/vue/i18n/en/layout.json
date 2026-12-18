@@ -17,5 +17,8 @@
         "productReports": "Product report",
         "planning": "Planning"
     },
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "account": {
+        "label": "Account {workspace}"
+    }
 }

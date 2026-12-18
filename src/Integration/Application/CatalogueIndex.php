@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Integration\Application\ImportSales;
+namespace App\Integration\Application;
 
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;

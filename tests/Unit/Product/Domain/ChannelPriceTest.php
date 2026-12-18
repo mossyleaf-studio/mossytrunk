@@ -21,31 +21,31 @@ final class ChannelPriceTest extends TestCase
         $product = $this->product();
         $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get(), service: 'etsy')->id();
 
-        self::assertSame(1_500, $product->priceOn($etsy)->amount());
+        self::assertSame(1_500, $product->prices()->on($etsy)->amount());
 
-        $product->setPriceOn($etsy, Money::cents(1_800), TestMoment::get());
-        $product->reprice(Money::cents(1_600), TestMoment::get());
-        self::assertSame([1_800, 1_600, 1_600], [$product->priceOn($etsy)->amount(), $product->priceOn(null)->amount(), $product->sellingPrice()->amount()]);
+        $product->prices()->setOn($etsy, Money::cents(1_800), TestMoment::get());
+        $product->prices()->reprice(Money::cents(1_600), TestMoment::get());
+        self::assertSame([1_800, 1_600, 1_600], [$product->prices()->on($etsy)->amount(), $product->prices()->on(null)->amount(), $product->sellingPrice()->amount()]);
 
-        $product->setPriceOn($etsy, Money::cents(1_900), TestMoment::get());
-        self::assertCount(1, $product->channelPrices());
-        self::assertSame(1_900, $product->priceOn($etsy)->amount());
+        $product->prices()->setOn($etsy, Money::cents(1_900), TestMoment::get());
+        self::assertCount(1, $product->prices()->channelPrices());
+        self::assertSame(1_900, $product->prices()->on($etsy)->amount());
 
-        $product->followSellingPriceOn($etsy);
-        self::assertSame([], $product->channelPrices());
-        self::assertSame(1_600, $product->priceOn($etsy)->amount());
+        $product->prices()->followCurrentOn($etsy);
+        self::assertSame([], $product->prices()->channelPrices());
+        self::assertSame(1_600, $product->prices()->on($etsy)->amount());
     }
 
     public function testTheChannelPriceIsTheListedPriceOfItsSales(): void
     {
         $product = $this->product(['A4']);
         $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get())->id();
-        $product->setPriceOn($etsy, Money::cents(2_000), TestMoment::get());
+        $product->prices()->setOn($etsy, Money::cents(2_000), TestMoment::get());
 
-        $item = $product->sellableOn($etsy, 'a4');
+        $item = $product->prices()->sellableOn($etsy, 'a4');
 
         self::assertSame(['A4', 2_000], [$item->variant, $item->sellingPrice->amount()]);
-        self::assertSame(1_500, $product->sellableOn(null, 'A4')->sellingPrice->amount());
+        self::assertSame(1_500, $product->prices()->sellableOn(null, 'A4')->sellingPrice->amount());
     }
 
     public function testTheMainChannelPriceIsTheSellingPrice(): void
@@ -53,10 +53,10 @@ final class ChannelPriceTest extends TestCase
         $product = $this->product();
         $markets = SalesChannel::main(TestWorkspace::get(), 'Marchés', TestMoment::get());
 
-        $product->setPriceOn(null, Money::cents(1_700), TestMoment::get());
+        $product->prices()->setOn(null, Money::cents(1_700), TestMoment::get());
 
-        self::assertSame([1_700, 1_700], [$product->sellingPrice()->amount(), $product->priceOn($markets->id())->amount()]);
-        self::assertSame([], $product->channelPrices());
+        self::assertSame([1_700, 1_700], [$product->sellingPrice()->amount(), $product->prices()->on($markets->id())->amount()]);
+        self::assertSame([], $product->prices()->channelPrices());
     }
 
     public function testAPriceOnOneChannelIsNotReadOnAnother(): void
@@ -64,16 +64,16 @@ final class ChannelPriceTest extends TestCase
         $product = $this->product();
         $etsy = new Ulid();
 
-        $product->setPriceOn($etsy, Money::cents(1_800), TestMoment::get());
+        $product->prices()->setOn($etsy, Money::cents(1_800), TestMoment::get());
 
-        self::assertSame([1_800, 1_500], [$product->priceOn($etsy)->amount(), $product->priceOn(new Ulid())->amount()]);
+        self::assertSame([1_800, 1_500], [$product->prices()->on($etsy)->amount(), $product->prices()->on(new Ulid())->amount()]);
     }
 
     public function testAChannelPriceIsNeverNegative(): void
     {
         $this->expectException(InvalidMoney::class);
 
-        $this->product()->setPriceOn(SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get())->id(), Money::cents(-1), TestMoment::get());
+        $this->product()->prices()->setOn(SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get())->id(), Money::cents(-1), TestMoment::get());
     }
 
     /**

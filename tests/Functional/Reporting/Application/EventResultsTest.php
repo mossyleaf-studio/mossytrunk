@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Functional\Event\Application;
+namespace App\Tests\Functional\Reporting\Application;
 
 use App\Event\Application\AddExpense\AddExpense;
 use App\Event\Application\AddExpense\AddExpenseHandler;
-use App\Event\Application\EventResults;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Event\Domain\EventRepository;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
+use App\Reporting\Application\EventResults;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -32,7 +32,7 @@ final class EventResultsTest extends KernelTestCase
     {
         [$expo, $market] = $this->twoEventsWithOrders();
 
-        $results = self::getContainer()->get(EventResults::class)->byEvent();
+        $results = self::getContainer()->get(EventResults::class)->byEvent(self::getContainer()->get(EventRepository::class)->all());
 
         self::assertEqualsCanonicalizing([$expo, $market], array_keys($results));
         self::assertSame(15_000, $results[$expo]->turnover->amount());
@@ -49,7 +49,7 @@ final class EventResultsTest extends KernelTestCase
         $events = $container->get(EventRepository::class);
 
         foreach ([$expo, $market] as $id) {
-            self::assertEquals($results->byEvent()[$id], $results->of($events->get(Ulid::fromString($id))));
+            self::assertEquals($results->byEvent($events->all())[$id], $results->of($events->get(Ulid::fromString($id)), $events->all()));
         }
     }
 

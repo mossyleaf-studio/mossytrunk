@@ -25,11 +25,14 @@ const emit = defineEmits(['retry']);
 
                 <main class="app-layout__main">
                     <header class="app-layout__heading">
-                        <div class="app-layout__titles">
-                            <div v-if="$slots.back" class="app-layout__back"><slot name="back" /></div>
-                            <h1 class="app-layout__title">{{ title }}</h1>
+                        <div v-if="$slots.back" class="app-layout__back"><slot name="back" /></div>
+                        <div class="app-layout__row">
+                            <div class="app-layout__titles">
+                                <h1 class="app-layout__title">{{ title }}</h1>
+                                <div v-if="$slots.meta" class="app-layout__meta"><slot name="meta" /></div>
+                            </div>
+                            <div class="app-layout__actions"><slot name="actions" /></div>
                         </div>
-                        <div class="app-layout__actions"><slot name="actions" /></div>
                     </header>
                     <LoadFailure v-if="failure" :error="failure" :linked="Boolean($slots.back)" @retry="emit('retry')" />
                     <slot />
@@ -77,11 +80,6 @@ const emit = defineEmits(['retry']);
 }
 
 .app-layout__heading {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--space-4);
-    flex-wrap: wrap;
     margin-bottom: var(--space-5);
     padding-bottom: var(--space-4);
     border-bottom: 0.0625rem solid var(--color-border);
@@ -90,11 +88,17 @@ const emit = defineEmits(['retry']);
 .app-layout__back { margin-bottom: var(--space-2); font-size: var(--font-size-md); }
 .app-layout__back :deep(a) { color: var(--color-muted); text-decoration: none; }
 .app-layout__back :deep(a:hover) { color: var(--color-ink); }
+.app-layout__row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.app-layout__titles { flex: 1 1 auto; min-width: 0; }
 .app-layout__title { margin: 0; }
-.app-layout__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.app-layout__meta { margin-top: var(--space-2); color: var(--color-muted); font-size: var(--font-size-md); }
+.app-layout__actions { display: flex; flex: none; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+.app-layout__actions :deep(.button--delete) { margin-right: var(--space-4); }
 
 @media (max-width: 53.75rem) {
     .app-layout { grid-template-columns: minmax(0, 1fr); }
+    .app-layout__row { flex-direction: column; gap: var(--space-3); }
+    .app-layout__actions { flex: 0 1 auto; }
 
     .app-layout__sidebar {
         position: static;

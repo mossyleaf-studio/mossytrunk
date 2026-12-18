@@ -32,6 +32,13 @@ test('connect the Etsy shop, import its orders and link an unknown listing to a 
 
     await services.getByRole('button', { name: 'Importer les ventes' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('1 commande importée');
+
+    const orders = await page.context().newPage();
+    await orders.goto('/orders');
+    await expect(orders.getByText(/articles? Etsy à associer/)).toBeVisible();
+    await expect(orders.getByRole('link', { name: 'Associer les articles' })).toHaveAttribute('href', '/settings');
+    await orders.close();
+
     await services.getByRole('button', { name: /articles? à associer/ }).click();
 
     const linker = page.getByRole('dialog', { name: 'Articles' });

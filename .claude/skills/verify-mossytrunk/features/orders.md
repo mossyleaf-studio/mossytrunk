@@ -11,17 +11,17 @@ Sales recorded as orders, usually attached to a market or fair. Each order recor
 - `filter-unassigned`: link "{n} commandes avec un article sans produit".
 - `badges`: "Remboursée", "Annulée"; warning icons for an item to link or "Coût d'achat inconnu".
 - `import`: button "Importer les ventes" (one per ready connected service); "Compléter les coûts d'achat".
-- `link-notice`: notice "{n} article Etsy à associer à vos produits" with "Associer les articles" (goes to Paramètres).
+- `link-notice`: one banner "{n} article Etsy à associer" (several services: "{n} articles à associer (Etsy, Site web)", summed) with the link "Associer →" (accessible name "Associer les articles", goes to Paramètres).
 - `new`: button "Nouvelle commande" opens the modal: Date, Canal de vente, Événement ("Choisir un événement", "Aucun événement à cette date." with "Créer un événement"), Articles (product search "Rechercher un produit…", Variante, Quantité, "Ajouter"), Remises manuelles (chips such as "Cadeau"), Commentaire, running Sous-total and Total, "Enregistrer la commande".
 - `leave-guard`: with an item typed in "Nouvelle commande", a reload (or leaving the app) asks first with the browser's own prompt, and a Turbo link click or the browser Back button asks with a native confirm "Abandonner la saisie ?" (refusing keeps the page and the typed form). Cancelling keeps the typed form. This covers every form of the app, in a modal or not.
 - `discard-guard`: with an item, a manual discount, a note or another date typed, Esc or "Fermer" opens "Abandonner la saisie ?" (a click on the list behind does nothing); an untouched modal closes at once; the same guard covers every order dialog (postage, comment, supply, split, identify, discount, merge).
 - `selection`: ticking rows shows "{n} commandes sélectionnées" with "Recalculer les frais du canal", "Ajouter une fourniture", "Supprimer la sélection" (confirm "Supprimer {n} commandes ?").
-- `detail`: `/orders/{id}` "Commande {référence}": back link, badge, event link, canal, source, payment, "importée depuis {source}".
+- `detail`: `/orders/{id}` "Commande {référence}": back link, then under the title the muted line (badge, date, event link, canal, source, payment, "importée depuis {source}"); header actions left to right: red "Supprimer la commande" (trash icon, set apart), "Fusionner avec…", "Rembourser" (the last two only while not refunded); no primary.
 - `detail-items`: card "Articles" (Produit, Qté, Prix unitaire, Total) with icons "Choisir le produit" and "Répartir en plusieurs produits".
-- `identify`: dialog "Choisir le produit" for a sale typed on the terminal without a product, button "Associer le produit".
-- `split`: dialog "Répartir en plusieurs produits" (Montant payé, Valeur des produits, Remise ajoutée), "Répartir la ligne".
-- `amount`: card "Montant": Sous-total, remises (each with a remove icon), Frais de port, Total, "Ajouter une remise" (dialog: Remise, "Appliquer la remise").
-- `supplies`: card "Fournitures" with "Ajouter une fourniture" (Fourniture, Variante, Quantité, "Une autre fourniture") and remove.
+- `identify`: dialog "Choisir le produit" for a sale typed on the terminal without a product, button "Associer".
+- `split`: dialog "Répartir en plusieurs produits" (Montant payé, Valeur des produits, Remise ajoutée), "Répartir".
+- `amount`: card "Montant": Sous-total, remises (each with a remove icon), Frais de port, Total, "Ajouter une remise" (dialog: Remise, "Appliquer").
+- `supplies`: card "Fournitures" with "Ajouter une fourniture" (in the card header once a supply is there, in the empty line "Aucune fourniture." before; Fourniture, Variante, Quantité, "Une autre fourniture") and remove.
 - `margin`: card "Marge": Encaissé, Coût d'achat, Marge brute, Affranchissement with pencil (dialog "Affranchissement").
 - `comment`: card "Commentaire" with pencil (dialog, "Aucun commentaire.").
 - `merge`: button "Fusionner avec…" (dialog "Fusionner deux commandes": "Commande à fusionner", "Fusionner les commandes").

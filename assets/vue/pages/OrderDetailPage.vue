@@ -126,6 +126,15 @@ onMounted(reload);
     <AppLayout :title="order ? t('orders.detail.title', { reference: order.reference }) : t('orders.detail.titleFallback')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="listUrl('/orders')">{{ t('orders.detail.back') }}</BackLink></template>
         <template #actions>
+            <ConfirmButton
+                v-if="order"
+                destructive
+                :label="t('orders.detail.delete')"
+                :title="t('orders.detail.deleteTitle', { reference: order.reference })"
+                :confirm-label="t('orders.detail.confirmDelete')"
+                :message="t('orders.detail.deleteMessage')"
+                @confirm="onDelete"
+            />
             <BaseButton v-if="order && !order.refundedAt" variant="secondary" @click="mergeOpen = true">{{ t('orders.merge.open') }}</BaseButton>
             <ConfirmButton
                 v-if="order && !order.refundedAt"
@@ -137,24 +146,16 @@ onMounted(reload);
                 variant="secondary"
                 @confirm="onRefund"
             />
-            <ConfirmButton
-                v-if="order"
-                destructive
-                :label="t('orders.detail.delete')"
-                :title="t('orders.detail.deleteTitle', { reference: order.reference })"
-                :message="t('orders.detail.deleteMessage')"
-                @confirm="onDelete"
-            />
         </template>
-
-        <div v-if="order" class="order-detail-page">
-            <p class="order-detail-page__meta">
-                <StatusBadge v-if="order.refundedAt" tone="warning">{{ t(order.cancelled ? 'orders.detail.cancelledOn' : 'orders.detail.refundedOn', { date: formatDate(order.refundedAt) }) }}</StatusBadge>
+        <template v-if="order" #meta>
+            <StatusBadge v-if="order.refundedAt" tone="warning">{{ t(order.cancelled ? 'orders.detail.cancelledOn' : 'orders.detail.refundedOn', { date: formatDate(order.refundedAt) }) }}</StatusBadge>
                 {{ formatDateTime(order.placedAt) }} ·
                 <OrderSourceLine :order="order" />
                 <template v-if="order.paymentMethod"> · <PaymentMethod :method="order.paymentMethod" /></template>
                 <template v-if="order.importedSales.length"> · {{ t('orders.detail.externalReferences', { source: order.sourceLabel, references: order.importedSales.map((sale) => sale.reference).join(', ') }) }}</template>
-            </p>
+        </template>
+
+        <div v-if="order" class="order-detail-page">
             <div class="order-detail-page__grid">
                 <BaseCard :title="t('orders.detail.items')">
                     <OrderLines :lines="order.lines" :identifiable="!order.refundedAt" @identify="identifying = $event" @split="splitting = $event" />
@@ -182,10 +183,10 @@ onMounted(reload);
                         />
                     </BaseCard>
                     <BaseCard :title="t('orders.supplies.title')">
-                        <template v-if="!order.refundedAt && channelSupplies.length" #actions>
+                        <template v-if="!order.refundedAt && channelSupplies.length && order.supplies.length" #actions>
                             <BaseButton variant="secondary" @click="supplyOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.supplies.add') }}</BaseButton>
                         </template>
-                        <OrderSupplies :supplies="order.supplies" :removable="!order.refundedAt" @remove="onSupplyRemoved" />
+                        <OrderSupplies :supplies="order.supplies" :removable="!order.refundedAt" :addable="!order.refundedAt && channelSupplies.length > 0" @add="supplyOpen = true" @remove="onSupplyRemoved" />
                         <p v-if="!order.channelId" class="order-detail-page__hint">{{ t('orders.supplies.noChannel') }}</p>
                         <p v-else-if="!channelSupplies.length" class="order-detail-page__hint">
                             <a :href="`/channels/${order.channelId}`">{{ t('orders.supplies.noneOnChannel', { channel: order.channelName }) }}</a>
@@ -233,7 +234,6 @@ onMounted(reload);
 
 <style scoped>
 .order-detail-page { display: flex; flex-direction: column; gap: var(--space-4); }
-.order-detail-page__meta { margin: 0; color: var(--color-muted); }
 .order-detail-page__grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(17.5rem, 1fr); gap: var(--space-4); align-items: start; }
 .order-detail-page__hint { margin: var(--space-2) 0 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .order-detail-page__note { margin: 0; white-space: pre-line; }

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Product\Domain\Exception;
+namespace App\Stock\Domain\Exception;
 
-final class NegativeLowStockThreshold extends InvalidProduct
+final class NegativeLowStockThreshold extends InvalidStock
 {
     public function __construct()
     {

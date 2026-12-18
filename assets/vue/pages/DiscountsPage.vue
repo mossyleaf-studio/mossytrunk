@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
+import PageHelp from '../components/layout/PageHelp.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import FormModal from '../components/ui/FormModal.vue';
@@ -77,10 +78,8 @@ onMounted(async () => {
         <template #actions>
             <BaseButton @click="openCreate">{{ t('discounts.page.new') }}</BaseButton>
         </template>
+        <template #meta><PageHelp :summary="t('discounts.page.subtitle')">{{ t('discounts.page.intro') }}</PageHelp></template>
 
-        <p class="discounts-page__intro">
-            {{ t('discounts.page.intro') }}
-        </p>
         <LoadFailure v-if="loadError" :error="loadError" @retry="load" />
         <div v-else class="discounts-page__sections">
             <BaseCard :title="t('discounts.page.current')">
@@ -116,5 +115,4 @@ onMounted(async () => {
 <style scoped>
 .discounts-page__form-error { margin-bottom: var(--space-4); }
 .discounts-page__sections { display: flex; flex-direction: column; gap: var(--space-5); }
-.discounts-page__intro { margin: 0 0 var(--space-4); color: var(--color-muted); max-width: 70ch; }
 </style>

@@ -45,5 +45,6 @@
         "area": "Saturation et luminosité",
         "hue": "Teinte",
         "hex": "Code hexadécimal"
-    }
+    },
+    "pageHelp": "Comment ça marche ?"
 }

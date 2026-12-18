@@ -9,23 +9,23 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 - `list-past`: card "Passés": sortable table Événement, Date, Jours, Commandes, CA, Dépenses, Résultat, Marge (share kept bar), Par jour; icon "Commande manquante probable (N)".
 - `new`: button "Nouveau marché ou salon": Nom, Lieu, Dates (range), Préparation (days before; empty keeps the workshop margin), "Créer l'événement"; toast "Événement « … » créé."
 - `new-from-link`: `/events?new` opens the dialog directly (the dashboard's "Créer un événement").
-- `detail`: `/events/{id}`: header with place and dates; buttons "Modifier", "Ajouter un don", "Ajouter une dépense" and the links "Vérifier les commandes" and "Faire l'inventaire".
+- `detail`: `/events/{id}`: title with the place and dates as a muted line under it; header buttons "Modifier", the link "Faire l'inventaire", the menu « Plus » (items "Vérifier les commandes", a link, and "Ajouter un don", which opens the dialog) and, last, the primary "Ajouter une dépense". No delete: an event cannot be deleted yet.
 - `edit`: dialog "Modifier l'événement" with the same fields.
-- `preparation`: card "Préparation": "Prêt le {jour}", "Sorties", "Réassorts", "Préparer un réassort", "Rien à préparer pour cet événement pour l'instant."
+- `preparation`: card "Préparation": "Prêt le {jour}", "Sorties", "Réassorts", "Préparer un réassort" (the card's button once it holds something; while empty the line "Rien à préparer pour cet événement pour l'instant." carries the link-styled action "Préparer un réassort"), "Rien à préparer pour cet événement pour l'instant."
 - `report`: an upcoming event without orders shows "Dépenses engagées" (amount, "Pas encore de ventes…") instead; otherwise receipt "Résultat": Chiffre d'affaires, Coût d'achat, Dépenses, Fournitures, Frais des canaux, Fournitures consommées (inventaire), Dons reçus; "Ventes brutes", "Remises accordées", "{n} commandes", link "Voir les commandes".
 - `target`: card "Objectif de ventes": Par jour, Sur l'événement, "Ventes médianes par jour", Déjà vendu, Reste à vendre, "Objectif atteint", or "Objectif hors d'atteinte".
 - `recap`: sold items by type, checkbox "Afficher le détail des articles", "Coût d'achat inconnu (0 €)".
 - `expenses`: table "Dépenses" (Libellé, Montant, Actions, Total); "Ajouter une dépense" (Libellé "Stand, train, hôtel…", Montant, switch "Répartir sur plusieurs événements" with Nombre d'événements / Jusqu'au); edit and delete per row; "partagée sur N événements".
 - `donations`: table "Dons"; "Ajouter un don" (Montant, Libellé); delete per row.
-- `discrepancies`: banner "Commande manquante probable : N article (≈ montant de ventes)" with the lines and "Classer l'écart" (a confirm box "Classer l'écart de {libellé} ?", buttons "Annuler" and "Classer l'écart"); the fixture's "Marché des créateurs" shows it.
-- `order-check`: `/events/{id}/check` "Vérification des commandes": progress "Commandes vérifiées" (x / y), switch "Seulement les commandes à vérifier", one row per order with a tick "Commande {réf} vérifiée", "Remboursée", "Produit inconnu", "Arrêter pour l'instant", "Passer à l'inventaire", "Retour à l'événement", "Plus aucune commande à vérifier."
-- `stock-check`: `/events/{id}/stock-check` "Inventaire": search, switch "Seulement les articles vendus à l'événement (et les fournitures)", table Article, Vendus à l'événement, Stock attendu, Compté, Écart, "Conforme", "{n} articles comptés", "Enregistrer l'inventaire" (a refused save shows an error toast and the page stays on the count; the counts typed are kept in the browser per event and restored on reload until a save succeeds; the save button stays disabled after a success).
+- `discrepancies`: banner "Commande manquante probable : N article (≈ montant de ventes)" with the lines and "Classer l'écart" (a confirm box "Classer l’écart", buttons "Annuler" and "Classer"); the fixture's "Marché des créateurs" shows it.
+- `order-check`: `/events/{id}/check` "Vérification des commandes" (under the title the line "Cochez chaque commande quand elle est bonne…" and the toggle "Comment ça marche ?"): progress "Commandes vérifiées" (x / y), switch "Seulement les commandes à vérifier", one row per order with a tick "Commande {réf} vérifiée", "Remboursée", "Produit inconnu", "Arrêter pour l'instant", "Passer à l'inventaire", "Retour à l'événement", "Plus aucune commande à vérifier."
+- `stock-check`: `/events/{id}/stock-check` "Inventaire": search, switch "Seulement les articles vendus à l'événement (et les fournitures)", table Article, Vendus à l'événement, Stock attendu, Compté, Écart, "OK", "{n} articles comptés", "Enregistrer l'inventaire" (a refused save shows an error toast and the page stays on the count; the counts typed are kept in the browser per event and restored on reload until a save succeeds; the save button stays disabled after a success).
 - `back`: link "← Marchés & salons".
 
 ## How to get to it (user POV)
 
 - Menu "Marchés & salons"; a row or a name link in either card; the dashboard's event bars; an order's event link.
-- "Vérifier les commandes" and "Faire l'inventaire" are buttons on the event page; "Prêt le…" and the restock button only when preparation applies.
+- "Vérifier les commandes" is in the « Plus » menu and "Faire l'inventaire" a button on the event page; "Prêt le…" and the restock button only when preparation applies.
 - The target card shows only on an event not yet past with expenses, and its history needs past events with sales; the missing-order banner needs a stock check that found fewer items than expected.
 
 ## Driving it with verify
@@ -41,8 +41,8 @@ Preconditions:
 - **Edit.** Open "Verify Market" from the list, press "Modifier", change "Nom" to `Verify Market 2` and "Jours de marge avant l'événement" to `2`. `await dialog.getByRole('button', { name: 'Enregistrer' }).click()`. Toast "Événement « Verify Market 2 » mis à jour." and the new title.
 - **Add an expense.** "Ajouter une dépense", "Libellé" `Stand verify`, "Montant" `120`, switch "Répartir sur plusieurs événements", "Nombre d'événements" `2`. `await dialog.getByRole('button', { name: 'Ajouter la dépense' }).click()`. Toast "Dépense « Stand verify » ajoutée." and a row in "Dépenses".
 - **Edit the expense.** `await page.getByRole('button', { name: 'Modifier Stand verify' }).click()`, "Montant" `150`, "Enregistrer". Toast "Dépense « Stand verify » modifiée."
-- **Add a donation.** "Ajouter un don", "Montant" `25`, "Libellé" `Boîte à dons verify`, "Ajouter le don". Toast "Don de 25,00 € ajouté." and a row in "Dons".
-- **Tick an order.** On "Marché des créateurs", the link "Vérifier les commandes", then `await tick.click()` on the first unticked "Commande {réf} vérifiée". The tick stays after a reload and the progress counts it.
+- **Add a donation.** `getByRole('button', { name: 'Plus', exact: true })` then `getByRole('menuitem', { name: 'Ajouter un don' })`, "Montant" `25`, "Libellé" `Boîte à dons verify`, "Ajouter le don". Toast "Don de 25,00 € ajouté." and a row in "Dons".
+- **Tick an order.** On "Marché des créateurs", the « Plus » menu item "Vérifier les commandes" (`getByRole('menuitem', { name: 'Vérifier les commandes' })`), then `await tick.click()` on the first unticked "Commande {réf} vérifiée". The tick stays after a reload and the progress counts it.
 - **Save a stock check.** Link "Faire l'inventaire", type one unit less than "Stock attendu" in the first row with stock, `await page.getByRole('button', { name: "Enregistrer l'inventaire" }).click()`. Toast "Inventaire enregistré : 1 article compté." and back on the event, whose banner "Commande manquante probable" now counts that unit.
 - **Classer l'écart.** In the banner, the first line's "Classer l'écart", then "Classer l'écart" in the confirm box. Toast "Écart de « … » classé." and the line leaves the banner.
 - **A classed line comes back.** Deleting an order placed after the inventory that explained units of a classed line (« Orders » page, delete icon of that order) puts those units back in the banner as « Commande manquante probable » on that event, and the line can be classed again.

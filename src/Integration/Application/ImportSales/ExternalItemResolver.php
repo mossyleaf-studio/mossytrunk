@@ -15,7 +15,7 @@ final readonly class ExternalItemResolver
 {
     public function __construct(
         private ExternalItemResolutionContext $context,
-        private ExternalItemMemory $memory,
+        public ExternalItemMemory $memory,
         private ExternalItemMatcher $matcher,
         private ExternalItemCreator $creator,
         private ExternalItemLinkLookup $links,
@@ -43,7 +43,7 @@ final readonly class ExternalItemResolver
 
             return $linked;
         }
-        $remembered?->unlink();
+        $this->memory->unlink($remembered);
 
         $item = $this->matcher->match($context, $name, $variant, $line);
         if (UnknownItems::CreateProduct === $this->connection->unknownItems()) {
@@ -56,10 +56,5 @@ final readonly class ExternalItemResolver
         $seen->link($item->productId, $item->variant);
 
         return [new OrderedItem($item, $line->quantity)];
-    }
-
-    public function itemsToLink(): int
-    {
-        return $this->memory->itemsToLink();
     }
 }

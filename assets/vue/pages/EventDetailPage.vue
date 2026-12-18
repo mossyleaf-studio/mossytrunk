@@ -6,6 +6,7 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import FormModal from '../components/ui/FormModal.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import EventForm from '../components/events/EventForm.vue';
+import PageMenu from '../components/layout/PageMenu.vue';
 import EventHeader from '../components/events/EventHeader.vue';
 import DonationForm from '../components/events/DonationForm.vue';
 import DonationList from '../components/events/DonationList.vue';
@@ -46,6 +47,10 @@ const donationOpen = ref(false);
 const restockOpen = ref(false);
 const editingRestock = ref(null);
 const { tick, tickRestock, cancelRestock } = usePlanning();
+const moreItems = computed(() => (event.value ? [
+    { label: t('events.detail.checkOrders'), href: `/events/${event.value.id}/check` },
+    { label: t('events.detail.addDonation'), select: () => { donationOpen.value = true; } },
+] : []));
 const upcoming = computed(() => event.value?.timing === 'upcoming');
 const hasPreparation = computed(() => upcoming.value || preparation.value?.releases.length > 0 || preparation.value?.restocks.length > 0);
 
@@ -106,15 +111,14 @@ onMounted(reload);
         <template #actions>
             <template v-if="event">
                 <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
-                <BaseButton variant="secondary" :href="`/events/${event.id}/check`">{{ t('events.detail.checkOrders') }}</BaseButton>
                 <BaseButton variant="secondary" :href="`/events/${event.id}/stock-check`">{{ t('events.detail.stockCheck') }}</BaseButton>
-                <BaseButton variant="secondary" @click="donationOpen = true">{{ t('events.detail.addDonation') }}</BaseButton>
+                <PageMenu :items="moreItems" />
                 <BaseButton @click="openExpense()">{{ t('events.detail.addExpense') }}</BaseButton>
             </template>
         </template>
+        <template v-if="event" #meta><EventHeader :event="event" /></template>
 
         <div v-if="event" class="event-detail-page">
-            <EventHeader :event="event" />
             <StockDiscrepancies :checks="checks" @dismiss="onDismissed" />
             <EventPreparation
                 v-if="preparation && hasPreparation"

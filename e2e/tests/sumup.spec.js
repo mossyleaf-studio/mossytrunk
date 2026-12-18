@@ -157,7 +157,8 @@ test('the catalogue goes to SumUp as a CSV, and SumUp\'s catalogue links its ite
 
     await page.goto('/products');
     const download = page.waitForEvent('download');
-    await page.getByRole('link', { name: 'Exporter pour SumUp' }).click();
+    await page.getByRole('button', { name: 'Plus', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Exporter pour SumUp' }).click();
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/^catalogue-sumup-\d{4}-\d{2}-\d{2}\.csv$/);
 

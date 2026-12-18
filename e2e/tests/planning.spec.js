@@ -362,16 +362,16 @@ test('on a phone the overview opens scrolled to today', async ({ page, request }
     await expect(lane.getByRole('img', { name: `Prêt le ${dayIn(7)}` })).toBeInViewport();
 });
 
-test('the dashboard shows the late and this week steps, and hides the card when there are none', async ({ page, request }) => {
+test('the dashboard to-do card lists the late and this week steps as links, and is absent when there are none', async ({ page, request }) => {
     const design = await createDesign(request);
     await planRelease(request, { designId: design.id, day: inDays(40), steps: [{ label: 'Annonce', days: 1 }] });
     await page.goto('/dashboard');
     await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Planning', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'À traiter', exact: true })).toHaveCount(0);
 
     const { collection } = await arrangeLateNearAndFarSteps(request);
     await page.reload();
-    const card = page.getByRole('region', { name: 'Planning', exact: true });
+    const card = page.getByRole('region', { name: 'À traiter', exact: true });
     const encrage = card.getByRole('listitem').filter({ hasText: 'Encrage' });
     await expect(encrage).toContainText('En retard');
     await expect(encrage).toContainText('il y a 1 j');
@@ -379,10 +379,9 @@ test('the dashboard shows the late and this week steps, and hides the card when 
     await expect(vernis).toContainText(collection.name);
     await expect(vernis).toContainText("Aujourd'hui");
     await expect(card.getByRole('listitem').filter({ hasText: 'Annonce' })).toHaveCount(0);
-    await expect(card.getByRole('link', { name: 'Voir le planning' })).toHaveAttribute('href', '/planning');
+    await expect(card.getByRole('link', { name: 'Voir le planning' }).first()).toHaveAttribute('href', '/planning');
 
-    await encrage.getByRole('checkbox', { name: 'Encrage' }).click();
-    await expect(card.getByRole('listitem').filter({ hasText: 'Encrage' })).toHaveCount(0);
+    await expect(card.getByRole('checkbox')).toHaveCount(0);
 });
 
 test('a design moved out of its collection stops following its release', async ({ page, request }) => {

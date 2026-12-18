@@ -45,5 +45,6 @@
         "area": "Saturation and brightness",
         "hue": "Hue",
         "hex": "Hex code"
-    }
+    },
+    "pageHelp": "How does it work?"
 }

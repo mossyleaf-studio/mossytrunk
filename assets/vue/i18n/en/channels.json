@@ -99,5 +99,6 @@
         "removeConfirm": "Delete the cost"
     },
     "removeConfirm": "Delete the channel",
-    "save": "Save the channel"
+    "save": "Save the channel",
+    "subtitle": "Each channel has its own prices and orders."
 }

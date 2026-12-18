@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
+import PageHelp from '../components/layout/PageHelp.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import FormModal from '../components/ui/FormModal.vue';
@@ -49,9 +50,9 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
         <template #actions>
             <BaseButton @click="open(null)"><Plus size="1rem" aria-hidden="true" /> {{ t('channels.add') }}</BaseButton>
         </template>
+        <template #meta><PageHelp :summary="t('channels.subtitle')">{{ t('channels.intro') }}</PageHelp></template>
 
         <BaseCard>
-            <p class="channels-page__intro">{{ t('channels.intro') }}</p>
             <SalesChannels v-if="salesChannels.channels.value.length" :channels="salesChannels.channels.value" @edit="open" @remove="onRemoved" />
             <EmptyState v-else-if="!loadError">{{ t('channels.empty') }}</EmptyState>
         </BaseCard>
@@ -69,7 +70,3 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
         </FormModal>
     </AppLayout>
 </template>
-
-<style scoped>
-.channels-page__intro { margin: 0 0 var(--space-4); color: var(--color-muted); font-size: var(--font-size-md); }
-</style>

@@ -128,6 +128,24 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n}\n\nasync function other() {\n    await load();\n    await orderRestock(id);\n"))
         self.assertEqual([], self.scan("sequential-writes", "assets/vue/composables/usePlanning.js", two))
 
+    def test_a_page_header_holds_one_primary_and_no_icon_only_button(self):
+        path = "assets/vue/pages/EventDetailPage.vue"
+
+        def header(body):
+            return "<template>\n    <AppLayout :title=\"t('x')\">\n        <template #actions>\n%s        </template>\n    </AppLayout>\n</template>\n" % body
+
+        two = "            <BaseButton>A</BaseButton>\n            <BaseButton variant=\"primary\">B</BaseButton>\n"
+        self.assertEqual(1, len(self.scan("page-header", path, header(two))))
+        confirm = "            <BaseButton>A</BaseButton>\n            <ConfirmButton\n                variant=\"primary\"\n                label=\"B\"\n            />\n"
+        self.assertEqual(1, len(self.scan("page-header", path, header(confirm))))
+        one = "            <BaseButton variant=\"secondary\">A</BaseButton>\n            <ConfirmButton label=\"D\" />\n            <BaseButton @click=\"go\">B</BaseButton>\n"
+        self.assertEqual([], self.scan("page-header", path, header(one)))
+        self.assertEqual(1, len(self.scan("page-header", path, header("            <IconButton :icon=\"X\" label=\"x\" />\n"))))
+        self.assertEqual(1, len(self.scan("page-header", path, header("            <ConfirmButton :icon=\"Trash2\" label=\"x\" />\n"))))
+        inner = "<template>\n    <AppLayout title=\"x\">\n        <BaseCard>\n            <template #actions>\n                <BaseButton>A</BaseButton><BaseButton>B</BaseButton>\n            </template>\n        </BaseCard>\n    </AppLayout>\n</template>\n"
+        self.assertEqual([], self.scan("page-header", path, inner))
+        self.assertEqual([], self.scan("page-header", "assets/vue/components/x/Y.vue", header(two)))
+
     def test_minus_one_sent_for_a_missing_value_is_rejected(self):
         self.assertEqual(1, len(self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -1,\n")))
         self.assertEqual([], self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -10,\n"))
@@ -359,7 +377,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo(path, "    public static function normalizeEmail(string $email): string\n")))
         self.assertEqual([], self.restricted_in_repo(path, "    public static function join(string $accountId, Email $email): self\n"))
         self.assertEqual([], self.restricted_in_repo("src/Identity/Domain/Email.php", "    public static function of(string $address): self\n"))
-        self.assertEqual([], self.restricted_in_repo("src/Product/Domain/ProductType.php", "    public static function normalizedCode(string $code): string\n"))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Product/Domain/ProductType.php", "    public static function normalizedCode(string $code): string\n")))
 
     def test_a_channel_a_design_and_a_supplier_order_are_removed_through_their_removal_service(self):
         self.assertEqual(1, len(self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", "$this->channels->remove($channel);\n")))

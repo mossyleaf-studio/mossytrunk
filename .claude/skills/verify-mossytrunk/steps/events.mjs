@@ -77,7 +77,8 @@ export default async ({ page, shot }) => {
     await shot('event-expense-edited');
     console.log('proof: expense Stand verify|15000|2');
 
-    await page.getByRole('button', { name: 'Ajouter un don' }).click();
+    await page.getByRole('button', { name: 'Plus', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Ajouter un don' }).click();
     dialog = page.getByRole('dialog', { name: 'Nouveau don' });
     await fillAmount(dialog.getByRole('spinbutton', { name: 'Montant' }), '25');
     await dialog.getByLabel('Libellé').fill('Boîte à dons verify');
@@ -92,7 +93,8 @@ export default async ({ page, shot }) => {
     await page.getByRole('link', { name: /Marché des créateurs/ }).first().click();
     await page.getByRole('heading', { name: /Marché des créateurs/ }).first().waitFor();
     const eventUrl = page.url();
-    await page.getByRole('link', { name: 'Vérifier les commandes' }).click();
+    await page.getByRole('button', { name: 'Plus', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Vérifier les commandes' }).click();
     await page.getByRole('heading', { name: 'Vérification des commandes', exact: true }).waitFor();
     await page.waitForLoadState('networkidle');
     const tick = page.getByRole('checkbox', { name: /^Commande .* vérifiée$/, checked: false }).first();
