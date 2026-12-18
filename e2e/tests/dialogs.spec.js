@@ -15,9 +15,9 @@ test('a form dialog names the event it is about, at the width of its size', asyn
 
     await expect(dialog).toHaveAccessibleDescription(event.name);
     await expect.poll(async () => Math.round((await dialog.boundingBox()).width)).toBe(576);
-    const close = await dialog.getByRole('button', { name: 'Fermer' }).boundingBox();
-    expect(close.width).toBeGreaterThanOrEqual(40);
-    expect(close.height).toBeGreaterThanOrEqual(40);
+    const close = dialog.getByRole('button', { name: 'Fermer' });
+    await expect.poll(async () => Math.round((await close.boundingBox()).width)).toBe(40);
+    await expect.poll(async () => Math.round((await close.boundingBox()).height)).toBe(40);
 });
 
 test('a long form scrolls its body while the title bar and the primary stay in view', async ({ page }) => {
