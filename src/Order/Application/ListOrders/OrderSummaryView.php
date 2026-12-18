@@ -46,7 +46,7 @@ final readonly class OrderSummaryView
             BusinessTime::atom($order->placedAt()),
             null === $order->eventId() ? null : (string) $order->eventId(),
             $eventName,
-            $order->itemCount(),
+            $order->lineSet()->itemCount(),
             $order->figures()->subtotal()->amount(),
             $order->figures()->discountTotal()->amount(),
             $order->figures()->total()->amount(),
@@ -54,14 +54,14 @@ final readonly class OrderSummaryView
             $sourceLabel,
             $order->paymentMethod()?->value,
             array_map(static fn (ImportedSale $sale): string => $sale->reference(), $order->importedSales()),
-            null === $order->refundedAt() ? null : BusinessTime::atom($order->refundedAt()),
-            $order->unidentifiedLines(),
+            null === $order->lifecycle()->refundedAt() ? null : BusinessTime::atom($order->lifecycle()->refundedAt()),
+            $order->lineSet()->unidentified(),
             null === $order->channelId() ? null : (string) $order->channelId(),
             $channelName,
             $order->figures()->profit()->amount(),
-            $order->unknownCostLines(),
+            $order->lineSet()->unknownCosts(),
             $order->note(),
-            $order->isCancelled(),
+            $order->lifecycle()->isCancelled(),
         );
     }
 }

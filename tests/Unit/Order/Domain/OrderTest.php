@@ -70,7 +70,7 @@ final class OrderTest extends TestCase
         self::assertSame(200, $order->figures()->discountTotal()->amount());
         self::assertSame(3_000, $order->figures()->total()->amount());
         self::assertSame(1_140, $order->figures()->costOfGoods()->amount());
-        self::assertSame(4, $order->itemCount());
+        self::assertSame(4, $order->lineSet()->itemCount());
         self::assertSame(Order::MANUAL, $order->source());
         self::assertSame('CMD-1', $order->reference());
     }
@@ -238,7 +238,7 @@ final class OrderTest extends TestCase
         self::assertSame([['310', 'ETSY-310']], array_map(static fn (ImportedSale $sale): array => [$sale->externalId(), $sale->reference()], $order->importedSales()));
         self::assertSame('CMD-1', $order->reference());
         self::assertEquals([new AppliedDiscount('Remise Etsy', Money::cents(100))], $order->appliedDiscounts());
-        self::assertSame([900, 100, 290, 1_090], [$order->figures()->subtotal()->amount(), $order->figures()->discountTotal()->amount(), $order->shipping()->amount(), $order->figures()->total()->amount()]);
+        self::assertSame([900, 100, 290, 1_090], [$order->figures()->subtotal()->amount(), $order->figures()->discountTotal()->amount(), $order->billing()->shipping()->amount(), $order->figures()->total()->amount()]);
     }
 
     public function testAMarketChannelOnlyTakesOrdersPlacedAtAnEvent(): void
@@ -501,14 +501,14 @@ final class OrderTest extends TestCase
     public function testAnOrderIsTickedOffOnceCheckedAndCanBeUnticked(): void
     {
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
-        self::assertNull($order->checkedAt());
+        self::assertNull($order->lifecycle()->checkedAt());
 
-        $order->check(self::at('2026-07-13 09:00'));
-        $order->check(self::at('2026-07-14 09:00'));
-        self::assertEquals(self::at('2026-07-13 09:00'), $order->checkedAt());
+        $order->lifecycle()->check(self::at('2026-07-13 09:00'));
+        $order->lifecycle()->check(self::at('2026-07-14 09:00'));
+        self::assertEquals(self::at('2026-07-13 09:00'), $order->lifecycle()->checkedAt());
 
-        $order->uncheck();
-        self::assertNull($order->checkedAt());
+        $order->lifecycle()->uncheck();
+        self::assertNull($order->lifecycle()->checkedAt());
     }
 
     public function testARefundedOrderIsRefundedOnceAndCannotBeChangedAnymore(): void
@@ -518,8 +518,8 @@ final class OrderTest extends TestCase
 
         $order->refund(self::at('2026-07-20 10:00'));
 
-        self::assertTrue($order->isRefunded());
-        self::assertEquals(self::at('2026-07-20 10:00'), $order->refundedAt());
+        self::assertTrue($order->lifecycle()->isRefunded());
+        self::assertEquals(self::at('2026-07-20 10:00'), $order->lifecycle()->refundedAt());
         DomainExceptions::assertThrown(new OrderAlreadyRefunded($order->reference()), static fn () => $order->refund(self::at('2026-07-21 10:00')));
         DomainExceptions::assertThrown(new OrdersNotMergeable('refunded'), fn () => (new OrderMerge())->absorb($this->imported('TX2', 1, 400), $order, new NoChannelCharges()));
         DomainExceptions::assertThrown(new RefundedOrderLocked($order->reference()), static fn () => $order->lineToIdentify($line->id()));
@@ -531,9 +531,9 @@ final class OrderTest extends TestCase
 
         $order->cancel(self::at('2026-07-20 10:00'));
 
-        self::assertSame([true, true], [$order->isRefunded(), $order->isCancelled()]);
-        self::assertEquals(self::at('2026-07-20 10:00'), $order->refundedAt());
-        self::assertFalse($this->imported('TX2', 1, 400)->isCancelled());
+        self::assertSame([true, true], [$order->lifecycle()->isRefunded(), $order->lifecycle()->isCancelled()]);
+        self::assertEquals(self::at('2026-07-20 10:00'), $order->lifecycle()->refundedAt());
+        self::assertFalse($this->imported('TX2', 1, 400)->lifecycle()->isCancelled());
     }
 
     public function testTakingInAnOrderKeepsItsLinesAndTheFeeLabelOfTheOneReceivingIt(): void
@@ -609,7 +609,7 @@ final class OrderTest extends TestCase
 
         self::assertSame([$this->sticker->id()->toRfc4122(), 80, false], [$badge->productId()?->toRfc4122(), $badge->cost()->amount(), $badge->hasUnknownCost()]);
         self::assertTrue($pin->hasUnknownCost());
-        self::assertSame(1, $order->unknownCostLines());
+        self::assertSame(1, $order->lineSet()->unknownCosts());
     }
 
     public function testAnUnknownLineCannotBeLookedUp(): void
@@ -734,7 +734,7 @@ final class OrderTest extends TestCase
 
         $filled = $order->fillMissingCosts(new ItemKey($created->id(), null), Money::cents(80));
 
-        self::assertSame([1, 0, 80], [$filled, $order->unknownCostLines(), $order->figures()->costOfGoods()->amount()]);
+        self::assertSame([1, 0, 80], [$filled, $order->lineSet()->unknownCosts(), $order->figures()->costOfGoods()->amount()]);
         self::assertSame([0, 80], array_map(static fn ($line): int => $line->cost()->amount(), $order->lines()));
     }
 
@@ -747,7 +747,7 @@ final class OrderTest extends TestCase
 
         (new OrderMerge())->absorb($first, $second, new NoChannelCharges());
 
-        self::assertSame([2, 1, 0], [$first->lines()[0]->quantity(), $first->unknownCostLines(), $first->figures()->costOfGoods()->amount()]);
+        self::assertSame([2, 1, 0], [$first->lines()[0]->quantity(), $first->lineSet()->unknownCosts(), $first->figures()->costOfGoods()->amount()]);
     }
 
     public function testAmountsWithoutProductStayOnTheirOwnLines(): void

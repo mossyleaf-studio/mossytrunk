@@ -32,7 +32,7 @@ final readonly class SaleCancellations
         $count = 0;
         foreach ($this->orders->importedAsOneOf($service, array_map(strval(...), array_keys($cancelled))) as $order) {
             $cancelledAt = self::cancelledAt($order, $cancelled);
-            if (null !== $cancelledAt && !$order->isRefunded()) {
+            if (null !== $cancelledAt && !$order->lifecycle()->isRefunded()) {
                 $this->cancel($order, $cancelledAt);
                 ++$count;
             }

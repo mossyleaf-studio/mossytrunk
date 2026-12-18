@@ -77,7 +77,7 @@ final class OrderRefundedTest extends TestCase
 
         $order->stamp(Money::cents(120));
 
-        self::assertSame(120, $order->postage()->amount());
+        self::assertSame(120, $order->billing()->postage()->amount());
         self::assertSame(120, $order->figures()->channelCosts()->amount());
     }
 
@@ -121,13 +121,13 @@ final class OrderRefundedTest extends TestCase
 
         $order->annotate('Rendu au stand');
         $order->changeReference(Reference::of('CMD-9'));
-        $order->check(new \DateTimeImmutable('2026-07-12'));
+        $order->lifecycle()->check(new \DateTimeImmutable('2026-07-12'));
 
-        self::assertSame(['Rendu au stand', 'CMD-9', true, $total], [$order->note(), $order->reference(), null !== $order->checkedAt(), $order->figures()->total()->amount()]);
+        self::assertSame(['Rendu au stand', 'CMD-9', true, $total], [$order->note(), $order->reference(), null !== $order->lifecycle()->checkedAt(), $order->figures()->total()->amount()]);
 
-        $order->uncheck();
+        $order->lifecycle()->uncheck();
 
-        self::assertNull($order->checkedAt());
+        self::assertNull($order->lifecycle()->checkedAt());
     }
 
     public function testARefundedOrderStillRecalculatesItsChargesAndCoversItsDiscounts(): void

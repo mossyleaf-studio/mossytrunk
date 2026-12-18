@@ -65,7 +65,7 @@ final class ChannelCostTest extends TestCase
 
         (new OrderMerge())->absorb($order, $other, new ChannelCharges($etsy));
 
-        self::assertSame([20, 195, 100], [$order->figures()->channelCharges()[0]->amount->amount(), $order->figures()->channelCharges()[1]->amount->amount(), $order->postage()->amount()]);
+        self::assertSame([20, 195, 100], [$order->figures()->channelCharges()[0]->amount->amount(), $order->figures()->channelCharges()[1]->amount->amount(), $order->billing()->postage()->amount()]);
     }
 
     public function testTheEventResultSubtractsSuppliesAndChannelCosts(): void

@@ -75,12 +75,12 @@ final readonly class OrderView
             array_map(static fn (AppliedDiscount $discount): array => $discount->toArray(), $order->appliedDiscounts()),
             $order->figures()->subtotal()->amount(),
             $order->figures()->discountTotal()->amount(),
-            $order->shipping()->amount(),
+            $order->billing()->shipping()->amount(),
             $order->figures()->total()->amount(),
             $order->figures()->costOfGoods()->amount(),
             $order->figures()->profit()->amount(),
             array_map(static fn (ImportedSale $sale): array => ['reference' => $sale->reference()], $order->importedSales()),
-            null === $order->refundedAt() ? null : BusinessTime::atom($order->refundedAt()),
+            null === $order->lifecycle()->refundedAt() ? null : BusinessTime::atom($order->lifecycle()->refundedAt()),
             $channelName,
             null === $order->channelId() ? null : (string) $order->channelId(),
             array_map(static fn (OrderSupply $supply): array => [
@@ -92,10 +92,10 @@ final readonly class OrderView
             ], $order->supplies()),
             $order->figures()->suppliesCost()->amount(),
             array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $order->figures()->channelCharges()),
-            $order->postage()->amount(),
+            $order->billing()->postage()->amount(),
             $order->figures()->channelCosts()->amount(),
             $order->note(),
-            $order->isCancelled(),
+            $order->lifecycle()->isCancelled(),
         );
     }
 }

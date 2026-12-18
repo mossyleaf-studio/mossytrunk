@@ -27,7 +27,7 @@ final class OrderMerge
     {
         return match (true) {
             $other === $into => 'same_order',
-            $into->isRefunded() || $other->isRefunded() => 'refunded',
+            $into->lifecycle()->isRefunded() || $other->lifecycle()->isRefunded() => 'refunded',
             (string) $into->eventId() !== (string) $other->eventId() => 'different_event',
             $other->source() !== $into->source() => 'different_source',
             (string) $into->channelId() !== (string) $other->channelId() => 'different_channel',

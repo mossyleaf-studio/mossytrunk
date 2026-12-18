@@ -6,7 +6,6 @@ namespace App\Order\Domain;
 
 use App\Identity\Domain\Workspace;
 use App\Order\Domain\Exception\EmptyOrder;
-use App\Order\Domain\Exception\OrderAlreadyRefunded;
 use App\Order\Domain\Exception\OrderOutsideEvent;
 use App\Order\Domain\Exception\RefundedOrderLocked;
 use App\Reference\Domain\Referenced;
@@ -80,14 +79,8 @@ class Order implements Referenced
     #[ORM\Column(length: 16, nullable: true, enumType: PaymentMethod::class)]
     private ?PaymentMethod $paymentMethod = null;
 
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
-    private ?\DateTimeImmutable $refundedAt = null;
-
-    #[ORM\Column(length: 16, enumType: OrderStatus::class, options: ['default' => 'open'])]
-    private OrderStatus $status = OrderStatus::Open;
-
-    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
-    private ?\DateTimeImmutable $checkedAt = null;
+    #[ORM\Embedded(class: OrderLifecycle::class, columnPrefix: false)]
+    private OrderLifecycle $lifecycle;
 
     #[ORM\Embedded(class: OrderBilling::class, columnPrefix: false)]
     private OrderBilling $billing;
@@ -112,6 +105,7 @@ class Order implements Referenced
         $this->eventId = $event?->id;
         $this->channelId = $channelId;
         $this->billing = OrderBilling::opened($channelRates);
+        $this->lifecycle = new OrderLifecycle();
         $this->workspace = $workspace;
         $this->placedAt = $placedAt;
         $this->source = $source;
@@ -171,11 +165,6 @@ class Order implements Referenced
         return $this->figures;
     }
 
-    public function shipping(): Money
-    {
-        return $this->billing->shipping();
-    }
-
     public function id(): Ulid
     {
         return $this->id;
@@ -216,12 +205,93 @@ class Order implements Referenced
         return $this->source;
     }
 
+    public function refund(\DateTimeImmutable $refundedAt): void
+    {
+        $this->lifecycle->refund($refundedAt, Reference::of($this->reference));
+    }
+
+    public function cancel(\DateTimeImmutable $cancelledAt): void
+    {
+        $this->lifecycle->cancel($cancelledAt, Reference::of($this->reference));
+    }
+
+    public function fillMissingCosts(ItemKey $key, Money $unitCost): int
+    {
+        if ($unitCost->isZero()) {
+            return 0;
+        }
+        $filled = $this->lineSet()->fillMissingCosts($key, $unitCost);
+        $this->record();
+
+        return $filled;
+    }
+
+    public function useSupply(SellableItem $supply, int $quantity, Money $cost): void
+    {
+        $this->assertOpen();
+        $this->supplySet()->add($supply, $quantity, $cost);
+        $this->record();
+    }
+
+    public function returnSupply(Ulid $supplyLineId): OrderSupply
+    {
+        $this->assertOpen();
+        $supply = $this->supplySet()->remove($supplyLineId);
+        $this->record();
+
+        return $supply;
+    }
+
+    /**
+     * @return list<OrderSupply>
+     */
+    public function supplies(): array
+    {
+        return array_values($this->supplies->toArray());
+    }
+
     /**
      * @return list<ImportedSale>
      */
     public function importedSales(): array
     {
         return $this->importedSet()->all();
+    }
+
+    public function lineToIdentify(Ulid $lineId): OrderLine
+    {
+        $this->assertOpen();
+
+        return $this->lineSet()->find($lineId);
+    }
+
+    public function identifyLine(Ulid $lineId, SellableItem $item, ?Money $cost): void
+    {
+        $this->lineToIdentify($lineId)->identify($item, $cost);
+        $this->record();
+    }
+
+    /**
+     * @return list<AppliedDiscount>
+     */
+    public function appliedDiscounts(): array
+    {
+        return $this->appliedDiscounts;
+    }
+
+    public function saleFees(): ?Money
+    {
+        return $this->importedSet()->fees();
+    }
+
+    public function lifecycle(): OrderLifecycle
+    {
+        return $this->lifecycle;
+    }
+
+    public function billing(): OrderBilling
+    {
+        return $this->billing;
     }
 
     public function settleSaleFee(string $source, string $externalId, Money $fee, CostLabel $feeLabel): void
@@ -235,57 +305,6 @@ class Order implements Referenced
     {
         $this->assertOpen();
         $this->settleDiscounts($this->discountBook()->chargedAs($this->linesTotal(), $charged, $label));
-    }
-
-    public function saleFees(): ?Money
-    {
-        return $this->importedSet()->fees();
-    }
-
-    public function refund(\DateTimeImmutable $refundedAt): void
-    {
-        if ($this->isRefunded()) {
-            throw new OrderAlreadyRefunded($this->reference);
-        }
-
-        $this->status = OrderStatus::Refunded;
-        $this->refundedAt = $refundedAt;
-    }
-
-    public function cancel(\DateTimeImmutable $cancelledAt): void
-    {
-        $this->refund($cancelledAt);
-        $this->status = OrderStatus::Cancelled;
-    }
-
-    public function isCancelled(): bool
-    {
-        return OrderStatus::Cancelled === $this->status;
-    }
-
-    public function isRefunded(): bool
-    {
-        return OrderStatus::Open !== $this->status;
-    }
-
-    public function refundedAt(): ?\DateTimeImmutable
-    {
-        return $this->refundedAt;
-    }
-
-    public function check(\DateTimeImmutable $checkedAt): void
-    {
-        $this->checkedAt ??= $checkedAt;
-    }
-
-    public function uncheck(): void
-    {
-        $this->checkedAt = null;
-    }
-
-    public function checkedAt(): ?\DateTimeImmutable
-    {
-        return $this->checkedAt;
     }
 
     /**
@@ -318,22 +337,6 @@ class Order implements Referenced
         $this->record();
     }
 
-    public function postage(): Money
-    {
-        return $this->billing->postage();
-    }
-
-    public function fillMissingCosts(ItemKey $key, Money $unitCost): int
-    {
-        if ($unitCost->isZero()) {
-            return 0;
-        }
-        $filled = $this->lineSet()->fillMissingCosts($key, $unitCost);
-        $this->record();
-
-        return $filled;
-    }
-
     /**
      * @param callable(int, Money): ?Money $newCost
      */
@@ -344,40 +347,6 @@ class Order implements Referenced
         $this->record();
 
         return $recosted;
-    }
-
-    public function unknownCostLines(): int
-    {
-        return $this->lineSet()->unknownCosts();
-    }
-
-    public function unidentifiedLines(): int
-    {
-        return $this->lineSet()->unidentified();
-    }
-
-    public function useSupply(SellableItem $supply, int $quantity, Money $cost): void
-    {
-        $this->assertOpen();
-        $this->supplySet()->add($supply, $quantity, $cost);
-        $this->record();
-    }
-
-    public function returnSupply(Ulid $supplyLineId): OrderSupply
-    {
-        $this->assertOpen();
-        $supply = $this->supplySet()->remove($supplyLineId);
-        $this->record();
-
-        return $supply;
-    }
-
-    /**
-     * @return list<OrderSupply>
-     */
-    public function supplies(): array
-    {
-        return array_values($this->supplies->toArray());
     }
 
     public function paymentMethod(): ?PaymentMethod
@@ -427,19 +396,6 @@ class Order implements Referenced
         return true;
     }
 
-    public function lineToIdentify(Ulid $lineId): OrderLine
-    {
-        $this->assertOpen();
-
-        return $this->lineSet()->find($lineId);
-    }
-
-    public function identifyLine(Ulid $lineId, SellableItem $item, ?Money $cost): void
-    {
-        $this->lineToIdentify($lineId)->identify($item, $cost);
-        $this->record();
-    }
-
     /**
      * @param list<OrderedItem>     $items
      * @param list<AppliedDiscount> $ruleDiscounts
@@ -456,19 +412,6 @@ class Order implements Referenced
             $this->appliedDiscounts = $this->discountBook()->withGap($gap, $ruleDiscounts, $discountLabel)->all();
         }
         $this->record();
-    }
-
-    public function itemCount(): int
-    {
-        return $this->lineSet()->itemCount();
-    }
-
-    /**
-     * @return list<AppliedDiscount>
-     */
-    public function appliedDiscounts(): array
-    {
-        return $this->appliedDiscounts;
     }
 
     /**
@@ -516,7 +459,7 @@ class Order implements Referenced
 
     private function assertOpen(): void
     {
-        if ($this->isRefunded()) {
+        if ($this->lifecycle->isRefunded()) {
             throw new RefundedOrderLocked($this->reference);
         }
     }
@@ -526,7 +469,7 @@ class Order implements Referenced
         return new ImportedSales($this, $this->importedSales);
     }
 
-    private function lineSet(): OrderLines
+    public function lineSet(): OrderLines
     {
         return new OrderLines($this, $this->lines);
     }
@@ -561,7 +504,7 @@ class Order implements Referenced
 
     private function record(): void
     {
-        $this->appliedDiscounts = DiscountShares::onto($this->lines(), $this->appliedDiscounts());
+        $this->appliedDiscounts = DiscountShares::onto($this->lines(), $this->appliedDiscounts);
         $this->figures = RecordedFigures::of($this->lines(), $this->supplies(), $this->appliedDiscounts, $this->billing->shipping(), $this->billing->on($this->saleFees()));
     }
 }

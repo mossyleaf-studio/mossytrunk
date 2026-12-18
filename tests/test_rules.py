@@ -980,7 +980,7 @@ class LocalRulesTest(unittest.TestCase):
 
     def order_writer(self, prop):
         entries = json.loads((Path(__file__).parents[1] / "rules.json").read_text())["singleWriter"]
-        entry = next(entry for entry in entries if entry["file"] == "src/Order/Domain/Order.php" and prop in entry["props"])
+        entry = next(entry for entry in entries if entry["file"].startswith("src/Order/Domain/Order") and prop in entry["props"])
         return entry, {"singleWriter": [entry]}
 
     def test_an_order_changes_its_lines_supplies_and_imported_sales_only_through_their_wrappers(self):

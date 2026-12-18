@@ -107,7 +107,7 @@
             "reason": "an order's lines, supplies and imported sales change only through OrderLines, OrderSupplies and ImportedSales, built per call over the mapped collection"
         },
         {
-            "file": "src/Order/Domain/Order.php",
+            "file": "src/Order/Domain/OrderLifecycle.php",
             "props": ["status", "refundedAt"],
             "writers": ["refund", "cancel"],
             "reason": "an order's status changes only with the date that goes with it, through the methods that refund or cancel it"
@@ -176,7 +176,7 @@
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 567,
+        "src/Order/Domain/Order.php": 510,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 72,
         "src/Product/Domain/Product.php": 289
@@ -302,7 +302,7 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 75,
+            "App\\Order\\Domain\\Order": 65,
             "App\\Discount\\Domain\\DiscountRule": 38
         }
     },
