@@ -103,7 +103,7 @@ final class Shop
         $shop->secondOrder = $shop->placed($c, 3);
         $shop->suppliedOrder = $shop->placed($c, 1);
         $c->get(AddOrderSuppliesHandler::class)(new AddOrderSupplies([$shop->suppliedOrder], [new RequestedLine($shop->sleeve, null, 2)]));
-        $shop->supplyLine = (string) $shop->order($c, $shop->suppliedOrder)->supplies()[0]->id();
+        $shop->supplyLine = (string) $shop->order($c, $shop->suppliedOrder)->supplySet()->items()[0]->id();
 
         $shop->orderedParcel = $shop->parcel($c, 5, 600);
         $shop->parcelLine = (string) $c->get(SupplierOrderRepository::class)->get(Ulid::fromString($shop->orderedParcel))->lines()[0]->id();
@@ -117,7 +117,7 @@ final class Shop
         $c->get(AddConnectionHandler::class)(new ConnectionSettings('website', ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']));
         $shop->import($c, [$shop->sale('W-1'), $shop->unknownSale('W-2')]);
         foreach ($c->get(EntityManagerInterface::class)->getRepository(Order::class)->findAll() as $order) {
-            if ($order->unidentifiedLines() > 0) {
+            if ($order->lineSet()->unidentified() > 0) {
                 $shop->unknownOrder = (string) $order->id();
                 $shop->unknownLine = (string) $order->lines()[0]->id();
             }

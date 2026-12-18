@@ -32,7 +32,7 @@ final readonly class SaleCancellations
         $count = 0;
         foreach ($this->orders->importedAsOneOf($service, array_map(strval(...), array_keys($cancelled))) as $order) {
             $cancelledAt = self::cancelledAt($order, $cancelled);
-            if (null !== $cancelledAt && !$order->isRefunded()) {
+            if (null !== $cancelledAt && !$order->lifecycle()->isRefunded()) {
                 $this->cancel($order, $cancelledAt);
                 ++$count;
             }
@@ -53,7 +53,7 @@ final readonly class SaleCancellations
     private static function cancelledAt(Order $order, array $cancelled): ?\DateTimeImmutable
     {
         $latest = null;
-        foreach ($order->importedSales() as $sale) {
+        foreach ($order->importedSet()->items() as $sale) {
             $cancelledAt = $cancelled[$sale->externalId()] ?? null;
             if (null === $cancelledAt) {
                 return null;

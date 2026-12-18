@@ -21,7 +21,7 @@ final readonly class RevisedLotCosts
         $productId = $item->product()->id();
         $orders = [];
         foreach ([...$this->orders->selling($productId), ...$this->orders->using($productId)] as $order) {
-            if (!$order->isRefunded()) {
+            if (!$order->lifecycle()->isRefunded()) {
                 $orders[spl_object_id($order)] = $order;
             }
         }

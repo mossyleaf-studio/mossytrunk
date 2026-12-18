@@ -36,15 +36,15 @@ final class OrderRefundedTest extends TestCase
      */
     public static function lockedMutations(): iterable
     {
-        yield 'settleCharge' => [static fn (Order $order) => $order->settleCharge(Money::cents(400), 'Remise')];
+        yield 'settleCharge' => [static fn (Order $order) => $order->discounts()->settleCharge(Money::cents(400), 'Remise')];
         yield 'recost' => [static fn (Order $order, Product $created) => $order->recost(new ItemKey($created->id(), null), (new LotRevision(Money::cents(2_000), 100, Money::cents(1_000), 30))->newCostOf(...))];
-        yield 'useSupply' => [static fn (Order $order) => $order->useSupply(SellableItem::unknown('Pochette', Money::zero()), 1, Money::cents(10))];
-        yield 'returnSupply' => [static fn (Order $order) => $order->returnSupply(new Ulid())];
-        yield 'lineToIdentify' => [static fn (Order $order) => $order->lineToIdentify($order->lines()[0]->id())];
-        yield 'identifyLine' => [static fn (Order $order, Product $created) => $order->identifyLine($order->lines()[0]->id(), $created->sellable(null), null)];
-        yield 'splitLine' => [static fn (Order $order, Product $created) => $order->splitLine($order->lines()[0]->id(), [new OrderedItem($created->sellable(null), 1)], [], 'Remise', [])];
-        yield 'grantDiscount' => [static fn (Order $order) => $order->grantDiscount(DiscountRule::create(TestWorkspace::get(), 'Cadeau', [], DiscountAction::percentOff(1_000), null, DiscountTrigger::Manual)->grantOn(...))];
-        yield 'withdrawDiscount' => [static fn (Order $order) => $order->withdrawDiscount(new Ulid())];
+        yield 'useSupply' => [static fn (Order $order) => $order->supplySet()->add(SellableItem::unknown('Pochette', Money::zero()), 1, Money::cents(10))];
+        yield 'returnSupply' => [static fn (Order $order) => $order->supplySet()->remove(new Ulid())];
+        yield 'lineToIdentify' => [static fn (Order $order) => $order->lineSet()->toIdentify($order->lines()[0]->id())];
+        yield 'identifyLine' => [static fn (Order $order, Product $created) => $order->lineSet()->identify($order->lines()[0]->id(), $created->sellable(null), null)];
+        yield 'splitLine' => [static fn (Order $order, Product $created) => $order->discounts()->splitLine($order->lines()[0]->id(), [new OrderedItem($created->sellable(null), 1)], [], 'Remise', [])];
+        yield 'grantDiscount' => [static fn (Order $order) => $order->discounts()->grant(DiscountRule::create(TestWorkspace::get(), 'Cadeau', [], DiscountAction::percentOff(1_000), null, DiscountTrigger::Manual)->grantOn(...))];
+        yield 'withdrawDiscount' => [static fn (Order $order) => $order->discounts()->withdraw(new Ulid())];
         yield 'takeIn' => [static fn (Order $order) => $order->takeIn(self::imported('CMD-2', self::product()), [])];
     }
 
@@ -77,7 +77,7 @@ final class OrderRefundedTest extends TestCase
 
         $order->stamp(Money::cents(120));
 
-        self::assertSame(120, $order->postage()->amount());
+        self::assertSame(120, $order->billing()->postage()->amount());
         self::assertSame(120, $order->figures()->channelCosts()->amount());
     }
 
@@ -86,7 +86,7 @@ final class OrderRefundedTest extends TestCase
         $created = self::product();
         $order = self::refunded(self::imported('CMD-1', $created));
 
-        self::assertSame(1, $order->fillMissingCosts(new ItemKey($created->id(), null), Money::cents(80)));
+        self::assertSame(1, $order->lineSet()->fillMissingCosts(new ItemKey($created->id(), null), Money::cents(80)));
 
         self::assertSame(160, $order->figures()->costOfGoods()->amount());
     }
@@ -97,7 +97,7 @@ final class OrderRefundedTest extends TestCase
 
         $order->settleSaleFee('sumup', 'CMD-1', Money::cents(30), CostLabel::of('Frais SumUp'));
 
-        self::assertSame(30, $order->saleFees()?->amount());
+        self::assertSame(30, $order->importedSet()->fees()?->amount());
         self::assertSame(30, $order->figures()->channelCosts()->amount());
     }
 
@@ -107,8 +107,8 @@ final class OrderRefundedTest extends TestCase
         $print = Product::create(TestWorkspace::get(), 'PRI', 'Print Bobcat', Money::cents(300), TestProductType::get(), TestMoment::get());
         $order = self::refunded(self::imported('CMD-1', $created));
 
-        $order->raisePricesTo(new ItemKey($created->id(), null), Money::cents(300), 'Remise SumUp');
-        $order->moveSales(new ItemKey($created->id(), null), $print->sellable(null));
+        $order->discounts()->raisePrices(new ItemKey($created->id(), null), Money::cents(300), 'Remise SumUp');
+        $order->discounts()->moveSales(new ItemKey($created->id(), null), $print->sellable(null));
 
         self::assertSame([600, 450], [$order->lines()[0]->total()->amount(), $order->figures()->total()->amount()]);
         self::assertSame($print->id()->toRfc4122(), $order->lines()[0]->productId()?->toRfc4122());
@@ -121,13 +121,13 @@ final class OrderRefundedTest extends TestCase
 
         $order->annotate('Rendu au stand');
         $order->changeReference(Reference::of('CMD-9'));
-        $order->check(new \DateTimeImmutable('2026-07-12'));
+        $order->lifecycle()->check(new \DateTimeImmutable('2026-07-12'));
 
-        self::assertSame(['Rendu au stand', 'CMD-9', true, $total], [$order->note(), $order->reference(), null !== $order->checkedAt(), $order->figures()->total()->amount()]);
+        self::assertSame(['Rendu au stand', 'CMD-9', true, $total], [$order->note(), $order->reference(), null !== $order->lifecycle()->checkedAt(), $order->figures()->total()->amount()]);
 
-        $order->uncheck();
+        $order->lifecycle()->uncheck();
 
-        self::assertNull($order->checkedAt());
+        self::assertNull($order->lifecycle()->checkedAt());
     }
 
     public function testARefundedOrderStillRecalculatesItsChargesAndCoversItsDiscounts(): void
@@ -137,7 +137,7 @@ final class OrderRefundedTest extends TestCase
         $order = self::refunded(self::imported('CMD-1', $created));
 
         $order->recomputeCharges(new NoChannelCharges());
-        $changed = $order->coverDiscounts([new AppliedDiscount('Remise SumUp', Money::cents(50), $rule)]);
+        $changed = $order->discounts()->cover([new AppliedDiscount('Remise SumUp', Money::cents(50), $rule)]);
 
         self::assertSame([0, false], [$order->figures()->channelCosts()->amount(), $changed]);
     }

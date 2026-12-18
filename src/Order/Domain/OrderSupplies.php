@@ -25,6 +25,7 @@ final readonly class OrderSupplies
 
     public function add(SellableItem $supply, int $quantity, Money $cost): void
     {
+        $this->order->requireOpen();
         $key = $supply->key() ?? throw new SupplyNotOnChannel($supply->label(), $this->order->reference());
         $twin = $this->supplies->findFirst(static fn (int $position, OrderSupply $held): bool => $held->isFor($key));
         if (null === $twin) {
@@ -32,6 +33,15 @@ final readonly class OrderSupplies
         } else {
             $twin->add(Takings::at(new Ulid(), $quantity, $key), $cost);
         }
+        $this->order->recordFigures();
+    }
+
+    /**
+     * @return list<OrderSupply>
+     */
+    public function items(): array
+    {
+        return $this->supplies->getValues();
     }
 
     /**
@@ -59,9 +69,11 @@ final readonly class OrderSupplies
 
     public function remove(Ulid $supplyLineId): OrderSupply
     {
+        $this->order->requireOpen();
         $supply = $this->supplies->findFirst(static fn (int $key, OrderSupply $supply): bool => $supply->id()->equals($supplyLineId))
             ?? throw new NotFound('order_supply', (string) $supplyLineId);
         $this->supplies->removeElement($supply);
+        $this->order->recordFigures();
 
         return $supply;
     }

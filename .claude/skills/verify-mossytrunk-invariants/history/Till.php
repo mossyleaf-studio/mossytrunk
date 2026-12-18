@@ -99,10 +99,10 @@ final class Till
         $figures = [
             'subtotal' => [$order->figures()->subtotal(), $subtotal],
             'discounts' => [$order->figures()->discountTotal(), $discount],
-            'total' => [$order->figures()->total(), $subtotal->subtract($discount)->add($order->shipping())],
+            'total' => [$order->figures()->total(), $subtotal->subtract($discount)->add($order->billing()->shipping())],
             'cost of goods' => [$order->figures()->costOfGoods(), Money::sum(array_map(static fn (OrderLine $line): Money => $line->cost(), $order->lines()))],
-            'supplies cost' => [$order->figures()->suppliesCost(), Money::sum(array_map(static fn (OrderSupply $supply): Money => $supply->cost(), $order->supplies()))],
-            'channel costs' => [$order->figures()->channelCosts(), Money::sum(array_map(static fn ($charge): Money => $charge->amount, $order->figures()->channelCharges()))->add($order->postage())],
+            'supplies cost' => [$order->figures()->suppliesCost(), Money::sum(array_map(static fn (OrderSupply $supply): Money => $supply->cost(), $order->supplySet()->items()))],
+            'channel costs' => [$order->figures()->channelCosts(), Money::sum(array_map(static fn ($charge): Money => $charge->amount, $order->figures()->channelCharges()))->add($order->billing()->postage())],
             'discounts shared between the lines' => [Money::sum(array_map(static fn (OrderLine $line): Money => $line->discount(), $order->lines())), $discount],
         ];
         foreach ($figures as $name => [$recorded, $real]) {
@@ -143,18 +143,18 @@ final class Till
         $before = $order->figures()->total();
 
         return match ($step[0]) {
-            'grant' => $this->quietly(fn () => $order->grantDiscount($this->manual[$step[2]]->grantOn(...))),
-            'withdraw' => $this->quietly(fn () => $order->withdrawDiscount($this->manual[$step[2]]->id())),
+            'grant' => $this->quietly(fn () => $order->discounts()->grant($this->manual[$step[2]]->grantOn(...))),
+            'withdraw' => $this->quietly(fn () => $order->discounts()->withdraw($this->manual[$step[2]]->id())),
             'identify' => $this->identify($order, $step[2], $step[3]),
             'split' => $this->split($order, $step[2], $step[3]),
             'merge' => $this->merge($step[1], $step[2]),
             'move sales' => $this->kept($before, $order, 'moving a product', fn () => $this->moveSales($order, $step[2], $step[3], $step[4])),
-            'use supply' => $this->kept($before, $order, 'adding a supply', fn () => $order->useSupply($this->products['sleeve']->sellable(null), $step[2], Money::cents(17 * $step[2]))),
-            'take supply off' => $this->kept($before, $order, 'taking a supply off', fn () => [] === $order->supplies() ?: $order->returnSupply($order->supplies()[0]->id())),
+            'use supply' => $this->kept($before, $order, 'adding a supply', fn () => $order->supplySet()->add($this->products['sleeve']->sellable(null), $step[2], Money::cents(17 * $step[2]))),
+            'take supply off' => $this->kept($before, $order, 'taking a supply off', fn () => [] === $order->supplySet()->items() ?: $order->supplySet()->remove($order->supplySet()->items()[0]->id())),
             'stamp' => $this->kept($before, $order, 'stamping', fn () => $order->stamp(Money::cents($step[2]))),
             'correct a lot' => $this->kept($before, $order, 'correcting a parcel', fn () => $order->recost(new ItemKey($this->products[$step[2]]->id(), null), (new LotRevision(Money::cents(1_000), 10, Money::cents($step[3]), 10))->newCostOf(...))),
-            'fill costs' => $this->kept($before, $order, 'filling costs', fn () => $order->fillMissingCosts(new ItemKey($this->products[$step[2]]->id(), null), Money::cents($step[3]))),
-            'cover discounts' => $this->kept($before, $order, 'covering discounts', fn () => $order->coverDiscounts([$this->automatic(Money::cents(1), $step[2])])),
+            'fill costs' => $this->kept($before, $order, 'filling costs', fn () => $order->lineSet()->fillMissingCosts(new ItemKey($this->products[$step[2]]->id(), null), Money::cents($step[3]))),
+            'cover discounts' => $this->kept($before, $order, 'covering discounts', fn () => $order->discounts()->cover([$this->automatic(Money::cents(1), $step[2])])),
             'charge' => $this->kept($before, $order, 'charging the channel costs', fn () => $order->recomputeCharges($this->charges())),
             'settle' => $this->settled($order, $step[2]),
             'refund' => $this->kept($before, $order, 'refunding', fn () => $order->refund($this->now)),
@@ -166,8 +166,8 @@ final class Till
         if ([] !== array_filter($order->appliedDiscounts(), static fn ($discount): bool => $discount->isManual())) {
             return null;
         }
-        $order->settleCharge(Money::cents($charged), 'Remise');
-        $goods = $order->figures()->total()->subtract($order->shipping())->amount();
+        $order->discounts()->settleCharge(Money::cents($charged), 'Remise');
+        $goods = $order->figures()->total()->subtract($order->billing()->shipping())->amount();
 
         return $goods === $charged ? null : "settling the charge recorded {$goods} cents of goods for {$charged} charged";
     }
@@ -176,11 +176,11 @@ final class Till
     {
         $productId = $this->products[$from]->id();
         $target = $this->item($to);
-        $order->fillMissingCosts(new ItemKey($productId, null), Money::cents(120));
+        $order->lineSet()->fillMissingCosts(new ItemKey($productId, null), Money::cents(120));
         if ($raised) {
-            $order->raisePricesTo(new ItemKey($productId, null), $target->sellingPrice, 'Remise');
+            $order->discounts()->raisePrices(new ItemKey($productId, null), $target->sellingPrice, 'Remise');
         }
-        $order->moveSales(new ItemKey($productId, null), $target);
+        $order->discounts()->moveSales(new ItemKey($productId, null), $target);
     }
 
     private function charges(): ChannelChargePolicy
@@ -243,7 +243,7 @@ final class Till
     {
         $unknown = $this->unknownLine($order);
 
-        return null === $unknown ? null : $this->kept($order->figures()->total(), $order, 'linking a line', fn () => $order->identifyLine($unknown->id(), $this->item($name)->at($unknown->unitPrice()), Money::cents($cost)));
+        return null === $unknown ? null : $this->kept($order->figures()->total(), $order, 'linking a line', fn () => $order->lineSet()->identify($unknown->id(), $this->item($name)->at($unknown->unitPrice()), Money::cents($cost)));
     }
 
     /**
@@ -262,7 +262,7 @@ final class Till
         $explained = $worth->subtract($unknown->total())->add(Money::cents(1));
         $byRule = $byRule && !$explained->greaterThan($this->products[$covered]->sellingPrice()->multiply($quantities[$covered]));
         $rule = $byRule ? [$this->automatic($explained, $covered, $quantities[$covered])] : [];
-        $order->splitLine($unknown->id(), $items, $rule, 'Remise', []);
+        $order->discounts()->splitLine($unknown->id(), $items, $rule, 'Remise', []);
 
         return abs($order->figures()->total()->subtract($before)->amount()) <= ($byRule ? self::ROUNDING_TOLERANCE_CENTS : 0) ? null : "splitting a line changed the total from {$before->amount()} to {$order->figures()->total()->amount()} cents";
     }
@@ -274,11 +274,11 @@ final class Till
         if (null === $absorbed || !(new OrderMerge())->canAbsorb($kept, $absorbed)) {
             return null;
         }
-        $both = static fn (): array => [$kept->figures()->total()->add($absorbed->figures()->total())->amount(), $kept->figures()->costOfGoods()->add($absorbed->figures()->costOfGoods())->amount(), $kept->figures()->suppliesCost()->add($absorbed->figures()->suppliesCost())->amount(), $kept->itemCount() + $absorbed->itemCount()];
+        $both = static fn (): array => [$kept->figures()->total()->add($absorbed->figures()->total())->amount(), $kept->figures()->costOfGoods()->add($absorbed->figures()->costOfGoods())->amount(), $kept->figures()->suppliesCost()->add($absorbed->figures()->suppliesCost())->amount(), $kept->lineSet()->itemCount() + $absorbed->lineSet()->itemCount()];
         $before = $both();
         (new OrderMerge())->absorb($kept, $absorbed, $this->charges());
         unset($this->orders[$other]);
-        $after = [$kept->figures()->total()->amount(), $kept->figures()->costOfGoods()->amount(), $kept->figures()->suppliesCost()->amount(), $kept->itemCount()];
+        $after = [$kept->figures()->total()->amount(), $kept->figures()->costOfGoods()->amount(), $kept->figures()->suppliesCost()->amount(), $kept->lineSet()->itemCount()];
 
         return $before === $after ? null : 'merging changed [total, cost of goods, supplies, units] from '.json_encode($before).' to '.json_encode($after);
     }

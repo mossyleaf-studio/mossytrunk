@@ -32,7 +32,7 @@ final readonly class SettleChargeHandler
     public function __invoke(string $reference, bool $dryRun): ChargeSettlement
     {
         $order = $this->orders->getByReference($reference);
-        $settlement = new ChargeSettlement($order->figures()->total()->subtract($order->shipping()), $this->charged($order));
+        $settlement = new ChargeSettlement($order->figures()->total()->subtract($order->billing()->shipping()), $this->charged($order));
         if (!$dryRun && !$settlement->matches()) {
             $this->atomically->apply(fn () => $this->settle($reference, $settlement->charged));
         }
@@ -44,13 +44,13 @@ final readonly class SettleChargeHandler
     {
         $order = $this->orders->getByReference($reference);
         $this->reloading->reload($order);
-        $order->settleCharge($charged, $this->discountLabel->of($order->source()));
+        $order->discounts()->settleCharge($charged, $this->discountLabel->of($order->source()));
         $this->transaction->commit();
     }
 
     private function charged(Order $order): Money
     {
-        $imported = $order->importedSales();
+        $imported = $order->importedSet()->items();
         if ([] === $imported) {
             throw new OrderNotImported($order->reference());
         }

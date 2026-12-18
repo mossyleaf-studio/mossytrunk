@@ -20,7 +20,7 @@ final readonly class CheckOrderHandler
 
     public function __invoke(string $orderId): void
     {
-        $this->orders->get(Ulid::fromString($orderId))->check($this->clock->now());
+        $this->orders->get(Ulid::fromString($orderId))->lifecycle()->check($this->clock->now());
         $this->transaction->commit();
     }
 }

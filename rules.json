@@ -87,12 +87,15 @@
         },
         {
             "file": "src/Order/Domain/Order.php",
-            "props": ["channelRates"],
-            "writers": ["__construct", "takeIn", "recomputeCharges"],
+            "props": ["billing"],
+            "writers": ["__construct", "imported", "settleSaleFee", "stamp", "takeIn", "recomputeCharges"],
             "writerReasons": {
-                "__construct": "the rates are snapshotted once, when the order is placed or imported"
+                "__construct": "the rates are snapshotted once, when the order is placed or imported",
+                "imported": "an import brings the shipping and the fee label of its receipt",
+                "settleSaleFee": "settling the payment fee of a sale labels it",
+                "stamp": "the postage is typed in by hand, never refused except when negative"
             },
-            "reason": "an order's channel rates change only with a merge or a recalculation, never when its total changes"
+            "reason": "an order's billing (rates, postage, shipping, fee label) is replaced only by the methods that import, settle a fee, stamp, merge or recompute it, and OrderBilling takes new rates only in chargedAt and combined, never when the total changes"
         },
         {
             "file": "src/Order/Domain/Order.php",
@@ -104,7 +107,13 @@
             "reason": "an order's lines, supplies and imported sales change only through OrderLines, OrderSupplies and ImportedSales, built per call over the mapped collection"
         },
         {
-            "file": "src/Order/Domain/Order.php",
+            "file": "src/Order/Domain/OrderDiscountLedger.php",
+            "props": ["appliedDiscounts"],
+            "writers": ["replace", "sharedOnto"],
+            "reason": "an order's applied discounts change only by a whole book replacing them, or by the shares recorded with the figures"
+        },
+        {
+            "file": "src/Order/Domain/OrderLifecycle.php",
             "props": ["status", "refundedAt"],
             "writers": ["refund", "cancel"],
             "reason": "an order's status changes only with the date that goes with it, through the methods that refund or cancel it"
@@ -112,8 +121,8 @@
         {
             "file": "src/Order/Domain/Order.php",
             "props": ["figures"],
-            "writers": ["record"],
-            "reason": "an order's recorded figures are written together by record(), which every mutation ends with, so the columns the reports sum always agree"
+            "writers": ["recordFigures"],
+            "reason": "an order's recorded figures are written together by recordFigures(), which every mutation ends with, so the columns the reports sum always agree"
         },
         {
             "file": "src/Stock/Domain/StockItem.php",
@@ -173,7 +182,7 @@
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
         "src/Discount/Domain/DiscountRule.php": 246,
-        "src/Order/Domain/Order.php": 597,
+        "src/Order/Domain/Order.php": 338,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 72,
         "src/Product/Domain/Product.php": 289
@@ -306,16 +315,33 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Order\\Domain\\Order": 79,
             "App\\Discount\\Domain\\DiscountRule": 38
         }
     },
     "mustCall": [
         {
             "file": "src/Order/Domain/Order.php",
-            "call": "assertOpen",
-            "methods": ["settleCharge", "recost", "useSupply", "returnSupply", "lineToIdentify", "splitLine", "grantDiscount", "withdrawDiscount", "takeIn"],
-            "reason": "what the user changes by hand about a sale is refused on a refunded order (O25); identifyLine is guarded through lineToIdentify"
+            "call": "requireOpen",
+            "methods": ["recost", "takeIn"],
+            "reason": "what the user changes by hand about a sale is refused on a refunded order (O25)"
+        },
+        {
+            "file": "src/Order/Domain/OrderDiscountDesk.php",
+            "call": "requireOpen",
+            "methods": ["settleCharge", "grant", "withdraw", "splitLine"],
+            "reason": "what the user changes by hand about a sale is refused on a refunded order (O25)"
+        },
+        {
+            "file": "src/Order/Domain/OrderSupplies.php",
+            "call": "requireOpen",
+            "methods": ["add", "remove"],
+            "reason": "what the user changes by hand about a sale is refused on a refunded order (O25)"
+        },
+        {
+            "file": "src/Order/Domain/OrderLines.php",
+            "call": "requireOpen",
+            "methods": ["toIdentify"],
+            "reason": "what the user changes by hand about a sale is refused on a refunded order (O25); identify is guarded through toIdentify"
         }
     ],
     "onlyCallers": [
@@ -388,6 +414,14 @@
             "allowReasons": {
                 "src/Order/Domain/Order.php": "recomputeCharges (recalculation) takes the channel's current rates",
                 "src/Order/Domain/OrderMerge.php": "the merge reads the channel's current rates once, then hands them to takeIn"
+            }
+        },
+        {
+            "method": "recordFigures",
+            "allowed": ["src/Order/Domain/*", "tests/*"],
+            "reason": "an order records its figures from inside its own domain, at the end of each mutation: a caller outside it would record nothing it changed",
+            "allowReasons": {
+                "src/Order/Domain/*": "the order and the parts it hands out (OrderLines, OrderSupplies, OrderDiscountDesk) end their mutations with it"
             }
         },
         {
@@ -1008,7 +1042,7 @@
                 "src/Event/Domain/Event.php",
                 "src/Event/Domain/Expense.php",
                 "src/Integration/Domain/ExternalItem.php",
-                "src/Order/Domain/Order.php",
+                "src/Order/Domain/OrderDiscountDesk.php",
                 "src/Order/Domain/OrderRepository.php",
                 "src/Planning/Domain/Release.php",
                 "src/Product/Domain/ProductRepository.php",
@@ -1024,7 +1058,7 @@
                 "src/Event/Domain/Event.php": "an expense or donation label is free text of the organiser, trimmed and kept by Expense and Donation",
                 "src/Event/Domain/Expense.php": "an expense label is free text of the organiser, trimmed and required inside",
                 "src/Integration/Domain/ExternalItem.php": "the label comes from the remote service, already cut by the import to the column, and refused here when longer",
-                "src/Order/Domain/Order.php": "the label of a discount settled from the remote charge, a name kept in an applied discount",
+                "src/Order/Domain/OrderDiscountDesk.php": "the label of a discount settled from the remote charge, a name kept in an applied discount",
                 "src/Order/Domain/OrderRepository.php": "a lookup, nothing is stored",
                 "src/Planning/Domain/Release.php": "ticks the step the user names, nothing is stored",
                 "src/Product/Domain/ProductRepository.php": "a lookup, nothing is stored",

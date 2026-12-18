@@ -297,7 +297,7 @@ final class ProductionVolumeStory extends Story
         }
         foreach ($this->sleeve->variants() as $size) {
             $supply = $this->sleeve->sellable($size);
-            $order->useSupply($supply, 1, $this->stockOf($this->sleeve, $size)->withdraw(1, $supply->buyingPrice));
+            $order->supplySet()->add($supply, 1, $this->stockOf($this->sleeve, $size)->withdraw(1, $supply->buyingPrice));
         }
     }
 

@@ -37,7 +37,7 @@ final readonly class MissingCosts
         $filled = 0;
         foreach ($this->orders->missingCostsOf(array_values($productIds)) as $order) {
             foreach ($costs as [$key, $unitCost]) {
-                $filled += $order->fillMissingCosts($key, $unitCost);
+                $filled += $order->lineSet()->fillMissingCosts($key, $unitCost);
             }
         }
 

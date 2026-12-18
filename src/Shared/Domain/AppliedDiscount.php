@@ -35,6 +35,11 @@ final readonly class AppliedDiscount
         return null !== $this->manualAction;
     }
 
+    public function sameAs(self $other): bool
+    {
+        return $this->stored() === $other->stored();
+    }
+
     public function awaitsItsCovers(): bool
     {
         return null !== $this->ruleId && !$this->isManual() && [] === $this->covers;

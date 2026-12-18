@@ -58,10 +58,10 @@ final class OrderChannelChargesTest extends TestCase
         $channel->moveTo(300);
 
         $rule = $this->manualRule(DiscountAction::amountOff(Money::cents(1_000)));
-        $order->grantDiscount($rule->grantOn(...));
+        $order->discounts()->grant($rule->grantOn(...));
         self::assertSame(180, $order->figures()->channelCosts()->amount());
 
-        $order->withdrawDiscount($rule->id());
+        $order->discounts()->withdraw($rule->id());
         self::assertSame(200, $order->figures()->channelCosts()->amount());
     }
 
@@ -71,7 +71,7 @@ final class OrderChannelChargesTest extends TestCase
         $order = $this->imported($channel->rates());
         $channel->moveTo(300);
 
-        $order->splitLine($order->lines()[1]->id(), [new OrderedItem($this->sticker()->sellable(null), 3)], [], 'Remise', []);
+        $order->discounts()->splitLine($order->lines()[1]->id(), [new OrderedItem($this->sticker()->sellable(null), 3)], [], 'Remise', []);
         self::assertSame($order->figures()->total()->percentage(200)->amount(), $order->figures()->channelCosts()->amount());
 
         $order->settleSaleFee('sumup', 'TX1', Money::cents(30), CostLabel::of('Frais SumUp'));

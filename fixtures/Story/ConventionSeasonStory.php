@@ -244,7 +244,7 @@ final class ConventionSeasonStory extends Story
         }
         foreach ($supplies as $supply) {
             $product = $supply->productId?->equals($this->envelope->id()) ? $this->envelope : $this->sleeve;
-            $order->useSupply($supply, 1, $this->stockOf($product, $supply->variant)->withdraw(1, $supply->buyingPrice));
+            $order->supplySet()->add($supply, 1, $this->stockOf($product, $supply->variant)->withdraw(1, $supply->buyingPrice));
         }
     }
 

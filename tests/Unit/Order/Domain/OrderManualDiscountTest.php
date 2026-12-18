@@ -47,7 +47,7 @@ final class OrderManualDiscountTest extends TestCase
     {
         $order = $this->order([new AppliedDiscount('3 stickers pour 10 €', Money::cents(200))]);
 
-        $order->grantDiscount($this->manual('Cadeau', DiscountAction::percentOff(10_000))->grantOn(...));
+        $order->discounts()->grant($this->manual('Cadeau', DiscountAction::percentOff(10_000))->grantOn(...));
 
         self::assertSame(['3 stickers pour 10 €' => 200, 'Cadeau' => 1_000], $this->amounts($order));
         self::assertSame(0, $order->figures()->total()->amount());
@@ -58,13 +58,13 @@ final class OrderManualDiscountTest extends TestCase
     {
         $order = $this->order();
         $tenPercent = $this->manual('Fidélité', DiscountAction::percentOff(1_000));
-        $order->grantDiscount($tenPercent->grantOn(...));
-        $order->grantDiscount($this->manual('Prix ami', DiscountAction::fixedPrice(Money::cents(800)))->grantOn(...));
-        $order->grantDiscount($this->manual('Bon d\'achat', DiscountAction::amountOff(Money::cents(5_000)))->grantOn(...));
+        $order->discounts()->grant($tenPercent->grantOn(...));
+        $order->discounts()->grant($this->manual('Prix ami', DiscountAction::fixedPrice(Money::cents(800)))->grantOn(...));
+        $order->discounts()->grant($this->manual('Bon d\'achat', DiscountAction::amountOff(Money::cents(5_000)))->grantOn(...));
 
         self::assertSame(['Fidélité' => 120, 'Prix ami' => 280, 'Bon d\'achat' => 800], $this->amounts($order));
 
-        $order->withdrawDiscount($tenPercent->id());
+        $order->discounts()->withdraw($tenPercent->id());
 
         self::assertSame(['Prix ami' => 400, 'Bon d\'achat' => 800], $this->amounts($order));
         self::assertSame(0, $order->figures()->total()->amount());
@@ -74,16 +74,16 @@ final class OrderManualDiscountTest extends TestCase
     {
         $order = $this->order();
         $gift = $this->manual('Cadeau', DiscountAction::percentOff(10_000));
-        $order->grantDiscount($gift->grantOn(...));
+        $order->discounts()->grant($gift->grantOn(...));
 
-        DomainExceptions::assertThrown(new DiscountAlreadyGranted('Cadeau', 'CMD-1'), fn () => $order->grantDiscount($gift->grantOn(...)));
-        DomainExceptions::assertThrown(new NotAManualDiscount('Lot'), fn () => $order->grantDiscount(DiscountRule::create(TestWorkspace::get(), 'Lot', [DiscountTargets::on(1, $this->sticker)], DiscountAction::percentOff(1_000))->grantOn(...)));
-        DomainExceptions::assertThrown(new DiscountNotValidOn('Été', $order->placedAt()), fn () => $order->grantDiscount($this->manual('Été', DiscountAction::percentOff(1_000), ValidityPeriod::between(new \DateTimeImmutable('2026-08-01'), null))->grantOn(...)));
-        DomainExceptions::assertThrown(new NotFound('discount', (string) $gift->id()), fn () => $this->order()->withdrawDiscount($gift->id()));
+        DomainExceptions::assertThrown(new DiscountAlreadyGranted('Cadeau', 'CMD-1'), fn () => $order->discounts()->grant($gift->grantOn(...)));
+        DomainExceptions::assertThrown(new NotAManualDiscount('Lot'), fn () => $order->discounts()->grant(DiscountRule::create(TestWorkspace::get(), 'Lot', [DiscountTargets::on(1, $this->sticker)], DiscountAction::percentOff(1_000))->grantOn(...)));
+        DomainExceptions::assertThrown(new DiscountNotValidOn('Été', $order->placedAt()), fn () => $order->discounts()->grant($this->manual('Été', DiscountAction::percentOff(1_000), ValidityPeriod::between(new \DateTimeImmutable('2026-08-01'), null))->grantOn(...)));
+        DomainExceptions::assertThrown(new NotFound('discount', (string) $gift->id()), fn () => $this->order()->discounts()->withdraw($gift->id()));
 
         $order->refund(new \DateTimeImmutable('2026-07-11'));
-        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->grantDiscount(DiscountRule::create(TestWorkspace::get(), 'Lot', [DiscountTargets::on(1, $this->sticker)], DiscountAction::percentOff(1_000))->grantOn(...)));
-        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->withdrawDiscount($gift->id()));
+        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->discounts()->grant(DiscountRule::create(TestWorkspace::get(), 'Lot', [DiscountTargets::on(1, $this->sticker)], DiscountAction::percentOff(1_000))->grantOn(...)));
+        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->discounts()->withdraw($gift->id()));
     }
 
     public function testARuleDiscountOfTheSameRuleDoesNotBlockGrantingItByHand(): void
@@ -91,7 +91,7 @@ final class OrderManualDiscountTest extends TestCase
         $gift = $this->manual('Cadeau', DiscountAction::percentOff(1_000));
         $order = $this->order([new AppliedDiscount('Offre', Money::cents(100), $gift->id())]);
 
-        $order->grantDiscount($gift->grantOn(...));
+        $order->discounts()->grant($gift->grantOn(...));
 
         self::assertSame(['Offre' => 100, 'Cadeau' => 110], $this->amounts($order));
     }
@@ -102,7 +102,7 @@ final class OrderManualDiscountTest extends TestCase
         $freeStickers = new AppliedDiscount('2 stickers offerts', Money::cents(800), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 2)]);
         $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($this->event->id(), $this->event->name(), $this->event->period()), new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), new Basket([new OrderedItem($this->sticker->sellable(null), 2), new OrderedItem($print->sellable(null), 2)], [$freeStickers]), null, []);
 
-        $order->grantDiscount($this->manual('Cadeau', DiscountAction::percentOff(10_000))->grantOn(...));
+        $order->discounts()->grant($this->manual('Cadeau', DiscountAction::percentOff(10_000))->grantOn(...));
 
         self::assertSame([800, 798], array_map(static fn (OrderLine $line): int => $line->discount()->amount(), $order->lines()));
         self::assertSame([0, 0], array_map(static fn (OrderLine $line): int => $line->revenue()->amount(), $order->lines()));
@@ -117,7 +117,7 @@ final class OrderManualDiscountTest extends TestCase
         $freeStickers = new AppliedDiscount('2 stickers offerts', Money::cents(800), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 2)]);
         $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($this->event->id(), $this->event->name(), $this->event->period()), new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), new Basket([new OrderedItem($this->sticker->sellable(null), 2), new OrderedItem($print->sellable(null), 2)], [$freeStickers]), null, []);
 
-        $order->grantDiscount($this->manual('Moitié', DiscountAction::percentOff(5_000))->grantOn(...));
+        $order->discounts()->grant($this->manual('Moitié', DiscountAction::percentOff(5_000))->grantOn(...));
 
         self::assertSame([800, 399], array_map(static fn (OrderLine $line): int => $line->discount()->amount(), $order->lines()));
         self::assertSame(1_199, $order->figures()->discountTotal()->amount());

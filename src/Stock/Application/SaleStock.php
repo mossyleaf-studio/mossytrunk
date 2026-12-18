@@ -85,7 +85,7 @@ final readonly class SaleStock
             $kept = $stock->cancelReturnOf($order->id());
             $this->cancellation->cancel($stock, $order->eventId(), $line->takings(), $kept);
         }
-        foreach ($order->supplies() as $supply) {
+        foreach ($order->supplySet()->items() as $supply) {
             $this->giveBack($order->eventId(), $supply);
         }
     }

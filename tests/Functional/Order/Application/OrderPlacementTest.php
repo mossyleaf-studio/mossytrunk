@@ -81,7 +81,7 @@ final class OrderPlacementTest extends KernelTestCase
 
         $order = $this->placement()->manual($command, self::getContainer()->get(SalesChannelRepository::class)->main(), $event);
 
-        self::assertSame(1, $order->unknownCostLines());
+        self::assertSame(1, $order->lineSet()->unknownCosts());
         self::assertSame([0, 0], array_map(static fn ($line): int => $line->cost()->amount(), $order->lines()));
     }
 

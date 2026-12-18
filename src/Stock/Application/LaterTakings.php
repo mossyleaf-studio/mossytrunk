@@ -52,7 +52,7 @@ final readonly class LaterTakings
             return [];
         }
         $takings = [];
-        foreach ([...$order->lines(), ...$order->supplies()] as $line) {
+        foreach ([...$order->lines(), ...$order->supplySet()->items()] as $line) {
             if (!$line->isFor($key)) {
                 continue;
             }

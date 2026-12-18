@@ -118,13 +118,13 @@ Each check was seen failing on a broken copy of the code (the first three at `19
 | Break | What failed |
 | --- | --- |
 | `RequestWorkspaceLock` returns before `take()` | 160 of the 361 pairs |
-| `Order::splitLine` without `record()` | order figures (subtotal recorded short) |
+| `OrderDiscountDesk::splitLine` without `recordFigures()` | order figures (subtotal recorded short) |
 | `StockItem::cancelReturnOf` does nothing | units on hand, deleting an order |
 | `OrderLine::copyInto`, `OrderSupply::copyInto` and `StockLot::copyFor` without the marker kept | units on hand after sell, count, merge, delete and after the variant move |
 | the unique index on imported sales dropped | `import a new sale + import a new sale` |
 | `StockItem::absorb` forgets the balance; `restate` does not rebalance; `moveLotsOf` forgets a lot | units on hand |
 | `StockLot::consume` rounds each unit alone | cost of the units |
-| `record()` taken out of `splitLine`; postage not recorded; leftover cents dropped; shipping dropped by a merge | order figures |
+| `recordFigures()` taken out of `splitLine`; postage not recorded; leftover cents dropped; shipping dropped by a merge | order figures |
 
 Every write request holds its workspace's advisory lock (`WorkspaceLock`), so all 361 pairs pass and `overlap/known.txt` is empty.
 

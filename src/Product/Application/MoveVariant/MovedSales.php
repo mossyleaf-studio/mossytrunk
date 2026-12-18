@@ -29,13 +29,13 @@ final readonly class MovedSales
         $to = $target->prices()->sellableOn($channel?->id(), $targetVariant, $order->placedAt());
         $from = new ItemKey($productId, $variant);
         if (null !== $unitCost) {
-            $order->fillMissingCosts($from, $unitCost);
+            $order->lineSet()->fillMissingCosts($from, $unitCost);
         }
         $label = $this->raisedPricesDiscount($order);
         if (null !== $label) {
-            $order->raisePricesTo($from, $to->sellingPrice, $label);
+            $order->discounts()->raisePrices($from, $to->sellingPrice, $label);
         }
-        $order->moveSales($from, $to);
+        $order->discounts()->moveSales($from, $to);
     }
 
     private function raisedPricesDiscount(Order $order): ?string

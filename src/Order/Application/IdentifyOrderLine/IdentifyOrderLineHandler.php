@@ -24,12 +24,12 @@ final readonly class IdentifyOrderLineHandler
     public function __invoke(IdentifyOrderLine $command): void
     {
         $order = $this->orders->get(Ulid::fromString($command->orderId));
-        $line = $order->lineToIdentify(Ulid::fromString($command->lineId));
+        $line = $order->lineSet()->toIdentify(Ulid::fromString($command->lineId));
         $item = $this->products->get(Ulid::fromString($command->productId))->sellable($command->variant)->at($line->unitPrice());
 
         $withdrawn = $this->stock->withdraw($order->eventId(), [new OrderedItem($item, $line->quantity())]);
 
-        $order->identifyLine($line->id(), $item, $withdrawn[0]->knownCost());
+        $order->lineSet()->identify($line->id(), $item, $withdrawn[0]->knownCost());
         $this->transaction->commit();
     }
 }

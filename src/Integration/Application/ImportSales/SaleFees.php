@@ -37,7 +37,7 @@ final readonly class SaleFees
     private function settle(Order $order, string $service, array $sales): bool
     {
         $settled = false;
-        foreach ($order->importedSales() as $imported) {
+        foreach ($order->importedSet()->items() as $imported) {
             $fee = ($sales[$imported->externalId()] ?? null)?->fee;
             if (null !== $fee && null === $imported->fee() && $imported->isFrom($service, $imported->externalId())) {
                 $order->settleSaleFee($service, $imported->externalId(), $fee, $this->feeLabel->of($service));
