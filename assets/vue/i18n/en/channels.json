@@ -94,5 +94,6 @@
         "removed": "Cost “{label}” deleted.",
         "summary": "Costs: {costs}",
         "actions": "Actions"
-    }
+    },
+    "subtitle": "Each channel has its own prices and orders."
 }

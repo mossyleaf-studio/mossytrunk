@@ -12,6 +12,7 @@ use App\Product\Domain\Product;
 use App\Product\Domain\ProductType;
 use App\Shared\Domain\Exception\EmptyVariant;
 use App\Shared\Domain\Exception\InvalidMoney;
+use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Tests\Support\Costs;
 use App\Tests\Support\TestMoment;
@@ -75,7 +76,7 @@ final class ProductTest extends TestCase
         $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
         $this->expectException(InvalidMoney::class);
-        $product->reprice(Money::cents(-1), TestMoment::get());
+        $product->prices()->reprice(Money::cents(-1), TestMoment::get());
     }
 
     public function testVariantsAreUniqueAndNotEmpty(): void
@@ -147,10 +148,10 @@ final class ProductTest extends TestCase
     {
         $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
-        $product->reprice(Money::cents(400), TestMoment::get());
-        $product->reprice(Money::cents(450), TestMoment::get());
+        $product->prices()->reprice(Money::cents(400), TestMoment::get());
+        $product->prices()->reprice(Money::cents(450), TestMoment::get());
 
-        self::assertSame([400, 450], array_map(static fn ($change): int => $change->price()->amount(), $product->priceHistory()));
+        self::assertSame([400, 450], array_map(static fn ($change): int => $change->price()->amount(), $product->prices()->history()));
     }
 
     public function testBuyingPriceStartsUnknownAndFollowsPurchases(): void
@@ -163,15 +164,23 @@ final class ProductTest extends TestCase
         self::assertSame(90, $product->buyingPrice()->amount());
     }
 
+    public function testBuyingPriceCannotBeNegative(): void
+    {
+        $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+
+        $this->expectException(NegativeAmount::class);
+        $product->bought(Money::cents(-1));
+    }
+
     public function testPastPricesCanBeRecordedAndTheLatestIsTheSellingPrice(): void
     {
         $now = new \DateTimeImmutable('2026-09-29 12:00');
         $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(500), TestProductType::get(), $now);
 
-        $product->recordPrice(Money::cents(400), new \DateTimeImmutable('2026-07-01'), $now);
+        $product->prices()->record(Money::cents(400), new \DateTimeImmutable('2026-07-01'), $now);
 
         self::assertSame(500, $product->sellingPrice()->amount());
-        self::assertSame([400, 500], array_map(static fn ($change): int => $change->price()->amount(), $product->priceHistory()));
+        self::assertSame([400, 500], array_map(static fn ($change): int => $change->price()->amount(), $product->prices()->history()));
     }
 
     public function testPricesAreStampedWithTheMomentGiven(): void
@@ -180,48 +189,48 @@ final class ProductTest extends TestCase
         $repriced = new \DateTimeImmutable('2026-04-02 10:00');
         $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(500), TestProductType::get(), $created);
 
-        $product->reprice(Money::cents(600), $repriced);
+        $product->prices()->reprice(Money::cents(600), $repriced);
 
-        self::assertEquals([$created, $repriced], array_map(static fn ($change): \DateTimeImmutable => $change->since(), $product->priceHistory()));
+        self::assertEquals([$created, $repriced], array_map(static fn ($change): \DateTimeImmutable => $change->since(), $product->prices()->history()));
     }
 
     public function testThePriceAtAMomentIsTheLatestEntryNotAfterIt(): void
     {
         $now = new \DateTimeImmutable('2026-10-01 12:00');
         $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(500), TestProductType::get(), $now);
-        $product->recordPrice(Money::cents(300), new \DateTimeImmutable('2026-07-08'), $now);
-        $product->recordPrice(Money::cents(400), new \DateTimeImmutable('2026-09-24'), $now);
+        $product->prices()->record(Money::cents(300), new \DateTimeImmutable('2026-07-08'), $now);
+        $product->prices()->record(Money::cents(400), new \DateTimeImmutable('2026-09-24'), $now);
 
-        self::assertSame(300, $product->priceAt(new \DateTimeImmutable('2026-07-01'))->amount(), 'before the history: its first price');
-        self::assertSame(300, $product->priceAt(new \DateTimeImmutable('2026-07-10 15:00'))->amount());
-        self::assertSame(400, $product->priceAt(new \DateTimeImmutable('2026-09-24 10:00'))->amount());
-        self::assertSame(500, $product->priceAt($now)->amount());
-        self::assertSame(300, $product->sellableOn(null, null, new \DateTimeImmutable('2026-07-10'))->sellingPrice->amount());
+        self::assertSame(300, $product->prices()->at(new \DateTimeImmutable('2026-07-01'))->amount(), 'before the history: its first price');
+        self::assertSame(300, $product->prices()->at(new \DateTimeImmutable('2026-07-10 15:00'))->amount());
+        self::assertSame(400, $product->prices()->at(new \DateTimeImmutable('2026-09-24 10:00'))->amount());
+        self::assertSame(500, $product->prices()->at($now)->amount());
+        self::assertSame(300, $product->prices()->sellableOn(null, null, new \DateTimeImmutable('2026-07-10'))->sellingPrice->amount());
     }
 
     public function testAmendingTheLatestPriceCorrectsTheSellingPriceWithoutANewEntry(): void
     {
         $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(9_999), TestProductType::get(), TestMoment::get());
         $now = new \DateTimeImmutable('2026-09-29 12:00');
-        $current = $product->priceHistory()[0];
+        $current = $product->prices()->history()[0];
 
-        $product->amendPrice($current->id(), Money::cents(400), new \DateTimeImmutable('2026-09-01'), $now);
+        $product->prices()->amend($current->id(), Money::cents(400), new \DateTimeImmutable('2026-09-01'), $now);
 
         self::assertSame(400, $product->sellingPrice()->amount());
-        self::assertCount(1, $product->priceHistory());
-        self::assertEquals(new \DateTimeImmutable('2026-09-01'), $product->priceHistory()[0]->since());
+        self::assertCount(1, $product->prices()->history());
+        self::assertEquals(new \DateTimeImmutable('2026-09-01'), $product->prices()->history()[0]->since());
     }
 
     public function testForgettingTheLatestPriceFallsBackToThePreviousOne(): void
     {
         $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
-        $product->reprice(Money::cents(9_999), TestMoment::get());
+        $product->prices()->reprice(Money::cents(9_999), TestMoment::get());
 
-        $product->forgetPrice($product->priceHistory()[1]->id());
+        $product->prices()->forget($product->prices()->history()[1]->id());
 
         self::assertSame(400, $product->sellingPrice()->amount());
         $this->expectException(InvalidProduct::class);
-        $product->forgetPrice($product->priceHistory()[0]->id());
+        $product->prices()->forget($product->prices()->history()[0]->id());
     }
 
     public function testAPriceCannotBeDatedInTheFuture(): void
@@ -230,7 +239,7 @@ final class ProductTest extends TestCase
 
         $this->expectException(InvalidProduct::class);
 
-        $product->recordPrice(Money::cents(500), new \DateTimeImmutable('2026-10-01'), new \DateTimeImmutable('2026-09-29'));
+        $product->prices()->record(Money::cents(500), new \DateTimeImmutable('2026-10-01'), new \DateTimeImmutable('2026-09-29'));
     }
 
     public function testVariantsAreUniqueCaseInsensitively(): void

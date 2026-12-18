@@ -7,13 +7,6 @@
         "text": "The dashboard fills up with the orders of your events: create an event, then enter its orders or import them from a connected service.",
         "createEvent": "Create an event"
     },
-    "checks": {
-        "withoutCost": "{count} product has never been bought: its cost counts as €0, so the result is overestimated. | {count} products have never been bought: their cost counts as €0, so the result is overestimated.",
-        "seeWithoutCost": "See products without a buying cost",
-        "outOfStock": "{count} product has negative stock. | {count} products have negative stock.",
-        "lowOnStock": "{count} product has reached its low stock threshold. | {count} products have reached their low stock threshold.",
-        "seeLowOnStock": "See products to restock"
-    },
     "receipt": {
         "title": "{year} result",
         "turnover": "Turnover",
@@ -63,8 +56,20 @@
         "showAll": "Show all {count} months",
         "sellingCosts": "Selling costs"
     },
-    "planning": {
-        "title": "Planning",
-        "see": "See the planning"
+    "todo": {
+        "title": "To do",
+        "late": "Late",
+        "more": "{count} more step to handle | {count} more steps to handle",
+        "planningLink": "Planning →",
+        "seePlanning": "See the planning",
+        "orderLink": "Place the order →",
+        "withoutCost": "{count} product without purchase cost | {count} products without purchase cost",
+        "withoutCostContext": "the result is overstated",
+        "seeLink": "See →",
+        "seeWithoutCost": "See the products without purchase cost",
+        "outOfStock": "{count} negative stock | {count} negative stocks",
+        "lowOnStock": "{count} low stock | {count} low stocks",
+        "restockLink": "Restock →",
+        "seeLowOnStock": "See the products to restock"
     }
 }

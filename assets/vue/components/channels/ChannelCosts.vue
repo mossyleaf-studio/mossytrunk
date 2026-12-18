@@ -11,12 +11,12 @@ import { formatCostAmount } from '../../composables/useChannelCosts.js';
 defineProps({
     costs: { type: Array, required: true },
 });
-const emit = defineEmits(['edit', 'remove']);
+const emit = defineEmits(['edit', 'remove', 'add']);
 const { t } = useI18n();
 </script>
 
 <template>
-    <EmptyState v-if="costs.length === 0">{{ t('channels.costs.empty') }}</EmptyState>
+    <EmptyState v-if="costs.length === 0" :action="t('channels.costs.add')" @action="emit('add')">{{ t('channels.costs.empty') }}</EmptyState>
     <DataTable v-else fit>
         <template #head>
             <tr>

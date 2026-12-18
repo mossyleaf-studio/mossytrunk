@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Product\Application\CreateProduct;
 
-use App\Product\Domain\Product;
 use App\Product\Domain\ProductKind;
+use App\Stock\Domain\ProductStockSetting;
 
 final readonly class CreateProduct
 {
@@ -18,7 +18,7 @@ final readonly class CreateProduct
         public int $sellingPriceCents,
         public array $variants = [],
         public ?string $typeId = null,
-        public int $lowStockThreshold = Product::DEFAULT_LOW_STOCK_THRESHOLD,
+        public int $lowStockThreshold = ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD,
         public ?string $reference = null,
         public array $channelPrices = [],
         public ProductKind $kind = ProductKind::Article,

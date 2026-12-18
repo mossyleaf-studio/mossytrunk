@@ -57,6 +57,25 @@ def rule_sequential_writes(path, text, config):
     )
 
 
+HEADER_ACTIONS = re.compile(r"^        <template #actions>\n(.*?)^        </template>", re.M | re.S)
+HEADER_PRIMARY = re.compile(r"<BaseButton\b(?![^>]*\bvariant=)|<(?:BaseButton|ConfirmButton)\b[^>]*\bvariant=\"primary\"")
+HEADER_ICON_ONLY = re.compile(r"<IconButton\b|<ConfirmButton\b[^>]*\s:icon=")
+
+
+def rule_page_header(path, text, config):
+    if not path.startswith("assets/vue/pages/") or not path.endswith(".vue"):
+        return
+    found = HEADER_ACTIONS.search(text)
+    if not found:
+        return
+    block, start = found.group(1), found.start(1)
+    primaries = list(HEADER_PRIMARY.finditer(block))
+    if len(primaries) > 1:
+        yield line_of(text, start + primaries[1].start()), "a page header holds one primary action: make the others secondary"
+    for icon in HEADER_ICON_ONLY.finditer(block):
+        yield line_of(text, start + icon.start()), "no icon-only button in a page header: give it a visible label"
+
+
 def rule_sentinel(path, text, config):
     if not path.startswith("assets/") or not path.endswith(SCRIPTS):
         return
@@ -316,6 +335,21 @@ def rule_single_writer(root, files, config):
                 yield "rules.json", 1, "%s::%s is gone: remove it from its singleWriter entry" % (path, name)
 
 
+def rule_must_call(root, files, config):
+    for entry in config.get("mustCall", []):
+        path, call, why = entry["file"], entry["call"], entry["reason"]
+        text = dict(files).get(path)
+        if text is None:
+            yield "rules.json", 1, "%s is gone: remove its mustCall entry" % path
+            continue
+        bodies = {name: (offset, body) for name, offset, body in methods(text)}
+        for name in entry["methods"]:
+            if name not in bodies:
+                yield "rules.json", 1, "%s::%s is gone: remove it from its mustCall entry" % (path, name)
+            elif not re.search(r"\b%s\(" % re.escape(call), bodies[name][1]):
+                yield path, line_of(text, bodies[name][0]), "%s() must call %s(): %s" % (name, call, why)
+
+
 def rule_only_callers(root, files, config):
     for entry in config.get("onlyCallers", []):
         pattern = r"(?:->|::)%s\(" % re.escape(entry["method"])
@@ -454,6 +488,7 @@ PER_FILE = {
     "silent-mutation": rule_silent_mutation,
     "toast-outside-mutation": rule_toast_outside_mutation,
     "sequential-writes": rule_sequential_writes,
+    "page-header": rule_page_header,
     "sentinel": rule_sentinel,
     "remote-message": rule_remote_message,
     "domain-clock": rule_domain_clock,
@@ -473,6 +508,7 @@ PER_REPO = {
     "spacing-scale": rule_spacing_scale,
     "merge-keys": rule_merge_keys,
     "single-writer": rule_single_writer,
+    "must-call": rule_must_call,
     "only-callers": rule_only_callers,
     "restricted": rule_restricted,
     "get-handler-writes": rule_get_handler_writes,

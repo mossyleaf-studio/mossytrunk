@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Event\Application\GetEventReport;
+namespace App\Reporting\Application\GetEventReport;
 
-use App\Event\Application\EventResults;
 use App\Event\Domain\EventRepository;
 use App\Event\Domain\ExpenseShares;
 use App\Product\Domain\ProductRepository;
+use App\Reporting\Application\EventResults;
 use App\Reporting\Application\ProductSalesLedger;
 use App\Reporting\Domain\ProductSales;
 use Symfony\Component\Uid\Ulid;
@@ -27,11 +27,12 @@ final readonly class GetEventReportHandler
         $event = $this->events->get(Ulid::fromString($eventId));
 
         $productSales = $this->productSales->ofEvent($event->id());
-        $shares = ExpenseShares::among($this->events->all());
+        $events = $this->events->all();
+        $shares = ExpenseShares::among($events);
 
         return EventReportView::of(
             $event,
-            $this->eventResults->of($event),
+            $this->eventResults->of($event, $events),
             $shares,
             $productSales,
             $this->products->findByIds(ProductSales::productIds($productSales)),

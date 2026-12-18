@@ -6,6 +6,7 @@ import './progress-bar.js';
 import { t } from './vue/i18n/index.js';
 import { ApiError } from './vue/composables/http.ts';
 import { useToast } from './vue/composables/useToast.js';
+import { capture, startMonitoring } from './vue/monitoring/index.ts';
 import '@fontsource/patua-one/400.css';
 import '@fontsource-variable/inter/wght.css';
 import './styles/tokens.css';
@@ -24,7 +25,12 @@ const report = (error) => {
     useToast().error(t('common.error'));
 };
 
+startMonitoring(document.documentElement.dataset);
+
 document.addEventListener('vue:before-mount', (event) => {
-    event.detail.app.config.errorHandler = report;
+    event.detail.app.config.errorHandler = (error) => {
+        capture(error);
+        report(error);
+    };
 });
 window.addEventListener('unhandledrejection', (event) => report(event.reason));

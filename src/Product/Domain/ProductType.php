@@ -6,7 +6,6 @@ namespace App\Product\Domain;
 
 use App\Identity\Domain\Workspace;
 use App\Product\Domain\Exception\EmptyTypeName;
-use App\Product\Domain\Exception\InvalidTypeCode;
 use App\Product\Domain\Exception\InvalidTypeColor;
 use App\Product\Domain\Exception\UnknownTypeVariant;
 use Doctrine\DBAL\Types\Types;
@@ -164,19 +163,9 @@ class ProductType
         return Abbreviation::of($name, 'TYP');
     }
 
-    public static function normalizedCode(string $code): string
-    {
-        return strtoupper(trim($code));
-    }
-
     public function recode(string $code): void
     {
-        $code = self::normalizedCode($code);
-        if (1 !== preg_match('/^[A-Z0-9]{1,8}$/', $code)) {
-            throw new InvalidTypeCode($code);
-        }
-
-        $this->code = $code;
+        $this->code = TypeCode::of($code)->value();
     }
 
     public function rename(string $name): void

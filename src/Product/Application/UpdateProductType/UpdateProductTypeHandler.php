@@ -8,6 +8,7 @@ use App\Product\Application\ProductTypeAvailability;
 use App\Product\Application\Variants\VariantUsage;
 use App\Product\Domain\ProductType;
 use App\Product\Domain\ProductTypeRepository;
+use App\Product\Domain\TypeCode;
 use App\Shared\Application\Transaction;
 use App\Shared\Domain\VariantLabel;
 use Symfony\Component\Uid\Ulid;
@@ -64,7 +65,7 @@ final readonly class UpdateProductTypeHandler
 
     private function recode(ProductType $type, string $code): void
     {
-        $code = ProductType::normalizedCode($code);
+        $code = TypeCode::of($code)->value();
         $this->availability->assertCodeFree($code, $type);
         $type->recode($code);
     }

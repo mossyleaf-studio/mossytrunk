@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Event\Application;
+namespace App\Tests\Unit\Reporting\Application;
 
-use App\Event\Application\GetEventReport\OrderRecap;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductType;
+use App\Reporting\Application\GetEventReport\OrderRecap;
 use App\Reporting\Domain\ProductSales;
 use App\Shared\Domain\Money;
 use App\Tests\Support\TestMoment;

@@ -33,6 +33,6 @@ final readonly class CatalogueLinker
             }
         }
 
-        return new CatalogueImportReport($description->key, $description->label, $read, $linked, $catalogue->growth->createdCount(), $resolver->itemsToLink());
+        return new CatalogueImportReport($description->key, $description->label, $read, $linked, $catalogue->growth->createdCount(), $resolver->memory->itemsToLink());
     }
 }

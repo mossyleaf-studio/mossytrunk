@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Integration\Application\ImportSales;
 
+use App\Integration\Application\CatalogueIndex;
 use App\Product\Application\CreateProductType\MiscellaneousType;
 use App\Product\Application\CreateProductType\ProductTypeCreator;
 use App\Product\Application\NewProducts;

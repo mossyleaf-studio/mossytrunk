@@ -22,7 +22,7 @@ final readonly class AmendSellingPriceHandler
 
     public function __invoke(string $productId, string $changeId, int $priceCents, string $sinceDay): void
     {
-        $this->products->get(Ulid::fromString($productId))->amendPrice(
+        $this->products->get(Ulid::fromString($productId))->prices()->amend(
             Ulid::fromString($changeId),
             Money::cents($priceCents),
             BusinessTime::at($sinceDay),

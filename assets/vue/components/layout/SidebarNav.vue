@@ -84,20 +84,21 @@ onMounted(revealActiveLink);
 .sidebar-nav :deep(.sidebar-nav__nav) { display: flex; flex: 1; flex-direction: column; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
 .sidebar-nav__group { display: flex; flex-direction: column; gap: var(--space-1); }
 .sidebar-nav__group--bottom { margin-top: auto; }
-.sidebar-nav__group-label { padding: 0 var(--space-3); color: var(--color-subtle); font-size: var(--font-size-xs); font-weight: 600; }
+.sidebar-nav__group-label { padding: 0 var(--space-3); color: var(--color-subtle); font-size: var(--font-size-xs); font-weight: 600; letter-spacing: 0.05rem; text-transform: uppercase; }
 .sidebar-nav__group-links { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 
 .sidebar-nav__link {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    border-left: 0.125rem solid transparent;
+    min-height: 2rem;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius);
     font-weight: 500;
     color: var(--color-muted);
     text-decoration: none;
     white-space: nowrap;
-    transition: color var(--transition), background var(--transition), border-color var(--transition);
+    transition: color var(--transition), background var(--transition);
 }
 
 .sidebar-nav__link:hover { color: var(--color-ink); background: var(--color-bg); }
@@ -105,7 +106,6 @@ onMounted(revealActiveLink);
 .sidebar-nav__link--active {
     color: var(--color-ink);
     background: var(--color-accent-soft);
-    border-left-color: var(--color-accent);
 }
 
 .sidebar-nav__icon { flex-shrink: 0; color: var(--color-subtle); transition: color var(--transition); }
@@ -119,7 +119,6 @@ onMounted(revealActiveLink);
     .sidebar-nav__group-links { flex-direction: row; }
     .sidebar-nav__group--bottom { margin-top: 0; }
     .sidebar-nav__group-label { display: none; }
-    .sidebar-nav__link { border-left: none; border-bottom: 0.125rem solid transparent; padding: var(--space-2); white-space: nowrap; }
-    .sidebar-nav__link--active { border-bottom-color: var(--color-accent); }
+    .sidebar-nav__link { padding: var(--space-1) var(--space-2); white-space: nowrap; }
 }
 </style>

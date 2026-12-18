@@ -65,7 +65,7 @@ Encore
 
     .cleanupOutputBeforeBuild()
 
-    .enableSourceMaps(!Encore.isProduction())
+    .enableSourceMaps(true)
     .enableVersioning(Encore.isProduction())
 
     .configureBabel((config) => {

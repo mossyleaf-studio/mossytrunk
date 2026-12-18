@@ -13,5 +13,6 @@
     "allChecked": "La commande est vérifiée. | Les {count} commandes sont vérifiées.",
     "backToEvent": "Retour à l'événement",
     "stop": "Arrêter pour l'instant",
-    "toStockCheck": "Passer à l'inventaire"
+    "toStockCheck": "Passer à l'inventaire",
+    "subtitle": "Cochez chaque commande quand elle est bonne ; les cochées le restent."
 }

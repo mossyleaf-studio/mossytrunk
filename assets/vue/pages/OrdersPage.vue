@@ -46,6 +46,9 @@ const { t } = useI18n();
 const { run, busy: filling } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { importers, readyImporters, syncing, sync } = useOrdersSync(services, [load, loadProducts]);
+const servicesToLink = computed(() => importers.value
+    .filter((importer) => importer.service.connection.itemsToLink)
+    .map((importer) => ({ label: importer.service.label, count: importer.service.connection.itemsToLink })));
 const { checkedIds, checkedChannel, checkedTotals, supplyBlocker, clear: clearChecked, deleteChecked, recomputeChecked } = useOrderSelection({
     orders,
     channels,
@@ -105,13 +108,8 @@ onMounted(async () => {
             <Transition name="drop">
                 <ImportProblem v-if="importer.problem.value" class="orders-page__problem" :problem="importer.problem.value" @dismiss="importer.dismiss" />
             </Transition>
-            <ExternalItemsNotice
-                v-if="importer.service.connection.itemsToLink"
-                class="orders-page__problem"
-                :label="importer.service.label"
-                :count="importer.service.connection.itemsToLink"
-            />
         </template>
+        <ExternalItemsNotice v-if="servicesToLink.length" class="orders-page__problem" :services="servicesToLink" />
 
         <BaseCard>
             <SelectionBar v-if="checkedIds.length > 0" :summary="selectionSummary" @clear="clearChecked">

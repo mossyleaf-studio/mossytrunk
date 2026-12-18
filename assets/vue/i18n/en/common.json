@@ -22,5 +22,7 @@
     "loadFailed": "Could not load the data.",
     "notFound": "This item could not be found.",
     "retry": "Retry",
-    "savedNotRefreshed": "Saved, but the list could not be refreshed."
+    "savedNotRefreshed": "Saved, but the list could not be refreshed.",
+    "undo": "Undo",
+    "more": "More"
 }

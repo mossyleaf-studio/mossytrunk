@@ -48,7 +48,7 @@ const apart = computed(() => props.analysis.products.filter((product) => product
                     @select="emit('select', $event)"
                 />
             </div>
-            <EmptyState v-else inline>{{ t('reports-matrix.noneJudged') }}</EmptyState>
+            <EmptyState v-else>{{ t('reports-matrix.noneJudged') }}</EmptyState>
 
             <section v-if="apart.length > 0" class="quadrant-matrix__apart" :aria-labelledby="apartId">
                 <h3 :id="apartId" class="quadrant-matrix__subtitle">{{ t('reports-matrix.apart.title') }}</h3>

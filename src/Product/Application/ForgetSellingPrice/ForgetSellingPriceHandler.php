@@ -18,7 +18,7 @@ final readonly class ForgetSellingPriceHandler
 
     public function __invoke(string $productId, string $changeId): void
     {
-        $this->products->get(Ulid::fromString($productId))->forgetPrice(Ulid::fromString($changeId));
+        $this->products->get(Ulid::fromString($productId))->prices()->forget(Ulid::fromString($changeId));
         $this->transaction->commit();
     }
 }

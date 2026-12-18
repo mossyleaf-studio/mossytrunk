@@ -1,11 +1,12 @@
 <script setup>
-import { X } from '@lucide/vue';
-import { ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from '@lucide/vue';
+import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useToast } from '../../composables/useToast.js';
 
 const { t } = useI18n();
 
+const ICONS = { success: CircleCheck, error: CircleAlert, warning: TriangleAlert, info: Info };
 const { toasts, dismiss } = useToast();
 
 function onOpenChange(id, open) {
@@ -22,11 +23,14 @@ function onOpenChange(id, open) {
             :key="toast.id"
             :duration="toast.duration"
             :type="toast.type === 'error' ? 'foreground' : 'background'"
+            :role="toast.type === 'error' ? 'alert' : 'status'"
             :class="['toast', `toast--${toast.type}`]"
             data-test="toast"
             @update:open="onOpenChange(toast.id, $event)"
         >
+            <component :is="ICONS[toast.type]" class="toast__icon" size="1rem" aria-hidden="true" />
             <ToastDescription class="toast__message">{{ toast.message }}</ToastDescription>
+            <ToastAction v-if="toast.action" class="toast__action" :alt-text="t('common.undo')" @click="toast.action.run()">{{ t('common.undo') }}</ToastAction>
             <a v-if="toast.link" class="toast__link" :href="toast.link.href" target="_blank" rel="noopener">{{ toast.link.label }}</a>
             <ToastClose class="toast__close" :aria-label="t('common.close')"><X size="1rem" aria-hidden="true" /></ToastClose>
         </ToastRoot>
@@ -43,7 +47,7 @@ function onOpenChange(id, open) {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    width: min(26.25rem, calc(100vw - 2 * var(--space-4)));
+    width: min(20rem, calc(100vw - 2 * var(--space-4)));
     margin: 0;
     padding: 0;
     list-style: none;
@@ -57,15 +61,27 @@ function onOpenChange(id, open) {
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius);
     background: var(--color-surface);
-    border-left: 0.25rem solid var(--color-accent);
     box-shadow: var(--shadow);
 }
 
-.toast--error { border-left-color: var(--color-danger); }
-.toast--warning { border-left-color: var(--color-warning); }
-.toast--info { border-left-color: var(--color-muted); }
+.toast__icon { flex: none; margin-top: var(--space-1); color: var(--color-accent); }
+.toast--error .toast__icon { color: var(--color-danger); }
+.toast--warning .toast__icon { color: var(--color-warning); }
+.toast--info .toast__icon { color: var(--color-muted); }
 
-.toast__message { flex: 1; }
+.toast__message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.toast__action {
+    flex: none;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-accent-strong);
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.1875rem;
+}
 
 .toast__link {
     color: var(--color-ink);
@@ -76,8 +92,11 @@ function onOpenChange(id, open) {
 
 .toast__close {
     display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
     border: none;
     background: none;
     cursor: pointer;

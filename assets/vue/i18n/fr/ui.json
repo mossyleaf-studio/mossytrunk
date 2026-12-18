@@ -59,5 +59,6 @@
         "tag": "{filter} : {value}",
         "reset": "Effacer les filtres",
         "tags": "Filtres appliqués"
-    }
+    },
+    "pageHelp": "Comment ça marche ?"
 }

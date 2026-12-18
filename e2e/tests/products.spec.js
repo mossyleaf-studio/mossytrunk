@@ -190,7 +190,7 @@ test('the dashboard leads to the products never bought', async ({ page, request 
     expect(order.status()).toBe(201);
 
     await page.goto('/dashboard');
-    await page.getByRole('status').getByRole('link', { name: "Voir les produits sans coût d'achat" }).click();
+    await page.getByRole('region', { name: 'À traiter' }).getByRole('link', { name: "Voir les produits sans coût d'achat" }).click();
 
     const missingCost = page.getByRole('button', { name: /sans coût d'achat/ });
     await expect(missingCost).toHaveAttribute('data-state', 'on');
@@ -318,6 +318,22 @@ test('a refused archive shows the reason in an error toast and keeps the product
     await rowAction(page, product.displayName, 'Archiver');
 
     await expect(page.getByTestId('toast')).toContainText(reason);
+    await expect(page.getByRole('row').filter({ hasText: product.name })).toBeVisible();
+});
+
+test('archiving a product offers an undo that brings it back', async ({ page, request }) => {
+    const product = await createProduct(request);
+
+    await page.goto('/products');
+    await page.getByLabel('Rechercher un produit').fill(product.name);
+    await rowAction(page, product.displayName, 'Archiver');
+
+    const toast = page.getByTestId('toast').filter({ hasText: 'archivé' });
+    await expect(toast).toContainText(product.displayName);
+    await expect(page.getByRole('row').filter({ hasText: product.name })).toHaveCount(0);
+
+    await toast.getByRole('button', { name: 'Annuler' }).click();
+    await expect(page.getByTestId('toast').filter({ hasText: 'désarchivé' })).toBeVisible();
     await expect(page.getByRole('row').filter({ hasText: product.name })).toBeVisible();
 });
 

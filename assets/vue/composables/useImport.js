@@ -74,6 +74,9 @@ function summary(report) {
     if (report.ordersWaitingForItems > 0) {
         parts.push(t('import.summary.ordersWaitingForItems', report.ordersWaitingForItems));
     }
+    if (report.linksDropped > 0) {
+        parts.push(t('import.summary.linksDropped', report.linksDropped));
+    }
     if (report.salesUnreadable > 0) {
         parts.push(t('import.summary.salesUnreadable', report.salesUnreadable));
     }

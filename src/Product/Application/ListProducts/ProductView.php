@@ -68,7 +68,7 @@ final readonly class ProductView
             $salesYear,
             $sales->quantity ?? 0,
             $sales?->sales->amount() ?? 0,
-            $product->lowStockThreshold(),
+            $stock->lowStockThreshold,
             $stock->onHand,
             $stock->low,
             $stock->negative,
@@ -88,7 +88,7 @@ final readonly class ProductView
             array_map(static fn (SellingPriceChange $change): array => [
                 'price' => $change->price()->amount(),
                 'sinceDay' => BusinessTime::day($change->since()),
-            ], $product->priceHistory()),
+            ], $product->prices()->history()),
             $product->kind()->value,
             $stock->potential->toArray(),
         );
@@ -100,7 +100,7 @@ final readonly class ProductView
     private static function channelPricesOf(Product $product): array
     {
         $prices = [];
-        foreach ($product->channelPrices() as $price) {
+        foreach ($product->prices()->channelPrices() as $price) {
             $prices[(string) $price->channelId()] = $price->price()->amount();
         }
 

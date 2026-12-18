@@ -7,13 +7,6 @@
         "text": "Le carnet de bord se remplit avec les commandes de vos événements : créez un événement, puis saisissez ses commandes ou importez-les depuis un service connecté.",
         "createEvent": "Créer un événement"
     },
-    "checks": {
-        "withoutCost": "{count} produit n'a jamais été acheté : son coût compte pour 0 €, le résultat est donc surestimé. | {count} produits n'ont jamais été achetés : leur coût compte pour 0 €, le résultat est donc surestimé.",
-        "seeWithoutCost": "Voir les produits sans coût d'achat",
-        "outOfStock": "{count} produit a un stock négatif. | {count} produits ont un stock négatif.",
-        "lowOnStock": "{count} produit a atteint son seuil de stock bas. | {count} produits ont atteint leur seuil de stock bas.",
-        "seeLowOnStock": "Voir les produits à réapprovisionner"
-    },
     "receipt": {
         "title": "Résultat {year}",
         "turnover": "Chiffre d'affaires",
@@ -63,8 +56,20 @@
         "showAll": "Afficher les {count} mois",
         "sellingCosts": "Frais de vente"
     },
-    "planning": {
-        "title": "Planning",
-        "see": "Voir le planning"
+    "todo": {
+        "title": "À traiter",
+        "late": "En retard",
+        "more": "{count} autre étape à traiter | {count} autres étapes à traiter",
+        "planningLink": "Planning →",
+        "seePlanning": "Voir le planning",
+        "orderLink": "Passer la commande →",
+        "withoutCost": "{count} produit sans coût d'achat | {count} produits sans coût d'achat",
+        "withoutCostContext": "le résultat est surestimé",
+        "seeLink": "Voir →",
+        "seeWithoutCost": "Voir les produits sans coût d'achat",
+        "outOfStock": "{count} stock négatif | {count} stocks négatifs",
+        "lowOnStock": "{count} stock bas | {count} stocks bas",
+        "restockLink": "Réapprovisionner →",
+        "seeLowOnStock": "Voir les produits à réapprovisionner"
     }
 }

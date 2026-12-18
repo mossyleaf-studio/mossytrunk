@@ -110,11 +110,11 @@ test('prepare a restock from an event, and the dashboard shows it when it is lat
     await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} préparé.`);
 
     await page.goto('/dashboard');
-    const card = page.getByRole('region', { name: 'Planning', exact: true });
+    const card = page.getByRole('region', { name: 'À traiter', exact: true });
     const item = card.getByRole('listitem').filter({ hasText: supplier.name });
     await expect(item).toContainText(`Commander chez ${supplier.name}`);
     await expect(item).toContainText('il y a 5 j');
-    await expect(item).toContainText(dayIn(-5));
+    await expect(item.locator('time')).toHaveAttribute('title', dayIn(-5));
     await expect(item).toContainText(event.name);
     await expect(item).toContainText('En retard');
     await expect(item.getByRole('link', { name: 'Passer la commande' })).toBeVisible();

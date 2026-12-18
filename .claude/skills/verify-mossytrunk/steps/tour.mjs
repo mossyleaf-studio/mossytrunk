@@ -66,12 +66,12 @@ export default async ({ page, shot }) => {
     });
 
     await step('language', async () => {
-        await page.getByRole('combobox', { name: 'Langue' }).click();
-        await page.getByRole('option', { name: 'English' }).click();
+        await page.getByRole('button', { name: /^Compte / }).click();
+        await page.getByRole('menuitemradio', { name: 'English' }).click();
         await page.getByRole('link', { name: 'Orders', exact: true }).first().waitFor();
         await shot('language-english');
-        await page.getByRole('combobox', { name: 'Language' }).click();
-        await page.getByRole('option', { name: 'Français' }).click();
+        await page.getByRole('button', { name: /^Account / }).click();
+        await page.getByRole('menuitemradio', { name: 'Français' }).click();
         await page.getByRole('link', { name: 'Commandes', exact: true }).first().waitFor();
     });
 
@@ -83,7 +83,7 @@ export default async ({ page, shot }) => {
         await page.getByText('Types', { exact: true }).first().waitFor();
         await button('Afficher les 12 mois').click();
         await shot('dashboard-all-months');
-        await page.getByRole('link', { name: 'Voir le planning' }).waitFor();
+        await page.getByRole('region', { name: 'À traiter', exact: true }).waitFor();
     });
 
     await step('orders-list', async () => {
@@ -120,12 +120,15 @@ export default async ({ page, shot }) => {
         await page.getByRole('heading', { name: /Salon fantastique/ }).first().waitFor();
         eventPath = new URL(page.url()).pathname;
         await page.getByRole('heading', { name: 'Préparation', exact: true }).waitFor();
-        await page.getByRole('link', { name: 'Vérifier les commandes' }).waitFor();
+        await button('Plus').click();
+        await page.getByRole('menuitem', { name: 'Vérifier les commandes' }).waitFor();
+        await page.keyboard.press('Escape');
         await page.getByRole('link', { name: "Faire l'inventaire" }).waitFor();
         await shot('event-detail');
         await dialog('event-edit', button('Modifier'), "Modifier l'événement");
         await dialog('event-expense', button('Ajouter une dépense'), /dépense/i);
-        await dialog('event-donation', button('Ajouter un don'), /don/i);
+        await button('Plus').click();
+        await dialog('event-donation', page.getByRole('menuitem', { name: 'Ajouter un don' }), /don/i);
         await dialog('event-restock', button('Préparer un réassort'), /réassort/i);
         await page.getByRole('button', { name: 'Modifier le réassort' }).first().waitFor();
     });
@@ -353,7 +356,7 @@ export default async ({ page, shot }) => {
         await page.goto('/dashboard');
         await Promise.all([
             page.waitForURL(/localhost:21012|\/login/, { waitUntil: 'commit' }),
-            page.getByRole('button', { name: 'Se déconnecter' }).click({ noWaitAfter: true }),
+            page.getByRole('button', { name: /^Compte / }).click().then(() => page.getByRole('menuitem', { name: 'Se déconnecter' }).click({ noWaitAfter: true })),
         ]);
         await page.locator('input[name="username"]').waitFor();
         await shot('signed-out');
