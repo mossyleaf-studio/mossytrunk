@@ -157,9 +157,9 @@ class StockItem
         $other->ledger()->countedFrom($moment, $mine, $theirs);
         new AbsorbedLots($this->ledger(), $this)->add($other->lots());
         $this->onHand += $other->onHand;
-        $this->lastUnitCostCents ??= $other->lastUnitCostCents;
         $this->lastCountId = new LastCount($this->lastCountId)->orLater($other->lastCountId);
         $this->ledger()->rebalance($this->onHand);
+        $this->lastUnitCostCents = $this->ledger()->latestPurchase()?->unitCost()->amount() ?? $this->lastUnitCostCents ?? $other->lastUnitCostCents;
     }
 
     public function restate(Ulid $supplierOrderId, int $quantity, Money $totalCost, \DateTimeImmutable $receivedAt): ?StockLot
