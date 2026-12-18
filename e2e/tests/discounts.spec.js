@@ -47,13 +47,12 @@ test('create "2 prints and 1 sticker for 15 €", start it today and delete it',
     expect(during.total).toBe(1_500);
 
     await expect(item).toContainText('À venir');
-    await item.getByRole('switch').check();
+    await item.getByRole('switch').click();
     await expect(item.getByRole('switch')).toBeChecked();
     expect((await preview(`${event.startDate}T12:00`)).total).toBe(1_500);
 
     await item.getByRole('switch').click();
     await expect(page.getByTestId('toast').last()).toContainText('commence aujourd\'hui');
-    await page.reload();
     await expect(item.getByRole('switch')).toBeChecked();
 
     await item.getByRole('button', { name: 'Supprimer' }).click();

@@ -79,8 +79,10 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
                             <strong class="discount-rule-list__quantity">{{ condition.quantity }} ×</strong>{{ ' ' }}
                             <template v-for="(target, position) in condition.targets" :key="targetKey(target)">
                                 <span v-if="position > 0" class="discount-rule-list__muted">{{ t('discounts.list.or') }}</span>{{ ' ' }}
-                                <TypeMark :color="targetColor(target, types, products)" />{{ ' ' }}
-                                <span>{{ targetLabel(target, types, products) }}</span>{{ ' ' }}
+                                <span class="discount-rule-list__target">
+                                    <TypeMark :color="targetColor(target, types, products)" />{{ ' ' }}
+                                    <span class="discount-rule-list__label" :title="targetLabel(target, types, products)">{{ targetLabel(target, types, products) }}</span>{{ ' ' }}
+                                </span>
                             </template>
                         </span>
                     </template>
@@ -100,8 +102,7 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
             <td class="data-table__cell--actions">
                 <BaseSwitch
                     v-if="rule.status !== 'expired'"
-                    :key="rule.status"
-                    :default-value="rule.status === 'running'"
+                    :model-value="rule.status === 'running'"
                     :aria-label="t('discounts.list.active')"
                     :title="rule.status === 'running' ? t('discounts.list.stop') : t('discounts.list.start')"
                     @update:model-value="emit('toggle', rule, $event)"
@@ -122,9 +123,9 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
 </template>
 
 <style scoped>
-.discount-rule-list__col-name { width: 24%; }
-.discount-rule-list__col-figure { width: 9rem; }
-.discount-rule-list__col-actions { width: 11rem; }
+.discount-rule-list__col-name { width: 18%; }
+.discount-rule-list__col-figure { width: 7.5rem; }
+.discount-rule-list__col-actions { width: 9rem; }
 
 .discount-rule-list__row > td { height: 4rem; padding-block: var(--space-2); }
 .discount-rule-list__row--selected { background: var(--color-accent-soft); }
@@ -132,20 +133,25 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
 .discount-rule-list__name { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .discount-rule-list__period { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-muted); font-size: var(--font-size-sm); }
 
-.discount-rule-list__deal { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--font-size-md); }
+.discount-rule-list__deal { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--font-size-md); }
 
 .discount-rule-list__chip {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    max-width: 100%;
+    min-width: 0;
+    gap: var(--space-1) var(--space-2);
     padding: var(--space-1) var(--space-3);
     border: 0.0625rem solid var(--color-border);
     border-radius: var(--radius-pill);
     background: var(--color-surface);
 }
 
-.discount-rule-list__quantity { font-variant-numeric: tabular-nums; }
-.discount-rule-list__muted { color: var(--color-muted); }
+.discount-rule-list__quantity { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.discount-rule-list__target { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; min-width: 0; white-space: nowrap; }
+.discount-rule-list__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.discount-rule-list__muted { color: var(--color-muted); white-space: nowrap; }
 .discount-rule-list__action { font-weight: 600; white-space: nowrap; }
 .discount-rule-list__saved { font-weight: 600; color: var(--color-ink); }
 .discount-rule-list__priced-on { display: block; color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 400; }

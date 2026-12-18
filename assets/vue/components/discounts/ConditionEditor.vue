@@ -29,13 +29,6 @@ const targetMessage = computed(() => targetErrors.value.find(Boolean));
             <span>{{ t('discounts.form.atLeast') }}</span>
             <BaseNumberField v-model="condition.quantity" class="condition-editor__quantity" :min="1" :label="t('discounts.form.conditionQuantity', { number: index + 1 })" />
             <span class="condition-editor__among">{{ t('discounts.form.itemsAmong', Number(condition.quantity) || 0) }}</span>
-            <IconButton
-                class="condition-editor__remove"
-                :icon="Trash2"
-                :label="t('discounts.form.removeCondition', { number: index + 1 })"
-                :disabled="!removable"
-                @click="emit('remove')"
-            />
         </div>
         <TargetSearch
             v-model="condition.targets"
@@ -44,6 +37,13 @@ const targetMessage = computed(() => targetErrors.value.find(Boolean));
             :label="t('discounts.form.conditionTargets', { number: index + 1 })"
             :invalid-at="(position) => Boolean(targetErrors[position])"
         />
+        <IconButton
+            class="condition-editor__remove"
+            :icon="Trash2"
+            :label="t('discounts.form.removeCondition', { number: index + 1 })"
+            :disabled="!removable"
+            @click="emit('remove')"
+        />
         <span v-if="targetMessage" class="condition-editor__error" role="alert">{{ targetMessage }}</span>
         <span v-if="error" class="condition-editor__error" role="alert">{{ error }}</span>
     </div>
@@ -51,8 +51,8 @@ const targetMessage = computed(() => targetErrors.value.find(Boolean));
 
 <style scoped>
 .condition-editor {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
     border: 0.0625rem solid var(--color-border-strong);
@@ -60,8 +60,10 @@ const targetMessage = computed(() => targetErrors.value.find(Boolean));
 }
 
 .condition-editor--invalid { border-color: var(--color-danger); }
-.condition-editor__sentence { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-md); }
+.condition-editor > :not(.condition-editor__sentence, .condition-editor__remove) { grid-column: 1 / -1; }
+.condition-editor__sentence { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-md); }
 .condition-editor__quantity { flex: 0 0 6.5rem; width: 6.5rem; }
+.condition-editor__remove { grid-column: 2; grid-row: 1; }
 .condition-editor__among { flex: 1; }
 .condition-editor__error { margin: 0; color: var(--color-danger); font-size: var(--font-size-md); }
 </style>

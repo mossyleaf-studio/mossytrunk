@@ -14,7 +14,7 @@ export default async ({ page, shot, fillDate }) => {
     };
     const pickType = async (form, name) => {
         await form.getByRole('combobox', { name: /^Types et produits de la condition 1/ }).fill(name);
-        await page.getByRole('option').filter({ has: page.getByText(name, { exact: true }) }).click();
+        await page.getByRole('option', { name, exact: true }).click();
         await page.keyboard.press('Escape');
     };
     const isOn = (name) => rule(name).locator('[role="switch"][aria-checked="true"]');
@@ -61,7 +61,6 @@ export default async ({ page, shot, fillDate }) => {
     await rule(upcoming).getByRole('switch').click();
     await toast(/Cette remise commence aujourd'hui/);
     await shot('discount-stop-refused');
-    await page.reload();
     await isOn(upcoming).waitFor();
 
     const passed = 'Verify Passé';
