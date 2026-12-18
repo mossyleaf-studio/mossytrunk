@@ -44,7 +44,7 @@ export default async ({ page, shot, choose }) => {
     await page.getByRole('link', { name: 'Verify Boutique', exact: true }).click();
     await page.getByRole('heading', { name: 'Verify Boutique', level: 1 }).waitFor();
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
-    const edit = page.getByRole('dialog', { name: 'Modifier Verify Boutique' });
+    const edit = page.getByRole('dialog', { name: 'Modifier le canal' });
     await edit.getByLabel('Nom').fill('Verify Comptoir');
     await edit.getByRole('radio', { name: /^Vente directe/ }).click();
     await shot('channel-edit-filled');
