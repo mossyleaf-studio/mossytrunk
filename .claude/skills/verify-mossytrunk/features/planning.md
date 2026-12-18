@@ -7,9 +7,9 @@ What to prepare before events and releases: restock orders to place with supplie
 - `page`: `/planning` "Planning" with chips "En retard · n" and "Cette semaine · n" and "Prochaine échéance : …".
 - `overview`: card "Vue d'ensemble": week timeline with "Aujourd'hui"; empty "Aucun événement ni sortie à venir."
 - `agenda`: card "À faire": blocks "En retard", "Cette semaine" ("Rien à faire cette semaine."), "En attente", "Plus tard"; each row ticks, shows "Pour {nom}", "J 1/3", "dans n j".
-- `restock-new`: "Préparer un réassort": Fournisseur, Note, Événement, "Délai de commande (jours)", "Préparer le réassort"; toast "Réassort chez … préparé."
-- `restock-row`: "Commander chez {fournisseur}", "À commander avant le …", "Pour le …", badge "En retard", "À commander" or "Commandé le …"; link "Passer la commande" opens `/supplier-orders?restock=<id>&supplier=<id>` with a prefilled supplier order; checkbox to tick it ordered by hand; edit, "Supprimer le réassort".
-- `release-steps`: rows of a release plan (see designs.md) with their dates; "Fait", "En retard", "En cours", "À venir", "En attente".
+- `restock-new`: "Préparer un réassort": Fournisseur, Note, Événement, "Délai de commande (jours)", "Préparer"; toast "Réassort chez … préparé."
+- `restock-row`: "Commander chez {fournisseur}", "À commander avant le …", "Pour le …", pill "En retard" (danger), "À commander" (neutral clock) or "Commandé le …" (success); its icons are labelled "Modifier le réassort {fournisseur}" and "Supprimer le réassort {fournisseur}"; link "Passer la commande" opens `/supplier-orders?restock=<id>&supplier=<id>` with a prefilled supplier order; checkbox to tick it ordered by hand; edit, "Supprimer le réassort".
+- `release-steps`: rows of a release plan (see designs.md) with their dates; "Fait" (success), "En retard" (danger), "En cours" (warning), "À venir" and "En attente" (neutral, clock); the edit icon is "Modifier la sortie du {jour}".
 - `event-prep`: the event page's "Préparation" card shows the same tasks for one event.
 - `margin`: default "Marge" in Paramètres › Planning (with "Jour de repos" and default release steps), override "Jours de marge avant l'événement" per event.
 

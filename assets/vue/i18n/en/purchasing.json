@@ -49,7 +49,9 @@
         "merged": "Order {reference} merged into {target}.",
         "exchangeRate": "Exchange rate",
         "deleteTitle": "Delete {reference}?",
-        "deleteConfirm": "Delete the order"
+        "deleteConfirm": "Delete the order",
+        "discountShare": "Discount",
+        "feesShare": "Fees"
     },
     "list": {
         "empty": "No supplier orders. Place one to track what you are waiting for.",
@@ -61,7 +63,9 @@
         "status": "Status",
         "ofOrdered": "of {count} ordered",
         "lines": "{count} line | {count} lines",
-        "supplierReference": "Supplier ref. {reference}"
+        "supplierReference": "Supplier ref. {reference}",
+        "count": "{count} supplier order | {count} supplier orders",
+        "noMatch": "No supplier order matches the filters."
     },
     "form": {
         "supplier": "Supplier",

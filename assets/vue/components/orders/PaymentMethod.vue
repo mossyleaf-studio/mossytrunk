@@ -21,10 +21,8 @@ const shown = computed(() => ({
         <component :is="shown.icon" size="0.875rem" :stroke-width="1.75" aria-hidden="true" />
         {{ shown.label }}
     </span>
-    <span v-else class="payment-method payment-method--unknown">—</span>
 </template>
 
 <style scoped>
 .payment-method { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
-.payment-method--unknown { color: var(--color-subtle); }
 </style>

@@ -1,20 +1,19 @@
 <script setup>
 import { computed, toRef } from 'vue';
 import { VisuallyHidden } from 'reka-ui';
-import { Archive, ArchiveRestore, FolderInput, PackagePlus, Pencil, Trash2, TriangleAlert } from '@lucide/vue';
+import { Archive, ArchiveRestore, FolderInput, PackagePlus, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
-import ConfirmButton from '../ui/ConfirmButton.vue';
-import IconButton from '../ui/IconButton.vue';
+import BaseButton from '../ui/BaseButton.vue';
+import RowActions from '../ui/RowActions.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import SortableHeader from '../ui/SortableHeader.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import StockBadge from './StockBadge.vue';
 import TypeMark from '../ui/TypeMark.vue';
 import { localDay } from '../../composables/useDate.js';
-import { formatRatio } from '../../composables/useMoney.ts';
 import { useCheckedRange } from '../../composables/useCheckedRange.js';
 import { useSort } from '../../composables/useSort.js';
 import { variantStock } from '../../composables/useVariantStock.js';
@@ -28,9 +27,10 @@ const props = defineProps({
     stockVariants: { type: Array, default: () => [] },
     channels: { type: Array, default: () => [] },
     priced: { type: Boolean, default: true },
+    filtered: { type: Boolean, default: false },
     error: { type: Error, default: null },
 });
-const emit = defineEmits(['edit', 'move', 'remove', 'archive', 'restore', 'toggle-all', 'restock', 'history', 'retry']);
+const emit = defineEmits(['edit', 'move', 'remove', 'archive', 'restore', 'toggle-all', 'restock', 'history', 'retry', 'reset']);
 const checkedIds = defineModel('checkedIds', { type: Array, required: true });
 const { t } = useI18n();
 
@@ -60,14 +60,37 @@ const columns = computed(() => ({
 const { sorted, sortBy, ariaSort } = useSort(toRef(props, 'products'), columns, 'type', 'ascending');
 const salesYear = computed(() => props.products[0]?.salesYear ?? Number(localDay().slice(0, 4)));
 
+const actionsOf = (product) => [
+    { label: t('products.list.menu.restock'), icon: PackagePlus, run: () => emit('restock', product) },
+    { label: t(product.variants.length ? 'products.list.menu.moveVariant' : 'products.list.menu.makeVariant'), icon: FolderInput, run: () => emit('move', product) },
+    { label: t('products.list.menu.edit'), icon: Pencil, run: () => emit('edit', product) },
+    ...(product.archivedItself ? [{ label: t('products.list.menu.restore'), icon: ArchiveRestore, run: () => emit('restore', product) }] : []),
+    ...(!product.archivedItself && !product.archived ? [{ label: t('products.list.menu.archive'), icon: Archive, run: () => emit('archive', product) }] : []),
+    {
+        label: t('products.list.menu.remove'),
+        title: t('products.list.remove', { name: product.displayName }),
+        message: t('products.list.removeMessage'),
+        confirmLabel: t('products.list.removeConfirm'),
+        icon: Trash2,
+        destructive: true,
+        run: () => emit('remove', product),
+    },
+];
+
 const checkedSet = computed(() => new Set(checkedIds.value));
 
 const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value.map((product) => product.id));
 </script>
 
 <template>
-    <EmptyState v-if="products.length === 0 && !error">{{ t('products.list.empty') }}</EmptyState>
-    <DataTable remember-page dense v-else :items="sorted" :error="error" @retry="emit('retry')">
+    <EmptyState v-if="products.length === 0 && !error">
+        <template v-if="filtered">
+            {{ t('products.list.noMatch') }}
+            <BaseButton variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
+        </template>
+        <template v-else>{{ t('products.list.empty') }}</template>
+    </EmptyState>
+    <DataTable remember-page v-else :items="sorted" :error="error" @retry="emit('retry')">
         <template #head>
             <tr>
                 <th class="product-list__check">
@@ -101,30 +124,24 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                         @update:model-value="setChecked(product.id, $event)"
                     />
                 </td>
-                <td class="product-list__name">
-                    <a :href="`/products/${product.id}`">{{ product.displayName }}</a>
-                    <span class="product-list__reference">{{ product.reference }}</span>
+                <td class="product-list__name data-table__cell--truncate">
+                    <a class="data-table__name" :href="`/products/${product.id}`" :title="product.displayName">{{ product.displayName }}</a>
+                    <span class="data-table__code">{{ product.reference }}</span>
                 </td>
                 <td>
                     <span class="product-list__type"><TypeMark :color="typeColors.get(product.typeName)" />{{ product.typeName }}</span>
-                    <StatusBadge v-if="product.archived && !product.archivedItself">{{ t('products.list.typeArchived') }}</StatusBadge>
+                    <StatusBadge v-if="product.archived && !product.archivedItself" :icon="Archive">{{ t('products.list.typeArchived') }}</StatusBadge>
                 </td>
-                <td>
-                    <span v-if="product.collectionName" class="product-list__collection">{{ product.collectionName }}</span>
-                    <span v-else class="product-list__muted">—</span>
-                </td>
-                <td>
-                    <span v-if="product.variants.length === 0" class="product-list__muted">{{ t('products.single') }}</span>
-                    <span v-else class="product-list__variants" :title="product.variants.join(', ')">{{ product.variants.join(', ') }}</span>
+                <td class="product-list__collection">{{ product.collectionName }}</td>
+                <td class="data-table__cell--truncate product-list__variants" :title="product.variants.join(', ')">
+                    <template v-if="product.variants.length === 0"><span class="product-list__muted">{{ t('products.single') }}</span></template>
+                    <template v-else>{{ product.variants.join(', ') }}</template>
                 </td>
                 <td class="data-table__cell--number product-list__stock" :title="product.variants.length ? stockDetail(product) : null">
                     <StockBadge :units="stockOf(product).onHand" :low="stockOf(product).low" :negative="stockOf(product).negative" class="product-list__flag" />
                     <button type="button" class="product-list__on-hand" :aria-label="t('products.list.stockHistory', { name: product.displayName })" @click="emit('history', product)">{{ stockOf(product).onHand }}</button>
                 </td>
-                <td class="data-table__cell--number">
-                    <TriangleAlert v-if="!knownCost(product)" class="product-list__warning" size="0.875rem" :aria-label="t('products.list.unknownCost')" role="img" />
-                    <MoneyAmount :cents="product.stockUnitCost" />
-                </td>
+                <td class="data-table__cell--number"><MoneyAmount v-if="knownCost(product)" :cents="product.stockUnitCost" /></td>
                 <td v-if="priced" class="data-table__cell--number"><MoneyAmount :cents="product.sellingPrice" /></td>
                 <td
                     v-for="channel in otherChannels"
@@ -134,35 +151,9 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                 >
                     <MoneyAmount :cents="priceOn(product, channel)" />
                 </td>
-                <td v-if="priced" class="data-table__cell--number">
-                    <template v-if="knownCost(product)">
-                        <MoneyAmount :cents="margin(product)" />
-                        <span class="product-list__ratio">{{ formatRatio(margin(product), product.sellingPrice) }}</span>
-                    </template>
-                    <span v-else class="product-list__muted">—</span>
-                </td>
-                <td v-if="priced" class="data-table__cell--number">
-                    <template v-if="product.sales">
-                        <MoneyAmount :cents="product.sales" />
-                        <span class="product-list__ratio">{{ t('products.list.sold', product.unitsSold) }}</span>
-                    </template>
-                    <span v-else class="product-list__muted">—</span>
-                </td>
-                <td class="data-table__cell--actions">
-                    <IconButton :icon="PackagePlus" :label="t('products.list.restock', { name: product.displayName })" @click="emit('restock', product)" />
-                    <IconButton :icon="FolderInput" :label="t(product.variants.length ? 'products.list.moveVariant' : 'products.list.makeVariant', { name: product.displayName })" @click="emit('move', product)" />
-                    <IconButton :icon="Pencil" :label="t('products.list.edit', { name: product.displayName })" @click="emit('edit', product)" />
-                    <IconButton v-if="product.archivedItself" :icon="ArchiveRestore" :label="t('products.list.restore', { name: product.displayName })" @click="emit('restore', product)" />
-                    <IconButton v-else-if="!product.archived" :icon="Archive" :label="t('products.list.archive', { name: product.displayName })" @click="emit('archive', product)" />
-                    <ConfirmButton
-                        destructive
-                        :icon="Trash2"
-                        :label="t('products.list.remove', { name: product.displayName })"
-                        :confirm-label="t('products.list.removeConfirm')"
-                        :message="t('products.list.removeMessage')"
-                        @confirm="emit('remove', product)"
-                    />
-                </td>
+                <td v-if="priced" class="data-table__cell--number"><MoneyAmount v-if="knownCost(product)" :cents="margin(product)" /></td>
+                <td v-if="priced" class="data-table__cell--number"><MoneyAmount v-if="product.sales" :cents="product.sales" /></td>
+                <td class="data-table__cell--actions"><RowActions :name="product.displayName" :items="actionsOf(product)" /></td>
             </tr>
         </template>
     </DataTable>
@@ -171,15 +162,16 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 <style scoped>
 .product-list__row { transition: background var(--transition); }
 .product-list__row--selected { background: var(--color-accent-soft); }
-.product-list__check { width: 2rem; }
-.product-list__name { min-width: 11rem; }
-.product-list__variants { display: block; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.product-list__reference { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }
-.product-list__type { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.product-list__check { width: 2.5rem; }
+.product-list__row :deep(.data-table__cell--actions) { position: sticky; right: 0; background: var(--color-surface); }
+.product-list__row:hover :deep(.data-table__cell--actions) { background: var(--color-hover); }
+.product-list__row--selected :deep(.data-table__cell--actions) { background: var(--color-accent-soft); }
+.product-list__name { --column-max: 14rem; min-width: 11rem; }
+.product-list__variants { --column-max: 7rem; }
+.product-list__type { display: inline-flex; align-items: center; gap: var(--space-2); margin-right: var(--space-2); white-space: nowrap; }
 .product-list__collection { white-space: nowrap; }
 .product-list__follows { color: var(--color-subtle); }
 .product-list__muted { color: var(--color-subtle); }
-.product-list__ratio { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }
 .product-list__stock { white-space: nowrap; }
 .product-list__on-hand {
     padding: 0;
@@ -194,5 +186,4 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 }
 .product-list__on-hand:hover { border-bottom-color: var(--color-ink); }
 .product-list__flag { margin-right: var(--space-1); }
-.product-list__warning { margin-right: var(--space-1); color: var(--color-warning); vertical-align: -0.125rem; }
 </style>

@@ -96,7 +96,8 @@
         "summary": "Costs: {costs}",
         "submit": "Add the cost",
         "save": "Save the cost",
-        "removeConfirm": "Delete the cost"
+        "removeConfirm": "Delete the cost",
+        "actions": "Actions"
     },
     "removeConfirm": "Delete the channel",
     "save": "Save the channel",

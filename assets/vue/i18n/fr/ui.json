@@ -46,5 +46,18 @@
         "hue": "Teinte",
         "hex": "Code hexadécimal"
     },
+    "rowActions": {
+        "label": "Actions : {name}"
+    },
+    "filter": {
+        "selected": "{count} sélectionné | {count} sélectionnés",
+        "allOf": "{all} · {count} sur {total}",
+        "clear": "Effacer",
+        "clearAll": "Tout effacer",
+        "remove": "Retirer {label}",
+        "tag": "{filter} : {value}",
+        "reset": "Effacer les filtres",
+        "tags": "Filtres appliqués"
+    },
     "pageHelp": "Comment ça marche ?"
 }

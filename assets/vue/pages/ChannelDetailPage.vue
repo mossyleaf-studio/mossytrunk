@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { Plus } from '@lucide/vue';
+import { Plus, Star } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -131,7 +131,7 @@ onMounted(reload);
                     <dt>{{ t('channels.detail.kind') }}</dt>
                     <dd>
                         {{ t(`channels.kinds.${channel.kind}`) }}
-                        <StatusBadge v-if="channel.main" tone="success" :title="t('channels.mainHint')">{{ t('channels.main') }}</StatusBadge>
+                        <StatusBadge v-if="channel.main" tone="success" :icon="Star" :title="t('channels.mainHint')">{{ t('channels.main') }}</StatusBadge>
                     </dd>
                 </div>
                 <div><dt>{{ t('channels.detail.service') }}</dt><dd>{{ channel.serviceLabel ?? t('common.none') }}</dd></div>

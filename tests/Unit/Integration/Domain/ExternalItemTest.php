@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Integration\Domain;
 
 use App\Integration\Domain\Exception\EmptyItemLink;
+use App\Integration\Domain\Exception\ExternalTextTooLong;
 use App\Integration\Domain\Exception\NonPositiveLinkedQuantity;
 use App\Integration\Domain\ExternalItem;
 use App\Integration\Domain\ExternalItemComponent;
@@ -27,9 +28,36 @@ final class ExternalItemTest extends TestCase
         self::assertNotSame(ExternalItem::keyOf('7', 'Noir'), ExternalItem::keyOf('7', null));
     }
 
+    public function testTheKeyIsAStableHashOfTheWholeRefAndVariation(): void
+    {
+        self::assertSame('548adc11bdfc464de02b921d3cf763c97a1f4abade6eeee94183a3d4b39bb00f', ExternalItem::keyOf('7', ' NOIR '));
+        self::assertSame('72b01312050fd25079c3bfc2eba14811d2025826ae83758c38f75f7dc61c8c55', ExternalItem::keyOf('forêt', 'ÉTÉ'));
+    }
+
+    public function testTwoLongRefsSharingTheirFirstCharactersKeepDistinctKeys(): void
+    {
+        $common = str_repeat('a', 400);
+
+        self::assertNotSame(ExternalItem::keyOf($common.'1', null), ExternalItem::keyOf($common.'2', null));
+        self::assertSame(64, \strlen(ExternalItem::keyOf($common.'1', null)));
+    }
+
+    public function testATextLongerThanItsColumnIsRefused(): void
+    {
+        $long = str_repeat('é', ExternalItem::TEXT_MAX_LENGTH + 1);
+        $fits = str_repeat('é', ExternalItem::TEXT_MAX_LENGTH);
+
+        self::assertSame($fits, self::seen('etsy', $fits, $fits, $fits, new \DateTimeImmutable('2030-01-01'))->label());
+        foreach ([[$long, 'Lot', null], ['8', $long, null], ['8', 'Lot', $long]] as [$ref, $label, $variation]) {
+            DomainExceptions::assertThrown(new ExternalTextTooLong(255), fn () => self::seen('etsy', $ref, $label, $variation, new \DateTimeImmutable('2030-01-01')));
+        }
+        $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
+        DomainExceptions::assertThrown(new ExternalTextTooLong(255), fn () => $item->seenAgain($long, new \DateTimeImmutable('2030-02-01')));
+    }
+
     public function testASeenItemWaitsToBeLinkedThenRemembersItsProduct(): void
     {
-        $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '7', 'Tote bag', 'Noir', new \DateTimeImmutable('2030-01-01'));
+        $item = self::seen('etsy', '7', 'Tote bag', 'Noir', new \DateTimeImmutable('2030-01-01'));
         self::assertFalse($item->isLinked());
 
         $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
@@ -38,12 +66,12 @@ final class ExternalItemTest extends TestCase
         self::assertTrue($item->isLinked());
         self::assertTrue($item->isSingle());
         self::assertEquals([[$tote->id(), 'Noir', 1]], self::components($item));
-        self::assertSame(['etsy', '7|noir'], [$item->service(), $item->itemKey()]);
+        self::assertSame(['etsy', '548adc11bdfc464de02b921d3cf763c97a1f4abade6eeee94183a3d4b39bb00f'], [$item->service(), $item->itemKey()]);
     }
 
     public function testABundleLinksToSeveralProductsWithTheirQuantities(): void
     {
-        $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot tote + stickers', null, new \DateTimeImmutable('2030-01-01'));
+        $item = self::seen('etsy', '8', 'Lot tote + stickers', null, new \DateTimeImmutable('2030-01-01'));
         $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
         $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
@@ -55,7 +83,7 @@ final class ExternalItemTest extends TestCase
 
     public function testABundleNeedsAProductAndPositiveQuantities(): void
     {
-        $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
+        $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
         $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
         try {
@@ -70,7 +98,7 @@ final class ExternalItemTest extends TestCase
 
     public function testARefusedLinkKeepsTheLinksTheItemHad(): void
     {
-        $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
+        $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
         $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
         $item->linkAll([new LinkedComponent(new ItemKey($sticker->id(), null), 2, 'Sticker')]);
         $before = self::components($item);
@@ -84,7 +112,7 @@ final class ExternalItemTest extends TestCase
 
     public function testMovingAVariantRelinksOnlyItsComponent(): void
     {
-        $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
+        $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
         $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
         $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
         $bag = Product::create(TestWorkspace::get(), 'BAG', 'Sac', Money::cents(2_000), TestProductType::get(), TestMoment::get());
@@ -98,7 +126,7 @@ final class ExternalItemTest extends TestCase
 
     public function testRelinkingAComponentOntoItsTwinAddsTheirQuantities(): void
     {
-        $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
+        $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
         $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
         $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
         $bag = Product::create(TestWorkspace::get(), 'BAG', 'Sac', Money::cents(2_000), TestProductType::get(), TestMoment::get());
@@ -117,7 +145,7 @@ final class ExternalItemTest extends TestCase
 
     public function testLinkingTheSameItemTwiceInOneBundleAddsItsQuantities(): void
     {
-        $item = ExternalItem::seen(TestWorkspace::get(), 'etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
+        $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
         $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir']);
 
         $item->linkAll([new LinkedComponent(new ItemKey($tote->id(), 'Noir'), 1, 'Tote — Noir'), new LinkedComponent(new ItemKey($tote->id(), 'noir'), 2, 'Tote — Noir')]);
@@ -127,12 +155,17 @@ final class ExternalItemTest extends TestCase
 
     public function testSeeingItAgainKeepsTheLatestLabel(): void
     {
-        $item = ExternalItem::seen(TestWorkspace::get(), 'sumup', 'forêt', 'Forêt', null, new \DateTimeImmutable('2030-01-01'));
+        $item = self::seen('sumup', 'forêt', 'Forêt', null, new \DateTimeImmutable('2030-01-01'));
 
         $item->seenAgain('Forêt (nouveau)', new \DateTimeImmutable('2030-02-01'));
 
         self::assertSame('Forêt (nouveau)', $item->label());
         self::assertEquals(new \DateTimeImmutable('2030-02-01'), $item->seenAt());
+    }
+
+    private static function seen(string $service, string $ref, string $label, ?string $variation, \DateTimeImmutable $seenAt): ExternalItem
+    {
+        return ExternalItem::seen(TestWorkspace::get(), $service, ExternalItem::keyOf($ref, $variation), $ref, $label, $variation, $seenAt);
     }
 
     /**

@@ -46,5 +46,18 @@
         "hue": "Hue",
         "hex": "Hex code"
     },
+    "rowActions": {
+        "label": "Actions: {name}"
+    },
+    "filter": {
+        "selected": "{count} selected | {count} selected",
+        "allOf": "{all} · {count} of {total}",
+        "clear": "Clear",
+        "clearAll": "Clear all",
+        "remove": "Remove {label}",
+        "tag": "{filter}: {value}",
+        "reset": "Clear filters",
+        "tags": "Applied filters"
+    },
     "pageHelp": "How does it work?"
 }

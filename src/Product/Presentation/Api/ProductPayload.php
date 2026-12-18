@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Product\Presentation\Api;
 
-use App\Product\Domain\Product;
 use App\Product\Domain\ProductKind;
+use App\Shared\Domain\Reference;
 use App\Stock\Domain\ProductStockSetting;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -30,7 +30,7 @@ final readonly class ProductPayload
         public ?string $typeId = null,
         #[Assert\PositiveOrZero(message: 'product.lowStock.negative')]
         public int $lowStockThreshold = ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD,
-        #[Assert\Length(max: Product::REFERENCE_MAX_LENGTH, maxMessage: 'product.reference.tooLong')]
+        #[Assert\Length(max: Reference::MAX_LENGTH, maxMessage: 'product.reference.tooLong')]
         public ?string $reference = null,
         #[Assert\Valid]
         public array $channelPrices = [],

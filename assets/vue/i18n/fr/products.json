@@ -75,7 +75,11 @@
         "kinds": {
             "article": "Articles",
             "supply": "Fournitures"
-        }
+        },
+        "type": "Type",
+        "allTypes": "Tous les types",
+        "variant": "Variante",
+        "allVariants": "Toutes les variantes"
     },
     "list": {
         "empty": "Aucun produit.",
@@ -105,7 +109,18 @@
         "restore": "Désarchiver {name}",
         "typeArchived": "Type archivé",
         "followsSellingPrice": "Suit le prix {channel}",
-        "removeConfirm": "Supprimer le produit"
+        "removeConfirm": "Supprimer le produit",
+        "count": "{count} produit | {count} produits",
+        "noMatch": "Aucun produit ne correspond aux filtres.",
+        "menu": {
+            "restock": "Réapprovisionner",
+            "moveVariant": "Déplacer une variante",
+            "makeVariant": "Faire une variante",
+            "edit": "Modifier",
+            "archive": "Archiver",
+            "restore": "Désarchiver",
+            "remove": "Supprimer"
+        }
     },
     "form": {
         "type": "Type",
@@ -171,8 +186,8 @@
     },
     "selection": {
         "count": "{count} produit sélectionné | {count} produits sélectionnés",
-        "edit": "Modifier la sélection",
-        "delete": "Supprimer la sélection",
+        "edit": "Modifier les produits",
+        "delete": "Supprimer les produits",
         "confirmDelete": "Supprimer {count} produit ? | Supprimer {count} produits ?",
         "deleteMessage": "Les commandes passées gardent leurs lignes ; les conditions de remise sur ces produits sont retirées.",
         "deleteConfirm": "Supprimer {count} produit | Supprimer {count} produits"
@@ -306,7 +321,12 @@
         "archivedHint": "Ils ne sont plus proposés, et leurs produits sont archivés avec eux.",
         "removeConfirm": "Supprimer le type",
         "save": "Enregistrer le type",
-        "editTitle": "Modifier le type"
+        "editTitle": "Modifier le type",
+        "menu": {
+            "edit": "Modifier",
+            "archive": "Archiver",
+            "remove": "Supprimer"
+        }
     },
     "colors": {
         "label": "Couleur du type",

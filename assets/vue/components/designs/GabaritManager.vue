@@ -120,7 +120,7 @@ function onSubmit() {
 
 <style scoped>
 .gabarit-manager { display: flex; flex-direction: column; gap: var(--space-5); }
-.gabarit-manager__actions { display: flex; flex-shrink: 0; gap: var(--space-1); }
+.gabarit-manager__actions { display: flex; flex-shrink: 0; gap: var(--space-3); }
 .gabarit-manager__summary { display: flex; flex-direction: column; }
 .gabarit-manager__meta { color: var(--color-muted); font-size: var(--font-size-sm); }
 .gabarit-manager__form { display: flex; flex-direction: column; gap: var(--space-4); }

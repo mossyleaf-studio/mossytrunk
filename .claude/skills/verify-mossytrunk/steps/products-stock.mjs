@@ -1,5 +1,9 @@
 export default async ({ page, shot, fillDate, choose }) => {
     page.setDefaultTimeout(30000);
+    const rowAction = async (name, action) => {
+        await page.getByRole('button', { name: `Actions : ${name}`, exact: true }).click();
+        await page.getByRole('menuitem', { name: action, exact: true }).click();
+    };
     const mainPrice = /^Prix .+ \(canal principal\)$/;
     const dayAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
@@ -56,7 +60,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await shot('create-ortie-saved');
 
     await search('Lierre');
-    await page.getByRole('button', { name: 'Modifier Print Lierre' }).click();
+    await rowAction('Print Lierre', 'Modifier');
     let dialog = page.getByRole('dialog', { name: 'Modifier le produit' });
     await dialog.getByLabel(mainPrice).fill('18');
     await shot('edit-lierre-filled');
@@ -65,7 +69,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await shot('edit-lierre-saved');
 
     await search('Brume');
-    await page.getByRole('button', { name: 'Réapprovisionner Sticker Brume' }).click();
+    await rowAction('Sticker Brume', 'Réapprovisionner');
     dialog = page.getByRole('dialog', { name: 'Réapprovisionner' });
     await dialog.getByRole('spinbutton', { name: 'Quantité reçue' }).fill('5');
     await dialog.getByRole('spinbutton', { name: 'Total payé' }).fill('15');
@@ -83,13 +87,13 @@ export default async ({ page, shot, fillDate, choose }) => {
     await page.getByRole('checkbox', { name: 'Sélectionner Print Lierre' }).check();
     await page.getByRole('checkbox', { name: 'Sélectionner Verify Ortie' }).check();
     await page.getByRole('region', { name: 'Sélection' }).getByText('2 produits sélectionnés').waitFor();
-    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    await page.getByRole('button', { name: 'Modifier les produits' }).click();
     dialog = page.getByRole('dialog', { name: 'Modifier la sélection' });
     await dialog.waitFor();
     await shot('batch-opened');
     await dialog.getByRole('button', { name: 'Annuler' }).click();
     await dialog.waitFor({ state: 'hidden' });
-    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    await page.getByRole('button', { name: 'Modifier les produits' }).click();
     await dialog.getByLabel(mainPrice).fill('6');
     await dialog.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('4');
     await shot('batch-filled');
@@ -127,25 +131,25 @@ export default async ({ page, shot, fillDate, choose }) => {
     await shot('design-linked');
 
     await search('Ortie');
-    await page.getByRole('button', { name: 'Archiver Verify Ortie' }).click();
+    await rowAction('Verify Ortie', 'Archiver');
     await said('Produit « Verify Ortie » archivé');
     await shot('archived');
     await page.reload();
     await page.getByRole('heading', { name: 'Produits', exact: true }).first().waitFor();
     console.log(`proof: after reload, active list holds ${await page.getByRole('row').filter({ hasText: 'Verify Ortie' }).count()} Ortie rows`);
     await page.getByRole('button', { name: /archivé/ }).click();
-    await page.getByRole('button', { name: 'Désarchiver Verify Ortie' }).click();
+    await rowAction('Verify Ortie', 'Désarchiver');
     await said('Produit « Verify Ortie » désarchivé.');
     await shot('restored');
 
     await search('Ortie');
-    await page.getByRole('button', { name: 'Supprimer Verify Ortie' }).click();
+    await rowAction('Verify Ortie', 'Supprimer');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le produit' }).click();
     await said('Produit « Verify Ortie » supprimé.');
     await shot('deleted');
 
     await search('Forêt');
-    await page.getByRole('button', { name: 'Déplacer une variante de Print Forêt' }).click();
+    await rowAction('Print Forêt', 'Déplacer une variante');
     dialog = page.getByRole('dialog', { name: 'Déplacer une variante' });
     await dialog.getByRole('group', { name: 'Variante', exact: true }).getByRole('button', { name: 'A3', exact: true }).click();
     await dialog.getByLabel('Nom du produit').fill('Forêt A3');

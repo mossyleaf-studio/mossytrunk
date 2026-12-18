@@ -67,7 +67,7 @@ const { settle } = useFormDirty(dirty, () => chosen.value);
                 <span class="merge-order-form__summary">
                     <span class="merge-order-form__when">{{ formatDateTime(other.placedAt) }}</span>
                     <span class="merge-order-form__meta">
-                        {{ t('orders.merge.items', other.itemCount) }} · <PaymentMethod :method="other.paymentMethod" />
+                        {{ t('orders.merge.items', other.itemCount) }}<template v-if="other.paymentMethod"> · <PaymentMethod :method="other.paymentMethod" /></template>
                         <template v-if="other.externalReferences.length"> · {{ other.externalReferences.join(', ') }}</template>
                     </span>
                 </span>

@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { rowAction } from './support/rowActions.js';
 import { unique } from './support/unique.js';
 import { createEvent, createProduct, createType, restock } from './support/api.js';
 
@@ -11,7 +12,7 @@ test('restock a product twice and read its lots, oldest first', async ({ page, r
     await expect(row.getByText('Stock vide')).toBeVisible();
 
     for (const [quantity, total] of [['10', '5'], ['10', '10']]) {
-        await row.getByRole('button', { name: `Réapprovisionner ${product.name}` }).click();
+        await rowAction(page, product.name, 'Réapprovisionner', row);
         const form = page.getByRole('dialog', { name: 'Réapprovisionner' }).locator('form');
         await form.getByRole('spinbutton', { name: 'Quantité reçue' }).fill(quantity);
         await form.getByLabel('Total payé').fill(total);

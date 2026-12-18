@@ -14,12 +14,11 @@ const options = computed(() => [{ value: '', label: t('orders.eventFilter.all') 
 
 <template>
     <div class="event-filter">
-        <span class="event-filter__label">{{ t('orders.eventFilter.label') }}</span>
         <BaseSelect v-model="selected" :options="options" size="small" :aria-label="t('orders.eventFilter.label')" />
     </div>
 </template>
 
 <style scoped>
-.event-filter { display: inline-flex; align-items: center; gap: var(--space-2); }
-.event-filter__label { color: var(--color-muted); font-size: var(--font-size-md); }
+.event-filter { flex: 0 0 12rem; width: 12rem; }
+.event-filter :deep(.select) { width: 100%; }
 </style>

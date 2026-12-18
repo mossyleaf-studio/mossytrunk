@@ -1,9 +1,10 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { Check } from '@lucide/vue';
+import { Check, TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
+import DataTable from '../ui/DataTable.vue';
 import FormError from '../ui/FormError.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import QuantityGap from '../ui/QuantityGap.vue';
@@ -118,7 +119,7 @@ async function validate() {
                     <span>{{ t('purchasing.reception.receivedQuantity') }}</span>
                     <BaseNumberField :key="current.id" v-model="counts[current.id]" :min="0" :label="t('purchasing.reception.receivedQuantity')" @keydown.enter.prevent="next" />
                 </label>
-                <StatusBadge v-if="delta(current) > 0" tone="warning" class="reception__verdict">{{ t('purchasing.reception.more', { count: delta(current) }) }}</StatusBadge>
+                <StatusBadge v-if="delta(current) > 0" tone="warning" :icon="TriangleAlert" class="reception__verdict">{{ t('purchasing.reception.more', { count: delta(current) }) }}</StatusBadge>
                 <StatusBadge v-else-if="delta(current) < 0" tone="danger" class="reception__verdict">{{ t('purchasing.reception.less', { count: -delta(current) }) }}</StatusBadge>
                 <StatusBadge v-else-if="delta(current) === 0" tone="success" class="reception__verdict">{{ t('purchasing.reception.conform') }}</StatusBadge>
             </div>
@@ -132,30 +133,28 @@ async function validate() {
 
         <section v-else class="reception__panel" :aria-label="t('purchasing.reception.review')">
             <h3 class="reception__label">{{ t('purchasing.reception.reviewTitle') }}</h3>
-            <table class="compact-table">
-                <thead>
+            <DataTable fit>
+                <template #head>
                     <tr>
                         <th>{{ t('purchasing.reception.product') }}</th>
-                        <th class="compact-table__number">{{ t('purchasing.reception.ordered') }}</th>
-                        <th class="compact-table__number">{{ t('purchasing.reception.received') }}</th>
-                        <th class="compact-table__number">{{ t('purchasing.reception.realUnitCost') }}</th>
+                        <th class="data-table__cell--number">{{ t('purchasing.reception.ordered') }}</th>
+                        <th class="data-table__cell--number">{{ t('purchasing.reception.received') }}</th>
+                        <th class="data-table__cell--number">{{ t('purchasing.reception.realUnitCost') }}</th>
                     </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="line in lines" :key="line.id">
-                        <td>{{ line.label }}</td>
-                        <td class="compact-table__number">{{ line.orderedQuantity }}</td>
-                        <td class="compact-table__number">
-                            {{ counts[line.id] }}
-                            <QuantityGap :gap="delta(line)" />
-                        </td>
-                        <td class="compact-table__number">
-                            <MoneyAmount v-if="realUnitCost(line) !== null" :cents="realUnitCost(line)" />
-                            <span v-else class="reception__muted">{{ t('purchasing.reception.nothingReceived') }}</span>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+                </template>
+                <tr v-for="line in lines" :key="line.id">
+                    <td>{{ line.label }}</td>
+                    <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
+                    <td class="data-table__cell--number">
+                        {{ counts[line.id] }}
+                        <QuantityGap :gap="delta(line)" />
+                    </td>
+                    <td class="data-table__cell--number">
+                        <MoneyAmount v-if="realUnitCost(line) !== null" :cents="realUnitCost(line)" />
+                        <span v-else class="reception__muted">{{ t('purchasing.reception.nothingReceived') }}</span>
+                    </td>
+                </tr>
+            </DataTable>
             <p class="reception__hint">{{ t('purchasing.reception.reviewHint') }}</p>
             <FormError v-if="errors.form">{{ errors.form }}</FormError>
             <div class="actions-row">

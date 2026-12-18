@@ -20,9 +20,13 @@ use App\Purchasing\Domain\SupplierOrderLine;
 use App\Purchasing\Domain\SupplierOrderStatus;
 use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Domain\BusinessTime;
+use App\Shared\Domain\Exception\EmptyReference;
 use App\Shared\Domain\Exception\NegativeAmount;
+use App\Shared\Domain\Exception\ReferenceTooLong;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\Reference;
 use App\Shared\Domain\SellableItem;
+use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\Json;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
@@ -60,10 +64,16 @@ final class SupplierOrderTest extends TestCase
     {
         $order = $this->order();
 
-        $order->changeReference('CMF-9');
+        $order->changeReference(Reference::of(' CMF-9 '));
 
         self::assertSame('CMF-9', $order->reference());
         self::assertEquals(ReferenceSubject::at(BusinessTime::midnightOfDate($order->orderedOn())), $order->referenceSubject());
+    }
+
+    public function testItsReferenceIsRequiredAndShortAtPlacementToo(): void
+    {
+        DomainExceptions::assertThrown(new EmptyReference(), fn () => SupplierOrder::place(' ', $this->printer, new \DateTimeImmutable('2026-07-01'), [new PurchasedItem($this->sticker->sellable(null), 10, Money::cents(100))]));
+        DomainExceptions::assertThrown(new ReferenceTooLong(64), fn () => SupplierOrder::place(str_repeat('A', 65), $this->printer, new \DateTimeImmutable('2026-07-01'), [new PurchasedItem($this->sticker->sellable(null), 10, Money::cents(100))]));
     }
 
     public function testReceivingRecomputesTheUnitCostFromWhatActuallyArrived(): void

@@ -1,35 +1,40 @@
 <script setup>
-import { computed } from 'vue';
 import { Toggle } from 'reka-ui';
-import { TriangleAlert } from '@lucide/vue';
+import { Unlink } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
-import BaseSelect from '../ui/BaseSelect.vue';
+import ListToolbar from '../ui/ListToolbar.vue';
+import MultiSelectFilter from '../ui/MultiSelectFilter.vue';
+import EventFilter from './EventFilter.vue';
 
-const props = defineProps({
+defineProps({
     unassignedCount: { type: Number, default: 0 },
-    channels: { type: Array, default: () => [] },
+    channelOptions: { type: Array, default: () => [] },
+    events: { type: Array, required: true },
+    count: { type: String, default: null },
+    resultLabel: { type: String, default: '' },
 });
 const search = defineModel('search', { type: String, required: true });
 const unassigned = defineModel('unassigned', { type: Boolean, default: false });
-const channel = defineModel('channel', { type: String, default: '' });
+const channel = defineModel('channel', { type: Array, default: () => [] });
+const event = defineModel('event', { type: String, required: true });
 const { t } = useI18n();
-
-const channelOptions = computed(() => [{ value: '', label: t('orders.filters.allChannels') }, ...props.channels.map((candidate) => ({ value: candidate.id, label: candidate.name }))]);
 </script>
 
 <template>
-    <div class="order-filters">
-        <input v-model="search" class="control control--compact order-filters__search" type="search" :placeholder="t('orders.filters.searchPlaceholder')" :aria-label="t('orders.filters.searchLabel')">
-        <BaseSelect v-if="channels.length > 1" v-model="channel" :options="channelOptions" size="small" :aria-label="t('orders.filters.channel')" />
+    <ListToolbar :count="count">
+        <input v-model="search" class="control control--compact" type="search" :placeholder="t('orders.filters.searchPlaceholder')" :aria-label="t('orders.filters.searchLabel')">
+        <EventFilter v-model="event" :events="events" />
+        <MultiSelectFilter
+            v-if="channelOptions.length > 1"
+            v-model="channel"
+            :label="t('orders.filters.channel')"
+            :all-label="t('orders.filters.allChannels')"
+            :options="channelOptions"
+            :result-label="resultLabel"
+        />
         <Toggle v-if="unassignedCount > 0 || unassigned" v-model="unassigned" class="chip chip--warning">
-            <TriangleAlert size="0.875rem" aria-hidden="true" />
+            <Unlink size="0.875rem" aria-hidden="true" />
             {{ t('orders.filters.unassigned', unassignedCount) }}
         </Toggle>
-    </div>
+    </ListToolbar>
 </template>
-
-<style scoped>
-.order-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
-
-.order-filters__search { min-width: 16rem; }
-</style>

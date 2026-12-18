@@ -1,11 +1,12 @@
-import { ref, watch, type Ref, type WatchSource } from 'vue';
+import { computed, ref, watch, type Ref, type WatchSource } from 'vue';
 import { t } from '../i18n/index.js';
+import { sumChecked, type Totalled } from './orderTotals.ts';
 import { useCheckedChannel } from './useOrders.js';
 
 type OnChecked<Result> = (ids: string[]) => Promise<Result>;
 
 interface Options {
-    orders: Ref<unknown[]>;
+    orders: Ref<Totalled[]>;
     channels: Ref<unknown[]>;
     clearOn: WatchSource[];
     run: <Result>(action: () => Promise<Result>, message: (result: Result) => string) => Promise<boolean>;
@@ -17,6 +18,8 @@ export function useOrderSelection({ orders, channels, clearOn, run, removeSelect
     const checkedIds = ref<string[]>([]);
     const { channel: checkedChannel, supplyBlocker } = useCheckedChannel(orders, checkedIds, channels);
 
+    const checkedTotals = computed(() => sumChecked(orders.value, checkedIds.value));
+
     const clear = () => { checkedIds.value = []; };
     async function runOnChecked<Result>(action: OnChecked<Result>, message: (result: Result) => string) {
         if (await run(() => action(checkedIds.value), message)) clear();
@@ -27,6 +30,7 @@ export function useOrderSelection({ orders, channels, clearOn, run, removeSelect
     return {
         checkedIds,
         checkedChannel,
+        checkedTotals,
         supplyBlocker,
         clear,
         deleteChecked: () => runOnChecked(removeSelected, ({ deleted }) => t('orders.selection.deleted', deleted)),

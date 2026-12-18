@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { rowAction } from './support/rowActions.js';
 import { createEvent, createProduct, placeOrder } from './support/api.js';
 
 const heading = (page) => page.locator('.app-layout__heading');
@@ -83,7 +84,7 @@ test('a success toast is a status that leaves by itself, an error toast is an al
     await page.goto('/products');
     await page.getByLabel('Rechercher un produit').fill(product.name);
     await page.route(`**/api/products/${product.id}/archive`, (route) => route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ detail: reason }) }));
-    await page.getByRole('button', { name: `Archiver ${product.displayName}` }).click();
+    await rowAction(page, product.displayName, 'Archiver');
 
     const error = page.getByTestId('toast').filter({ hasText: reason });
     await expect(error).toHaveAttribute('role', 'alert');
@@ -96,7 +97,7 @@ test('a success toast is a status that leaves by itself, an error toast is an al
     await expect(error).toHaveCount(0);
 
     await page.unroute(`**/api/products/${product.id}/archive`);
-    await page.getByRole('button', { name: `Archiver ${product.displayName}` }).click();
+    await rowAction(page, product.displayName, 'Archiver');
     const success = page.getByTestId('toast').filter({ hasText: 'archivé' });
     await expect(success).toHaveAttribute('role', 'status');
     await page.clock.fastForward(10_000);

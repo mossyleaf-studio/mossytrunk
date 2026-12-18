@@ -1,4 +1,6 @@
 import { test, expect } from './support/test.js';
+import { rowAction } from './support/rowActions.js';
+import { pickOption } from './support/multiSelect.js';
 import { choose } from './support/select.js';
 import { closeToast } from './support/toast.js';
 import { unique } from './support/unique.js';
@@ -26,9 +28,9 @@ test('a sales channel gets its own prices, one by one or in batch', async ({ pag
     await expect(channels).toContainText(name);
 
     await page.goto('/products');
-    await page.getByRole('group', { name: 'Filtrer par type' }).getByRole('button', { name: type.name }).click();
+    await pickOption(page, 'Type', type.name);
     await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
-    await page.getByRole('button', { name: 'Modifier la sélection' }).click();
+    await page.getByRole('button', { name: 'Modifier les produits' }).click();
     const batch = page.getByRole('dialog', { name: 'Modifier la sélection' });
     await choose(page, batch.getByRole('combobox', { name: 'Prix à modifier' }), name);
     await choose(page, batch.getByRole('combobox', { name: 'Nouveau prix' }), "D'après un autre prix");
@@ -43,7 +45,7 @@ test('a sales channel gets its own prices, one by one or in batch', async ({ pag
     await expect(page.getByRole('row').filter({ hasText: moss.displayName })).toContainText('4,40');
     await expect(page.getByRole('row').filter({ hasText: fern.displayName })).toContainText('6,60');
 
-    await page.getByRole('button', { name: `Modifier ${moss.displayName}` }).click();
+    await rowAction(page, moss.displayName, 'Modifier');
     await page.getByRole('dialog').getByLabel(`Prix ${name}`).fill('5');
     await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByRole('row').filter({ hasText: moss.displayName })).toContainText('5,00');

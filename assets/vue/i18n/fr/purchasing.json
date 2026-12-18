@@ -49,7 +49,9 @@
         "merged": "Commande {reference} fusionnée dans {target}.",
         "exchangeRate": "Taux de change",
         "deleteTitle": "Supprimer {reference} ?",
-        "deleteConfirm": "Supprimer la commande"
+        "deleteConfirm": "Supprimer la commande",
+        "discountShare": "Remise",
+        "feesShare": "Frais"
     },
     "list": {
         "empty": "Aucune commande fournisseur. Passez-en une pour suivre ce que vous attendez.",
@@ -61,7 +63,9 @@
         "status": "Statut",
         "ofOrdered": "sur {count} commandés",
         "lines": "{count} ligne | {count} lignes",
-        "supplierReference": "Réf. fournisseur {reference}"
+        "supplierReference": "Réf. fournisseur {reference}",
+        "count": "{count} commande fournisseur | {count} commandes fournisseur",
+        "noMatch": "Aucune commande fournisseur ne correspond aux filtres."
     },
     "form": {
         "supplier": "Fournisseur",

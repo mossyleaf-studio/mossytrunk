@@ -16,6 +16,7 @@ use App\Order\Domain\ImportedReceipt;
 use App\Order\Domain\OrderedItem;
 use App\Product\Domain\ProductRepository;
 use App\Sales\Domain\SalesChannelRepository;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\Money;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
@@ -59,7 +60,7 @@ final class OrderPlacementTest extends KernelTestCase
     {
         $event = self::getContainer()->get(EventRepository::class)->get(Ulid::fromString($this->eventId));
         $items = [new OrderedItem(self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($this->sticker))->sellable(null), 3)];
-        $receipt = new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:30'), Money::cents(1_000), Money::zero(), null, null, [], 'Remise', 'Frais');
+        $receipt = new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:30'), Money::cents(1_000), Money::zero(), null, null, [], 'Remise', CostLabel::of('Frais'));
         $rules = self::getContainer()->get(OrderPricing::class)->rules();
 
         $discounted = $this->placement()->imported($event->workspace(), $event, null, $items, [], $receipt, $rules);

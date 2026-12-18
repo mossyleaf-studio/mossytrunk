@@ -16,9 +16,11 @@ use App\Reference\Domain\Referenced;
 use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\ChannelRate;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
+use App\Shared\Domain\Reference;
 use App\Shared\Domain\SellableItem;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -119,7 +121,7 @@ class Order implements Referenced
         }
 
         $this->id = new Ulid();
-        $this->reference = $reference;
+        $this->changeReference(Reference::of($reference));
         $this->eventId = $event?->id;
         $this->channelId = $channelId;
         $this->channelRates = $channelRates;
@@ -138,10 +140,7 @@ class Order implements Referenced
      */
     public static function place(string $reference, Workspace $workspace, EventReference $event, \DateTimeImmutable $placedAt, Basket $basket, ?Ulid $channelId, array $rates): self
     {
-        $order = new self($reference, $workspace, $event, $placedAt, self::MANUAL, $channelId, $rates);
-        $order->fillWith($basket);
-
-        return $order;
+        return (new self($reference, $workspace, $event, $placedAt, self::MANUAL, $channelId, $rates))->fillWith($basket);
     }
 
     /**
@@ -149,10 +148,7 @@ class Order implements Referenced
      */
     public static function placeOn(string $reference, Ulid $channelId, Workspace $workspace, \DateTimeImmutable $placedAt, Basket $basket, array $rates): self
     {
-        $order = new self($reference, $workspace, null, $placedAt, self::MANUAL, $channelId, $rates);
-        $order->fillWith($basket);
-
-        return $order;
+        return (new self($reference, $workspace, null, $placedAt, self::MANUAL, $channelId, $rates))->fillWith($basket);
     }
 
     public function annotate(?string $note): void
@@ -172,7 +168,7 @@ class Order implements Referenced
     public static function imported(string $reference, Workspace $workspace, ?EventReference $event, ?Ulid $channelId, array $items, ImportedReceipt $receipt, array $rates): self
     {
         $order = new self($reference, $workspace, $event, $receipt->placedAt, $receipt->source, $channelId, $rates);
-        $order->saleFeeLabel = $receipt->feeLabel;
+        $order->saleFeeLabel = $receipt->feeLabel->value;
         $order->stock($items);
         $order->importedSet()->add($receipt);
         $order->paymentMethod = $receipt->paymentMethod;
@@ -211,9 +207,9 @@ class Order implements Referenced
         return ReferenceSubject::at($this->placedAt);
     }
 
-    public function changeReference(string $reference): void
+    public function changeReference(Reference $reference): void
     {
-        $this->reference = $reference;
+        $this->reference = $reference->value;
     }
 
     public function channelId(): ?Ulid
@@ -244,10 +240,10 @@ class Order implements Referenced
         return $this->importedSet()->all();
     }
 
-    public function settleSaleFee(string $source, string $externalId, Money $fee, string $feeLabel): void
+    public function settleSaleFee(string $source, string $externalId, Money $fee, CostLabel $feeLabel): void
     {
         $this->importedSet()->settleFee($source, $externalId, $fee);
-        $this->saleFeeLabel = $feeLabel;
+        $this->saleFeeLabel = $feeLabel->value;
         $this->record();
     }
 
@@ -527,11 +523,13 @@ class Order implements Referenced
         $this->record();
     }
 
-    private function fillWith(Basket $basket): void
+    private function fillWith(Basket $basket): self
     {
         $this->stock($basket->items);
         $this->applyDiscounts($basket->discounts);
         $this->record();
+
+        return $this;
     }
 
     /**

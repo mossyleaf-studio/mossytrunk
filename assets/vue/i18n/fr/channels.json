@@ -96,7 +96,8 @@
         "summary": "Frais : {costs}",
         "submit": "Ajouter le frais",
         "save": "Enregistrer le frais",
-        "removeConfirm": "Supprimer le frais"
+        "removeConfirm": "Supprimer le frais",
+        "actions": "Actions"
     },
     "removeConfirm": "Supprimer le canal",
     "save": "Enregistrer le canal",
