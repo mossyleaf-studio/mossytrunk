@@ -2,7 +2,7 @@
     "title": "Paramètres",
     "manageAccount": "Gérer mon compte mossyleaf",
     "changelog": "Nouveautés",
-    "workspace": "Espace de travail",
+    "sectionsLabel": "Sections de la page",
     "appearance": {
         "title": "Apparence",
         "intro": "Ces couleurs ne s’appliquent qu’à votre compte. Le texte et les couleurs d’alerte s’adaptent au fond et à l’accent choisis.",
@@ -51,7 +51,7 @@
     },
     "references": {
         "title": "Références",
-        "intro": "Choisissez comment MossyTrunk numérote vos commandes, commandes fournisseur et produits. Un format mêle votre texte et des balises remplacées à chaque création.",
+        "intro": "Comment MossyTrunk numérote vos commandes, commandes fournisseur et produits.",
         "example": "Exemple",
         "edit": "Modifier le format des {kind}",
         "saved": "Format des {kind} enregistré.",
@@ -106,6 +106,11 @@
             "random": "Code aléatoire",
             "type": "Code du type",
             "name": "Début du nom"
+        },
+        "columns": {
+            "element": "Élément",
+            "format": "Format",
+            "actions": "Actions"
         }
     },
     "connected": {
@@ -115,16 +120,14 @@
             "connected": "Connecté",
             "toConnect": "À connecter"
         },
-        "sales": "Ventes",
-        "unknownItem": "Article inconnu",
         "itemsToLink": "{count} article à associer | {count} articles à associer",
         "importSales": "Importer les ventes",
         "items": "Articles",
         "itemLinked": "Article « {label} » associé.",
-        "connect": "Connecter la boutique",
+        "connect": "Connecter",
         "disconnect": "Déconnecter",
         "disconnectMessage": "Les commandes déjà importées restent.",
-        "edit": "Modifier {label}",
+        "edit": "Modifier",
         "remove": "Retirer {label}",
         "removeConfirm": "Retirer le service",
         "removeMessage": "Ses accès sont oubliés ; les commandes déjà importées restent.",
@@ -157,7 +160,12 @@
         "descriptionsBundles": "{count} annonce de lot (plusieurs produits ou unités) | {count} annonces de lot (plusieurs produits ou unités)",
         "publishCatalogueTitle": "Publier le catalogue sur {label} ?",
         "disconnectTitle": "Déconnecter {label} ?",
-        "disconnectConfirm": "Déconnecter {label}"
+        "disconnectConfirm": "Déconnecter {label}",
+        "completeAccess": "Compléter les accès",
+        "delete": "Supprimer",
+        "options": "Ventes {sales} · article inconnu : {unknown}",
+        "importingCatalogue": "Import du catalogue en cours…",
+        "publishingCatalogue": "Publication du catalogue en cours…"
     },
     "form": {
         "access": "Accès",

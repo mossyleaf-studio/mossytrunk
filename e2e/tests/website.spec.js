@@ -1,5 +1,6 @@
 import { test, expect } from './support/test.js';
 import { addService, createProduct, createType, forgetService, restock } from './support/api.js';
+import { serviceAction } from './support/serviceMenu.js';
 
 async function createShopProducts(request) {
     const type = await createType(request, 'Papeterie du site', { prefixesNames: false });
@@ -57,8 +58,7 @@ test('publish the catalogue to the website after importing the sales of its shop
     await addService(request, 'website', { address: 'https://boutique.exemple.fr', token: 'jeton-du-site-0123456789abcdef' });
 
     await page.goto('/settings');
-    const services = page.getByRole('region', { name: 'Services connectés' });
-    await services.getByRole('button', { name: 'Publier le catalogue' }).click();
+    await serviceAction(page, 'Site web', 'Publier le catalogue');
     const confirmation = page.getByRole('alertdialog', { name: 'Publier le catalogue' });
     await expect(confirmation).toContainText('Le catalogue de Site web est remplacé par celui de MossyTrunk');
     await expect(confirmation).toContainText('arrivent masqués');
@@ -67,7 +67,7 @@ test('publish the catalogue to the website after importing the sales of its shop
     await expect(page.getByTestId('toast').last()).toContainText('2 commandes du site importées avant l\'envoi');
     await expect(page.getByTestId('toast').last()).not.toContainText('Descriptions');
 
-    await services.getByRole('button', { name: 'Publier le catalogue' }).click();
+    await serviceAction(page, 'Site web', 'Publier le catalogue');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publier le catalogue' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Catalogue publié sur Site web : 0 nouveau produit, 2 mis à jour, 0 retiré de la boutique.');
 
@@ -80,11 +80,13 @@ test('products created from the orders of the site are announced when the catalo
 
     await page.goto('/settings');
     const services = page.getByRole('region', { name: 'Services connectés' });
-    await services.getByRole('button', { name: 'Publier le catalogue' }).click();
+    await serviceAction(page, 'Site web', 'Publier le catalogue');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publier le catalogue' }).click();
 
     await expect(page.getByTestId('toast').last()).toContainText('2 produits ont été créés à partir des commandes du site et envoyés avec le catalogue.');
-    await expect(services.getByRole('button', { name: 'Publier le catalogue' })).toBeEnabled();
+    await page.getByRole('button', { name: 'Plus : Site web', exact: true }).click();
+    await expect(page.getByRole('menuitem', { name: 'Publier le catalogue', exact: true })).toBeEnabled();
+    await page.keyboard.press('Escape');
     await expect(services.getByRole('button', { name: 'Importer les ventes' })).toBeEnabled();
 });
 
@@ -95,7 +97,7 @@ async function connectEtsy(request, keystring) {
 
 async function publishCatalogue(page) {
     await page.goto('/settings');
-    await page.getByRole('region', { name: 'Services connectés' }).getByRole('button', { name: 'Publier le catalogue' }).click();
+    await serviceAction(page, 'Site web', 'Publier le catalogue');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publier le catalogue' }).click();
     return page.getByTestId('toast').last();
 }
@@ -113,7 +115,7 @@ test('the publication says what happened to the Etsy descriptions', async ({ pag
     toast = await publishCatalogue(page);
     await expect(toast).toContainText("Descriptions Etsy : 2 annonces lues, 0 produit décrit sur 1. Pour les autres : 1 produit sans annonce ni variation associée à lui seul, 2 annonces associées à aucun produit.");
 
-    await page.getByRole('region', { name: 'Services connectés' }).getByRole('button', { name: 'Importer le catalogue' }).click();
+    await serviceAction(page, 'Etsy', 'Importer le catalogue');
     await expect(page.getByTestId('toast').last()).toContainText('Catalogue Etsy importé');
     toast = await publishCatalogue(page);
     await expect(toast).toContainText('Descriptions Etsy : 2 annonces lues, 1 produit décrit sur 1.');

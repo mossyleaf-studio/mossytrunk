@@ -2,7 +2,7 @@
     "title": "Settings",
     "manageAccount": "Manage my mossyleaf account",
     "changelog": "What's new",
-    "workspace": "Workspace",
+    "sectionsLabel": "Page sections",
     "appearance": {
         "title": "Appearance",
         "intro": "These colours apply to your account only. The text and alert colours adapt to the background and accent you choose.",
@@ -51,7 +51,7 @@
     },
     "references": {
         "title": "References",
-        "intro": "Choose how MossyTrunk numbers your orders, supplier orders and products. A format mixes your own text with tags replaced at each creation.",
+        "intro": "How MossyTrunk numbers your orders, supplier orders and products.",
         "example": "Example",
         "edit": "Edit the format of {kind}",
         "saved": "Format of {kind} saved.",
@@ -106,6 +106,11 @@
             "random": "Random code",
             "type": "Type code",
             "name": "Start of the name"
+        },
+        "columns": {
+            "element": "Item",
+            "format": "Format",
+            "actions": "Actions"
         }
     },
     "connected": {
@@ -115,16 +120,14 @@
             "connected": "Connected",
             "toConnect": "To connect"
         },
-        "sales": "Sales",
-        "unknownItem": "Unknown item",
         "itemsToLink": "{count} item to link | {count} items to link",
         "importSales": "Import sales",
         "items": "Items",
         "itemLinked": "Item “{label}” linked.",
-        "connect": "Connect the shop",
+        "connect": "Connect",
         "disconnect": "Disconnect",
         "disconnectMessage": "Orders already imported are kept.",
-        "edit": "Edit {label}",
+        "edit": "Edit",
         "remove": "Remove {label}",
         "removeConfirm": "Remove the service",
         "removeMessage": "Its access details are forgotten; orders already imported are kept.",
@@ -157,7 +160,12 @@
         "descriptionsBundles": "{count} bundle listing (several products or units) | {count} bundle listings (several products or units)",
         "publishCatalogueTitle": "Publish the catalogue to {label}?",
         "disconnectTitle": "Disconnect {label}?",
-        "disconnectConfirm": "Disconnect {label}"
+        "disconnectConfirm": "Disconnect {label}",
+        "completeAccess": "Complete access",
+        "delete": "Delete",
+        "options": "Sales {sales} · unknown item: {unknown}",
+        "importingCatalogue": "Importing the catalogue…",
+        "publishingCatalogue": "Publishing the catalogue…"
     },
     "form": {
         "access": "Access",

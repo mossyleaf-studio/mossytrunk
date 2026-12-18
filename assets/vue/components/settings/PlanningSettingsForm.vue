@@ -3,7 +3,6 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
-import FormActions from '../ui/FormActions.vue';
 import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
@@ -42,11 +41,15 @@ const onSubmit = () => run(async () => {
     <form class="planning-settings-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
-            <FormSection>
-                <FormField as="group" :label="t('settings.planning.margin')" :hint="t('settings.planning.marginHint')">
-                    <ReadyMarginField v-model="readyDaysBefore" />
-                </FormField>
-            </FormSection>
+            <div class="planning-settings-form__head">
+                <p class="planning-settings-form__intro">{{ t('settings.planning.intro') }}</p>
+                <div class="planning-settings-form__margin">
+                    <FormField as="group" :label="t('settings.planning.margin')" :hint="t('settings.planning.marginHint')">
+                        <ReadyMarginField v-model="readyDaysBefore" />
+                    </FormField>
+                    <BaseButton type="submit" :loading="saving">{{ t('settings.planning.save') }}</BaseButton>
+                </div>
+            </div>
             <FormSection>
                 <FormField :label="t('settings.planning.restDay')" :hint="t('settings.planning.restDayHint')">
                     <BaseSelect v-model="restDay" :options="restDays" class="planning-settings-form__rest-day" />
@@ -55,14 +58,14 @@ const onSubmit = () => run(async () => {
             <FormSection :title="t('settings.planning.steps')" :description="t('settings.planning.stepsHint')">
                 <StepListEditor v-model="steps" />
             </FormSection>
-            <FormActions>
-                <BaseButton type="submit" :loading="saving">{{ t('settings.planning.save') }}</BaseButton>
-            </FormActions>
         </fieldset>
     </form>
 </template>
 
 <style scoped>
 .planning-settings-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.planning-settings-form__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.planning-settings-form__intro { flex: 1 1 16rem; margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
+.planning-settings-form__margin { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: var(--space-3) var(--space-4); max-width: 100%; }
 .planning-settings-form__rest-day { max-width: 16rem; }
 </style>

@@ -1,5 +1,6 @@
 import { test, expect } from './support/test.js';
 import { forgetService } from './support/api.js';
+import { serviceAction } from './support/serviceMenu.js';
 
 test('add SumUp from the settings: its API key is never shown again', async ({ page, request }) => {
     await forgetService(request, 'sumup');
@@ -23,23 +24,23 @@ test('add SumUp from the settings: its API key is never shown again', async ({ p
     await expect(page.getByTestId('toast')).toContainText('SumUp ajouté.');
     const services = page.getByRole('region', { name: 'Services connectés' });
     await expect(services).toContainText('Prêt');
-    await expect(services).toContainText('En ligne');
+    await expect(services).toContainText('Ventes en ligne');
 
     await page.reload();
     await expect(page.getByText('sup_sk_settings_4321')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Modifier SumUp' }).click();
+    await serviceAction(page, 'SumUp', 'Modifier');
     await expect(page.getByLabel('Code marchand')).toHaveValue('MC42');
     await expect(page.getByLabel('Clé API')).toHaveValue('');
     await expect(page.getByText('Clé enregistrée (••••4321)')).toBeVisible();
     await page.getByRole('radio', { name: /Au marché du jour/ }).click();
     await page.getByRole('button', { name: 'Enregistrer le service', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText('SumUp modifié.');
-    await expect(services).toContainText('Au marché du jour');
+    await expect(services).toContainText('Ventes au marché du jour');
 
-    await page.getByRole('button', { name: 'Retirer SumUp' }).click();
+    await serviceAction(page, 'SumUp', 'Supprimer');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer le service' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('SumUp retiré.');
-    await expect(services.getByRole('button', { name: 'Modifier SumUp' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Plus : SumUp', exact: true })).toHaveCount(0);
 });
 
 test('Escape on a service form with a typed key asks before dropping it', async ({ page, request }) => {
@@ -59,6 +60,16 @@ test('Escape on a service form with a typed key asks before dropping it', async 
     await page.keyboard.press('Escape');
     await confirm.getByRole('button', { name: 'Abandonner la saisie' }).click();
     await expect(form).toHaveCount(0);
+});
+
+test('the section list moves to a section and puts focus on it', async ({ page }) => {
+    await page.goto('/settings');
+    const sections = page.getByRole('navigation', { name: 'Sections de la page' });
+    await sections.getByRole('link', { name: 'Planning' }).click();
+    await expect(page.locator('#planning')).toBeFocused();
+    await sections.getByRole('link', { name: 'Apparence' }).click();
+    await expect(page.locator('#appearance')).toBeFocused();
+    await expect(page.getByRole('link', { name: 'Gérer mon compte mossyleaf' })).toBeVisible();
 });
 
 test('the changelog is reached from the settings and lists the releases', async ({ page }) => {
