@@ -184,6 +184,40 @@ final class StockItemTest extends TestCase
         self::assertSame([2], array_map(static fn (ReturnedUnits $returned): int => $returned->quantity, $stock->cancelReturnOf($orderId)));
     }
 
+    public function testAbsorbingAnItemBoughtLaterTakesItsUnitCostForNegativeStock(): void
+    {
+        $target = $this->stock();
+        $target->receive(1, Money::cents(100), LotOrigin::Purchase, self::at('2026-01-01'));
+        $later = $this->stock();
+        $later->receive(1, Money::cents(250), LotOrigin::Purchase, self::at('2026-03-01'));
+
+        $target->absorb($later);
+
+        self::assertSame(100 + 250 + 250, $target->withdraw(3, Money::zero())->amount());
+    }
+
+    public function testAbsorbingAnItemBoughtEarlierKeepsTheUnitCostOfTheLaterPurchase(): void
+    {
+        $target = $this->stock();
+        $target->receive(1, Money::cents(250), LotOrigin::Purchase, self::at('2026-03-01'));
+        $earlier = $this->stock();
+        $earlier->receive(1, Money::cents(100), LotOrigin::Purchase, self::at('2026-01-01'));
+
+        $target->absorb($earlier);
+
+        self::assertSame(100 + 250 + 250, $target->withdraw(3, Money::zero())->amount());
+    }
+
+    public function testAbsorbingAnItemKeepsItsOwnUnitCostWhenNeitherHoldsAPurchase(): void
+    {
+        $target = $this->emptiedAfterPurchaseAt(120);
+        $other = $this->emptiedAfterPurchaseAt(250);
+
+        $target->absorb($other);
+
+        self::assertSame(120, $target->withdraw(1, Money::zero())->amount());
+    }
+
     public function testAbsorbingAnItemKeepsTheLaterInventory(): void
     {
         $order = new Ulid();
@@ -511,5 +545,15 @@ final class StockItemTest extends TestCase
     private static function at(string $date): \DateTimeImmutable
     {
         return new \DateTimeImmutable($date);
+    }
+
+    private function emptiedAfterPurchaseAt(int $unitCostCents): StockItem
+    {
+        $order = new Ulid();
+        $stock = $this->stock();
+        $stock->receive(1, Money::cents($unitCostCents), LotOrigin::SupplierOrder, self::at('2026-01-01'), $order);
+        $stock->restate($order, 0, Money::zero(), self::at('2026-01-01'));
+
+        return $stock;
     }
 }
