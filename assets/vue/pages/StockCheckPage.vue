@@ -20,11 +20,12 @@ const props = defineProps({
 });
 
 const { event, loadError: eventError, load } = useEvent(props.eventId);
-const { stockSheet, takeStockCheck } = useStock();
+const { stockSheet, stockChecks, takeStockCheck } = useStock();
 const { run, busy } = useMutation();
 const { t } = useI18n();
 
 const sheet = ref([]);
+const checks = ref([]);
 const sheetError = ref(null);
 const failure = firstError(sheetError, eventError);
 const counts = reactive({});
@@ -50,11 +51,12 @@ async function onSubmit() {
     leaveAfterSave(`/events/${props.eventId}`);
 }
 
-const reload = () => Promise.all([stockSheet(props.eventId, sheet, sheetError), load()]);
+const reload = () => Promise.all([stockSheet(props.eventId, sheet, sheetError), stockChecks(props.eventId, checks, ref(null)), load()]);
+const lastCheckedAt = () => checks.value.map((check) => check.checkedAt).sort().at(-1) ?? null;
 
 onMounted(async () => {
     await reload();
-    draft.restore();
+    draft.restore(lastCheckedAt());
     soldOnly.value = sheet.value.some((line) => line.soldAtEvent > 0);
 });
 </script>

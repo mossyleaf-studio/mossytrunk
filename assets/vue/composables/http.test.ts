@@ -103,6 +103,15 @@ describe('transport', () => {
         expect(error.message).toBe('common.error');
     });
 
+    it('fails on a successful answer that is not JSON', async () => {
+        env.fetchMock.mockImplementationOnce(async () => new Response('<html>', { status: 200 }));
+
+        const error = await failure(env.api.get('/a'));
+
+        expect(error).toBeInstanceOf(env.ApiError);
+        expect(error.message).toBe('common.error');
+    });
+
     it('gives null for a 204', async () => {
         env.fetchMock.mockImplementationOnce(async () => reply(null, { status: 204 }));
 

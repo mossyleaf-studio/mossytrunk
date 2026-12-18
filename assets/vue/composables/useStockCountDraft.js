@@ -33,10 +33,11 @@ export function useStockCountDraft(eventId, counts) {
         writeStored('localStorage', key, null);
     }
 
-    function restore() {
+    function restore(lastCheckedAt = null) {
         const draft = readStored('localStorage', key, null);
         if (draft === null) return;
-        if (draft.version !== DRAFT_VERSION || !(Date.now() - draft.savedAt < DRAFT_LIFETIME)) forget();
+        const checkedAt = lastCheckedAt === null ? 0 : Date.parse(lastCheckedAt);
+        if (draft.version !== DRAFT_VERSION || !(Date.now() - draft.savedAt < DRAFT_LIFETIME) || draft.savedAt <= checkedAt) forget();
         else Object.assign(counts, draft.counts);
     }
 

@@ -88,4 +88,25 @@ describe('useStockCountDraft', () => {
         expect(reopened).toEqual({});
         expect(entries.size).toBe(0);
     });
+
+    it('forgets a draft saved before the last stock check of the event', async () => {
+        const counts = reactive({});
+        useStockCountDraft('e1', counts);
+        await typed(counts, 'p1|', 7);
+
+        const reopened = reactive({});
+        useStockCountDraft('e1', reopened).restore(new Date(Date.now() + 1000).toISOString());
+        expect(reopened).toEqual({});
+        expect(entries.size).toBe(0);
+    });
+
+    it('restores a draft saved after the last stock check of the event', async () => {
+        const counts = reactive({});
+        useStockCountDraft('e1', counts);
+        await typed(counts, 'p1|', 7);
+
+        const reopened = reactive({});
+        useStockCountDraft('e1', reopened).restore(new Date(Date.now() - 1000).toISOString());
+        expect(reopened).toEqual({ 'p1|': 7 });
+    });
 });

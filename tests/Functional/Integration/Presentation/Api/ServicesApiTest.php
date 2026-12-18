@@ -25,6 +25,7 @@ final class ServicesApiTest extends WebTestCase
         $client = self::signedInClient();
         $client->jsonRequest('POST', '/api/services', ['service' => 'sumup', 'fields' => ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']]);
         self::assertResponseStatusCodeSame(201);
+        self::assertSame('null', $client->getResponse()->getContent());
         $client->jsonRequest('POST', '/api/events', ['name' => 'Salon', 'location' => 'Lyon', 'startDate' => '2030-03-14', 'endDate' => '2030-03-15']);
 
         $client->jsonRequest('POST', '/api/services/sumup/import');
