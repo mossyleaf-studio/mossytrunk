@@ -173,10 +173,10 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.scan("layout", "src/Domain/Order/Order.php", "<?php\n")))
         self.assertEqual(1, len(self.scan("layout", "src/Shop/Domain/Order.php", "<?php\n")))
 
-    def test_only_handlers_commit(self):
-        line = "        $this->transaction->commit();\n"
-        self.assertEqual(1, len(self.scan("commit-outside-handler", "src/Integration/Application/ServiceCredentials.php", line)))
-        self.assertEqual([], self.scan("commit-outside-handler", "src/Order/Application/PlaceOrder/PlaceOrderHandler.php", line))
+    def test_only_handlers_save(self):
+        line = "        $this->transaction->saveChanges();\n"
+        self.assertEqual(1, len(self.scan("save-outside-handler", "src/Integration/Application/ServiceCredentials.php", line)))
+        self.assertEqual([], self.scan("save-outside-handler", "src/Order/Application/PlaceOrder/PlaceOrderHandler.php", line))
 
     def test_a_route_that_skips_the_request_transaction_must_be_listed(self):
         text = "<?php\n#[OwnTransaction('remote calls')]\nfinal class ImportController {}\n"
@@ -235,7 +235,7 @@ class LocalRulesTest(unittest.TestCase):
         path = "src/Order/Presentation/Api/ShowOrderController.php"
         route = "#[Route('/api/orders/{id}', methods: ['GET'])]\n"
         owning = "<?php\n%s#[OwnTransaction('remote calls')]\nfinal class ShowOrderController {}\n" % route
-        committing = "<?php\n%sfinal class ShowOrderController {\n    public function __invoke() { $this->transaction->commit(); }\n}\n" % route
+        committing = "<?php\n%sfinal class ShowOrderController {\n    public function __invoke() { $this->transaction->saveChanges(); }\n}\n" % route
         reading = "<?php\n%sfinal class ShowOrderController {\n    public function __invoke() { return $this->orders->find(); }\n}\n" % route
         posting = "<?php\n#[Route('/api/orders', methods: ['POST'])]\n#[OwnTransaction('remote calls')]\nfinal class PlaceOrderController {}\n"
         self.assertEqual(1, len(self.restricted_in_repo(path, owning)))
@@ -248,7 +248,7 @@ class LocalRulesTest(unittest.TestCase):
         controller = "src/Order/Presentation/Api/ShowOrderController.php"
         handler = "src/Order/Application/ShowOrder/ShowOrderHandler.php"
         route = "<?php\nuse App\\Order\\Application\\ShowOrder\\ShowOrderHandler;\n#[Route('/api/orders/{id}', methods: ['%s'])]\nfinal class ShowOrderController {}\n"
-        writing = "<?php\nfinal class ShowOrderHandler {\n    public function __invoke() { $this->transaction->commit(); }\n}\n"
+        writing = "<?php\nfinal class ShowOrderHandler {\n    public function __invoke() { $this->transaction->saveChanges(); }\n}\n"
         applying = "<?php\nfinal class ShowOrderHandler {\n    public function __invoke() { $this->atomically->apply(fn () => 1); }\n}\n"
         reading = "<?php\nfinal class ShowOrderHandler {\n    public function __invoke() { return $this->orders->find(); }\n}\n"
         self.assertEqual(1, len(self.repo("get-handler-writes", [(controller, route % "GET"), (handler, writing)], {})))
@@ -521,7 +521,7 @@ class LocalRulesTest(unittest.TestCase):
         for call in ("$connection->beginTransaction();", "$this->connection->rollBack();", "$this->entityManager->wrapInTransaction($change);", "$this->connection->commit();"):
             self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", call + "\n")), call)
             self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/RequestTransaction.php", call + "\n"), call)
-        self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->transaction->commit();\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->transaction->saveChanges();\n"))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php", "$this->entityManager->wrapInTransaction($change);\n"))
 
     def test_an_invitation_never_finds_a_workspace_by_its_free_text_name(self):
@@ -949,6 +949,19 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.repo("only-callers", [("src/Design/Application/DesignProduction.php", call)], config)))
         self.assertEqual([], self.repo("only-callers", [("src/Design/Domain/Design.php", call)], config))
         self.assertEqual([], self.repo("only-callers", [("tests/Unit/Design/Domain/DesignTest.php", call)], config))
+        self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry["allowReasons"]])
+
+    def test_a_handler_applies_an_atomic_change_only_where_it_must_hold_the_workspace_lock(self):
+        entry = self.configured("onlyCallers", method="apply")
+        config = {"onlyCallers": [entry]}
+        injection = "    public function __construct(\n        private AtomicChange $atomicChange,\n    ) {}\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Reference/Application/ChangeReferenceFormat/ChangeReferenceFormatHandler.php", injection)], config)))
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Order/Infrastructure/Console/OtherCommand.php", "private AtomicChange $atomic,\n")], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Integration/Application/ImportSales/ImportSalesHandler.php", injection)], config))
+        self.assertEqual([], self.repo("only-callers", [("src/Order/Infrastructure/Console/CoverRuleDiscountsCommand.php", "private AtomicChange $atomic,\n")], config))
+        self.assertEqual([], self.repo("only-callers", [("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php", "final class DoctrineAtomicChange implements AtomicChange\n")], config))
+        self.assertEqual([], self.repo("only-callers", [("tests/Functional/Shared/Infrastructure/Persistence/WorkspaceLockTest.php", "$atomic->apply(fn () => 1);\n")], config))
+        self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/Order.php", "$order->discounts()->apply($basket->discounts);\n"), ("src/Shared/Presentation/LocaleListener.php", "$this->apply($request, $locale);\n")], config))
         self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry["allowReasons"]])
 
     def test_a_type_changes_its_variants_only_through_type_variants(self):

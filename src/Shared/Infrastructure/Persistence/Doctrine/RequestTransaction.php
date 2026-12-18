@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Persistence\Doctrine;
 
-use App\Shared\Application\OwnTransaction;
 use App\Shared\Application\Transaction;
 use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -31,7 +29,7 @@ final readonly class RequestTransaction
     public function begin(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || false === $request->attributes->get('transactional') || self::managesItsOwn($request)) {
+        if (!$event->isMainRequest() || false === $request->attributes->get('transactional')) {
             return;
         }
 
@@ -58,7 +56,7 @@ final readonly class RequestTransaction
             if ($request->isMethodSafe()) {
                 $this->unsavedChanges->refuse();
             } else {
-                $this->transaction->commit();
+                $this->transaction->saveChanges();
             }
             $this->connection->commit();
         } catch (\Throwable $failure) {
@@ -92,16 +90,5 @@ final readonly class RequestTransaction
         if ($this->connection->isTransactionActive()) {
             $this->connection->rollBack();
         }
-    }
-
-    private static function managesItsOwn(Request $request): bool
-    {
-        $controller = $request->attributes->get('_controller');
-        if (!\is_string($controller)) {
-            return false;
-        }
-        $class = strstr($controller, '::', true) ?: $controller;
-
-        return class_exists($class) && [] !== (new \ReflectionClass($class))->getAttributes(OwnTransaction::class);
     }
 }

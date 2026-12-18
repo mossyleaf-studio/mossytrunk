@@ -19,6 +19,6 @@ final readonly class UncheckOrderHandler
     public function __invoke(string $orderId): void
     {
         $this->orders->get(Ulid::fromString($orderId))->lifecycle()->uncheck();
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

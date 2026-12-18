@@ -34,6 +34,6 @@ final readonly class ReviseRestockHandler
         if ($restock->isPastOn($day->today, $day->daysOf($event))) {
             throw new PastRestockTarget();
         }
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

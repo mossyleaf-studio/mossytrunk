@@ -35,7 +35,7 @@ final readonly class CoverRuleDiscountsHandler
                 ++$covered;
             }
         }
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $covered;
     }

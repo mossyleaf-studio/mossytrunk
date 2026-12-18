@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Shared\Infrastructure\Persistence;
 
 use App\Identity\Domain\User;
-use App\Integration\Presentation\Api\ImportSalesController;
 use App\Shared\Application\WorkspaceContext;
 use App\Shared\Infrastructure\Persistence\Doctrine\DoctrineAtomicChange;
 use App\Shared\Infrastructure\Persistence\Doctrine\RequestTransaction;
@@ -77,7 +76,7 @@ final class WorkspaceLockTest extends KernelTestCase
     public function testARouteThatManagesItsOwnTransactionTakesNoLockAround(): void
     {
         $request = Request::create('/api/services/etsy/import', 'POST');
-        $request->attributes->set('_controller', ImportSalesController::class);
+        $request->attributes->set('transactional', false);
 
         $this->listen($request, false);
 

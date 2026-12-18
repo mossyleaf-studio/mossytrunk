@@ -43,7 +43,7 @@ final readonly class AddOrderSuppliesHandler
                 $order->supplySet()->add($used->item, $used->quantity, $used->cost());
             }
         }
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return \count($orders);
     }

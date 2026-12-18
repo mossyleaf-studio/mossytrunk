@@ -6,5 +6,5 @@ namespace App\Shared\Application;
 
 interface Transaction
 {
-    public function commit(): void;
+    public function saveChanges(): void;
 }

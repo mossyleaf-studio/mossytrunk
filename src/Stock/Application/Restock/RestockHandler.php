@@ -32,6 +32,6 @@ final readonly class RestockHandler
         $product->bought($lot->unitCost());
         $this->missingCosts->fill([$item]);
 
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

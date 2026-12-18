@@ -21,6 +21,6 @@ final readonly class StartDiscountRuleHandler
     public function __invoke(string $ruleId): void
     {
         $this->rules->get(Ulid::fromString($ruleId))->startOn($this->clock->now());
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

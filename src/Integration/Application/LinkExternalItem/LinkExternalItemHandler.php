@@ -38,6 +38,6 @@ final readonly class LinkExternalItemHandler
 
             return new LinkedComponent(new ItemKey($product->id(), $sellable->variant), $line->quantity, $sellable->label());
         }, $lines));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

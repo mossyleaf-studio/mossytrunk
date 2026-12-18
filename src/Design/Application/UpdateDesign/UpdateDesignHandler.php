@@ -23,6 +23,6 @@ final readonly class UpdateDesignHandler
         $collection = null === $command->collectionId ? null : $this->collections->get(Ulid::fromString($command->collectionId));
 
         $this->designs->get(Ulid::fromString($command->designId))->describe($command->name, $collection, $command->notes);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

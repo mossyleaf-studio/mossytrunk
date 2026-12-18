@@ -27,7 +27,7 @@ final readonly class RecomputeOrderChargesHandler
         foreach ($orders as $order) {
             $order->recomputeCharges($this->charges);
         }
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return \count($orders);
     }

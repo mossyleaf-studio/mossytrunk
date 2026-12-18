@@ -19,6 +19,6 @@ final readonly class RemoveChannelCostHandler
     public function __invoke(string $channelId, string $costId): void
     {
         $this->channels->get(Ulid::fromString($channelId))->removeCost(Ulid::fromString($costId));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

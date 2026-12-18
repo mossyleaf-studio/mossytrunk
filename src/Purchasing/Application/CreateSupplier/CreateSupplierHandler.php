@@ -26,7 +26,7 @@ final readonly class CreateSupplierHandler
 
         $supplier = Supplier::create($this->workspace->current(), $command->name, $command->contact, $command->notes, $command->leadDays);
         $this->suppliers->add($supplier);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $supplier;
     }

@@ -19,6 +19,6 @@ final readonly class RestoreProductHandler
     public function __invoke(string $productId): void
     {
         $this->products->get(Ulid::fromString($productId))->restore();
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

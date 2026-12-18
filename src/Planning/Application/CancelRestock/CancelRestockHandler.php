@@ -19,6 +19,6 @@ final readonly class CancelRestockHandler
     public function __invoke(string $restockId): void
     {
         $this->restocks->remove($this->restocks->get(Ulid::fromString($restockId)));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

@@ -22,6 +22,6 @@ final readonly class DeleteSupplierOrderHandler
     {
         $order = $this->orders->get(Ulid::fromString($orderId));
         $this->removal->remove($order);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

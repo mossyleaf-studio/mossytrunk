@@ -35,7 +35,7 @@ final readonly class PlanRestockHandler
             throw new PastRestockTarget();
         }
         $this->restocks->add($restock);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $restock->id();
     }

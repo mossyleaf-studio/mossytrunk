@@ -21,6 +21,6 @@ final readonly class ArchiveProductHandler
     public function __invoke(string $productId): void
     {
         $this->products->get(Ulid::fromString($productId))->archive($this->clock->now());
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

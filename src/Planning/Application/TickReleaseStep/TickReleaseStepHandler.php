@@ -19,6 +19,6 @@ final readonly class TickReleaseStepHandler
     public function __invoke(string $releaseId, string $step, bool $done): void
     {
         $this->releases->get(Ulid::fromString($releaseId))->tick($step, $done);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

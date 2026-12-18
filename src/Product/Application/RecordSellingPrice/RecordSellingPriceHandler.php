@@ -27,6 +27,6 @@ final readonly class RecordSellingPriceHandler
             BusinessTime::at($sinceDay),
             $this->clock->now(),
         );
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

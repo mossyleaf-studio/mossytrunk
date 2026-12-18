@@ -39,7 +39,7 @@ final readonly class TakeStockCheckHandler
 
         $check = StockCheck::take($event->workspace(), $event->id(), $this->clock->now(), $counts);
         $this->checks->add($check);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $check->id();
     }

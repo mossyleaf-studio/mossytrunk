@@ -22,6 +22,6 @@ final readonly class DeleteChannelHandler
     {
         $channel = $this->channels->get(Ulid::fromString($channelId));
         $this->removal->remove($channel);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

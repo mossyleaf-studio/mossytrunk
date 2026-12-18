@@ -30,7 +30,7 @@ final readonly class CreateGabaritHandler
 
         $gabarit = Gabarit::create($this->workspace->current(), $command->name, $type, Money::cents($command->sellingPriceCents), $type->offerVariants($command->variants), $command->adaptations);
         $this->gabarits->add($gabarit);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $gabarit;
     }

@@ -29,6 +29,6 @@ final readonly class DeleteCollectionHandler
         }
         $this->discountTargets->collectionRemoved($collection->id(), $collection->name());
         $this->collections->remove($collection);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

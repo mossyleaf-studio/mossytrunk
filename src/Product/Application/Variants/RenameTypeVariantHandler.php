@@ -9,7 +9,6 @@ use App\Discount\Application\DiscountTargetUpkeep;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
 use App\Product\Domain\ProductTypeRepository;
-use App\Shared\Application\AtomicChange;
 use App\Shared\Application\Transaction;
 use App\Shared\Domain\VariantLabel;
 use Symfony\Component\Uid\Ulid;
@@ -22,7 +21,6 @@ final readonly class RenameTypeVariantHandler
         private TypeDesigns $designs,
         private DiscountTargetUpkeep $discountTargets,
         private VariantRelabelling $relabelling,
-        private AtomicChange $atomically,
         private Transaction $transaction,
     ) {
     }
@@ -41,9 +39,7 @@ final readonly class RenameTypeVariantHandler
         $this->designs->variantRenamed($type, $current, $to);
         $this->discountTargets->variantRenamed($type, $productIds, $current, $to);
 
-        $this->atomically->apply(function () use ($productIds, $current, $to): void {
-            $this->relabelling->relabel($productIds, $current, $to);
-            $this->transaction->commit();
-        });
+        $this->relabelling->relabel($productIds, $current, $to);
+        $this->transaction->saveChanges();
     }
 }

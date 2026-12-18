@@ -19,6 +19,6 @@ final readonly class DismissDiscrepancyHandler
     public function __invoke(string $checkId, string $lineId): void
     {
         $this->checks->get(Ulid::fromString($checkId))->dismiss(Ulid::fromString($lineId));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

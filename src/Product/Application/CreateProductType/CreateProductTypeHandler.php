@@ -21,7 +21,7 @@ final readonly class CreateProductTypeHandler
     public function __invoke(string $name, ?string $color = null, ?string $code = null, array $variants = [], bool $prefixesNames = true): ProductType
     {
         $type = $this->creator->create($name, $color, $code, $variants, $prefixesNames);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $type;
     }

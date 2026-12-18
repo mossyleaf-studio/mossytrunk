@@ -23,6 +23,6 @@ final readonly class AdjustDeclinationHandler
         $declinationId = Ulid::fromString($command->declinationId);
         $variants = $design->declination($declinationId)->gabarit()->type()->offerVariants($command->variants);
         $design->adjust($declinationId, $command->productName, Money::cents($command->sellingPriceCents), $variants);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

@@ -33,7 +33,7 @@ final readonly class CreateChannelHandler
 
         $channel = SalesChannel::open($this->workspace->current(), $name, $this->clock->now(), $kind, $service);
         $this->channels->add($channel);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $channel->id();
     }

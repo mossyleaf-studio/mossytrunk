@@ -21,6 +21,6 @@ final readonly class ChoosePeriodicityHandler
     public function __invoke(DeclarationPeriodicity $periodicity): void
     {
         $this->workspaces->get($this->workspace->current()->id())->declareEvery($periodicity);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

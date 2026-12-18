@@ -20,6 +20,6 @@ final readonly class OrderRestockHandler
     public function __invoke(string $restockId, string $supplierOrderId): void
     {
         $this->ordering->link($restockId, $this->supplierOrders->get(Ulid::fromString($supplierOrderId)));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

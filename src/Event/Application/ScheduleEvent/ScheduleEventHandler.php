@@ -27,7 +27,7 @@ final readonly class ScheduleEventHandler
         $event = $this->scheduler->schedule($this->workspace->current(), $command->name, $command->location, $period);
         $event->planReadiness($command->readyDaysBefore);
         $this->events->add($event);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $event->id();
     }

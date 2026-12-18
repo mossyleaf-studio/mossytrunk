@@ -20,7 +20,7 @@ final readonly class AddChannelCostHandler
     public function __invoke(string $channelId, string $label, ChannelCostKind $kind, int $amount): Ulid
     {
         $cost = $this->channels->get(Ulid::fromString($channelId))->addCost($label, $kind, $amount);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $cost->id();
     }

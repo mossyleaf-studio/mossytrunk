@@ -25,6 +25,6 @@ final readonly class OfferSuppliesHandler
     public function __invoke(string $channelId, array $supplyIds): void
     {
         $this->channels->get(Ulid::fromString($channelId))->offerSupplies(array_map(fn (string $id): Product => $this->products->get(Ulid::fromString($id)), array_values(array_unique($supplyIds))));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

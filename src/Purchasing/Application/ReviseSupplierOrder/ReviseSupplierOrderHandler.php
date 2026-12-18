@@ -43,6 +43,6 @@ final readonly class ReviseSupplierOrderHandler
         }
         $this->stock->reprice($order, ExchangeRate::of($draft->currency, $draft->exchangeRateMicros));
         $this->restocks->follow($order);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

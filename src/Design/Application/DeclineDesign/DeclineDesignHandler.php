@@ -23,7 +23,7 @@ final readonly class DeclineDesignHandler
     public function __invoke(string $designId, string $gabaritId): Ulid
     {
         $declination = $this->designs->get(Ulid::fromString($designId))->decline($this->gabarits->get(Ulid::fromString($gabaritId)), $this->clock->now());
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $declination->id();
     }

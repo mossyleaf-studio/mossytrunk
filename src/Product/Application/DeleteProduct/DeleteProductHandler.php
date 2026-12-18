@@ -21,6 +21,6 @@ final readonly class DeleteProductHandler
     public function __invoke(string $productId): void
     {
         $this->deletion->delete($this->products->get(Ulid::fromString($productId)));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

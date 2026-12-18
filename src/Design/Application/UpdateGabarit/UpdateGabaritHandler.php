@@ -29,7 +29,7 @@ final readonly class UpdateGabaritHandler
         $this->availability->assertNameFree($command->name, $gabarit);
 
         $gabarit->describe($command->name, $type, Money::cents($command->sellingPriceCents), $type->offerVariants($command->variants), $command->adaptations);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $gabarit;
     }

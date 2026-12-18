@@ -19,6 +19,6 @@ final readonly class AnnotateOrderHandler
     public function __invoke(string $orderId, ?string $note): void
     {
         $this->orders->get(Ulid::fromString($orderId))->annotate($note);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

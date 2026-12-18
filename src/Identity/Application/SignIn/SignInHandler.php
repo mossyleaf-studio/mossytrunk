@@ -35,7 +35,7 @@ final readonly class SignInHandler
             if ($command->emailVerified && null !== $command->email) {
                 $this->followEmail($user, $command->accountId, $command->email);
             }
-            $this->transaction->commit();
+            $this->transaction->saveChanges();
 
             return $user;
         }, $workspace->id());
@@ -46,7 +46,7 @@ final readonly class SignInHandler
         $holder = $this->users->findByEmail($email->value);
         if (null !== $holder && $holder->holdsUnverifiedEmailOfAnotherAccount($accountId)) {
             $holder->releaseEmail();
-            $this->transaction->commit();
+            $this->transaction->saveChanges();
         }
     }
 

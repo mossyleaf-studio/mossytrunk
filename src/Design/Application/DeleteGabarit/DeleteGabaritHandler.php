@@ -29,6 +29,6 @@ final readonly class DeleteGabaritHandler
         }
 
         $this->gabarits->remove($gabarit);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

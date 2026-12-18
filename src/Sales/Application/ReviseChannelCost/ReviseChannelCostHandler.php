@@ -20,6 +20,6 @@ final readonly class ReviseChannelCostHandler
     public function __invoke(string $channelId, string $costId, string $label, ChannelCostKind $kind, int $amount): void
     {
         $this->channels->get(Ulid::fromString($channelId))->reviseCost(Ulid::fromString($costId), $label, $kind, $amount);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

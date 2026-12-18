@@ -8,6 +8,7 @@ use App\Identity\Application\Workspace\WorkspaceSecrets;
 use App\Identity\Domain\SecretName;
 use App\Identity\Domain\WorkspaceRepository;
 use App\Integration\Domain\ServiceConnection;
+use App\Shared\Application\OwnTransaction;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -18,6 +19,7 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
+#[OwnTransaction('calls a remote service: a refreshed token is committed for real')]
 #[AsCommand(name: 'app:sumup:transaction', description: 'Prints what SumUp returns for one transaction (amounts, fees and products), to check how the import reads it')]
 final readonly class ShowSumUpTransactionCommand
 {

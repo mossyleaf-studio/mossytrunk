@@ -23,7 +23,7 @@ final readonly class ReceiveDonationHandler
     {
         $event = $this->events->get(Ulid::fromString($command->eventId));
         $donation = $event->receiveDonation($command->label, Money::cents($command->amountCents), $this->clock->now());
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $donation->id();
     }

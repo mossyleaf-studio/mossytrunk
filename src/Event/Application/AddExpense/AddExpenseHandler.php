@@ -24,7 +24,7 @@ final readonly class AddExpenseHandler
     {
         $event = $this->events->get(Ulid::fromString($command->eventId));
         $expense = $event->addExpense($command->label, Money::cents($command->amountCents), $this->clock->now(), ExpenseSpread::of($command->sharedOverEvents, $command->sharedUntil));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $expense->id();
     }

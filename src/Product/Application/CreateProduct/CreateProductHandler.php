@@ -44,7 +44,7 @@ final readonly class CreateProductHandler
         $this->channelPricing->assign($product, $command->channelPrices);
         $this->products->add($product);
         $this->thresholds->alertBelow([$product], $command->lowStockThreshold);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $product->id();
     }

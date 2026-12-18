@@ -33,7 +33,7 @@ final readonly class CompleteAuthorizationHandler
         $this->atomically->apply(function () use ($connection, $authorization): void {
             $this->tokens->keep($connection, $authorization->tokens);
             $connection->authorize($authorization->accountId, $authorization->accountName, $authorization->tokens->expiresAt);
-            $this->transaction->commit();
+            $this->transaction->saveChanges();
         });
 
         return $authorization->accountName;

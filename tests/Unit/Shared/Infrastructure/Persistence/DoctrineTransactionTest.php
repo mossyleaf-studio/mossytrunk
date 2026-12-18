@@ -21,7 +21,7 @@ final class DoctrineTransactionTest extends TestCase
 
         $this->expectException(NoTransactionOpen::class);
 
-        new DoctrineTransaction($entityManager, $connection)->commit();
+        new DoctrineTransaction($entityManager, $connection)->saveChanges();
     }
 
     public function testItFlushesInsideAnOpenTransaction(): void
@@ -31,6 +31,6 @@ final class DoctrineTransactionTest extends TestCase
         $connection = $this->createStub(Connection::class);
         $connection->method('isTransactionActive')->willReturn(true);
 
-        new DoctrineTransaction($entityManager, $connection)->commit();
+        new DoctrineTransaction($entityManager, $connection)->saveChanges();
     }
 }
