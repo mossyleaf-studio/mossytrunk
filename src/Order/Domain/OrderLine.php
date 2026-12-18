@@ -79,11 +79,6 @@ class OrderLine
         return null !== $this->productId && new ItemKey($this->productId, $this->variant)->equals($key);
     }
 
-    public function sellsAt(SellableItem $item): bool
-    {
-        return null !== $item->productId && $this->isFor(new ItemKey($item->productId, $item->variant)) && $this->unitPrice->equals($item->sellingPrice);
-    }
-
     public function sellable(): SellableItem
     {
         return new SellableItem($this->productId, $this->variant, $this->productName, $this->unitPrice, Money::zero(), null, $this->outsideCatalogue);
@@ -128,7 +123,7 @@ class OrderLine
 
     private function requireNoProduct(): void
     {
-        if ($this->hasProduct()) {
+        if (null !== $this->productId) {
             throw new LineAlreadyIdentified($this->label());
         }
     }
@@ -201,11 +196,6 @@ class OrderLine
         return $this->discount;
     }
 
-    public function revenue(): Money
-    {
-        return $this->total()->subtract($this->discount);
-    }
-
     public function id(): Ulid
     {
         return $this->id;
@@ -228,11 +218,6 @@ class OrderLine
     public function productId(): ?Ulid
     {
         return $this->productId;
-    }
-
-    public function hasProduct(): bool
-    {
-        return null !== $this->productId;
     }
 
     public function sellsUnknownProduct(): bool

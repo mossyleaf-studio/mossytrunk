@@ -127,7 +127,7 @@ final class OrderLineTest extends TestCase
 
         $order->lineSet()->identify($line->id(), $sticker->sellable(null), null);
 
-        self::assertSame([false, true, true], [$line->isOutsideCatalogue(), $line->hasProduct(), $line->hasUnknownCost()]);
+        self::assertSame([false, true, true], [$line->isOutsideCatalogue(), null !== $line->productId(), $line->hasUnknownCost()]);
     }
 
     public function testAMergeKeepsTheMarkAndNeverJoinsTwoLinesOutsideTheCatalogue(): void
