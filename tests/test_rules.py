@@ -785,6 +785,13 @@ class LocalRulesTest(unittest.TestCase):
     def styled(self, rule, css, config=None, path="assets/vue/components/a/A.vue"):
         return self.vue(rule, "<template><div /></template>\n<style scoped>\n%s</style>\n" % css, config, path)
 
+    def test_a_single_grid_column_cannot_outgrow_the_screen(self):
+        path = "assets/vue/pages/ProductDetailPage.vue"
+        self.assertEqual(1, len(self.restricted_in_repo(path, ".page__grid { grid-template-columns: 1fr; }\n")))
+        self.assertEqual(1, len(self.restricted_in_repo("assets/styles/base.css", ".grid { grid-template-columns: 1fr }\n")))
+        for allowed in ("minmax(0, 1fr)", "auto 1fr", "1fr 1fr"):
+            self.assertEqual([], self.restricted_in_repo(path, ".page__grid { grid-template-columns: %s; }\n" % allowed), allowed)
+
     def test_font_sizes_use_the_tokens(self):
         self.assertEqual(1, len(self.styled("font-size-scale", ".a { font-size: 1.35rem; }\n")))
         self.assertEqual(1, len(self.styled("font-size-scale", ".a { font-size: 14px; }\n", path="assets/styles/base.css")))

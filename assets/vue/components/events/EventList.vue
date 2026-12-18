@@ -67,7 +67,7 @@ const { t } = useI18n();
 .event-list__figure dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 43.75rem) {
-    .event-list__item { grid-template-columns: 1fr; gap: var(--space-1); }
+    .event-list__item { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
     .event-list__figures { justify-content: flex-start; }
 }
 </style>
