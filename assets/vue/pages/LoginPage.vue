@@ -1,12 +1,10 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import AuthLayout from '../layouts/AuthLayout.vue';
 import AuthMessage from '../components/auth/AuthMessage.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 
-defineProps({
-    error: { type: String, required: true },
-});
+defineProps<{ error: string }>();
 
 const { t } = useI18n();
 </script>

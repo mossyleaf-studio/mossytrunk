@@ -1,9 +1,11 @@
 import { computed, ref, shallowRef } from 'vue';
+import type { Service } from '../types/service.ts';
+import type { Importer } from './useServiceImporters.ts';
 
 export function useServiceModal() {
     const modalOpen = ref(false);
-    const editing = ref(null);
-    const linking = shallowRef(null);
+    const editing = ref<Service | null>(null);
+    const linking = shallowRef<Importer | null>(null);
     const linkerOpen = computed({
         get: () => linking.value !== null,
         set: (open) => { if (!open) linking.value = null; },
@@ -14,7 +16,7 @@ export function useServiceModal() {
         modalOpen.value = true;
     }
 
-    function openEdit(service) {
+    function openEdit(service: Service) {
         editing.value = service;
         modalOpen.value = true;
     }

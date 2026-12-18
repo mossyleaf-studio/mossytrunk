@@ -4,7 +4,7 @@ import { ChevronRight } from '@lucide/vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import EmptyState from '../ui/EmptyState.vue';
 import AgendaRow from './AgendaRow.vue';
-import { itemKey } from '../../composables/usePlanning.js';
+import { itemKey } from '../../composables/usePlanning.ts';
 
 defineProps({
     title: { type: String, required: true },

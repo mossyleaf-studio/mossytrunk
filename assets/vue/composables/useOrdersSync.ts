@@ -1,19 +1,15 @@
 import { computed, ref, type Ref } from 'vue';
-import { isReady } from './useServices.js';
-import { useServiceImporters } from './useServiceImporters.js';
-
-interface Importer {
-    service: unknown;
-    run: () => Promise<unknown>;
-}
+import type { Service } from '../types/service.ts';
+import { isReady } from './useServices.ts';
+import { useServiceImporters } from './useServiceImporters.ts';
 
 interface Services {
-    added: Ref<unknown[]>;
+    added: Ref<Service[]>;
     load: () => Promise<void>;
 }
 
 export function useOrdersSync(services: Services, reloads: Array<() => Promise<unknown>>) {
-    const { importers } = useServiceImporters(services.added) as { importers: Ref<Importer[]> };
+    const { importers } = useServiceImporters(services.added);
     const readyImporters = computed(() => importers.value.filter((importer) => isReady(importer.service)));
     const syncing = ref(false);
 

@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef, type Ref } from 'vue';
 import { t } from '../i18n/index.js';
-import type { Order, OrderSummary } from '../types/order.ts';
+import type { Order, OrderSummary, PlacedOrder } from '../types/order.ts';
 import type { SalesChannel } from '../types/channel.ts';
 import { isOrder, isOrderSummaries } from './payloadGuards.ts';
 import { useApi } from './useApi.ts';
@@ -19,11 +19,11 @@ export function useOrders() {
         await api.load(`/api/orders${query}`, orders, loadError, isOrderSummaries);
     }
 
-    const place = (payload: Payload) => api.post('/api/orders', payload);
-    const removeSelected = (orderIds: string[]) => api.post('/api/orders/deletion', { orderIds });
+    const place = (payload: Payload) => api.post<PlacedOrder>('/api/orders', payload);
+    const removeSelected = (orderIds: string[]) => api.post<{ deleted: number }>('/api/orders/deletion', { orderIds });
     const addSupplies = (orderIds: string[], payload: Payload) => api.post('/api/orders/supplies', { orderIds, ...payload });
-    const recomputeCharges = (orderIds: string[]) => api.post('/api/orders/charges', { orderIds });
-    const fillMissingCosts = () => api.post('/api/orders/missing-costs');
+    const recomputeCharges = (orderIds: string[]) => api.post<{ updated: number }>('/api/orders/charges', { orderIds });
+    const fillMissingCosts = () => api.post<{ filled: number }>('/api/orders/missing-costs');
     const missingCosts = computed(() => orders.value.some((order) => order.unknownCosts > 0));
 
     return { orders, loadError, eventFilter, load, place, removeSelected, addSupplies, recomputeCharges, fillMissingCosts, missingCosts };

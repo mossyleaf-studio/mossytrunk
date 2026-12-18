@@ -1,4 +1,4 @@
-import { connectionOutcome } from './connectedServiceMessages.js';
+import { connectionOutcome } from './connectedServiceMessages.ts';
 import { takeQuery } from './useQueryState.ts';
 import { useToast } from './useToast.ts';
 

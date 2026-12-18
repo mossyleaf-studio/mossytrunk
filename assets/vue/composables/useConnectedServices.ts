@@ -2,36 +2,13 @@ import { computed, onMounted } from 'vue';
 import { intlLocale } from '../i18n/locale.js';
 import { announceConnectionOutcome } from './announceConnectionOutcome.ts';
 import { useProducts } from './useProducts.ts';
-import { useServiceImporters } from './useServiceImporters.js';
-import { useServices } from './useServices.js';
-
-export interface Service { key: string; label: string; connection?: unknown }
-
-export interface Importer {
-    service: Service;
-    run: () => Promise<boolean>;
-    loadItems: () => Promise<void>;
-    unlinked: { value: unknown[] };
-}
-
-interface ServicesApi {
-    services: { value: Service[] };
-    load: () => Promise<void>;
-    remove: (key: string) => Promise<unknown>;
-    disconnect: (key: string) => Promise<unknown>;
-}
-
-interface ImportersApi {
-    importers: { value: Importer[] };
-    importerOf: (service: Service) => Importer | undefined;
-    importingSales: { value: string | null };
-}
+import { useServiceImporters } from './useServiceImporters.ts';
+import { useServices } from './useServices.ts';
 
 export function useConnectedServices() {
-    const servicesApi = useServices();
-    const services: ServicesApi = servicesApi;
+    const services = useServices();
     const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
-    const { importers, importerOf, importingSales }: ImportersApi = useServiceImporters(servicesApi.added);
+    const { importers, importerOf, importingSales } = useServiceImporters(services.added);
     const allAdded = computed(() => services.services.value.every((service) => service.connection));
     const available = computed(() => new Intl.ListFormat(intlLocale() ?? undefined, { type: 'disjunction' }).format(services.services.value.map((service) => service.label)));
 

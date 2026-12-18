@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -10,11 +10,12 @@ import ReferenceFormats from '../components/settings/ReferenceFormats.vue';
 import ReferenceFormatForm from '../components/settings/ReferenceFormatForm.vue';
 import PlanningSettingsForm from '../components/settings/PlanningSettingsForm.vue';
 import FormModal from '../components/ui/FormModal.vue';
+import type { ReferenceFormat } from '../types/referenceFormat.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { useSaved } from '../composables/useSaved.ts';
 import { useSession } from '../composables/useSession.ts';
-import { useReferenceFormats } from '../composables/useReferenceFormats.js';
-import { usePlanningSettings } from '../composables/usePlanningSettings.js';
+import { useReferenceFormats } from '../composables/useReferenceFormats.ts';
+import { usePlanningSettings } from '../composables/usePlanningSettings.ts';
 
 const { t } = useI18n();
 
@@ -25,16 +26,16 @@ const planningSaved = useSaved();
 const planningSettings = usePlanningSettings();
 const failure = firstError(references.loadError, planningSettings.loadError);
 
-const editingFormat = ref(null);
+const editingFormat = ref<ReferenceFormat>();
 const formatModalOpen = ref(false);
 const formatKind = computed(() => (editingFormat.value ? t(`settings.references.kinds.${editingFormat.value.kind}`) : ''));
 
-function openFormat(format) {
+function openFormat(format: ReferenceFormat) {
     editingFormat.value = format;
     formatModalOpen.value = true;
 }
 
-async function onFormatSaved(renamed) {
+async function onFormatSaved(renamed: number) {
     formatModalOpen.value = false;
     await done(renamed > 0
         ? t('settings.references.renamed', { kind: formatKind.value, count: renamed }, renamed)
@@ -50,8 +51,8 @@ onMounted(reload);
     <AppLayout :title="t('settings.title')" :failure="failure" @retry="reload">
         <div class="settings-page">
             <div class="settings-page__account">
-                <p class="settings-page__workspace">{{ t('settings.workspace') }} <strong>{{ session.workspace }}</strong></p>
-                <BaseButton v-if="session.accountsUrl" :href="session.accountsUrl" variant="secondary">{{ t('settings.manageAccount') }}</BaseButton>
+                <p class="settings-page__workspace">{{ t('settings.workspace') }} <strong>{{ session?.workspace }}</strong></p>
+                <BaseButton v-if="session?.accountsUrl" :href="session.accountsUrl" variant="secondary">{{ t('settings.manageAccount') }}</BaseButton>
             </div>
             <ConnectedServicesSettings />
             <BaseCard v-if="!references.loadError.value" :title="t('settings.references.title')">

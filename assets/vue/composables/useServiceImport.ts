@@ -1,9 +1,9 @@
 import { useI18n } from 'vue-i18n';
-import type { ConnectedServices, Importer } from './useConnectedServices.ts';
-import type { useServiceModal } from './useServiceModal.js';
+import type { Service } from '../types/service.ts';
+import type { ConnectedServices } from './useConnectedServices.ts';
+import type { Importer } from './useServiceImporters.ts';
+import type { useServiceModal } from './useServiceModal.ts';
 import { useToast } from './useToast.ts';
-
-type Service = Importer['service'];
 
 export function useServiceImport({ services, importerOf, loadProducts }: ConnectedServices, { linking }: Pick<ReturnType<typeof useServiceModal>, 'linking'>) {
     const { t } = useI18n();

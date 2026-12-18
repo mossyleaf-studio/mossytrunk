@@ -400,14 +400,17 @@ def rule_claude_guide(root, files, config):
 
 
 def rule_converted_folder(root, files, config):
-    listed = dict(config.get("unconvertedJs", {}))
     paths = [path for path, _ in files if path.startswith("assets/")]
     converted = {os.path.dirname(path) for path in paths if path.endswith(".ts")}
     for path in paths:
-        if path.endswith(".js") and os.path.dirname(path) in converted and listed.pop(path, None) is None:
-            yield path, 1, "write it in TypeScript: this folder is converted, and only the files in rules.json unconvertedJs are still JavaScript"
-    for path in listed:
-        yield "rules.json", 1, "%s is gone: remove its unconvertedJs entry" % path
+        if path.endswith(".js") and os.path.dirname(path) in converted:
+            yield path, 1, "write it in TypeScript: this folder is converted"
+
+
+def rule_typed_pages(root, files, config):
+    for path, text in files:
+        if re.match(r"assets/vue/pages/[^/]+\.vue$", path) and 'lang="ts"' not in text:
+            yield path, 1, 'write the page with <script setup lang="ts">'
 
 
 def rule_merge_keys(root, files, config):
@@ -649,6 +652,7 @@ PER_REPO = {
     "file-size": rule_file_size,
     "claude-guide": rule_claude_guide,
     "converted-folder": rule_converted_folder,
+    "typed-pages": rule_typed_pages,
     "bare-strings": rule_bare_strings,
     "spacing-scale": rule_spacing_scale,
     "font-size-scale": rule_font_size_scale,

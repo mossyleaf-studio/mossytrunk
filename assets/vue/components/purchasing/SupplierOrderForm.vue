@@ -1,7 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, reactive, ref } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import type { Product } from '../../types/product.ts';
+import type { SupplierOrder, SupplierOrderPayload } from '../../types/supplierOrder.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
@@ -21,27 +23,28 @@ import SupplierSelect from './SupplierSelect.vue';
 import { formatCents } from '../../composables/useMoney.ts';
 import { localDay } from '../../composables/useDate.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { addLines, groupLines, validate } from '../../composables/supplierOrderGroups.ts';
-import { toPayload } from '../../composables/supplierOrderPayload.ts';
-import { useSupplierOrderDraft } from '../../composables/useSupplierOrderDraft.js';
+import { addLines, groupLines, validate, type AddedLine } from '../../composables/supplierOrderGroups.ts';
+import { toPayload, type SupplierOrderForm } from '../../composables/supplierOrderPayload.ts';
+import { useSupplierOrderDraft } from '../../composables/useSupplierOrderDraft.ts';
 import { BY_DISCOUNT, BY_PAID, useSupplierOrderPricing } from '../../composables/useSupplierOrderPricing.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { Supplier } from '../../composables/useSuppliers.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    order: { type: Object, default: null },
-    products: { type: Array, required: true },
-    suppliers: { type: Array, required: true },
-    supplierId: { type: String, default: '' },
-    saveSupplier: { type: Function, required: true },
-    submit: { type: Function, required: true },
-    reloadProducts: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = withDefaults(defineProps<{
+    order?: SupplierOrder;
+    products: Product[];
+    suppliers: Supplier[];
+    supplierId?: string;
+    saveSupplier: (id: string | null | undefined, payload: Record<string, unknown>) => Promise<unknown>;
+    submit: (payload: SupplierOrderPayload) => Promise<unknown>;
+    reloadProducts: () => Promise<unknown>;
+}>(), { order: undefined, supplierId: '' });
+const emit = defineEmits<{ saved: []; cancel: [] }>();
 
-const blank = () => ({ supplierId: props.supplierId, orderedOn: localDay(), receivedOn: null, supplierReference: '', lines: [], groups: [], discount: 0, deliveryFees: 0, currency: 'EUR', exchangeRate: 1 });
-const fromOrder = (order) => ({
+const blank = (): SupplierOrderForm => ({ supplierId: props.supplierId, orderedOn: localDay(), receivedOn: null, supplierReference: '', lines: [], groups: [], discount: 0, deliveryFees: 0, currency: 'EUR', exchangeRate: 1 });
+const fromOrder = (order: SupplierOrder): SupplierOrderForm => ({
     supplierId: order.supplier.id,
     orderedOn: order.orderedOn,
     receivedOn: order.receivedOn,
@@ -60,12 +63,12 @@ const received = computed(() => props.order?.status === 'received');
 const { adjustBy, paid, prices, subtotal, paidTooHigh, discount, total, dollars, inEuros, unitCosts } = useSupplierOrderPricing(form);
 const { restored: draftRestored, otherKept: otherDraftKept, discard: discardDraft, forget: forgetDraft } = useSupplierOrderDraft({ form, adjustBy, paid, blank, supplierId: props.supplierId, enabled: !props.order });
 
-const formElement = ref(null);
+const formElement = ref<HTMLFormElement>();
 const productOpen = ref(false);
 const pickerMode = ref('product');
 const pickedProductId = ref('');
 
-function onProductCreated(id) {
+function onProductCreated(id: string) {
     pickerMode.value = 'product';
     pickedProductId.value = id;
 }
@@ -73,7 +76,7 @@ function onProductCreated(id) {
 const currencyOptions = computed(() => ['EUR', 'USD'].map((code) => ({ value: code, label: t(`purchasing.form.currencies.${code}`) })));
 const rateFormat = { maximumFractionDigits: 6 };
 
-const onAdd = ({ lines, grouped }) => addLines(form, lines, grouped, received.value);
+const onAdd = ({ lines, grouped }: { lines: AddedLine[]; grouped: boolean }) => addLines(form, lines, grouped, received.value);
 
 const priceMessages = () => ({
     linePrice: t('purchasing.form.errors.linePrice'),
@@ -90,7 +93,7 @@ async function onSubmit() {
     if (Object.keys(validate(form, priceMessages())).length) {
         submits.value += 1;
         await nextTick();
-        formElement.value.querySelector(FIRST_FAULT)?.scrollIntoView({ block: 'center' });
+        formElement.value?.querySelector(FIRST_FAULT)?.scrollIntoView({ block: 'center' });
         return;
     }
     await run(async () => {
@@ -101,7 +104,7 @@ async function onSubmit() {
     submits.value += 1;
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props.order });
 </script>
 
@@ -132,7 +135,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
                         <BaseNumberField v-model="form.exchangeRate" :min="0" :step="0.01" :format-options="rateFormat" :label="t('purchasing.form.exchangeRate')" />
                     </FormField>
                     <FormField v-if="received" as="group" :label="t('purchasing.form.receivedOn')" :error="errors.receivedOn">
-                        <BaseDatePicker v-model="form.receivedOn" :aria-label="t('purchasing.form.receivedOn')" />
+                        <BaseDatePicker :model-value="form.receivedOn ?? ''" :aria-label="t('purchasing.form.receivedOn')" @update:model-value="form.receivedOn = $event" />
                     </FormField>
                 </FormRow>
                 <FormField :label="t('purchasing.form.supplierReference')" :error="errors.supplierReference" :hint="t('purchasing.form.supplierReferenceHint')" optional>
@@ -140,7 +143,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
                 </FormField>
             </FormSection>
 
-            <FormSection :title="t('purchasing.form.orderedProducts')" :description="received ? t('purchasing.form.receivedHint') : null">
+            <FormSection :title="t('purchasing.form.orderedProducts')" :description="received ? t('purchasing.form.receivedHint') : undefined">
                 <PurchaseLinePicker v-model:mode="pickerMode" v-model:product-id="pickedProductId" :products="products" @add="onAdd" @create="productOpen = true" />
                 <SupplierOrderLines v-model:lines="form.lines" v-model:groups="form.groups" :currency="form.currency" :received="received" :errors="errors" :prices="prices" :unit-costs="unitCosts" :subtotal="subtotal" />
             </FormSection>
@@ -161,7 +164,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
                     <BaseMoneyField v-model="form.discount" :currency="form.currency" class="control--short" />
                 </FormField>
                 <template v-else>
-                    <FormField :label="t('purchasing.form.paid')" :error="errors.paid ?? (paidTooHigh ? t('purchasing.form.paidTooHigh') : null)" :hint="t('purchasing.form.paidHint')">
+                    <FormField :label="t('purchasing.form.paid')" :error="errors.paid ?? (paidTooHigh ? t('purchasing.form.paidTooHigh') : undefined)" :hint="t('purchasing.form.paidHint')">
                         <BaseMoneyField v-model="paid" :currency="form.currency" class="control--short" />
                     </FormField>
                     <p class="supplier-order-form__deduced">{{ t('purchasing.form.discountFromPaid') }} <MoneyAmount :cents="discount" :currency="form.currency" /></p>

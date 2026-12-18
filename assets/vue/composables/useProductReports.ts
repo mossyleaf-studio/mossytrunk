@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import type { ProductsAnalysis, ProductsReport } from '../types/productReport.ts';
 import { useApi } from './useApi.ts';
 import { firstError } from './loadErrors.ts';
 import { queryText } from './useQueryState.ts';
@@ -16,8 +17,8 @@ export function useProductReports() {
         get: () => (VIEWS.includes(chosenView.value) ? chosenView.value : VIEWS[0]),
         set: (value: string) => { chosenView.value = value; },
     });
-    const report = ref<unknown>(null);
-    const analysis = ref<unknown>(null);
+    const report = ref<ProductsReport | null>(null);
+    const analysis = ref<ProductsAnalysis | null>(null);
     const reportError = ref<Error | null>(null);
     const analysisError = ref<Error | null>(null);
     const loadError = firstError(reportError, analysisError);

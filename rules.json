@@ -196,31 +196,6 @@
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": "imports a connector's sales, items and cancellations in one use case: split its steps into services",
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": "shapes the dashboard figures itself: move them into a view like ProductsAnalysisView"
     },
-    "unconvertedJs": {
-        "assets/vue/composables/connectedServiceMessages.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/connectedServiceMessages.test.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/exportPeriods.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/exportPeriods.test.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useAccounting.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useCatalogueSync.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useCheckedRange.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useDesignFilters.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useDesigns.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useDiscountRuleForm.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/usePlanning.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/usePlanningSettings.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/usePlanningTimeline.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useProductFilters.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useReferenceFormats.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useResultLines.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useServiceImporters.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useServiceModal.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useServices.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useSheetFocus.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useSuggestion.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useSupplierOrderDraft.js": "converts with the form that uses it, in the later part of #172",
-        "assets/vue/composables/useTypeColor.js": "converts with the form that uses it, in the later part of #172"
-    },
     "mergeKeys": {
         "src/Order/Domain/OrderMerge.php": ["eventId", "source", "channelId"],
         "src/Purchasing/Domain/SupplierOrderMerge.php": ["supplier", "status", "exchangeRate"]

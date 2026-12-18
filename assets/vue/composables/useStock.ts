@@ -1,6 +1,7 @@
 import type { Ref } from 'vue';
 import { t } from '../i18n/index.js';
 import type { StockHistoryItem } from '../types/product.ts';
+import type { StockCheck, StockSheetLine } from '../types/stock.ts';
 import { isStockHistory } from './payloadGuards.ts';
 import { useApi } from './useApi.ts';
 
@@ -31,9 +32,9 @@ export function useStock() {
     return {
         restock: (payload: Payload) => api.post('/api/stock/restock', payload),
         productStock: (productId: string, target: Ref<StockHistoryItem[] | null>, failure: Ref<Error | null>) => api.load(`/api/products/${productId}/stock`, target, failure, isStockHistory),
-        stockSheet: (eventId: string, target: Ref, failure: Ref<Error | null>) => api.load(`/api/events/${eventId}/stock-sheet`, target, failure),
-        stockChecks: (eventId: string, target: Ref, failure: Ref<Error | null>) => api.load(`/api/events/${eventId}/stock-checks`, target, failure),
-        takeStockCheck: (eventId: string, items: unknown) => api.post(`/api/events/${eventId}/stock-checks`, { items }),
+        stockSheet: (eventId: string, target: Ref<StockSheetLine[]>, failure: Ref<Error | null>) => api.load(`/api/events/${eventId}/stock-sheet`, target, failure),
+        stockChecks: (eventId: string, target: Ref<StockCheck[]>, failure: Ref<Error | null>) => api.load(`/api/events/${eventId}/stock-checks`, target, failure),
+        takeStockCheck: (eventId: string, items: { productId: string; variant: string | null; counted: number | null }[]) => api.post(`/api/events/${eventId}/stock-checks`, { items }),
         dismiss: (checkId: string, lineId: string) => api.post(`/api/stock-checks/${checkId}/lines/${lineId}/dismissal`),
     };
 }

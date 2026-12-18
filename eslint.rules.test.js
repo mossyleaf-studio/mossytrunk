@@ -377,13 +377,13 @@ describe('composable members guard', { timeout: 60000 }, () => {
     });
 
     it('lets a listed composable stay wide', async () => {
-        const messages = await lint(`export function useProductFilters() { return { ${members(23)} }; }\n`, 'assets/vue/composables/useProductFilters.js');
+        const messages = await lint(`export function useProductFilters() { return { ${members(23)} }; }\n`, 'assets/vue/composables/useProductFilters.ts');
 
         expect(messages).toHaveLength(0);
     });
 
     it('still checks the failure ref of a listed composable', async () => {
-        const messages = await lint('export function useProductFilters(api, items) { return api.load("/api/x", items); }\n', 'assets/vue/composables/useProductFilters.js');
+        const messages = await lint('export function useProductFilters(api, items) { return api.load("/api/x", items); }\n', 'assets/vue/composables/useProductFilters.ts');
 
         expect(messages).toHaveLength(1);
     });

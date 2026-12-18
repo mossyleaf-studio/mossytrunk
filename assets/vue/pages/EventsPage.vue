@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -19,7 +19,7 @@ const { t } = useI18n();
 const done = useSaved({ reload: load });
 const modalOpen = ref(takeQuery('new') !== null);
 
-async function onSaved(name) {
+async function onSaved(name: string) {
     modalOpen.value = false;
     await done(t('events.page.created', { name }));
 }

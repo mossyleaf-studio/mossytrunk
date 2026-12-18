@@ -2,16 +2,31 @@ import { computed, ref, watch } from 'vue';
 import { queryFlag, queryList, queryText } from './useQueryState.ts';
 import { normalize } from './useSearch.ts';
 import { t } from '../i18n/index.js';
+import type { Product, ProductType } from '../types/product.ts';
 
 const MISSING_COST_PARAM = 'purchase-price';
 const STOCK_PARAM = 'stock';
 
 export const KINDS = { article: 'article', supply: 'supply' };
+
+export type FilterKind = 'type' | 'collection' | 'variant';
+
+type FilterableProduct = Pick<Product, 'id' | 'typeId' | 'collectionId' | 'collectionName' | 'kind' | 'archived' | 'variants' | 'buyingPrice' | 'lowStock' | 'displayName' | 'reference'>;
+type FilterableType = Pick<ProductType, 'id' | 'name' | 'variants'>;
+
+interface FilterOption {
+    value: string;
+    label: string;
+    count: number;
+    color?: string;
+}
+
+type Reading<T> = { readonly value: T };
 export const NO_COLLECTION = 'none';
 
-const collectionKey = (product) => product.collectionId ?? NO_COLLECTION;
+const collectionKey = (product: FilterableProduct) => product.collectionId ?? NO_COLLECTION;
 
-export function useProductFilters(allProducts, types, activeTypes, colors) {
+export function useProductFilters<P extends FilterableProduct>(allProducts: Reading<P[]>, types: Reading<FilterableType[]>, activeTypes: Reading<FilterableType[]>, colors: Reading<Map<string, string>>) {
     const kind = queryText('kind', KINDS.article);
     const ofKind = computed(() => allProducts.value.filter((product) => product.kind === kind.value));
     const archived = queryFlag('archived', 'yes');
@@ -25,27 +40,27 @@ export function useProductFilters(allProducts, types, activeTypes, colors) {
     const missingCostCount = computed(() => products.value.filter((product) => product.buyingPrice === 0).length);
     const lowStock = queryFlag(STOCK_PARAM, 'low');
     const lowStockCount = computed(() => products.value.filter((product) => product.lowStock).length);
-    const selectedIds = ref([]);
+    const selectedIds = ref<string[]>([]);
     const typesOfKind = computed(() => {
         const typesInKind = new Set(ofKind.value.map((product) => product.typeId));
         const typesInUse = new Set(allProducts.value.map((product) => product.typeId));
         return (archived.value ? types.value : activeTypes.value).filter((type) => typesInKind.has(type.id) || !typesInUse.has(type.id));
     });
 
-    const typeOptions = computed(() => typesOfKind.value.map((type) => ({
+    const typeOptions = computed((): FilterOption[] => typesOfKind.value.map((type) => ({
         value: type.id,
         label: type.name,
         color: colors.value.get(type.name),
         count: products.value.filter((product) => product.typeId === type.id).length,
     })));
-    const collectionOptions = computed(() => {
-        const named = new Map(products.value.filter((product) => product.collectionId).map((product) => [product.collectionId, product.collectionName]));
+    const collectionOptions = computed((): FilterOption[] => {
+        const named = new Map(products.value.flatMap((product): [string, string][] => (product.collectionId ? [[product.collectionId, product.collectionName ?? '']] : [])));
         if (named.size === 0) return [];
         const options = [...named].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label }));
         if (products.value.some((product) => !product.collectionId)) options.push({ value: NO_COLLECTION, label: t('products.filters.noCollection') });
         return options.map((option) => ({ ...option, count: products.value.filter((product) => collectionKey(product) === option.value).length }));
     });
-    const variantOptions = computed(() => {
+    const variantOptions = computed((): FilterOption[] => {
         const names = types.value.filter((type) => typeIds.value.includes(type.id)).flatMap((type) => type.variants);
         return [...new Set(names)].map((name) => ({
             value: name,
@@ -64,7 +79,7 @@ export function useProductFilters(allProducts, types, activeTypes, colors) {
         selectedIds.value = [];
     });
 
-    const hasSelectedVariant = (product) => variants.value.length === 0 || product.variants.some((variant) => variants.value.includes(variant));
+    const hasSelectedVariant = (product: FilterableProduct) => variants.value.length === 0 || product.variants.some((variant) => variants.value.includes(variant));
 
     const filtered = computed(() => {
         const needle = normalize(search.value.trim());
@@ -79,7 +94,7 @@ export function useProductFilters(allProducts, types, activeTypes, colors) {
     });
 
     const selectedSet = computed(() => new Set(selectedIds.value));
-    const allVisibleSelected = computed(() => filtered.value.length > 0 && filtered.value.every((p) => selectedSet.value.has(p.id)));
+    const allVisibleSelected = computed(() => filtered.value.length > 0 && filtered.value.every((product) => selectedSet.value.has(product.id)));
 
     function toggleAllVisible() {
         const visible = filtered.value.map((p) => p.id);
@@ -89,12 +104,12 @@ export function useProductFilters(allProducts, types, activeTypes, colors) {
             : [...new Set([...selectedIds.value, ...visible])];
     }
 
-    const tags = computed(() => [
-        ...typeOptions.value.filter((option) => typeIds.value.includes(option.value)).map((option) => ({ ...option, filter: 'type' })),
-        ...collectionOptions.value.filter((option) => collectionIds.value.includes(option.value)).map((option) => ({ ...option, filter: 'collection' })),
-        ...variantOptions.value.filter((option) => variants.value.includes(option.value)).map((option) => ({ ...option, filter: 'variant' })),
+    const tags = computed((): (FilterOption & { kind: FilterKind })[] => [
+        ...typeOptions.value.filter((option) => typeIds.value.includes(option.value)).map((option) => ({ ...option, kind: 'type' as const })),
+        ...collectionOptions.value.filter((option) => collectionIds.value.includes(option.value)).map((option) => ({ ...option, kind: 'collection' as const })),
+        ...variantOptions.value.filter((option) => variants.value.includes(option.value)).map((option) => ({ ...option, kind: 'variant' as const })),
     ]);
-    const removeTag = (tag) => {
+    const removeTag = (tag: { kind: FilterKind; value: string }) => {
         if (tag.kind === 'type') typeIds.value = typeIds.value.filter((id) => id !== tag.value);
         else if (tag.kind === 'collection') collectionIds.value = collectionIds.value.filter((id) => id !== tag.value);
         else variants.value = variants.value.filter((variant) => variant !== tag.value);

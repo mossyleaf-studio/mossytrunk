@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Ban, Pencil, Plus, Undo2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -24,6 +24,7 @@ import PaymentMethod from '../components/orders/PaymentMethod.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import { formatCents } from '../composables/useMoney.ts';
+import type { OrderDiscount, OrderLine, OrderSupply } from '../types/order.ts';
 import { useOrder } from '../composables/useOrders.ts';
 import { useProducts } from '../composables/useProducts.ts';
 import { manualRulesOn, useDiscountRules } from '../composables/useDiscountRules.ts';
@@ -36,9 +37,7 @@ import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.ts';
 
-const props = defineProps({
-    orderId: { type: String, required: true },
-});
+const props = defineProps<{ orderId: string }>();
 
 const { t } = useI18n();
 const { order, loadError: orderError, load, remove, refund, identifyLine, splitLine, mergeWith, candidates, addSupply, removeSupply, stamp, annotate, grantDiscount, withdrawDiscount } = useOrder(props.orderId);
@@ -53,11 +52,11 @@ const noteOpen = ref(false);
 const supplyOpen = ref(false);
 const mergeOpen = ref(false);
 const discountOpen = ref(false);
-const { target: identifying, open: identifyOpen } = useModalTarget();
-const { target: splitting, open: splitOpen } = useModalTarget();
+const { target: identifying, open: identifyOpen } = useModalTarget<OrderLine>();
+const { target: splitting, open: splitOpen } = useModalTarget<OrderLine>();
 const offeredDiscounts = computed(() => (order.value ? manualRulesOn(discountRules.value, order.value.placedAt.slice(0, 10))
-    .filter((rule) => !order.value.discounts.some((discount) => discount.manual && discount.ruleId === rule.id)) : []));
-const unitCount = computed(() => order.value.lines.reduce((count, line) => count + line.quantity, 0));
+    .filter((rule) => !order.value?.discounts.some((discount) => discount.manual && discount.ruleId === rule.id)) : []));
+const unitCount = computed(() => order.value?.lines.reduce((count, line) => count + line.quantity, 0) ?? 0);
 const channelSupplies = computed(() => channels.value.find((channel) => channel.id === order.value?.channelId)?.supplies ?? []);
 
 async function onPostageSaved() {
@@ -75,25 +74,23 @@ async function onSupplyAdded() {
     await done(t('orders.supplies.added'));
 }
 
-async function onSupplyRemoved(supply) {
-    await run(() => removeSupply(supply.id), t('orders.supplies.removed', { label: supply.label }));
-}
+const onSupplyRemoved = ({ id, label }: OrderSupply) => run(() => removeSupply(id), t('orders.supplies.removed', { label }));
 
-async function onDiscountGranted(name) {
+async function onDiscountGranted(name: string) {
     discountOpen.value = false;
     await done(t('orders.discounts.granted', { name }));
 }
 
-async function onDiscountWithdrawn(discount) {
-    await run(() => withdrawDiscount(discount.ruleId), t('orders.discounts.withdrawn', { name: discount.label }));
+async function onDiscountWithdrawn({ ruleId, label }: OrderDiscount) {
+    if (ruleId !== null) await run(() => withdrawDiscount(ruleId), t('orders.discounts.withdrawn', { name: label }));
 }
 
-async function onMerged(other) {
+async function onMerged(other: { reference: string }) {
     mergeOpen.value = false;
     await done(t('orders.merge.done', { reference: other.reference }));
 }
 
-async function onIdentified(name) {
+async function onIdentified(name: string) {
     identifying.value = null;
     await done(t('orders.identify.saved', { name }));
 }
@@ -104,6 +101,7 @@ async function onSplit() {
 }
 
 const refundConsequence = computed(() => {
+    if (!order.value) return '';
     const items = order.value.lines.reduce((count, line) => count + (line.productId ? line.quantity : 0), 0);
     const amount = formatCents(order.value.total);
     return items ? t('orders.detail.refundConsequence', { amount, count: items }, items) : t('orders.detail.refundConsequenceNone', { amount });
@@ -118,6 +116,8 @@ async function onDelete() {
     leaveAfterSave(listUrl('/orders'));
 }
 
+const submitSplit = (payload: Record<string, unknown>) => (splitting.value ? splitLine(splitting.value.id, payload) : Promise.resolve());
+const submitIdentify = (payload: Record<string, unknown>) => (identifying.value ? identifyLine(identifying.value.id, payload) : Promise.resolve());
 const reload = () => Promise.all([load(), loadProducts(), loadChannels(), loadDiscountRules()]);
 
 onMounted(reload);
@@ -215,7 +215,7 @@ onMounted(reload);
             <PostageForm v-if="postageOpen && order" :postage="order.postage" :submit="stamp" @saved="onPostageSaved" @cancel="postageOpen = false" />
         </FormModal>
         <FormModal v-model:open="noteOpen" size="sm" :context="order?.reference" :title="t('orders.note.title')">
-            <NoteForm v-if="noteOpen && order" :note="order.note" :submit="annotate" @saved="onNoteSaved" @cancel="noteOpen = false" />
+            <NoteForm v-if="noteOpen && order" :note="order.note ?? undefined" :submit="annotate" @saved="onNoteSaved" @cancel="noteOpen = false" />
         </FormModal>
         <FormModal v-model:open="supplyOpen" size="md" :context="order?.reference" :title="t('orders.supplies.add')">
             <SupplyForm v-if="supplyOpen" :supplies="channelSupplies" :submit="addSupply" @saved="onSupplyAdded" @cancel="supplyOpen = false" />
@@ -227,10 +227,10 @@ onMounted(reload);
             <MergeOrderForm v-if="mergeOpen && order" :order="order" :candidates="candidates" :submit="mergeWith" @merged="onMerged" @cancel="mergeOpen = false" />
         </FormModal>
         <FormModal v-model:open="splitOpen" size="md" :context="order?.reference" :title="t('orders.split.title')">
-            <SplitLineForm v-if="splitting" :line="splitting" :others="order.lines.filter((line) => line.productId === null && line.id !== splitting.id)" :products="products" :submit="(payload) => splitLine(splitting.id, payload)" @saved="onSplit" @cancel="splitting = null" />
+            <SplitLineForm v-if="splitting" :line="splitting" :others="order?.lines.filter((line) => line.productId === null && line.id !== splitting?.id) ?? []" :products="products" :submit="submitSplit" @saved="onSplit" @cancel="splitting = null" />
         </FormModal>
         <FormModal v-model:open="identifyOpen" size="sm" :context="order?.reference" :title="t('orders.identify.title')">
-            <IdentifyLineForm v-if="identifying" :line="identifying" :products="products" :submit="(payload) => identifyLine(identifying.id, payload)" @saved="onIdentified" @cancel="identifying = null" />
+            <IdentifyLineForm v-if="identifying" :line="identifying" :products="products" :submit="submitIdentify" @saved="onIdentified" @cancel="identifying = null" />
         </FormModal>
     </AppLayout>
 </template>
