@@ -11,7 +11,7 @@ import DeclarationSlip from '../components/accounting/DeclarationSlip.vue';
 import OrdersExport from '../components/accounting/OrdersExport.vue';
 import PeriodLedger from '../components/accounting/PeriodLedger.vue';
 import StockPotential from '../components/stock/StockPotential.vue';
-import { periodLabel, useAccounting } from '../composables/useAccounting.js';
+import { periodLabel, periodOf, useAccounting } from '../composables/useAccounting.js';
 import { useMutation } from '../composables/useMutation.js';
 
 const { t } = useI18n();
@@ -41,11 +41,11 @@ async function onPeriodicity(periodicity) {
 }
 
 async function onDeclare(period) {
-    if (await run(() => declare(period.key), t('accounting.toast.declared', { period: periodLabel(period) }))) selectedKey.value = null;
+    if (await run(() => declare(period.key), t('accounting.toast.declared', { period: periodOf(period) }))) selectedKey.value = null;
 }
 
 async function onWithdraw(period) {
-    await run(() => withdraw(period.key), t('accounting.toast.withdrawn', { period: periodLabel(period), periodLower: periodLabel(period).toLowerCase() }));
+    await run(() => withdraw(period.key), t('accounting.toast.withdrawn', { period: periodOf(period) }));
 }
 
 const loadAll = () => Promise.all([load(), loadPotential()]);

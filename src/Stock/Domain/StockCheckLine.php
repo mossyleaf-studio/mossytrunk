@@ -72,7 +72,7 @@ class StockCheckLine
 
     public function explain(int $wanted): LotConsumption
     {
-        $taken = min($wanted, $this->unexplained);
+        $taken = max(0, min($wanted, $this->unexplained));
         $explainedBefore = $this->explained();
         $this->unexplained -= $taken;
 
