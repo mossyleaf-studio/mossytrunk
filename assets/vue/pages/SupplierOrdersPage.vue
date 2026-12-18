@@ -19,6 +19,7 @@ import { useSuppliers } from '../composables/useSuppliers.ts';
 import { queryText, takeQuery } from '../composables/useQueryState.ts';
 import { useSaved } from '../composables/useSaved.ts';
 import { firstError } from '../composables/loadErrors.ts';
+import { listedTotal } from '../composables/supplierOrdersTotal.ts';
 
 const { t } = useI18n();
 
@@ -87,7 +88,7 @@ onMounted(async () => {
         </template>
 
         <BaseCard>
-            <ListToolbar :count="t('purchasing.list.count', visible.length)">
+            <ListToolbar :count="t('purchasing.list.count', visible.length)" :total="listedTotal(visible)">
                 <ChoiceGroup v-model="status" class="supplier-orders-page__filters" :aria-label="t('purchasing.page.filterLabel')">
                     <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
                 </ChoiceGroup>

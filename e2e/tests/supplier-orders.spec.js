@@ -554,3 +554,98 @@ test('on a phone the selection bar of the order form never covers the control be
     await expect(form.getByRole('region', { name: 'Sélection' })).toBeVisible();
     await expectNothingUnderSelectionBar(page, 30);
 });
+
+async function placeOrder(request, { lines, ...extra }) {
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
+    const products = await Promise.all(lines.map(([name]) => createProduct(request, { name: unique(name) })));
+    const placed = await (await request.post('/api/supplier-orders', { data: {
+        supplierId: supplier.id,
+        orderedOn: '2026-09-01',
+        supplierReference: 'REF-471',
+        lines: lines.map(([, quantity, totalPrice], index) => ({ productId: products[index].id, variant: null, quantity, totalPrice })),
+        ...extra,
+    } })).json();
+    const order = await (await request.get(`/api/supplier-orders/${placed.id}`)).json();
+    return { order, supplier, products };
+}
+
+const columnTitles = (page) => page.getByRole('columnheader').allTextContents();
+
+test('the list gives lines their own column and sums the listed orders, unless currencies are mixed', async ({ page, request }) => {
+    const { supplier } = await placeOrder(request, { lines: [['Autocollant', 10, 10_000], ['Badge', 5, 15_200]] });
+    await placeOrder(request, { lines: [['Poster', 2, 4_000]], currency: 'USD', exchangeRate: 0.9 });
+
+    await page.goto('/supplier-orders?status=all');
+    await expect(page.locator('.list-toolbar__count')).toContainText(/\d+ commandes? fournisseur/);
+    const row = page.getByRole('row').filter({ hasText: supplier.name });
+    const headers = await columnTitles(page);
+    expect(headers.indexOf('Lignes')).toBe(headers.indexOf('Articles') - 1);
+    await expect(row.getByRole('cell').nth(headers.indexOf('Lignes'))).toHaveText('2');
+    await expect(row.getByRole('cell').nth(headers.indexOf('Statut'))).toHaveText('Commandée');
+    await expect(page.locator('.list-toolbar__count')).not.toContainText('·');
+});
+
+test('the list total follows the filter', async ({ page, request }) => {
+    const { order } = await placeOrder(request, { lines: [['Autocollant', 10, 25_200]] });
+    await placeOrder(request, { lines: [['Badge', 4, 28_240]] });
+    await request.post(`/api/supplier-orders/${order.id}/reception`, { data: { lines: [{ lineId: order.lines[0].id, received: 10 }] } });
+
+    await page.goto('/supplier-orders?status=all');
+    await expect(page.locator('.list-toolbar__count')).toContainText('2 commandes fournisseur · 534,40');
+    await page.getByRole('button', { name: 'Reçues' }).click();
+    await expect(page.locator('.list-toolbar__count')).toContainText('1 commande fournisseur · 252,00');
+});
+
+test('an order without fees shows one Total column and its total once', async ({ page, request }) => {
+    const { order } = await placeOrder(request, { lines: [['Autocollant', 10, 10_000], ['Badge', 5, 15_200]] });
+
+    await page.goto(`/supplier-orders/${order.id}`);
+    await expect(page.getByRole('heading', { level: 1, name: order.reference })).toBeVisible();
+    await expect(page.locator('.app-layout__meta')).toContainText('Commandée');
+    await expect(page.locator('.app-layout__meta')).toContainText('Réf. fournisseur REF-471');
+    expect(await columnTitles(page)).toEqual(['Produit', 'Commandé', 'Total', 'Coût unitaire']);
+    await expect(page.locator('.money', { hasText: '252,00' })).toHaveCount(1);
+    await expect(page.getByRole('row').filter({ hasText: 'Total payé' })).toContainText('15');
+});
+
+test('an order with a discount and delivery fees shows the shares and a breakdown that adds up', async ({ page, request }) => {
+    const { order } = await placeOrder(request, { lines: [['Autocollant', 10, 10_000], ['Badge', 5, 15_200]], discount: 1_000, deliveryFees: 500 });
+
+    await page.goto(`/supplier-orders/${order.id}`);
+    expect(await columnTitles(page)).toEqual(['Produit', 'Commandé', 'Prix', 'Remise', 'Frais', 'Coût total', 'Coût unitaire']);
+    await expect(page.getByRole('row').filter({ hasText: 'Produits' })).toContainText('252,00');
+    await expect(page.getByRole('row').filter({ hasText: /^Remise/ })).toContainText('10,00');
+    await expect(page.getByRole('row').filter({ hasText: 'Livraison' })).toContainText('5,00');
+    await expect(page.getByRole('row').filter({ hasText: 'Total payé' })).toContainText('247,00');
+});
+
+test('a received order with a gap shows what came, the gap and the planned unit cost', async ({ page, request }) => {
+    const { order } = await placeOrder(request, { lines: [['Autocollant', 10, 500]] });
+    await request.post(`/api/supplier-orders/${order.id}/reception`, { data: { lines: [{ lineId: order.lines[0].id, received: 8 }] } });
+
+    await page.goto(`/supplier-orders/${order.id}`);
+    expect(await columnTitles(page)).toEqual(['Produit', 'Commandé', 'Reçu', 'Total', 'Coût unitaire']);
+    const row = page.getByRole('row').filter({ hasText: 'Autocollant' });
+    await expect(row).toContainText('8');
+    await expect(row).toContainText('-2');
+    await expect(row).toContainText('prévu 0,50');
+    await expect(page.getByRole('row').filter({ hasText: 'Total payé' })).toContainText('10');
+});
+
+test('an order in dollars keeps its exchange rate and its euro amount in the footer', async ({ page, request }) => {
+    const { order } = await placeOrder(request, { lines: [['Poster', 10, 10_000]], currency: 'USD', exchangeRate: 0.9 });
+
+    await page.goto(`/supplier-orders/${order.id}`);
+    await expect(page.getByRole('row').filter({ hasText: 'Total payé' })).toContainText('100,00');
+    await expect(page.getByRole('row').filter({ hasText: 'Taux de change' })).toContainText(/1 \$ = 0\.9 €.*soit 90,00/);
+});
+
+test('on a phone a supplier order keeps its meta line and footer inside the page', async ({ page, request }) => {
+    await page.setViewportSize(SIZES.phone);
+    const { order } = await placeOrder(request, { lines: [['Autocollant', 10, 10_000], ['Badge', 5, 15_200]], discount: 1_000, deliveryFees: 500 });
+
+    await page.goto(`/supplier-orders/${order.id}`);
+    await expect(page.getByRole('row').filter({ hasText: 'Total payé' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(page.getByRole('button', { name: 'Modifier', exact: true })).toBeInViewport();
+});

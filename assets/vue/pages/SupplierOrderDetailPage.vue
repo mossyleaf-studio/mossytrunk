@@ -46,6 +46,10 @@ const editOpen = ref(false);
 const mergeOpen = ref(false);
 const receiving = ref(false);
 const isOrdered = computed(() => order.value?.status === 'ordered');
+const received = computed(() => order.value?.status === 'received');
+const shared = computed(() => Boolean(order.value?.discount || order.value?.deliveryFees));
+const leadingColumns = computed(() => 2 + Number(received.value));
+const costColumn = computed(() => leadingColumns.value + (shared.value ? 1 + Number(Boolean(order.value?.discount)) + Number(Boolean(order.value?.deliveryFees)) : 0));
 
 const load = () => loadOne(props.orderId, order, orderError);
 
@@ -104,20 +108,15 @@ onMounted(reload);
             </template>
         </template>
 
-        <div v-if="order" class="supplier-order-page">
-            <dl class="supplier-order-page__facts">
-                <div><dt>{{ t('purchasing.detail.supplier') }}</dt><dd>{{ order.supplier.name }}</dd></div>
-                <div v-if="order.supplierReference"><dt>{{ t('purchasing.detail.supplierReference') }}</dt><dd>{{ order.supplierReference }}</dd></div>
-                <div><dt>{{ t('purchasing.detail.orderedOn') }}</dt><dd>{{ formatDate(order.orderedOn) }}</dd></div>
-                <div v-if="order.receivedAt"><dt>{{ t('purchasing.detail.receivedAt') }}</dt><dd>{{ formatDateTime(order.receivedAt) }}</dd></div>
-                <div><dt>{{ t('purchasing.detail.products') }}</dt><dd><MoneyAmount :cents="order.subtotal" :currency="order.currency" /></dd></div>
-                <div v-if="order.discount"><dt>{{ t('purchasing.detail.discount') }}</dt><dd>−<MoneyAmount :cents="order.discount" :currency="order.currency" /></dd></div>
-                <div v-if="order.deliveryFees"><dt>{{ t('purchasing.detail.delivery') }}</dt><dd><MoneyAmount :cents="order.deliveryFees" :currency="order.currency" /></dd></div>
-                <div><dt>{{ t('purchasing.detail.totalPaid') }}</dt><dd><MoneyAmount :cents="order.total" :currency="order.currency" /><span v-if="order.currency !== 'EUR'" class="supplier-order-page__muted">&nbsp;{{ t('purchasing.form.inEuros', { amount: formatCents(order.totalInEuros) }) }}</span></dd></div>
-                <div v-if="order.currency !== 'EUR'"><dt>{{ t('purchasing.detail.exchangeRate') }}</dt><dd>1 $ = {{ order.exchangeRate }} €</dd></div>
-                <div><dt>{{ t('purchasing.detail.status') }}</dt><dd><StatusBadge :tone="SUPPLIER_ORDER_STATUSES[order.status].tone">{{ t(SUPPLIER_ORDER_STATUSES[order.status].label) }}</StatusBadge></dd></div>
-            </dl>
+        <template v-if="order" #meta>
+            <StatusBadge :tone="SUPPLIER_ORDER_STATUSES[order.status].tone">{{ t(SUPPLIER_ORDER_STATUSES[order.status].label) }}</StatusBadge>
+            {{ order.supplier.name }}
+            <template v-if="order.supplierReference"> · {{ t('purchasing.detail.supplierReference', { reference: order.supplierReference }) }}</template>
+             · {{ t('purchasing.detail.orderedOn', { date: formatDate(order.orderedOn) }) }}
+            <template v-if="order.receivedAt"> · {{ t('purchasing.detail.receivedAt', { date: formatDateTime(order.receivedAt) }) }}</template>
+        </template>
 
+        <div v-if="order" class="supplier-order-page">
             <SupplierOrderReception v-if="receiving" :order="order" :submit="submitReception" @received="onReceived" @cancel="receiving = false" />
 
             <BaseCard v-else>
@@ -126,24 +125,24 @@ onMounted(reload);
                         <tr>
                             <th>{{ t('purchasing.detail.product') }}</th>
                             <th class="data-table__cell--number">{{ t('purchasing.detail.ordered') }}</th>
-                            <th class="data-table__cell--number">{{ t('purchasing.detail.receivedQuantity') }}</th>
-                            <th class="data-table__cell--number">{{ t('purchasing.detail.price') }}</th>
+                            <th v-if="received" class="data-table__cell--number">{{ t('purchasing.detail.receivedQuantity') }}</th>
+                            <th v-if="shared" class="data-table__cell--number">{{ t('purchasing.detail.price') }}</th>
                             <th v-if="order.discount" class="data-table__cell--number">{{ t('purchasing.detail.discountShare') }}</th>
                             <th v-if="order.deliveryFees" class="data-table__cell--number">{{ t('purchasing.detail.feesShare') }}</th>
-                            <th class="data-table__cell--number">{{ t('purchasing.detail.totalCost') }}</th>
+                            <th class="data-table__cell--number">{{ t(shared ? 'purchasing.detail.totalCost' : 'purchasing.detail.total') }}</th>
                             <th class="data-table__cell--number">{{ t('purchasing.detail.unitCost') }}</th>
                         </tr>
                     </template>
                     <tr v-for="line in order.lines" :key="line.id">
                         <td>{{ line.label }}</td>
                         <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
-                        <td class="data-table__cell--number">
+                        <td v-if="received" class="data-table__cell--number">
                             <template v-if="line.receivedQuantity !== null">
                                 {{ line.receivedQuantity }}
                                 <QuantityGap :gap="line.receivedQuantity - line.orderedQuantity" class="supplier-order-page__gap" />
                             </template>
                         </td>
-                        <td class="data-table__cell--number"><MoneyAmount :cents="line.totalPrice" :currency="order.currency" /></td>
+                        <td v-if="shared" class="data-table__cell--number"><MoneyAmount :cents="line.totalPrice" :currency="order.currency" /></td>
                         <td v-if="order.discount" class="data-table__cell--number supplier-order-page__share">
                             <template v-if="line.discountShare">−<MoneyAmount :cents="line.discountShare" :currency="order.currency" /></template>
                         </td>
@@ -160,6 +159,36 @@ onMounted(reload);
                             <MoneyAmount v-else :cents="line.plannedUnitCost" />
                         </td>
                     </tr>
+                    <template #foot>
+                        <template v-if="shared">
+                            <tr class="supplier-order-page__breakdown">
+                                <td :colspan="costColumn">{{ t('purchasing.detail.products') }}</td>
+                                <td class="data-table__cell--number"><MoneyAmount :cents="order.subtotal" :currency="order.currency" /></td>
+                                <td />
+                            </tr>
+                            <tr v-if="order.discount" class="supplier-order-page__breakdown">
+                                <td :colspan="costColumn">{{ t('purchasing.detail.discount') }}</td>
+                                <td class="data-table__cell--number">−<MoneyAmount :cents="order.discount" :currency="order.currency" /></td>
+                                <td />
+                            </tr>
+                            <tr v-if="order.deliveryFees" class="supplier-order-page__breakdown">
+                                <td :colspan="costColumn">{{ t('purchasing.detail.delivery') }}</td>
+                                <td class="data-table__cell--number"><MoneyAmount :cents="order.deliveryFees" :currency="order.currency" /></td>
+                                <td />
+                            </tr>
+                        </template>
+                        <tr>
+                            <td>{{ t('purchasing.detail.totalPaid') }}</td>
+                            <td class="data-table__cell--number">{{ order.orderedUnits }}</td>
+                            <td v-if="received" class="data-table__cell--number">{{ order.receivedUnits }}</td>
+                            <td v-if="costColumn > leadingColumns" :colspan="costColumn - leadingColumns" />
+                            <td class="data-table__cell--number"><MoneyAmount :cents="order.total" :currency="order.currency" /></td>
+                            <td />
+                        </tr>
+                        <tr v-if="order.currency !== 'EUR'" class="supplier-order-page__breakdown">
+                            <td :colspan="costColumn + 2" class="data-table__cell--number">{{ t('purchasing.detail.exchangeRate') }} 1 $ = {{ order.exchangeRate }} € · {{ t('purchasing.form.inEuros', { amount: formatCents(order.totalInEuros) }) }}</td>
+                        </tr>
+                    </template>
                 </DataTable>
             </BaseCard>
         </div>
@@ -185,9 +214,7 @@ onMounted(reload);
 
 <style scoped>
 .supplier-order-page { display: flex; flex-direction: column; gap: var(--space-5); }
-.supplier-order-page__facts { display: flex; gap: var(--space-6); flex-wrap: wrap; margin: 0; }
-.supplier-order-page__facts dt { color: var(--color-muted); font-size: var(--font-size-sm); }
-.supplier-order-page__facts dd { margin: 0; font-weight: 600; }
+.supplier-order-page tr.supplier-order-page__breakdown td { color: var(--color-muted); font-weight: 400; }
 .supplier-order-page__gap { margin-left: var(--space-1); }
 .supplier-order-page__planned { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }
 .supplier-order-page__share { color: var(--color-muted); font-size: var(--font-size-md); }
