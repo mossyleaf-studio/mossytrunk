@@ -60,7 +60,7 @@ const signOut = () => logoutForm.value.requestSubmit();
                         </DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
                     <DropdownMenuSeparator class="account-menu__separator" />
-                    <DropdownMenuItem class="popover__item" @select="signOut">
+                    <DropdownMenuItem class="popover__item account-menu__sign-out" @select="signOut">
                         <LogOut size="1rem" :stroke-width="1.75" aria-hidden="true" /> {{ t('layout.signOut') }}
                     </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -134,6 +134,7 @@ const signOut = () => logoutForm.value.requestSubmit();
 .account-menu__label-workspace { overflow: hidden; color: var(--color-ink); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .account-menu__label-email { overflow: hidden; color: var(--color-muted); text-overflow: ellipsis; white-space: nowrap; }
 .account-menu__group { padding: var(--space-1) var(--space-3); color: var(--color-subtle); font-size: var(--font-size-xs); font-weight: 600; letter-spacing: 0.05rem; text-transform: uppercase; }
+.account-menu__content .account-menu__sign-out { justify-content: flex-start; gap: var(--space-2); }
 .account-menu__separator { height: 0.0625rem; margin: var(--space-1) 0; background: var(--color-border); }
 .account-menu__content .popover__item[data-state="checked"]::after { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-accent); }
 </style>
