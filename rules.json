@@ -346,7 +346,7 @@
     "onlyCallers": [
         {
             "method": "apply",
-            "pattern": "->atomic(?:ally)?->apply\\(",
+            "pattern": "\\bAtomicChange\\s+\\$",
             "allowed": [
                 "src/Integration/Application/ImportSales/ImportSalesHandler.php",
                 "src/Integration/Application/ReadCatalogue/ReadCatalogueHandler.php",

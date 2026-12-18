@@ -954,11 +954,12 @@ class LocalRulesTest(unittest.TestCase):
     def test_a_handler_applies_an_atomic_change_only_where_it_must_hold_the_workspace_lock(self):
         entry = self.configured("onlyCallers", method="apply")
         config = {"onlyCallers": [entry]}
-        call = "return $this->atomically->apply(fn () => $this->import($service));\n"
-        self.assertEqual(1, len(self.repo("only-callers", [("src/Reference/Application/ChangeReferenceFormat/ChangeReferenceFormatHandler.php", call)], config)))
-        self.assertEqual(1, len(self.repo("only-callers", [("src/Order/Infrastructure/Console/OtherCommand.php", "$this->atomic->apply(fn () => 1);\n")], config)))
-        self.assertEqual([], self.repo("only-callers", [("src/Integration/Application/ImportSales/ImportSalesHandler.php", call)], config))
-        self.assertEqual([], self.repo("only-callers", [("src/Order/Infrastructure/Console/CoverRuleDiscountsCommand.php", "$this->atomic->apply(fn () => 1);\n")], config))
+        injection = "    public function __construct(\n        private AtomicChange $atomicChange,\n    ) {}\n"
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Reference/Application/ChangeReferenceFormat/ChangeReferenceFormatHandler.php", injection)], config)))
+        self.assertEqual(1, len(self.repo("only-callers", [("src/Order/Infrastructure/Console/OtherCommand.php", "private AtomicChange $atomic,\n")], config)))
+        self.assertEqual([], self.repo("only-callers", [("src/Integration/Application/ImportSales/ImportSalesHandler.php", injection)], config))
+        self.assertEqual([], self.repo("only-callers", [("src/Order/Infrastructure/Console/CoverRuleDiscountsCommand.php", "private AtomicChange $atomic,\n")], config))
+        self.assertEqual([], self.repo("only-callers", [("src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php", "final class DoctrineAtomicChange implements AtomicChange\n")], config))
         self.assertEqual([], self.repo("only-callers", [("tests/Functional/Shared/Infrastructure/Persistence/WorkspaceLockTest.php", "$atomic->apply(fn () => 1);\n")], config))
         self.assertEqual([], self.repo("only-callers", [("src/Order/Domain/Order.php", "$order->discounts()->apply($basket->discounts);\n"), ("src/Shared/Presentation/LocaleListener.php", "$this->apply($request, $locale);\n")], config))
         self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry["allowReasons"]])
