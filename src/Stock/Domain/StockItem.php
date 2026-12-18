@@ -155,7 +155,7 @@ class StockItem
         $theirs = new LastCount($other->lastCountId);
         $this->ledger()->countedFrom($moment, $theirs, $mine);
         $other->ledger()->countedFrom($moment, $mine, $theirs);
-        $this->ledger()->addCopiesOf($other->lots(), $this);
+        new AbsorbedLots($this->ledger(), $this)->add($other->lots());
         $this->onHand += $other->onHand;
         $this->lastUnitCostCents ??= $other->lastUnitCostCents;
         $this->lastCountId = new LastCount($this->lastCountId)->orLater($other->lastCountId);

@@ -60,7 +60,8 @@
         "collection": "Collection",
         "variant": "Variante",
         "then": "Alors",
-        "wholeOrder": "Toute la commande"
+        "wholeOrder": "Toute la commande",
+        "save": "Enregistrer la remise"
     },
     "status": {
         "upcoming": "À venir",
@@ -82,7 +83,9 @@
         "pricedOn": "prix du {date}",
         "manual": "Manuelle · toute la commande",
         "conditionsToAction": "Conditions → remise",
-        "active": "Active"
+        "active": "Active",
+        "removeConfirm": "Supprimer la remise",
+        "removeMessage": "Les commandes passées gardent leurs remises."
     },
     "action": {
         "fixedPrice": "pour {price}"

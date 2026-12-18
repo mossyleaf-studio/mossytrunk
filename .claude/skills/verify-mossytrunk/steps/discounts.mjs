@@ -97,7 +97,7 @@ export default async ({ page, shot, fillDate }) => {
 
     await rule(manual).getByRole('button', { name: `Supprimer ${manual}` }).click();
     await shot('discount-delete-confirm');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer la remise' }).click();
     await toast(new RegExp(`Remise « ${manual} » supprimée\\.`));
     await rule(manual).waitFor({ state: 'hidden' });
 

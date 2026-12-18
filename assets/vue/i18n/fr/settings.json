@@ -74,9 +74,11 @@
             "insert": "Insérer {label}",
             "restore": "Revenir au format d'origine",
             "scope": "Appliquer",
-            "renumber": "Renuméroter",
-            "renumberMessage": "Les références existantes seront remplacées par le nouveau format. Ce changement est définitif.",
-            "skuWarning": "Les références des produits servent aussi de SKU sur SumUp et Etsy : réexportez le catalogue SumUp et réécrivez les références sur Etsy après la renumérotation."
+            "renumber": "Renuméroter les {kind}",
+            "renumberMessage": "Les références existantes sont remplacées par le nouveau format, sans retour possible.",
+            "skuWarning": "Les références des produits servent aussi de SKU sur SumUp et Etsy : réexportez le catalogue SumUp et réécrivez les références sur Etsy après la renumérotation.",
+            "save": "Enregistrer le format",
+            "renumberTitle": "Renuméroter les {kind} ?"
         },
         "scope": {
             "future": {
@@ -118,25 +120,24 @@
         "itemsToLink": "{count} article à associer | {count} articles à associer",
         "importSales": "Importer les ventes",
         "items": "Articles",
-        "itemsOf": "Articles {label}",
         "itemLinked": "Article « {label} » associé.",
         "connect": "Connecter la boutique",
         "disconnect": "Déconnecter",
-        "disconnectMessage": "MossyTrunk n'aura plus accès à {label}. Les commandes déjà importées restent.",
+        "disconnectMessage": "Les commandes déjà importées restent.",
         "edit": "Modifier {label}",
         "remove": "Retirer {label}",
-        "removeConfirm": "Retirer",
-        "removeMessage": "Ses accès sont oubliés. Les commandes déjà importées restent.",
+        "removeConfirm": "Retirer le service",
+        "removeMessage": "Ses accès sont oubliés ; les commandes déjà importées restent.",
         "importCatalogue": "Importer le catalogue",
         "catalogueImported": "Catalogue {label} importé : {linked} article sur {read} associé à vos produits. | Catalogue {label} importé : {linked} articles sur {read} associés à vos produits.",
         "catalogueCreated": "{count} produit créé. | {count} produits créés.",
         "catalogueToLink": "{count} article reste à associer. | {count} articles restent à associer.",
         "publishReferences": "Écrire les références sur {label}",
         "publishReferencesConfirm": "Écrire les références",
-        "publishReferencesMessage": "Chaque annonce {label} associée à un produit reçoit sa référence comme SKU (« référence-variante » par variation). Prix, titres, quantités et photos ne changent pas.",
+        "publishReferencesMessage": "Chaque annonce associée reçoit sa référence comme SKU ; prix, titres, stocks et photos ne changent pas.",
         "referencesPublished": "{label} : {updated} annonce mise à jour ({linked} articles associés). | {label} : {updated} annonces mises à jour ({linked} articles associés).",
         "publishCatalogue": "Publier le catalogue",
-        "publishCatalogueMessage": "Le catalogue de {label} est remplacé par celui de MossyTrunk : produits, variantes, prix et stocks. Les produits qui ne sont plus dans MossyTrunk sont retirés de la boutique, les nouveaux arrivent masqués. Les ventes du site sont importées juste avant, pour que le stock envoyé en tienne compte.",
+        "publishCatalogueMessage": "Le catalogue de {label} est remplacé par celui de MossyTrunk ; les nouveaux produits y arrivent masqués.",
         "cataloguePublished": "Catalogue publié sur {label} : {changes}.",
         "catalogueNew": "{count} nouveau produit | {count} nouveaux produits",
         "catalogueUpdated": "{count} mis à jour | {count} mis à jour",
@@ -153,7 +154,10 @@
         "descriptionsNotReached": "{count} produit sans annonce ni variation associée à lui seul | {count} produits sans annonce ni variation associée à eux seuls",
         "descriptionsWithoutText": "{count} annonce sans texte en français ou en anglais | {count} annonces sans texte en français ou en anglais",
         "descriptionsUnlinked": "{count} annonce associée à aucun produit | {count} annonces associées à aucun produit",
-        "descriptionsBundles": "{count} annonce de lot (plusieurs produits ou unités) | {count} annonces de lot (plusieurs produits ou unités)"
+        "descriptionsBundles": "{count} annonce de lot (plusieurs produits ou unités) | {count} annonces de lot (plusieurs produits ou unités)",
+        "publishCatalogueTitle": "Publier le catalogue sur {label} ?",
+        "disconnectTitle": "Déconnecter {label} ?",
+        "disconnectConfirm": "Déconnecter {label}"
     },
     "form": {
         "access": "Accès",
@@ -164,11 +168,11 @@
         "secretKept": "Clé enregistrée ({hint}). Laissez vide pour la garder.",
         "salesContext": "Où rattacher les ventes",
         "unknownItems": "Quand un article est inconnu",
-        "add": "Ajouter {label}"
+        "add": "Ajouter {label}",
+        "save": "Enregistrer le service"
     },
     "modal": {
-        "edit": "Modifier {label}",
-        "add": "Ajouter {label}",
+        "edit": "Modifier le service",
         "addService": "Ajouter un service",
         "otherService": "Autre service"
     },

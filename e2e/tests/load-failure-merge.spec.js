@@ -18,7 +18,7 @@ test('a failed list of orders to merge says so, keeps the merge disabled and off
     const merge = page.getByRole('dialog', { name: 'Fusionner deux commandes' });
 
     await expect(merge.getByRole('alert')).toContainText('Base indisponible');
-    await expect(merge.getByRole('button', { name: 'Fusionner', exact: true })).toBeDisabled();
+    await expect(merge.getByRole('button', { name: 'Fusionner les commandes', exact: true })).toBeDisabled();
 
     await page.unroute('**/api/orders/*/merge-candidates');
     await merge.getByRole('button', { name: 'Réessayer' }).click();

@@ -60,7 +60,8 @@
         "collection": "Collection",
         "variant": "Variant",
         "then": "Then",
-        "wholeOrder": "Whole order"
+        "wholeOrder": "Whole order",
+        "save": "Save the discount"
     },
     "status": {
         "upcoming": "Upcoming",
@@ -82,7 +83,9 @@
         "pricedOn": "prices of {date}",
         "manual": "Manual · whole order",
         "conditionsToAction": "Conditions → discount",
-        "active": "Active"
+        "active": "Active",
+        "removeConfirm": "Delete the discount",
+        "removeMessage": "Past orders keep their discounts."
     },
     "action": {
         "fixedPrice": "for {price}"

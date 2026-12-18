@@ -108,7 +108,14 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
                 />
                 <span v-else class="discount-rule-list__muted">{{ t('discounts.status.expired') }}</span>
                 <IconButton :icon="Pencil" :label="t('discounts.list.edit', { name: rule.name })" @click="emit('edit', rule)" />
-                <ConfirmButton :icon="Trash2" :label="t('discounts.list.remove', { name: rule.name })" @confirm="emit('remove', rule)" />
+                <ConfirmButton
+                    destructive
+                    :icon="Trash2"
+                    :label="t('discounts.list.remove', { name: rule.name })"
+                    :confirm-label="t('discounts.list.removeConfirm')"
+                    :message="t('discounts.list.removeMessage')"
+                    @confirm="emit('remove', rule)"
+                />
             </td>
         </tr>
     </DataTable>

@@ -32,8 +32,10 @@ const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 's
             <div v-if="editable" class="release-timeline__actions">
                 <IconButton :icon="Pencil" :label="t('planning.timeline.edit', { day: formatDate(release.day) })" @click="emit('edit')" />
                 <ConfirmButton
+                    destructive
                     :label="t('planning.timeline.cancel')"
-                    :confirm-label="t('planning.timeline.cancel')"
+                    :title="t('planning.timeline.cancelTitle', { day: formatDate(release.day) })"
+                    :cancel-label="t('planning.timeline.keep')"
                     :message="t('planning.timeline.cancelMessage')"
                     @confirm="emit('cancel')"
                 />

@@ -38,7 +38,7 @@ useFormDirty(dirty, () => change);
             <FormError v-if="errors.form">{{ errors.form }}</FormError>
             <p class="channel-batch-price-form__intro">{{ t('channels.prices.batchIntro', products.length) }}</p>
             <BatchChannelPrice v-model="change" :channels="channels" :products="products" :errors="errors" fixed-target />
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
                 <BaseButton type="submit" :loading="saving">{{ t('channels.prices.apply', products.length) }}</BaseButton>
             </FormActions>

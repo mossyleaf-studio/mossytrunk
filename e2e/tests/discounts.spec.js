@@ -57,7 +57,7 @@ test('create "2 prints and 1 sticker for 15 €", start it today and delete it',
     await expect(item.getByRole('switch')).toBeChecked();
 
     await item.getByRole('button', { name: 'Supprimer' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer la remise' }).click();
     await expect(item).toHaveCount(0);
 });
 

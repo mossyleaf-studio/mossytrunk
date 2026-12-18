@@ -65,8 +65,10 @@ const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.sta
                 <template v-if="editable">
                     <IconButton :icon="Pencil" :label="t('planning.restock.item.edit', { supplier: item.supplier.name })" @click="emit('edit', item)" />
                     <ConfirmButton
+                        destructive
                         :icon="Trash2"
                         :label="t('planning.restock.item.cancel', { supplier: item.supplier.name })"
+                        :title="t('planning.restock.item.cancelTitle', { item: t('planning.restock.item.title', { supplier: item.supplier.name }) })"
                         :confirm-label="t('planning.restock.item.confirmCancel')"
                         :message="t('planning.restock.item.cancelMessage')"
                         @confirm="emit('cancel', item)"

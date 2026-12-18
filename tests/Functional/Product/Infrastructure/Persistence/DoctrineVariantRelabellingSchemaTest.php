@@ -13,7 +13,7 @@ final class DoctrineVariantRelabellingSchemaTest extends KernelTestCase
 {
     private const array VARIANT_COLUMNS_RELABELLED_ELSEWHERE = ['discount_condition_target'];
 
-    private const array JSON_COLUMNS_RELABELLED = ['order.applied_discounts'];
+    private const array JSON_COLUMNS_RELABELLED = ['order.applied_discounts', 'order_line.takings', 'order_supply.takings', 'stock_check_line.moves'];
 
     private const array JSON_COLUMNS_WITHOUT_A_VARIANT_OF_AN_ORDERED_ITEM = [
         'design_declination.adaptations',
@@ -23,8 +23,6 @@ final class DoctrineVariantRelabellingSchemaTest extends KernelTestCase
         'gabarit.variants',
         'order.channel_charges',
         'order.channel_rates',
-        'order_line.takings',
-        'order_supply.takings',
         'planning_settings.steps',
         'product.variants',
         'product_type.archived_variants',

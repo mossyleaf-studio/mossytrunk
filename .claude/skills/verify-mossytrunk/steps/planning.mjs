@@ -28,7 +28,7 @@ export default async ({ page, shot, choose }) => {
     await choose(dialog.getByRole('combobox', { name: 'Événement' }), 'Salon fantastique');
     await fillNumber(dialog.getByRole('spinbutton', { name: 'Délai de commande (jours)' }), '30');
     await shot('planning-restock-filled');
-    await dialog.getByRole('button', { name: 'Préparer', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await toast('Réassort chez Atelier Textile préparé.');
     await dialog.waitFor({ state: 'hidden' });
     await openLater();

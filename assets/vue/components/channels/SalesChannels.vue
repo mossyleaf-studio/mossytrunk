@@ -32,8 +32,10 @@ const emit = defineEmits(['edit', 'remove']);
                 <IconButton :icon="Pencil" :label="t('channels.edit', { name: channel.name })" @click="emit('edit', channel)" />
                 <ConfirmButton
                     v-if="!channel.main"
+                    destructive
                     :icon="Trash2"
                     :label="t('channels.remove', { name: channel.name })"
+                    :confirm-label="t('channels.removeConfirm')"
                     :message="t('channels.removeMessage')"
                     @confirm="emit('remove', channel)"
                 />

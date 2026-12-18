@@ -127,13 +127,13 @@ onMounted(reload);
                         @edit="modals.openRelease()"
                         @cancel="releases.cancelled(selected.collection.name, collectionRelease)"
                     />
-
                     <footer v-if="selected" class="actions-row">
                         <template v-if="selected.collection">
                             <ConfirmButton
-                                :icon="Trash2"
+                                destructive :icon="Trash2"
                                 :label="t('designs.page.removeCollection', { name: selected.collection.name })"
-                                :message="t('designs.page.removeCollectionMessage', { count: selected.designs.length }, selected.designs.length)"
+                                :consequence="t('designs.page.removeCollectionConsequence', { count: selected.designs.length }, selected.designs.length)"
+                                :message="t('designs.page.removeCollectionMessage')" :confirm-label="t('designs.page.removeCollectionConfirm')"
                                 @confirm="onRemoveCollection(selected.collection)"
                             />
                             <BaseButton variant="ghost" @click="modals.openCollection(selected.collection)">{{ t('common.edit') }}</BaseButton>
@@ -142,10 +142,10 @@ onMounted(reload);
                         <BaseButton variant="secondary" @click="modals.newDesign(selected.collection?.id ?? '')">{{ t('designs.page.addDesign') }}</BaseButton>
                         <ConfirmButton
                             v-if="selected.collection?.readyToValidate"
-                            variant="primary"
-                            :label="t('designs.page.validateCollection')"
-                            :confirm-label="t('designs.page.validate')"
-                            :message="t('designs.page.validateCollectionMessage', { name: selected.collection.name, count: selected.open }, selected.open)"
+                            variant="primary" :label="t('designs.page.validateCollection')"
+                            :title="t('designs.page.validateTitle', { name: selected.collection.name })"
+                            :consequence="t('designs.page.validateConsequence', { count: selected.open }, selected.open)"
+                            :message="t('designs.page.validateCollectionMessage')" :confirm-label="t('designs.page.validateConfirm', { count: selected.open }, selected.open)"
                             @confirm="onValidateCollection(selected.collection)"
                         />
                     </footer>

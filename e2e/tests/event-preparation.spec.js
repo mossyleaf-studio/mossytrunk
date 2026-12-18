@@ -68,14 +68,14 @@ test('an event overrides the margin and shows its ready-by day', async ({ page, 
     await expect(margin).toHaveValue('');
     await expect(margin).toHaveAttribute('placeholder', '3');
     await setMargin(margin, 2);
-    await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await dialog.getByRole('button', { name: "Enregistrer l'événement", exact: true }).click();
     await expect(page.getByTestId('toast')).toContainText(`Événement « ${event.name} » mis à jour.`);
 
     await expect(preparation).toContainText(`Prêt le ${dayBefore(event.startDate, 2)} · 2 jours avant`);
 
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     await setMargin(margin, 0);
-    await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await dialog.getByRole('button', { name: "Enregistrer l'événement", exact: true }).click();
     await expect(preparation).toContainText(`Prêt le ${dayBefore(event.startDate, 0)} · le jour même`);
 });
 
@@ -109,7 +109,7 @@ test('prepare a restock from the event page, ordered a lead time before its read
     await expect(dialog.getByRole('combobox', { name: 'Événement' })).toHaveCount(0);
     await choose(page, dialog.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
     await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande (jours)' })).toHaveValue('7');
-    await dialog.getByRole('button', { name: 'Préparer', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} préparé.`);
 
     const restock = preparation.getByRole('listitem').filter({ hasText: supplier.name });

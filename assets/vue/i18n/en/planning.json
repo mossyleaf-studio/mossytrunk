@@ -25,17 +25,20 @@
         "noEvent": "No upcoming event.",
         "steps": "Steps",
         "stepsHint": "In order: the last step ends the day before the date, or on the day everything must be ready for an event.",
-        "plan": "Plan"
+        "plan": "Plan the release",
+        "save": "Save the release"
     },
     "timeline": {
         "label": "Release planning",
         "releaseOn": "Release on {day}",
         "edit": "Edit the release of {day}",
         "cancel": "Cancel the release",
-        "cancelMessage": "The planning and its ticked steps will be deleted.",
+        "cancelMessage": "The planning and its ticked steps are deleted.",
         "noSteps": "No steps to prepare.",
         "perDesign": "· {total} day in all ({days} per design) | · {total} days in all ({days} per design)",
-        "waiting": "· waiting (production, delivery…)"
+        "waiting": "· waiting (production, delivery…)",
+        "cancelTitle": "Cancel the release of {day}?",
+        "keep": "Keep the release"
     },
     "states": {
         "done": "Done",
@@ -73,8 +76,9 @@
             "notePlaceholder": "E.g. holo stickers",
             "leadTime": "Order lead time (days)",
             "leadTimeHint": "Pre-filled with the supplier's lead time.",
-            "submit": "Prepare",
-            "event": "Event"
+            "submit": "Prepare the restock",
+            "event": "Event",
+            "save": "Save the restock"
         },
         "item": {
             "title": "Order from {supplier}",
@@ -85,7 +89,8 @@
             "edit": "Edit the restock {supplier}",
             "cancel": "Delete the restock {supplier}",
             "cancelMessage": "The restock will be removed from the planning.",
-            "confirmCancel": "Delete the restock"
+            "confirmCancel": "Delete the restock",
+            "cancelTitle": "Delete the restock of {item}?"
         },
         "states": {
             "late": "Late",

@@ -88,7 +88,7 @@ test('create a supply from the order form, correct the order once received, then
     await productForm.getByRole('radio', { name: /^Fourniture/ }).click();
     await choose(page, productForm.getByRole('combobox', { name: 'Type' }), type.name);
     await productForm.getByLabel('Nom').fill(sleeve);
-    await productForm.getByRole('button', { name: 'Ajouter le produit' }).click();
+    await productForm.getByRole('button', { name: 'Ajouter la fourniture' }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Produit « ${sleeve} » créé`);
     await expect(form.getByRole('combobox', { name: 'Produit' })).toHaveValue(sleeve);
     await form.getByRole('spinbutton', { name: 'Quantité commandée' }).fill('100');

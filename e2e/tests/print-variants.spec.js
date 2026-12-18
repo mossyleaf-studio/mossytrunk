@@ -42,7 +42,7 @@ test('a design drops A4 from its Print declination, and a discount on A3 prints 
     await expect(page.getByTestId('toast').last()).toContainText(`Déclinaison « ${gabarit} » enregistrée.`);
 
     await page.getByRole('button', { name: "Sortir de l'atelier" }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Créer les produits' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Créer 1 produit' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('1 produit créé');
     await expect(card).toContainText('A5 / A3');
 

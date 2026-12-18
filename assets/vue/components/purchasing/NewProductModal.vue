@@ -29,7 +29,7 @@ async function onSaved(name) {
 </script>
 
 <template>
-    <FormModal v-model:open="open" :title="t('purchasing.form.newProductTitle')">
+    <FormModal v-model:open="open" size="lg" :title="t('purchasing.form.newProductTitle')">
         <ProductForm v-if="open" :product="null" :submit="submit" @saved="onSaved" @cancel="open = false" />
     </FormModal>
 </template>

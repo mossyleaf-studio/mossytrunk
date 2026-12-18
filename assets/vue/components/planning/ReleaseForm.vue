@@ -56,9 +56,9 @@ const { settle } = useFormDirty(dirty, () => [moment.value, day.value, eventId.v
             <FormSection :title="t('planning.form.steps')" :description="t('planning.form.stepsHint')">
                 <StepListEditor v-model="steps" />
             </FormSection>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ release ? t('common.save') : t('planning.form.plan') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ release ? t('planning.form.save') : t('planning.form.plan') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

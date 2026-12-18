@@ -80,8 +80,6 @@ final class Shelf
     private Supplier $supplier;
     private \DateTimeImmutable $now;
     public bool $wentNegative = false;
-    public bool $productMoved = false;
-    public bool $parcelMergedAfterAMove = false;
 
     public function __construct(callable $stub)
     {
@@ -152,7 +150,7 @@ final class Shelf
             'refund' => $this->refund($step[1]),
             'merge orders' => $this->mergeOrders($step[1], $step[2]),
             'delete' => $this->delete($step[1]),
-            'count' => $this->takeCount($step[1], $step[2], $step[3]),
+            'count' => $this->takeCount($step[1], $step[2], $step[3], $step[4] ?? null, $step[5] ?? 0),
             'class the gap' => $this->classTheGap($step[1], $step[2]),
             'move' => $this->move($step[1], $step[2]),
         };
@@ -289,7 +287,6 @@ final class Shelf
             $this->received[$parcel][$name] = ($this->received[$parcel][$name] ?? 0) + $units;
         }
         unset($this->parcels[$absorbed], $this->received[$absorbed]);
-        $this->parcelMergedAfterAMove = $this->parcelMergedAfterAMove || $this->productMoved;
     }
 
     /**
@@ -430,13 +427,16 @@ final class Shelf
         return array_find($this->products, static fn (Product $product): bool => $product->id()->equals($id));
     }
 
-    private function takeCount(string $event, string $name, int $counted): void
+    private function takeCount(string $event, string $name, int $counted, ?string $other = null, int $otherCounted = 0): void
     {
-        if (!$this->isOffered($name)) {
+        $counts = array_filter([$name => $counted, ...(null === $other ? [] : [$other => $otherCounted])], fn (int $units, string $each): bool => $this->isOffered($each), \ARRAY_FILTER_USE_BOTH);
+        if ([] === $counts) {
             return;
         }
-        $this->checks[] = StockCheck::take($this->events[$event]->workspace(), $this->events[$event]->id(), $this->now, [new StockCount($this->item($name), $counted, Money::cents(50))]);
-        $this->expected[$name] = $counted;
+        $this->checks[] = StockCheck::take($this->events[$event]->workspace(), $this->events[$event]->id(), $this->now, array_map(fn (string $each, int $units): StockCount => new StockCount($this->item($each), $units, Money::cents(50)), array_keys($counts), $counts));
+        foreach ($counts as $each => $units) {
+            $this->expected[$each] = $units;
+        }
         foreach ($this->orders as $number => $order) {
             $this->countedSince[$number] = true;
         }
@@ -464,8 +464,10 @@ final class Shelf
         if (!$this->isOffered($from)) {
             return;
         }
-        $this->productMoved = true;
         $this->keeper->move($this->products[$source], $variant, $this->products[$target], $targetVariant);
+        foreach ($this->parcels as $parcel) {
+            $parcel->moveItem(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
+        }
         foreach ($this->orders as $order) {
             $order->moveSales(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
         }

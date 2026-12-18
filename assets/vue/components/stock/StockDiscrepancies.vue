@@ -41,8 +41,8 @@ const missedSales = computed(() => open.value.reduce((sum, line) => sum + line.m
                     <ConfirmButton
                         variant="ghost"
                         :label="t('stock.discrepancies.dismiss')"
-                        :message="t('stock.discrepancies.dismissMessage', { label: line.label })"
-                        :confirm-label="t('stock.discrepancies.dismissConfirm')"
+                        :title="t('stock.discrepancies.dismissTitle', { label: line.label })"
+                        :message="t('stock.discrepancies.dismissMessage')"
                         @confirm="emit('dismiss', line)"
                     />
                 </li>

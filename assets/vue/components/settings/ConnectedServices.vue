@@ -86,7 +86,7 @@ function status(service) {
                 <ConfirmButton
                     v-if="service.publishesCatalogue && isReady(service)"
                     :label="t('settings.connected.publishCatalogue')"
-                    :confirm-label="t('settings.connected.publishCatalogue')"
+                    :title="t('settings.connected.publishCatalogueTitle', { label: service.label })"
                     :message="t('settings.connected.publishCatalogueMessage', { label: service.label })"
                     :loading="publishing === service.key"
                     :disabled="importingSales === service.key"
@@ -102,12 +102,14 @@ function status(service) {
                 <ConfirmButton
                     v-if="service.connection.authorized"
                     :label="t('settings.connected.disconnect')"
-                    :confirm-label="t('settings.connected.disconnect')"
+                    :title="t('settings.connected.disconnectTitle', { label: service.label })"
+                    :confirm-label="t('settings.connected.disconnectConfirm', { label: service.label })"
                     :message="t('settings.connected.disconnectMessage', { label: service.label })"
                     @confirm="emit('disconnect', service)"
                 />
                 <IconButton :icon="Pencil" :label="t('settings.connected.edit', { label: service.label })" @click="emit('edit', service)" />
                 <ConfirmButton
+                    destructive
                     :icon="Trash2"
                     :label="t('settings.connected.remove', { label: service.label })"
                     :confirm-label="t('settings.connected.removeConfirm')"

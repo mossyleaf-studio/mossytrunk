@@ -85,9 +85,9 @@ useFormDirty(dirty, () => lines);
                     <Plus size="1rem" aria-hidden="true" /> {{ t('orders.supplies.addLine') }}
                 </BaseButton>
             </FormSection>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ t('common.add') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ t('orders.supplies.submit') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

@@ -38,8 +38,10 @@ const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
             <BaseButton v-if="!restock.ordered" variant="secondary" :href="orderRestockUrl(restock)">{{ t('planning.restock.item.order') }}</BaseButton>
             <IconButton v-if="editable" :icon="Pencil" :label="t('planning.restock.item.edit', { supplier: restock.supplier.name })" @click="emit('edit', restock)" />
             <ConfirmButton
+                destructive
                 :icon="Trash2"
                 :label="t('planning.restock.item.cancel', { supplier: restock.supplier.name })"
+                :title="t('planning.restock.item.cancelTitle', { item: t('planning.restock.item.title', { supplier: restock.supplier.name }) })"
                 :confirm-label="t('planning.restock.item.confirmCancel')"
                 :message="t('planning.restock.item.cancelMessage')"
                 @confirm="emit('cancel', restock)"

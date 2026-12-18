@@ -13,7 +13,7 @@ test('restock a product twice and read its lots, oldest first', async ({ page, r
 
     for (const [quantity, total] of [['10', '5'], ['10', '10']]) {
         await rowAction(page, product.name, 'Réapprovisionner', row);
-        const form = page.getByRole('dialog', { name: `Réapprovisionner ${product.name}` }).locator('form');
+        const form = page.getByRole('dialog', { name: 'Réapprovisionner' }).locator('form');
         await form.getByRole('spinbutton', { name: 'Quantité reçue' }).fill(quantity);
         await form.getByLabel('Total payé').fill(total);
         await form.getByRole('button', { name: 'Ajouter au stock' }).click();
@@ -25,7 +25,7 @@ test('restock a product twice and read its lots, oldest first', async ({ page, r
     await expect(row).toContainText('0,75');
 
     await row.getByRole('button', { name: `Historique de la réserve de ${product.name}` }).click();
-    const history = page.getByRole('dialog', { name: `Réserve de ${product.name}` });
+    const history = page.getByRole('dialog', { name: 'Réserve' });
     const lots = history.getByRole('list', { name: 'Stock restant, du plus ancien au plus récent' }).getByRole('listitem');
     await expect(lots).toHaveCount(2);
     await expect(lots.first()).toContainText('0,50');
@@ -52,7 +52,7 @@ test('an inventory with missing units flags a missing order until it is dismisse
     await expect(banner).toContainText('24,00');
 
     await banner.getByRole('button', { name: "Classer l'écart" }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Classer' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: "Classer l'écart" }).click();
     await expect(banner).toHaveCount(0);
 });
 
