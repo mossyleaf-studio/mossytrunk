@@ -17,15 +17,17 @@ export default async ({ page, shot, choose }) => {
     await shot('dashboard');
 
     for (const [label, address] of [
-        ["Voir les produits sans coût d'achat", 'purchase-price=missing'],
-        ['Voir les produits à réapprovisionner', 'stock=low'],
+        ["Voir les articles sans coût d'achat", 'purchase-price=missing'],
+        ["Voir les fournitures sans coût d'achat", 'purchase-price=missing&kind=supply'],
+        ['Voir les articles à réapprovisionner', 'stock=low'],
+        ['Voir les fournitures à réapprovisionner', 'stock=low&kind=supply'],
     ]) {
         const warning = page.getByRole('region', { name: 'À traiter', exact: true }).getByRole('link', { name: label });
         if (await warning.count()) {
             await warning.click();
             await page.waitForURL(new RegExp(address));
             await page.getByRole('heading', { name: 'Produits', exact: true }).first().waitFor();
-            await shot(`warning-${address.split('=')[0]}`);
+            await shot(`warning-${address.replace(/[=&]/g, '-')}`);
             console.log(`proof: warning link "${label}" opens /products?${address}`);
             await open();
         } else {

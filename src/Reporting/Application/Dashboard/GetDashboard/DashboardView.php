@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Reporting\Application\Dashboard\GetDashboard;
 
+use App\Reporting\Application\CatalogueAlertCounts;
+
 final readonly class DashboardView
 {
     /**
@@ -24,9 +26,7 @@ final readonly class DashboardView
         public array $events,
         public array $products,
         public array $types,
-        public int $productsWithoutCost,
-        public int $productsLowOnStock = 0,
-        public int $productsOutOfStock = 0,
+        public CatalogueAlertCounts $alerts,
     ) {
     }
 }

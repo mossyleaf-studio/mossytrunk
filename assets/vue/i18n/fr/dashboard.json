@@ -63,13 +63,26 @@
         "planningLink": "Planning →",
         "seePlanning": "Voir le planning",
         "orderLink": "Passer la commande →",
-        "withoutCost": "{count} produit sans coût d'achat | {count} produits sans coût d'achat",
+        "withoutCost": {
+            "article": "{count} article sans coût d'achat | {count} articles sans coût d'achat",
+            "supply": "{count} fourniture sans coût d'achat | {count} fournitures sans coût d'achat"
+        },
         "withoutCostContext": "le résultat est surestimé",
         "seeLink": "Voir →",
-        "seeWithoutCost": "Voir les produits sans coût d'achat",
+        "seeWithoutCost": {
+            "article": "Voir les articles sans coût d'achat",
+            "supply": "Voir les fournitures sans coût d'achat"
+        },
         "outOfStock": "{count} stock négatif | {count} stocks négatifs",
         "lowOnStock": "{count} stock bas | {count} stocks bas",
+        "kinds": {
+            "article": "Articles",
+            "supply": "Fournitures"
+        },
         "restockLink": "Réapprovisionner →",
-        "seeLowOnStock": "Voir les produits à réapprovisionner"
+        "seeLowOnStock": {
+            "article": "Voir les articles à réapprovisionner",
+            "supply": "Voir les fournitures à réapprovisionner"
+        }
     }
 }
