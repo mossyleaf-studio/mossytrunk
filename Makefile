@@ -22,10 +22,20 @@ E2E_RESET = $(DC) --profile e2e restart php-e2e && \
 E2E_SEED =
 E2E_LANES ?= 4
 RULES_BEFORE = rules-test
+PHPUNIT_PROCESSES ?= $(if $(CI),4,6)
 
 include common.mk
 
-.PHONY: lint-js rules-test test-timing mutation soak smoke-prod
+.PHONY: lint-js rules-test db-test-copies test-timing mutation soak smoke-prod
+
+crap: PHPUNIT = php -d pcov.enabled=1 vendor/bin/paratest --processes=$(PHPUNIT_PROCESSES) --passthru-php='-d pcov.enabled=1'
+test: db-test-copies
+
+db-test-copies: db-test ## One copy of the test database per parallel PHPUnit process
+	process=1; while [ $$process -le $(PHPUNIT_PROCESSES) ]; do \
+		$(EXEC) database psql -U $(POSTGRES_USER) -d postgres -q -c "DROP DATABASE IF EXISTS app_test$$process" -c "CREATE DATABASE app_test$$process TEMPLATE app_test" || exit 1; \
+		process=$$((process + 1)); \
+	done
 
 test-timing: db-test ## Wall-clock budgets of the heavy pages (#[Group('timing')]), without coverage
 	$(PHP) php bin/phpunit --group timing
