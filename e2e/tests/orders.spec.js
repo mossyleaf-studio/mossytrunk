@@ -3,6 +3,7 @@ import { pickOption } from './support/multiSelect.js';
 import { fillDate } from './support/date.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
+import { SIZES, expectNothingUnderSelectionBar } from './support/layout.js';
 import { createDiscountRule, createEvent, createProduct, placeOrder } from './support/api.js';
 
 test('place an order with automatic bundle discount', async ({ page, request }) => {
@@ -246,6 +247,8 @@ test('delete orders with one hidden by a search, the confirmation naming it', as
     await page.getByLabel('Rechercher une commande').fill(first.reference);
     await expect(page.getByRole('row').filter({ hasText: hidden.reference })).toHaveCount(0);
     await expect(bar).toContainText('1 commande sélectionnée');
+    const box = await bar.boundingBox();
+    expect(box.y + box.height).toBeGreaterThan(page.viewportSize().height - 40);
     await page.getByRole('checkbox', { name: `Sélectionner la commande ${first.reference}` }).check();
     await expect(bar).toContainText('2 commandes sélectionnées');
     await expect(bar).toContainText('dont 1 masquée par les filtres');
@@ -458,4 +461,18 @@ test('the table header stays visible while the page scrolls through a 60-row pag
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await expect(header).toBeInViewport();
     expect(await header.evaluate((cell) => Math.round(cell.getBoundingClientRect().top))).toBeLessThan(2);
+});
+
+test('on a phone the selection bar never covers the control being tabbed to', async ({ page, request }) => {
+    const event = await createEvent(request);
+    const sticker = await createProduct(request, { name: unique('Sticker') });
+    for (let minute = 0; minute < 8; minute += 1) {
+        await placeOrder(request, `${event.startDate}T10:0${minute}`, [{ product: sticker }]);
+    }
+    await page.setViewportSize(SIZES.phone);
+
+    await page.goto(`/orders?event=${event.id}`);
+    await page.getByRole('checkbox', { name: /^Sélectionner la commande/ }).first().check();
+    await expect(page.getByRole('region', { name: 'Sélection' })).toBeVisible();
+    await expectNothingUnderSelectionBar(page, 30);
 });

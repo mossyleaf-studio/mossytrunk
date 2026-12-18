@@ -12,7 +12,7 @@ The catalogue (articles and supplies), product types with variants, per-product 
 - `types`: "Types de produit": list, "Ajouter un type" (Nom, Couleur from 12 colours + custom, Variantes with up, down, rename, remove, archive, "Code et affichage": Code, "Préfixer le nom des produits"), edit, archive, delete; "Types archivés".
 - `type-on-the-fly`: "＋ Créer un type…" in the product form.
 - `restock`: row menu "Actions : {nom}" then "Réapprovisionner": Variante, Quantité reçue, Total payé, Coût unitaire, "Ajouter au stock"; toast "{n} unités ajoutées au stock de « … »."
-- `history`: row action "Historique de la réserve de {nom}": lots from oldest to newest with Date, Origine (Achat, Commande fournisseur, Inventaire, Retour de commande), Reçus, Restants, Coût unitaire; bar "Vendu en premier" to "Reçu en dernier".
+- `history`: row action "Historique de la réserve de {nom}": lots from oldest to newest with Date, Origine (Achat, Commande fournisseur, Inventaire, Retour de commande), Reçus, Restants, Coût unitaire; bar "Vendu en premier" to "Reçu en dernier"; paginated (20, 50 or 100 per page) above 20 lots.
 - `edit`: row action "Modifier {nom}" (same form).
 - `archive`: row menu items "Archiver" / "Désarchiver": a product leaves the sale lists; "Type archivé" tag.
 - `delete`: row menu item "Supprimer" (last, red) with confirmation "Supprimer {nom}"; past orders keep their lines.
