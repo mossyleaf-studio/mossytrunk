@@ -1221,6 +1221,11 @@
                 "src/Integration/Presentation/Web/ServiceCallbackController.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing",
                 "src/Identity/Presentation/Web/Security/LoginCheckController.php": "the redirect back from mossyleaf accounts is a GET by protocol: AccountsAuthenticator runs SignInHandler, which saves through AtomicChange under the lock of the workspace the user joins or already belongs to, and a refused sign-in saves nothing"
             }
+        },
+        {
+            "paths": ["assets/vue/*.vue", "assets/styles/*.css"],
+            "pattern": "grid-template-columns:\\s*1fr\\s*[;}]",
+            "reason": "a single column is minmax(0, 1fr): a bare 1fr grows with its widest content, and the page clips what goes past the screen on a phone"
         }
     ]
 }
