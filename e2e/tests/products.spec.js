@@ -235,9 +235,24 @@ test('a long collection name shows whole, without cutting the page', async ({ pa
     await expect(cell).toBeVisible();
     expect(await cell.evaluate((td) => td.scrollWidth <= td.clientWidth)).toBe(true);
     await page.setViewportSize({ width: 1280, height: 900 });
-    expect(await page.getByRole('table').evaluate((table) => table.offsetWidth - table.closest('.data-table').clientWidth)).toBeLessThanOrEqual(0);
+    expect(await page.getByRole('table').evaluate((table) => table.offsetWidth - table.closest('.data-table__scroll').clientWidth)).toBeLessThanOrEqual(0);
     expect(await cell.evaluate((td) => td.offsetHeight)).toBeLessThanOrEqual(52);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('the pagination keeps the margin of its card at every width', async ({ page, request }) => {
+    for (let index = 0; index < 21; index++) await createProduct(request);
+
+    for (const width of [1440, 1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/products');
+        const margins = await page.locator('.table-pagination').evaluate((pagination) => {
+            const card = pagination.closest('.card').getBoundingClientRect();
+            const own = pagination.getBoundingClientRect();
+            return [own.left - card.left, card.right - own.right].map(Math.round);
+        });
+        expect(margins).toEqual([25, 25]);
+    }
 });
 
 test('the list shows the main channel price alone and the sales last', async ({ page, request }) => {

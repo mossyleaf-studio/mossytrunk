@@ -153,7 +153,6 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 .product-list__row--selected :deep(.data-table__cell--actions) { background: var(--color-accent-soft); }
 .product-list__name { --column-max: 10rem; min-width: 8rem; }
 .product-list__variants { --column-max: 4.5rem; }
-.product-list.data-table { margin-inline: calc(-1 * var(--space-5)); }
 .product-list.data-table :deep(th),
 .product-list.data-table :deep(td) { padding-inline: var(--space-2); }
 .product-list.data-table :deep(:is(th, td):first-child) { padding-inline-start: var(--space-4); }
@@ -177,7 +176,8 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 .product-list__on-hand:hover { border-bottom-color: var(--color-ink); }
 .product-list__flag { margin-right: var(--space-1); }
 
-@media (max-width: 80rem) {
+@media (max-width: 87.5rem) {
+    .product-list :deep(.data-table__scroll) { margin-inline: calc(-1 * var(--space-5)); }
     .product-list.data-table :deep(th),
     .product-list.data-table :deep(td) { padding-inline: var(--space-1); }
 }
