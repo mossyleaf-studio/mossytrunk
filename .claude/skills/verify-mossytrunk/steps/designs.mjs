@@ -89,6 +89,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await page.getByRole('button', { name: 'Verify carte', exact: true }).click();
     await said('Décliné en « Verify carte ».');
     const carte = page.getByRole('article', { name: 'Verify carte' });
+    await carte.getByRole('button', { name: /Modifier le produit/ }).click();
     await carte.getByLabel('Nom du produit').fill('Verify Alpha carte');
     await shot('declination-filled');
     await carte.getByRole('button', { name: 'Enregistrer la déclinaison' }).click();

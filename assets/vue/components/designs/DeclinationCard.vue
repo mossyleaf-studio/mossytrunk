@@ -1,7 +1,7 @@
 <script setup>
-import { computed } from 'vue';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Trash2 } from '@lucide/vue';
+import { Pencil, Trash2 } from '@lucide/vue';
 import { useMutationBusy } from '../../composables/useMutation.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
@@ -10,8 +10,9 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
+import IconButton from '../ui/IconButton.vue';
+import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import ProductTag from '../products/ProductTag.vue';
 import VariantPicker from '../products/VariantPicker.vue';
 import { useFormFrom } from '../../composables/useFormFrom.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
@@ -25,7 +26,8 @@ const props = defineProps({
 const emit = defineEmits(['tick', 'withdraw', 'saved']);
 const { t } = useI18n();
 const busy = useMutationBusy();
-const { types, variantsOf } = useProductTypes();
+const { variantsOf } = useProductTypes();
+const editing = ref(false);
 
 const { form, dirty, settle } = useFormFrom(() => props.declination, (declination) => ({
     productName: declination.productName,
@@ -35,19 +37,17 @@ const { form, dirty, settle } = useFormFrom(() => props.declination, (declinatio
 const { saving, errors, run } = useFormSubmit('productName');
 
 const done = (adaptation) => props.declination.doneAdaptations.includes(adaptation);
-const typePrefix = computed(() => (props.declination.gabarit.prefixesNames ? props.declination.gabarit.typeName : null));
-const typeColor = computed(() => types.value.find((type) => type.id === props.declination.gabarit.typeId)?.color ?? null);
-const displayName = computed(() => (form.productName.trim() ? [typePrefix.value, form.productName.trim()].filter(Boolean).join(' ') : ''));
 
 async function onSubmit() {
     if (!(await run(() => props.submit({ ...form })))) return;
     settle();
+    editing.value = false;
     emit('saved');
 }
 </script>
 
 <template>
-    <article :class="['declination', { 'declination--ready': declination.ready }]" :aria-label="declination.gabarit.name">
+    <article class="declination" :aria-label="declination.gabarit.name">
         <header class="declination__header">
             <h3 class="declination__gabarit">{{ declination.gabarit.name }}</h3>
             <a v-if="declination.productId" :href="`/products/${declination.productId}`" class="declination__product-link">{{ t('designs.declination.seeProduct') }}</a>
@@ -71,10 +71,19 @@ async function onSubmit() {
         </section>
         <p v-else class="declination__none">{{ t('designs.declination.noAdaptations') }}</p>
 
-        <ProductTag v-if="locked" :name="declination.displayName" :price="declination.sellingPrice" :variants="declination.variants" :color="typeColor" />
-        <form v-else class="declination__form" novalidate @submit.prevent="onSubmit">
+        <div class="declination__becomes">
+            <p class="declination__line">
+                <span class="declination__muted">{{ t('designs.declination.becomes') }}</span>
+                <span aria-hidden="true">·</span>
+                <strong class="declination__name">{{ declination.displayName }}</strong>
+                <span aria-hidden="true">·</span>
+                <MoneyAmount :cents="declination.sellingPrice" />
+                <span v-if="declination.variants.length" class="declination__muted">{{ declination.variants.join(' / ') }}</span>
+            </p>
+            <IconButton v-if="!locked" :icon="Pencil" :label="t('designs.declination.edit', { name: declination.displayName })" :aria-expanded="editing" @click="editing = !editing" />
+        </div>
+        <form v-if="!locked && editing" class="declination__form" novalidate @submit.prevent="onSubmit">
             <fieldset class="form-lock" :disabled="saving">
-                <ProductTag :name="displayName" :price="form.sellingPrice" :variants="form.variants" :color="typeColor" />
                 <FormSection>
                     <FormField :label="t('designs.declination.productName')" :error="errors.productName">
                         <input v-model="form.productName" type="text">
@@ -95,14 +104,17 @@ async function onSubmit() {
 </template>
 
 <style scoped>
-.declination { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border: 0.0625rem solid var(--color-border); border-top: 0.25rem solid var(--color-warning); border-radius: var(--radius); background: var(--color-surface); }
-.declination--ready { border-top-color: var(--color-accent); }
+.declination { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .declination__header { display: flex; align-items: center; gap: var(--space-2); }
 .declination__gabarit { flex: 1; margin: 0; font-size: var(--font-size-lg); }
 .declination__checklist { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius); background: var(--color-bg); }
 .declination__adaptation { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 .declination__adaptation--done { color: var(--color-muted); text-decoration: line-through; }
 .declination__product-link { font-size: var(--font-size-md); white-space: nowrap; }
+.declination__becomes { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-top: var(--space-3); border-top: 0.0625rem solid var(--color-border); }
+.declination__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); min-width: 0; margin: 0; }
+.declination__muted { color: var(--color-muted); font-size: var(--font-size-md); }
+.declination__name { overflow-wrap: anywhere; }
 .declination__none { margin: 0; color: var(--color-subtle); font-size: var(--font-size-md); }
 .declination__form { display: flex; flex-direction: column; gap: var(--space-4); }
 </style>

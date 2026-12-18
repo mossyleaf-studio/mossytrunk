@@ -4,7 +4,7 @@ Designs are drafted in collections, declined onto templates (gabarits: a print f
 
 ## Sub-features
 
-- `page`: `/designs` (design lists are tables Nom, Gabarits, État with a pill: validated success, on the bench warning, set aside neutral; the status filter sits in a toolbar with "{n} motifs" on the right) "Créations": band "Sur l'établi" with a card per design in progress (progress "Adaptations de {nom}", "Prêt à valider"), left list "Collections" with "Toutes les créations" and "Sans collection", search "Rechercher un design, une collection, un gabarit".
+- `page`: `/designs` "Créations": left list "Collections" with "Toutes les créations" and "Sans collection"; one table Nom, Gabarits, Avancement (bar, "N adaptations à faire", "Prêt à valider", "Pas encore décliné"), État (pill "Prêt", "Sur l'établi", "Mis de côté", "Sorti de l'atelier le …"), a band per collection in "Toutes les créations", designs on the bench first; the toolbar holds the search "Rechercher un design, une collection, un gabarit", the status filter and "{n} motifs".
 - `status-filter`: "Statut des designs": "En cours", "Sortis de l'atelier", "Tous".
 - `shelf`: a collection's designs with status, "Mis de côté", "Pas encore décliné", "Sorti de l'atelier le …"; switch "Sur l'établi"; "Ajouter un design".
 - `gabarits`: button "Gabarits": list, add or edit (Type and Nom "Tirage 15×15, Sticker mat…" on one row, Prix de vente, Variantes proposées, "Adaptations à faire" such as "Fond perdu 3 mm"), delete.
@@ -12,13 +12,13 @@ Designs are drafted in collections, declined onto templates (gabarits: a print f
 - `new-design`: "Nouveau design" (Nom du design, Collection with a button "Nouvelle collection": "Nom de la nouvelle collection", "Créer", Décliner sur, Notes), "Commencer le design".
 - `release-collection`: "Sortir la collection de l'atelier" then "Sortir {n} designs": creates the products of its designs in progress.
 - `release-plan`: "Planifier la sortie" (Moment de la sortie: "Une date" or "Un événement", Étapes: add, move, remove, "Par design", "Attente"), "Planifier la sortie"; timeline "Sortie le …" with edit and cancel.
-- `design-detail`: `/designs/{id}`: "Modifier", "Supprimer", "Sortir de l'atelier" (confirm "Créer {n} produits"); "Décliner sur" buttons per gabarit; one card per declination with its checklist "Adaptations {gabarit}", "Variantes", "Nom du produit", "Prix de vente", "Enregistrer la déclinaison", "Voir le produit", "Retirer la déclinaison"; "Prête" / "N à adapter".
+- `design-detail`: `/designs/{id}`: collection link and notes under the title, "Modifier", "Supprimer", "Sortir de l'atelier" (confirm "Créer {n} produits"); left column "Déclinaisons" with "N adaptations à faire" and "Décliner sur" buttons per gabarit; one card per declination with its checklist "Adaptations {gabarit}", the line "Deviendra · name · price" and its pencil "Modifier le produit {nom}" opening "Nom du produit", "Prix de vente", "Variantes", "Enregistrer la déclinaison"; "Voir le produit", "Retirer la déclinaison"; "Prête" / "N à adapter"; right column: switch "Sur l'établi", the release timeline, "Planifier ce design à part".
 - `discard-guard`: the "Gabarits" dialog asks "Abandonner la saisie ?" while its form holds typed text.
 - `design-plan`: the design's own release plan, or "Sortie de la collection {nom}" with "Planifier ce design à part".
 
 ## How to get to it (user POV)
 
-- Menu "Créations"; a design card or row; a product's "Créer son design"; the planning's release timelines.
+- Menu "Créations"; a design row; a product's "Créer son design"; the planning's release timelines.
 - "Sortir de l'atelier" ("Créer {n} produits") needs every declination ready; "Décliner sur" needs templates.
 
 ## Driving it with verify
@@ -35,7 +35,7 @@ Preconditions:
 - **Plan the collection release.** Click the collection in `getByRole('navigation', { name: 'Collections' })`; in its shelf (`getByRole('region', { name: 'Verify collection' })`) click "Planifier la sortie", `fillDate(getByRole('group', { name: 'Date de sortie' }), <today + 60 days>)`, `getByRole('button', { name: 'Planifier la sortie', exact: true })`. Toast "Sortie de « Verify collection » planifiée." and the timeline "Planning de sortie" shows "Sortie le …".
 - **New design declined on a gabarit.** In the shelf click "Ajouter un design"; fill "Nom du design" `Verify Alpha`, click the chip "Sticker brillant", fill "Notes", "Commencer le design". Toast "Design « Verify Alpha » commencé." and the browser goes to `/designs/{id}` with the card "Sticker brillant" at "2 à adapter".
 - **Plan a release for the design alone.** The page says "Sortie de la collection Verify collection"; click "Planifier ce design à part", date today + 50 days, "Planifier la sortie". Toast "Sortie de « Verify Alpha » planifiée." and the inherited line disappears.
-- **Decline onto the new gabarit.** `getByRole('button', { name: 'Verify carte', exact: true })`. Toast "Décliné en « Verify carte »." and an article "Verify carte" appears. In it fill "Nom du produit" `Verify Alpha carte` and click "Enregistrer la déclinaison". Toast "Déclinaison « Verify carte » enregistrée."
+- **Decline onto the new gabarit.** `getByRole('button', { name: 'Verify carte', exact: true })`. Toast "Décliné en « Verify carte »." and an article "Verify carte" appears. In it click the pencil `getByRole('button', { name: /Modifier le produit/ })`, fill "Nom du produit" `Verify Alpha carte` and click "Enregistrer la déclinaison". Toast "Déclinaison « Verify carte » enregistrée."
 - **Tick the adaptations.** In `getByRole('article', { name: 'Sticker brillant' })` click the checkboxes "Détourage" and "Contour de découpe", in `Verify carte` "Marges 5 mm"; each card shows "Prête".
 - **Validate into products.** `getByRole('button', { name: "Sortir de l'atelier" })`, then in the alert dialog "Créer {n} produits" ("Sortir {nom} de l'atelier ?"). Toast "Sorti de l'atelier : 2 produits créés." and each card shows "Voir le produit".
 - **Release the collection.** Back on the shelf, "Ajouter un design" `Verify Beta` with the chip "Sticker mat"; on its page tick "Détourage", "Contour de découpe", "Contraste renforcé". On the shelf click `getByRole('button', { name: "Sortir la collection de l'atelier" })` and "Sortir 1 design". Toast "Collection « Verify collection » sortie de l'atelier : 1 produit créé."
@@ -53,5 +53,6 @@ Preconditions:
 - Fixtures: collection "Sous-bois" with designs "Lichen" (4 adaptations to do) and "Cèpe" (ready to validate), plus "Héron" without collection; templates "Tirage 15×15", "Sticker brillant", "Sticker mat". The recipe leaves them alone.
 - Declination checkboxes are disabled while a tick is being saved; the script clicks them one after another and waits for "Prête" at the end of each card.
 - The "Gabarits" dialog closes with "Fermer", not Escape, and asks "Abandonner la saisie ?" while its form holds typed text.
-- Not driven: gabarit edit and delete, collection edit and delete, design edit and delete, "Retirer la déclinaison", the "Sur l'établi" switch, "Mis de côté", cancelling a release, and the search box. No missing precondition; add them to the recipe when a change touches them.
-- Layout check (not scripted): On a design's page with a planned release, each step of the timeline keeps its checkbox, label, dates and pill on one row (grid of four columns, stacked inside a container narrower than 40rem).
+- Not driven: gabarit edit and delete, collection edit and delete, design edit and delete, "Retirer la déclinaison", the "Sur l'établi" switch, "Mis de côté", cancelling a release, and the search box (it sits in the table toolbar). No missing precondition; add them to the recipe when a change touches them.
+- Layout check (not scripted): at 1440 the design page shows the declinations on the left and the release on the right, below 68.75rem (1100px) and at 390 the release goes under the declinations with no page scroll; the list's table scrolls inside its card at 390.
+- Layout check (not scripted): On a design's page with a planned release, each step of the timeline sits in the side column, narrower than 40rem, so its checkbox and label share a row and its dates and pill stack under them (a grid of four columns in a wider container).

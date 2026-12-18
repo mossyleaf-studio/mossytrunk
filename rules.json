@@ -210,7 +210,6 @@
         "assets/vue/components/events/OrderRecap.vue": 2,
         "assets/vue/components/planning/PlanningTimeline.vue": 1,
         "assets/vue/components/products/PriceHistory.vue": 2,
-        "assets/vue/components/products/ProductTag.vue": 1,
         "assets/vue/components/reporting/ResultReceipt.vue": 1,
         "assets/vue/components/reports/QuadrantPanel.vue": 5,
         "assets/vue/components/reports/SheetReceipt.vue": 1,
@@ -230,8 +229,7 @@
         "assets/vue/components/settings/ServicePicker.vue": 1,
         "assets/vue/components/stock/StockDiscrepancies.vue": 1,
         "assets/vue/layouts/AppLayout.vue": 1,
-        "assets/vue/pages/AccountingPage.vue": 1,
-        "assets/vue/pages/DesignsPage.vue": 2
+        "assets/vue/pages/AccountingPage.vue": 1
     },
     "computedDefault": {
         "assets/vue/components/ui/BaseSelect.vue": "forwards the placeholder prop to its input, or the translated example of its own: the field that binds the value owns the aside",

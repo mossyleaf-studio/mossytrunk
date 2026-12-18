@@ -49,6 +49,7 @@ const ownRelease = computed(() => (designRelease.value?.inherited ? undefined : 
 const validated = computed(() => design.value?.status === 'validated');
 const available = computed(() => gabarits.value.filter((gabarit) => !design.value?.declinations.some((d) => d.gabarit.id === gabarit.id)));
 const { pending, hasProducts, ready } = useDesignProgress(design);
+const adaptationsLeft = computed(() => design.value?.declinations.reduce((left, d) => left + d.adaptations.length - d.doneAdaptations.length, 0) ?? 0);
 const productNames = computed(() => pending.value.map((d) => d.displayName).join(', '));
 
 const onDecline = (gabarit: Gabarit) => run(() => decline(gabarit.id), t('designs.detail.declined', { name: gabarit.name }));
@@ -118,50 +119,62 @@ onMounted(reload);
             </template>
         </template>
 
+        <template v-if="design" #badge>
+            <StatusBadge v-if="validated" tone="success">{{ t('designs.validatedOn', { date: formatDateTime(design.validatedAt) }) }}</StatusBadge>
+        </template>
+        <template v-if="design" #meta>
+            <i18n-t v-if="design.collection" keypath="designs.detail.collection" scope="global">
+                <template #name><a :href="`/designs?collection=${design.collection.id}`">{{ design.collection.name }}</a></template>
+            </i18n-t>
+            <template v-else>{{ t('designs.noCollection') }}</template>
+            <template v-if="design.notes"> · <span class="design-page__notes">{{ design.notes }}</span></template>
+        </template>
+
         <div v-if="design" class="design-page">
-            <div class="design-page__meta">
-                <span v-if="design.collection"><i18n-t keypath="designs.detail.collection" scope="global"><template #name><strong>{{ design.collection.name }}</strong></template></i18n-t></span>
-                <span v-else>{{ t('designs.noCollection') }}</span>
-                <StatusBadge v-if="validated" tone="success">{{ t('designs.validatedOn', { date: formatDateTime(design.validatedAt) }) }}</StatusBadge>
-                <label v-if="!validated" class="design-page__bench"><BaseSwitch :model-value="design.current" @update:model-value="onBench" /> {{ t('designs.onBench') }}</label>
-            </div>
-            <p v-if="design.notes" class="design-page__notes">{{ design.notes }}</p>
+            <section class="design-page__main" aria-labelledby="declinations-title">
+                <header class="design-page__heading">
+                    <h2 id="declinations-title" class="design-page__title">{{ t('designs.detail.declinations') }}</h2>
+                    <span v-if="adaptationsLeft > 0" class="design-page__left">{{ t('designs.workbench.remaining', adaptationsLeft) }}</span>
+                    <div class="design-page__decline">
+                        <span class="design-page__decline-label">{{ t('designs.detail.declineOn') }}</span>
+                        <BaseButton v-for="gabarit in available" :key="gabarit.id" variant="secondary" @click="onDecline(gabarit)">
+                            <Plus size="0.875rem" aria-hidden="true" /> {{ gabarit.name }}
+                        </BaseButton>
+                        <span v-if="gabarits.length === 0" class="design-page__hint">{{ t('designs.detail.noGabarits') }}</span>
+                        <span v-else-if="available.length === 0" class="design-page__hint">{{ t('designs.detail.allDeclined') }}</span>
+                    </div>
+                </header>
 
-            <div v-if="designRelease" class="design-page__release">
-                <template v-if="designRelease.inherited">
-                    <p class="design-page__inherited">
-                        <i18n-t keypath="planning.design.inherited" scope="global"><template #name><a :href="ownerUrl(designRelease.release.owner)">{{ designRelease.release.owner.name }}</a></template></i18n-t>
-                    </p>
-                    <ReleaseTimeline :release="designRelease.release" readonly />
-                </template>
-                <ReleaseTimeline v-else-if="ownRelease" :release="ownRelease" editable @tick="onTickRelease" @edit="releaseOpen = true" @cancel="onCancelRelease" />
-                <div v-if="!ownRelease" class="design-page__release-actions">
-                    <BaseButton variant="secondary" @click="releaseOpen = true">{{ designRelease.inherited ? t('planning.design.planApart') : t('planning.form.planTitle') }}</BaseButton>
+                <EmptyState v-if="design.declinations.length === 0">{{ t('designs.detail.noDeclinations') }}</EmptyState>
+                <div v-else class="design-page__declinations">
+                    <DeclinationCard
+                        v-for="declination in design.declinations"
+                        :key="declination.id"
+                        :declination="declination"
+                        :locked="Boolean(declination.productId)"
+                        @tick="(adaptation, done) => onTick(declination, adaptation, done)"
+                        :submit="submitAdjust(declination)"
+                        @saved="onAdjusted(declination)"
+                        @withdraw="onWithdraw(declination)"
+                    />
                 </div>
-            </div>
+            </section>
 
-            <div class="design-page__decline">
-                <span class="design-page__decline-label">{{ t('designs.detail.declineOn') }}</span>
-                <BaseButton v-for="gabarit in available" :key="gabarit.id" variant="secondary" @click="onDecline(gabarit)">
-                    <Plus size="0.875rem" aria-hidden="true" /> {{ gabarit.name }}
-                </BaseButton>
-                <span v-if="gabarits.length === 0" class="design-page__hint">{{ t('designs.detail.noGabarits') }}</span>
-                <span v-else-if="available.length === 0" class="design-page__hint">{{ t('designs.detail.allDeclined') }}</span>
-            </div>
-
-            <EmptyState v-if="design.declinations.length === 0">{{ t('designs.detail.noDeclinations') }}</EmptyState>
-            <div v-else class="design-page__declinations">
-                <DeclinationCard
-                    v-for="declination in design.declinations"
-                    :key="declination.id"
-                    :declination="declination"
-                    :locked="Boolean(declination.productId)"
-                    @tick="(adaptation, done) => onTick(declination, adaptation, done)"
-                    :submit="submitAdjust(declination)"
-                    @saved="onAdjusted(declination)"
-                    @withdraw="onWithdraw(declination)"
-                />
-            </div>
+            <aside class="design-page__side">
+                <label v-if="!validated" class="design-page__bench"><span>{{ t('designs.onBench') }}</span><BaseSwitch :model-value="design.current" @update:model-value="onBench" /></label>
+                <template v-if="designRelease">
+                    <template v-if="designRelease.inherited">
+                        <p class="design-page__inherited">
+                            <i18n-t keypath="planning.design.inherited" scope="global"><template #name><a :href="ownerUrl(designRelease.release.owner)">{{ designRelease.release.owner.name }}</a></template></i18n-t>
+                        </p>
+                        <ReleaseTimeline :release="designRelease.release" readonly />
+                    </template>
+                    <ReleaseTimeline v-else-if="ownRelease" :release="ownRelease" editable @tick="onTickRelease" @edit="releaseOpen = true" @cancel="onCancelRelease" />
+                    <div v-if="!ownRelease" class="design-page__release-actions">
+                        <BaseButton variant="secondary" @click="releaseOpen = true">{{ designRelease.inherited ? t('planning.design.planApart') : t('planning.form.planTitle') }}</BaseButton>
+                    </div>
+                </template>
+            </aside>
         </div>
 
         <FormModal v-model:open="releaseOpen" :context="design?.name" :title="ownRelease ? t('planning.form.editTitle') : t('planning.form.planTitle')">
@@ -174,15 +187,22 @@ onMounted(reload);
 </template>
 
 <style scoped>
-.design-page { display: flex; flex-direction: column; gap: var(--space-4); }
-.design-page__meta { display: flex; align-items: center; gap: var(--space-4); color: var(--color-muted); }
-.design-page__bench { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text); font-size: var(--font-size-md); }
-.design-page__notes { max-width: 45rem; margin: 0; white-space: pre-line; }
-.design-page__release { display: flex; flex-direction: column; gap: var(--space-2); max-width: 45rem; }
-.design-page__inherited { margin: 0; color: var(--color-muted); }
-.design-page__release-actions { display: flex; justify-content: flex-start; }
-.design-page__decline { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.design-page__decline-label { font-weight: 600; }
+.design-page { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--space-5); align-items: start; }
+.design-page__main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.design-page__heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.design-page__title { margin: 0; font-size: var(--font-size-xl); }
+.design-page__left { color: var(--color-muted); font-size: var(--font-size-md); }
+.design-page__decline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: auto; }
+.design-page__decline-label { color: var(--color-muted); font-size: var(--font-size-md); }
 .design-page__hint { color: var(--color-muted); font-size: var(--font-size-md); }
 .design-page__declinations { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: var(--space-4); align-items: start; }
+.design-page__notes { white-space: pre-line; }
+.design-page__side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.design-page__bench { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font-weight: 600; }
+.design-page__inherited { margin: 0; color: var(--color-muted); }
+.design-page__release-actions { display: flex; justify-content: flex-start; }
+
+@media (max-width: 68.75rem) {
+    .design-page { grid-template-columns: minmax(0, 1fr); }
+}
 </style>
