@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Event\Application\ListEvents;
+namespace App\Reporting\Application\ListEvents;
 
-use App\Event\Application\EventResults;
 use App\Event\Domain\EventRepository;
+use App\Reporting\Application\EventResults;
 use App\Stock\Domain\StockCheckRepository;
 use Psr\Clock\ClockInterface;
 
@@ -30,10 +30,11 @@ final readonly class ListEventsHandler
             $unexplained[$key] = ($unexplained[$key] ?? 0) + $check->unexplainedUnits();
         }
 
-        $results = $this->eventResults->byEvent();
+        $events = $this->events->all();
+        $results = $this->eventResults->byEvent($events);
         $today = $this->clock->now();
         $views = [];
-        foreach ($this->events->all() as $event) {
+        foreach ($events as $event) {
             $key = (string) $event->id();
             $views[] = EventSummaryView::of($event, $results[$key], $event->timingOn($today), $unexplained[$key] ?? 0);
         }

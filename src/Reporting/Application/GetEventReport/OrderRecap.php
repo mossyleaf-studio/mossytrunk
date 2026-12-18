@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Event\Application\GetEventReport;
+namespace App\Reporting\Application\GetEventReport;
 
 use App\Product\Domain\Product;
 use App\Reporting\Domain\ProductSales;
