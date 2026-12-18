@@ -292,7 +292,7 @@
         "src/Order/Domain": 99,
         "src/Purchasing/Domain": 97,
         "src/Shared/Domain": 95,
-        "src/Stock/Domain": 98
+        "src/Stock/Domain": 99
     },
     "classCrap": {
         "max": 40,
