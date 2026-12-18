@@ -9,6 +9,12 @@ export default async ({ page, shot, choose }) => {
         await field.fill(value);
         await field.press('Tab');
     };
+    const written = async (act) => {
+        const saved = page.waitForResponse((response) => response.request().method() !== 'GET' && response.url().includes('/api/'));
+        await act();
+        const response = await saved;
+        if (!response.ok()) throw new Error(`write answered ${response.status()}`);
+    };
     const rowOf = (text) => page.locator('li.agenda-row').filter({ hasText: text });
     const openLater = async () => {
         const later = page.getByRole('button', { name: /^Plus tard/ });
@@ -50,8 +56,7 @@ export default async ({ page, shot, choose }) => {
     await row.waitFor();
     await shot('planning-restock-edited');
 
-    await row.getByRole('checkbox', { name: 'Commandé' }).click();
-    await page.waitForLoadState('networkidle');
+    await written(() => row.getByRole('checkbox', { name: 'Commandé' }).click());
     await page.reload();
     await openLater();
     await rowOf('Tirages A4 Rivière').getByText(/Commandé le/).waitFor();
@@ -60,8 +65,7 @@ export default async ({ page, shot, choose }) => {
     console.log("proof: restock Verify réassort modifié|30|ordered_on today");
 
     await openLater();
-    await page.getByRole('checkbox', { name: 'Contrôler et conditionner' }).click();
-    await page.waitForLoadState('networkidle');
+    await written(() => page.getByRole('checkbox', { name: 'Contrôler et conditionner' }).click());
     await page.reload();
     await openLater();
     await page.getByRole('checkbox', { name: 'Photos et annonce' }).waitFor();

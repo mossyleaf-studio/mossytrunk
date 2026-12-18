@@ -58,7 +58,8 @@ const { checkedIds, checkedChannel, checkedTotals, supplyBlocker, clear: clearCh
     recomputeCharges,
 });
 const shownTotal = computed(() => sumOrders(visible.value).total);
-const countLabel = computed(() => t('orders.list.count', { count: visible.value.length, total: formatCents(shownTotal.value) }, visible.value.length));
+const countLabel = computed(() => t('orders.list.count', visible.value.length));
+const totalLabel = computed(() => formatCents(shownTotal.value));
 const resultLabel = computed(() => t('orders.list.dayCount', visible.value.length));
 const selectionSummary = computed(() => t('orders.selection.summary', {
     count: checkedIds.value.length,
@@ -135,6 +136,7 @@ onMounted(async () => {
                 :channel-options="channelOptions"
                 :events="events"
                 :count="countLabel"
+                :total="totalLabel"
                 :result-label="resultLabel"
             />
             <FilterTags :tags="channelTags" @remove="removeChannel" @clear="channel = []" />
