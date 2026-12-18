@@ -15,8 +15,9 @@ import StockBadge from './StockBadge.vue';
 import TypeMark from '../ui/TypeMark.vue';
 import { useCheckedRange } from '../../composables/useCheckedRange.js';
 import { useSort } from '../../composables/useSort.js';
+import { localDay } from '../../composables/useDate.js';
 import { variantStock } from '../../composables/useVariantStock.js';
-import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../../composables/useChannelPrices.js';
+import { mainChannelOf } from '../../composables/useChannelPrices.js';
 
 const props = defineProps({
     products: { type: Array, required: true },
@@ -38,18 +39,17 @@ const stocks = computed(() => new Map(props.products.map((product) => [product.i
 const stockOf = (product) => stocks.value.get(product.id);
 const stockDetail = (product) => stockOf(product).entries.map((item) => t('products.list.stockDetail', { variant: item.variant ?? t('products.list.stock'), count: item.onHand })).join(', ');
 
-const channelColumn = (channel) => `channel:${channel.id}`;
-const otherChannels = computed(() => (props.priced ? otherChannelsOf(props.channels) : []));
-const mainChannel = computed(() => mainChannelOf(props.channels));
-const sellingPriceHeader = computed(() => mainChannel.value?.name ?? t('products.list.sellingPrice'));
+const sellingPriceHeader = computed(() => mainChannelOf(props.channels)?.name ?? t('products.list.sellingPrice'));
+const salesYear = computed(() => props.products[0]?.salesYear ?? Number(localDay().slice(0, 4)));
 
 const columns = computed(() => ({
     type: (product) => `${product.typeName} ${product.displayName}`,
     name: (product) => product.displayName,
+    collection: (product) => product.collectionName ?? '',
     stock: (product) => stockOf(product).onHand,
     stockUnitCost: (product) => product.stockUnitCost,
     sellingPrice: (product) => product.sellingPrice,
-    ...Object.fromEntries(otherChannels.value.map((channel) => [channelColumn(channel), (product) => priceOn(product, channel)])),
+    sales: (product) => product.sales,
 }));
 
 const { sorted, sortBy, ariaSort } = useSort(toRef(props, 'products'), columns, 'type', 'ascending');
@@ -92,11 +92,12 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                 </th>
                 <SortableHeader :sort="ariaSort('name')" @sort="sortBy('name')">{{ t('products.list.name') }}</SortableHeader>
                 <SortableHeader :sort="ariaSort('type')" @sort="sortBy('type')">{{ t('products.list.type') }}</SortableHeader>
+                <SortableHeader :sort="ariaSort('collection')" @sort="sortBy('collection')">{{ t('products.list.collection') }}</SortableHeader>
                 <th>{{ t('products.list.variants') }}</th>
                 <SortableHeader :sort="ariaSort('stock')" numeric @sort="sortBy('stock')">{{ t('products.list.stock') }}</SortableHeader>
                 <SortableHeader :sort="ariaSort('stockUnitCost')" numeric @sort="sortBy('stockUnitCost')">{{ t('products.list.cost') }}</SortableHeader>
                 <SortableHeader v-if="priced" :sort="ariaSort('sellingPrice')" numeric @sort="sortBy('sellingPrice')">{{ sellingPriceHeader }}</SortableHeader>
-                <SortableHeader v-for="channel in otherChannels" :key="channel.id" :sort="ariaSort(channelColumn(channel))" numeric @sort="sortBy(channelColumn(channel))">{{ channel.name }}</SortableHeader>
+                <SortableHeader v-if="priced" :sort="ariaSort('sales')" numeric @sort="sortBy('sales')">{{ t('products.list.sales', { year: salesYear }) }}</SortableHeader>
                 <th class="data-table__cell--actions"><VisuallyHidden>{{ t('products.list.actions') }}</VisuallyHidden></th>
             </tr>
         </template>
@@ -119,10 +120,14 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                     <a class="data-table__name" :href="`/products/${product.id}`" :title="product.displayName">{{ product.displayName }}</a>
                     <span class="data-table__code">{{ product.reference }}</span>
                 </td>
-                <td>
-                    <span class="product-list__type"><TypeMark :color="typeColors.get(product.typeName)" />{{ product.typeName }}</span>
-                    <StatusBadge v-if="product.archived && !product.archivedItself" :icon="Archive">{{ t('products.list.typeArchived') }}</StatusBadge>
+                <td class="data-table__cell--truncate product-list__type-cell" :title="product.typeName">
+                    <span class="product-list__type">
+                        <TypeMark :color="typeColors.get(product.typeName)" />
+                        <span class="product-list__type-name">{{ product.typeName }}</span>
+                        <StatusBadge v-if="product.archived && !product.archivedItself" :icon="Archive">{{ t('products.list.typeArchived') }}</StatusBadge>
+                    </span>
                 </td>
+                <td class="data-table__cell--truncate product-list__collection" :title="product.collectionName">{{ product.collectionName }}</td>
                 <td class="data-table__cell--truncate product-list__variants" :title="product.variants.join(', ')">
                     {{ product.variants.join(', ') }}
                 </td>
@@ -132,14 +137,7 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                 </td>
                 <td class="data-table__cell--number"><MoneyAmount v-if="knownCost(product)" :cents="product.stockUnitCost" /></td>
                 <td v-if="priced" class="data-table__cell--number"><MoneyAmount :cents="product.sellingPrice" /></td>
-                <td
-                    v-for="channel in otherChannels"
-                    :key="channel.id"
-                    :class="['data-table__cell--number', { 'product-list__follows': ownPriceOn(product, channel) === null }]"
-                    :title="ownPriceOn(product, channel) === null ? t('products.list.followsSellingPrice', { channel: mainChannel?.name ?? '' }) : null"
-                >
-                    <MoneyAmount :cents="priceOn(product, channel)" />
-                </td>
+                <td v-if="priced" class="data-table__cell--number"><MoneyAmount v-if="product.sales" :cents="product.sales" /></td>
                 <td class="data-table__cell--actions"><RowActions :name="product.displayName" :items="actionsOf(product)" /></td>
             </tr>
         </template>
@@ -153,15 +151,17 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 .product-list__row :deep(.data-table__cell--actions) { position: sticky; right: 0; background: var(--color-surface); }
 .product-list__row:hover :deep(.data-table__cell--actions) { background: var(--color-hover); }
 .product-list__row--selected :deep(.data-table__cell--actions) { background: var(--color-accent-soft); }
-.product-list__name { --column-max: 14rem; min-width: 8rem; }
-.product-list__variants { --column-max: 6rem; }
+.product-list__name { --column-max: 10rem; min-width: 8rem; }
+.product-list__variants { --column-max: 4.5rem; }
 .product-list.data-table { margin-inline: calc(-1 * var(--space-5)); }
 .product-list.data-table :deep(th),
 .product-list.data-table :deep(td) { padding-inline: var(--space-2); }
 .product-list.data-table :deep(:is(th, td):first-child) { padding-inline-start: var(--space-4); }
 .product-list.data-table :deep(:is(th, td):last-child) { padding-inline-end: var(--space-4); }
-.product-list__type { display: inline-flex; align-items: center; gap: var(--space-2); margin-right: var(--space-2); white-space: nowrap; }
-.product-list__follows { color: var(--color-subtle); }
+.product-list__type-cell { --column-max: 6rem; }
+.product-list__type { display: flex; align-items: center; gap: var(--space-2); }
+.product-list__type-name { overflow: hidden; text-overflow: ellipsis; }
+.product-list__collection { --column-max: 6.5rem; }
 .product-list__stock { white-space: nowrap; }
 .product-list__on-hand {
     padding: 0;
