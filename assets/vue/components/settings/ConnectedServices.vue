@@ -150,7 +150,7 @@ function status(service) {
 
 .connected-services__body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .connected-services__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
-.connected-services__name { font-family: var(--font-display); font-size: 1.125rem; color: var(--color-ink); }
+.connected-services__name { font-family: var(--font-display); font-size: var(--font-size-lg); color: var(--color-ink); }
 .connected-services__account { color: var(--color-muted); }
 
 .connected-services__options { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: 0; font-size: var(--font-size-md); }

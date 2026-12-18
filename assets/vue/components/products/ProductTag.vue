@@ -61,7 +61,7 @@ const { t } = useI18n();
 .product-tag__name {
     overflow: hidden;
     font-family: var(--font-display);
-    font-size: 1.2rem;
+    font-size: var(--font-size-xl);
     line-height: 1.2;
     color: var(--color-ink);
     text-overflow: ellipsis;
@@ -69,7 +69,7 @@ const { t } = useI18n();
 }
 
 .product-tag__name--empty { color: var(--color-subtle); }
-.product-tag__price { font-family: var(--font-display); font-size: 1.2rem; color: var(--color-ink); white-space: nowrap; }
+.product-tag__price { font-family: var(--font-display); font-size: var(--font-size-xl); color: var(--color-ink); white-space: nowrap; }
 
 .product-tag__meta {
     grid-column: 1 / -1;

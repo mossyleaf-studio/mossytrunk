@@ -163,5 +163,5 @@ onMounted(reload);
 <style scoped>
 .event-detail-page { display: flex; flex-direction: column; gap: var(--space-5); }
 .event-detail-page__expenses + .event-detail-page__expenses { margin-top: var(--space-5); }
-.event-detail-page__expenses-title { margin: 0 0 var(--space-2); font-size: 1.2rem; color: var(--color-muted); }
+.event-detail-page__expenses-title { margin: 0 0 var(--space-2); font-size: var(--font-size-xl); color: var(--color-muted); }
 </style>

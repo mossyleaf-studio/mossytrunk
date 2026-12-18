@@ -114,7 +114,7 @@ const share = (units) => `${(units / widest.value) * 100}%`;
 <style scoped>
 .stock-cover__body { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .stock-cover__summary { display: flex; flex-direction: column; gap: var(--space-1); }
-.stock-cover__headline { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.stock-cover__headline { margin: 0; font-size: var(--font-size-lg); font-weight: 600; }
 .stock-cover__hint { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 .stock-cover__how { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 .stock-cover__controls { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3); }

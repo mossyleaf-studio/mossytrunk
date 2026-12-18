@@ -38,7 +38,7 @@ defineProps({
     margin: 0 0 var(--space-5);
     text-align: center;
     font-family: var(--font-display);
-    font-size: 2rem;
+    font-size: var(--font-size-3xl);
     line-height: 1;
     color: var(--color-ink);
 }
@@ -53,7 +53,7 @@ defineProps({
     border-radius: var(--radius);
 }
 
-.auth-layout__title { margin: 0; font-size: 1.5rem; }
+.auth-layout__title { margin: 0; font-size: var(--font-size-2xl); }
 
 .auth-layout__language { display: flex; justify-content: center; margin-top: var(--space-4); }
 

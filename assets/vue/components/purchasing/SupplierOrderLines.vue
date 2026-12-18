@@ -134,7 +134,7 @@ function dissolve(group) {
     font-weight: 600;
 }
 
-.supplier-order-lines__amount { font-size: 1.125rem; }
+.supplier-order-lines__amount { font-size: var(--font-size-lg); }
 
 .supplier-order-lines__error { display: block; margin: 0; color: var(--color-danger); font-size: var(--font-size-sm); }
 

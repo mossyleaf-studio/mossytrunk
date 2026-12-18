@@ -74,8 +74,8 @@ const lines = computed(() => resultLines(props.report.total, {
     border-radius: var(--radius);
 }
 
-.event-report__title { margin: 0; font-size: 1.2rem; color: var(--color-muted); }
-.event-report__committed { margin: var(--space-1) 0; font-family: var(--font-display); font-size: 2.5rem; line-height: 1.1; }
+.event-report__title { margin: 0; font-size: var(--font-size-xl); color: var(--color-muted); }
+.event-report__committed { margin: var(--space-1) 0; font-family: var(--font-display); font-size: var(--font-size-4xl); line-height: 1.1; }
 
 .event-report__figures { display: flex; flex-direction: column; gap: var(--space-1); margin: 0 0 var(--space-2); padding: 0; }
 .event-report__line { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--font-size-md); }

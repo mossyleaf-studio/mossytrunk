@@ -52,6 +52,11 @@
     --font-size-sm: 0.8125rem;
     --font-size-xs: 0.75rem;
     --font-size-2xs: 0.7rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.25rem;
+    --font-size-2xl: 1.5rem;
+    --font-size-3xl: 2rem;
+    --font-size-4xl: 2.5rem;
     --tracking-caps: 0.04rem;
 
     --sidebar-width: 15.5rem;
