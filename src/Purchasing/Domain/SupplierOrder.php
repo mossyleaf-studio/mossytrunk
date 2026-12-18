@@ -123,9 +123,8 @@ class SupplierOrder implements Referenced
         $merge = new SupplierOrderMerge($this, $other);
         $merge->assertPossible();
 
-        $book = $this->book();
         foreach ($other->lines() as $line) {
-            $book->absorb($this, $line);
+            $this->book()->absorb($this, $line);
         }
         $this->orderedOn = $merge->orderedOn();
         $this->receivedAt = $merge->receivedAt();

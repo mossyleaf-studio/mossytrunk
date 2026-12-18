@@ -64,7 +64,7 @@ final readonly class SupplierOrderLines
         }
         $twin = $this->lineFor($target);
         if (null === $twin) {
-            $line->moveTo($target, $to->label());
+            $line->moveTo($target, $to);
 
             return;
         }
