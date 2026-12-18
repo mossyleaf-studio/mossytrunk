@@ -26,7 +26,7 @@ final readonly class ImportCatalogueHandler
         $connection = $this->addedConnections->of($connector);
 
         $report = $this->linker->link($connection, $description, $connector->catalogueLines($file));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $report;
     }

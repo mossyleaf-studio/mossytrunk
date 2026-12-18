@@ -31,7 +31,7 @@ final readonly class PlanCollectionReleaseHandler
 
         $release = Release::ofCollection($collection->workspace(), $collection->id(), $command->day, $this->targetEvent->of($command->eventId)?->id(), $command->steps);
         $this->releases->add($release);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $release->id();
     }

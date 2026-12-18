@@ -27,6 +27,6 @@ final readonly class UpdateEventHandler
         $event->describe($command->name, $command->location);
         $this->scheduler->reschedule($event, $period);
         $event->planReadiness($command->readyDaysBefore);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

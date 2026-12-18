@@ -28,6 +28,6 @@ final readonly class MergeSupplierOrdersHandler
         $this->stock->moveInto($absorbed, $order);
         $this->restocks->moveInto($absorbed, $order);
         $this->orders->remove($absorbed);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

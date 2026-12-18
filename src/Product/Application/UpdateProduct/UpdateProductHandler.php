@@ -48,6 +48,6 @@ final readonly class UpdateProductHandler
         $product->classify($type);
         $product->assertVariantChosen();
 
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

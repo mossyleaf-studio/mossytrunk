@@ -34,7 +34,7 @@ final readonly class CreateDiscountRuleHandler
         );
 
         $this->rules->add($rule);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $rule->id();
     }

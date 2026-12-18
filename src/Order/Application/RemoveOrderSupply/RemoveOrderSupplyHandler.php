@@ -22,6 +22,6 @@ final readonly class RemoveOrderSupplyHandler
     {
         $order = $this->orders->get(Ulid::fromString($orderId));
         $this->stock->giveBack($order->eventId(), $order->supplySet()->remove(Ulid::fromString($supplyLineId)));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

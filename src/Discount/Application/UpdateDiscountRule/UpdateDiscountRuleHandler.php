@@ -29,6 +29,6 @@ final readonly class UpdateDiscountRuleHandler
             $this->parts->trigger($definition),
         );
 
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

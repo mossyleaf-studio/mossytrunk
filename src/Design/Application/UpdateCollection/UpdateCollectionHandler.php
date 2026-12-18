@@ -19,6 +19,6 @@ final readonly class UpdateCollectionHandler
     public function __invoke(string $collectionId, string $name, ?string $description): void
     {
         $this->collections->get(Ulid::fromString($collectionId))->describe($name, $description);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

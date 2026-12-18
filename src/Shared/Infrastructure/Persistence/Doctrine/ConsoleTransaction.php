@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Persistence\Doctrine;
 
+use App\Shared\Application\OwnTransaction;
 use App\Shared\Application\Transaction;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Event\ConsoleErrorEvent;
@@ -15,7 +17,6 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 final class ConsoleTransaction
 {
     private const string PREFIX = 'app:';
-    private const array MANAGING_THEIR_OWN = ['app:encryption:generate-key', 'app:etsy:receipt', 'app:orders:settle-charge', 'app:sumup:transaction'];
 
     private bool $open = false;
 
@@ -26,8 +27,8 @@ final class ConsoleTransaction
     #[AsEventListener(event: ConsoleEvents::COMMAND)]
     public function begin(ConsoleCommandEvent $event): void
     {
-        $name = $event->getCommand()?->getName() ?? '';
-        if (!str_starts_with($name, self::PREFIX) || \in_array($name, self::MANAGING_THEIR_OWN, true)) {
+        $command = $event->getCommand();
+        if (null === $command || !str_starts_with($command->getName() ?? '', self::PREFIX) || $this->managesItsOwn($command)) {
             return;
         }
 
@@ -55,7 +56,7 @@ final class ConsoleTransaction
 
         $this->open = false;
         try {
-            $this->transaction->commit();
+            $this->transaction->saveChanges();
             $this->connection->commit();
         } catch (\Throwable $failure) {
             $this->undo();
@@ -70,6 +71,14 @@ final class ConsoleTransaction
             $this->open = false;
             $this->undo();
         }
+    }
+
+    private function managesItsOwn(Command $command): bool
+    {
+        $code = $command->getCode();
+        $class = $code instanceof \Closure ? (new \ReflectionFunction($code))->getClosureScopeClass() : new \ReflectionClass($command);
+
+        return [] !== $class?->getAttributes(OwnTransaction::class);
     }
 
     private function undo(): void

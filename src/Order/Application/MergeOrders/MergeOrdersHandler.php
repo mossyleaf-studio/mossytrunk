@@ -27,6 +27,6 @@ final readonly class MergeOrdersHandler
 
         $this->merge->absorb($order, $absorbed, $this->charges);
         $this->orders->remove($absorbed);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

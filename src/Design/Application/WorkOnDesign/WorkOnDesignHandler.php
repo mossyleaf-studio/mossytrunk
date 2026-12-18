@@ -19,6 +19,6 @@ final readonly class WorkOnDesignHandler
     public function __invoke(string $designId, bool $current): void
     {
         $this->designs->get(Ulid::fromString($designId))->workOn($current);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

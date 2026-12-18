@@ -28,6 +28,6 @@ final readonly class ReceiveSupplierOrderHandler
         $order = $this->orders->get(Ulid::fromString($orderId));
         $order->receive($receivedQuantities, $this->clock->now());
         $this->stock->follow($order);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

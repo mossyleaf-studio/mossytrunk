@@ -45,7 +45,7 @@ final readonly class BatchUpdateProductsHandler
             $this->thresholds->alertBelow($products, $command->lowStockThreshold);
         }
 
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return \count($products);
     }

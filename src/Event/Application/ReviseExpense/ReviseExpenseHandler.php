@@ -23,6 +23,6 @@ final readonly class ReviseExpenseHandler
         $this->events->get(Ulid::fromString($command->eventId))
             ->reviseExpense(Ulid::fromString($command->expenseId), $command->label, Money::cents($command->amountCents), ExpenseSpread::of($command->sharedOverEvents, $command->sharedUntil));
 
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

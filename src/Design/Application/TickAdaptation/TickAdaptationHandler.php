@@ -19,6 +19,6 @@ final readonly class TickAdaptationHandler
     public function __invoke(string $designId, string $declinationId, string $adaptation, bool $done): void
     {
         $this->designs->get(Ulid::fromString($designId))->tick(Ulid::fromString($declinationId), $adaptation, $done);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

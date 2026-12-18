@@ -20,6 +20,6 @@ final readonly class DisconnectServiceHandler
     public function __invoke(string $service): void
     {
         $this->tokens->disconnect($this->connections->get($service));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

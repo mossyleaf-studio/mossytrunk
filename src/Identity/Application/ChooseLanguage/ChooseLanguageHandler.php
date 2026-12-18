@@ -19,6 +19,6 @@ final readonly class ChooseLanguageHandler
     public function __invoke(Language $language): void
     {
         $this->user->get()->speak($language);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

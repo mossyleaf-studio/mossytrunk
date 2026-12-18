@@ -21,6 +21,6 @@ final readonly class WithdrawDeclinationHandler
     public function __invoke(string $designId, string $declinationId): void
     {
         $this->designs->get(Ulid::fromString($designId))->withdraw(Ulid::fromString($declinationId), $this->clock->now());
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

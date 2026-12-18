@@ -32,6 +32,6 @@ final readonly class UpdateConnectionHandler
             $this->tokens->disconnect($connection);
         }
         $connection->choose($settings->salesContext ?? $connection->salesContext(), $settings->unknownItems ?? $connection->unknownItems());
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

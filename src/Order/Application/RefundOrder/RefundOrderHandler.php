@@ -27,6 +27,6 @@ final readonly class RefundOrderHandler
 
         $order->refund($refundedAt);
         $this->stock->takeBack($order, $refundedAt);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

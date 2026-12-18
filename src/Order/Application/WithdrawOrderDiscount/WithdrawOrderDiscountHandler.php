@@ -20,6 +20,6 @@ final readonly class WithdrawOrderDiscountHandler
     {
         $order = $this->orders->get(Ulid::fromString($orderId));
         $order->discounts()->withdraw(Ulid::fromString($ruleId));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

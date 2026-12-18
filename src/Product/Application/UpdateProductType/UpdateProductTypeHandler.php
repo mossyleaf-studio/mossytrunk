@@ -47,7 +47,7 @@ final readonly class UpdateProductTypeHandler
         if (null !== $archivedVariants) {
             $type->archiveVariants($archivedVariants);
         }
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 
     /**

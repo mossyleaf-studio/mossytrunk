@@ -20,7 +20,7 @@ final readonly class FillMissingCostsHandler
     public function __invoke(): int
     {
         $filled = $this->missingCosts->fill($this->stock->all());
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $filled;
     }

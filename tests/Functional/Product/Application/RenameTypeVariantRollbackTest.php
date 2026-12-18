@@ -34,7 +34,7 @@ use Doctrine\ORM\Events;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
 
-final class RenameTypeVariantAtomicallyTest extends KernelTestCase
+final class RenameTypeVariantRollbackTest extends KernelTestCase
 {
     use ActsAsUser;
     use CreatesProducts;
@@ -48,7 +48,7 @@ final class RenameTypeVariantAtomicallyTest extends KernelTestCase
         $this->print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print', variants: ['A4', 'A3'])->id();
     }
 
-    public function testAFlushFailingAfterTheRelabelLeavesTheOldLabelEverywhere(): void
+    public function testAFlushFailingAfterTheRelabelLeavesTheOldLabelEverywhereOnceTheRequestRollsBack(): void
     {
         $container = self::getContainer();
         $forest = self::createProduct('Forêt', 1_500, 300, ['A4', 'A3'], $this->print);
@@ -74,12 +74,15 @@ final class RenameTypeVariantAtomicallyTest extends KernelTestCase
             }
         });
 
+        $connection = $container->get(Connection::class);
+        $connection->beginTransaction();
         try {
             $container->get(RenameTypeVariantHandler::class)($this->print, 'A4', 'Grand');
             self::fail('The flush should have failed.');
         } catch (\RuntimeException $failure) {
             self::assertSame('The flush failed.', $failure->getMessage());
         }
+        $connection->rollBack();
 
         self::assertSame($before, $this->labels());
     }

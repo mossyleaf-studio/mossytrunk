@@ -21,6 +21,6 @@ final readonly class SetChannelPriceHandler
     public function __invoke(string $productId, string $channelId, ?int $priceCents): void
     {
         $this->pricing->assign($this->products->get(Ulid::fromString($productId)), [$channelId => $priceCents]);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

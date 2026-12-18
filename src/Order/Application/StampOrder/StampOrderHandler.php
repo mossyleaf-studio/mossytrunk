@@ -20,6 +20,6 @@ final readonly class StampOrderHandler
     public function __invoke(string $orderId, int $postageCents): void
     {
         $this->orders->get(Ulid::fromString($orderId))->stamp(Money::cents($postageCents));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

@@ -26,7 +26,7 @@ final readonly class ValidateCollectionHandler
                 $created += $this->production->produce($design);
             }
         }
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $created;
     }

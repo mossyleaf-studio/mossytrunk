@@ -22,6 +22,6 @@ final readonly class GrantOrderDiscountHandler
     {
         $order = $this->orders->get(Ulid::fromString($orderId));
         $order->discounts()->grant($this->rules->get(Ulid::fromString($ruleId))->grantOn(...));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

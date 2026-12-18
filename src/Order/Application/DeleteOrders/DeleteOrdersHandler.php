@@ -24,7 +24,7 @@ final readonly class DeleteOrdersHandler
         foreach ($orders as $order) {
             $this->deletion->delete($order);
         }
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return \count($orders);
     }

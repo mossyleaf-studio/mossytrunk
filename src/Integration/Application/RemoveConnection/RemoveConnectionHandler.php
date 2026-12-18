@@ -22,6 +22,6 @@ final readonly class RemoveConnectionHandler
         $connection = $this->connections->get($service);
         $this->tokens->forget($connection);
         $this->connections->remove($connection);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

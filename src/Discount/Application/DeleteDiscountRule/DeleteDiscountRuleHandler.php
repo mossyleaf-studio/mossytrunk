@@ -19,6 +19,6 @@ final readonly class DeleteDiscountRuleHandler
     public function __invoke(string $ruleId): void
     {
         $this->rules->remove($this->rules->get(Ulid::fromString($ruleId)));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

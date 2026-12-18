@@ -14,7 +14,7 @@ final readonly class DoctrineTransaction implements Transaction
     {
     }
 
-    public function commit(): void
+    public function saveChanges(): void
     {
         if (!$this->connection->isTransactionActive()) {
             throw new NoTransactionOpen();

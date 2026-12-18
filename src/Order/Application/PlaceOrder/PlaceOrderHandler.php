@@ -35,7 +35,7 @@ final readonly class PlaceOrderHandler
 
         $order = $this->placement->manual($command, $channel, $event);
         $this->orders->add($order);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $order;
     }

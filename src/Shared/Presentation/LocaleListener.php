@@ -33,8 +33,11 @@ final readonly class LocaleListener
     #[AsEventListener(event: KernelEvents::REQUEST, priority: 7)]
     public function fromSignedInUser(RequestEvent $event): void
     {
+        if (!$event->isMainRequest()) {
+            return;
+        }
         $language = $this->preference->ofSignedInUser();
-        if ($event->isMainRequest() && null !== $language) {
+        if (null !== $language) {
             $this->apply($event->getRequest(), $language->value);
         }
     }

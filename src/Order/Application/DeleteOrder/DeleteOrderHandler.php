@@ -21,6 +21,6 @@ final readonly class DeleteOrderHandler
     public function __invoke(string $orderId): void
     {
         $this->deletion->delete($this->orders->get(Ulid::fromString($orderId)));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

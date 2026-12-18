@@ -28,7 +28,7 @@ final readonly class AttachProductToDesignHandler
         $design = $this->designs->get(Ulid::fromString($designId));
         $gabarit = $this->gabarits->get(Ulid::fromString($gabaritId));
         $design->adopt($gabarit, $product->id(), $product->name(), $product->sellingPrice(), $gabarit->type()->offerVariants($product->variants()), $this->clock->now());
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $design->id();
     }

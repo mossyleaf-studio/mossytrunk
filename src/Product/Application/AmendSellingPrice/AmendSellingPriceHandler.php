@@ -28,6 +28,6 @@ final readonly class AmendSellingPriceHandler
             BusinessTime::at($sinceDay),
             $this->clock->now(),
         );
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

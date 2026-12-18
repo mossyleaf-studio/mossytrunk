@@ -9,6 +9,7 @@ use App\Identity\Domain\User;
 use App\Identity\Domain\WorkspaceRepository;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Integration\Application\SettleCharge\SettleChargeHandler;
+use App\Shared\Application\OwnTransaction;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Money;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,6 +23,7 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[OwnTransaction('calls a remote service: a refreshed token is committed for real')]
 #[AsCommand(name: 'app:orders:settle-charge', description: 'Records on an imported order what its service charged for the goods, as a Remise {service} line (negative when the service charged more)')]
 final readonly class SettleChargeCommand
 {

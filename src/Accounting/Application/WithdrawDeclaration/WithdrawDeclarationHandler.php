@@ -21,7 +21,7 @@ final readonly class WithdrawDeclarationHandler
         $declaration = $this->declarations->find(DeclarationPeriod::fromKey($periodKey)->key());
         if (null !== $declaration) {
             $this->declarations->remove($declaration);
-            $this->transaction->commit();
+            $this->transaction->saveChanges();
         }
     }
 }

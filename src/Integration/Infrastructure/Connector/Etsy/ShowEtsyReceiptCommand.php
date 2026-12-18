@@ -9,6 +9,7 @@ use App\Identity\Domain\WorkspaceRepository;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Integration\Application\ServiceCredentials;
 use App\Integration\Domain\ServiceConnection;
+use App\Shared\Application\OwnTransaction;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Infrastructure\Http\Json;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,6 +21,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
+#[OwnTransaction('calls a remote service: a refreshed token is committed for real')]
 #[AsCommand(name: 'app:etsy:receipt', description: 'Prints everything Etsy returns for one order (receipt, payments, ledger entries tied to it) and the fee the import reads from them')]
 final readonly class ShowEtsyReceiptCommand
 {

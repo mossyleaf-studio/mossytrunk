@@ -7,6 +7,8 @@ namespace App\Tests\Functional\Shared\Infrastructure\Persistence;
 use App\Identity\Domain\User;
 use App\Identity\Domain\Workspace;
 use App\Integration\Presentation\Api\ImportSalesController;
+use App\Integration\Presentation\Web\ServiceCallbackController;
+use App\Order\Presentation\Api\PlaceOrderController;
 use App\Shared\Application\Transaction;
 use App\Shared\Infrastructure\Persistence\Doctrine\RequestTransaction;
 use App\Shared\Infrastructure\Persistence\Doctrine\UnsavedChanges;
@@ -83,7 +85,7 @@ final class RequestTransactionTest extends KernelTestCase
     public function testACommitThatFailsIsRolledBackAndRaised(): void
     {
         $failing = new class implements Transaction {
-            public function commit(): void
+            public function saveChanges(): void
             {
                 throw new \RuntimeException('flush failed');
             }
@@ -112,14 +114,30 @@ final class RequestTransactionTest extends KernelTestCase
         self::assertFalse($this->connection->isTransactionActive());
     }
 
-    public function testARouteThatManagesItsOwnTransactionOpensNone(): void
+    public function testARouteLoadedWithoutATransactionOpensNone(): void
     {
-        $request = Request::create('/api/services/etsy/import', 'POST');
-        $request->attributes->set('_controller', ImportSalesController::class);
+        $request = Request::create('/health');
+        $request->attributes->set('transactional', false);
 
         $this->listener->begin(new RequestEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST));
 
         self::assertFalse($this->connection->isTransactionActive());
+    }
+
+    public function testTheRoutesOfControllersManagingTheirOwnTransactionAreLoadedWithoutOne(): void
+    {
+        $routes = self::getContainer()->get('router')->getRouteCollection();
+        $without = [];
+        foreach ($routes as $route) {
+            $controller = $route->getDefault('_controller');
+            if (\is_string($controller) && false === $route->getDefault('transactional')) {
+                $without[] = strstr($controller, '::', true) ?: $controller;
+            }
+        }
+
+        self::assertContains(ImportSalesController::class, $without);
+        self::assertContains(ServiceCallbackController::class, $without);
+        self::assertNotContains(PlaceOrderController::class, $without);
     }
 
     public function testAReadThatLeavesAnEntityChangedFailsNamingIt(): void
@@ -142,7 +160,7 @@ final class RequestTransactionTest extends KernelTestCase
     public function testAReadThatChangesNothingCommitsWithoutFlushing(): void
     {
         $failing = new class implements Transaction {
-            public function commit(): void
+            public function saveChanges(): void
             {
                 throw new \LogicException('A read must not flush.');
             }
@@ -178,7 +196,7 @@ final class RequestTransactionTest extends KernelTestCase
     {
         $this->connection->executeStatement('UPDATE app_user SET email = ? WHERE id = ?', ['changed@mossytrunk.test', $this->member->id()->toRfc4122()]);
         $this->entityManager->persist(Workspace::create('Written in the request', TestMoment::get()));
-        self::getContainer()->get(Transaction::class)->commit();
+        self::getContainer()->get(Transaction::class)->saveChanges();
         self::assertTrue($this->connection->isTransactionActive());
     }
 

@@ -21,7 +21,7 @@ final readonly class ValidateDesignHandler
     public function __invoke(string $designId): int
     {
         $created = $this->production->produce($this->designs->get(Ulid::fromString($designId)));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $created;
     }

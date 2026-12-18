@@ -34,6 +34,6 @@ final readonly class DeclarePeriodHandler
         } else {
             $previous->declare($turnover, $this->clock->now());
         }
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

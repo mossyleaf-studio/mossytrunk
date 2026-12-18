@@ -23,7 +23,7 @@ final readonly class DeleteProductsHandler
     {
         $products = array_map(fn (string $id): Product => $this->products->get(Ulid::fromString($id)), array_values(array_unique($command->productIds)));
         $this->deletion->delete(...$products);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return \count($products);
     }

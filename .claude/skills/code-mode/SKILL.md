@@ -12,7 +12,7 @@ node --input-type=module <<'EOF'
 import { rg, read, sql, console as sf, phpstan, phpunit, sh } from './.claude/skills/code-mode/trunk.mjs';
 
 const [commits, tables, errors, tests] = await Promise.all([
-    rg('->commit\\(\\)', { path: 'src', glob: '*Handler.php' }),
+    rg('->saveChanges\\(\\)', { path: 'src', glob: '*Handler.php' }),
     sql("select table_name from information_schema.tables where table_schema = 'public'"),
     phpstan('src/Order', 'src/Stock'),
     phpunit('--filter', 'OrderTest'),

@@ -19,6 +19,6 @@ final readonly class CancelReleaseHandler
     public function __invoke(string $releaseId): void
     {
         $this->releases->remove($this->releases->get(Ulid::fromString($releaseId)));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

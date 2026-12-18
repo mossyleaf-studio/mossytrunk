@@ -22,6 +22,6 @@ final readonly class DeleteDesignHandler
     {
         $design = $this->designs->get(Ulid::fromString($designId));
         $this->removal->remove($design);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

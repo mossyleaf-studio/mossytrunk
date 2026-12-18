@@ -42,7 +42,7 @@ final readonly class PlaceSupplierOrderHandler
         if (null !== $draft->restockId) {
             $this->restockOrdering->link($draft->restockId, $order);
         }
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $order->id();
     }

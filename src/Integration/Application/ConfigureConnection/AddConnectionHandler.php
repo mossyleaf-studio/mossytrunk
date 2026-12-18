@@ -43,6 +43,6 @@ final readonly class AddConnectionHandler
         );
         $this->credentials->write($connection, $description, $settings->fields);
         $this->connections->add($connection);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

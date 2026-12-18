@@ -113,16 +113,16 @@ def rule_layout(path, text, config):
         yield 1, "put it in src/<Context>/<Domain|Application|Infrastructure|Presentation>/, no layer covers this path"
 
 
-def rule_commit_outside_handler(path, text, config):
+def rule_save_outside_handler(path, text, config):
     if layer_of(path) != "Application" or path.endswith("Handler.php"):
         return
-    yield from scan(text, r"->commit\(\)", "commit at the end of a handler, not inside a shared service")
+    yield from scan(text, r"->saveChanges\(\)", "save at the end of a handler, not inside a shared service")
 
 
 def rule_own_transaction(path, text, config):
     if not path.startswith("src/") or not path.endswith(".php"):
         return
-    yield from scan(text, r"^\s*#\[OwnTransaction\b", "list the file in rules.json allow.own-transaction: a route that skips the request transaction must hold no transaction across its remote calls and save through AtomicChange")
+    yield from scan(text, r"^\s*#\[OwnTransaction\b", "list the file in rules.json allow.own-transaction: a route or command that skips the request or console transaction must hold no transaction across its remote calls and save through AtomicChange")
 
 
 def rule_own_transaction_listed(root, files, config):
@@ -375,7 +375,7 @@ def rule_must_call(root, files, config):
 
 def rule_only_callers(root, files, config):
     for entry in config.get("onlyCallers", []):
-        pattern = r"(?:->|::)%s\(" % re.escape(entry["method"])
+        pattern = entry.get("pattern", r"(?:->|::)%s\(" % re.escape(entry["method"]))
         why = "%s() may only be called from %s: %s" % (entry["method"], ", ".join(entry["allowed"]), entry["reason"])
         for path, text in files:
             if not within(path, entry["allowed"]):
@@ -405,7 +405,7 @@ def rule_get_handler_writes(root, files, config):
         for used in re.findall(r"^use App\\([\w\\]+);", text, re.M):
             handler = "src/%s.php" % used.replace("\\", "/")
             body = texts.get(handler, "")
-            hit = re.search(r"->(?:commit|apply)\(", body)
+            hit = re.search(r"->(?:saveChanges|apply)\(", body)
             if hit and handler not in allowed:
                 yield path, 1, "%s calls %s and a GET route uses it: a GET writes nothing, so make the route a POST, PUT, PATCH or DELETE or list the handler in rules.json getHandlersThatWrite with a reason" % (handler, hit.group(0))
     for handler in allowed:
@@ -546,7 +546,7 @@ PER_FILE = {
     "domain-clock": rule_domain_clock,
     "json-decode": rule_json_decode,
     "layout": rule_layout,
-    "commit-outside-handler": rule_commit_outside_handler,
+    "save-outside-handler": rule_save_outside_handler,
     "variant-equality": rule_variant_equality,
     "own-transaction": rule_own_transaction,
 }

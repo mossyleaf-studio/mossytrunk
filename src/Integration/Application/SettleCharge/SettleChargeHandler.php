@@ -45,7 +45,7 @@ final readonly class SettleChargeHandler
         $order = $this->orders->getByReference($reference);
         $this->reloading->reload($order);
         $order->discounts()->settleCharge($charged, $this->discountLabel->of($order->source()));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 
     private function charged(Order $order): Money

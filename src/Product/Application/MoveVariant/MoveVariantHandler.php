@@ -41,7 +41,7 @@ final readonly class MoveVariantHandler
         ($this->salesHistory)($source, $variant, $target, $targetVariant, $to);
         $this->retire($source, $variant, $target, $to);
 
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $target->id();
     }

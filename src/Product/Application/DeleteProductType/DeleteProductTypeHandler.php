@@ -35,6 +35,6 @@ final readonly class DeleteProductTypeHandler
 
         $this->discountTargets->typeRemoved($type);
         $this->types->remove($type);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

@@ -34,7 +34,7 @@ final readonly class CreateDesignHandler
             $design->decline($this->gabarits->get(Ulid::fromString($gabaritId)), $this->clock->now());
         }
         $this->designs->add($design);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $design->id();
     }

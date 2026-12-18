@@ -34,7 +34,7 @@ final readonly class UpdateChannelHandler
         $channel->rename($name);
         $channel->linkTo($service);
         $this->changeKind($channel, $kind);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 
     private function changeKind(SalesChannel $channel, ChannelKind $kind): void

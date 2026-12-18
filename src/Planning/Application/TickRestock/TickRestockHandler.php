@@ -26,6 +26,6 @@ final readonly class TickRestockHandler
         } elseif (!$restock->isOrdered()) {
             $restock->markOrdered($this->clock->now());
         }
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

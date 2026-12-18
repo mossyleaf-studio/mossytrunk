@@ -35,7 +35,7 @@ final readonly class DesignProductHandler
         $design = Design::start($this->workspace->current(), $product->name(), $this->clock->now(), $collection);
         $design->adopt($gabarit, $product->id(), $product->name(), $product->sellingPrice(), $gabarit->type()->offerVariants($product->variants()), $this->clock->now());
         $this->designs->add($design);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $design->id();
     }

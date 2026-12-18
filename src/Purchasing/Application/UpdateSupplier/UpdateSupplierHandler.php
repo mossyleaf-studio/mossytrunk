@@ -25,7 +25,7 @@ final readonly class UpdateSupplierHandler
         $this->availability->assertNameFree($command->name, $supplier);
 
         $supplier->describe($command->name, $command->contact, $command->notes, $command->leadDays);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $supplier;
     }

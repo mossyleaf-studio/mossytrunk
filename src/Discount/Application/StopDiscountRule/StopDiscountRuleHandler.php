@@ -21,6 +21,6 @@ final readonly class StopDiscountRuleHandler
     public function __invoke(string $ruleId): void
     {
         $this->rules->get(Ulid::fromString($ruleId))->stopBefore($this->clock->now());
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

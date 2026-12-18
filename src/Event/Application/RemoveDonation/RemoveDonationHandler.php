@@ -20,6 +20,6 @@ final readonly class RemoveDonationHandler
     {
         $event = $this->events->get(Ulid::fromString($command->eventId));
         $event->removeDonation(Ulid::fromString($command->donationId));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

@@ -19,6 +19,6 @@ final readonly class ChooseThemeHandler
     public function __invoke(Theme $theme): void
     {
         $this->user->get()->wear($theme);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

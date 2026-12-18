@@ -23,6 +23,6 @@ final readonly class ReplanReleaseHandler
         $release = $this->releases->get(Ulid::fromString($command->releaseId));
         $release->schedule($command->day, $this->targetEvent->of($command->eventId)?->id());
         $release->replan($command->steps);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

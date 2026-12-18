@@ -33,6 +33,6 @@ final readonly class SplitOrderLineHandler
         $ruleDiscounts = null === $order->eventId() ? [] : $this->pricing->discounts($items, $order->placedAt());
 
         $order->discounts()->splitLine($line->id(), $items, $ruleDiscounts, $this->discountLabel->of($order->source()), array_map(Ulid::fromString(...), $command->alongWith));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }

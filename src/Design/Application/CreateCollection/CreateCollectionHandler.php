@@ -23,7 +23,7 @@ final readonly class CreateCollectionHandler
     {
         $collection = DesignCollection::start($this->workspace->current(), $name, $description);
         $this->collections->add($collection);
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
 
         return $collection->id();
     }

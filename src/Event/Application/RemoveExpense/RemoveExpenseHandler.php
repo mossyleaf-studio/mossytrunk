@@ -20,6 +20,6 @@ final readonly class RemoveExpenseHandler
     {
         $event = $this->events->get(Ulid::fromString($command->eventId));
         $event->removeExpense(Ulid::fromString($command->expenseId));
-        $this->transaction->commit();
+        $this->transaction->saveChanges();
     }
 }
