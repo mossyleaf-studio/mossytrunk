@@ -30,11 +30,8 @@ class SupplierOrderLine
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private SupplierOrder $order;
 
-    #[ORM\Column(type: UlidType::NAME)]
-    private Ulid $productId;
-
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $variant;
+    #[ORM\Embedded(class: ItemKey::class, columnPrefix: false)]
+    private ItemKey $itemKey;
 
     #[ORM\Column(length: 255)]
     private string $label;
@@ -75,8 +72,7 @@ class SupplierOrderLine
 
         $this->id = new Ulid();
         $this->order = $order;
-        $this->productId = $purchased->productId;
-        $this->variant = $purchased->item->variant;
+        $this->itemKey = new ItemKey($purchased->productId, $purchased->item->variant);
         $this->label = $purchased->item->label();
         $this->orderedQuantity = $purchased->quantity;
         $this->totalPrice = $purchased->totalPrice;
@@ -115,8 +111,7 @@ class SupplierOrderLine
 
     public function moveTo(ItemKey $to, SellableItem $item): void
     {
-        $this->productId = $to->productId;
-        $this->variant = $to->variant;
+        $this->itemKey = $to;
         $this->label = $item->label();
     }
 
@@ -132,7 +127,7 @@ class SupplierOrderLine
 
     public function isFor(ItemKey $key): bool
     {
-        return new ItemKey($this->productId, $this->variant)->equals($key);
+        return $this->itemKey->equals($key);
     }
 
     public function plannedUnitCost(): Money
@@ -152,12 +147,17 @@ class SupplierOrderLine
 
     public function productId(): Ulid
     {
-        return $this->productId;
+        return $this->itemKey->productId;
     }
 
     public function variant(): ?string
     {
-        return $this->variant;
+        return $this->itemKey->variant;
+    }
+
+    public function key(): ItemKey
+    {
+        return $this->itemKey;
     }
 
     public function label(): string

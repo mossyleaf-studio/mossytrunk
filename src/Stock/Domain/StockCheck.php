@@ -93,9 +93,10 @@ class StockCheck
 
     public function move(ItemKey $key, SellableItem $to, bool $supply, Ulid $moment): void
     {
+        $target = $to->key();
         foreach ($this->lines as $line) {
-            if ($line->isFor($key)) {
-                $line->moveTo($to, $supply, $moment);
+            if (null !== $target && $line->isFor($key)) {
+                $line->moveTo($target, $to, $supply, $moment);
             }
         }
     }

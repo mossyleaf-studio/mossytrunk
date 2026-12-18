@@ -50,10 +50,10 @@ final readonly class ExternalItemResolver
             $item ??= $this->creator->create($context, $name, $variant, $line);
         }
         $seen = $this->memory->remember($remembered, $name, $variant, $line);
-        if (null === $item?->productId) {
+        if (null === $item || null === $key = $item->key()) {
             return null;
         }
-        $seen->link($item->productId, $item->variant);
+        $seen->link($key);
 
         return [new OrderedItem($item, $line->quantity)];
     }

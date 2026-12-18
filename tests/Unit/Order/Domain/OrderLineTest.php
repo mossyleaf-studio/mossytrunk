@@ -13,6 +13,7 @@ use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderSupply;
 use App\Order\Domain\Takings;
 use App\Product\Domain\Product;
+use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\SellableItem;
 use App\Tests\Support\TestMoment;
@@ -28,7 +29,7 @@ final class OrderLineTest extends TestCase
         $sticker = $this->sticker();
         $source = $this->orderOf($sticker);
         $target = $this->orderOf($sticker);
-        $supply = new OrderSupply($source, new Ulid(), $sticker->sellable(null), 1, Money::cents(10));
+        $supply = new OrderSupply($source, new ItemKey(new Ulid(), null), $sticker->sellable(null), 1, Money::cents(10));
 
         $line = $source->lines()[0]->copyInto($target);
         $copiedSupply = $supply->copyInto($target);
@@ -44,7 +45,7 @@ final class OrderLineTest extends TestCase
         $sticker = $this->sticker();
         $order = $this->orderOf($sticker);
         $line = $order->lines()[0];
-        $supply = new OrderSupply($order, new Ulid(), $sticker->sellable(null), 2, Money::cents(10));
+        $supply = new OrderSupply($order, new ItemKey(new Ulid(), null), $sticker->sellable(null), 2, Money::cents(10));
         $later = new Ulid();
 
         $line->add(Takings::at($later, 3), Money::cents(30));
@@ -66,7 +67,7 @@ final class OrderLineTest extends TestCase
     public function testAQuantityAddedToASupplyIsPositive(): void
     {
         $sticker = $this->sticker();
-        $supply = new OrderSupply($this->orderOf($sticker), new Ulid(), $sticker->sellable(null), 1, Money::cents(10));
+        $supply = new OrderSupply($this->orderOf($sticker), new ItemKey(new Ulid(), null), $sticker->sellable(null), 1, Money::cents(10));
 
         $this->expectException(InvalidOrderQuantity::class);
         $supply->add(Takings::at(new Ulid(), 0), Money::cents(1));

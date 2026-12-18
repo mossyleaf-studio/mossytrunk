@@ -43,7 +43,7 @@ final readonly class DoctrineSupplierOrderRepository implements SupplierOrderRep
     public function listing(Ulid $productId): array
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o')->from(SupplierOrder::class, 'o'), 'o')
-            ->andWhere('o.id IN (SELECT IDENTITY(l.order) FROM '.SupplierOrderLine::class.' l WHERE l.productId = :productId)')
+            ->andWhere('o.id IN (SELECT IDENTITY(l.order) FROM '.SupplierOrderLine::class.' l WHERE l.itemKey.productId = :productId)')
             ->setParameter('productId', $productId, UlidType::NAME)
             ->getQuery()
             ->getResult();

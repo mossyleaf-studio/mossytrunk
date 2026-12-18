@@ -452,13 +452,13 @@ final class StockCheckTest extends TestCase
         );
     }
 
-    public function testALineMovedOntoAnUnknownProductIsRefused(): void
+    public function testALineMovedOntoAnUnknownProductStaysWhereItIs(): void
     {
         $check = $this->check(7);
 
-        $this->expectException(\LogicException::class);
-
         $check->move(new ItemKey($this->sticker->id(), null), SellableItem::unknown('Mystery', Money::zero()), false, new Ulid());
+
+        self::assertTrue($check->lines()[0]->isFor(new ItemKey($this->sticker->id(), null)));
     }
 
     public function testAMatchingCountHasNeitherMissingNorSurplusUnitsAndPricesNothing(): void

@@ -42,7 +42,7 @@ final readonly class SalesHistoryMove
             $this->movedSales->move($order, $source->id(), $variant, $target, $targetVariant, $unitCost);
         }
         foreach ($this->externalItems->linkedTo($source->id()) as $item) {
-            $item->relink($source->id(), $variant, $target->id(), $to->variant);
+            $item->relink(new ItemKey($source->id(), $variant), new ItemKey($target->id(), $to->variant));
         }
     }
 }

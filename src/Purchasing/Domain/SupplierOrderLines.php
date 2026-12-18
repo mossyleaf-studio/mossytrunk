@@ -47,7 +47,7 @@ final readonly class SupplierOrderLines
 
     public function absorb(SupplierOrder $owner, SupplierOrderLine $line): void
     {
-        $twin = $this->lineFor(new ItemKey($line->productId(), $line->variant()));
+        $twin = $this->lineFor($line->key());
         if (null === $twin) {
             $this->lines->add($line->copyInto($owner, $this->lines->count()));
         } else {
