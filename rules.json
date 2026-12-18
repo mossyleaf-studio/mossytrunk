@@ -176,7 +176,7 @@
         "src/Order/Domain/Order.php": 597,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 72,
-        "src/Product/Domain/Product.php": 290
+        "src/Product/Domain/Product.php": 289
     },
     "fileLimitReasons": {
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": "imports a connector's sales, items and cancellations in one use case: split its steps into services",

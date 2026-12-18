@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Product\Presentation\Api;
 
-use App\Product\Domain\Product;
 use App\Product\Domain\ProductKind;
 use App\Shared\Domain\Reference;
 use App\Stock\Domain\ProductStockSetting;
