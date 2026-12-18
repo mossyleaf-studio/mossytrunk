@@ -6,10 +6,12 @@ import DiscountRuleForm from './DiscountRuleForm.vue';
 
 vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
 
+const types = [{ id: 't1', name: 'Print', color: null, archived: false, variants: [], archivedVariants: [] }];
+
 const rule = {
     name: 'Trio',
     manual: false,
-    conditions: [1, 2, 3].map((quantity) => ({ quantity, targets: [{ kind: 'type', id: '', variant: null, collectionId: null }] })),
+    conditions: [1, 2, 3].map((quantity) => ({ quantity, targets: [{ kind: 'type', id: 't1', variant: null, collectionId: null }] })),
     action: { kind: 'fixedPrice', value: 1000 },
     startsOn: null,
     endsOn: null,
@@ -17,12 +19,11 @@ const rule = {
 
 let host;
 
-const mountForm = async () => {
+const mountForm = async (props) => {
     host = document.createElement('div');
     document.body.append(host);
     const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
-    const props = { rule, products: [], types: [], submit: async () => {} };
-    createApp({ render: () => h(TooltipProvider, null, () => h(DiscountRuleForm, props)) }).use(i18n).mount(host);
+    createApp({ render: () => h(TooltipProvider, null, () => h(DiscountRuleForm, { products: [], types, submit: async () => {}, rule, ...props })) }).use(i18n).mount(host);
     await nextTick();
 };
 
@@ -30,6 +31,8 @@ const rows = () => [...host.querySelectorAll('.condition-editor')];
 const quantities = () => rows().map((row) => row.querySelector('input').value);
 
 afterEach(() => host.remove());
+
+const rejection = (fieldErrors) => Object.assign(new Error('refused'), { fieldErrors });
 
 describe('DiscountRuleForm conditions', () => {
     it('keeps the other conditions mounted with their state when the middle one is removed', async () => {
@@ -44,5 +47,19 @@ describe('DiscountRuleForm conditions', () => {
         expect(rows()[0]).toBe(first);
         expect(rows()[1]).toBe(last);
         expect(quantities()).toEqual(['1', '3']);
+    });
+
+    it('colours the chip of a refused target and says why under the field', async () => {
+        const twoTargets = { ...rule, conditions: [{ quantity: 1, targets: [{ kind: 'type', id: 't1' }, { kind: 'type', id: 't2', name: 'Ancien' }] }] };
+        const submit = async () => { throw rejection({ 'conditions[0].targets[1].id': 'Type inconnu' }); };
+        await mountForm({ rule: twoTargets, submit });
+
+        host.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+        await new Promise((resolve) => setTimeout(resolve));
+
+        const chips = [...host.querySelectorAll('.target-chip')];
+        expect(chips.map((chip) => chip.classList.contains('target-chip--invalid'))).toEqual([false, true]);
+        expect(chips[1].textContent).toContain('Ancien');
+        expect(host.querySelector('.condition-editor [role="alert"]').textContent).toBe('Type inconnu');
     });
 });

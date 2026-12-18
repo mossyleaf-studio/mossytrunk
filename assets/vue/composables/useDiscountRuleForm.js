@@ -2,14 +2,13 @@ import { computed, reactive } from 'vue';
 import { toBasisPoints } from './cents.ts';
 import { pricingDay, regularPrice, savingOn } from './useRulePrice.js';
 
-export const emptyTarget = () => ({ kind: 'type', id: '', variant: '', collectionId: '' });
-export const emptyCondition = () => ({ quantity: 1, targets: [emptyTarget()] });
+export const emptyCondition = () => ({ quantity: 1, targets: [] });
 export const emptyForm = () => ({ name: '', manual: false, conditions: [emptyCondition()], actionKind: 'fixedPrice', amount: null, percent: null, startsOn: '', endsOn: '' });
 
 export const fromRule = (rule) => ({
     name: rule.name,
     manual: rule.manual,
-    conditions: rule.manual ? [emptyCondition()] : rule.conditions.map(({ quantity, targets }) => ({ quantity, targets: targets.map(({ kind, id, variant, collectionId }) => ({ kind, id, variant: variant ?? '', collectionId: collectionId ?? '' })) })),
+    conditions: rule.manual ? [emptyCondition()] : rule.conditions.map(({ quantity, targets }) => ({ quantity, targets: targets.map(({ kind, id, variant, collectionId, name, collectionName }) => ({ kind, id, variant: variant ?? '', collectionId: collectionId ?? '', name, collectionName })) })),
     actionKind: rule.action.kind,
     amount: rule.action.kind === 'percentOff' ? null : rule.action.value,
     percent: rule.action.kind === 'percentOff' ? rule.action.value / 100 : null,
@@ -53,9 +52,9 @@ export function useDiscountRuleForm(rule, products) {
         return {
             day,
             regular,
-            customer: {
-                min: regular.min - savingOn(regular.min, action.value),
-                max: regular.max - savingOn(regular.max, action.value),
+            saving: {
+                min: savingOn(regular.min, action.value),
+                max: savingOn(regular.max, action.value),
             },
         };
     });

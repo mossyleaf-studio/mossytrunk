@@ -9,7 +9,7 @@ use App\Integration\Domain\SalesContext;
 use App\Order\Application\OrderPricing;
 use App\Sales\Application\OrderChannel;
 use App\Shared\Application\Translator;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\SaleStock;
 
 final readonly class SalesImports
 {
@@ -18,7 +18,7 @@ final readonly class SalesImports
         private OrderChannel $orderChannel,
         private Translator $translator,
         private EventRepository $events,
-        private StockKeeper $stock,
+        private SaleStock $stock,
     ) {
     }
 

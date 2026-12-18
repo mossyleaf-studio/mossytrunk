@@ -14,9 +14,10 @@ test('a manual gift discount is chosen on a new order, then withdrawn and added 
     const ruleForm = page.getByRole('dialog', { name: 'Nouvelle remise' }).locator('form');
     await ruleForm.getByLabel('Nom').fill(gift);
     await ruleForm.getByRole('switch', { name: 'Remise manuelle' }).click();
-    await expect(ruleForm.getByText('Conditions', { exact: true })).toHaveCount(0);
+    await expect(ruleForm.getByText('Si la commande contient', { exact: true })).toHaveCount(0);
     await ruleForm.getByRole('button', { name: 'Remise en %' }).click();
     await ruleForm.getByRole('spinbutton', { name: 'Pourcentage' }).fill('100');
+    await ruleForm.getByRole('spinbutton', { name: 'Pourcentage' }).press('Tab');
     await ruleForm.getByRole('button', { name: 'Créer la remise' }).click();
     await expect(page.getByTestId(`discount-rule-${gift}`)).toContainText('Manuelle · toute la commande');
 

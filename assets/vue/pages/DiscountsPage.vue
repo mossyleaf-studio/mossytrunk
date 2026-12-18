@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { ChevronRight } from '@lucide/vue';
+import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import AppLayout from '../layouts/AppLayout.vue';
 import PageHelp from '../components/layout/PageHelp.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -27,6 +29,7 @@ const { t } = useI18n();
 const modalOpen = ref(false);
 const editing = ref(null);
 
+const selectedId = computed(() => (modalOpen.value ? editing.value?.id ?? null : null));
 const modalTitle = computed(() => (editing.value ? t('discounts.page.edit') : t('discounts.page.new')));
 const submit = (payload) => (editing.value ? update(editing.value.id, payload) : create(payload));
 
@@ -82,27 +85,36 @@ onMounted(async () => {
 
         <LoadFailure v-if="loadError" :error="loadError" @retry="load" />
         <div v-else class="discounts-page__sections">
-            <BaseCard :title="t('discounts.page.current')">
+            <BaseCard>
                 <DiscountRuleList
                     :rules="currentRules"
                     :products="products"
                     :types="types"
-                    :selected-id="modalOpen ? editing?.id ?? null : null"
+                    :title="t('discounts.page.counted', { title: t('discounts.page.current'), count: currentRules.length })"
+                    :selected-id="selectedId"
                     @edit="openEdit"
                     @toggle="onToggle"
                     @remove="onRemove"
                 />
             </BaseCard>
-            <BaseCard v-if="pastRules.length" :title="t('discounts.page.past')">
-                <DiscountRuleList
-                    :rules="pastRules"
-                    :products="products"
-                    :types="types"
-                    :selected-id="modalOpen ? editing?.id ?? null : null"
-                    @edit="openEdit"
-                    @remove="onRemove"
-                />
-            </BaseCard>
+            <CollapsibleRoot v-if="pastRules.length" class="discounts-page__past">
+                <CollapsibleTrigger class="discounts-page__past-trigger">
+                    <ChevronRight class="discounts-page__chevron" size="1rem" aria-hidden="true" />
+                    {{ t('discounts.page.past') }}
+                    <span class="discounts-page__count">{{ pastRules.length }}</span>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                    <DiscountRuleList
+                        :rules="pastRules"
+                        :products="products"
+                        :types="types"
+                        :title="t('discounts.page.counted', { title: t('discounts.page.past'), count: pastRules.length })"
+                        :selected-id="selectedId"
+                        @edit="openEdit"
+                        @remove="onRemove"
+                    />
+                </CollapsibleContent>
+            </CollapsibleRoot>
         </div>
 
         <FormModal v-model:open="modalOpen" size="lg" :context="editing?.name" :title="modalTitle">
@@ -115,4 +127,21 @@ onMounted(async () => {
 <style scoped>
 .discounts-page__form-error { margin-bottom: var(--space-4); }
 .discounts-page__sections { display: flex; flex-direction: column; gap: var(--space-5); }
+.discounts-page__past { border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.discounts-page__past-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-3) var(--space-5);
+    border: none;
+    background: none;
+    color: var(--color-ink);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+.discounts-page__chevron { color: var(--color-muted); transition: transform var(--transition); }
+.discounts-page__past-trigger[data-state="open"] .discounts-page__chevron { transform: rotate(90deg); }
+.discounts-page__count { color: var(--color-muted); font-weight: 400; }
 </style>
