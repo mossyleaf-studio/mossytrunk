@@ -22,6 +22,12 @@ final class VariantLabelTest extends TestCase
         self::assertTrue(VariantLabel::offers(['A4', 'A3'], '  A3 '));
     }
 
+    public function testAnAccentedVariantIsOfferedIgnoringCase(): void
+    {
+        self::assertTrue(VariantLabel::offers(['Édition dorée'], 'édition DORÉE'));
+        self::assertTrue(VariantLabel::offers(['édition DORÉE'], 'Édition dorée'));
+    }
+
     public function testAnUnknownVariantIsNotOffered(): void
     {
         self::assertFalse(VariantLabel::offers(['A4'], 'A5'));
