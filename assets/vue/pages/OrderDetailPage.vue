@@ -244,7 +244,6 @@ onMounted(reload);
 .order-detail-page__meta { color: var(--color-muted); font-size: var(--font-size-md); }
 .order-detail-page__comment { align-self: flex-start; }
 
-@media (max-width: 56.25rem) {
-    .order-detail-page__grid { grid-template-columns: 1fr; }
-}
+@media (max-width: 56.25rem) { .order-detail-page__grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { .order-detail-page__meta { display: none; } }
 </style>

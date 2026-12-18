@@ -51,7 +51,7 @@ const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 </template>
 
 <style scoped>
-.restock-row { display: grid; grid-template-columns: var(--preparation-columns); align-items: center; gap: var(--space-3); min-height: 3.5rem; padding: 0; border-top: 0.0625rem solid var(--color-border); }
+.restock-row { display: grid; grid-template-columns: 1.5rem minmax(10rem, 1fr) 12rem 11.5rem 10rem 4.5rem; align-items: center; gap: var(--space-3); min-height: 3.5rem; padding: 0; border-top: 0.0625rem solid var(--color-border); }
 .restock-row:first-child { border-top: none; }
 .restock-row__what { min-width: 0; padding: var(--space-2) 0; }
 .restock-row__label { color: var(--color-ink); font-weight: 600; }
@@ -61,7 +61,7 @@ const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 .restock-row :deep(.status-badge) { justify-self: start; }
 .restock-row__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 
-@media (max-width: 48rem) {
+@container (max-width: 54rem) {
     .restock-row { grid-template-columns: auto minmax(0, 1fr); padding: var(--space-2) 0; }
     .restock-row > :nth-child(n + 3) { grid-column: 2; justify-self: start; }
 }
