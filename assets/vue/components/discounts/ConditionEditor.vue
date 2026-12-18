@@ -1,12 +1,11 @@
 <script setup>
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Plus, Trash2 } from '@lucide/vue';
-import BaseButton from '../ui/BaseButton.vue';
+import { Trash2 } from '@lucide/vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import IconButton from '../ui/IconButton.vue';
-import TargetRow from './TargetRow.vue';
-import { rowKey } from '../../composables/useRowKey.ts';
-import { emptyTarget, targetError } from '../../composables/useDiscountRuleForm.js';
+import TargetSearch from './TargetSearch.vue';
+import { targetError } from '../../composables/useDiscountRuleForm.js';
 
 const props = defineProps({
     products: { type: Array, required: true },
@@ -20,59 +19,49 @@ const condition = defineModel({ type: Object, required: true });
 const emit = defineEmits(['remove']);
 const { t } = useI18n();
 
-const targetNumber = (position) => (position === 0 ? `${props.index + 1}` : t('discounts.form.targetNumber', { condition: props.index + 1, target: position + 1 }));
+const targetErrors = computed(() => condition.value.targets.map((_, position) => targetError(props.errors, props.index, position)));
+const targetMessage = computed(() => targetErrors.value.find(Boolean));
 </script>
 
 <template>
-    <li class="condition-editor" :data-test="`condition-${index}`">
-        <BaseNumberField v-model="condition.quantity" class="condition-editor__quantity" :min="1" :label="t('discounts.form.conditionQuantity', { number: index + 1 })" />
-        <span class="condition-editor__times" aria-hidden="true">×</span>
-        <div class="condition-editor__group">
-            <ol class="condition-editor__targets">
-                <TargetRow
-                    v-for="(target, position) in condition.targets"
-                    :key="rowKey(target)"
-                    v-model="condition.targets[position]"
-                    :products="products"
-                    :types="types"
-                    :number="targetNumber(position)"
-                    :alternative="position > 0"
-                    :removable="condition.targets.length > 1"
-                    :error="targetError(errors, index, position)"
-                    @remove="condition.targets.splice(position, 1)"
-                />
-            </ol>
-            <BaseButton variant="ghost" class="condition-editor__add-target" @click="condition.targets.push(emptyTarget())">
-                <Plus size="1rem" aria-hidden="true" /> {{ t('discounts.form.addTarget') }}
-            </BaseButton>
+    <div :class="['condition-editor', { 'condition-editor--invalid': error || targetMessage }]" role="group" :aria-label="t('discounts.form.condition', { number: index + 1 })" :data-test="`condition-${index}`">
+        <div class="condition-editor__sentence">
+            <span>{{ t('discounts.form.atLeast') }}</span>
+            <BaseNumberField v-model="condition.quantity" class="condition-editor__quantity" :min="1" :label="t('discounts.form.conditionQuantity', { number: index + 1 })" />
+            <span class="condition-editor__among">{{ t('discounts.form.itemsAmong', Number(condition.quantity) || 0) }}</span>
+            <IconButton
+                class="condition-editor__remove"
+                :icon="Trash2"
+                :label="t('discounts.form.removeCondition', { number: index + 1 })"
+                :disabled="!removable"
+                @click="emit('remove')"
+            />
         </div>
-        <IconButton
-            class="condition-editor__remove"
-            :icon="Trash2"
-            :label="t('discounts.form.removeCondition', { number: index + 1 })"
-            :disabled="!removable"
-            @click="emit('remove')"
+        <TargetSearch
+            v-model="condition.targets"
+            :products="products"
+            :types="types"
+            :label="t('discounts.form.conditionTargets', { number: index + 1 })"
+            :invalid-at="(position) => Boolean(targetErrors[position])"
         />
+        <span v-if="targetMessage" class="condition-editor__error" role="alert">{{ targetMessage }}</span>
         <span v-if="error" class="condition-editor__error" role="alert">{{ error }}</span>
-    </li>
+    </div>
 </template>
 
 <style scoped>
 .condition-editor {
-    display: grid;
-    grid-template-columns: 6.5rem auto minmax(0, 1fr) auto;
-    grid-template-areas: "quantity times group remove";
-    align-items: start;
-    gap: var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 0.0625rem solid var(--color-border-strong);
+    border-radius: var(--radius);
 }
-.condition-editor__quantity { grid-area: quantity; }
-.condition-editor__times { grid-area: times; padding-top: 0.5625rem; color: var(--color-muted); }
-.condition-editor__group { grid-area: group; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
-.condition-editor__targets { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; margin: 0; padding: 0; list-style: none; }
-.condition-editor :deep(.condition-editor__remove) { grid-area: remove; }
-.condition-editor__error { grid-column: 1 / -1; margin: 0; color: var(--color-danger); font-size: var(--font-size-md); }
 
-@container form (max-width: 28rem) {
-    .condition-editor { grid-template-areas: "quantity times . remove" "group group group group"; }
-}
+.condition-editor--invalid { border-color: var(--color-danger); }
+.condition-editor__sentence { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-md); }
+.condition-editor__quantity { flex: 0 0 6.5rem; width: 6.5rem; }
+.condition-editor__among { flex: 1; }
+.condition-editor__error { margin: 0; color: var(--color-danger); font-size: var(--font-size-md); }
 </style>

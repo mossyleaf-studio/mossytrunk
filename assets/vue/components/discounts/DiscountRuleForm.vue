@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Plus } from '@lucide/vue';
 import { ToggleGroupItem } from 'reka-ui';
@@ -17,6 +17,7 @@ import FormSection from '../ui/FormSection.vue';
 import ConditionEditor from './ConditionEditor.vue';
 import { conditionError, emptyCondition, toPayload, useDiscountRuleForm } from '../../composables/useDiscountRuleForm.js';
 import { rowKey } from '../../composables/useRowKey.ts';
+import { describeRule } from '../../composables/discountTargets.ts';
 import { describePeriod, describeRange } from '../../composables/useRulePrice.js';
 import { formatDate } from '../../composables/useDate.js';
 import { useFormSubmit } from '../../composables/useFormSubmit.js';
@@ -37,11 +38,20 @@ const ACTIONS = [
     { value: 'percentOff', label: 'discounts.form.percentOff', valueLabel: 'discounts.form.percent' },
 ];
 
-const { form, pricing, reset } = useDiscountRuleForm(props.rule, () => props.products);
+const { form, action, pricing, reset } = useDiscountRuleForm(props.rule, () => props.products);
 const { saving, errors, run } = useFormSubmit();
 const isEditing = computed(() => props.rule !== null);
 
 const valueLabel = computed(() => t(form.manual && form.actionKind === 'fixedPrice' ? 'discounts.form.orderPrice' : ACTIONS.find((option) => option.value === form.actionKind).valueLabel));
+
+const summary = computed(() => describeRule({ manual: form.manual, conditions: form.conditions, action: action.value }, props.types, props.products));
+
+const conditionsEl = ref(null);
+async function addCondition() {
+    form.conditions.push(emptyCondition());
+    await nextTick();
+    [...conditionsEl.value.querySelectorAll('.condition-editor')].at(-1)?.querySelector('[role="combobox"]')?.focus();
+}
 
 const periodOpen = ref(false);
 const periodSummary = computed(() => describePeriod(form.startsOn, form.endsOn, 'discounts.form.always'));
@@ -74,28 +84,35 @@ useFormDirty(dirty, () => form);
                 </FormField>
             </FormSection>
 
-            <FormSection v-if="!form.manual" :title="t('discounts.form.conditions')" :description="t('discounts.form.conditionsHint')">
-                <ol class="discount-rule-form__conditions">
-                    <ConditionEditor
-                        v-for="(condition, index) in form.conditions"
-                        :key="rowKey(condition)"
-                        v-model="form.conditions[index]"
-                        :products="products"
-                        :types="types"
-                        :index="index"
-                        :errors="errors"
-                        :error="conditionError(errors, index)"
-                        :removable="form.conditions.length > 1"
-                        @remove="form.conditions.splice(index, 1)"
-                    />
-                </ol>
+            <FormSection v-if="!form.manual" :title="t('discounts.form.conditionsTitle')" :description="t('discounts.form.conditionsDescription')">
+                <div ref="conditionsEl" class="discount-rule-form__conditions">
+                    <template v-for="(condition, index) in form.conditions" :key="rowKey(condition)">
+                        <div v-if="index > 0" class="discount-rule-form__and" aria-hidden="true">{{ t('discounts.form.and').toUpperCase() }}</div>
+                        <ConditionEditor
+                            v-model="form.conditions[index]"
+                            :products="products"
+                            :types="types"
+                            :index="index"
+                            :errors="errors"
+                            :error="conditionError(errors, index)"
+                            :removable="form.conditions.length > 1"
+                            @remove="form.conditions.splice(index, 1)"
+                        />
+                    </template>
+                </div>
                 <p v-if="errors.conditions" class="discount-rule-form__condition-error" role="alert">{{ errors.conditions }}</p>
-                <BaseButton variant="ghost" class="discount-rule-form__add" @click="form.conditions.push(emptyCondition())">
+                <BaseButton variant="ghost" class="discount-rule-form__add" @click="addCondition">
                     <Plus size="1rem" aria-hidden="true" /> {{ t('discounts.form.addCondition') }}
                 </BaseButton>
             </FormSection>
 
-            <FormSection :title="t('discounts.form.action')">
+            <FormSection :title="t('discounts.form.then')">
+                <div class="discount-rule-form__slot--fact">
+                    <p v-if="pricing" class="discount-rule-form__fact" data-test="discount-rule-pricing">
+                        {{ t('discounts.form.pricing', { regular: describeRange(pricing.regular), saving: describeRange(pricing.saving) }) }}
+                        <template v-if="pricing.day"> · {{ t('discounts.list.pricedOn', { date: formatDate(pricing.day) }) }}</template>
+                    </p>
+                </div>
                 <ChoiceGroup v-model="form.actionKind" class="discount-rule-form__kinds" :aria-label="t('discounts.form.actionKind')">
                     <ToggleGroupItem v-for="option in ACTIONS" :key="option.value" :value="option.value" class="chip">{{ t(option.label) }}</ToggleGroupItem>
                 </ChoiceGroup>
@@ -108,15 +125,9 @@ useFormDirty(dirty, () => form);
                 <FormField v-else :label="valueLabel" :error="errors['action.value'] ?? errors['action.kind']">
                     <BaseMoneyField v-model="form.amount" class="discount-rule-form__value" />
                 </FormField>
-                <FormField v-if="pricing" as="group" :label="t('discounts.form.customerPrice')">
-                    <p class="discount-rule-form__fact" data-test="discount-rule-pricing">
-                        <i18n-t keypath="discounts.form.pricing" scope="global">
-                            <template #customer><strong>{{ describeRange(pricing.customer) }}</strong></template>
-                            <template #regular>{{ describeRange(pricing.regular) }}</template>
-                        </i18n-t>
-                        <span v-if="pricing.day" class="discount-rule-form__priced-on">{{ t('discounts.list.pricedOn', { date: formatDate(pricing.day) }) }}</span>
-                    </p>
-                </FormField>
+                <div class="discount-rule-form__slot--summary">
+                    <p v-if="summary" class="discount-rule-form__summary" data-test="discount-rule-summary">{{ summary }}</p>
+                </div>
             </FormSection>
 
             <FormDisclosure v-model:open="periodOpen" :title="t('discounts.form.period')" :summary="periodSummary">
@@ -139,17 +150,20 @@ useFormDirty(dirty, () => form);
 <style scoped>
 .discount-rule-form { display: flex; flex-direction: column; gap: var(--space-5); }
 
-.discount-rule-form__conditions { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.discount-rule-form__conditions { display: flex; flex-direction: column; gap: var(--space-2); }
+.discount-rule-form__and { display: flex; align-items: center; gap: var(--space-3); color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 600; letter-spacing: 0.06rem; }
+.discount-rule-form__and::before,
+.discount-rule-form__and::after { content: ''; flex: 1; border-top: 0.0625rem solid var(--color-border); }
 .discount-rule-form__condition-error { margin: 0; color: var(--color-danger); font-size: var(--font-size-md); }
 .discount-rule-form__add { align-self: flex-start; }
 
 .discount-rule-form__value { display: flex; align-items: center; gap: var(--space-2); max-width: 11rem; }
 .discount-rule-form__unit { color: var(--color-muted); }
-.discount-rule-form__fact { margin: 0; padding-top: 0.5625rem; font-size: var(--font-size-md); color: var(--color-muted); }
-.discount-rule-form__fact strong { color: var(--color-ink); font-weight: 600; }
+.discount-rule-form__slot--fact { min-height: 1.25rem; }
+.discount-rule-form__slot--summary { min-height: 2.25rem; }
+.discount-rule-form__fact { margin: 0; font-size: var(--font-size-md); color: var(--color-muted); }
+.discount-rule-form__summary { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-bg); color: var(--color-muted); font-size: var(--font-size-md); }
 
 .discount-rule-form__switch { display: flex; align-items: center; gap: var(--space-2); padding-top: 0.5625rem; font-size: var(--font-size-md); cursor: pointer; }
 .discount-rule-form__kinds { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-
-.discount-rule-form__priced-on { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }
 </style>

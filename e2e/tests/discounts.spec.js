@@ -1,5 +1,5 @@
 import { test, expect } from './support/test.js';
-import { choose } from './support/select.js';
+import { condition, pickTarget } from './support/discount.js';
 import { fillDate } from './support/date.js';
 import { unique } from './support/unique.js';
 import { createEvent, createProduct, createType } from './support/api.js';
@@ -18,20 +18,25 @@ test('create "2 prints and 1 sticker for 15 €", start it today and delete it',
     const form = page.getByRole('dialog', { name: 'Nouvelle remise' }).locator('form');
     await form.getByLabel('Nom').fill(name);
     await form.getByLabel('Quantité de la condition 1').fill('2');
-    await choose(page, form.getByRole('combobox', { name: 'Type de la condition 1' }), printType.name);
+    await pickTarget(page, condition(form, 1), printType.name);
     await form.getByRole('button', { name: 'Ajouter une condition' }).click();
-    await choose(page, form.getByRole('combobox', { name: 'Type de la condition 2' }), stickerType.name);
+    await expect(condition(form, 2).getByRole('combobox')).toBeFocused();
+    await pickTarget(page, condition(form, 2), stickerType.name);
+    await expect(form.getByTestId('discount-rule-summary')).toHaveCount(0);
     await form.getByRole('spinbutton', { name: 'Prix', exact: true }).fill('15');
     await form.getByRole('button', { name: /^Période/ }).click();
     await fillDate(form.getByRole('group', { name: /^Début/ }), event.startDate);
     await fillDate(form.getByRole('group', { name: /^Fin/ }), event.startDate);
-    await expect(form.getByTestId('discount-rule-pricing')).toContainText('34,00');
-    await expect(form.getByTestId('discount-rule-pricing')).toContainText('15,00');
+    await expect(form.getByTestId('discount-rule-pricing')).toContainText('Prix normal 34,00');
+    await expect(form.getByTestId('discount-rule-pricing')).toContainText('économie 19,00');
+    await expect(form.getByTestId('discount-rule-summary')).toHaveText(`2 ${printType.name} et 1 ${stickerType.name} → pour 15,00 €`);
     await form.getByRole('button', { name: 'Créer la remise' }).click();
 
     await expect(page.getByTestId('toast')).toContainText(`Remise « ${name} » créée.`);
     const item = page.getByTestId(`discount-rule-${name}`);
-    await expect(item).toContainText(`2 × ${printType.name} + 1 × ${stickerType.name} pour 15,00`);
+    await expect(item).toContainText(`2 × ${printType.name}`);
+    await expect(item).toContainText(`1 × ${stickerType.name}`);
+    await expect(item).toContainText('pour 15,00');
     await expect(item).toContainText('19,00');
 
     const preview = async (placedAt) => (await request.post('/api/orders/preview', {
@@ -43,12 +48,13 @@ test('create "2 prints and 1 sticker for 15 €", start it today and delete it',
 
     await expect(item).toContainText('À venir');
     await item.getByRole('switch').check();
-    await expect(item).toContainText('En cours');
+    await expect(item.getByRole('switch')).toBeChecked();
     expect((await preview(`${event.startDate}T12:00`)).total).toBe(1_500);
 
     await item.getByRole('switch').click();
     await expect(page.getByTestId('toast').last()).toContainText('commence aujourd\'hui');
-    await expect(item).toContainText('En cours');
+    await page.reload();
+    await expect(item.getByRole('switch')).toBeChecked();
 
     await item.getByRole('button', { name: 'Supprimer' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
@@ -64,28 +70,38 @@ test('a product variant condition and an amount off, edited afterwards', async (
     await page.getByRole('button', { name: 'Nouvelle remise' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle remise' }).locator('form');
     await form.getByLabel('Nom').fill(name);
-    await form.getByRole('group', { name: 'Cible de la condition 1' }).getByRole('button', { name: 'Produit' }).click();
-    await choose(page, form.getByRole('combobox', { name: 'Produit de la condition 1' }), sticker.displayName);
-    await expect(form.getByRole('group', { name: 'Variante de la condition 1' })).toHaveCount(0);
-    await choose(page, form.getByRole('combobox', { name: 'Produit de la condition 1' }), tshirt.displayName);
-    const variants = form.getByRole('group', { name: 'Variante de la condition 1' });
+    const first = condition(form, 1);
+    await pickTarget(page, first, sticker.displayName);
+    await expect(first.getByRole('button', { name: /^Préciser/ })).toHaveCount(0);
+    await pickTarget(page, first, tshirt.displayName);
+    await first.getByRole('button', { name: `Retirer ${sticker.displayName}` }).click();
+    await first.getByRole('button', { name: `Préciser ${tshirt.displayName}` }).click();
+    const variants = page.getByRole('dialog', { name: `Préciser ${tshirt.displayName}` }).getByRole('group', { name: 'Variante' });
     await expect(variants.getByRole('button', { name: 'Toutes les variantes' })).toHaveAttribute('data-state', 'on');
     await variants.getByRole('button', { name: 'M', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(first.getByRole('button', { name: `Préciser ${tshirt.displayName} · M` })).toBeFocused();
     await form.getByRole('group', { name: 'Type d\'action' }).getByRole('button', { name: 'Remise en €' }).click();
     await form.getByRole('spinbutton', { name: 'Montant', exact: true }).fill('5');
+    await form.getByRole('spinbutton', { name: 'Montant', exact: true }).press('Tab');
     await form.getByRole('button', { name: 'Créer la remise' }).click();
 
     const item = page.getByTestId(`discount-rule-${name}`);
-    await expect(item).toContainText(`1 × ${tshirt.displayName} M −5,00`);
+    await expect(item).toContainText(`1 × ${tshirt.displayName} · M`);
+    await expect(item).toContainText('−5,00');
 
     await item.getByRole('button', { name: `Modifier ${name}` }).click();
     const edit = page.getByRole('dialog', { name: 'Modifier la remise' }).locator('form');
-    await expect(edit.getByRole('group', { name: 'Variante de la condition 1' }).getByRole('button', { name: 'M', exact: true })).toHaveAttribute('data-state', 'on');
+    await condition(edit, 1).getByRole('button', { name: `Préciser ${tshirt.displayName} · M` }).click();
+    await expect(page.getByRole('dialog', { name: /^Préciser/ }).getByRole('button', { name: 'M', exact: true })).toHaveAttribute('data-state', 'on');
+    await page.keyboard.press('Escape');
     await edit.getByRole('group', { name: 'Type d\'action' }).getByRole('button', { name: 'Remise en %' }).click();
     await edit.getByRole('spinbutton', { name: 'Pourcentage' }).fill('20');
+    await edit.getByRole('spinbutton', { name: 'Pourcentage' }).press('Tab');
     await edit.getByRole('button', { name: 'Enregistrer' }).click();
 
-    await expect(item).toContainText(`1 × ${tshirt.displayName} M −20 %`);
+    await expect(item).toContainText(`1 × ${tshirt.displayName} · M`);
+    await expect(item).toContainText('−20 %');
     await expect(item).toContainText('5,00');
 });
 
@@ -99,10 +115,13 @@ test('stopping a running discount ends it yesterday; an expired discount has no 
 
     await page.goto('/discounts');
     const item = page.getByTestId(`discount-rule-${name}`);
-    await expect(item).toContainText('En cours');
+    await expect(item.getByRole('switch')).toBeChecked();
     await item.getByRole('switch').click();
 
-    const past = page.getByRole('region', { name: 'Passées' }).getByTestId(`discount-rule-${name}`);
+    const trigger = page.getByRole('button', { name: /^Passées/ });
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await trigger.click();
+    const past = page.getByTestId(`discount-rule-${name}`);
     await expect(past).toContainText('Expirée');
     await expect(past.getByRole('switch')).toHaveCount(0);
 });
@@ -118,13 +137,18 @@ test('three items picked among several products are reduced by 2 €', async ({ 
     const form = page.getByRole('dialog', { name: 'Nouvelle remise' }).locator('form');
     await form.getByLabel('Nom').fill(name);
     await form.getByLabel('Quantité de la condition 1').fill('3');
-    await form.getByRole('group', { name: 'Cible de la condition 1' }).getByRole('button', { name: 'Produit' }).click();
-    await choose(page, form.getByRole('combobox', { name: 'Produit de la condition 1' }), mossy.displayName);
-    await form.getByRole('button', { name: 'Ajouter un produit ou un type' }).click();
-    await form.getByRole('group', { name: 'Cible de la condition 1, choix 2' }).getByRole('button', { name: 'Produit' }).click();
-    await choose(page, form.getByRole('combobox', { name: 'Produit de la condition 1, choix 2' }), eevee.displayName);
+    const first = condition(form, 1);
+    await pickTarget(page, first, mossy.displayName);
+    await pickTarget(page, first, eevee.displayName);
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await expect(first.getByRole('button', { name: /^Retirer (?!la condition)/ })).toHaveCount(2);
+    await pickTarget(page, first, eevee.displayName);
+    await expect(first.getByRole('button', { name: /^Retirer (?!la condition)/ })).toHaveCount(1);
+    await pickTarget(page, first, eevee.displayName);
+    await expect(first.getByRole('button', { name: /^Retirer (?!la condition)/ })).toHaveCount(2);
     await form.getByRole('button', { name: 'Remise en €' }).click();
     await form.getByLabel('Montant').fill('2');
+    await form.getByLabel('Montant').press('Tab');
     await expect(form.getByTestId('discount-rule-pricing')).toContainText('12,00');
     await form.getByRole('button', { name: 'Créer la remise' }).click();
 
@@ -138,8 +162,7 @@ test('three items picked among several products are reduced by 2 €', async ({ 
 
     await item.getByRole('button', { name: `Modifier ${name}` }).click();
     const edit = page.getByRole('dialog', { name: 'Modifier la remise' });
-    await expect(edit.getByRole('combobox', { name: 'Produit de la condition 1, choix 2' })).toHaveValue(eevee.displayName);
-    await edit.getByRole('button', { name: 'Retirer le choix 1, choix 2' }).click();
+    await edit.getByRole('button', { name: `Retirer ${eevee.displayName}` }).click();
     await edit.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(item).not.toContainText(eevee.displayName);
 });
@@ -154,6 +177,7 @@ test('an expired discount shows the regular price and saving of its own days', a
     expect(response.status()).toBe(201);
 
     await page.goto('/discounts');
+    await page.getByRole('button', { name: /^Passées/ }).click();
     const rule = page.getByTestId(`discount-rule-${name}`);
     await expect(rule).toContainText('12,00');
     await expect(rule).toContainText('2,00');
