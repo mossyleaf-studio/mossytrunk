@@ -84,11 +84,11 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                 <th class="order-list__col-reference">{{ t('orders.list.reference') }}</th>
                 <th class="order-list__col-time">{{ t('orders.list.time') }}</th>
                 <th class="order-list__col-payment">{{ t('orders.list.payment') }}</th>
-                <th>{{ t('orders.list.source') }}</th>
                 <th class="data-table__cell--number order-list__col-items">{{ t('orders.list.items') }}</th>
                 <th class="data-table__cell--number order-list__col-discounts">{{ t('orders.list.discounts') }}</th>
                 <th class="data-table__cell--number order-list__col-figure">{{ t('orders.list.total') }}</th>
                 <th class="data-table__cell--number order-list__col-figure" :title="t('orders.list.profitHint')">{{ t('orders.list.profit') }}</th>
+                <th>{{ t('orders.list.source') }}</th>
             </tr>
         </template>
         <template #default="{ rows }">
@@ -101,7 +101,7 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                             @update:model-value="checkDay(order, $event)"
                         />
                     </td>
-                    <th scope="rowgroup" colspan="6">
+                    <th scope="rowgroup" colspan="5">
                         {{ formatDay(order.placedAt) }}
                         <span class="order-list__place">
                             · <a v-if="order.eventId" :href="`/events/${order.eventId}`">{{ order.eventName }}</a><template v-else>{{ placeOf(order) }}</template>
@@ -109,7 +109,8 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                         </span>
                     </th>
                     <td class="data-table__cell--number"><MoneyAmount :cents="day.total" /></td>
-                    <td class="data-table__cell--number"><MoneyAmount :cents="day.profit" /></td>
+                    <td class="data-table__cell--number"><MoneyAmount :cents="day.profit" signed /></td>
+                    <td></td>
                 </tr>
                 <tr :class="['order-list__row', { 'order-list__row--new': order.id === highlightId }]">
                     <td>
@@ -127,6 +128,13 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                     </td>
                     <td class="order-list__time">{{ formatTime(order.placedAt) }}</td>
                     <td class="order-list__payment"><PaymentMethod :method="order.paymentMethod" /></td>
+                    <td class="data-table__cell--number">{{ order.itemCount }}</td>
+                    <td class="data-table__cell--number order-list__discount">
+                        <MoneyAmount v-if="order.discountTotal > 0" :cents="-order.discountTotal" />
+                        <template v-else-if="order.discountTotal < 0">+<MoneyAmount :cents="-order.discountTotal" /></template>
+                    </td>
+                    <td :class="['data-table__cell--number', 'order-list__total', { 'order-list__total--refunded': order.refundedAt }]"><MoneyAmount :cents="order.total" /></td>
+                    <td class="data-table__cell--number"><MoneyAmount v-if="!order.refundedAt" :cents="order.profit" signed /></td>
                     <td>
                         <div class="order-list__source">
                             <span v-if="sourceText(order)" class="order-list__source-text" :title="sourceText(order)">{{ sourceText(order) }}</span>
@@ -135,13 +143,6 @@ const withDayHeaders = (rows) => rows.map((order, index) => ({
                             <StatusBadge v-else-if="order.unknownCosts > 0" tone="warning" :icon="CircleHelp" :title="t('orders.list.unknownCost', order.unknownCosts)">{{ t('orders.list.unknownCostBadge') }}</StatusBadge>
                         </div>
                     </td>
-                    <td class="data-table__cell--number">{{ order.itemCount }}</td>
-                    <td class="data-table__cell--number order-list__discount">
-                        <MoneyAmount v-if="order.discountTotal > 0" :cents="-order.discountTotal" />
-                        <template v-else-if="order.discountTotal < 0">+<MoneyAmount :cents="-order.discountTotal" /></template>
-                    </td>
-                    <td :class="['data-table__cell--number', 'order-list__total', { 'order-list__total--refunded': order.refundedAt }]"><MoneyAmount :cents="order.total" /></td>
-                    <td class="data-table__cell--number"><MoneyAmount v-if="!order.refundedAt" :cents="order.profit" /></td>
                 </tr>
             </template>
         </template>
