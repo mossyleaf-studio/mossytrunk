@@ -20,7 +20,7 @@ Model: `src/Reporting/Domain/SalesFigures.php` (the formula, shared with the [ev
 
 ## Display
 
-- A warning when products were never bought (their cost counts as 0 €, so the result is overstated), linking to them on `/products`; another when products are low or negative in stock.
+- An « À traiter » card at the top (hidden when it has no row), one row per thing to handle, each with a link: up to 3 due planning items (late first, then this week; a step links to `/planning`, a restock to its supplier order) and « n autres étapes à traiter » for the rest, then products never bought (their cost counts as 0 €, so the result is overstated, linking to them on `/products`), then products negative or low in stock. Nothing is ticked from the dashboard: ticking happens on the planning and the event page.
 - Year selector; the year's result as a receipt: chiffre d'affaires − coût d'achat − dépenses − URSSAF = résultat, with the result as a share of the turnover and the number of orders and events.
 - Bar chart of the monthly result from a zero baseline (green gain, red loss, value on each bar, hover/focus for figures).
 - The year's events as bars of their result (B6), and the best sellers (B7).

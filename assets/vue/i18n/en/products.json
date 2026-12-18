@@ -31,7 +31,7 @@
         "priceForgotten": "Price removed from history.",
         "designed": "Design saved.",
         "variantRenamed": "Variant “{from}” renamed “{to}” everywhere, past orders included.",
-        "archived": "Product “{name}” archived: it is no longer offered for entry.",
+        "archived": "Product “{name}” archived.",
         "restored": "Product “{name}” unarchived.",
         "typeArchived": "Type “{name}” archived.",
         "typeRestored": "Type “{name}” unarchived.",

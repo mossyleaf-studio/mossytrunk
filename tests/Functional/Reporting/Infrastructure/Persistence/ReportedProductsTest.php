@@ -14,6 +14,7 @@ use App\Reporting\Domain\StockPotential;
 use App\Shared\Domain\Money;
 use App\Stock\Application\ProductStock;
 use App\Stock\Domain\LotOrigin;
+use App\Stock\Domain\ProductStockSetting;
 use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockRepository;
 use App\Tests\Support\ActsAsUser;
@@ -94,7 +95,7 @@ final class ReportedProductsTest extends KernelTestCase
         foreach (self::getContainer()->get(ProductRepository::class)->articles() as $product) {
             $reported = array_find($articles, static fn (ReportedProduct $article): bool => $article->id->equals($product->id()));
             self::assertInstanceOf(ReportedProduct::class, $reported);
-            self::assertSame(ProductStock::of($product, $stockByProduct[(string) $product->id()] ?? [])->potential->toArray(), StockPotential::of($reported)->toArray(), $product->displayName());
+            self::assertSame(ProductStock::of($product, $stockByProduct[(string) $product->id()] ?? [], ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD)->potential->toArray(), StockPotential::of($reported)->toArray(), $product->displayName());
         }
 
         $byName = [];

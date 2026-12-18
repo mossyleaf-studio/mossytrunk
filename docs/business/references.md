@@ -39,6 +39,7 @@ Model: `src/Reference/Domain/` — `ReferenceFormat` (per workspace and kind: te
 | R7 | A product reference typed at creation or edition is kept as typed (P2); the format only drives the suggestion | `CreateProductHandler`, `UpdateProductHandler` | `ProductUseCasesTest` |
 | R8 | A new workspace starts with the standard format of every kind, so its first creations never race to set one up (a workspace created before gets it at its first use) | `CreateUserHandler`, `DoctrineReferenceFormatRepository::of()` | `AccountUseCasesTest` |
 | R9 | Two orders created at the same moment never get the same reference: the writes of a workspace run one at a time (the request, or the write phase of an import, holds the workspace's advisory lock until it commits), so the second one sees the number the first one took | `RequestWorkspaceLock`, `DoctrineAtomicChange`, `WorkspaceLock` | `WorkspaceLockTest`, `check.sh overlap` |
+| R10 | A reference of an order, a supplier order or a product is **trimmed, not blank and at most 64 characters**, at creation and each time it changes (renumbering, product edition): the `Reference` value of the shared kernel refuses the rest (`EmptyReference`, `ReferenceTooLong`). `Referenced::changeReference()` takes a `Reference`, never a raw string | `Reference::of()`, `Order`, `SupplierOrder`, `Product` | `ReferenceTest`, `OrderTest`, `SupplierOrderTest`, `ProductTest` |
 
 ## Use cases & API
 

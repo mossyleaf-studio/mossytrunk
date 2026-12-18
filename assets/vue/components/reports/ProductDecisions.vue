@@ -178,7 +178,7 @@ const judgedTypes = computed(() => props.analysis.types.filter((type) => type.po
                     </tr>
                 </template>
             </DataTable>
-            <EmptyState v-if="sorted.length === 0" inline>{{ t('reports-decisions.noMatch') }}</EmptyState>
+            <EmptyState v-if="sorted.length === 0">{{ t('reports-decisions.noMatch') }}</EmptyState>
         </div>
     </BaseCard>
 </template>

@@ -21,6 +21,7 @@ use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\ChannelRate;
 use App\Shared\Domain\DateRange;
+use App\Shared\Domain\Exception\CostLabelTooLong;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Tests\Support\RecordedSales;
@@ -76,6 +77,16 @@ final class ChannelCostTest extends TestCase
         $result = SalesFigures::of(RecordedSales::totals([$order]), ExpenseShares::among([$event = $this->event ?? self::fail('no event')])->totalOf($event));
 
         self::assertSame([318, 1_500 - 318 - 192], [$result->channelCosts->amount(), $result->result->amount()]);
+    }
+
+    public function testACostLabelIsMeasuredInTheDomain(): void
+    {
+        $channel = $this->etsy();
+        $cost = $channel->addCost(str_repeat('é', 100), ChannelCostKind::Fixed, 10);
+        self::assertSame(100, mb_strlen($cost->label()));
+
+        $this->expectException(CostLabelTooLong::class);
+        $channel->reviseCost($cost->id(), str_repeat('é', 101), ChannelCostKind::Fixed, 10);
     }
 
     public function testACostNeedsALabelAndNoNegativeAmount(): void

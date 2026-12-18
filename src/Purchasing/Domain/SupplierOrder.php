@@ -16,6 +16,7 @@ use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
+use App\Shared\Domain\Reference;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -78,7 +79,7 @@ class SupplierOrder implements Referenced
     {
         $this->id = new Ulid();
         $this->workspace = $supplier->workspace();
-        $this->reference = $reference;
+        $this->changeReference(Reference::of($reference));
         $this->lines = new ArrayCollection();
         $this->exchangeRate = ExchangeRate::euro();
         $this->revise($supplier, $orderedOn, $items, $discount, $deliveryFees);
@@ -248,9 +249,9 @@ class SupplierOrder implements Referenced
         return ReferenceSubject::at(BusinessTime::midnightOfDate($this->orderedOn));
     }
 
-    public function changeReference(string $reference): void
+    public function changeReference(Reference $reference): void
     {
-        $this->reference = $reference;
+        $this->reference = $reference->value;
     }
 
     public function supplierReference(): ?string

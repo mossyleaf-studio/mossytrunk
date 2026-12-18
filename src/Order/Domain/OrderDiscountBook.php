@@ -9,6 +9,7 @@ use App\Order\Domain\Exception\DiscountExceedsSubtotal;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\Reference;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class OrderDiscountBook
@@ -33,10 +34,10 @@ final readonly class OrderDiscountBook
         return AppliedDiscount::total($this->discounts);
     }
 
-    public function granting(AppliedDiscount $granted, string $reference): self
+    public function granting(AppliedDiscount $granted, Reference $reference): self
     {
         if (array_any($this->discounts, static fn (AppliedDiscount $discount): bool => $discount->isManual() && null !== $granted->ruleId && $granted->ruleId->equals($discount->ruleId))) {
-            throw new DiscountAlreadyGranted($granted->label, $reference);
+            throw new DiscountAlreadyGranted($granted->label, $reference->value);
         }
 
         return new self([...$this->discounts, $granted]);
@@ -47,22 +48,22 @@ final readonly class OrderDiscountBook
         return new self(OrderDiscounts::without($this->discounts, $ruleId));
     }
 
-    public function chargedAs(Money $subtotal, Money $charged, string $label): self
+    public function chargedAs(Money $subtotal, Money $charged, string $discountLabel): self
     {
-        return new self(OrderDiscounts::chargedAs($this->discounts, $subtotal->subtract($this->total()), $charged, $label));
+        return new self(OrderDiscounts::chargedAs($this->discounts, $subtotal->subtract($this->total()), $charged, $discountLabel));
     }
 
-    public function labelled(string $label, Money $amount): self
+    public function labelled(string $discountLabel, Money $amount): self
     {
-        return new self(OrderDiscounts::withLabelled($this->discounts, $label, $amount));
+        return new self(OrderDiscounts::withLabelled($this->discounts, $discountLabel, $amount));
     }
 
     /**
      * @param list<AppliedDiscount> $ruleDiscounts
      */
-    public function withGap(Money $gap, array $ruleDiscounts, string $label): self
+    public function withGap(Money $gap, array $ruleDiscounts, string $discountLabel): self
     {
-        return new self(OrderDiscounts::withGap($this->discounts, $gap, $ruleDiscounts, $label));
+        return new self(OrderDiscounts::withGap($this->discounts, $gap, $ruleDiscounts, $discountLabel));
     }
 
     public function salesMoved(ItemKey $from, ItemKey $to): self

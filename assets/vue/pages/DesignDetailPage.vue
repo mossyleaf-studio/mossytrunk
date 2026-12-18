@@ -84,7 +84,7 @@ onMounted(reload);
         <template #back><BackLink :href="listUrl('/designs')">{{ t('designs.detail.back') }}</BackLink></template>
         <template #actions>
             <template v-if="design">
-                <ConfirmButton v-if="!hasProducts" variant="ghost" :label="t('common.delete')" :message="t('designs.detail.deleteMessage', { name: design.name })" @confirm="onRemove" />
+                <ConfirmButton v-if="!hasProducts" variant="delete" :label="t('common.delete')" :message="t('designs.detail.deleteMessage', { name: design.name })" @confirm="onRemove" />
                 <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
                 <ConfirmButton
                     v-if="ready"

@@ -25,12 +25,16 @@ use App\Product\Domain\Product;
 use App\Sales\Domain\ChannelKind;
 use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\CoveredUnits;
 use App\Shared\Domain\DateRange;
+use App\Shared\Domain\Exception\EmptyReference;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\NotFound;
+use App\Shared\Domain\Exception\ReferenceTooLong;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\Reference;
 use App\Shared\Domain\SellableItem;
 use App\Tests\Support\Costs;
 use App\Tests\Support\DomainExceptions;
@@ -161,7 +165,7 @@ final class OrderTest extends TestCase
         $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [
             new OrderedItem($this->sticker->sellable(null), 2),
             new OrderedItem(SellableItem::unknown('Badge', Money::cents(500)), 1),
-        ], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(1_200), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
+        ], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(1_200), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
         self::assertSame([1_300, 100, 1_200, 160], [$order->figures()->subtotal()->amount(), $order->figures()->discountTotal()->amount(), $order->figures()->total()->amount(), $order->figures()->costOfGoods()->amount()]);
 
         $order->identifyLine($order->lines()[1]->id(), $this->tshirt->sellable('S')->at(Money::cents(500)), Money::cents(900));
@@ -195,8 +199,8 @@ final class OrderTest extends TestCase
     public function testMergingAKnownCostLineAndAnUnknownCostLineKeepsTheOrderUnknownWhicheverSideIsKnown(): void
     {
         $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get(), TestMoment::get());
-        $unknown = fn (): Order => Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($holo->sellable(null), 1)], new ImportedReceipt('sumup', 'TX-U', 'TX-U', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
-        $known = fn (): Order => Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [(new OrderedItem($holo->sellable(null), 1))->costing(Money::cents(500))], new ImportedReceipt('sumup', 'TX-K', 'TX-K', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
+        $unknown = fn (): Order => Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($holo->sellable(null), 1)], new ImportedReceipt('sumup', 'TX-U', 'TX-U', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
+        $known = fn (): Order => Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [(new OrderedItem($holo->sellable(null), 1))->costing(Money::cents(500))], new ImportedReceipt('sumup', 'TX-K', 'TX-K', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
 
         $intoUnknown = $unknown();
         (new OrderMerge())->absorb($intoUnknown, $known(), new NoChannelCharges());
@@ -227,7 +231,7 @@ final class OrderTest extends TestCase
 
     public function testAnEtsyOrderHasNoEventAndItsShippingCountsInTheTotal(): void
     {
-        $order = Order::imported('CMD-1', TestWorkspace::get(), null, null, [new OrderedItem($this->sticker->sellable(null)->at(Money::cents(450)), 2)], new ImportedReceipt('etsy', '310', 'ETSY-310', self::at('2026-10-02 09:00'), Money::cents(800), Money::cents(290), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), []);
+        $order = Order::imported('CMD-1', TestWorkspace::get(), null, null, [new OrderedItem($this->sticker->sellable(null)->at(Money::cents(450)), 2)], new ImportedReceipt('etsy', '310', 'ETSY-310', self::at('2026-10-02 09:00'), Money::cents(800), Money::cents(290), PaymentMethod::Card, null, [], 'Remise Etsy', CostLabel::of('Frais')), []);
 
         self::assertNull($order->eventId());
         self::assertSame('etsy', $order->source());
@@ -244,9 +248,9 @@ final class OrderTest extends TestCase
         $etsy = SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get(), ChannelKind::Online, 'etsy');
 
         self::assertSame($markets->id(), Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket($items), $markets->id(), [])->channelId());
-        self::assertSame($etsy->id(), Order::imported('CMD-2', TestWorkspace::get(), null, $etsy->id(), $items, new ImportedReceipt('etsy', '311', 'ETSY-311', self::at('2026-10-02 09:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), [])->channelId());
+        self::assertSame($etsy->id(), Order::imported('CMD-2', TestWorkspace::get(), null, $etsy->id(), $items, new ImportedReceipt('etsy', '311', 'ETSY-311', self::at('2026-10-02 09:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise Etsy', CostLabel::of('Frais')), [])->channelId());
 
-        self::assertSame($markets->id(), Order::imported('CMD-3', TestWorkspace::get(), null, $markets->id(), $items, new ImportedReceipt('etsy', '312', 'ETSY-312', self::at('2026-10-02 09:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), [])->channelId());
+        self::assertSame($markets->id(), Order::imported('CMD-3', TestWorkspace::get(), null, $markets->id(), $items, new ImportedReceipt('etsy', '312', 'ETSY-312', self::at('2026-10-02 09:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise Etsy', CostLabel::of('Frais')), [])->channelId());
     }
 
     public function testSameProductVariantTupleIsMerged(): void
@@ -266,7 +270,7 @@ final class OrderTest extends TestCase
     {
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
-        $this->sticker->reprice(Money::cents(500), TestMoment::get());
+        $this->sticker->prices()->reprice(Money::cents(500), TestMoment::get());
         $this->sticker->bought(Money::cents(100));
 
         self::assertSame(400, $order->figures()->total()->amount());
@@ -359,7 +363,7 @@ final class OrderTest extends TestCase
         $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [
             new OrderedItem($this->sticker->sellable(null), 1),
             new OrderedItem($this->tshirt->sellable('M'), 2),
-        ], new ImportedReceipt('sumup', 'TX129', 'TX129', self::at('2026-07-10 15:00'), Money::cents(5_000), Money::zero(), null, null, [], 'Remise SumUp', 'Frais'), []);
+        ], new ImportedReceipt('sumup', 'TX129', 'TX129', self::at('2026-07-10 15:00'), Money::cents(5_000), Money::zero(), null, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
 
         self::assertSame(5_000, $order->figures()->total()->amount());
         self::assertSame(5_000, array_sum(array_map(static fn (OrderLine $line): int => $line->revenue()->amount(), $order->lines())));
@@ -367,7 +371,7 @@ final class OrderTest extends TestCase
 
     public function testAnImportedOrderWithoutDiscount(): void
     {
-        $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($this->sticker->sellable(null), 1)], new ImportedReceipt('sumup', 'TX124', 'TX124', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', 'Frais'), []);
+        $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($this->sticker->sellable(null), 1)], new ImportedReceipt('sumup', 'TX124', 'TX124', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
 
         self::assertSame([], $order->appliedDiscounts());
         self::assertSame(PaymentMethod::Cash, $order->paymentMethod());
@@ -377,7 +381,7 @@ final class OrderTest extends TestCase
     {
         $this->expectException(InvalidOrder::class);
 
-        Order::imported('CMD-1', TestWorkspace::get(), null, null, [new OrderedItem($this->sticker->sellable(null), 1)], new ImportedReceipt('etsy', '311', 'ETSY-311', self::at('2026-10-02 09:00'), Money::cents(400), Money::cents(-1), PaymentMethod::Card, null, [], 'Remise Etsy', 'Frais'), []);
+        Order::imported('CMD-1', TestWorkspace::get(), null, null, [new OrderedItem($this->sticker->sellable(null), 1)], new ImportedReceipt('etsy', '311', 'ETSY-311', self::at('2026-10-02 09:00'), Money::cents(400), Money::cents(-1), PaymentMethod::Card, null, [], 'Remise Etsy', CostLabel::of('Frais')), []);
     }
 
     public function testTwoSalesOfOneCustomerAreMergedIntoOneOrder(): void
@@ -385,10 +389,10 @@ final class OrderTest extends TestCase
         $card = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [
             (new OrderedItem($this->sticker->sellable(null), 2))->costing(Money::cents(160)),
             (new OrderedItem($this->tshirt->sellable('M'), 1))->costing(Money::cents(900)),
-        ], new ImportedReceipt('sumup', 'TX-CARD', 'TX-CARD', self::at('2026-07-10 15:02'), Money::cents(2_700), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
+        ], new ImportedReceipt('sumup', 'TX-CARD', 'TX-CARD', self::at('2026-07-10 15:02'), Money::cents(2_700), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
         $cash = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [
             (new OrderedItem($this->sticker->sellable(null), 1))->costing(Money::cents(80)),
-        ], new ImportedReceipt('sumup', 'TX-CASH', 'TX-CASH', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', 'Frais'), []);
+        ], new ImportedReceipt('sumup', 'TX-CASH', 'TX-CASH', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
 
         (new OrderMerge())->absorb($card, $cash, new NoChannelCharges());
 
@@ -400,6 +404,16 @@ final class OrderTest extends TestCase
         self::assertSame([], $cash->importedSales());
     }
 
+    public function testItsReferenceIsTrimmedRequiredAndShort(): void
+    {
+        $order = $this->imported('TX1', 1, 400);
+
+        $order->changeReference(Reference::of(' CMD-9 '));
+        self::assertSame('CMD-9', $order->reference());
+        DomainExceptions::assertThrown(new EmptyReference(), fn () => Order::place(' ', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []));
+        DomainExceptions::assertThrown(new ReferenceTooLong(64), fn () => $this->imported('TX1', 1, 400)->changeReference(Reference::of(str_repeat('A', 65))));
+    }
+
     public function testTheFeesOfAnOrderAreKnownOnceTheServiceReportedThemForEachOfItsSales(): void
     {
         $order = $this->imported('TX1', 1, 400);
@@ -407,11 +421,11 @@ final class OrderTest extends TestCase
 
         self::assertNull($order->saleFees());
 
-        $order->settleSaleFee('sumup', 'TX1', Money::cents(7), 'Frais');
-        $order->settleSaleFee('etsy', 'TX2', Money::cents(5), 'Frais');
+        $order->settleSaleFee('sumup', 'TX1', Money::cents(7), CostLabel::of('Frais'));
+        $order->settleSaleFee('etsy', 'TX2', Money::cents(5), CostLabel::of('Frais'));
         self::assertNull($order->saleFees(), 'a fee is settled on the sale of its own service');
 
-        $order->settleSaleFee('sumup', 'TX2', Money::cents(5), 'Frais');
+        $order->settleSaleFee('sumup', 'TX2', Money::cents(5), CostLabel::of('Frais'));
         self::assertSame(12, $order->saleFees()?->amount());
         self::assertSame([7, 5], array_map(static fn (ImportedSale $sale): ?int => $sale->fee()?->amount(), $order->importedSales()));
     }
@@ -419,7 +433,7 @@ final class OrderTest extends TestCase
     public function testAManualOrderHasNoReportedFeesAndAFeeIsNeverNegative(): void
     {
         self::assertNull(Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, [])->saleFees());
-        DomainExceptions::assertThrown(new NegativeAmount('payment_fee'), fn () => $this->imported('TX1', 1, 400)->settleSaleFee('sumup', 'TX1', Money::cents(-1), 'Frais'));
+        DomainExceptions::assertThrown(new NegativeAmount('payment_fee'), fn () => $this->imported('TX1', 1, 400)->settleSaleFee('sumup', 'TX1', Money::cents(-1), CostLabel::of('Frais')));
     }
 
     public function testOrdersOfDifferentEventsOrSourcesAreNotMerged(): void
@@ -525,7 +539,7 @@ final class OrderTest extends TestCase
     public function testTakingInAnOrderKeepsItsLinesAndTheFeeLabelOfTheOneReceivingIt(): void
     {
         $order = $this->imported('TX1', 1, 400);
-        $order->settleSaleFee('sumup', 'TX1', Money::cents(7), 'Frais');
+        $order->settleSaleFee('sumup', 'TX1', Money::cents(7), CostLabel::of('Frais'));
         $other = Order::place('CMD-2', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:05'), new Basket([
             new OrderedItem($this->tshirt->sellable('M'), 1),
             new OrderedItem($this->sticker->sellable(null), 1),
@@ -587,7 +601,7 @@ final class OrderTest extends TestCase
         $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [
             new OrderedItem(SellableItem::unknown('Badge', Money::cents(500)), 1),
             new OrderedItem(SellableItem::unknown('Pin', Money::cents(300)), 1),
-        ], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(800), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
+        ], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(800), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
         [$badge, $pin] = $order->lines();
 
         $badge->identify($this->sticker->sellable(null), Money::cents(80));
@@ -648,7 +662,7 @@ final class OrderTest extends TestCase
      */
     private function imported(string $code, int $stickers, int $charged, array $rules = []): Order
     {
-        return Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($this->sticker->sellable(null), $stickers)], new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents($charged), Money::zero(), null, null, $rules, 'Remise SumUp', 'Frais'), []);
+        return Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($this->sticker->sellable(null), $stickers)], new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents($charged), Money::zero(), null, null, $rules, 'Remise SumUp', CostLabel::of('Frais')), []);
     }
 
     private function withoutEvent(string $reference, string $localTime, ?Ulid $channel = null): Order
@@ -697,7 +711,7 @@ final class OrderTest extends TestCase
     {
         $created = Product::create(TestWorkspace::get(), 'BOB', 'Bobcat', Money::cents(250), TestProductType::get(), TestMoment::get());
         $print = Product::create(TestWorkspace::get(), 'PRI', 'Print Bobcat', Money::cents(300), TestProductType::get(), TestMoment::get());
-        $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($created->sellable(null), 2)], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(450), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', 'Frais'), []);
+        $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($created->sellable(null), 2)], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(450), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
 
         $order->fillMissingCosts(new ItemKey($created->id(), null), Money::cents(80));
         $order->raisePricesTo(new ItemKey($created->id(), null), $print->sellable(null)->sellingPrice, 'Remise SumUp');
@@ -727,7 +741,7 @@ final class OrderTest extends TestCase
     public function testMergingTwoLinesWithAnUnknownCostKeepsTheCostUnknown(): void
     {
         $free = Product::create(TestWorkspace::get(), 'FRE', 'Free', Money::cents(250), TestProductType::get(), TestMoment::get());
-        $receipt = static fn (string $code): ImportedReceipt => new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents(250), Money::zero(), null, null, [], 'Remise SumUp', 'Frais');
+        $receipt = static fn (string $code): ImportedReceipt => new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents(250), Money::zero(), null, null, [], 'Remise SumUp', CostLabel::of('Frais'));
         $first = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($free->sellable(null), 1)], $receipt('TX1'), []);
         $second = Order::imported('CMD-2', TestWorkspace::get(), $this->event, null, [new OrderedItem($free->sellable(null), 1)], $receipt('TX2'), []);
 

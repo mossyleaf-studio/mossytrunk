@@ -18,6 +18,7 @@ use App\Order\Domain\PaymentMethod;
 use App\Product\Domain\Product;
 use App\Sales\Domain\ChannelKind;
 use App\Sales\Domain\SalesChannel;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
@@ -149,7 +150,7 @@ final class OrderRecostTest extends TestCase
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
         $order = Order::imported('CMD-1', TestWorkspace::get(), new EventReference($event->id(), $event->name(), $event->period()), null, [
             new OrderedItem(SellableItem::unknown('Unknown', Money::cents(1_100)), 1),
-        ], new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents(1_100), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', 'Frais'), []);
+        ], new ImportedReceipt('sumup', 'TX1', 'TX1', new \DateTimeImmutable('2026-07-10 15:00'), Money::cents(1_100), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
         $order->splitLine($order->lines()[0]->id(), [
             (new OrderedItem($this->sticker->sellable(null), 2))->costing(Money::cents($firstCost)),
             (new OrderedItem($this->sticker->sellable(null)->at(Money::cents(300)), 1))->costing(Money::cents($secondCost)),

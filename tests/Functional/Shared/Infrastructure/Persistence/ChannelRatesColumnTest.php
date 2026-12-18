@@ -16,6 +16,7 @@ use App\Product\Domain\ProductRepository;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\ChannelRate;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\Money;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -53,7 +54,7 @@ final class ChannelRatesColumnTest extends KernelTestCase
         self::assertEquals(['label' => 'Commission', 'kind' => 'percent', 'amount' => 650], Json::array(Json::decode($stored), 1));
 
         $reloaded = self::getContainer()->get(OrderRepository::class)->get($order->id());
-        $reloaded->settleSaleFee('sumup', 'TX1', Money::zero(), 'Frais SumUp');
+        $reloaded->settleSaleFee('sumup', 'TX1', Money::zero(), CostLabel::of('Frais SumUp'));
         self::assertSame([20, 59], array_map(static fn ($charge): int => $charge->amount->amount(), $reloaded->figures()->channelCharges()));
     }
 }

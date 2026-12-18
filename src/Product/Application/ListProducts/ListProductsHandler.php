@@ -10,7 +10,9 @@ use App\Product\Domain\ProductRepository;
 use App\Reporting\Application\ProductSalesLedger;
 use App\Reporting\Domain\SalesByProduct;
 use App\Shared\Domain\DateRange;
+use App\Stock\Application\LowStockThresholds;
 use App\Stock\Application\ProductStock;
+use App\Stock\Domain\ProductStockSetting;
 use App\Stock\Domain\StockRepository;
 use Psr\Clock\ClockInterface;
 
@@ -21,6 +23,7 @@ final readonly class ListProductsHandler
         private ProductSalesLedger $sales,
         private StockRepository $stock,
         private ProductCollections $collections,
+        private LowStockThresholds $thresholds,
         private ClockInterface $clock,
     ) {
     }
@@ -35,13 +38,14 @@ final readonly class ListProductsHandler
 
         $stockByProduct = $this->stock->byProduct();
         $collections = $this->collections->byProduct();
+        $thresholds = $this->thresholds->byProduct();
 
         return array_map(
             static fn (Product $product): ProductView => ProductView::fromProduct(
                 $product,
                 $year,
                 $sales->forProduct($product->id()),
-                ProductStock::of($product, $stockByProduct[(string) $product->id()] ?? []),
+                ProductStock::of($product, $stockByProduct[(string) $product->id()] ?? [], $thresholds[(string) $product->id()] ?? ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD),
                 $collections[(string) $product->id()] ?? null,
             ),
             $this->products->catalogue(),

@@ -13,5 +13,6 @@
     "allChecked": "The order is checked. | All {count} orders are checked.",
     "backToEvent": "Back to the event",
     "stop": "Stop for now",
-    "toStockCheck": "Go to the stock check"
+    "toStockCheck": "Go to the stock check",
+    "subtitle": "Tick each order once it is right; ticked orders stay ticked."
 }

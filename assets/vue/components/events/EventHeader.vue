@@ -8,15 +8,12 @@ defineProps({
 </script>
 
 <template>
-    <p class="event-header">
-        <span class="event-header__item"><MapPin size="1rem" aria-hidden="true" /> {{ event.location }}</span>
-        <span class="event-header__item">
-            <CalendarDays size="1rem" aria-hidden="true" /> {{ formatDateSpan(event.startDate, event.endDate) }}
-        </span>
-    </p>
+    <span v-if="event.location" class="event-header__item"><MapPin size="1rem" aria-hidden="true" /> {{ event.location }}</span>
+    <span class="event-header__item">
+        <CalendarDays size="1rem" aria-hidden="true" /> {{ formatDateSpan(event.startDate, event.endDate) }}
+    </span>
 </template>
 
 <style scoped>
-.event-header { display: flex; gap: var(--space-5); flex-wrap: wrap; margin: 0; color: var(--color-muted); }
-.event-header__item { display: inline-flex; align-items: center; gap: var(--space-2); }
+.event-header__item { display: inline-flex; align-items: center; gap: var(--space-2); margin-right: var(--space-5); }
 </style>

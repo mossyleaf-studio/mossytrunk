@@ -26,7 +26,7 @@ final readonly class MovedSales
     public function move(Order $order, Ulid $productId, ?string $variant, Product $target, ?string $targetVariant, ?Money $unitCost): void
     {
         $channel = null === $order->channelId() ? null : $this->channels->get($order->channelId());
-        $to = $target->sellableOn($channel?->id(), $targetVariant, $order->placedAt());
+        $to = $target->prices()->sellableOn($channel?->id(), $targetVariant, $order->placedAt());
         $from = new ItemKey($productId, $variant);
         if (null !== $unitCost) {
             $order->fillMissingCosts($from, $unitCost);

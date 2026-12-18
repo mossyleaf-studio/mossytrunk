@@ -50,7 +50,8 @@ test('signing out also signs out of the mossyleaf account', async ({ browser }) 
     const page = await context.newPage();
     await signIn(page);
 
-    await page.getByRole('button', { name: 'Se déconnecter' }).click();
+    await page.getByRole('button', { name: /^Compte / }).click();
+    await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
 
     await expect(page.locator('input[name="username"]')).toBeVisible();
     await expect(page).toHaveURL(/\/authorize\?/);

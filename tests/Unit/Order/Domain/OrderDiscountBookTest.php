@@ -14,6 +14,7 @@ use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\Reference;
 use App\Tests\Support\DomainExceptions;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
@@ -32,10 +33,10 @@ final class OrderDiscountBookTest extends TestCase
     {
         $rule = new Ulid();
         $granted = AppliedDiscount::granted('Geste', $rule, DiscountAction::amountOff(Money::cents(100)));
-        $book = new OrderDiscountBook()->granting($granted, 'CMD-1');
+        $book = new OrderDiscountBook()->granting($granted, Reference::of('CMD-1'));
 
         self::assertSame([$granted], $book->all());
-        DomainExceptions::assertThrown(new DiscountAlreadyGranted('Geste', 'CMD-1'), static fn () => $book->granting($granted, 'CMD-1'));
+        DomainExceptions::assertThrown(new DiscountAlreadyGranted('Geste', 'CMD-1'), static fn () => $book->granting($granted, Reference::of('CMD-1')));
     }
 
     public function testGrantingARuleDiscountNeverClashesWithAManualOne(): void
@@ -43,7 +44,7 @@ final class OrderDiscountBookTest extends TestCase
         $rule = new Ulid();
         $book = new OrderDiscountBook([new AppliedDiscount('Pack', Money::cents(100), $rule)]);
 
-        $granted = $book->granting(AppliedDiscount::granted('Geste', $rule, DiscountAction::amountOff(Money::cents(100))), 'CMD-1');
+        $granted = $book->granting(AppliedDiscount::granted('Geste', $rule, DiscountAction::amountOff(Money::cents(100))), Reference::of('CMD-1'));
 
         self::assertCount(2, $granted->all());
     }

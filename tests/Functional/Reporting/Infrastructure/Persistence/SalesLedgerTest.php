@@ -23,6 +23,7 @@ use App\Reporting\Domain\ProductSales;
 use App\Shared\Application\WorkspaceContext;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\BusinessTime;
+use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\SellableItem;
@@ -88,7 +89,7 @@ final class SalesLedgerTest extends KernelTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $workspace = self::getContainer()->get(WorkspaceContext::class)->current();
         foreach ([['sale-1', PaymentMethod::Cash, 700], ['sale-2', PaymentMethod::Card, 1_100], ['sale-3', PaymentMethod::Cash, 200]] as [$sale, $method, $paid]) {
-            $entityManager->persist(Order::imported('CMD-'.$sale, $workspace, null, null, [new OrderedItem(SellableItem::unknown('Montant', Money::cents($paid)), 1)], new ImportedReceipt('sumup', $sale, $sale, self::paris('2026-05-10 12:00'), Money::cents($paid), Money::zero(), $method, null, [], 'Remise SumUp', 'Frais'), []));
+            $entityManager->persist(Order::imported('CMD-'.$sale, $workspace, null, null, [new OrderedItem(SellableItem::unknown('Montant', Money::cents($paid)), 1)], new ImportedReceipt('sumup', $sale, $sale, self::paris('2026-05-10 12:00'), Money::cents($paid), Money::zero(), $method, null, [], 'Remise SumUp', CostLabel::of('Frais')), []));
         }
         $entityManager->flush();
 
