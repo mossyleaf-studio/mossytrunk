@@ -129,9 +129,9 @@ onMounted(reload);
             <ConfirmButton
                 v-if="order"
                 destructive
+                variant="delete"
                 :label="t('orders.detail.delete')"
                 :title="t('orders.detail.deleteTitle', { reference: order.reference })"
-                :confirm-label="t('orders.detail.confirmDelete')"
                 :message="t('orders.detail.deleteMessage')"
                 @confirm="onDelete"
             />

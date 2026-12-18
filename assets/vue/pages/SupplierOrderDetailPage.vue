@@ -87,7 +87,7 @@ onMounted(reload);
                 <ConfirmButton
                     v-if="isOrdered"
                     destructive
-                    variant="ghost"
+                    variant="delete"
                     :label="t('common.delete')"
                     :title="t('purchasing.detail.deleteTitle', { reference: order.reference })"
                     :confirm-label="t('purchasing.detail.deleteConfirm')"

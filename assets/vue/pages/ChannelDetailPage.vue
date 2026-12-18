@@ -115,6 +115,7 @@ onMounted(reload);
                 <ConfirmButton
                     v-if="!channel.main"
                     destructive
+                    variant="delete"
                     :label="t('channels.remove', { name: channel.name })"
                     :confirm-label="t('channels.removeConfirm')"
                     :message="t('channels.removeMessage')"
