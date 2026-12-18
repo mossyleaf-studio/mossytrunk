@@ -12,6 +12,7 @@ use App\Integration\Application\ImportSales\ImportReport;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Application\LinkExternalItem\LinkExternalItemHandler;
 use App\Integration\Application\ListExternalItems\ListExternalItemsHandler;
+use App\Integration\Application\MarkExternalItemOutsideCatalogue\MarkExternalItemOutsideCatalogueHandler;
 use App\Integration\Domain\SalesContext;
 use App\Integration\Domain\UnknownItems;
 use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
@@ -74,6 +75,78 @@ final class ImportPoliciesTest extends KernelTestCase
 
         self::assertSame([1, 0], [$second->ordersImported, $second->itemsToLink]);
         self::assertCount(1, self::getContainer()->get(ListProductsHandler::class)());
+    }
+
+    public function testAWaitingItemMarkedOutsideTheCatalogueIsSoldAsSuchByTheNextImportsWithoutProductStockOrCost(): void
+    {
+        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test'], unknownItems: UnknownItems::LinkByHand);
+        $this->scheduleEvent('2030-03-14', '2030-03-15');
+        $sale = static fn (string $code): \App\Integration\Application\ExternalSale => ExternalSales::sumUp($code, new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(1_000), [ExternalSales::line('Tasse du voisin', Money::cents(500), 2, variant: 'Bleue')]);
+        self::getContainer()->get(FakeSumUpGateway::class)->willReturn([$sale('TX-1')]);
+
+        $first = $this->import('sumup');
+        self::getContainer()->get(MarkExternalItemOutsideCatalogueHandler::class)('sumup', self::getContainer()->get(ListExternalItemsHandler::class)('sumup')[0]->id);
+        $second = $this->import('sumup');
+        self::getContainer()->get(FakeSumUpGateway::class)->willReturn([$sale('TX-1'), $sale('TX-2')]);
+        $third = $this->import('sumup');
+
+        self::assertSame([0, 1], [$first->ordersImported, $first->itemsToLink]);
+        self::assertSame([1, 0, 0, 0], [$second->ordersImported, $second->itemsToLink, $second->linksDropped, $second->productsCreated]);
+        self::assertSame([1, 0], [$third->ordersImported, $third->itemsToLink]);
+        self::assertSame([], self::getContainer()->get(ListProductsHandler::class)());
+        $orders = self::getContainer()->get(ListOrdersHandler::class)();
+        self::assertCount(2, $orders);
+        foreach ($orders as $order) {
+            self::assertSame([0, 0, 1_000], [$order->unidentifiedLines, $order->unknownCosts, $order->total]);
+            $line = self::getContainer()->get(GetOrderHandler::class)($order->id)->lines[0];
+            self::assertSame([null, 'Tasse du voisin — Bleue', 2, 500, 0, true], [$line['productId'], $line['label'], $line['quantity'], $line['unitPrice'], $line['cost'], $line['outsideCatalogue']]);
+        }
+    }
+
+    public function testAnItemOutsideTheCatalogueIgnoresTheMatchingProductAndFollowsALaterLinkAndBack(): void
+    {
+        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test'], unknownItems: UnknownItems::CreateProduct);
+        $this->scheduleEvent('2030-03-14', '2030-03-15');
+        $moss = self::createProduct('Stk Mousse', 400);
+        $sale = static fn (string $code): \App\Integration\Application\ExternalSale => ExternalSales::sumUp($code, new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(400), [ExternalSales::line('Stk Mousse', Money::cents(400))]);
+        $gateway = self::getContainer()->get(FakeSumUpGateway::class);
+        $items = self::getContainer()->get(ListExternalItemsHandler::class);
+        $gateway->willReturn([$sale('TX-1')]);
+        $this->import('sumup');
+
+        self::getContainer()->get(MarkExternalItemOutsideCatalogueHandler::class)('sumup', $items('sumup')[0]->id);
+        $gateway->willReturn([$sale('TX-1'), $sale('TX-2')]);
+        $this->import('sumup');
+        self::getContainer()->get(LinkExternalItemHandler::class)('sumup', $items('sumup')[0]->id, [new RequestedLine($moss, null, 1)]);
+        $gateway->willReturn([$sale('TX-1'), $sale('TX-2'), $sale('TX-3')]);
+        $this->import('sumup');
+        self::getContainer()->get(MarkExternalItemOutsideCatalogueHandler::class)('sumup', $items('sumup')[0]->id);
+        $gateway->willReturn([$sale('TX-1'), $sale('TX-2'), $sale('TX-3'), $sale('TX-4')]);
+        $this->import('sumup');
+
+        self::assertCount(1, self::getContainer()->get(ListProductsHandler::class)());
+        $orders = self::getContainer()->get(ListOrdersHandler::class)();
+        $outside = array_map(static fn ($order): bool => self::getContainer()->get(GetOrderHandler::class)($order->id)->lines[0]['outsideCatalogue'], $orders);
+        sort($outside);
+        self::assertSame([false, false, true, true], $outside);
+    }
+
+    public function testAnItemNameLongerThanTheColumnIsImportedOutsideTheCatalogueWithoutError(): void
+    {
+        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test'], unknownItems: UnknownItems::LinkByHand);
+        $this->scheduleEvent('2030-03-14', '2030-03-15');
+        $name = str_repeat('é', 300);
+        self::getContainer()->get(FakeSumUpGateway::class)->willReturn([
+            ExternalSales::sumUp('TX-1', new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(500), [ExternalSales::line($name, Money::cents(500))]),
+        ]);
+        $this->import('sumup');
+        self::getContainer()->get(MarkExternalItemOutsideCatalogueHandler::class)('sumup', self::getContainer()->get(ListExternalItemsHandler::class)('sumup')[0]->id);
+
+        $report = $this->import('sumup');
+
+        self::assertSame(1, $report->ordersImported);
+        $order = self::getContainer()->get(ListOrdersHandler::class)()[0];
+        self::assertSame(str_repeat('é', 255), self::getContainer()->get(GetOrderHandler::class)($order->id)->lines[0]['label']);
     }
 
     public function testEtsySalesCanCreateTheMissingProductsAtTheEtsyPrice(): void

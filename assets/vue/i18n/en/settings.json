@@ -125,6 +125,7 @@
         "items": "Items",
         "itemLinked": "Item “{label}” linked.",
         "connect": "Connect",
+        "itemOutsideCatalogue": "Item “{label}” marked as outside the catalogue.",
         "disconnect": "Disconnect",
         "disconnectMessage": "Orders already imported are kept.",
         "edit": "Edit",

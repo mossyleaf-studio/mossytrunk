@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Order\Presentation\Api;
 
+use App\Identity\Infrastructure\Security\SecurityUser;
+use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
+use App\Shared\Domain\Money;
+use App\Tests\Support\ExternalSales;
 use App\Tests\Support\Json;
 use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class OrderApiTest extends WebTestCase
 {
@@ -136,6 +141,45 @@ final class OrderApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    public function testALineWithoutProductIsMarkedOutsideTheCatalogue(): void
+    {
+        $client = self::signedInClient();
+        $client->disableReboot();
+        $order = $this->importedOrderWithAnUnknownLine($client);
+        $orderId = Json::string($order, 'id');
+        [$unknown, $known] = array_map(static fn (array $line): string => Json::string($line, 'id'), Json::objects($order, 'lines'));
+
+        $client->jsonRequest('PUT', "/api/orders/$orderId/lines/$known/outside-catalogue");
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('PUT', "/api/orders/$orderId/lines/".new Ulid().'/outside-catalogue');
+        self::assertResponseStatusCodeSame(404);
+        $client->jsonRequest('PUT', "/api/orders/$orderId/lines/$unknown/outside-catalogue");
+        self::assertResponseStatusCodeSame(204);
+
+        $client->jsonRequest('GET', "/api/orders/$orderId");
+        $view = Json::decode((string) $client->getResponse()->getContent());
+        self::assertSame([true, false, 900], [Json::at($view, 'lines', 0, 'outsideCatalogue'), Json::at($view, 'lines', 1, 'outsideCatalogue'), Json::at($view, 'total')]);
+        $client->jsonRequest('GET', '/api/orders');
+        self::assertSame(0, Json::at(Json::decode((string) $client->getResponse()->getContent()), 0, 'unidentifiedLines'));
+
+        $client->loginUser(SecurityUser::fromUser(self::createMember('Autre atelier')));
+        $client->jsonRequest('PUT', "/api/orders/$orderId/lines/$unknown/outside-catalogue");
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testARefundedOrderRefusesToMarkALineOutsideTheCatalogue(): void
+    {
+        $client = self::signedInClient();
+        $client->disableReboot();
+        $order = $this->importedOrderWithAnUnknownLine($client);
+        $orderId = Json::string($order, 'id');
+        $client->jsonRequest('POST', "/api/orders/$orderId/refund");
+
+        $client->jsonRequest('PUT', "/api/orders/$orderId/lines/".Json::string($order, 'lines', 0, 'id').'/outside-catalogue');
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testTwoOrdersOfTheEventAreMerged(): void
     {
         $client = self::signedInClient();
@@ -241,6 +285,24 @@ final class OrderApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
         $client->jsonRequest('GET', "/api/events/$eventId/orders-to-check");
         self::assertFalse(Json::at(Json::decode((string) $client->getResponse()->getContent()), 0, 'checked'));
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function importedOrderWithAnUnknownLine(KernelBrowser $client): array
+    {
+        $client->jsonRequest('POST', '/api/services', ['service' => 'sumup', 'fields' => ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']]);
+        $this->post($client, '/api/events', ['name' => 'Salon', 'location' => 'Lyon', 'startDate' => '2030-03-14', 'endDate' => '2030-03-15']);
+        $this->post($client, '/api/products', ['name' => 'Mousse', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        self::getContainer()->get(FakeSumUpGateway::class)->willReturn([
+            ExternalSales::sumUp('TX-1', new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(900), [ExternalSales::line('', Money::cents(500)), ExternalSales::line('Mousse', Money::cents(400))]),
+        ]);
+        $client->jsonRequest('POST', '/api/services/sumup/import');
+        $client->jsonRequest('GET', '/api/orders');
+        $client->jsonRequest('GET', '/api/orders/'.Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id'));
+
+        return Json::decode((string) $client->getResponse()->getContent());
     }
 
     /**

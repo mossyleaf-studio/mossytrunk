@@ -34,7 +34,7 @@ final class ExternalItemKeyMigrationTest extends KernelTestCase
         foreach ([...self::ITEMS, [$cut, null]] as [$ref, $variation]) {
             $ids[$ref] = (new Ulid())->toRfc4122();
             $connection->executeStatement(
-                "INSERT INTO external_item (id, service, item_key, external_ref, label, variation, seen_at, workspace_id) VALUES (?, 'etsy', ?, ?, 'L', ?, now(), ?)",
+                "INSERT INTO external_item (id, service, item_key, external_ref, label, variation, seen_at, workspace_id, outside_catalogue) VALUES (?, 'etsy', ?, ?, 'L', ?, now(), ?, false)",
                 [$ids[$ref], 'old-'.$ref, $ref, $variation, $workspace],
             );
         }

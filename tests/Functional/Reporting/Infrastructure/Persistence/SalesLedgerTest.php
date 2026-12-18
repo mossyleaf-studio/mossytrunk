@@ -155,6 +155,29 @@ final class SalesLedgerTest extends KernelTestCase
         self::assertSame(['CMD-5' => 0, 'CMD-1' => 1], array_filter(array_column($summaries, 'unknownCosts', 'reference'), static fn (string $reference): bool => \in_array($reference, ['CMD-5', 'CMD-1'], true), ARRAY_FILTER_USE_KEY));
     }
 
+    public function testLinesOutsideTheCatalogueCountInTheEventAndInNoProductReport(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $ref = new EventReference($this->event->id(), $this->event->name(), $this->event->period());
+        $entityManager->persist(Order::imported('CMD-6', self::getContainer()->get(WorkspaceContext::class)->current(), $ref, null, [
+            (new OrderedItem(SellableItem::outsideCatalogue('Tasse', 'Bleue', Money::cents(700)), 1))->costing(Money::zero()),
+            (new OrderedItem(SellableItem::outsideCatalogue('Mug', null, Money::cents(300)), 2))->costing(Money::zero()),
+            (new OrderedItem(SellableItem::unknown('Montant', Money::cents(100)), 1))->costing(Money::zero()),
+        ], new ImportedReceipt('sumup', 'S6', 'S6', self::paris('2026-05-01 12:00'), Money::cents(1_400), Money::zero(), PaymentMethod::Cash, null, [], 'Remise SumUp', CostLabel::of('Frais')), []));
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $atEvent = self::getContainer()->get(ProductSalesLedger::class)->ofEvent($this->event->id());
+        $withoutProduct = array_filter($atEvent, static fn (ProductSales $sales): bool => null === $sales->productId);
+        usort($withoutProduct, static fn (ProductSales $a, ProductSales $b): int => $a->label <=> $b->label);
+
+        self::assertSame([['Montant', 2, 600, true], ['Mug', 2, 600, false], ['Tasse — Bleue', 1, 700, false]], array_map(static fn (ProductSales $sales): array => [$sales->label, $sales->quantity, $sales->sales->amount(), $sales->unknownCost], $withoutProduct));
+        self::assertSame(self::getContainer()->get(SalesLedger::class)->totalsOfEvent($this->event->id())->turnover()->amount(), array_sum(array_map(static fn (ProductSales $sales): int => $sales->sales->amount(), $atEvent)));
+        self::assertSame([], array_filter(self::getContainer()->get(ProductSalesLedger::class)->within(DateRange::year(2026)), static fn (ProductSales $sales): bool => null === $sales->productId));
+        $summary = array_values(array_filter(self::getContainer()->get(OrderSummaries::class)->list($this->event->id()), static fn ($order): bool => 'CMD-6' === $order->reference))[0];
+        self::assertSame([1, 0], [$summary->unidentifiedLines, $summary->unknownCosts]);
+    }
+
     public function testOrderSummariesReadTheRecordedFigures(): void
     {
         $summaries = self::getContainer()->get(OrderSummaries::class)->list($this->event->id());

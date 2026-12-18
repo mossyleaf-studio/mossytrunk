@@ -103,6 +103,7 @@
         "showItems": "Show item details",
         "itemCount": "{count} items",
         "unknownCost": "Unknown buying cost (€0)",
+        "outsideCatalogue": "Outside the catalogue",
         "untyped": "Untyped"
     },
     "donationForm": {

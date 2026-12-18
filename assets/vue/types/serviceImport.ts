@@ -30,5 +30,6 @@ export interface ExternalItem {
     label: string;
     variation: string | null;
     components: ExternalItemComponent[];
+    outsideCatalogue: boolean;
     seenAt: string;
 }

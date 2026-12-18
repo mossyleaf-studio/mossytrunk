@@ -16,8 +16,8 @@ const props = defineProps({
 const emit = defineEmits(['linked', 'reimport']);
 const { t } = useI18n();
 
-const unlinked = computed(() => props.items.filter((item) => item.components.length === 0));
-const linked = computed(() => props.items.filter((item) => item.components.length > 0));
+const unlinked = computed(() => props.items.filter((item) => item.components.length === 0 && !item.outsideCatalogue));
+const linked = computed(() => props.items.filter((item) => item.components.length > 0 || item.outsideCatalogue));
 </script>
 
 <template>

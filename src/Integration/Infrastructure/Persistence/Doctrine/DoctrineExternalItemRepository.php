@@ -57,6 +57,7 @@ final readonly class DoctrineExternalItemRepository implements ExternalItemRepos
         return (int) $this->scope->restrict($this->entityManager->createQueryBuilder()->select('COUNT(item.id)')->from(ExternalItem::class, 'item'), 'item')
             ->andWhere('item.service = :service')
             ->andWhere('item.components IS EMPTY')
+            ->andWhere('item.outsideCatalogue = false')
             ->setParameter('service', $service)
             ->getQuery()
             ->getSingleScalarResult();

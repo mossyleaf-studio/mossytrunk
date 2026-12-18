@@ -33,7 +33,7 @@ final readonly class DoctrineOrdersToCheck implements OrdersToCheck
                     SELECT JSON_AGG(JSON_BUILD_OBJECT(
                         'label', CASE WHEN variant IS NULL THEN product_name ELSE product_name || ' — ' || variant END,
                         'quantity', quantity,
-                        'unidentified', product_id IS NULL
+                        'unidentified', product_id IS NULL AND NOT outside_catalogue
                     ) ORDER BY id) AS lines
                     FROM order_line WHERE order_id = o.id
                 ) l ON TRUE

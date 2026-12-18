@@ -1,5 +1,5 @@
 <script setup>
-import { PackageSearch, Split, TriangleAlert } from '@lucide/vue';
+import { PackageSearch, PackageX, Split, TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import IconButton from '../ui/IconButton.vue';
@@ -10,7 +10,7 @@ defineProps({
     lines: { type: Array, required: true },
     identifiable: { type: Boolean, default: false },
 });
-const emit = defineEmits(['identify', 'split']);
+const emit = defineEmits(['identify', 'split', 'mark-outside-catalogue']);
 
 const { t } = useI18n();
 </script>
@@ -28,10 +28,17 @@ const { t } = useI18n();
         <template #default="{ rows }">
             <tr v-for="(line, index) in rows" :key="`${line.productId}-${line.label}-${index}`">
                 <td>
-                    <span v-if="line.productId === null" class="order-lines__unknown">
+                    <span v-if="line.outsideCatalogue" class="order-lines__unknown">
+                        <span class="order-lines__name">{{ line.label }}</span>
+                        <StatusBadge :icon="PackageX" :title="t('orders.lines.outsideCatalogueHint')">{{ t('orders.lines.outsideCatalogue') }}</StatusBadge>
+                        <IconButton v-if="identifiable" :icon="PackageSearch" :label="t('orders.lines.identify', { label: line.label })" @click="emit('identify', line)" />
+                        <IconButton v-if="identifiable" :icon="Split" :label="t('orders.lines.split', { label: line.label })" @click="emit('split', line)" />
+                    </span>
+                    <span v-else-if="line.productId === null" class="order-lines__unknown">
                         <StatusBadge tone="warning" :icon="TriangleAlert" :title="t('orders.lines.unknownProductHint')">{{ line.label }}</StatusBadge>
                         <IconButton v-if="identifiable" :icon="PackageSearch" :label="t('orders.lines.identify', { label: line.label })" @click="emit('identify', line)" />
                         <IconButton v-if="identifiable" :icon="Split" :label="t('orders.lines.split', { label: line.label })" @click="emit('split', line)" />
+                        <IconButton v-if="identifiable" :icon="PackageX" :label="t('orders.lines.markOutsideCatalogue', { label: line.label })" @click="emit('mark-outside-catalogue', line)" />
                     </span>
                     <template v-else>{{ line.label }}</template>
                 </td>
@@ -45,4 +52,5 @@ const { t } = useI18n();
 
 <style scoped>
 .order-lines__unknown { display: inline-flex; align-items: center; gap: var(--space-2); }
+.order-lines__name { min-width: 0; overflow-wrap: anywhere; }
 </style>

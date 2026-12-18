@@ -37,7 +37,9 @@
     },
     "form": {
         "intro": "Add the product or products this item sells, with their quantity. A bundle sells at its products' prices; the gap with the price paid becomes a discount.",
-        "save": "Save link"
+        "save": "Save link",
+        "outsideCatalogue": "Item outside the catalogue",
+        "outsideCatalogueHint": "The next sales count in the turnover, with no product or stock and a cost of €0. Orders already imported do not change."
     },
     "itemsNotRefreshed": "Import done, but the list of items could not be refreshed."
 }

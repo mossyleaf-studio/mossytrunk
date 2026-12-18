@@ -41,11 +41,16 @@ export function formatDateSpan(from: string, to?: string | null) {
 }
 
 const monthFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }));
+const monthNameFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }));
 const longMonthFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }));
 const monthStart = (month: string) => new Date(`${month.slice(0, 7)}-01T00:00:00Z`);
 
 export function formatMonth(month: string) {
     return monthFormatter().format(monthStart(month));
+}
+
+export function formatMonthName(month: string) {
+    return monthNameFormatter().format(monthStart(month));
 }
 
 export function formatLongMonth(month: string) {

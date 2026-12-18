@@ -125,6 +125,7 @@
         "items": "Articles",
         "itemLinked": "Article « {label} » associé.",
         "connect": "Connecter",
+        "itemOutsideCatalogue": "Article « {label} » marqué hors catalogue.",
         "disconnect": "Déconnecter",
         "disconnectMessage": "Les commandes déjà importées restent.",
         "edit": "Modifier",

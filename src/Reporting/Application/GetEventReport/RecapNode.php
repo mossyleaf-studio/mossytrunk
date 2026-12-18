@@ -12,6 +12,7 @@ final class RecapNode
     public int $sales = 0;
     public int $cost = 0;
     public bool $unknownCost = false;
+    public bool $outsideCatalogue = false;
 
     /** @var array<string, RecapNode> */
     private array $children = [];
@@ -32,6 +33,7 @@ final class RecapNode
         $this->sales += $line->sales->amount();
         $this->cost += $line->cost->amount();
         $this->unknownCost = $this->unknownCost || $line->unknownCost;
+        $this->outsideCatalogue = $this->outsideCatalogue || $line->outsideCatalogue;
     }
 
     /**

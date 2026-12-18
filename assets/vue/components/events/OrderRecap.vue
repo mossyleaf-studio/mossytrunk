@@ -38,7 +38,7 @@ watch(visible, (value) => writeStored('localStorage', STORAGE_KEY, value));
                     </CollapsibleTrigger>
                     <CollapsibleContent>
 
-                    <template v-for="product in group.products" :key="product.name">
+                    <template v-for="product in group.products" :key="`${product.outsideCatalogue}:${product.name}`">
                         <CollapsibleRoot v-if="product.variants.length" class="order-recap__product">
                             <CollapsibleTrigger class="order-recap__row order-recap__row--product">
                                 <ChevronRight class="order-recap__chevron" size="0.875rem" aria-hidden="true" />
@@ -57,6 +57,7 @@ watch(visible, (value) => writeStored('localStorage', STORAGE_KEY, value));
                         <div v-else class="order-recap__row order-recap__row--product order-recap__row--leaf">
                             <span class="order-recap__label">
                                 {{ product.name }}
+                                <span v-if="product.outsideCatalogue" class="order-recap__outside">{{ t('events.recap.outsideCatalogue') }}</span>
                                 <TriangleAlert v-if="product.unknownCost" class="order-recap__warning" size="0.875rem" :aria-label="t('events.recap.unknownCost')" role="img" />
                             </span>
                             <span class="order-recap__quantity">{{ product.quantity }}</span>
@@ -111,5 +112,6 @@ button.order-recap__row:focus-visible { outline-offset: -0.125rem; }
 
 .order-recap__quantity,
 .order-recap__amount { text-align: right; }
+.order-recap__outside { margin-left: var(--space-1); color: var(--color-muted); }
 .order-recap__warning { margin-left: var(--space-1); color: var(--color-warning); vertical-align: -0.125rem; }
 </style>

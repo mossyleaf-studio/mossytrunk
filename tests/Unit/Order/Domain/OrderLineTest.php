@@ -90,6 +90,58 @@ final class OrderLineTest extends TestCase
         $line->identify($unknown, null);
     }
 
+    public function testALineWithoutProductMarkedOutsideTheCatalogueKeepsItsFiguresAndRecordsAZeroCost(): void
+    {
+        $sticker = $this->sticker();
+        $order = $this->orderOf($sticker, SellableItem::unknown('Mug', Money::cents(250)));
+        $line = $order->lines()[1];
+        self::assertSame(1, $order->lineSet()->unidentified());
+
+        $order->lineSet()->markOutsideCatalogue($line->id());
+        $order->lineSet()->markOutsideCatalogue($line->id());
+
+        self::assertSame([true, 'Mug', 1, 250, 0, false], [$line->isOutsideCatalogue(), $line->label(), $line->quantity(), $line->unitPrice()->amount(), $line->knownCost()?->amount(), $line->hasUnknownCost()]);
+        self::assertSame([0, 650], [$order->lineSet()->unidentified(), $order->figures()->total()->amount()]);
+    }
+
+    public function testALineSoldOutsideTheCatalogueFromTheStartIsNotUnidentified(): void
+    {
+        $line = $this->orderOf($this->sticker(), SellableItem::outsideCatalogue('Mug', 'Bleu', Money::cents(250)))->lines()[1];
+
+        self::assertSame([true, false, 'Mug — Bleu'], [$line->isOutsideCatalogue(), $line->sellsUnknownProduct(), $line->label()]);
+    }
+
+    public function testALineWithAProductIsNotMarkedOutsideTheCatalogue(): void
+    {
+        $order = $this->orderOf($this->sticker());
+
+        $this->expectException(LineAlreadyIdentified::class);
+        $order->lineSet()->markOutsideCatalogue($order->lines()[0]->id());
+    }
+
+    public function testALineOutsideTheCatalogueCanStillBeIdentifiedAndLosesTheMark(): void
+    {
+        $sticker = $this->sticker();
+        $order = $this->orderOf($sticker, SellableItem::outsideCatalogue('Mug', null, Money::cents(250)));
+        $line = $order->lines()[1];
+
+        $order->lineSet()->identify($line->id(), $sticker->sellable(null), null);
+
+        self::assertSame([false, true, true], [$line->isOutsideCatalogue(), null !== $line->productId(), $line->hasUnknownCost()]);
+    }
+
+    public function testAMergeKeepsTheMarkAndNeverJoinsTwoLinesOutsideTheCatalogue(): void
+    {
+        $mug = SellableItem::outsideCatalogue('Mug', null, Money::cents(250));
+        $sticker = $this->sticker();
+        $order = $this->orderOf($sticker, $mug);
+        $other = $this->orderOf($sticker, $mug);
+
+        $order->lineSet()->absorb($other->lines());
+
+        self::assertSame([false, true, true], array_map(static fn ($line): bool => $line->isOutsideCatalogue(), $order->lines()));
+    }
+
     private function sticker(): Product
     {
         return Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
