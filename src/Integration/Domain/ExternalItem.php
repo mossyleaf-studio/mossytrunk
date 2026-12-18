@@ -51,6 +51,9 @@ class ExternalItem
     #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $components;
 
+    #[ORM\Column]
+    private bool $outsideCatalogue = false;
+
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
     private \DateTimeImmutable $seenAt;
 
@@ -144,11 +147,23 @@ class ExternalItem
     public function unlink(): void
     {
         $this->components->clear();
+        $this->outsideCatalogue = false;
+    }
+
+    public function markOutsideCatalogue(): void
+    {
+        $this->unlink();
+        $this->outsideCatalogue = true;
+    }
+
+    public function isOutsideCatalogue(): bool
+    {
+        return $this->outsideCatalogue;
     }
 
     public function isLinked(): bool
     {
-        return !$this->components->isEmpty();
+        return $this->outsideCatalogue || !$this->components->isEmpty();
     }
 
     public function isSingle(): bool

@@ -24,8 +24,8 @@ export function useServiceImport({ services, importerOf, loadProducts }: Connect
         }
     }
 
-    async function onItemLinked(importer: Importer, item: { label: string }) {
-        toast.success(t('settings.connected.itemLinked', { label: item.label }));
+    async function onItemLinked(importer: Importer, item: { label: string; outsideCatalogue?: boolean }) {
+        toast.success(t(item.outsideCatalogue ? 'settings.connected.itemOutsideCatalogue' : 'settings.connected.itemLinked', { label: item.label }));
         await Promise.all([importer.loadItems(), services.load()]);
     }
 

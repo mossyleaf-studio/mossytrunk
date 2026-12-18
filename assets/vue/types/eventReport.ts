@@ -13,6 +13,7 @@ export interface RecapVariant extends RecapFigures {
 
 export interface RecapProduct extends RecapFigures {
     name: string;
+    outsideCatalogue: boolean;
     variants: RecapVariant[];
 }
 

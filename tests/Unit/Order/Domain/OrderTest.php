@@ -94,7 +94,7 @@ final class OrderTest extends TestCase
             new OrderedItem($this->tshirt->sellable('M'), 1),
         ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200))]), null, []);
 
-        self::assertSame([[75, 1_125], [125, 1_875]], array_map(static fn ($line): array => [$line->discount()->amount(), $line->revenue()->amount()], $order->lines()));
+        self::assertSame([[75, 1_125], [125, 1_875]], array_map(static fn ($line): array => [$line->discount()->amount(), $line->total()->subtract($line->discount())->amount()], $order->lines()));
     }
 
     public function testARuleDiscountIsSharedOnlyBetweenTheLinesItCoversAndTheOthersBetweenAllLines(): void
@@ -366,7 +366,7 @@ final class OrderTest extends TestCase
         ], new ImportedReceipt('sumup', 'TX129', 'TX129', self::at('2026-07-10 15:00'), Money::cents(5_000), Money::zero(), null, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
 
         self::assertSame(5_000, $order->figures()->total()->amount());
-        self::assertSame(5_000, array_sum(array_map(static fn (OrderLine $line): int => $line->revenue()->amount(), $order->lines())));
+        self::assertSame(5_000, array_sum(array_map(static fn (OrderLine $line): int => $line->total()->subtract($line->discount())->amount(), $order->lines())));
     }
 
     public function testAnImportedOrderWithoutDiscount(): void

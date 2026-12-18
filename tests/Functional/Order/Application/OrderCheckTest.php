@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Order\Application;
 
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
+use App\Event\Domain\EventRepository;
 use App\Order\Application\CheckOrder\CheckOrderHandler;
 use App\Order\Application\ListOrdersToCheck\ListOrdersToCheckHandler;
 use App\Order\Application\ListOrdersToCheck\OrderToCheckView;
@@ -14,10 +15,18 @@ use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RefundOrder\RefundOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Order\Application\UncheckOrder\UncheckOrderHandler;
+use App\Order\Domain\Basket;
+use App\Order\Domain\EventReference;
+use App\Order\Domain\Order;
+use App\Order\Domain\OrderedItem;
 use App\Shared\Domain\Exception\NotFound;
+use App\Shared\Domain\Money;
+use App\Shared\Domain\SellableItem;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class OrderCheckTest extends KernelTestCase
 {
@@ -53,6 +62,19 @@ final class OrderCheckTest extends KernelTestCase
         self::assertFalse($orders[0]->refunded);
         self::assertTrue($orders[1]->refunded);
         self::assertFalse($orders[0]->checked);
+    }
+
+    public function testOnlyALineLeftToIdentifyIsFlaggedUnidentified(): void
+    {
+        $event = self::getContainer()->get(EventRepository::class)->get(Ulid::fromString($this->eventId));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist(Order::place('CMD-X', $event->workspace(), new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2026-07-10 10:00', new \DateTimeZone('Europe/Paris')), new Basket([
+            new OrderedItem(SellableItem::outsideCatalogue('Tasse', null, Money::cents(500)), 1),
+            new OrderedItem(SellableItem::unknown('Montant', Money::cents(100)), 1),
+        ]), null, []));
+        $entityManager->flush();
+
+        self::assertSame([['label' => 'Tasse', 'quantity' => 1, 'unidentified' => false], ['label' => 'Montant', 'quantity' => 1, 'unidentified' => true]], $this->orders()[0]->lines);
     }
 
     public function testAnOrderIsTickedOffAndUnticked(): void

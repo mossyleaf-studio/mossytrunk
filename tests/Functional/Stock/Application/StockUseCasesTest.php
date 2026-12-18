@@ -16,6 +16,8 @@ use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\IdentifyOrderLine\IdentifyOrderLine;
 use App\Order\Application\IdentifyOrderLine\IdentifyOrderLineHandler;
 use App\Order\Application\ListOrders\ListOrdersHandler;
+use App\Order\Application\MarkOrderLineOutsideCatalogue\MarkOrderLineOutsideCatalogue;
+use App\Order\Application\MarkOrderLineOutsideCatalogue\MarkOrderLineOutsideCatalogueHandler;
 use App\Order\Application\MergeOrders\MergeOrdersHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
@@ -384,6 +386,31 @@ final class StockUseCasesTest extends KernelTestCase
         $this->clear();
 
         self::assertSame(10, $this->product($this->sticker)->onHand, 'the unit left the stock after the inventory, so it goes back');
+    }
+
+    public function testRefundingAndDeletingAnOrderMovesTheStockOfItsProductLineOnly(): void
+    {
+        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']);
+        $this->restock($this->sticker, null, 10, 1_000);
+        self::getContainer()->get(FakeSumUpGateway::class)->willReturn([
+            ExternalSales::sumUp('TX-MIXED', new \DateTimeImmutable('2026-07-10T12:00:00Z'), Money::cents(700), [ExternalSales::line('', Money::cents(400), 1), ExternalSales::line('', Money::cents(300), 1)]),
+        ]);
+        self::getContainer()->get(ImportSalesHandler::class)('sumup');
+        $this->clear();
+        $orderId = self::getContainer()->get(ListOrdersHandler::class)()[0]->id;
+        [$first, $second] = array_column(self::getContainer()->get(GetOrderHandler::class)($orderId)->lines, 'id');
+        self::getContainer()->get(MarkOrderLineOutsideCatalogueHandler::class)(new MarkOrderLineOutsideCatalogue($orderId, $first));
+        self::getContainer()->get(IdentifyOrderLineHandler::class)(new IdentifyOrderLine($orderId, $second, $this->sticker));
+        $this->clear();
+        self::assertSame(9, $this->product($this->sticker)->onHand);
+
+        self::getContainer()->get(RefundOrderHandler::class)($orderId);
+        $this->clear();
+        self::assertSame(10, $this->product($this->sticker)->onHand);
+
+        self::getContainer()->get(DeleteOrderHandler::class)($orderId);
+        $this->clear();
+        self::assertSame(10, $this->product($this->sticker)->onHand);
     }
 
     public function testDeletingAnOrderPlacedAfterAnInventoryGivesItsUnitsBack(): void

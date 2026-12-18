@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Presentation\Api;
 
+use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
@@ -245,6 +246,40 @@ final class ServicesApiTest extends WebTestCase
 
         $client->jsonRequest('GET', '/api/services/sumup/items');
         self::assertSame([['productId' => $candle, 'name' => 'Bougie', 'variant' => null, 'quantity' => 2]], Json::array(Json::decode((string) $client->getResponse()->getContent()), 0, 'components'));
+    }
+
+    public function testAnItemMarkedOutsideTheCatalogueLeavesTheItemsToLink(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/services', ['service' => 'sumup', 'fields' => ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test'], 'unknownItems' => 'link_by_hand']);
+        $path = tempnam(sys_get_temp_dir(), 'catalogue');
+        file_put_contents($path, "Item name,Variations,Price\r\nCoffret,,20.00\r\n");
+        $client->request('POST', '/api/services/sumup/catalogue', files: ['file' => new UploadedFile($path, 'catalogue.csv', 'text/csv', test: true)]);
+        $client->jsonRequest('GET', '/api/services/sumup/items');
+        $item = Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id');
+        self::assertSame(1, self::itemsToLink($client));
+
+        $client->jsonRequest('PUT', "/api/services/etsy/items/$item/outside-catalogue");
+        self::assertResponseStatusCodeSame(404);
+        $client->jsonRequest('PUT', "/api/services/sumup/items/$item/outside-catalogue");
+        self::assertResponseStatusCodeSame(204);
+
+        $client->jsonRequest('GET', '/api/services/sumup/items');
+        $listed = Json::decode((string) $client->getResponse()->getContent());
+        self::assertSame([true, []], [Json::at($listed, 0, 'outsideCatalogue'), Json::at($listed, 0, 'components')]);
+        self::assertSame(0, self::itemsToLink($client));
+
+        $client->loginUser(SecurityUser::fromUser(self::createMember('Autre atelier')));
+        $client->jsonRequest('PUT', "/api/services/sumup/items/$item/outside-catalogue");
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    private static function itemsToLink(KernelBrowser $client): int
+    {
+        $client->jsonRequest('GET', '/api/services');
+        $sumUp = array_values(array_filter(Json::objects(Json::decode((string) $client->getResponse()->getContent())), static fn (array $service): bool => 'sumup' === $service['key']))[0];
+
+        return Json::int($sumUp, 'connection', 'itemsToLink');
     }
 
     public function testPublishingImportsTheSitesSalesFirstSoTheStockSentCountsThem(): void

@@ -15,12 +15,18 @@ final readonly class SellableItem
         public Money $sellingPrice,
         public Money $buyingPrice,
         public ?Ulid $typeId,
+        public bool $outsideCatalogue = false,
     ) {
     }
 
     public static function unknown(string $label, Money $sellingPrice): self
     {
         return new self(null, null, $label, $sellingPrice, Money::zero(), null);
+    }
+
+    public static function outsideCatalogue(string $label, ?string $variation, Money $sellingPrice): self
+    {
+        return new self(null, $variation, $label, $sellingPrice, Money::zero(), null, true);
     }
 
     public function isKnown(): bool
@@ -35,7 +41,7 @@ final readonly class SellableItem
 
     public function at(Money $sellingPrice): self
     {
-        return new self($this->productId, $this->variant, $this->productName, $sellingPrice, $this->buyingPrice, $this->typeId);
+        return new self($this->productId, $this->variant, $this->productName, $sellingPrice, $this->buyingPrice, $this->typeId, $this->outsideCatalogue);
     }
 
     public function label(): string

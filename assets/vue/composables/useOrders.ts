@@ -57,6 +57,7 @@ export function useOrder(orderId: string) {
     const remove = () => api.del(`/api/orders/${orderId}`);
     const refund = () => api.post(`/api/orders/${orderId}/refund`);
     const identifyLine = (lineId: string, payload: Payload) => api.put(`/api/orders/${orderId}/lines/${lineId}/product`, payload);
+    const markLineOutsideCatalogue = (lineId: string) => api.put(`/api/orders/${orderId}/lines/${lineId}/outside-catalogue`);
     const splitLine = (lineId: string, payload: Payload) => api.post(`/api/orders/${orderId}/lines/${lineId}/split`, payload);
     const mergeWith = (otherOrderId: string) => api.post(`/api/orders/${orderId}/merge`, { orderId: otherOrderId });
     const candidates = () => api.get(`/api/orders/${orderId}/merge-candidates`);
@@ -68,5 +69,5 @@ export function useOrder(orderId: string) {
     const grantDiscount = (payload: Payload) => api.post(`/api/orders/${orderId}/discounts`, payload);
     const withdrawDiscount = (ruleId: string) => api.del(`/api/orders/${orderId}/discounts/${ruleId}`);
 
-    return { order, loadError, load, remove, refund, identifyLine, splitLine, mergeWith, candidates, addSupply, removeSupply, stamp, annotate, grantDiscount, withdrawDiscount };
+    return { order, loadError, load, remove, refund, identifyLine, markLineOutsideCatalogue, splitLine, mergeWith, candidates, addSupply, removeSupply, stamp, annotate, grantDiscount, withdrawDiscount };
 }

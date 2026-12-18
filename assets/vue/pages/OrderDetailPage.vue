@@ -40,7 +40,7 @@ import { listUrl } from '../composables/useQueryState.ts';
 const props = defineProps<{ orderId: string }>();
 
 const { t } = useI18n();
-const { order, loadError: orderError, load, remove, refund, identifyLine, splitLine, mergeWith, candidates, addSupply, removeSupply, stamp, annotate, grantDiscount, withdrawDiscount } = useOrder(props.orderId);
+const { order, loadError: orderError, load, remove, refund, identifyLine, markLineOutsideCatalogue, splitLine, mergeWith, candidates, addSupply, removeSupply, stamp, annotate, grantDiscount, withdrawDiscount } = useOrder(props.orderId);
 const { rules: discountRules, loadError: rulesError, load: loadDiscountRules } = useDiscountRules();
 const { channels, loadError: channelsError, load: loadChannels } = useSalesChannels();
 const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
@@ -75,6 +75,7 @@ async function onSupplyAdded() {
 }
 
 const onSupplyRemoved = ({ id, label }: OrderSupply) => run(() => removeSupply(id), t('orders.supplies.removed', { label }));
+const onMarkedOutsideCatalogue = ({ id, label }: OrderLine) => run(() => markLineOutsideCatalogue(id), t('orders.lines.markedOutsideCatalogue', { label }));
 
 async function onDiscountGranted(name: string) {
     discountOpen.value = false;
@@ -163,7 +164,7 @@ onMounted(reload);
                         <template #actions>
                             <span class="order-detail-page__meta">{{ t('orders.detail.articleCount', order.lines.length) }} · {{ t('orders.detail.unitCount', unitCount) }}</span>
                         </template>
-                        <OrderLines :lines="order.lines" :identifiable="!order.refundedAt" @identify="identifying = $event" @split="splitting = $event" />
+                        <OrderLines :lines="order.lines" :identifiable="!order.refundedAt" @identify="identifying = $event" @split="splitting = $event" @mark-outside-catalogue="onMarkedOutsideCatalogue" />
                     </BaseCard>
                     <BaseCard :title="t('orders.supplies.title')">
                         <template #actions>
@@ -227,7 +228,7 @@ onMounted(reload);
             <MergeOrderForm v-if="mergeOpen && order" :order="order" :candidates="candidates" :submit="mergeWith" @merged="onMerged" @cancel="mergeOpen = false" />
         </FormModal>
         <FormModal v-model:open="splitOpen" size="md" :context="order?.reference" :title="t('orders.split.title')">
-            <SplitLineForm v-if="splitting" :line="splitting" :others="order?.lines.filter((line) => line.productId === null && line.id !== splitting?.id) ?? []" :products="products" :submit="submitSplit" @saved="onSplit" @cancel="splitting = null" />
+            <SplitLineForm v-if="splitting" :line="splitting" :others="order?.lines.filter((line) => line.productId === null && !line.outsideCatalogue && line.id !== splitting?.id) ?? []" :products="products" :submit="submitSplit" @saved="onSplit" @cancel="splitting = null" />
         </FormModal>
         <FormModal v-model:open="identifyOpen" size="sm" :context="order?.reference" :title="t('orders.identify.title')">
             <IdentifyLineForm v-if="identifying" :line="identifying" :products="products" :submit="submitIdentify" @saved="onIdentified" @cancel="identifying = null" />

@@ -70,7 +70,11 @@
         "total": "Total",
         "unknownProductHint": "Montant saisi sur le terminal sans produit : il compte dans le chiffre d'affaires, pas dans le stock.",
         "identify": "Identifier {label}",
-        "split": "Répartir {label}"
+        "split": "Répartir {label}",
+        "markOutsideCatalogue": "Marquer {label} hors catalogue",
+        "outsideCatalogue": "Hors catalogue",
+        "outsideCatalogueHint": "Compte dans le chiffre d'affaires, sans stock et avec un coût de 0 €.",
+        "markedOutsideCatalogue": "« {label} » est maintenant hors catalogue."
     },
     "list": {
         "empty": "Aucune commande.",

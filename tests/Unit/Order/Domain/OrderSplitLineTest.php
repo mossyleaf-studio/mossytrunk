@@ -97,6 +97,17 @@ final class OrderSplitLineTest extends TestCase
         self::assertSame(800, $order->figures()->total()->amount());
     }
 
+    public function testALineOutsideTheCatalogueCanStillBeSplitIntoProducts(): void
+    {
+        $order = $this->typedAmount(1_000);
+        $mug = $this->unknownLine($order);
+        $order->lineSet()->markOutsideCatalogue($mug->id());
+
+        $order->discounts()->splitLine($mug->id(), [new OrderedItem($this->keychain->sellable(null), 1)], [], 'Remise SumUp', []);
+
+        self::assertSame([['Keychain', false]], array_map(static fn (OrderLine $line): array => [$line->label(), $line->isOutsideCatalogue()], $order->lines()));
+    }
+
     public function testOnlyUnknownLinesAreSplitTogether(): void
     {
         $order = $this->typedAmount(1_000, [new OrderedItem($this->print->sellable(null), 1)], 1_400);

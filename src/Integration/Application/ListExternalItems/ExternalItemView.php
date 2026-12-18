@@ -15,6 +15,7 @@ final readonly class ExternalItemView
         public string $label,
         public ?string $variation,
         public array $components,
+        public bool $outsideCatalogue,
         public string $seenAt,
     ) {
     }

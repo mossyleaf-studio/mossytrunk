@@ -109,6 +109,12 @@ final readonly class OrderLines
         $this->order->recordFigures();
     }
 
+    public function markOutsideCatalogue(Ulid $lineId): void
+    {
+        $this->toIdentify($lineId)->markOutsideCatalogue();
+        $this->order->recordFigures();
+    }
+
     /**
      * @param callable(int, Money): ?Money $newCost
      */
@@ -195,6 +201,11 @@ final readonly class OrderLines
 
     private function twinOf(SellableItem $item, ?OrderLine $except = null): ?OrderLine
     {
-        return $this->lines->findFirst(static fn (int $key, OrderLine $line): bool => $line !== $except && $line->sellsAt($item));
+        if (null === $item->productId) {
+            return null;
+        }
+        $key = new ItemKey($item->productId, $item->variant);
+
+        return $this->lines->findFirst(static fn (int $index, OrderLine $line): bool => $line !== $except && $line->isFor($key) && $line->unitPrice()->equals($item->sellingPrice));
     }
 }

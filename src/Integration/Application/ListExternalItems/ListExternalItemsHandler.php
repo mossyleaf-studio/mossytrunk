@@ -45,11 +45,12 @@ final readonly class ListExternalItemsHandler
                 $item->label(),
                 $item->variation(),
                 $components,
+                $item->isOutsideCatalogue(),
                 $item->seenAt()->format(\DateTimeInterface::ATOM),
             );
         }, $items);
 
-        usort($views, static fn (ExternalItemView $a, ExternalItemView $b): int => [[] !== $a->components, $b->seenAt] <=> [[] !== $b->components, $a->seenAt]);
+        usort($views, static fn (ExternalItemView $a, ExternalItemView $b): int => [[] !== $a->components || $a->outsideCatalogue, $b->seenAt] <=> [[] !== $b->components || $b->outsideCatalogue, $a->seenAt]);
 
         return $views;
     }

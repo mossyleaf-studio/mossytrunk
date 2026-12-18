@@ -35,7 +35,7 @@ export function useImport(service: ImportService) {
 }
 
 export function createImporter<S extends ImportService>(service: S, api: Api, toast: Toast, { importing = ref(false), problem = ref<Problem | null>(null), items = ref<ExternalItem[]>([]) }: Partial<ImporterState> = {}) {
-    const unlinked = computed(() => items.value.filter((item) => item.components.length === 0));
+    const unlinked = computed(() => items.value.filter((item) => item.components.length === 0 && !item.outsideCatalogue));
 
     async function loadItems() {
         await api.load(`/api/services/${service.key}/items`, items);
@@ -75,7 +75,9 @@ export function createImporter<S extends ImportService>(service: S, api: Api, to
         }
     }
 
-    const link = (itemId: string, lines: unknown) => api.put(`/api/services/${service.key}/items/${itemId}`, { lines });
+    const link = (itemId: string, lines: unknown, outsideCatalogue = false) => (outsideCatalogue
+        ? api.put(`/api/services/${service.key}/items/${itemId}/outside-catalogue`, undefined)
+        : api.put(`/api/services/${service.key}/items/${itemId}`, { lines }));
 
     return { service, importing, problem, items, unlinked, loadItems, run, link, dismiss: () => { problem.value = null; } };
 }

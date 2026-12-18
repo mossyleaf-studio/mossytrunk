@@ -13,14 +13,14 @@ final class OrderRecap
      * @param list<ProductSales>     $sales
      * @param array<string, Product> $products
      *
-     * @return list<array{type: string|null, products: list<array{name: string, variants: list<array{variant: string, quantity: int, sales: int, cost: int, unknownCost: bool}>, quantity: int, sales: int, cost: int, unknownCost: bool}>, quantity: int, sales: int, cost: int, unknownCost: bool}>
+     * @return list<array{type: string|null, products: list<array{name: string, outsideCatalogue: bool, variants: list<array{variant: string, quantity: int, sales: int, cost: int, unknownCost: bool}>, quantity: int, sales: int, cost: int, unknownCost: bool}>, quantity: int, sales: int, cost: int, unknownCost: bool}>
      */
     public static function group(array $sales, array $products): array
     {
         /** @var array<string, RecapNode> $types */
         $types = [];
         foreach ($sales as $line) {
-            $productKey = (string) $line->productId;
+            $productKey = null === $line->productId ? ($line->outsideCatalogue ? 'outside:' : '').$line->productName : (string) $line->productId;
             $product = $products[$productKey] ?? null;
             $typeName = $product?->type()?->name() ?? '';
 
@@ -34,7 +34,7 @@ final class OrderRecap
         }
 
         return array_map(static fn (RecapNode $type): array => ['type' => '' === $type->label ? null : $type->label, 'products' => array_map(
-            static fn (RecapNode $entry): array => ['name' => $entry->label, 'variants' => array_map(
+            static fn (RecapNode $entry): array => ['name' => $entry->label, 'outsideCatalogue' => $entry->outsideCatalogue, 'variants' => array_map(
                 static fn (RecapNode $variant): array => ['variant' => $variant->label] + $variant->figures(),
                 $entry->children(),
             )] + $entry->figures(),

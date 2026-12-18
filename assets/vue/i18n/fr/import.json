@@ -37,7 +37,9 @@
     },
     "form": {
         "intro": "Ajoutez le ou les produits vendus par cet article, avec leur quantité. Un lot se vend aux prix de ses produits ; l'écart avec le prix payé devient une remise.",
-        "save": "Enregistrer l'association"
+        "save": "Enregistrer l'association",
+        "outsideCatalogue": "Article hors catalogue",
+        "outsideCatalogueHint": "Les prochaines ventes comptent dans le chiffre d'affaires, sans produit ni stock, avec un coût de 0 €. Les commandes déjà importées ne changent pas."
     },
     "itemsNotRefreshed": "Import terminé, mais la liste des articles n’a pas pu être actualisée."
 }
