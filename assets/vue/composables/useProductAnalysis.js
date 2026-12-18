@@ -1,3 +1,4 @@
+import { Ban, Check, Eye, Hourglass, PackagePlus, Tag } from '@lucide/vue';
 import { perLocale } from '../i18n/locale.js';
 import { formatCents } from './useMoney.ts';
 
@@ -9,7 +10,16 @@ export const VERDICT_TONES = {
     reprice: 'neutral',
     watch: 'neutral',
     keep: 'success',
-    too_early: 'outline',
+    too_early: 'neutral',
+};
+
+export const VERDICT_ICONS = {
+    restock: PackagePlus,
+    discontinue: Ban,
+    reprice: Tag,
+    watch: Eye,
+    keep: Check,
+    too_early: Hourglass,
 };
 
 export const QUADRANTS = ['star', 'workhorse', 'puzzle', 'dog'];

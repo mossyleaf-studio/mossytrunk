@@ -1,4 +1,5 @@
 <script setup>
+import { TriangleAlert } from '@lucide/vue';
 import StatusBadge from './StatusBadge.vue';
 
 defineProps({
@@ -7,6 +8,6 @@ defineProps({
 </script>
 
 <template>
-    <StatusBadge v-if="gap > 0" tone="warning">+{{ gap }}</StatusBadge>
+    <StatusBadge v-if="gap > 0" tone="warning" :icon="TriangleAlert">+{{ gap }}</StatusBadge>
     <StatusBadge v-else-if="gap < 0" tone="danger">{{ gap }}</StatusBadge>
 </template>

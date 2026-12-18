@@ -1,5 +1,5 @@
 <script setup>
-import { CalendarClock, Pencil } from '@lucide/vue';
+import { CalendarClock, Clock, Pencil } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { useMutationBusy } from '../../composables/useMutation.js';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
@@ -17,6 +17,7 @@ const emit = defineEmits(['tick', 'edit', 'cancel']);
 const { t } = useI18n();
 const busy = useMutationBusy();
 
+const ICONS = { waiting: Clock, upcoming: Clock };
 const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 'success', upcoming: 'neutral' };
 </script>
 
@@ -29,7 +30,7 @@ const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 's
                 <span v-if="release.event" class="release-timeline__event">· {{ release.event.name }}</span>
             </p>
             <div v-if="editable" class="release-timeline__actions">
-                <IconButton :icon="Pencil" :label="t('planning.timeline.edit')" @click="emit('edit')" />
+                <IconButton :icon="Pencil" :label="t('planning.timeline.edit', { day: formatDate(release.day) })" @click="emit('edit')" />
                 <ConfirmButton
                     :label="t('planning.timeline.cancel')"
                     :confirm-label="t('planning.timeline.cancel')"
@@ -47,7 +48,7 @@ const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 's
                     <span v-if="step.perDesign" class="release-timeline__hint">{{ t('planning.timeline.perDesign', { total: formatDays(step.duration), days: formatDays(step.days) }, step.duration) }}</span>
                 </span>
                 <span class="release-timeline__dates">{{ formatDateSpan(step.start, step.end) }}</span>
-                <StatusBadge :tone="TONES[step.state]">{{ t(`planning.states.${step.state}`) }}</StatusBadge>
+                <StatusBadge :tone="TONES[step.state]" :icon="ICONS[step.state]">{{ t(`planning.states.${step.state}`) }}</StatusBadge>
             </li>
         </ol>
         <p v-else class="release-timeline__empty">{{ t('planning.timeline.noSteps') }}</p>
@@ -59,7 +60,7 @@ const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 's
 .release-timeline__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .release-timeline__release { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-ink); font-weight: 600; }
 .release-timeline__event { color: var(--color-muted); font-weight: 400; }
-.release-timeline__actions { display: flex; align-items: center; gap: var(--space-1); }
+.release-timeline__actions { display: flex; align-items: center; gap: var(--space-3); }
 .release-timeline__steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .release-timeline__step { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 0.0625rem solid var(--color-border); }
 .release-timeline__step--done .release-timeline__label { color: var(--color-muted); text-decoration: line-through; }

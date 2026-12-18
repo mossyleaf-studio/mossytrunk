@@ -36,6 +36,12 @@ export default async ({ page, shot }) => {
         await page.getByRole('button', { name: 'Annuler', exact: true }).first().click();
     };
     const button = (name, exact = true) => page.getByRole('button', { name, exact });
+    const menuAction = (name, action) => ({
+        click: async () => {
+            await button(`Actions : ${name}`).click();
+            await page.getByRole('menuitem', { name: action, exact: true }).click();
+        },
+    });
 
     await step('menu', async () => {
         await visit('menu-dashboard', '/dashboard', 'Carnet de bord');
@@ -196,13 +202,13 @@ export default async ({ page, shot }) => {
         await button('Fournitures').click();
         await dialog('products-new-supply', button('Nouvelle fourniture'), /fourniture/i);
         await button('Articles').click();
-        await dialog('products-restock', button('Réapprovisionner Sticker Brume'), /Réapprovisionner/);
+        await dialog('products-restock', menuAction('Sticker Brume', 'Réapprovisionner'), /Réapprovisionner/);
         await dialog('products-stock-history', button('Historique de la réserve de Sticker Brume'), /Réserve de/);
-        await dialog('products-edit', button('Modifier Sticker Brume'), 'Modifier le produit');
-        await dialog('products-move-variant', button('Déplacer une variante de Print Forêt'), /variante/i);
-        await dialog('products-make-variant', button('Faire de Pin\'s Escargot une variante'), /variante/i);
+        await dialog('products-edit', menuAction('Sticker Brume', 'Modifier'), 'Modifier le produit');
+        await dialog('products-move-variant', menuAction('Print Forêt', 'Déplacer une variante'), /variante/i);
+        await dialog('products-make-variant', menuAction('Pin\'s Escargot', 'Faire une variante'), /variante/i);
         await page.getByRole('checkbox', { name: 'Sélectionner Sticker Brume' }).check();
-        await dialog('products-batch', button('Modifier la sélection'), 'Modifier la sélection');
+        await dialog('products-batch', button('Modifier les produits'), 'Modifier la sélection');
         await page.getByRole('checkbox', { name: 'Sélectionner Sticker Brume' }).uncheck();
         await page.goto('/products?search=Brume');
         await page.getByRole('link', { name: 'Sticker Brume' }).first().waitFor();
@@ -280,7 +286,7 @@ export default async ({ page, shot }) => {
         await page.getByText(/1 commande sélectionnée/).waitFor();
         await button('Recalculer les frais du canal').waitFor();
         await button('Ajouter une fourniture').waitFor();
-        await button('Supprimer la sélection').waitFor();
+        await button('Supprimer les commandes').waitFor();
         await shot('orders-selection');
         await page.getByRole('checkbox', { name: /^Sélectionner la commande / }).first().uncheck();
         await page.getByRole('combobox', { name: 'Événement' }).first().click();

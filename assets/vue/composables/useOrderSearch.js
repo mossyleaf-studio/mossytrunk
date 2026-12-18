@@ -1,6 +1,7 @@
 import { computed } from 'vue';
 import { formatDay, formatNumericDay, formatTime } from './useDate.js';
-import { queryFlag, queryText } from './useQueryState.js';
+import { queryFlag, queryList, queryText } from './useQueryState.js';
+import { t } from '../i18n/index.js';
 import { normalize } from './useSearch.js';
 
 function searchableText(order) {
@@ -16,10 +17,10 @@ function searchableText(order) {
     ].join(' '));
 }
 
-export function useOrderSearch(orders) {
+export function useOrderSearch(orders, channels) {
     const search = queryText('search');
     const unassigned = queryFlag('unassigned', 'yes');
-    const channel = queryText('channel');
+    const channel = queryList('channel');
 
     const unassignedCount = computed(() => orders.value.filter((order) => order.unidentifiedLines > 0).length);
 
@@ -27,11 +28,26 @@ export function useOrderSearch(orders) {
     const visible = computed(() => {
         const terms = normalize(search.value).split(/\s+/).filter(Boolean);
         return orders.value.filter((order) => (!unassigned.value || order.unidentifiedLines > 0)
-            && (!channel.value || order.channelId === channel.value)
+            && (channel.value.length === 0 || channel.value.includes(order.channelId))
             && terms.every((term) => texts.value.get(order.id).includes(term)));
     });
 
-    const filtering = computed(() => search.value !== '' || unassigned.value || channel.value !== '');
+    const filtering = computed(() => search.value !== '' || unassigned.value || channel.value.length > 0);
 
-    return { search, unassigned, channel, unassignedCount, visible, filtering };
+    const channelOptions = computed(() => channels.value.map((candidate) => ({
+        value: candidate.id,
+        label: candidate.name,
+        count: orders.value.filter((order) => order.channelId === candidate.id).length,
+    })));
+    const channelTags = computed(() => channelOptions.value
+        .filter((option) => channel.value.includes(option.value))
+        .map((option) => ({ filter: t('orders.filters.channel'), value: option.value, label: option.label })));
+    const removeChannel = (tag) => { channel.value = channel.value.filter((value) => value !== tag.value); };
+    const reset = () => {
+        search.value = '';
+        unassigned.value = false;
+        channel.value = [];
+    };
+
+    return { search, unassigned, channel, unassignedCount, visible, filtering, channelOptions, channelTags, removeChannel, reset };
 }

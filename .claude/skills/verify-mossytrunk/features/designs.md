@@ -4,7 +4,7 @@ Designs are drafted in collections, declined onto templates (gabarits: a print f
 
 ## Sub-features
 
-- `page`: `/designs` "Créations": band "Sur l'établi" with a card per design in progress (progress "Adaptations de {nom}", "Prêt à valider"), left list "Collections" with "Toutes les créations" and "Sans collection", search "Rechercher un design, une collection, un gabarit".
+- `page`: `/designs` (design lists are tables Nom, Gabarits, État with a pill: validated success, on the bench warning, set aside neutral; the status filter sits in a toolbar with "{n} motifs" on the right) "Créations": band "Sur l'établi" with a card per design in progress (progress "Adaptations de {nom}", "Prêt à valider"), left list "Collections" with "Toutes les créations" and "Sans collection", search "Rechercher un design, une collection, un gabarit".
 - `status-filter`: "Statut des designs": "En cours", "Sortis de l'atelier", "Tous".
 - `shelf`: a collection's designs with status, "Mis de côté", "Pas encore décliné", "Sorti de l'atelier le …"; switch "Sur l'établi"; "Ajouter un design".
 - `gabarits`: button "Gabarits": list, add or edit (Nom "Tirage 15×15, Sticker mat…", Type, Prix de vente, Variantes proposées, "Adaptations à faire" such as "Fond perdu 3 mm"), delete.

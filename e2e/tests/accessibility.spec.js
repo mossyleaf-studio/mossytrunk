@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { rowAction } from './support/rowActions.js';
 import { expectAccessible } from './support/accessibility.js';
 import { createEvent, createProduct, createType } from './support/api.js';
 import { unique } from './support/unique.js';
@@ -54,7 +55,7 @@ test('delete confirmation', async ({ page, request }) => {
 
     await page.goto('/products');
     await page.getByLabel('Rechercher un produit').fill(product.name);
-    await page.getByRole('button', { name: `Supprimer ${product.name}` }).click();
+    await rowAction(page, product.name, 'Supprimer');
     await expect(page.getByRole('alertdialog')).toBeVisible();
 
     await expectAccessible(page, 'delete product confirmation');

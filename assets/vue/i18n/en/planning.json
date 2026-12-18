@@ -30,7 +30,7 @@
     "timeline": {
         "label": "Release planning",
         "releaseOn": "Release on {day}",
-        "edit": "Edit the release",
+        "edit": "Edit the release of {day}",
         "cancel": "Cancel the release",
         "cancelMessage": "The planning and its ticked steps will be deleted.",
         "noSteps": "No steps to prepare.",
@@ -82,9 +82,10 @@
             "target": "For {day}",
             "ordered": "Ordered",
             "order": "Place the order",
-            "edit": "Edit the restock",
-            "cancel": "Delete the restock",
-            "cancelMessage": "The restock will be removed from the planning."
+            "edit": "Edit the restock {supplier}",
+            "cancel": "Delete the restock {supplier}",
+            "cancelMessage": "The restock will be removed from the planning.",
+            "confirmCancel": "Delete the restock"
         },
         "states": {
             "late": "Late",

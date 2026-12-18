@@ -30,7 +30,7 @@
     "timeline": {
         "label": "Planning de sortie",
         "releaseOn": "Sortie le {day}",
-        "edit": "Modifier la sortie",
+        "edit": "Modifier la sortie du {day}",
         "cancel": "Annuler la sortie",
         "cancelMessage": "Le planning et ses étapes cochées seront supprimés.",
         "noSteps": "Aucune étape à préparer.",
@@ -82,9 +82,10 @@
             "target": "Pour le {day}",
             "ordered": "Commandé",
             "order": "Passer la commande",
-            "edit": "Modifier le réassort",
-            "cancel": "Supprimer le réassort",
-            "cancelMessage": "Le réassort sera retiré du planning."
+            "edit": "Modifier le réassort {supplier}",
+            "cancel": "Supprimer le réassort {supplier}",
+            "cancelMessage": "Le réassort sera retiré du planning.",
+            "confirmCancel": "Supprimer le réassort"
         },
         "states": {
             "late": "En retard",
