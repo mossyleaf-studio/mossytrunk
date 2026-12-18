@@ -402,7 +402,7 @@ test('at 1280 wide the orders list shows whole references without any sideways s
     await link.evaluate((element) => { element.textContent = 'CMD-20261212-2KW0MK'; });
     const cell = page.getByRole('cell', { name: 'CMD-20261212-2KW0MK' });
     expect(await cell.evaluate((td) => td.scrollWidth - td.clientWidth)).toBe(0);
-    expect(await page.getByRole('table').evaluate((table) => table.offsetWidth - table.parentElement.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await page.getByRole('table').evaluate((table) => table.offsetWidth - table.closest('.data-table').clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test('filters that hide every order say so and can be cleared', async ({ page, request }) => {
