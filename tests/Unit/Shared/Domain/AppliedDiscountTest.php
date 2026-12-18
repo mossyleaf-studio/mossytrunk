@@ -74,6 +74,27 @@ final class AppliedDiscountTest extends TestCase
         self::assertSame(5_000, AppliedDiscount::total([$rule, new AppliedDiscount('x', Money::cents(4_000))])->amount());
     }
 
+    public function testADiscountIsStoredWithItsManualActionAndItsCovers(): void
+    {
+        $rule = '01J00000000000000000000000';
+        $product = '01J00000000000000000000001';
+        $shown = ['label' => 'Pack', 'amount' => 100, 'ruleId' => $rule, 'manual' => ['kind' => 'percentOff', 'value' => 500]];
+        $stored = [...$shown, 'covers' => [['productId' => $product, 'variant' => 'Rose', 'quantity' => 2]]];
+
+        $discount = new AppliedDiscount('Pack', Money::cents(100), Ulid::fromString($rule), DiscountAction::percentOff(500), [new CoveredUnits(Ulid::fromString($product), 'Rose', 2)]);
+
+        self::assertSame($shown, $discount->toArray());
+        self::assertSame($stored, $discount->stored());
+        self::assertSame($stored, AppliedDiscount::fromArray($stored)->stored());
+    }
+
+    public function testADiscountWithoutManualActionNorCoversIsStoredWithoutThem(): void
+    {
+        $discount = new AppliedDiscount('Imported', Money::cents(100));
+
+        self::assertSame(['label' => 'Imported', 'amount' => 100, 'ruleId' => null], $discount->stored());
+    }
+
     public function testTwoDiscountsAreTheSameWhenEveryFieldIsEqualByValue(): void
     {
         $rule = Ulid::generate();

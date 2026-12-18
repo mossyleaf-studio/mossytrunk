@@ -306,7 +306,7 @@
         "src/Discount/Domain": 94,
         "src/Order/Domain": 99,
         "src/Purchasing/Domain": 97,
-        "src/Shared/Domain": 95,
+        "src/Shared/Domain": 96,
         "src/Stock/Domain": 99
     },
     "classCrap": {
