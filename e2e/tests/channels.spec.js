@@ -41,18 +41,23 @@ test('a sales channel gets its own prices, one by one or in batch', async ({ pag
     await batch.getByRole('button', { name: 'Appliquer à 2 produits' }).click();
     await closeToast(page, '2 produits mis à jour.');
 
-    await expect(page.getByRole('columnheader', { name: name })).toBeVisible();
+    const openChannel = async () => {
+        await page.goto('/channels');
+        await page.getByRole('link', { name }).click();
+        await page.getByRole('searchbox', { name: 'Rechercher un produit' }).fill(type.name);
+    };
+    await openChannel();
     await expect(page.getByRole('row').filter({ hasText: moss.displayName })).toContainText('4,40');
     await expect(page.getByRole('row').filter({ hasText: fern.displayName })).toContainText('6,60');
 
+    await page.goto('/products');
     await rowAction(page, moss.displayName, 'Modifier');
     await page.getByRole('dialog').getByLabel(`Prix ${name}`).fill('5');
     await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await openChannel();
     await expect(page.getByRole('row').filter({ hasText: moss.displayName })).toContainText('5,00');
 
-    await page.goto('/channels');
-    await page.getByRole('link', { name }).click();
-    await page.getByRole('searchbox', { name: 'Rechercher un produit' }).fill(type.name);
     await page.getByRole('button', { name: `Modifier le prix de ${fern.displayName}` }).click();
     const price = page.getByRole('dialog', { name: `Prix sur ${name}` });
     await price.getByRole('switch').click();

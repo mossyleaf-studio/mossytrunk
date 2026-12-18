@@ -120,9 +120,12 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                     <a class="data-table__name" :href="`/products/${product.id}`" :title="product.displayName">{{ product.displayName }}</a>
                     <span class="data-table__code">{{ product.reference }}</span>
                 </td>
-                <td>
-                    <span class="product-list__type"><TypeMark :color="typeColors.get(product.typeName)" />{{ product.typeName }}</span>
-                    <StatusBadge v-if="product.archived && !product.archivedItself" :icon="Archive">{{ t('products.list.typeArchived') }}</StatusBadge>
+                <td class="data-table__cell--truncate product-list__type-cell" :title="product.typeName">
+                    <span class="product-list__type">
+                        <TypeMark :color="typeColors.get(product.typeName)" />
+                        <span class="product-list__type-name">{{ product.typeName }}</span>
+                        <StatusBadge v-if="product.archived && !product.archivedItself" :icon="Archive">{{ t('products.list.typeArchived') }}</StatusBadge>
+                    </span>
                 </td>
                 <td class="data-table__cell--truncate product-list__collection" :title="product.collectionName">{{ product.collectionName }}</td>
                 <td class="data-table__cell--truncate product-list__variants" :title="product.variants.join(', ')">
@@ -148,15 +151,17 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 .product-list__row :deep(.data-table__cell--actions) { position: sticky; right: 0; background: var(--color-surface); }
 .product-list__row:hover :deep(.data-table__cell--actions) { background: var(--color-hover); }
 .product-list__row--selected :deep(.data-table__cell--actions) { background: var(--color-accent-soft); }
-.product-list__name { --column-max: 14rem; min-width: 8rem; }
-.product-list__variants { --column-max: 6rem; }
+.product-list__name { --column-max: 10rem; min-width: 8rem; }
+.product-list__variants { --column-max: 4.5rem; }
 .product-list.data-table { margin-inline: calc(-1 * var(--space-5)); }
 .product-list.data-table :deep(th),
 .product-list.data-table :deep(td) { padding-inline: var(--space-2); }
 .product-list.data-table :deep(:is(th, td):first-child) { padding-inline-start: var(--space-4); }
 .product-list.data-table :deep(:is(th, td):last-child) { padding-inline-end: var(--space-4); }
-.product-list__type { display: inline-flex; align-items: center; gap: var(--space-2); margin-right: var(--space-2); white-space: nowrap; }
-.product-list__collection { --column-max: 9rem; }
+.product-list__type-cell { --column-max: 6rem; }
+.product-list__type { display: flex; align-items: center; gap: var(--space-2); }
+.product-list__type-name { overflow: hidden; text-overflow: ellipsis; }
+.product-list__collection { --column-max: 6.5rem; }
 .product-list__stock { white-space: nowrap; }
 .product-list__on-hand {
     padding: 0;
