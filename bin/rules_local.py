@@ -4,6 +4,7 @@ import os
 import re
 
 MAX_PARAMS = 7
+MAX_PUBLIC_METHODS = 5
 MAX_PORT_METHODS = 6
 CONNECTORS = "src/Integration/Infrastructure/Connector/"
 MAX_LINES = {"src/": {".php": 300}, "assets/": {".vue": 250, ".js": 150, ".ts": 150}}
@@ -250,6 +251,27 @@ def rule_params(root, files, config):
                 yield "rules.json", 1, "%s has %d %s: lower its paramLimits entry from %d" % (key, count, what, limit)
     for key in limits:
         yield "rules.json", 1, "%s is gone: remove its paramLimits entry" % key
+
+
+def public_methods(text):
+    return [name for name in re.findall(r"\bpublic\s+(?:static\s+)?function\s+(\w+)", text) if name not in ("__construct", "__invoke")]
+
+
+def rule_public_methods(root, files, config):
+    limits = dict(config.get("publicMethodLimits", {}))
+    for path, text in files:
+        if not fnmatch.fnmatch(path, "src/*/Application/*.php") or path.endswith("Handler.php"):
+            continue
+        count = len(public_methods(text))
+        limit = limits.pop(path, {}).get("max")
+        if limit is None and count > MAX_PUBLIC_METHODS:
+            yield path, 1, "%d public methods, %d allowed: a service answers one question, split it" % (count, MAX_PUBLIC_METHODS)
+        elif limit is not None and count > limit:
+            yield path, 1, "%d public methods, the ratchet allows %d: never raise it" % (count, limit)
+        elif limit is not None and count < limit:
+            yield "rules.json", 1, "%s has %d public methods: lower its publicMethodLimits entry from %d" % (path, count, limit)
+    for path in limits:
+        yield "rules.json", 1, "%s is gone: remove its publicMethodLimits entry" % path
 
 
 def rule_port_size(root, files, config):
@@ -532,6 +554,7 @@ PER_FILE = {
 PER_REPO = {
     "params": rule_params,
     "port-size": rule_port_size,
+    "public-methods": rule_public_methods,
     "file-size": rule_file_size,
     "converted-folder": rule_converted_folder,
     "bare-strings": rule_bare_strings,
