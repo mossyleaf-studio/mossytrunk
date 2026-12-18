@@ -59,7 +59,7 @@ export default async ({ page, shot, choose }) => {
     await cost.getByLabel('Nom').fill('Commission Verify');
     await cost.getByRole('spinbutton').fill('10');
     await shot('channel-cost-filled');
-    await cost.getByRole('button', { name: 'Ajouter un frais' }).click();
+    await cost.getByRole('button', { name: 'Ajouter le frais' }).click();
     await toast(/Frais « Commission Verify » ajouté\./);
     await costs.getByText('10 %').waitFor();
 
@@ -75,7 +75,7 @@ export default async ({ page, shot, choose }) => {
     await cost.getByLabel('Nom').fill('Frais fixe Verify');
     await cost.getByRole('radio', { name: '€ par commande' }).or(cost.getByRole('button', { name: '€ par commande' })).first().click();
     await cost.getByRole('spinbutton').fill('0,30');
-    await cost.getByRole('button', { name: 'Ajouter un frais' }).click();
+    await cost.getByRole('button', { name: 'Ajouter le frais' }).click();
     await toast(/Frais « Frais fixe Verify » ajouté\./);
     await costs.getByText('Frais fixe Verify').waitFor();
     await shot('channel-costs');

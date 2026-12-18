@@ -11,6 +11,7 @@ defineProps({
     channelOptions: { type: Array, default: () => [] },
     events: { type: Array, required: true },
     count: { type: String, default: null },
+    total: { type: String, default: null },
     resultLabel: { type: String, default: '' },
 });
 const search = defineModel('search', { type: String, required: true });
@@ -21,7 +22,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <ListToolbar :count="count">
+    <ListToolbar :count="count" :total="total">
         <input v-model="search" class="control control--compact" type="search" :placeholder="t('orders.filters.searchPlaceholder')" :aria-label="t('orders.filters.searchLabel')">
         <EventFilter v-model="event" :events="events" />
         <MultiSelectFilter

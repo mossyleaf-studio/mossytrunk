@@ -6,7 +6,8 @@ Twig, API Platform, Messenger, or Lock are installed unless one of those says so
 
 ## Stack
 
-Persistence, interface and sign-in are already decided: see `CLAUDE.md`. Don't
+Persistence, interface and sign-in are already decided: see `CLAUDE.md` (and `docs/guides/security.md`
+for sign-in). Don't
 ask about them.
 
 ## Adding features: Flex, not hand-wiring

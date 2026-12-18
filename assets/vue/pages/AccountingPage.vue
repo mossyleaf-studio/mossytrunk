@@ -85,7 +85,7 @@ onMounted(loadAll);
             </section>
 
             <BaseCard v-if="potential" :title="t('stock.potential.title')">
-                <StockPotential :potential="potential" detailed />
+                <StockPotential :potential="potential" />
             </BaseCard>
             <BaseCard :title="t('accounting.export.title')">
                 <OrdersExport :url-for="exportUrl" />
