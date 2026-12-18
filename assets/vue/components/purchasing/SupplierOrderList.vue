@@ -32,6 +32,7 @@ const emit = defineEmits(['retry', 'reset']);
                 <th>{{ t('purchasing.list.order') }}</th>
                 <th>{{ t('purchasing.list.supplier') }}</th>
                 <th>{{ t('purchasing.list.orderedOn') }}</th>
+                <th class="data-table__cell--number">{{ t('purchasing.list.lines') }}</th>
                 <th class="data-table__cell--number">{{ t('purchasing.list.items') }}</th>
                 <th class="data-table__cell--number">{{ t('purchasing.list.total') }}</th>
                 <th>{{ t('purchasing.list.status') }}</th>
@@ -45,6 +46,7 @@ const emit = defineEmits(['retry', 'reset']);
                 </td>
                 <td>{{ order.supplier.name }}</td>
                 <td>{{ formatDate(order.orderedOn) }}</td>
+                <td class="data-table__cell--number">{{ order.lines.length }}</td>
                 <td class="data-table__cell--number">
                     {{ order.receivedUnits ?? order.orderedUnits }}
                     <span v-if="order.receivedUnits !== null && order.receivedUnits !== order.orderedUnits" class="supplier-order-list__planned">{{ t('purchasing.list.ofOrdered', { count: order.orderedUnits }) }}</span>
@@ -52,7 +54,6 @@ const emit = defineEmits(['retry', 'reset']);
                 <td class="data-table__cell--number"><MoneyAmount :cents="order.total" :currency="order.currency" /></td>
                 <td>
                     <StatusBadge :tone="SUPPLIER_ORDER_STATUSES[order.status].tone">{{ t(SUPPLIER_ORDER_STATUSES[order.status].label) }}</StatusBadge>
-                    <span class="supplier-order-list__lines">{{ t('purchasing.list.lines', order.lines.length) }}</span>
                 </td>
             </tr>
         </template>
@@ -62,5 +63,4 @@ const emit = defineEmits(['retry', 'reset']);
 <style scoped>
 .supplier-order-list__supplier-reference { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }
 .supplier-order-list__planned { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }
-.supplier-order-list__lines { margin-left: var(--space-2); color: var(--color-muted); font-size: var(--font-size-sm); }
 </style>

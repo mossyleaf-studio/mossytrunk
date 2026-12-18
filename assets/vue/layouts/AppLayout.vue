@@ -25,7 +25,10 @@ const emit = defineEmits<{ retry: [] }>();
                         <div v-if="$slots.back" class="app-layout__back"><slot name="back" /></div>
                         <div class="app-layout__row">
                             <div class="app-layout__titles">
-                                <h1 class="app-layout__title">{{ title }}</h1>
+                                <div class="app-layout__titleline">
+                                    <h1 class="app-layout__title">{{ title }}</h1>
+                                    <slot name="badge" />
+                                </div>
                                 <div v-if="$slots.meta" class="app-layout__meta"><slot name="meta" /></div>
                             </div>
                             <div class="app-layout__actions"><slot name="actions" /></div>
@@ -87,6 +90,7 @@ const emit = defineEmits<{ retry: [] }>();
 .app-layout__back :deep(a:hover) { color: var(--color-ink); }
 .app-layout__row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
 .app-layout__titles { flex: 1 1 auto; min-width: 0; }
+.app-layout__titleline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .app-layout__title { margin: 0; }
 .app-layout__meta { margin-top: var(--space-2); color: var(--color-muted); font-size: var(--font-size-md); }
 .app-layout__actions { display: flex; flex: none; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
