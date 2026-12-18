@@ -90,13 +90,13 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
                     <span class="discount-rule-list__chip discount-rule-list__action">{{ describeAction(rule.action) }}</span>
                 </p>
             </td>
-            <td class="data-table__cell--number">
+            <td class="data-table__cell--number discount-rule-list__col-figure">
                 <template v-if="savings.get(rule.id)">
                     {{ savings.get(rule.id).regular }}
                     <span v-if="savings.get(rule.id).day" class="discount-rule-list__priced-on">{{ t('discounts.list.pricedOn', { date: formatDate(savings.get(rule.id).day) }) }}</span>
                 </template>
             </td>
-            <td class="data-table__cell--number discount-rule-list__saved">
+            <td class="data-table__cell--number discount-rule-list__col-figure discount-rule-list__saved">
                 <template v-if="savings.get(rule.id)">{{ savings.get(rule.id).saved }}</template>
             </td>
             <td class="data-table__cell--actions">
@@ -124,7 +124,8 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
 
 <style scoped>
 .discount-rule-list__col-name { width: 18%; }
-.discount-rule-list__col-figure { width: 7.5rem; }
+.discount-rule-list__col-figure { width: 10rem; }
+.discount-rule-list .discount-rule-list__col-figure { padding-inline: var(--space-3); }
 .discount-rule-list__col-actions { width: 9rem; }
 
 .discount-rule-list__row > td { height: 4rem; padding-block: var(--space-2); }
