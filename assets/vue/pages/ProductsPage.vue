@@ -1,8 +1,9 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { Download, Tags } from '@lucide/vue';
+import { Tags } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
+import PageMenu from '../components/layout/PageMenu.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
@@ -100,7 +101,7 @@ async function onRemoveSelected() {
 }
 
 async function onArchive(product) {
-    if (await run(() => archive(product.id), t('products.toast.archived', { name: product.displayName }))) {
+    if (await run(() => archive(product.id), t('products.toast.archived', { name: product.displayName }), { undo: () => onRestore(product) })) {
         filters.selectedIds.value = filters.selectedIds.value.filter((id) => id !== product.id);
     }
 }
@@ -120,7 +121,9 @@ async function onBatchSaved(count) {
 }
 
 const services = useServices();
-const catalogueExports = computed(() => services.services.value.filter((service) => service.exportsCatalogue));
+const exportItems = computed(() => services.services.value
+    .filter((service) => service.exportsCatalogue)
+    .map((service) => ({ label: t('products.page.exportFor', { service: service.label }), href: `/api/services/${service.key}/catalogue.csv`, download: true })));
 
 onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels()]));
 </script>
@@ -128,17 +131,8 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
 <template>
     <AppLayout :title="t('products.page.title')">
         <template #actions>
-            <BaseButton
-                v-for="service in catalogueExports"
-                :key="service.key"
-                :href="`/api/services/${service.key}/catalogue.csv`"
-                variant="secondary"
-                download
-                data-turbo="false"
-            >
-                <Download size="1rem" aria-hidden="true" /> {{ t('products.page.exportFor', { service: service.label }) }}
-            </BaseButton>
             <BaseButton variant="secondary" @click="typesOpen = true"><Tags size="1rem" aria-hidden="true" /> {{ t('products.page.types') }}</BaseButton>
+            <PageMenu :items="exportItems" />
             <BaseButton @click="openCreate">{{ t(creatingSupply ? 'products.page.newSupply' : 'products.page.new') }}</BaseButton>
         </template>
 

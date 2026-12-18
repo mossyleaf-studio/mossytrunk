@@ -101,7 +101,7 @@ test('place a gift on a channel without events with a comment, then edit the com
     await expect(row).toContainText('Cadeau pour Léa');
 
     await row.getByRole('link', { name: reference }).click();
-    await expect(page.locator('.order-detail-page__meta')).toContainText(`canal ${gifts}`);
+    await expect(page.locator('.app-layout__meta')).toContainText(`canal ${gifts}`);
     await page.getByRole('button', { name: 'Modifier le commentaire' }).click();
     const dialog = page.getByRole('dialog', { name: 'Commentaire' });
     await dialog.getByLabel('Commentaire').fill('Cadeau pour Paul');

@@ -45,7 +45,7 @@ const titleId = useId();
                     @cancel="emit('cancel', $event)"
                 />
             </ul>
-            <EmptyState v-else inline>{{ empty }}</EmptyState>
+            <EmptyState v-else>{{ empty }}</EmptyState>
         </CollapsibleContent>
     </CollapsibleRoot>
 </template>

@@ -19,9 +19,10 @@
         "close": "Fermer le message"
     },
     "notice": {
-        "count": "{count} article {service} à associer à vos produits. | {count} articles {service} à associer à vos produits.",
-        "text": "Les commandes qui en contiennent restent en attente : associez chaque article une fois dans Paramètres, puis relancez « Importer les ventes ».",
-        "link": "Associer les articles"
+        "count": "{count} article {service} à associer | {count} articles {service} à associer",
+        "link": "Associer les articles",
+        "total": "{count} articles à associer ({services}) | {count} articles à associer ({services})",
+        "action": "Associer →"
     },
     "linker": {
         "intro": "{service} ne connaît pas vos produits : indiquez ce que vend chaque article, une fois pour toutes (plusieurs produits pour un lot). Astuce : quand le SKU de l'article est la référence du produit (ex. {example}), l'association est automatique.",

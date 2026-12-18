@@ -40,7 +40,7 @@ watch(() => [props.required, props.options], () => {
     <ToggleGroupRoot v-if="choices.length" v-model="ordered" type="multiple" class="variant-picker" :aria-label="t('products.variantPicker.label')">
         <ToggleGroupItem v-for="choice in choices" :key="choice" :value="choice" class="chip chip--accent variant-picker__chip">{{ choice }}</ToggleGroupItem>
     </ToggleGroupRoot>
-    <EmptyState v-else inline class="variant-picker__empty">{{ empty ?? t('products.variantPicker.empty') }}</EmptyState>
+    <EmptyState v-else class="variant-picker__empty">{{ empty ?? t('products.variantPicker.empty') }}</EmptyState>
 </template>
 
 <style scoped>

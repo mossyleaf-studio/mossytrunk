@@ -38,6 +38,12 @@ describe('useMutation', () => {
         expect(toasts[0]).toMatchObject({ type: 'error', message: 'Expired', link });
     });
 
+    it('hands the undo to the success toast', async () => {
+        const undo = vi.fn();
+        await useMutation().run(async () => {}, 'Archived', { undo });
+        expect(toasts[0].action.run).toBe(undo);
+    });
+
     it('stays silent without a success message', async () => {
         expect(await useMutation().run(async () => {})).toBe(true);
         expect(toasts).toEqual([]);

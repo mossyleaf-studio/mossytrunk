@@ -6,7 +6,8 @@ test('the app follows the browser language until a language is chosen, and the c
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await expect(page.getByRole('link', { name: 'Produits', exact: true })).toBeVisible();
 
-    await choose(page, page.getByRole('combobox', { name: 'Langue' }), 'English');
+    await page.getByRole('button', { name: /^Compte / }).click();
+    await page.getByRole('menuitemradio', { name: 'English' }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.getByRole('link', { name: 'Products' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'Products' })).toBeVisible();
@@ -15,7 +16,8 @@ test('the app follows the browser language until a language is chosen, and the c
     await page.reload();
     await expect(page.getByRole('link', { name: 'Products' })).toBeVisible();
 
-    await choose(page, page.getByRole('combobox', { name: 'Language' }), 'Français');
+    await page.getByRole('button', { name: /^Account / }).click();
+    await page.getByRole('menuitemradio', { name: 'Français' }).click();
     await expect(page.getByRole('link', { name: 'Produits', exact: true })).toBeVisible();
 });
 

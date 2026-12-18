@@ -15,7 +15,7 @@ What to prepare before events and releases: restock orders to place with supplie
 
 ## How to get to it (user POV)
 
-- Menu "Planning"; the dashboard card "Planning" ("Voir le planning"); an event's "Préparer un réassort"; a design or collection's "Planifier la sortie".
+- Menu "Planning"; the dashboard card "À traiter" ("Planning →", accessible name "Voir le planning"); an event's "Préparer un réassort"; a design or collection's "Planifier la sortie".
 - Tasks appear only when an upcoming event or a planned release exists.
 
 ## Driving it with verify
