@@ -63,13 +63,26 @@
         "planningLink": "Planning →",
         "seePlanning": "See the planning",
         "orderLink": "Place the order →",
-        "withoutCost": "{count} product without purchase cost | {count} products without purchase cost",
+        "withoutCost": {
+            "article": "{count} article without purchase cost | {count} articles without purchase cost",
+            "supply": "{count} supply without purchase cost | {count} supplies without purchase cost"
+        },
         "withoutCostContext": "the result is overstated",
         "seeLink": "See →",
-        "seeWithoutCost": "See the products without purchase cost",
+        "seeWithoutCost": {
+            "article": "See the articles without purchase cost",
+            "supply": "See the supplies without purchase cost"
+        },
         "outOfStock": "{count} negative stock | {count} negative stocks",
         "lowOnStock": "{count} low stock | {count} low stocks",
+        "kinds": {
+            "article": "Articles",
+            "supply": "Supplies"
+        },
         "restockLink": "Restock →",
-        "seeLowOnStock": "See the products to restock"
+        "seeLowOnStock": {
+            "article": "See the articles to restock",
+            "supply": "See the supplies to restock"
+        }
     }
 }

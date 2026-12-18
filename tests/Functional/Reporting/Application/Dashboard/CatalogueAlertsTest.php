@@ -73,15 +73,17 @@ final class CatalogueAlertsTest extends KernelTestCase
         self::assertSame([1, 0, 1], $this->alerts());
     }
 
-    public function testSuppliesAreCountedLikeArticles(): void
+    public function testSuppliesAreCountedApartFromArticles(): void
     {
         $container = self::getContainer();
         $create = $container->get(CreateProductHandler::class);
         $create(new CreateProduct('Pochette', 0, kind: ProductKind::Supply));
         $stocked = (string) $create(new CreateProduct('Flyer', 0, kind: ProductKind::Supply));
         $this->restock($stocked, 20);
+        self::createProduct('Print', 400, 100);
 
-        self::assertSame([1, 0, 1], $this->alerts());
+        self::assertSame([1, 0, 1], $this->alerts(ProductKind::Supply));
+        self::assertSame([1, 0, 0], $this->alerts());
     }
 
     private function restock(string $productId, int $quantity): void
@@ -99,12 +101,14 @@ final class CatalogueAlertsTest extends KernelTestCase
     /**
      * @return array{int, int, int}
      */
-    private function alerts(): array
+    private function alerts(ProductKind $kind = ProductKind::Article): array
     {
         $container = self::getContainer();
         $container->get('doctrine')->getManager()->clear();
         $dashboard = $container->get(GetDashboardHandler::class)(2027);
 
-        return [$dashboard->productsLowOnStock, $dashboard->productsOutOfStock, $dashboard->productsWithoutCost];
+        $alerts = ProductKind::Supply === $kind ? $dashboard->alerts->supply : $dashboard->alerts->article;
+
+        return [$alerts->lowStock, $alerts->negativeStock, $alerts->withoutCost];
     }
 }

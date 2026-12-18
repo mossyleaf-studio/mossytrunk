@@ -6,6 +6,7 @@ namespace App\Reporting\Infrastructure\Persistence\Doctrine;
 
 use App\Reporting\Application\CatalogueAlertCounts;
 use App\Reporting\Application\CatalogueAlerts;
+use App\Reporting\Application\KindAlerts;
 use App\Shared\Application\WorkspaceContext;
 use App\Shared\Infrastructure\Persistence\Doctrine\SqlValue;
 use Doctrine\DBAL\Connection;
@@ -20,13 +21,14 @@ final readonly class DoctrineCatalogueAlerts implements CatalogueAlerts
 
     public function counts(): CatalogueAlertCounts
     {
-        $row = $this->connection->fetchAssociative(
+        $rows = $this->connection->fetchAllAssociativeIndexed(
             <<<'SQL'
-                SELECT COUNT(*) FILTER (WHERE free) AS without_cost,
+                SELECT kind,
+                    COUNT(*) FILTER (WHERE free) AS without_cost,
                     COUNT(*) FILTER (WHERE low AND NOT negative) AS low_stock,
                     COUNT(*) FILTER (WHERE negative) AS negative_stock
                 FROM (
-                    SELECT p.buying_price_cents = 0 AS free,
+                    SELECT p.kind, p.buying_price_cents = 0 AS free,
                         BOOL_OR(COALESCE(i.on_hand, 0) <= COALESCE(s.low_stock_threshold, 10)) AS low,
                         BOOL_OR(COALESCE(i.on_hand, 0) < 0) AS negative
                     FROM product p
@@ -39,11 +41,20 @@ final readonly class DoctrineCatalogueAlerts implements CatalogueAlerts
                     WHERE p.workspace_id = :workspace AND p.archived_at IS NULL AND t.archived_at IS NULL
                     GROUP BY p.id
                 ) products
+                GROUP BY kind
                 SQL,
             ['workspace' => $this->workspace->current()->id()->toRfc4122()],
         );
 
-        return new CatalogueAlertCounts(
+        return new CatalogueAlertCounts(self::ofKind($rows['article'] ?? []), self::ofKind($rows['supply'] ?? []));
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function ofKind(array $row): KindAlerts
+    {
+        return new KindAlerts(
             SqlValue::int($row['without_cost'] ?? 0),
             SqlValue::int($row['low_stock'] ?? 0),
             SqlValue::int($row['negative_stock'] ?? 0),
