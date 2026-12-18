@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { AgendaGroup, AgendaItem, DesignRelease, Planning, Release, ReleaseOwner, Restock, StepItem } from '../types/planning.ts';
+import type { AgendaGroup, AgendaItem, DesignRelease, Planning, Release, ReleaseOwner, Restock, RestockItem, StepItem } from '../types/planning.ts';
 import { useApi } from './useApi.ts';
 import { useMutation } from './useMutation.ts';
 import { useSaved } from './useSaved.ts';
@@ -9,7 +9,7 @@ import { t } from '../i18n/index.js';
 type Payload = Record<string, unknown>;
 type Reload = () => Promise<unknown> | unknown;
 
-export type AgendaEntry = (StepItem & { event: { id: string; name: string } | null }) | Restock;
+export type AgendaEntry = (StepItem & { event: { id: string; name: string } | null }) | RestockItem;
 
 export const releaseOf = (planning: Planning | null, kind: ReleaseOwner['kind'], id: string) => planning?.releases.find((release) => release.owner.kind === kind && release.owner.id === id) ?? null;
 

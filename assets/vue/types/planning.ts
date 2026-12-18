@@ -28,7 +28,6 @@ export interface Release {
 }
 
 export interface Restock {
-    kind: 'restock';
     id: string;
     supplier: { id: string; name: string };
     note: string | null;
@@ -44,13 +43,17 @@ export interface Restock {
     past: boolean;
 }
 
+export interface RestockItem extends Restock {
+    kind: 'restock';
+}
+
 export interface StepItem extends ScheduledStep {
     kind: 'step';
     release: { id: string; day: string };
     owner: ReleaseOwner;
 }
 
-export type AgendaItem = StepItem | Restock;
+export type AgendaItem = StepItem | RestockItem;
 
 export interface PlanningEvent {
     id: string;
