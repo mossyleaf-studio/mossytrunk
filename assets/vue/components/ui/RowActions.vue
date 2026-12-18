@@ -55,6 +55,7 @@ function refocus(event) {
         :title="asking.title ?? asking.label"
         :message="asking.message"
         :confirm-label="asking.confirmLabel"
+        :destructive="asking.destructive"
         @confirm="asking.run()"
         @close-auto-focus="refocus"
     />

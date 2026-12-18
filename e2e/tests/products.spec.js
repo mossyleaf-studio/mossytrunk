@@ -210,7 +210,7 @@ test('delete a product', async ({ page, request }) => {
     await page.goto('/products');
     await page.getByLabel('Rechercher un produit').fill(doomed.name);
     await rowAction(page, doomed.name, 'Supprimer');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le produit' }).click();
 
     await expect(page.getByTestId('toast')).toContainText(`Produit « ${doomed.name} » supprimé.`);
     await expect(page.getByRole('row').filter({ hasText: doomed.name })).toHaveCount(0);
@@ -235,7 +235,7 @@ test('create a product type with a colour and a suggested code, then rename it, 
     await expect(types.getByRole('row').filter({ hasText: name })).toBeVisible();
 
     await rowAction(page, name, 'Modifier', types);
-    const edit = page.getByRole('dialog', { name: `Modifier le type ${name}` });
+    const edit = page.getByRole('dialog', { name: 'Modifier le type' });
     await expect(edit.getByRole('option', { name: 'Sarcelle' })).toHaveAttribute('aria-selected', 'true');
     await edit.getByRole('textbox', { name: /^Nom/ }).fill(renamed);
     await edit.getByRole('button', { name: 'Code et affichage' }).click();
@@ -272,7 +272,7 @@ test('delete the selected products', async ({ page, request }) => {
     await page.getByRole('checkbox', { name: `Sélectionner ${first.displayName}` }).check();
     await page.getByRole('checkbox', { name: `Sélectionner ${second.displayName}` }).check();
     await page.getByRole('region', { name: 'Sélection' }).getByRole('button', { name: 'Supprimer les produits' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer 2 produits ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer 2 produits' }).click();
 
     await expect(page.getByTestId('toast')).toContainText('2 produits supprimés.');
     await expect(page.getByRole('row').filter({ hasText: first.displayName })).toHaveCount(0);
@@ -292,7 +292,7 @@ test('a supply is stocked like a product but never priced nor sold', async ({ pa
     await expect(form.getByLabel(/^Prix /)).toHaveCount(0);
     await choose(page, form.getByRole('combobox', { name: 'Type' }), type.name);
     await form.getByLabel('Nom').fill(name);
-    await form.getByRole('button', { name: 'Ajouter le produit' }).click();
+    await form.getByRole('button', { name: 'Ajouter la fourniture' }).click();
     await expect(page.getByTestId('toast')).toContainText(name);
 
     await page.getByLabel('Rechercher un produit').fill(name);

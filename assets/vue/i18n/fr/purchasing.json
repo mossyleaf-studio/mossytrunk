@@ -20,7 +20,7 @@
     "detail": {
         "title": "Commande fournisseur",
         "back": "Commandes fournisseurs",
-        "deleteMessage": "La commande {reference} sera supprimée définitivement.",
+        "deleteMessage": "La commande fournisseur et ses lignes disparaissent.",
         "unpack": "Déballer le colis",
         "editTitle": "Modifier la commande fournisseur",
         "updated": "Commande {reference} mise à jour.",
@@ -48,6 +48,8 @@
         "mergeTitle": "Fusionner avec une autre commande",
         "merged": "Commande {reference} fusionnée dans {target}.",
         "exchangeRate": "Taux de change",
+        "deleteTitle": "Supprimer {reference} ?",
+        "deleteConfirm": "Supprimer la commande",
         "discountShare": "Remise",
         "feesShare": "Frais"
     },
@@ -135,7 +137,8 @@
             "linePrice": "Indiquez le prix de cette ligne (0 si elle était offerte).",
             "groupPrice": "Indiquez le prix du groupe.",
             "unbalanced": "Des prix ne tombent pas juste : vérifiez les groupes et les lignes signalés."
-        }
+        },
+        "save": "Enregistrer la commande"
     },
     "picker": {
         "quantity": "Quantité",
@@ -205,6 +208,6 @@
         "none": "Aucune autre commande de ce fournisseur avec le même statut.",
         "choose": "Commande à fusionner",
         "units": "{count} article | {count} articles",
-        "submit": "Fusionner"
+        "submit": "Fusionner les commandes"
     }
 }

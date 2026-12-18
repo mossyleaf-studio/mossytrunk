@@ -105,7 +105,7 @@ onMounted(async () => {
             </BaseCard>
         </div>
 
-        <FormModal v-model:open="modalOpen" :title="modalTitle">
+        <FormModal v-model:open="modalOpen" size="lg" :context="editing?.name" :title="modalTitle">
             <LoadFailure v-if="productsError" class="discounts-page__form-error" :error="productsError" @retry="loadProducts" />
             <DiscountRuleForm :rule="editing" :products="products" :types="types" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
         </FormModal>

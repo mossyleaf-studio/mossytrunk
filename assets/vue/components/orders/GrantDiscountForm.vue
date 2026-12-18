@@ -40,7 +40,7 @@ useFormDirty(dirty, () => ruleId.value);
                     <BaseSelect v-model="ruleId" :options="rules.map((rule) => ({ value: rule.id, label: rule.name }))" :aria-label="t('orders.discounts.rule')" />
                 </FormField>
             </FormSection>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
                 <BaseButton type="submit" :loading="saving">{{ t('orders.discounts.apply') }}</BaseButton>
             </FormActions>

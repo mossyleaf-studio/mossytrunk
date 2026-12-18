@@ -37,7 +37,7 @@ async function onSubmit() {
                 <OrderLinePicker :products="products" :preferred-variant="item.variation" @add="draft.add" />
                 <OrderDraftLines :lines="draft.lines" :products="products" @quantity="draft.setQuantity" @remove="draft.remove" />
             </FormSection>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
                 <BaseButton type="submit" :loading="saving" :disabled="draft.lines.length === 0">{{ t('import.form.save') }}</BaseButton>
             </FormActions>

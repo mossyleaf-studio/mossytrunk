@@ -117,8 +117,10 @@ onMounted(async () => {
                 <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlocker" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>
                 <ConfirmButton
                     variant="danger"
+                    destructive
                     :label="t('orders.selection.delete')"
-                    :confirm-label="t('orders.selection.confirmDelete', checkedIds.length)"
+                    :title="t('orders.selection.confirmDelete', checkedIds.length)"
+                    :confirm-label="t('orders.selection.deleteConfirm', checkedIds.length)"
                     :message="t('orders.selection.deleteMessage', checkedIds.length)"
                     @confirm="deleteChecked"
                 />
@@ -139,7 +141,7 @@ onMounted(async () => {
             <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="listError" @retry="reloadList" @reset="reset" />
         </BaseCard>
 
-        <FormModal v-model:open="supplyOpen" :title="t('orders.supplies.add')">
+        <FormModal v-model:open="supplyOpen" size="md" :context="t('orders.selection.count', checkedIds.length)" :title="t('orders.supplies.add')">
             <SupplyForm
                 v-if="supplyOpen && checkedChannel"
                 :supplies="checkedChannel.supplies"
@@ -151,7 +153,7 @@ onMounted(async () => {
         </FormModal>
         <FormModal v-model:open="formOpen" :title="t('orders.page.new')" variant="large">
             <LoadFailure v-if="formError" class="orders-page__problem" :error="formError" @retry="reloadForm" />
-            <OrderForm :products="products" :discount-rules="discountRules" :channels="channels" :events="events" :submit="place" @placed="onPlaced" />
+            <OrderForm :products="products" :discount-rules="discountRules" :channels="channels" :events="events" :submit="place" @placed="onPlaced" @cancel="formOpen = false" />
         </FormModal>
     </AppLayout>
 </template>

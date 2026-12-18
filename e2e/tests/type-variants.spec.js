@@ -28,7 +28,7 @@ test('a type owns its variants: rename one everywhere, then filter products by v
     await expect(types.getByRole('row').filter({ hasText: print })).toContainText('A5 · A4 · A3');
 
     await rowAction(page, print, 'Modifier', types);
-    const edit = page.getByRole('dialog', { name: `Modifier le type ${print}` });
+    const edit = page.getByRole('dialog', { name: 'Modifier le type' });
     await edit.getByRole('button', { name: 'Renommer A4', exact: true }).click();
     await edit.getByRole('textbox', { name: 'Nouveau nom de A4' }).fill('A4+');
     await edit.getByRole('textbox', { name: 'Nouveau nom de A4' }).press('Tab');
@@ -92,7 +92,7 @@ test('a variant still used by a product cannot be dropped from its type', async 
     await page.goto('/products');
     await page.getByRole('button', { name: 'Types de produit' }).click();
     await rowAction(page, print, 'Modifier', page.getByRole('dialog', { name: 'Types de produit' }));
-    const edit = page.getByRole('dialog', { name: `Modifier le type ${print}` });
+    const edit = page.getByRole('dialog', { name: 'Modifier le type' });
     await edit.getByRole('button', { name: 'Retirer A3' }).click();
     await edit.getByRole('button', { name: 'Enregistrer' }).click();
 
@@ -111,6 +111,6 @@ test('Escape on a product type form with a typed name asks before dropping it', 
     await page.keyboard.press('Escape');
     const confirm = page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' });
     await expect(confirm).toBeVisible();
-    await confirm.getByRole('button', { name: 'Abandonner' }).click();
+    await confirm.getByRole('button', { name: 'Abandonner la saisie' }).click();
     await expect(creation).toHaveCount(0);
 });

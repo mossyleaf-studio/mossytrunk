@@ -24,9 +24,9 @@ defineProps({
 
 .form-actions--sticky {
     position: sticky;
-    bottom: calc(-1 * var(--space-5));
-    margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
-    padding: var(--space-4) var(--space-5);
+    bottom: calc(-1 * var(--space-4));
+    margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-4));
+    padding: var(--space-3) var(--space-5);
     background: var(--color-surface);
 }
 

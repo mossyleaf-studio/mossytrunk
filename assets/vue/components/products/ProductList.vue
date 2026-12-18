@@ -70,6 +70,7 @@ const actionsOf = (product) => [
         label: t('products.list.menu.remove'),
         title: t('products.list.remove', { name: product.displayName }),
         message: t('products.list.removeMessage'),
+        confirmLabel: t('products.list.removeConfirm'),
         icon: Trash2,
         destructive: true,
         run: () => emit('remove', product),

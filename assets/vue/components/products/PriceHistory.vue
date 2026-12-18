@@ -74,8 +74,10 @@ async function onSubmit() {
                         <IconButton :icon="Pencil" :label="t('products.prices.edit', { date: formatDate(change.since) })" @click="edit(change)" />
                         <ConfirmButton
                             v-if="history.length > 1"
+                            destructive
                             :icon="Trash2"
                             :label="t('products.prices.remove', { date: formatDate(change.since) })"
+                            :confirm-label="t('products.prices.removeConfirm')"
                             :message="t(index === 0 ? 'products.prices.removeCurrent' : 'products.prices.removePast')"
                             @confirm="forget(change.id)"
                         />

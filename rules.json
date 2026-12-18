@@ -266,7 +266,6 @@
         "variant": 53
     },
     "spacingScale": {
-        "assets/styles/modal.css": 2,
         "assets/vue/components/dashboard/BestSellers.vue": 1,
         "assets/vue/components/dashboard/MonthlyResultChart.vue": 2,
         "assets/vue/components/designs/DesignIndex.vue": 1,
@@ -426,6 +425,13 @@
         "src/Planning/Domain/PlanningSettings.php": "one settings row per workspace, created with the workspace: the generic message is enough"
     },
     "restricted": [
+        {
+            "paths": ["assets/vue/*.vue"],
+            "pattern": "<ConfirmButton\\b(?=(?:(?!/>)[\\s\\S])*?\\sdestructive\\b)(?!(?:(?!/>)[\\s\\S])*?t\\('[\\w.]*\\.(?:delete|remove|withdraw|cancel|renumber)\\w*')",
+            "reason": "the danger style is for deletions and irreversible destruction: a refund, a validation or a publication confirms with the normal primary",
+            "allow": [],
+            "allowReasons": {}
+        },
         {
             "paths": ["assets/vue/*"],
             "pattern": "variant=\"drawer\"",

@@ -74,7 +74,7 @@ const { settle } = useFormDirty(dirty, () => chosen.value);
                 <MoneyAmount class="merge-order-form__total" :cents="other.total" />
             </RadioCard>
         </RadioGroupRoot>
-        <FormActions>
+        <FormActions sticky>
             <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
             <BaseButton type="submit" :loading="saving" :disabled="!orders || !chosen">{{ t('orders.merge.submit') }}</BaseButton>
         </FormActions>

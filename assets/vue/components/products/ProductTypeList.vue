@@ -23,6 +23,7 @@ const actionsOf = (type) => [
         label: t('products.types.menu.remove'),
         title: t('products.types.remove', { name: type.name }),
         message: t('products.types.removeMessage'),
+        confirmLabel: t('products.types.removeConfirm'),
         icon: Trash2,
         destructive: true,
         run: () => emit('remove', type),
@@ -48,8 +49,10 @@ const actionsOf = (type) => [
                 <template v-if="type.archived">
                     <IconButton :icon="ArchiveRestore" :label="t('products.types.restore', { name: type.name })" @click="emit('restore', type)" />
                     <ConfirmButton
+                        destructive
                         :icon="Trash2"
                         :label="t('products.types.remove', { name: type.name })"
+                        :confirm-label="t('products.types.removeConfirm')"
                         :message="t('products.types.removeMessage')"
                         @confirm="emit('remove', type)"
                     />

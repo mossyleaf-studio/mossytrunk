@@ -24,7 +24,7 @@ test('products split per variant are gathered into one product, their sales with
     let dialog = page.getByRole('dialog', { name: 'Faire une variante de ce produit' });
     await expect(dialog.getByLabel('Nom du produit')).toHaveValue(mug);
     await expect(dialog.getByRole('group', { name: 'Dans la variante' }).getByRole('button', { name: 'Lichen' })).toHaveAttribute('data-state', 'on');
-    await dialog.getByRole('button', { name: 'Déplacer' }).click();
+    await dialog.getByRole('button', { name: 'En faire une variante' }).click();
     await expect(page.getByTestId('toast')).toContainText(`Déplacé vers « ${mug} — Lichen ».`);
 
     await search.fill(fougere.name);
@@ -33,7 +33,7 @@ test('products split per variant are gathered into one product, their sales with
     await dialog.getByRole('radiogroup', { name: 'Destination' }).getByRole('radio', { name: /^Produit existant/ }).click();
     await choose(page, dialog.getByRole('combobox', { name: 'Produit', exact: true }), mug);
     await expect(dialog.getByRole('group', { name: 'Dans la variante' }).getByRole('button', { name: 'Fougère' })).toHaveAttribute('data-state', 'on');
-    await dialog.getByRole('button', { name: 'Déplacer' }).click();
+    await dialog.getByRole('button', { name: 'En faire une variante' }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Déplacé vers « ${mug} — Fougère ».`);
 
     await search.fill(mug);

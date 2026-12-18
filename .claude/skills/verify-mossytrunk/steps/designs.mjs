@@ -70,7 +70,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     let release = page.getByRole('dialog', { name: 'Planifier la sortie' });
     await fillDate(release.getByRole('group', { name: 'Date de sortie' }), collectionDay);
     await shot('collection-release-filled');
-    await release.getByRole('button', { name: 'Planifier', exact: true }).click();
+    await release.getByRole('button', { name: 'Planifier la sortie', exact: true }).click();
     await said('Sortie de « Verify collection » planifiée.');
     await shot('collection-release-saved');
 
@@ -81,7 +81,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     release = page.getByRole('dialog', { name: 'Planifier la sortie' });
     await fillDate(release.getByRole('group', { name: 'Date de sortie' }), designDay);
     await shot('design-release-filled');
-    await release.getByRole('button', { name: 'Planifier', exact: true }).click();
+    await release.getByRole('button', { name: 'Planifier la sortie', exact: true }).click();
     await said('Sortie de « Verify Alpha » planifiée.');
     await shot('design-release-saved');
     console.log(`proof: release days expected ${collectionDay} (collection) and ${designDay} (design)`);
@@ -99,7 +99,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await tick('Verify carte', ['Marges 5 mm']);
     await shot('adaptations-ticked');
     await page.getByRole('button', { name: "Sortir de l'atelier" }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Créer les produits' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /^Créer \d+ produits?$/ }).click();
     await said('2 produits créés');
     await page.getByRole('link', { name: 'Voir le produit' }).first().waitFor();
     await shot('design-validated');
@@ -112,7 +112,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     shelf = await openShelf();
     await shot('collection-ready');
     await shelf.getByRole('button', { name: "Sortir la collection de l'atelier" }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Valider', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /^Sortir \d+ designs?$/ }).click();
     await said("Collection « Verify collection » sortie de l'atelier : 1 produit créé.");
     await shot('collection-validated');
 };

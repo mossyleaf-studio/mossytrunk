@@ -40,9 +40,9 @@ useFormDirty(dirty, () => amount.value);
                     <BaseMoneyField v-model="amount" class="control--short" />
                 </FormField>
             </FormSection>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ t('common.save') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ t('orders.postage.submit') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

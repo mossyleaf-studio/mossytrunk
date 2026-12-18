@@ -55,9 +55,9 @@ useFormDirty(dirty, () => [follow.value, price.value]);
                     />
                 </FormField>
             </FormSection>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ t('common.save') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ t('channels.prices.save') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

@@ -109,7 +109,7 @@ test('a basket SumUp took in two payments is merged, then both typed amounts are
     await page.getByRole('button', { name: 'Fusionner avec…' }).click();
     const merge = page.getByRole('dialog', { name: 'Fusionner deux commandes' });
     await merge.getByRole('radio').filter({ hasText: 'TFAKE0002' }).click();
-    await merge.getByRole('button', { name: 'Fusionner', exact: true }).click();
+    await merge.getByRole('button', { name: 'Fusionner les commandes', exact: true }).click();
     await expect(page.getByTestId('toast')).toContainText('fusionnée dans celle-ci');
     await expect(page.getByRole('row').filter({ hasText: 'Produit inconnu' })).toHaveCount(2);
 
@@ -139,7 +139,7 @@ test('two SumUp sales of one customer are merged into one order', async ({ page,
     await page.getByRole('button', { name: 'Fusionner avec…' }).click();
     const dialog = page.getByRole('dialog', { name: 'Fusionner deux commandes' });
     await dialog.getByRole('radio').filter({ hasText: 'TFAKE0002' }).click();
-    await dialog.getByRole('button', { name: 'Fusionner', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Fusionner les commandes', exact: true }).click();
 
     await expect(page.getByTestId('toast')).toContainText('fusionnée dans celle-ci');
     await expect(page.getByText('TFAKE0001, TFAKE0002')).toBeVisible();

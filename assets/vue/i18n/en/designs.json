@@ -15,27 +15,30 @@
         "standaloneEmpty": "No designs without a collection.",
         "addDesign": "Add a design",
         "validateCollection": "Release the collection from the workshop",
-        "validate": "Confirm",
-        "validateCollectionMessage": "The {count} design in progress in “{name}” becomes a product. | The {count} designs in progress in “{name}” become products.",
+        "validateCollectionMessage": "Their adaptations can no longer change.",
         "started": "Design “{name}” started.",
         "collectionCreated": "Collection “{name}” created.",
         "collectionUpdated": "Collection “{name}” updated.",
         "collectionValidated": "Collection “{name}” released from the workshop: {count} product created. | Collection “{name}” released from the workshop: {count} products created.",
         "gabaritSaved": "Template “{name}” saved.",
         "removeCollection": "Delete the collection {name}",
-        "removeCollectionMessage": "Its {count} design moves to “No collection”. | Its {count} designs move to “No collection”.",
+        "removeCollectionMessage": "The designs themselves are not deleted.",
         "collectionRemoved": "Collection “{name}” deleted.",
-        "gabaritRemoved": "Template “{name}” deleted."
+        "gabaritRemoved": "Template “{name}” deleted.",
+        "removeCollectionConsequence": "{count} design moves to “No collection” | {count} designs move to “No collection”",
+        "removeCollectionConfirm": "Delete the collection",
+        "validateTitle": "Release {name} from the workshop?",
+        "validateConsequence": "{count} design becomes a product | {count} designs become products",
+        "validateConfirm": "Release {count} design | Release {count} designs"
     },
     "detail": {
         "titleFallback": "Design",
         "back": "Designs",
-        "deleteMessage": "The design “{name}” and its adaptations will be deleted.",
+        "deleteMessage": "Its adaptations are deleted with it.",
         "editTitle": "Edit design",
         "createNewProducts": "Create the new products",
         "validate": "Release from the workshop",
-        "createProducts": "Create the products",
-        "validateMessage": "Products to create: {products}. These adaptations can no longer change.",
+        "validateMessage": "{products}: these adaptations can no longer change.",
         "collection": "Collection {name}",
         "declineOn": "Adapt to",
         "noGabarits": "First create templates from the Designs page.",
@@ -48,12 +51,19 @@
         "setAside": "Set aside.",
         "validated": "Released from the workshop: {count} product created. | Released from the workshop: {count} products created.",
         "removed": "Design “{name}” deleted.",
-        "updated": "Design “{name}” updated."
+        "updated": "Design “{name}” updated.",
+        "deleteTitle": "Delete the design {name}?",
+        "deleteConfirm": "Delete the design",
+        "validateTitle": "Release {name} from the workshop?",
+        "createTitle": "Create the new products of {name}?",
+        "validateConsequence": "{count} product created | {count} products created",
+        "createConfirm": "Create {count} product | Create {count} products"
     },
     "collectionForm": {
         "name": "Name",
         "description": "Description",
-        "create": "Create collection"
+        "create": "Create collection",
+        "save": "Save the collection"
     },
     "declination": {
         "seeProduct": "See product",
@@ -67,7 +77,8 @@
         "variants": "Variants",
         "productName": "Product name",
         "sellingPrice": "Selling price",
-        "save": "Save adaptation"
+        "save": "Save adaptation",
+        "withdrawConfirm": "Remove the adaptation"
     },
     "form": {
         "name": "Design name",
@@ -77,7 +88,8 @@
         "gabarits": "Templates",
         "notes": "Notes",
         "notesPlaceholder": "Idea, palette, references…",
-        "start": "Start design"
+        "start": "Start design",
+        "save": "Save the design"
     },
     "rows": {
         "empty": "No designs.",
@@ -103,7 +115,8 @@
         "adaptationItem": "adjustment",
         "add": "Add template",
         "remove": "Delete the template {name}",
-        "removeMessage": "Only possible when no design is adapted to this template."
+        "removeMessage": "Only possible when no design is adapted to this template.",
+        "removeConfirm": "Delete the template"
     },
     "workbench": {
         "progress": "Adjustments of {name}",

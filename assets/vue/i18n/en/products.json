@@ -11,8 +11,8 @@
         "editTitle": "Edit product",
         "moveVariantTitle": "Move a variant",
         "makeVariantTitle": "Make this product a variant",
-        "restockTitle": "Restock {name}",
-        "stockTitle": "Stock of {name}",
+        "restockTitle": "Restock",
+        "stockTitle": "Stock",
         "batchTitle": "Edit selection",
         "newSupply": "New supply"
     },
@@ -104,11 +104,12 @@
         "makeVariant": "Make {name} a variant",
         "edit": "Edit {name}",
         "remove": "Delete {name}",
-        "removeMessage": "It leaves the catalogue and discount conditions on this product are removed. Past orders keep their lines. This cannot be undone.",
+        "removeMessage": "Past orders keep their lines; its discount conditions are removed.",
         "archive": "Archive {name}",
         "restore": "Unarchive {name}",
         "typeArchived": "Type archived",
         "followsSellingPrice": "Follows the {channel} price",
+        "removeConfirm": "Delete the product",
         "count": "{count} product | {count} products",
         "noMatch": "No product matches the filters.",
         "menu": {
@@ -148,7 +149,10 @@
         "kindHints": {
             "article": "Sold on the channels, with a price.",
             "supply": "Packaging, flyer… Tracked in stock, never sold."
-        }
+        },
+        "save": "Save the product",
+        "saveSupply": "Save the supply",
+        "addSupply": "Add the supply"
     },
     "batch": {
         "intro": "Applies to the {count} selected product; anything left empty stays as is. | Applies to the {count} selected products; anything left empty stays as is.",
@@ -185,7 +189,8 @@
         "edit": "Edit products",
         "delete": "Delete products",
         "confirmDelete": "Delete {count} product? | Delete {count} products?",
-        "deleteMessage": "Past orders keep their lines; discount conditions on these products are removed. This cannot be undone."
+        "deleteMessage": "Past orders keep their lines; discount conditions on these products are removed.",
+        "deleteConfirm": "Delete {count} product | Delete {count} products"
     },
     "move": {
         "variant": "Variant",
@@ -193,7 +198,7 @@
         "newProductName": "Product name",
         "targetVariant": "As variant",
         "summary": "Past sales keep their price and now count for {target}.",
-        "submit": "Move",
+        "submit": "Move the variant",
         "modes": {
             "new": {
                 "label": "New product",
@@ -206,7 +211,8 @@
         },
         "wholeSummary": "“{name}” leaves the catalogue; its past sales keep their price and now count for {target}.",
         "noVariant": "None (single product)",
-        "noTypeVariants": "This type has no variants: add them in “Product types”."
+        "noTypeVariants": "This type has no variants: add them in “Product types”.",
+        "submitWhole": "Make it a variant"
     },
     "restock": {
         "variant": "Variant",
@@ -245,7 +251,8 @@
         "removeCurrent": "The previous price becomes the selling price again.",
         "removePast": "This line disappears from the history.",
         "add": "Add price",
-        "addPast": "Add a past price"
+        "addPast": "Add a past price",
+        "removeConfirm": "Delete the price"
     },
     "design": {
         "openHint": "Open the design to adapt it to another template",
@@ -309,9 +316,12 @@
         "archive": "Archive the type {name}",
         "restore": "Unarchive the type {name}",
         "remove": "Delete the type {name}",
-        "removeMessage": "Only possible when no product or template uses it. Discounts targeting it lose that condition.",
+        "removeMessage": "Only possible when no product or template uses it; discounts targeting it lose that condition.",
         "archivedTitle": "Archived types",
         "archivedHint": "They are no longer offered, and their products are archived with them.",
+        "removeConfirm": "Delete the type",
+        "save": "Save the type",
+        "editTitle": "Edit the type",
         "menu": {
             "edit": "Edit",
             "archive": "Archive",

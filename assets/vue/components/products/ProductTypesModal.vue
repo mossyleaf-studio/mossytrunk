@@ -38,7 +38,7 @@ watch(open, (isOpen) => {
 
 const title = computed(() => {
     if (!editing.value) return t('products.page.types');
-    return editing.value === NEW ? t('products.types.new') : t('products.types.edit', { name: editing.value.name });
+    return t(editing.value === NEW ? 'products.types.new' : 'products.types.editTitle');
 });
 
 const submit = (payload) => (editing.value === NEW ? create(payload.name, payload.color, payload.code, payload.variants, payload.prefixesNames) : update(editing.value.id, payload));
@@ -50,7 +50,7 @@ function onSaved(name) {
 </script>
 
 <template>
-    <FormModal v-model:open="open" :title="title">
+    <FormModal v-model:open="open" size="lg" :context="editing?.name" :title="title">
         <Transition name="step" mode="out-in">
             <div v-if="!editing" key="list" class="product-types-modal__step">
                 <p class="product-types-modal__intro">{{ t('products.types.intro') }}</p>

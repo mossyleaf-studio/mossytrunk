@@ -49,7 +49,8 @@
         "dates": "Dates",
         "create": "Créer l'événement",
         "readiness": "Préparation",
-        "readinessHint": "Laissez vide pour garder la marge de l'atelier : {n} jour. | Laissez vide pour garder la marge de l'atelier : {n} jours."
+        "readinessHint": "Laissez vide pour garder la marge de l'atelier : {n} jour. | Laissez vide pour garder la marge de l'atelier : {n} jours.",
+        "save": "Enregistrer l'événement"
     },
     "list": {
         "empty": "Aucun événement.",
@@ -82,7 +83,8 @@
         "shared": "Répartir sur plusieurs événements",
         "sharedHint": "Le montant est partagé à parts égales entre cet événement et les suivants, jusqu'au nombre d'événements ou à la date indiqués (le premier atteint).",
         "sharedOverEvents": "Nombre d'événements",
-        "sharedUntil": "Jusqu'au"
+        "sharedUntil": "Jusqu'au",
+        "save": "Enregistrer la dépense"
     },
     "expenses": {
         "empty": "Aucune dépense enregistrée.",

@@ -30,7 +30,14 @@ const { t } = useI18n();
             <td class="data-table__cell--number">{{ formatCostAmount(cost) }}</td>
             <td class="data-table__cell--actions">
                 <IconButton :icon="Pencil" :label="t('channels.costs.edit', { label: cost.label })" @click="emit('edit', cost)" />
-                <ConfirmButton :icon="Trash2" :label="t('channels.costs.remove', { label: cost.label })" :message="t('channels.costs.removeMessage')" @confirm="emit('remove', cost)" />
+                <ConfirmButton
+                    destructive
+                    :icon="Trash2"
+                    :label="t('channels.costs.remove', { label: cost.label })"
+                    :confirm-label="t('channels.costs.removeConfirm')"
+                    :message="t('channels.costs.removeMessage')"
+                    @confirm="emit('remove', cost)"
+                />
             </td>
         </tr>
     </DataTable>

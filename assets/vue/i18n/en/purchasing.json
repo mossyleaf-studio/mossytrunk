@@ -20,7 +20,7 @@
     "detail": {
         "title": "Supplier order",
         "back": "Supplier orders",
-        "deleteMessage": "Order {reference} will be permanently deleted.",
+        "deleteMessage": "The supplier order and its lines disappear.",
         "unpack": "Unpack the parcel",
         "editTitle": "Edit supplier order",
         "updated": "Order {reference} updated.",
@@ -48,6 +48,8 @@
         "mergeTitle": "Merge with another order",
         "merged": "Order {reference} merged into {target}.",
         "exchangeRate": "Exchange rate",
+        "deleteTitle": "Delete {reference}?",
+        "deleteConfirm": "Delete the order",
         "discountShare": "Discount",
         "feesShare": "Fees"
     },
@@ -135,7 +137,8 @@
             "linePrice": "Enter this line's price (0 if it was free).",
             "groupPrice": "Enter the group's price.",
             "unbalanced": "Some prices don't add up: check the groups and lines marked below."
-        }
+        },
+        "save": "Save the order"
     },
     "picker": {
         "quantity": "Quantity",
@@ -205,6 +208,6 @@
         "none": "No other order from this supplier with the same status.",
         "choose": "Order to merge",
         "units": "{count} item | {count} items",
-        "submit": "Merge"
+        "submit": "Merge the orders"
     }
 }

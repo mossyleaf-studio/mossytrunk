@@ -26,8 +26,7 @@ watch(open, (isOpen) => {
 });
 
 const title = computed(() => {
-    if (props.editing) return t('settings.modal.edit', { label: props.editing.label });
-    return service.value ? t('settings.modal.add', { label: service.value.label }) : t('settings.modal.addService');
+    return t(props.editing ? 'settings.modal.edit' : 'settings.modal.addService');
 });
 
 function submit(payload) {
@@ -41,7 +40,7 @@ function onSaved() {
 </script>
 
 <template>
-    <FormModal v-model:open="open" :title="title">
+    <FormModal v-model:open="open" :context="(editing ?? service)?.label" :title="title">
         <Transition name="step" mode="out-in">
             <ServicePicker v-if="!service" key="picker" :services="services" @choose="service = $event" />
             <div v-else :key="service.key" class="service-modal__step">

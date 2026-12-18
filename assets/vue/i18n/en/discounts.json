@@ -58,7 +58,8 @@
         "manual": "Manual discount",
         "automaticHint": "Applied automatically to orders meeting the conditions.",
         "manualHint": "Chosen by hand on an order, when creating it or on its page. It applies to the whole order, after the automatic discounts.",
-        "orderPrice": "Order price"
+        "orderPrice": "Order price",
+        "save": "Save the discount"
     },
     "status": {
         "running": "Running",
@@ -79,7 +80,9 @@
         "remove": "Delete {name}",
         "or": "or",
         "pricedOn": "prices of {date}",
-        "manual": "Manual · whole order"
+        "manual": "Manual · whole order",
+        "removeConfirm": "Delete the discount",
+        "removeMessage": "Past orders keep their discounts."
     },
     "action": {
         "fixedPrice": "for {price}"

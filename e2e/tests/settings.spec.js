@@ -11,7 +11,7 @@ test('add SumUp from the settings: its API key is never shown again', async ({ p
     await page.getByRole('button', { name: 'Ajouter un service' }).click();
     const dialog = page.getByRole('dialog', { name: 'Ajouter un service' });
     await dialog.getByRole('button', { name: /^SumUp/ }).click();
-    await expect(page.getByRole('dialog', { name: 'Ajouter SumUp' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Ajouter un service' })).toBeVisible();
     await page.getByRole('button', { name: 'Ajouter SumUp' }).click();
     await expect(page.getByText('Ce champ est obligatoire.').first()).toBeVisible();
 
@@ -32,12 +32,12 @@ test('add SumUp from the settings: its API key is never shown again', async ({ p
     await expect(page.getByLabel('Clé API')).toHaveValue('');
     await expect(page.getByText('Clé enregistrée (••••4321)')).toBeVisible();
     await page.getByRole('radio', { name: /Au marché du jour/ }).click();
-    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await page.getByRole('button', { name: 'Enregistrer le service', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText('SumUp modifié.');
     await expect(services).toContainText('Au marché du jour');
 
     await page.getByRole('button', { name: 'Retirer SumUp' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer le service' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('SumUp retiré.');
     await expect(services.getByRole('button', { name: 'Modifier SumUp' })).toHaveCount(0);
 });
@@ -47,7 +47,7 @@ test('Escape on a service form with a typed key asks before dropping it', async 
     await page.goto('/settings');
     await page.getByRole('button', { name: 'Ajouter un service' }).click();
     await page.getByRole('dialog', { name: 'Ajouter un service' }).getByRole('button', { name: /^SumUp/ }).click();
-    const form = page.getByRole('dialog', { name: 'Ajouter SumUp' });
+    const form = page.getByRole('dialog', { name: 'Ajouter un service' });
     await form.getByLabel('Clé API').fill('sup_sk_typed');
 
     await page.keyboard.press('Escape');
@@ -57,7 +57,7 @@ test('Escape on a service form with a typed key asks before dropping it', async 
     await expect(form.getByLabel('Clé API')).toHaveValue('sup_sk_typed');
 
     await page.keyboard.press('Escape');
-    await confirm.getByRole('button', { name: 'Abandonner' }).click();
+    await confirm.getByRole('button', { name: 'Abandonner la saisie' }).click();
     await expect(form).toHaveCount(0);
 });
 

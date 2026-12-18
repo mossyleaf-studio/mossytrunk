@@ -39,9 +39,9 @@ useFormDirty(dirty, () => text.value);
                     <textarea v-model="text" rows="3" :placeholder="t('orders.form.notePlaceholder')" />
                 </FormField>
             </FormSection>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ t('common.save') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ t('orders.note.submit') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

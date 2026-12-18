@@ -1,4 +1,5 @@
 import fnmatch
+import json
 import os
 import re
 
@@ -484,6 +485,35 @@ def rule_deploy_env(root, files, config):
         yield ENTRYPOINT, line_of(script, line.start()) if line else 1, "%s is read by the app and listed in deploy/.env.dist: name it in REQUIRED_ENV so the production container refuses to start without it" % name
 
 
+DIALOG_BARE_WORDS = {"ok", "oui", "yes", "valider", "confirmer", "confirmer ?", "confirm", "confirm?"}
+DIALOG_DOUBTS = ("êtes-vous sûr", "etes-vous sur", "are you sure")
+
+
+def wordings_of(value, prefix=""):
+    if isinstance(value, dict):
+        for name, child in value.items():
+            yield from wordings_of(child, prefix + "." + name if prefix else name)
+    elif isinstance(value, str):
+        yield prefix, value
+
+
+def rule_dialog_wording(root, files, config):
+    base = os.path.join(root, "assets/vue/i18n")
+    if not os.path.isdir(base):
+        return
+    for language in sorted(os.listdir(base)):
+        folder = os.path.join(base, language)
+        for name in sorted(os.listdir(folder) if os.path.isdir(folder) else []):
+            if not name.endswith(".json"):
+                continue
+            with open(os.path.join(folder, name), encoding="utf-8") as handle:
+                entries = list(wordings_of(json.load(handle)))
+            for key, value in entries:
+                text = value.strip().lower()
+                if text in DIALOG_BARE_WORDS or any(doubt in text for doubt in DIALOG_DOUBTS):
+                    yield "assets/vue/i18n/%s/%s" % (language, name), 1, "%s.%s reads « %s »: a button names its action (verb + object) and a confirmation states its consequence, never OK/Oui/Valider/Confirmer or « Êtes-vous sûr »" % (name[:-5], key, value)
+
+
 PER_FILE = {
     "silent-mutation": rule_silent_mutation,
     "toast-outside-mutation": rule_toast_outside_mutation,
@@ -515,4 +545,5 @@ PER_REPO = {
     "own-transaction-listed": rule_own_transaction_listed,
     "unique-conflict-messages": rule_unique_conflicts,
     "deploy-env": rule_deploy_env,
+    "dialog-wording": rule_dialog_wording,
 }

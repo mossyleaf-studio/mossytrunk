@@ -43,7 +43,7 @@ useFormDirty(dirty, () => form);
                 </FormField>
             </FormSection>
 
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
                 <BaseButton type="submit" :loading="saving">{{ t('events.donationForm.add') }}</BaseButton>
             </FormActions>
