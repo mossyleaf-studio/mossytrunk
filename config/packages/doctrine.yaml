@@ -7,6 +7,7 @@ doctrine:
         types:
             applied_discounts: App\Shared\Infrastructure\Persistence\Doctrine\Type\AppliedDiscountsType
             channel_rates: App\Shared\Infrastructure\Persistence\Doctrine\Type\ChannelRatesType
+            item_moves: App\Stock\Infrastructure\Persistence\Doctrine\Type\ItemMovesType
             takings: App\Order\Infrastructure\Persistence\Doctrine\Type\TakingsType
             release_steps: App\Planning\Infrastructure\Persistence\Doctrine\Type\ReleaseStepsType
             step_template: App\Planning\Infrastructure\Persistence\Doctrine\Type\StepTemplateType

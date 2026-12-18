@@ -84,13 +84,24 @@ onMounted(reload);
         <template #back><BackLink :href="listUrl('/designs')">{{ t('designs.detail.back') }}</BackLink></template>
         <template #actions>
             <template v-if="design">
-                <ConfirmButton v-if="!hasProducts" variant="delete" :label="t('common.delete')" :message="t('designs.detail.deleteMessage', { name: design.name })" @confirm="onRemove" />
+                <ConfirmButton
+                    v-if="!hasProducts"
+                    destructive
+                    variant="delete"
+                    :label="t('common.delete')"
+                    :title="t('designs.detail.deleteTitle', { name: design.name })"
+                    :confirm-label="t('designs.detail.deleteConfirm')"
+                    :message="t('designs.detail.deleteMessage')"
+                    @confirm="onRemove"
+                />
                 <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
                 <ConfirmButton
                     v-if="ready"
                     variant="primary"
                     :label="hasProducts ? t('designs.detail.createNewProducts') : t('designs.detail.validate')"
-                    :confirm-label="t('designs.detail.createProducts')"
+                    :title="t(hasProducts ? 'designs.detail.createTitle' : 'designs.detail.validateTitle', { name: design.name })"
+                    :consequence="t('designs.detail.validateConsequence', { count: pending.length }, pending.length)"
+                    :confirm-label="t('designs.detail.createConfirm', { count: pending.length }, pending.length)"
                     :message="t('designs.detail.validateMessage', { products: productNames })"
                     @confirm="onValidate"
                 />
@@ -143,10 +154,10 @@ onMounted(reload);
             </div>
         </div>
 
-        <FormModal v-model:open="releaseOpen" :title="ownRelease ? t('planning.form.editTitle') : t('planning.form.planTitle')">
+        <FormModal v-model:open="releaseOpen" :context="design?.name" :title="ownRelease ? t('planning.form.editTitle') : t('planning.form.planTitle')">
             <ReleaseForm :owner="{ kind: 'design', id: designId }" :release="ownRelease" @saved="onReleaseSaved" @cancel="releaseOpen = false" />
         </FormModal>
-        <FormModal v-model:open="editOpen" :title="t('designs.detail.editTitle')">
+        <FormModal v-model:open="editOpen" :context="design?.name" :title="t('designs.detail.editTitle')">
             <DesignForm v-if="design" :design="design" :collections="board?.collections ?? []" :submit="update" @saved="onSaved" @cancel="editOpen = false" />
         </FormModal>
     </AppLayout>

@@ -11,6 +11,7 @@ use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
+use App\Shared\Domain\SellableItem;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -110,6 +111,13 @@ class SupplierOrderLine
         $this->orderedQuantity += $other->orderedQuantity;
         $this->totalPrice = $this->totalPrice->add($other->totalPrice);
         $this->receivedQuantity = null === $this->receivedQuantity && null === $other->receivedQuantity ? null : (int) $this->receivedQuantity + (int) $other->receivedQuantity;
+    }
+
+    public function moveTo(ItemKey $to, SellableItem $item): void
+    {
+        $this->productId = $to->productId;
+        $this->variant = $to->variant;
+        $this->label = $item->label();
     }
 
     public function copyInto(SupplierOrder $order, int $position): self

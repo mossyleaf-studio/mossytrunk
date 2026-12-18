@@ -12,8 +12,8 @@
     "toast": {
         "monthly": "Vous déclarez désormais chaque mois.",
         "quarterly": "Vous déclarez désormais chaque trimestre.",
-        "declared": "{period} marquée comme déclarée.",
-        "withdrawn": "Déclaration de {periodLower} annulée."
+        "declared": "Déclaration {period} marquée comme déclarée.",
+        "withdrawn": "Déclaration {period} annulée."
     },
     "status": {
         "declared": "Déclarée",
@@ -27,7 +27,11 @@
     "period": {
         "firstQuarter": "1er trimestre {year}",
         "quarter": "{index}e trimestre {year}",
-        "shortQuarter": "T{index}"
+        "shortQuarter": "T{index}",
+        "ofFirstQuarter": "du 1er trimestre {year}",
+        "ofQuarter": "du {index}e trimestre {year}",
+        "ofMonth": "de {month}",
+        "ofMonthElided": "d'{month}"
     },
     "ledger": {
         "label": "Périodes de l'année",
@@ -48,10 +52,12 @@
         "noSales": "Aucune vente : déclarez tout de même un chiffre d'affaires de 0 €.",
         "withdraw": "Annuler la déclaration",
         "withdrawConfirm": "Annuler la déclaration",
-        "withdrawMessage": "La période repassera « à déclarer » dans MossyTrunk. Cela ne change rien sur urssaf.fr.",
+        "withdrawMessage": "La période repasse « à déclarer » ; rien ne change sur urssaf.fr.",
         "declare": "Marquer comme déclarée ({count} commande) | Marquer comme déclarée ({count} commandes)",
         "payments": "Répartition par moyen de paiement",
-        "noPayment": "Paiement non précisé"
+        "noPayment": "Paiement non précisé",
+        "withdrawTitle": "Annuler la déclaration {period} ?",
+        "keep": "Garder la déclaration"
     },
     "export": {
         "title": "Exporter les commandes",

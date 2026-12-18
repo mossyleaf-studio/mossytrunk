@@ -60,7 +60,7 @@ export default async ({ page, shot }) => {
     await shot('accounting-withdraw-before');
     await slip.getByRole('button', { name: 'Annuler la déclaration' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler la déclaration' }).click();
-    await toast(/Déclaration de .* annulée/);
+    await toast(/^Déclaration .* annulée/);
     await shot('accounting-withdrawn');
     console.log(`proof: withdrawn ${first}, still declared ${second ?? 'none'}`);
 

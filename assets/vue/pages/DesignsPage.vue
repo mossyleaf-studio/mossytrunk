@@ -11,6 +11,7 @@ import DesignIndex from '../components/designs/DesignIndex.vue';
 import DesignRows from '../components/designs/DesignRows.vue';
 import DesignsModals from '../components/designs/DesignsModals.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
+import ListToolbar from '../components/ui/ListToolbar.vue';
 import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
 import WorkbenchCard from '../components/designs/WorkbenchCard.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
@@ -101,22 +102,21 @@ onMounted(reload);
                         </label>
                     </header>
 
-                    <ChoiceGroup v-model="filters.status.value" class="designs-page__statuses" :aria-label="t('designs.filters.status')">
-                        <ToggleGroupItem v-for="value in Object.values(DESIGN_STATUSES)" :key="value" :value="value" class="designs-page__status">
-                            {{ t(`designs.filters.statuses.${value}`) }}
-                            <span class="designs-page__status-count">{{ filters.counts.value[value] }}</span>
-                        </ToggleGroupItem>
-                    </ChoiceGroup>
+                    <ListToolbar :count="t('designs.filters.count', filters.counts.value[filters.status.value])">
+                        <ChoiceGroup v-model="filters.status.value" class="designs-page__statuses" :aria-label="t('designs.filters.status')">
+                            <ToggleGroupItem v-for="value in Object.values(DESIGN_STATUSES)" :key="value" :value="value" class="designs-page__status">
+                                {{ t(`designs.filters.statuses.${value}`) }} <span class="designs-page__status-count">{{ filters.counts.value[value] }}</span>
+                            </ToggleGroupItem>
+                        </ChoiceGroup>
+                    </ListToolbar>
 
-                    <DesignRows v-if="selected" :designs="selected.shown" :empty="emptyShelf" />
+                    <DesignRows v-if="selected" :designs="selected.shown" :empty="emptyShelf" :resettable="filters.searching.value" @reset="filters.reset()" />
                     <template v-else>
                         <div v-for="group in filters.groups.value" :key="group.key" class="designs-page__group">
-                            <h3 class="designs-page__group-title">
-                                <button type="button" class="designs-page__group-link" @click="filters.scope.value = group.key">{{ shelfName(group) }}</button>
-                            </h3>
+                            <h3 class="designs-page__group-title"><button type="button" class="designs-page__group-link" @click="filters.scope.value = group.key">{{ shelfName(group) }}</button></h3>
                             <DesignRows :designs="group.shown" />
                         </div>
-                        <EmptyState v-if="filters.groups.value.length === 0">{{ emptyShelf }}</EmptyState>
+                        <DesignRows v-if="filters.groups.value.length === 0" :designs="[]" :empty="emptyShelf" :resettable="filters.searching.value" @reset="filters.reset()" />
                     </template>
 
                     <ReleaseTimeline
@@ -127,13 +127,13 @@ onMounted(reload);
                         @edit="modals.openRelease()"
                         @cancel="releases.cancelled(selected.collection.name, collectionRelease)"
                     />
-
                     <footer v-if="selected" class="actions-row">
                         <template v-if="selected.collection">
                             <ConfirmButton
-                                :icon="Trash2"
+                                destructive :icon="Trash2"
                                 :label="t('designs.page.removeCollection', { name: selected.collection.name })"
-                                :message="t('designs.page.removeCollectionMessage', { count: selected.designs.length }, selected.designs.length)"
+                                :consequence="t('designs.page.removeCollectionConsequence', { count: selected.designs.length }, selected.designs.length)"
+                                :message="t('designs.page.removeCollectionMessage')" :confirm-label="t('designs.page.removeCollectionConfirm')"
                                 @confirm="onRemoveCollection(selected.collection)"
                             />
                             <BaseButton variant="ghost" @click="modals.openCollection(selected.collection)">{{ t('common.edit') }}</BaseButton>
@@ -142,10 +142,10 @@ onMounted(reload);
                         <BaseButton variant="secondary" @click="modals.newDesign(selected.collection?.id ?? '')">{{ t('designs.page.addDesign') }}</BaseButton>
                         <ConfirmButton
                             v-if="selected.collection?.readyToValidate"
-                            variant="primary"
-                            :label="t('designs.page.validateCollection')"
-                            :confirm-label="t('designs.page.validate')"
-                            :message="t('designs.page.validateCollectionMessage', { name: selected.collection.name, count: selected.open }, selected.open)"
+                            variant="primary" :label="t('designs.page.validateCollection')"
+                            :title="t('designs.page.validateTitle', { name: selected.collection.name })"
+                            :consequence="t('designs.page.validateConsequence', { count: selected.open }, selected.open)"
+                            :message="t('designs.page.validateCollectionMessage')" :confirm-label="t('designs.page.validateConfirm', { count: selected.open }, selected.open)"
                             @confirm="onValidateCollection(selected.collection)"
                         />
                     </footer>

@@ -15,24 +15,27 @@
         "titleFallback": "Commande",
         "back": "Commandes",
         "delete": "Supprimer la commande",
-        "confirmDelete": "Confirmer la suppression",
         "importedFrom": "importée depuis {source}",
         "items": "Articles",
         "amount": "Montant",
         "margin": "Marge",
         "externalReferences": "réf. {source} {references}",
-        "deleteMessage": "Pour une commande saisie par erreur : elle disparaît, et sa sortie de stock aussi, comme si elle n'avait jamais existé. Cette action est définitive.",
+        "deleteMessage": "Pour une commande saisie par erreur : sa sortie de stock est effacée aussi.",
         "refund": "Rembourser",
-        "confirmRefund": "Confirmer le remboursement",
-        "refundMessage": "Le client a rendu ses articles : ils reviennent en stock aujourd'hui et la commande ne compte plus dans le chiffre d'affaires. Elle reste dans l'historique.",
+        "refundMessage": "Elle ne compte plus dans le chiffre d'affaires et reste dans l'historique.",
         "refunded": "Commande remboursée.",
         "refundedOn": "Remboursée le {date}",
         "channel": "canal {channel}",
-        "cancelledOn": "Annulée le {date}"
+        "cancelledOn": "Annulée le {date}",
+        "refundTitle": "Rembourser {reference} ?",
+        "refundConsequence": "{amount} rendus · {count} article remis en stock | {amount} rendus · {count} articles remis en stock",
+        "refundConsequenceNone": "{amount} rendus",
+        "refundConfirm": "Rembourser {amount}",
+        "deleteTitle": "Supprimer {reference} ?"
     },
     "eventFilter": {
         "label": "Événement",
-        "all": "Tous"
+        "all": "Tous les marchés"
     },
     "draft": {
         "quantityOf": "Quantité {line}",
@@ -62,8 +65,8 @@
         "unitPrice": "Prix unitaire",
         "total": "Total",
         "unknownProductHint": "Montant saisi sur le terminal sans produit : il compte dans le chiffre d'affaires, pas dans le stock.",
-        "identify": "Choisir le produit",
-        "split": "Répartir en plusieurs produits"
+        "identify": "Identifier {label}",
+        "split": "Répartir {label}"
     },
     "list": {
         "empty": "Aucune commande.",
@@ -73,18 +76,22 @@
         "total": "Total",
         "payment": "Paiement",
         "reference": "Référence",
-        "count": "{count} commande | {count} commandes",
+        "count": "{count} commande · {total} | {count} commandes · {total}",
         "source": "Source",
         "selectAll": "Tout sélectionner",
         "select": "Sélectionner la commande {reference}",
         "refunded": "Remboursée",
-        "noMatch": "Aucune commande ne correspond.",
+        "noMatch": "Aucune commande ne correspond aux filtres.",
         "unassigned": "{count} article à associer à un produit | {count} articles à associer à un produit",
         "profit": "Bénéfice réel",
         "profitHint": "Total encaissé − coût d'achat − fournitures − frais du canal.",
         "unknownCost": "Coût d'achat inconnu pour {count} ligne | Coût d'achat inconnu pour {count} lignes",
         "selectDay": "Sélectionner les commandes du {day} · {place}",
-        "cancelled": "Annulée"
+        "cancelled": "Annulée",
+        "dayCount": "{count} commande | {count} commandes",
+        "toLink": "{count} à associer",
+        "unknownCostBadge": "Coût inconnu",
+        "note": "Note"
     },
     "margin": {
         "collected": "Encaissé",
@@ -109,7 +116,7 @@
         "title": "Choisir le produit",
         "intro": "Le prix et la date de la vente ne changent pas ; le produit sort du stock comme une vente normale.",
         "line": "{quantity} × montant saisi à",
-        "save": "Associer",
+        "save": "Associer le produit",
         "saved": "Vente associée à « {name} »."
     },
     "merge": {
@@ -119,25 +126,27 @@
         "choose": "Commande à fusionner",
         "none": "Aucune autre commande du même événement et de la même source.",
         "items": "{count} article | {count} articles",
-        "submit": "Fusionner",
+        "submit": "Fusionner les commandes",
         "done": "Commande {reference} fusionnée dans celle-ci."
     },
     "selection": {
         "count": "{count} commande sélectionnée | {count} commandes sélectionnées",
-        "delete": "Supprimer la sélection",
+        "delete": "Supprimer les commandes",
         "confirmDelete": "Supprimer {count} commande ? | Supprimer {count} commandes ?",
-        "deleteMessage": "Pour une commande saisie par erreur : elle disparaît, et sa sortie de stock aussi. Cette action est définitive. | Pour des commandes saisies par erreur : elles disparaissent, et leurs sorties de stock aussi. Cette action est définitive.",
+        "deleteMessage": "Pour une commande saisie par erreur : sa sortie de stock est effacée aussi. | Pour des commandes saisies par erreur : leurs sorties de stock sont effacées aussi.",
         "deleted": "{count} commande supprimée. | {count} commandes supprimées.",
         "addSupply": "Ajouter une fourniture",
         "recompute": "Recalculer les frais du canal",
-        "recomputed": "Frais recalculés pour {count} commande. | Frais recalculés pour {count} commandes."
+        "recomputed": "Frais recalculés pour {count} commande. | Frais recalculés pour {count} commandes.",
+        "deleteConfirm": "Supprimer {count} commande | Supprimer {count} commandes",
+        "summary": "{count} commande sélectionnée · {total} · bénéfice {profit} | {count} commandes sélectionnées · {total} · bénéfice {profit}"
     },
     "filters": {
         "searchLabel": "Rechercher une commande",
         "searchPlaceholder": "N° de commande, date, heure…",
         "unassigned": "{count} commande avec un article sans produit | {count} commandes avec des articles sans produit",
         "allChannels": "Tous les canaux",
-        "channel": "Canal de vente"
+        "channel": "Canal"
     },
     "supplies": {
         "title": "Fournitures",
@@ -156,20 +165,23 @@
         "severalChannels": "Choisissez des commandes d'un seul canal pour leur ajouter une fourniture.",
         "intro": "Ajoute la fourniture à {count} commande du canal {channel}, prise dans le stock. | Ajoute la fourniture à chacune des {count} commandes du canal {channel}, prise dans le stock.",
         "addLine": "Une autre fourniture",
-        "removeLine": "Retirer la fourniture {number}"
+        "removeLine": "Retirer la fourniture {number}",
+        "removeConfirm": "Retirer la fourniture",
+        "submit": "Ajouter la fourniture"
     },
     "postage": {
         "edit": "Modifier l'affranchissement",
         "title": "Affranchissement",
         "amount": "Affranchissement",
         "hint": "Ce que l'envoi a coûté (timbre, étiquette…).",
-        "saved": "Affranchissement enregistré."
+        "saved": "Affranchissement enregistré.",
+        "submit": "Enregistrer l'affranchissement"
     },
     "discounts": {
         "add": "Ajouter une remise",
         "rule": "Remise",
         "hint": "Elle porte sur ce qu'il reste à payer après les autres remises.",
-        "apply": "Appliquer",
+        "apply": "Appliquer la remise",
         "granted": "Remise « {name} » appliquée.",
         "withdraw": "Retirer {label}",
         "withdrawn": "Remise « {name} » retirée."
@@ -183,13 +195,14 @@
         "discountHint": "Une remise du catalogue si elle explique la différence, sinon une remise au nom du service (ex. « Remise SumUp »).",
         "worthLess": "Les produits choisis valent moins que le montant payé : ajoutez-en ou choisissez-en d'autres.",
         "alongWith": "Répartir aussi « {label} » ({amount}) : une même vente payée en plusieurs fois",
-        "save": "Répartir",
+        "save": "Répartir la ligne",
         "saved": "Vente répartie entre les produits choisis."
     },
     "note": {
         "title": "Commentaire",
         "edit": "Modifier le commentaire",
         "empty": "Aucun commentaire.",
-        "saved": "Commentaire enregistré."
+        "saved": "Commentaire enregistré.",
+        "submit": "Enregistrer le commentaire"
     }
 }

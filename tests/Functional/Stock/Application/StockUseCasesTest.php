@@ -33,6 +33,14 @@ use App\Product\Application\MoveVariant\MoveVariantHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Product\Domain\ProductKind;
+use App\Purchasing\Application\CreateSupplier\CreateSupplier;
+use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
+use App\Purchasing\Application\GetSupplierOrder\GetSupplierOrderHandler;
+use App\Purchasing\Application\MergeSupplierOrders\MergeSupplierOrdersHandler;
+use App\Purchasing\Application\PlaceSupplierOrder\PlaceSupplierOrderHandler;
+use App\Purchasing\Application\PurchaseLine;
+use App\Purchasing\Application\ReceiveSupplierOrder\ReceiveSupplierOrderHandler;
+use App\Purchasing\Application\SupplierOrderDraft;
 use App\Reporting\Application\GetEventReport\GetEventReportHandler;
 use App\Reporting\Application\ListEvents\EventSummaryView;
 use App\Reporting\Application\ListEvents\ListEventsHandler;
@@ -54,6 +62,7 @@ use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\ExternalSales;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -533,6 +542,35 @@ final class StockUseCasesTest extends KernelTestCase
         self::assertSame(10, $this->product($hoodie)->onHand);
     }
 
+    #[DataProvider('countingOrders')]
+    public function testAnInventoryCountingBothMovedItemsIsNotExplainedByTheOrdersTakenOnTheOtherItem(bool $shirtFirst): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        $this->restock($this->tshirt, 'S', 10, 9_000);
+        $this->restock($hoodie, 'M', 10, 9_000);
+        $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 3), new RequestedLine($hoodie, 'M', 6)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, $shirtFirst ? [new CountedItem($this->tshirt, 'S', 5), new CountedItem($hoodie, 'M', 3)] : [new CountedItem($hoodie, 'M', 3), new CountedItem($this->tshirt, 'S', 5)]));
+        $hoodies = $this->place('2026-07-11 15:00', [new RequestedLine($hoodie, 'M', 1)]);
+        $this->place('2026-07-11 16:00', [new RequestedLine($this->tshirt, 'S', 2)]);
+        $this->clear();
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $hoodies->id());
+        $this->clear();
+
+        self::assertEquals([4 => 1, 7 => 0], array_column($this->checks()[0]->lines, 'unexplained', 'expected'));
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function countingOrders(): iterable
+    {
+        yield 'shirt counted first' => [true];
+        yield 'hoodie counted first' => [false];
+    }
+
     public function testADismissedInventoryLineIsMovedWithItsItem(): void
     {
         $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
@@ -608,6 +646,74 @@ final class StockUseCasesTest extends KernelTestCase
 
         $this->expectException(NotFound::class);
         self::getContainer()->get(GetProductStockHandler::class)($this->sticker);
+    }
+
+    public function testDeletingAnOrderAfterAMoveIgnoresTheOrdersTakenOnTheTargetBeforeIt(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 7)]));
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 6)]));
+        $this->place('2026-07-10 15:00', [new RequestedLine($hoodie, 'M', 4)]);
+        $this->clear();
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+        $late = $this->place('2026-07-11 18:00', [new RequestedLine($hoodie, 'M', 4)]);
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $late->id());
+        $this->clear();
+
+        self::assertSame(2, $this->product($hoodie)->onHand);
+        self::assertSame([0, 1], array_map(static fn ($check): int => $check->unexplainedUnits, $this->checks()));
+    }
+
+    public function testMergingParcelsAfterAMoveKeepsTheMovedUnits(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        $supplierId = (string) self::getContainer()->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie du Lac'))->id();
+        $first = $this->receivedParcel($supplierId, [new PurchaseLine($this->sticker, null, 7, 700), new PurchaseLine($this->tshirt, 'S', 2, 1_800)]);
+        $second = $this->receivedParcel($supplierId, [new PurchaseLine($this->sticker, null, 1, 100)]);
+        $this->clear();
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+
+        self::getContainer()->get(MergeSupplierOrdersHandler::class)($first, $second);
+        $this->clear();
+
+        self::assertSame([2, 8], [$this->product($hoodie)->onHand, $this->product($this->sticker)->onHand]);
+    }
+
+    public function testMergingParcelsAfterAMoveOntoAnItemOfTheSameParcelAddsTheUnits(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        $supplierId = (string) self::getContainer()->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie du Lac'))->id();
+        $first = $this->receivedParcel($supplierId, [new PurchaseLine($hoodie, 'M', 3, 3_000), new PurchaseLine($this->tshirt, 'S', 2, 1_800)]);
+        $second = $this->receivedParcel($supplierId, [new PurchaseLine($this->sticker, null, 1, 100)]);
+        $this->clear();
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+
+        self::getContainer()->get(MergeSupplierOrdersHandler::class)($first, $second);
+        $this->clear();
+
+        self::assertSame(5, $this->product($hoodie)->onHand);
+        $lines = self::getContainer()->get(GetSupplierOrderHandler::class)($first)->lines;
+        self::assertSame([['Hoodie — M', 5, 4_800], ['Sticker', 1, 100]], array_map(static fn (array $line): array => [$line['label'], $line['orderedQuantity'], $line['totalPrice']], $lines));
+    }
+
+    /**
+     * @param list<PurchaseLine> $lines
+     */
+    private function receivedParcel(string $supplierId, array $lines): string
+    {
+        $orderId = (string) self::getContainer()->get(PlaceSupplierOrderHandler::class)(new SupplierOrderDraft($supplierId, new \DateTimeImmutable('2026-07-01'), $lines));
+        $received = [];
+        foreach (self::getContainer()->get(GetSupplierOrderHandler::class)($orderId)->lines as $line) {
+            $received[$line['id']] = $line['orderedQuantity'];
+        }
+        self::getContainer()->get(ReceiveSupplierOrderHandler::class)($orderId, $received);
+
+        return $orderId;
     }
 
     private function restock(string $productId, ?string $variant, int $quantity, int $totalPaid): void

@@ -54,8 +54,10 @@ async function onSubmit() {
             <StatusBadge v-else-if="declination.ready" tone="success">{{ t('designs.declination.ready') }}</StatusBadge>
             <StatusBadge v-else tone="warning">{{ t('designs.declination.toAdapt', { count: declination.adaptations.length - declination.doneAdaptations.length }) }}</StatusBadge>
             <ConfirmButton
+                destructive
                 :icon="Trash2"
                 :label="t('designs.declination.withdraw', { name: declination.gabarit.name })"
+                :confirm-label="t('designs.declination.withdrawConfirm')"
                 :message="t(declination.productId ? 'designs.declination.withdrawProducedMessage' : 'designs.declination.withdrawMessage', { product: declination.displayName })"
                 @confirm="emit('withdraw')"
             />

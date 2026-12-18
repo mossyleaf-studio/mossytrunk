@@ -8,7 +8,6 @@ import BaseCard from '../components/ui/BaseCard.vue';
 import FormModal from '../components/ui/FormModal.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import MoneyAmount from '../components/ui/MoneyAmount.vue';
-import StatusBadge from '../components/ui/StatusBadge.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import StockBadge from '../components/products/StockBadge.vue';
 import ChannelPriceForm from '../components/channels/ChannelPriceForm.vue';
@@ -124,7 +123,7 @@ onMounted(reload);
                 <div><dt>{{ t('products.detail.reference') }}</dt><dd>{{ product.reference }}</dd></div>
                 <div><dt>{{ t('products.detail.type') }}</dt><dd>{{ product.typeName }}</dd></div>
                 <div><dt>{{ t('products.detail.variants') }}</dt><dd>{{ product.variants.join(', ') || t('products.single') }}</dd></div>
-                <div v-if="supply"><dt>{{ t('products.form.kind') }}</dt><dd><StatusBadge :title="t('products.detail.supplyHint')">{{ t('products.detail.supply') }}</StatusBadge></dd></div>
+                <div v-if="supply"><dt>{{ t('products.form.kind') }}</dt><dd><span :title="t('products.detail.supplyHint')">{{ t('products.detail.supply') }}</span></dd></div>
                 <div v-if="!supply"><dt>{{ mainPriceLabel }}</dt><dd><MoneyAmount :cents="product.sellingPrice" /></dd></div>
                 <div v-for="channel in supply ? [] : otherChannelsOf(channels)" :key="channel.id">
                     <dt>{{ t('products.form.channelPrice', { channel: channel.name }) }}</dt>
@@ -191,10 +190,10 @@ onMounted(reload);
             </div>
         </div>
 
-        <FormModal v-model:open="editOpen" :title="t('products.page.editTitle')">
+        <FormModal v-model:open="editOpen" size="lg" :context="product?.displayName" :title="t('products.page.editTitle')">
             <ProductForm v-if="product" :product="product" :channels="channels" :submit="(payload) => update(productId, payload)" @saved="onSaved" @cancel="editOpen = false" />
         </FormModal>
-        <FormModal v-model:open="channelPriceOpen" :title="t('channels.prices.editTitle', { name: product?.displayName ?? '', channel: pricingChannel?.name ?? '' })">
+        <FormModal v-model:open="channelPriceOpen" size="sm" :context="product?.displayName" :title="t('channels.prices.editTitle', { channel: pricingChannel?.name ?? '' })">
             <ChannelPriceForm
                 v-if="channelPriceOpen && product && pricingChannel && mainChannel"
                 :key="pricingChannel.id"
@@ -206,7 +205,7 @@ onMounted(reload);
                 @cancel="channelPriceOpen = false"
             />
         </FormModal>
-        <FormModal v-model:open="restockOpen" :title="t('products.page.restockTitle', { name: product?.displayName ?? '' })">
+        <FormModal v-model:open="restockOpen" :context="product?.displayName" :title="t('products.page.restockTitle')">
             <RestockForm v-if="product" :product="product" :submit="restock" @saved="onRestocked" @cancel="restockOpen = false" />
         </FormModal>
     </AppLayout>

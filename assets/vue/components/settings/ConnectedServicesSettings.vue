@@ -82,7 +82,7 @@ const {
         :update="services.update"
         @saved="onSaved"
     />
-    <BaseModal v-model:open="linkerOpen" :title="linking ? t('settings.connected.itemsOf', { label: linking.service.label }) : t('settings.connected.items')">
+    <BaseModal v-model:open="linkerOpen" size="lg" :context="linking?.service.label" :title="t('settings.connected.items')">
         <ExternalItemLinker
             v-if="linking"
             :label="linking.service.label"

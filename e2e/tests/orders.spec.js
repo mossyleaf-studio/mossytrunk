@@ -1,8 +1,9 @@
 import { test, expect } from './support/test.js';
+import { pickOption } from './support/multiSelect.js';
 import { fillDate } from './support/date.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
-import { createDiscountRule, createEvent, createProduct } from './support/api.js';
+import { createDiscountRule, createEvent, createProduct, placeOrder } from './support/api.js';
 
 test('place an order with automatic bundle discount', async ({ page, request }) => {
     const event = await createEvent(request);
@@ -98,7 +99,7 @@ test('place a gift on a channel without events with a comment, then edit the com
     const reference = (await toast.textContent()).match(/CMD-\d{8}-\w{6}/)[0];
     await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
     const row = page.getByRole('row').filter({ hasText: reference });
-    await expect(row).toContainText('Cadeau pour Léa');
+    await expect(row.getByRole('img', { name: 'Cadeau pour Léa' })).toBeVisible();
 
     await row.getByRole('link', { name: reference }).click();
     await expect(page.locator('.app-layout__meta')).toContainText(`canal ${gifts}`);
@@ -136,7 +137,7 @@ test('search orders by number, date and time', async ({ page, request }) => {
     await expect(rows(morning)).toHaveCount(0);
 
     await search.fill('pas une commande');
-    await expect(page.getByText('Aucune commande ne correspond.')).toBeVisible();
+    await expect(page.getByText('Aucune commande ne correspond aux filtres.')).toBeVisible();
 });
 
 test('delete an order from its detail page', async ({ page, request }) => {
@@ -149,7 +150,10 @@ test('delete an order from its detail page', async ({ page, request }) => {
 
     await page.goto(`/orders/${order.id}`);
     await page.getByRole('button', { name: 'Supprimer la commande' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer la suppression' }).click();
+    const confirm = page.getByRole('alertdialog', { name: `Supprimer ${order.reference} ?` });
+    const remove = confirm.getByRole('button', { name: 'Supprimer la commande' });
+    await expect(remove).toHaveClass(/button--danger/);
+    await remove.click();
 
     await expect(page).toHaveURL(/\/orders$/);
     await expect(page.getByRole('row').filter({ hasText: order.reference })).toHaveCount(0);
@@ -165,7 +169,11 @@ test('refund an order: it stays in the history and its items come back to stock'
 
     await page.goto(`/orders/${order.id}`);
     await page.getByRole('button', { name: 'Rembourser' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer le remboursement' }).click();
+    const confirm = page.getByRole('alertdialog', { name: `Rembourser ${order.reference} ?` });
+    await expect(confirm).toContainText(/8,00\s€ rendus · 2 articles remis en stock/);
+    const refund = confirm.getByRole('button', { name: /^Rembourser 8,00\s€$/ });
+    await expect(refund).not.toHaveClass(/button--danger/);
+    await refund.click();
 
     await expect(page.getByText(/Remboursée le/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Rembourser' })).toHaveCount(0);
@@ -207,8 +215,8 @@ test('delete several orders from the list', async ({ page, request }) => {
     await page.getByRole('checkbox', { name: `Sélectionner la commande ${first.reference}` }).check();
     await page.getByRole('checkbox', { name: `Sélectionner la commande ${second.reference}` }).check();
     await expect(page.getByRole('region', { name: 'Sélection' })).toContainText('2 commandes sélectionnées');
-    await page.getByRole('button', { name: 'Supprimer la sélection' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer 2 commandes ?' }).click();
+    await page.getByRole('button', { name: 'Supprimer les commandes' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer 2 commandes' }).click();
 
     await expect(page.getByTestId('toast')).toContainText('2 commandes supprimées.');
     await expect(page.getByRole('row').filter({ hasText: first.reference })).toHaveCount(0);
@@ -229,7 +237,7 @@ test('filter orders by sales channel', async ({ page, request }) => {
     const deposit = await place(shows);
 
     await page.goto('/orders');
-    await choose(page, page.getByRole('combobox', { name: 'Canal de vente' }), gifts.name);
+    await pickOption(page, 'Canal', gifts.name);
     await expect(page.getByRole('row').filter({ hasText: gift.reference })).toBeVisible();
     await expect(page.getByRole('row').filter({ hasText: deposit.reference })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`channel=${gifts.id}`));
@@ -259,12 +267,21 @@ test('closing the order form asks first once something is typed', async ({ page,
     await expect(form.getByRole('listitem').filter({ hasText: sticker.name })).toBeVisible();
 
     await page.mouse.click(4, 4);
-    await expect(confirm).toBeVisible();
-    await confirm.getByRole('button', { name: 'Continuer la saisie' }).click();
+    await expect(modal).toBeVisible();
+    await expect(confirm).toHaveCount(0);
 
     await modal.getByRole('button', { name: 'Fermer' }).click();
     await expect(confirm).toBeVisible();
-    await confirm.getByRole('button', { name: 'Abandonner' }).click();
+    await confirm.getByRole('button', { name: 'Abandonner la saisie' }).click();
+    await expect(modal).toHaveCount(0);
+});
+
+test('the order form has a cancel button that closes it', async ({ page }) => {
+    await page.goto('/orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const modal = page.getByRole('dialog', { name: 'Nouvelle commande' });
+
+    await modal.getByRole('button', { name: 'Annuler' }).click();
     await expect(modal).toHaveCount(0);
 });
 
@@ -324,4 +341,72 @@ test('asks before the Back button drops a half-typed order, and keeps it when re
 
     await expect(page).toHaveURL(/\/orders$/);
     await expect(form.getByText(sticker.name)).toBeVisible();
+});
+
+test('ticking orders swaps the toolbar for a bar summing them, and a refunded order has one pill and no profit', async ({ page, request }) => {
+    const event = await createEvent(request);
+    const sticker = await createProduct(request, { name: unique('Sticker'), sellingPrice: 400, buyingPrice: 100 });
+    const placed = [];
+    for (const time of ['10:00', '11:00', '12:00']) {
+        const response = await request.post('/api/orders', {
+            data: { placedAt: `${event.startDate}T${time}`, lines: [{ productId: sticker.id, variant: null, quantity: 1 }] },
+        });
+        placed.push(await response.json());
+    }
+    const [first, second, refunded] = placed;
+    await request.post(`/api/orders/${refunded.id}/refund`);
+
+    await page.goto(`/orders?event=${event.id}`);
+    const toolbar = page.getByLabel('Rechercher une commande');
+    await expect(page.getByRole('row').filter({ hasText: refunded.reference }).getByText('Remboursée')).toHaveCount(1);
+    await expect(page.getByRole('row').filter({ hasText: refunded.reference }).locator('.status-badge')).toHaveCount(1);
+
+    await page.getByRole('checkbox', { name: `Sélectionner la commande ${first.reference}` }).check();
+    await page.getByRole('checkbox', { name: `Sélectionner la commande ${second.reference}` }).check();
+    const bar = page.getByRole('region', { name: 'Sélection' });
+    await expect(bar).toContainText('2 commandes sélectionnées');
+    await expect(bar).toContainText('8,00');
+    await expect(bar).toContainText('6,00');
+    await expect(toolbar).toHaveCount(0);
+
+    await bar.getByRole('button', { name: 'Désélectionner' }).click();
+    await expect(bar).toHaveCount(0);
+    await expect(toolbar).toBeVisible();
+});
+
+test('filters that hide every order say so and can be cleared', async ({ page, request }) => {
+    const event = await createEvent(request);
+    const sticker = await createProduct(request, { name: unique('Sticker') });
+    const response = await request.post('/api/orders', {
+        data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: sticker.id, variant: null, quantity: 1 }] },
+    });
+    const order = await response.json();
+
+    await page.goto(`/orders?event=${event.id}`);
+    await page.getByLabel('Rechercher une commande').fill('zzzz-introuvable');
+    await expect(page.getByText('Aucune commande ne correspond aux filtres.')).toBeVisible();
+    await page.getByRole('button', { name: 'Effacer les filtres' }).click();
+    await expect(page.getByRole('row').filter({ hasText: order.reference })).toBeVisible();
+});
+
+test('the table header stays visible while a 100-row page scrolls', async ({ page, request }) => {
+    const event = await createEvent(request);
+    const sticker = await createProduct(request, { name: unique('Sticker') });
+    for (let minute = 0; minute < 60; minute += 1) {
+        await placeOrder(request, `${event.startDate}T10:${String(minute).padStart(2, '0')}`, [{ product: sticker }]);
+    }
+
+    await page.goto(`/orders?event=${event.id}&perPage=100`);
+    const header = page.getByRole('columnheader', { name: 'Total' });
+    await expect(header).toBeInViewport();
+    const stays = () => page.locator('.data-table__viewport').evaluate((viewport) => {
+        const top = viewport.getBoundingClientRect().top;
+        const head = viewport.querySelector('thead th').getBoundingClientRect().top;
+        return { scrolled: viewport.scrollTop, offset: Math.abs(head - top) };
+    });
+    expect((await stays()).scrolled).toBe(0);
+    await page.locator('.data-table__viewport').evaluate((viewport) => { viewport.scrollTop = viewport.scrollHeight; });
+    const after = await stays();
+    expect(after.scrolled).toBeGreaterThan(0);
+    expect(after.offset).toBeLessThan(2);
 });

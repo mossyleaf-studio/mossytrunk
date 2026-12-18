@@ -52,7 +52,7 @@ test('renumber the existing supplier orders, oldest first, after a confirmation'
     await expect(dialog).toContainText(/Exemple ACH-\d{5}/);
     await dialog.getByRole('radio', { name: /Renuméroter aussi l'existant/ }).click();
     await dialog.getByRole('button', { name: 'Enregistrer' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Renuméroter' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Renuméroter les commandes' }).click();
 
     await expect(page.getByTestId('toast')).toContainText(/Format des commandes fournisseur enregistré : \d+ références? renumérotées?\./);
     await page.goto(`/supplier-orders/${(await order.json()).id}`);

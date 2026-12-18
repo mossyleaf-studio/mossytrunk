@@ -131,7 +131,7 @@ test('a step lasts half days and can count per design, in the settings and on th
     await dialog.getByRole('button', { name: 'Ajouter une étape' }).click();
     await dialog.getByRole('textbox', { name: "Nom de l'étape 2" }).fill('Vernis');
     await setDays(dialog, 2, '0,5');
-    await dialog.getByRole('button', { name: 'Planifier', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Planifier la sortie', exact: true }).click();
     await expect(page.getByTestId('toast')).toContainText(`Sortie de « ${collection} » planifiée.`);
 
     const step = (label) => shelf.getByRole('region', { name: 'Planning de sortie' }).getByRole('listitem').filter({ hasText: label });
@@ -153,7 +153,7 @@ test('plan a collection release on an event, tick a step, move it to a date, the
     await choose(page, dialog.getByRole('combobox', { name: 'Événement' }), event.name);
     await expect(dialog.getByRole('textbox', { name: "Nom de l'étape 1" })).toHaveValue('Dessins');
     await expect(dialog.getByRole('textbox', { name: "Nom de l'étape 3" })).toHaveValue('Photos');
-    await dialog.getByRole('button', { name: 'Planifier', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Planifier la sortie', exact: true }).click();
     await expect(page.getByTestId('toast')).toContainText(`Sortie de « ${collection} » planifiée.`);
 
     const timeline = shelf.getByRole('region', { name: 'Planning de sortie' });
@@ -174,7 +174,7 @@ test('plan a collection release on an event, tick a step, move it to a date, the
     await edit.getByRole('radio', { name: 'Une date' }).click();
     await fillDate(edit.getByRole('group', { name: 'Date de sortie' }), day);
     await setDays(edit, 3, 2);
-    await edit.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await edit.getByRole('button', { name: 'Enregistrer la sortie', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Sortie de « ${collection} » modifiée.`);
 
     await expect(timeline).toContainText(dayBefore(day, 0));
@@ -212,7 +212,7 @@ test('a design follows its collection release until it is planned on its own', a
     const dialog = page.getByRole('dialog', { name: 'Planifier la sortie' });
     await expect(dialog.getByRole('textbox', { name: "Nom de l'étape 1" })).toHaveValue('Croquis');
     await fillDate(dialog.getByRole('group', { name: 'Date de sortie' }), day);
-    await dialog.getByRole('button', { name: 'Planifier', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Planifier la sortie', exact: true }).click();
     await expect(page.getByTestId('toast')).toContainText(`Sortie de « ${design.name} » planifiée.`);
 
     await expect(page.getByText(`Sortie de la collection ${collection.name}`)).toHaveCount(0);
@@ -231,7 +231,7 @@ test('a design without collection plans its own release', async ({ page, request
     const dialog = page.getByRole('dialog', { name: 'Planifier la sortie' });
     const day = uniqueDay();
     await fillDate(dialog.getByRole('group', { name: 'Date de sortie' }), day);
-    await dialog.getByRole('button', { name: 'Planifier', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Planifier la sortie', exact: true }).click();
     await expect(page.getByTestId('toast')).toContainText(`Sortie de « ${design.name} » planifiée.`);
 
     const timeline = page.getByRole('region', { name: 'Planning de sortie' });
@@ -394,7 +394,7 @@ test('a design moved out of its collection stops following its release', async (
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Modifier le design' });
     await choose(page, dialog.getByRole('combobox', { name: 'Collection' }), 'Sans collection');
-    await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Enregistrer le design', exact: true }).click();
 
     await expect(page.getByText(`Sortie de la collection ${collection.name}`)).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Planning de sortie' })).toHaveCount(0);
@@ -413,7 +413,7 @@ test('the release form shows a domain error and keeps a past event when editing'
 
     await dialog.getByRole('button', { name: 'Ajouter une étape' }).click();
     await dialog.getByRole('textbox', { name: "Nom de l'étape 2" }).fill('Croquis');
-    await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Enregistrer la sortie', exact: true }).click();
     await expect(dialog).toContainText('L\'étape « Croquis » est en double.');
 });
 

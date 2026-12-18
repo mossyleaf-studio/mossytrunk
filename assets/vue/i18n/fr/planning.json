@@ -25,17 +25,20 @@
         "noEvent": "Aucun événement à venir.",
         "steps": "Étapes",
         "stepsHint": "Dans l'ordre : la dernière étape se termine la veille de la date, ou le jour où tout doit être prêt pour un événement.",
-        "plan": "Planifier"
+        "plan": "Planifier la sortie",
+        "save": "Enregistrer la sortie"
     },
     "timeline": {
         "label": "Planning de sortie",
         "releaseOn": "Sortie le {day}",
-        "edit": "Modifier la sortie",
+        "edit": "Modifier la sortie du {day}",
         "cancel": "Annuler la sortie",
-        "cancelMessage": "Le planning et ses étapes cochées seront supprimés.",
+        "cancelMessage": "Le planning et ses étapes cochées sont supprimés.",
         "noSteps": "Aucune étape à préparer.",
         "perDesign": "· {total} jour au total ({days} par design) | · {total} jours au total ({days} par design)",
-        "waiting": "· attente (production, livraison…)"
+        "waiting": "· attente (production, livraison…)",
+        "cancelTitle": "Annuler la sortie du {day} ?",
+        "keep": "Garder la sortie"
     },
     "states": {
         "done": "Fait",
@@ -73,8 +76,9 @@
             "notePlaceholder": "Ex. stickers holo",
             "leadTime": "Délai de commande (jours)",
             "leadTimeHint": "Pré-rempli avec le délai du fournisseur.",
-            "submit": "Préparer",
-            "event": "Événement"
+            "submit": "Préparer le réassort",
+            "event": "Événement",
+            "save": "Enregistrer le réassort"
         },
         "item": {
             "title": "Commander chez {supplier}",
@@ -82,9 +86,11 @@
             "target": "Pour le {day}",
             "ordered": "Commandé",
             "order": "Passer la commande",
-            "edit": "Modifier le réassort",
-            "cancel": "Supprimer le réassort",
-            "cancelMessage": "Le réassort sera retiré du planning."
+            "edit": "Modifier le réassort {supplier}",
+            "cancel": "Supprimer le réassort {supplier}",
+            "cancelMessage": "Le réassort sera retiré du planning.",
+            "confirmCancel": "Supprimer le réassort",
+            "cancelTitle": "Supprimer le réassort de {item} ?"
         },
         "states": {
             "late": "En retard",

@@ -16,9 +16,11 @@ const { t } = useI18n();
 
 defineProps({
     title: { type: String, required: true },
-    message: { type: String, default: undefined },
+    consequence: { type: String, default: undefined },
+    message: { type: String, required: true },
     confirmLabel: { type: String, default: undefined },
     cancelLabel: { type: String, default: undefined },
+    destructive: { type: Boolean, default: false },
 });
 const open = defineModel('open', { type: Boolean, required: true });
 const emit = defineEmits(['confirm', 'closeAutoFocus']);
@@ -30,10 +32,11 @@ const emit = defineEmits(['confirm', 'closeAutoFocus']);
             <AlertDialogOverlay class="modal modal--dialog modal--alert">
                 <AlertDialogContent class="modal__panel" @close-auto-focus="emit('closeAutoFocus', $event)">
                     <AlertDialogTitle class="modal__title">{{ title }}</AlertDialogTitle>
-                    <AlertDialogDescription class="confirm-dialog__message">{{ message ?? t('ui.confirm.message') }}</AlertDialogDescription>
+                    <p v-if="consequence" class="confirm-dialog__consequence">{{ consequence }}</p>
+                    <AlertDialogDescription class="confirm-dialog__message">{{ message }}</AlertDialogDescription>
                     <div class="actions-row confirm-dialog__actions">
                         <AlertDialogCancel as-child><BaseButton variant="ghost">{{ cancelLabel ?? t('common.cancel') }}</BaseButton></AlertDialogCancel>
-                        <AlertDialogAction as-child><BaseButton variant="danger" @click="emit('confirm')">{{ confirmLabel ?? t('ui.confirm.action') }}</BaseButton></AlertDialogAction>
+                        <AlertDialogAction as-child><BaseButton :variant="destructive ? 'danger' : 'primary'" @click="emit('confirm')">{{ confirmLabel }}</BaseButton></AlertDialogAction>
                     </div>
                 </AlertDialogContent>
             </AlertDialogOverlay>
@@ -42,6 +45,7 @@ const emit = defineEmits(['confirm', 'closeAutoFocus']);
 </template>
 
 <style>
-.confirm-dialog__message { margin: 0; color: var(--color-muted); }
-.confirm-dialog__actions { margin-top: var(--space-2); }
+.confirm-dialog__consequence { flex: none; margin: 0; font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.confirm-dialog__message { min-height: 0; margin: 0; overflow-y: auto; color: var(--color-muted); font-size: var(--font-size-md); }
+.confirm-dialog__actions { flex: none; padding-top: var(--space-3); }
 </style>

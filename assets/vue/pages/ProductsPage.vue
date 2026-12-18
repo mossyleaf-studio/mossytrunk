@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { Tags } from '@lucide/vue';
+import { Toggle } from 'reka-ui';
+import { PackageMinus, Tags, TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import PageMenu from '../components/layout/PageMenu.vue';
@@ -19,6 +20,7 @@ import ProductTypesModal from '../components/products/ProductTypesModal.vue';
 import RestockForm from '../components/products/RestockForm.vue';
 import StockHistory from '../components/products/StockHistory.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
+import FilterTags from '../components/ui/FilterTags.vue';
 import SelectionBar from '../components/ui/SelectionBar.vue';
 import { KINDS, useProductFilters } from '../composables/useProductFilters.js';
 import { useProducts } from '../composables/useProducts.js';
@@ -33,8 +35,16 @@ import { useSaved } from '../composables/useSaved.js';
 import { typeColors } from '../composables/useTypeColor.js';
 
 const { products, activeProducts, loadError, load, create, update, batchUpdate, removeSelected, moveVariant, remove, archive, restore } = useProducts();
-const { types, activeTypes, load: loadTypes, allVariantsOf } = useProductTypes();
-const filters = useProductFilters(products, types, activeTypes);
+const { types, activeTypes, load: loadTypes } = useProductTypes();
+const colors = computed(() => typeColors(types.value));
+const filters = useProductFilters(products, types, activeTypes, colors);
+const productTags = computed(() => filters.tags.value.map((tag) => ({
+    filter: t(`products.filters.${tag.filter}`),
+    value: tag.value,
+    label: tag.label,
+    color: tag.color,
+    kind: tag.filter,
+})));
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
@@ -43,7 +53,6 @@ const { channels, loadError: channelsError, load: loadChannels } = useSalesChann
 const listError = firstError(loadError, channelsError);
 const reloadList = () => Promise.all([load(), loadChannels()]);
 
-const colors = computed(() => typeColors(types.value));
 const modalOpen = ref(false);
 const typesOpen = ref(false);
 const batchOpen = ref(false);
@@ -139,19 +148,42 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
         <BaseCard>
             <ProductFilters
                 v-model:kind="filters.kind.value"
-                v-model:type-id="filters.typeId.value"
+                v-model:type-ids="filters.typeIds.value"
                 v-model:variants="filters.variants.value"
                 v-model:archived="filters.archived.value"
-                :archived-count="filters.archivedCount.value"
-                :variant-options="allVariantsOf(filters.typeId.value)"
                 v-model:search="filters.search.value"
-                v-model:missing-cost="filters.missingCost.value"
-                v-model:low-stock="filters.lowStock.value"
-                :low-stock-count="filters.lowStockCount.value"
-                :types="filters.typesOfKind.value"
-                :missing-cost-count="filters.missingCostCount.value"
-                :type-colors="colors"
-            />
+                :archived-count="filters.archivedCount.value"
+                :type-options="filters.typeOptions.value"
+                :variant-options="filters.variantOptions.value"
+                :count="t('products.list.count', filters.filtered.value.length)"
+                :result-label="t('products.list.count', filters.filtered.value.length)"
+                :selecting="filters.selectedIds.value.length > 0"
+            >
+                <template #selection>
+                    <SelectionBar :summary="t('products.selection.count', filters.selectedIds.value.length)" @clear="filters.clearSelection">
+                        <BaseButton variant="secondary" @click="batchOpen = true">{{ t('products.selection.edit') }}</BaseButton>
+                        <ConfirmButton
+                            variant="danger"
+                            destructive
+                            :label="t('products.selection.delete')"
+                            :title="t('products.selection.confirmDelete', filters.selectedIds.value.length)"
+                            :confirm-label="t('products.selection.deleteConfirm', filters.selectedIds.value.length)"
+                            :message="t('products.selection.deleteMessage')"
+                            @confirm="onRemoveSelected"
+                        />
+                    </SelectionBar>
+                </template>
+            </ProductFilters>
+            <FilterTags :tags="productTags" @remove="filters.removeTag" @clear="filters.clearTags">
+                <Toggle v-if="filters.lowStockCount.value > 0 || filters.lowStock.value" v-model="filters.lowStock.value" class="chip chip--warning">
+                    <PackageMinus size="0.875rem" aria-hidden="true" />
+                    {{ t('products.filters.lowStock', filters.lowStockCount.value) }}
+                </Toggle>
+                <Toggle v-if="filters.missingCostCount.value > 0 || filters.missingCost.value" v-model="filters.missingCost.value" class="chip chip--warning">
+                    <TriangleAlert size="0.875rem" aria-hidden="true" />
+                    {{ t('products.filters.missingCost', filters.missingCostCount.value) }}
+                </Toggle>
+            </FilterTags>
             <section v-if="filters.kind.value === KINDS.article && shownPotential.units > 0" class="products-page__potential" :aria-label="t('stock.potential.filtered')">
                 <StockPotential :potential="shownPotential" :with-note="false" />
             </section>
@@ -161,11 +193,13 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
                 :stock-variants="filters.variants.value"
                 :channels="channels"
                 :priced="filters.kind.value === KINDS.article"
+                :filtered="filters.filtering.value"
                 :all-selected="filters.allVisibleSelected.value"
                 :type-colors="colors"
                 :error="listError"
                 :selected-id="modalOpen ? editing?.id ?? null : null"
                 @retry="reloadList"
+                @reset="filters.reset"
                 @toggle-all="filters.toggleAllVisible"
                 @edit="openEdit"
                 @move="moving = $event"
@@ -177,31 +211,20 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
             />
         </BaseCard>
 
-        <SelectionBar :count="filters.selectedIds.value.length" :summary="t('products.selection.count', filters.selectedIds.value.length)" @clear="filters.clearSelection">
-            <BaseButton @click="batchOpen = true">{{ t('products.selection.edit') }}</BaseButton>
-            <ConfirmButton
-                variant="danger"
-                :label="t('products.selection.delete')"
-                :confirm-label="t('products.selection.confirmDelete', filters.selectedIds.value.length)"
-                :message="t('products.selection.deleteMessage')"
-                @confirm="onRemoveSelected"
-            />
-        </SelectionBar>
-
-        <FormModal v-model:open="modalOpen" :title="modalTitle">
+        <FormModal v-model:open="modalOpen" size="lg" :context="editing?.displayName" :title="modalTitle">
             <ProductForm :product="editing" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
         </FormModal>
-        <FormModal v-model:open="moveOpen" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
+        <FormModal v-model:open="moveOpen" size="lg" :context="moving?.displayName" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
             <MoveVariantForm v-if="moving" :product="moving" :products="activeProducts" :submit="(payload) => moveVariant(moving.id, payload)" @moved="onMoved" @cancel="moving = null" />
         </FormModal>
-        <FormModal v-model:open="restockOpen" :title="t('products.page.restockTitle', { name: restocking?.displayName ?? '' })">
+        <FormModal v-model:open="restockOpen" :context="restocking?.displayName" :title="t('products.page.restockTitle')">
             <RestockForm v-if="restocking" :product="restocking" :submit="restock" @saved="onRestocked" @cancel="restocking = null" />
         </FormModal>
-        <BaseModal v-model:open="historyOpen" :title="t('products.page.stockTitle', { name: viewingStock?.displayName ?? '' })">
+        <BaseModal v-model:open="historyOpen" size="lg" :context="viewingStock?.displayName" :title="t('products.page.stockTitle')">
             <StockHistory v-if="viewingStock" :product="viewingStock" />
         </BaseModal>
         <ProductTypesModal v-model:open="typesOpen" @saved="onTypeSaved" @renamed="load" @changed="load" />
-        <FormModal v-model:open="batchOpen" :title="t('products.page.batchTitle')" :focus-field="false">
+        <FormModal v-model:open="batchOpen" size="lg" :context="t('products.selection.count', filters.selectedIds.value.length)" :title="t('products.page.batchTitle')" :focus-field="false">
             <ProductBatchForm :count="filters.selectedIds.value.length" :products="selectedProducts" :channels="channels" :submit="submitBatch" @saved="onBatchSaved" @cancel="batchOpen = false" />
         </FormModal>
     </AppLayout>

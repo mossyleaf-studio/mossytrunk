@@ -82,9 +82,9 @@ useFormDirty(dirty, () => [supplierId.value, note.value, leadDays.value, eventId
                     <BaseNumberField v-model="leadDays" :min="1" :label="t('planning.restock.form.leadTime')" class="control--short" />
                 </FormField>
             </FormSection>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ restock ? t('common.save') : t('planning.restock.form.submit') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ restock ? t('planning.restock.form.save') : t('planning.restock.form.submit') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

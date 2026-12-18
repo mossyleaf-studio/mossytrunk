@@ -7,9 +7,9 @@ namespace App\Stock\Application;
 use App\Order\Domain\Taking;
 use App\Shared\Domain\ItemKey;
 use App\Stock\Domain\StockCheck;
+use App\Stock\Domain\StockCheckLine;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockItem;
-use Symfony\Component\Uid\Ulid;
 
 final readonly class CountedGap
 {
@@ -20,36 +20,37 @@ final readonly class CountedGap
     }
 
     /**
-     * @param list<array{Ulid, int}> $moments
-     * @param list<string>           $own
+     * @param list<array{Taking, int}> $moments
+     * @param list<string>             $own
      */
     public function shift(StockItem $stock, ItemKey $key, array $moments, array $own): void
     {
         $net = [];
         $counting = [];
-        foreach ($moments as [$moment, $units]) {
-            $check = $this->countingAfter($key, $moment);
-            if (null !== $check) {
-                $counting[(string) $check->id()] = $check;
-                $net[(string) $check->id()] = ($net[(string) $check->id()] ?? 0) + $units;
+        foreach ($moments as [$taking, $units]) {
+            $found = $this->countingAfter($key, $taking);
+            if (null !== $found) {
+                $id = \sprintf('%s|%s', $found[0]->id(), $found[1]->id());
+                $counting[$id] = $found;
+                $net[$id] = ($net[$id] ?? 0) + $units;
             }
         }
         ksort($net);
         foreach ($net as $id => $units) {
-            $this->shiftOn($stock, $key, $counting[$id], $units, $own);
+            $this->shiftOn($stock, $key, $counting[$id][0], $counting[$id][1], $units, $own);
         }
     }
 
     /**
      * @param list<string> $own
      */
-    private function shiftOn(StockItem $stock, ItemKey $key, StockCheck $check, int $units, array $own): void
+    private function shiftOn(StockItem $stock, ItemKey $key, StockCheck $check, StockCheckLine $line, int $units, array $own): void
     {
-        $later = $this->laterTakings->after($check, $key, $stock->product()->isSupply(), $own);
+        $later = $this->laterTakings->after($check, $key, $stock->product()->isSupply(), $own, $line);
         if ($units > 0) {
-            $this->widen($stock, $key, $check, $units, $later, $own);
+            $this->widen($stock, $key, $line, $units, $later, $own);
         } elseif ($units < 0) {
-            $this->narrow($stock, $key, $check, -$units, $later, $own);
+            $this->narrow($stock, $key, $line, -$units, $later, $own);
         }
     }
 
@@ -57,9 +58,9 @@ final readonly class CountedGap
      * @param list<Taking> $later
      * @param list<string> $own
      */
-    private function widen(StockItem $stock, ItemKey $key, StockCheck $check, int $units, array $later, array $own): void
+    private function widen(StockItem $stock, ItemKey $key, StockCheckLine $line, int $units, array $later, array $own): void
     {
-        $explainedAgain = $check->widen($key, $units, array_sum(array_map(static fn (Taking $taking): int => $taking->quantity, $later)));
+        $explainedAgain = $line->widen($units, array_sum(array_map(static fn (Taking $taking): int => $taking->quantity, $later)));
         foreach ($later as $laterTaking) {
             $share = min($explainedAgain, $laterTaking->quantity);
             $explainedAgain -= $share;
@@ -67,7 +68,7 @@ final readonly class CountedGap
                 break;
             }
             if ($stock->countedAfter($laterTaking->countedSince())) {
-                $this->shift($stock, $key, [[$laterTaking->countedSince(), $share]], $own);
+                $this->shift($stock, $key, [[$laterTaking, $share]], $own);
                 continue;
             }
             $stock->cancelWithdrawal($share);
@@ -78,9 +79,9 @@ final readonly class CountedGap
      * @param list<Taking> $later
      * @param list<string> $own
      */
-    private function narrow(StockItem $stock, ItemKey $key, StockCheck $check, int $units, array $later, array $own): void
+    private function narrow(StockItem $stock, ItemKey $key, StockCheckLine $line, int $units, array $later, array $own): void
     {
-        $narrowing = $check->narrow($key, $units);
+        $narrowing = $line->narrow($units);
         $kept = $narrowing->stillExplained;
         $released = $narrowing->released;
         foreach ($later as $laterTaking) {
@@ -92,17 +93,26 @@ final readonly class CountedGap
                 continue;
             }
             if ($stock->countedAfter($laterTaking->countedSince())) {
-                $this->shift($stock, $key, [[$laterTaking->countedSince(), -$share]], $own);
+                $this->shift($stock, $key, [[$laterTaking, -$share]], $own);
                 continue;
             }
             $stock->withdraw($share, $stock->product()->buyingPrice());
         }
     }
 
-    private function countingAfter(ItemKey $key, Ulid $moment): ?StockCheck
+    /**
+     * @return array{StockCheck, StockCheckLine}|null
+     */
+    private function countingAfter(ItemKey $key, Taking $taking): ?array
     {
-        $counting = array_filter($this->checks->countingProduct($key->productId), static fn (StockCheck $check): bool => $check->counts($key) && $check->id()->compare($moment) > 0);
-        usort($counting, static fn (StockCheck $a, StockCheck $b): int => $a->id()->compare($b->id()));
+        $counting = [];
+        foreach ($this->checks->countingProduct($key->productId) as $check) {
+            $line = $check->lineCounting($key, $taking->takenWith, $taking->item);
+            if (null !== $line && $check->id()->compare($taking->countedSince()) > 0) {
+                $counting[] = [$check, $line];
+            }
+        }
+        usort($counting, static fn (array $a, array $b): int => $a[0]->id()->compare($b[0]->id()));
 
         return $counting[0] ?? null;
     }

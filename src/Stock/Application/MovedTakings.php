@@ -19,7 +19,7 @@ final readonly class MovedTakings
     ) {
     }
 
-    public function beforeAbsorbing(ItemKey $source, ItemKey $target): void
+    public function beforeAbsorbing(ItemKey $source, ItemKey $target, Ulid $moment): void
     {
         $from = $this->stock->find($source->productId, $source->variant);
         $to = $this->stock->find($target->productId, $target->variant);
@@ -27,7 +27,6 @@ final readonly class MovedTakings
             return;
         }
 
-        $moment = new Ulid();
         $this->recount($source, $from, $to, $moment);
         $this->recount($target, $to, $from, $moment);
     }

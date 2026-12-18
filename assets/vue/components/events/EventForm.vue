@@ -71,9 +71,9 @@ useFormDirty(dirty, () => form);
                 </FormField>
             </FormSection>
 
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ isEditing ? t('common.save') : t('events.form.create') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ isEditing ? t('events.form.save') : t('events.form.create') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

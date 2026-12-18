@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Order\Domain;
 
 use App\Order\Domain\Taking;
 use App\Order\Domain\Takings;
+use App\Shared\Domain\ItemKey;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -69,6 +70,25 @@ final class TakingsTest extends TestCase
 
         self::assertTrue($restamped->plus(Takings::at($taken, 1))->entries()[0]->countedSince()->equals($moment));
         self::assertTrue(Takings::at($taken, 1)->plus($restamped)->entries()[0]->countedSince()->equals($moment));
+    }
+
+    public function testUnitsTakenAtTheSameMomentFromAnotherItemStayApart(): void
+    {
+        $moment = new Ulid();
+        [$shirt, $print] = [new ItemKey(new Ulid(), 'S'), new ItemKey(new Ulid(), null)];
+
+        $takings = Takings::at($moment, 2, $shirt)->plus(Takings::at($moment, 1, $print))->plus(Takings::at($moment, 3, $shirt));
+
+        self::assertSame([[5, $shirt], [1, $print]], array_map(static fn (Taking $taking): array => [$taking->quantity, $taking->item], $takings->entries()));
+    }
+
+    public function testRestampingKeepsTheItemTheUnitsWereTakenFrom(): void
+    {
+        $item = new ItemKey(new Ulid(), null);
+
+        $restamped = Takings::at(new Ulid(), 2, $item)->countedFrom(static fn (): bool => true, new Ulid());
+
+        self::assertSame($item, $restamped->entries()[0]->item);
     }
 
     public function testTheNewestTakingsComeFirst(): void

@@ -49,5 +49,10 @@ export function useDesignFilters(board) {
     const allDesigns = computed(() => [...(board.value?.collections.flatMap((collection) => collection.designs) ?? []), ...(board.value?.standalone ?? [])]);
     const onBench = computed(() => allDesigns.value.filter((design) => design.current && !isValidated(design)));
 
-    return { search, status, scope, activeScope, searching, index, counts, groups, selected, allDesigns, onBench };
+    const reset = () => {
+        search.value = '';
+        status.value = DESIGN_STATUSES.open;
+    };
+
+    return { reset, search, status, scope, activeScope, searching, index, counts, groups, selected, allDesigns, onBench };
 }

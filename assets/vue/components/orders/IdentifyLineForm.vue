@@ -50,7 +50,7 @@ useFormDirty(dirty, () => [productId.value, variant.value]);
                     <ProductPicker ref="picker" v-model="productId" v-model:variant="variant" :products="products" />
                 </FormField>
             </FormSection>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
                 <BaseButton type="submit" :loading="saving">{{ t('orders.identify.save') }}</BaseButton>
             </FormActions>

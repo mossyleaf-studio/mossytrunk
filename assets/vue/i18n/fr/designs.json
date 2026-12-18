@@ -15,27 +15,30 @@
         "standaloneEmpty": "Aucun design sans collection.",
         "addDesign": "Ajouter un design",
         "validateCollection": "Sortir la collection de l'atelier",
-        "validate": "Valider",
-        "validateCollectionMessage": "Les {count} design en cours de « {name} » deviennent des produits. | Les {count} designs en cours de « {name} » deviennent des produits.",
+        "validateCollectionMessage": "Leurs déclinaisons ne pourront plus changer.",
         "started": "Design « {name} » commencé.",
         "collectionCreated": "Collection « {name} » créée.",
         "collectionUpdated": "Collection « {name} » mise à jour.",
         "collectionValidated": "Collection « {name} » sortie de l'atelier : {count} produit créé. | Collection « {name} » sortie de l'atelier : {count} produits créés.",
         "gabaritSaved": "Gabarit « {name} » enregistré.",
         "removeCollection": "Supprimer la collection {name}",
-        "removeCollectionMessage": "Ses {count} design passe dans « Sans collection ». | Ses {count} designs passent dans « Sans collection ».",
+        "removeCollectionMessage": "Les designs eux-mêmes ne sont pas supprimés.",
         "collectionRemoved": "Collection « {name} » supprimée.",
-        "gabaritRemoved": "Gabarit « {name} » supprimé."
+        "gabaritRemoved": "Gabarit « {name} » supprimé.",
+        "removeCollectionConsequence": "{count} design passe dans « Sans collection » | {count} designs passent dans « Sans collection »",
+        "removeCollectionConfirm": "Supprimer la collection",
+        "validateTitle": "Sortir {name} de l'atelier ?",
+        "validateConsequence": "{count} design devient un produit | {count} designs deviennent des produits",
+        "validateConfirm": "Sortir {count} design | Sortir {count} designs"
     },
     "detail": {
         "titleFallback": "Design",
         "back": "Créations",
-        "deleteMessage": "Le design « {name} » et ses déclinaisons seront supprimés.",
+        "deleteMessage": "Ses déclinaisons sont supprimées avec lui.",
         "editTitle": "Modifier le design",
         "createNewProducts": "Créer les nouveaux produits",
         "validate": "Sortir de l'atelier",
-        "createProducts": "Créer les produits",
-        "validateMessage": "Produits à créer : {products}. Ces déclinaisons ne pourront plus changer.",
+        "validateMessage": "{products} : ces déclinaisons ne pourront plus changer.",
         "collection": "Collection {name}",
         "declineOn": "Décliner sur",
         "noGabarits": "Créez d'abord des gabarits depuis la page Créations.",
@@ -48,12 +51,19 @@
         "setAside": "Mis de côté.",
         "validated": "Sorti de l'atelier : {count} produit créé. | Sorti de l'atelier : {count} produits créés.",
         "removed": "Design « {name} » supprimé.",
-        "updated": "Design « {name} » mis à jour."
+        "updated": "Design « {name} » mis à jour.",
+        "deleteTitle": "Supprimer le design {name} ?",
+        "deleteConfirm": "Supprimer le design",
+        "validateTitle": "Sortir {name} de l'atelier ?",
+        "createTitle": "Créer les nouveaux produits de {name} ?",
+        "validateConsequence": "{count} produit créé | {count} produits créés",
+        "createConfirm": "Créer {count} produit | Créer {count} produits"
     },
     "collectionForm": {
         "name": "Nom",
         "description": "Description",
-        "create": "Créer la collection"
+        "create": "Créer la collection",
+        "save": "Enregistrer la collection"
     },
     "declination": {
         "seeProduct": "Voir le produit",
@@ -67,7 +77,8 @@
         "variants": "Variantes",
         "productName": "Nom du produit",
         "sellingPrice": "Prix de vente",
-        "save": "Enregistrer la déclinaison"
+        "save": "Enregistrer la déclinaison",
+        "withdrawConfirm": "Retirer la déclinaison"
     },
     "form": {
         "name": "Nom du design",
@@ -77,10 +88,14 @@
         "gabarits": "Gabarits",
         "notes": "Notes",
         "notesPlaceholder": "Idée, palette, références…",
-        "start": "Commencer le design"
+        "start": "Commencer le design",
+        "save": "Enregistrer le design"
     },
     "rows": {
-        "empty": "Aucun design."
+        "empty": "Aucun design.",
+        "name": "Nom",
+        "gabarits": "Gabarits",
+        "status": "État"
     },
     "gabarits": {
         "empty": "Aucun gabarit. Un gabarit décrit un support (tirage 15×15, sticker brillant…) et ce qu'il faut adapter pour y poser un design.",
@@ -100,7 +115,8 @@
         "adaptationItem": "l'adaptation",
         "add": "Ajouter le gabarit",
         "remove": "Supprimer le gabarit {name}",
-        "removeMessage": "Possible seulement si aucun design n'est décliné sur ce gabarit."
+        "removeMessage": "Possible seulement si aucun design n'est décliné sur ce gabarit.",
+        "removeConfirm": "Supprimer le gabarit"
     },
     "workbench": {
         "progress": "Adaptations de {name}",
@@ -114,7 +130,8 @@
             "open": "En cours",
             "validated": "Sortis de l'atelier",
             "all": "Tous"
-        }
+        },
+        "count": "{count} motif | {count} motifs"
     },
     "index": {
         "label": "Collections",
@@ -127,7 +144,7 @@
         "tallyHint": "{open} design en cours sur {total} | {open} designs en cours sur {total}"
     },
     "shelf": {
-        "nothingFound": "Aucun design ne correspond à la recherche.",
+        "nothingFound": "Aucun motif ne correspond aux filtres.",
         "none": {
             "open": "Aucun design en cours ici.",
             "validated": "Aucun design sorti de l'atelier ici.",

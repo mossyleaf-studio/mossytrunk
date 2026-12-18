@@ -24,7 +24,7 @@ const props = defineProps({
     events: { type: Array, default: () => [] },
     submit: { type: Function, required: true },
 });
-const emit = defineEmits(['placed']);
+const emit = defineEmits(['placed', 'cancel']);
 
 const { t } = useI18n();
 const draft = useOrderDraft(() => props.channels.find((channel) => channel.main)?.id ?? '');
@@ -113,6 +113,7 @@ const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds
                 :total="draft.preview.value.total"
             />
             <FormActions sticky>
+                <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
                 <BaseButton type="submit" :loading="saving" :disabled="draft.lines.length === 0">{{ t('orders.form.submit') }}</BaseButton>
             </FormActions>
         </fieldset>

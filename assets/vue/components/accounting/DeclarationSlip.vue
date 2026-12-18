@@ -9,7 +9,7 @@ import Notice from '../ui/Notice.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate, formatDateTime, fromToday } from '../../composables/useDate.js';
 import { formatPercent } from '../../composables/useMoney.ts';
-import { PERIOD_STATUSES, periodLabel, periodStatusLabel } from '../../composables/useAccounting.js';
+import { PERIOD_STATUSES, periodLabel, periodOf, periodStatusLabel } from '../../composables/useAccounting.js';
 
 const props = defineProps({
     period: { type: Object, required: true },
@@ -28,7 +28,7 @@ const over = computed(() => !['current', 'upcoming', 'inactive'].includes(props.
 </script>
 
 <template>
-    <section class="declaration-slip" :aria-label="t('accounting.slip.label', { period: periodLabel(period) })">
+    <section class="declaration-slip" :aria-label="t('accounting.slip.label', { period: periodOf(period) })">
         <header class="declaration-slip__header">
             <div>
                 <h2 class="declaration-slip__period">{{ periodLabel(period) }}</h2>
@@ -76,7 +76,9 @@ const over = computed(() => !['current', 'upcoming', 'inactive'].includes(props.
                 v-if="period.status === 'declared' || period.status === 'changed'"
                 variant="ghost"
                 :label="t('accounting.slip.withdraw')"
+                :title="t('accounting.slip.withdrawTitle', { period: periodOf(period) })"
                 :confirm-label="t('accounting.slip.withdrawConfirm')"
+                :cancel-label="t('accounting.slip.keep')"
                 :message="t('accounting.slip.withdrawMessage')"
                 @confirm="emit('withdraw', period)"
             />

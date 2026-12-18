@@ -108,7 +108,7 @@ async function confirmRenaming() {
                     <IconButton :icon="X" :label="t('common.cancel')" :disabled="renaming" @mousedown.prevent @click="stopRenaming" />
                 </template>
                 <template v-else>
-                    <span class="type-variants__label">{{ variant }} <StatusBadge v-if="isArchived(variant)">{{ t('products.types.variants.archived') }}</StatusBadge></span>
+                    <span class="type-variants__label">{{ variant }} <StatusBadge v-if="isArchived(variant)" :icon="Archive">{{ t('products.types.variants.archived') }}</StatusBadge></span>
                     <IconButton :icon="ChevronUp" :label="t('products.types.variants.moveUp', { variant })" :disabled="index === 0" @click="move(index, -1)" />
                     <IconButton :icon="ChevronDown" :label="t('products.types.variants.moveDown', { variant })" :disabled="index === variants.length - 1" @click="move(index, 1)" />
                     <IconButton :icon="Pencil" :label="t('products.types.variants.rename', { variant })" @click="startRenaming(variant)" />

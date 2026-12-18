@@ -1,5 +1,6 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
+import BaseButton from '../ui/BaseButton.vue';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
@@ -11,13 +12,20 @@ const { t } = useI18n();
 
 defineProps({
     orders: { type: Array, required: true },
+    filtered: { type: Boolean, default: false },
     error: { type: Error, default: null },
 });
-const emit = defineEmits(['retry']);
+const emit = defineEmits(['retry', 'reset']);
 </script>
 
 <template>
-    <EmptyState v-if="orders.length === 0 && !error">{{ t('purchasing.list.empty') }}</EmptyState>
+    <EmptyState v-if="orders.length === 0 && !error">
+        <template v-if="filtered">
+            {{ t('purchasing.list.noMatch') }}
+            <BaseButton variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
+        </template>
+        <template v-else>{{ t('purchasing.list.empty') }}</template>
+    </EmptyState>
     <DataTable remember-page v-else :items="orders" :error="error" class="supplier-order-list" @retry="emit('retry')">
         <template #head>
             <tr>

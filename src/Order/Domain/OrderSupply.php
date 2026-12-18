@@ -50,7 +50,7 @@ class OrderSupply
         }
 
         $this->id = new Ulid();
-        $this->takings = Takings::at(new Ulid(), $quantity);
+        $this->takings = Takings::at(new Ulid(), $quantity, new ItemKey($productId, $item->variant));
         $this->order = $order;
         $this->productId = $productId;
         $this->variant = $item->variant;

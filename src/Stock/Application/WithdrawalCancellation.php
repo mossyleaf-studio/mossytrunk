@@ -9,6 +9,7 @@ use App\Order\Domain\Takings;
 use App\Shared\Domain\ItemKey;
 use App\Stock\Domain\ReturnedUnits;
 use App\Stock\Domain\StockCheck;
+use App\Stock\Domain\StockCheckLine;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockItem;
 use Symfony\Component\Uid\Ulid;
@@ -36,7 +37,7 @@ final readonly class WithdrawalCancellation
                 continue;
             }
             if ($stock->countedAfter($taking->countedSince())) {
-                $moments[] = [$taking->countedSince(), $toStock];
+                $moments[] = [$taking, $toStock];
                 continue;
             }
             $stock->cancelWithdrawal($toStock);
@@ -47,7 +48,7 @@ final readonly class WithdrawalCancellation
     /**
      * @param list<ReturnedUnits> $keptReturns
      *
-     * @return list<array{Ulid, int}>
+     * @return list<array{Taking, int}>
      */
     private function narrowings(array $keptReturns, int $capacity): array
     {
@@ -55,7 +56,7 @@ final readonly class WithdrawalCancellation
         foreach ($keptReturns as $return) {
             $units = min($return->quantity, $capacity);
             $capacity -= $units;
-            $narrowings[] = [$return->receivedWith, -$units];
+            $narrowings[] = [new Taking($return->receivedWith, $return->quantity), -$units];
         }
 
         return $narrowings;
@@ -66,10 +67,10 @@ final readonly class WithdrawalCancellation
      */
     private function release(StockItem $stock, ?Ulid $eventId, ItemKey $key, Taking $taking, array $own): int
     {
-        $explaining = null === $eventId ? [] : array_filter($this->checks->ofEvent($eventId), static fn (StockCheck $check): bool => $check->id()->compare($taking->takenWith) < 0);
+        $explaining = null === $eventId ? [] : array_filter($this->checks->ofEvent($eventId), static fn (StockCheck $check): bool => $check->id()->compare($taking->takenWith) < 0 && $check->covers($key, $taking->takenWith, $taking->item));
         $released = 0;
         foreach ($explaining as $check) {
-            $released += $check->release($key, $this->laterTakings->unitsAfter($check, $key, $stock->product()->isSupply(), $own), $taking->quantity - $released);
+            $released += $check->release($key, $taking->takenWith, $taking->item, fn (StockCheckLine $line): int => $this->laterTakings->unitsAfter($check, $key, $stock->product()->isSupply(), $own, $line), $taking->quantity - $released);
         }
 
         return $released;

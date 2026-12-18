@@ -91,9 +91,9 @@ async function onSubmit() {
                 </FormField>
             </FormSection>
 
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ connection ? t('common.save') : t('settings.form.add', { label: service.label }) }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ connection ? t('settings.form.save') : t('settings.form.add', { label: service.label }) }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

@@ -58,7 +58,8 @@
         "manual": "Remise manuelle",
         "automaticHint": "Appliquée automatiquement aux commandes qui remplissent les conditions.",
         "manualHint": "Choisie à la main sur une commande, à sa création ou sur sa fiche. Elle porte sur toute la commande, après les remises automatiques.",
-        "orderPrice": "Prix de la commande"
+        "orderPrice": "Prix de la commande",
+        "save": "Enregistrer la remise"
     },
     "status": {
         "running": "En cours",
@@ -79,7 +80,9 @@
         "remove": "Supprimer {name}",
         "or": "ou",
         "pricedOn": "prix du {date}",
-        "manual": "Manuelle · toute la commande"
+        "manual": "Manuelle · toute la commande",
+        "removeConfirm": "Supprimer la remise",
+        "removeMessage": "Les commandes passées gardent leurs remises."
     },
     "action": {
         "fixedPrice": "pour {price}"

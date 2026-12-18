@@ -78,7 +78,14 @@ function onSubmit() {
                 </div>
                 <span class="gabarit-manager__actions">
                     <IconButton :icon="Pencil" :label="t('designs.gabarits.edit', { name: gabarit.name })" @click="edit(gabarit)" />
-                    <ConfirmButton :icon="Trash2" :label="t('designs.gabarits.remove', { name: gabarit.name })" :message="t('designs.gabarits.removeMessage')" @confirm="onRemove(gabarit)" />
+                    <ConfirmButton
+                        destructive
+                        :icon="Trash2"
+                        :label="t('designs.gabarits.remove', { name: gabarit.name })"
+                        :confirm-label="t('designs.gabarits.removeConfirm')"
+                        :message="t('designs.gabarits.removeMessage')"
+                        @confirm="onRemove(gabarit)"
+                    />
                 </span>
             </template>
         </EditableList>
@@ -113,7 +120,7 @@ function onSubmit() {
 
 <style scoped>
 .gabarit-manager { display: flex; flex-direction: column; gap: var(--space-5); }
-.gabarit-manager__actions { display: flex; flex-shrink: 0; gap: var(--space-1); }
+.gabarit-manager__actions { display: flex; flex-shrink: 0; gap: var(--space-3); }
 .gabarit-manager__summary { display: flex; flex-direction: column; }
 .gabarit-manager__meta { color: var(--color-muted); font-size: var(--font-size-sm); }
 .gabarit-manager__form { display: flex; flex-direction: column; gap: var(--space-4); }

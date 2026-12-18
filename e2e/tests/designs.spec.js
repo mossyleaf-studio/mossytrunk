@@ -25,7 +25,7 @@ test('create a gabarit, decline a design on it, tick its adaptations and validat
     await expect(card).toContainText('Prête');
 
     await page.getByRole('button', { name: "Sortir de l'atelier" }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Créer les produits' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Créer 1 produit' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('1 produit créé');
     await expect(card.getByRole('link', { name: 'Voir le produit' })).toBeVisible();
 
@@ -77,5 +77,19 @@ test('find a design by searching, then open its collection alone', async ({ page
     await expect(page).toHaveURL(new RegExp(`collection=${id}`));
 
     await page.getByRole('group', { name: 'Statut des designs' }).getByRole('button', { name: /Sortis de l'atelier/ }).click();
-    await expect(page.getByText('Aucun design ne correspond à la recherche.')).toBeVisible();
+    await expect(page.getByText('Aucun motif ne correspond aux filtres.')).toBeVisible();
+});
+
+test('clear the filters when a search matches no design', async ({ page, request }) => {
+    const design = unique('Lichen');
+    await request.post('/api/designs', { data: { name: design, collectionId: null, notes: '' } });
+
+    await page.goto('/designs');
+    const search = page.getByRole('navigation', { name: 'Collections' }).getByRole('searchbox');
+    await search.fill(unique('Introuvable'));
+    await expect(page.getByText('Aucun motif ne correspond aux filtres.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Effacer les filtres' }).click();
+    await expect(search).toHaveValue('');
+    await expect(page.getByRole('table').getByRole('link', { name: design })).toBeVisible();
 });

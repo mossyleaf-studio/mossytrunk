@@ -29,6 +29,7 @@ const scope = ref('future');
 const { saving, errors, run } = useFormSubmit('template');
 const input = ref(null);
 
+const kindLabel = computed(() => t(`settings.references.kinds.${props.format.kind}`));
 const renumbering = computed(() => scope.value === 'existing');
 const scopes = computed(() => [
     { value: 'future', label: 'settings.references.scope.future.label', description: 'settings.references.scope.future.description' },
@@ -93,17 +94,19 @@ useFormDirty(dirty, () => [template.value, scope.value]);
                 {{ t('settings.references.form.skuWarning') }}
             </Notice>
 
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
                 <ConfirmButton
                     v-if="renumbering"
-                    :label="t('common.save')"
-                    :confirm-label="t('settings.references.form.renumber')"
+                    destructive
+                    :label="t('settings.references.form.save')"
+                    :title="t('settings.references.form.renumberTitle', { kind: kindLabel })"
+                    :confirm-label="t('settings.references.form.renumber', { kind: kindLabel })"
                     :message="t('settings.references.form.renumberMessage')"
                     variant="primary"
                     @confirm="onSubmit"
                 />
-                <BaseButton v-else type="submit" :loading="saving">{{ t('common.save') }}</BaseButton>
+                <BaseButton v-else type="submit" :loading="saving">{{ t('settings.references.form.save') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

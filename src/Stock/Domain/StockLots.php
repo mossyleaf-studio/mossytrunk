@@ -27,16 +27,6 @@ final class StockLots
         $this->lots->removeElement($lot);
     }
 
-    /**
-     * @param list<StockLot> $lots
-     */
-    public function addCopiesOf(array $lots, StockItem $item): void
-    {
-        foreach ($lots as $lot) {
-            $this->add($lot->copyFor($item));
-        }
-    }
-
     public function move(StockItem $item, Ulid $fromSupplierOrderId, Ulid $toSupplierOrderId): void
     {
         $moved = $this->lotFrom($fromSupplierOrderId);
@@ -57,7 +47,7 @@ final class StockLots
     public function sorted(): array
     {
         $lots = $this->lots->toArray();
-        usort($lots, static fn (StockLot $a, StockLot $b): int => $a->comesBefore($b) ? -1 : 1);
+        usort($lots, static fn (StockLot $a, StockLot $b): int => $a->compareTo($b));
 
         return $lots;
     }
@@ -67,9 +57,6 @@ final class StockLots
         $taken = 0;
         $cost = Money::zero();
         foreach ($this->sorted() as $lot) {
-            if ($taken >= $quantity) {
-                break;
-            }
             $consumption = $lot->consume($quantity - $taken);
             $taken += $consumption->quantity;
             $cost = $cost->add($consumption->cost);
@@ -80,13 +67,9 @@ final class StockLots
 
     public function rebalance(int $onHand): void
     {
-        $surplus = $this->remainingUnits() - max($onHand, 0);
-        if ($surplus > 0) {
-            $this->draw($surplus);
-        }
-        if ($surplus < 0) {
-            $this->refill(-$surplus);
-        }
+        $surplus = $this->remainingUnits() - $onHand;
+        $this->draw($surplus);
+        $this->refill(-$surplus);
     }
 
     public function restate(StockItem $item, StockLot $previous, int $quantity, Money $totalCost, \DateTimeImmutable $receivedAt): ?StockLot
@@ -165,9 +148,6 @@ final class StockLots
     private function refill(int $quantity): void
     {
         foreach (array_reverse($this->sorted()) as $lot) {
-            if ($quantity <= 0) {
-                return;
-            }
             $quantity -= $lot->refill($quantity);
         }
     }

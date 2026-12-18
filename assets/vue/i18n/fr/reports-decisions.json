@@ -3,7 +3,7 @@
     "empty": "Aucune commande sur cette période : rien à juger.",
     "past": "Cette période est terminée : choisissez une période qui va jusqu'à aujourd'hui pour voir les verdicts et le stock.",
     "search": "Rechercher un produit",
-    "noMatch": "Aucun produit ne correspond.",
+    "noMatch": "Aucun produit ne correspond aux filtres.",
     "tiles": {
         "label": "Verdict",
         "all": "Tous"
@@ -44,5 +44,6 @@
             "keep": "il se vend bien avec une marge par unité au-dessus de la limite, ou il se vend peu mais il est de classe A ; dans les deux cas, son stock suffit.",
             "too_early": "moins de {enough} commandes depuis son arrivée, ou moins de la moitié des {orders} commandes de la période : on ne juge pas encore."
         }
-    }
+    },
+    "count": "{count} produit | {count} produits"
 }

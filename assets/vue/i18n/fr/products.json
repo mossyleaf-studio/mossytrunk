@@ -11,8 +11,8 @@
         "editTitle": "Modifier le produit",
         "moveVariantTitle": "Déplacer une variante",
         "makeVariantTitle": "Faire une variante de ce produit",
-        "restockTitle": "Réapprovisionner {name}",
-        "stockTitle": "Réserve de {name}",
+        "restockTitle": "Réapprovisionner",
+        "stockTitle": "Réserve",
         "batchTitle": "Modifier la sélection",
         "newSupply": "Nouvelle fourniture"
     },
@@ -75,7 +75,11 @@
         "kinds": {
             "article": "Articles",
             "supply": "Fournitures"
-        }
+        },
+        "type": "Type",
+        "allTypes": "Tous les types",
+        "variant": "Variante",
+        "allVariants": "Toutes les variantes"
     },
     "list": {
         "empty": "Aucun produit.",
@@ -100,11 +104,23 @@
         "makeVariant": "Faire de {name} une variante",
         "edit": "Modifier {name}",
         "remove": "Supprimer {name}",
-        "removeMessage": "Il quitte le catalogue et les conditions de remise sur ce produit sont retirées. Les commandes passées gardent leurs lignes. Cette action est définitive.",
+        "removeMessage": "Les commandes passées gardent leurs lignes ; ses conditions de remise sont retirées.",
         "archive": "Archiver {name}",
         "restore": "Désarchiver {name}",
         "typeArchived": "Type archivé",
-        "followsSellingPrice": "Suit le prix {channel}"
+        "followsSellingPrice": "Suit le prix {channel}",
+        "removeConfirm": "Supprimer le produit",
+        "count": "{count} produit | {count} produits",
+        "noMatch": "Aucun produit ne correspond aux filtres.",
+        "menu": {
+            "restock": "Réapprovisionner",
+            "moveVariant": "Déplacer une variante",
+            "makeVariant": "Faire une variante",
+            "edit": "Modifier",
+            "archive": "Archiver",
+            "restore": "Désarchiver",
+            "remove": "Supprimer"
+        }
     },
     "form": {
         "type": "Type",
@@ -133,7 +149,10 @@
         "kindHints": {
             "article": "Vendu sur les canaux, avec un prix.",
             "supply": "Emballage, flyer… Suivi en stock, jamais vendu."
-        }
+        },
+        "save": "Enregistrer le produit",
+        "saveSupply": "Enregistrer la fourniture",
+        "addSupply": "Ajouter la fourniture"
     },
     "batch": {
         "intro": "S'applique au {count} produit sélectionné ; ce qui reste vide ne change pas. | S'applique aux {count} produits sélectionnés ; ce qui reste vide ne change pas.",
@@ -167,10 +186,11 @@
     },
     "selection": {
         "count": "{count} produit sélectionné | {count} produits sélectionnés",
-        "edit": "Modifier la sélection",
-        "delete": "Supprimer la sélection",
+        "edit": "Modifier les produits",
+        "delete": "Supprimer les produits",
         "confirmDelete": "Supprimer {count} produit ? | Supprimer {count} produits ?",
-        "deleteMessage": "Les commandes passées gardent leurs lignes ; les conditions de remise sur ces produits sont retirées. Cette action est définitive."
+        "deleteMessage": "Les commandes passées gardent leurs lignes ; les conditions de remise sur ces produits sont retirées.",
+        "deleteConfirm": "Supprimer {count} produit | Supprimer {count} produits"
     },
     "move": {
         "variant": "Variante",
@@ -178,7 +198,7 @@
         "newProductName": "Nom du produit",
         "targetVariant": "Dans la variante",
         "summary": "Les ventes passées gardent leur prix et comptent désormais pour {target}.",
-        "submit": "Déplacer",
+        "submit": "Déplacer la variante",
         "modes": {
             "new": {
                 "label": "Nouveau produit",
@@ -191,7 +211,8 @@
         },
         "wholeSummary": "« {name} » quitte le catalogue ; ses ventes passées gardent leur prix et comptent désormais pour {target}.",
         "noVariant": "Aucune (produit unique)",
-        "noTypeVariants": "Ce type n'a pas de variante : ajoutez-les dans « Types de produit »."
+        "noTypeVariants": "Ce type n'a pas de variante : ajoutez-les dans « Types de produit ».",
+        "submitWhole": "En faire une variante"
     },
     "restock": {
         "variant": "Variante",
@@ -230,7 +251,8 @@
         "removeCurrent": "Le prix précédent redevient le prix de vente.",
         "removePast": "Cette ligne disparaît de l'historique.",
         "add": "Ajouter le prix",
-        "addPast": "Ajouter un prix passé"
+        "addPast": "Ajouter un prix passé",
+        "removeConfirm": "Supprimer le prix"
     },
     "design": {
         "openHint": "Ouvrir le design pour le décliner sur un autre gabarit",
@@ -294,9 +316,17 @@
         "archive": "Archiver le type {name}",
         "restore": "Désarchiver le type {name}",
         "remove": "Supprimer le type {name}",
-        "removeMessage": "Possible seulement si aucun produit ni gabarit ne l'utilise. Les remises qui le visent perdent cette condition.",
+        "removeMessage": "Possible seulement si aucun produit ni gabarit ne l'utilise ; les remises qui le visent perdent cette condition.",
         "archivedTitle": "Types archivés",
-        "archivedHint": "Ils ne sont plus proposés, et leurs produits sont archivés avec eux."
+        "archivedHint": "Ils ne sont plus proposés, et leurs produits sont archivés avec eux.",
+        "removeConfirm": "Supprimer le type",
+        "save": "Enregistrer le type",
+        "editTitle": "Modifier le type",
+        "menu": {
+            "edit": "Modifier",
+            "archive": "Archiver",
+            "remove": "Supprimer"
+        }
     },
     "colors": {
         "label": "Couleur du type",

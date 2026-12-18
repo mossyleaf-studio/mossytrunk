@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { ArrowRight, Pencil, Trash2 } from '@lucide/vue';
+import { ArrowRight, Clock, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
@@ -21,6 +21,7 @@ const { t } = useI18n();
 const relativeDay = useRelativeDay();
 
 const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', upcoming: 'neutral' };
+const ICONS = { waiting: Clock, upcoming: Clock };
 const RESTOCK_TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 
 const restock = computed(() => props.item.kind === 'restock');
@@ -57,16 +58,18 @@ const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.sta
 
         <span class="agenda-row__status">
             <span v-if="dayOfStep" class="agenda-row__progress">{{ t('planning.agenda.dayOf', { day: dayOfStep, days: span }) }}</span>
-            <StatusBadge v-if="restock" :tone="RESTOCK_TONES[item.state]">{{ t(`planning.restock.states.${item.state}`, { day: formatDate(item.orderedOn) }) }}</StatusBadge>
-            <StatusBadge v-else :tone="TONES[item.state]">{{ t(`planning.states.${item.state}`) }}</StatusBadge>
+            <StatusBadge v-if="restock" :tone="RESTOCK_TONES[item.state]" :icon="ICONS[item.state]">{{ t(`planning.restock.states.${item.state}`, { day: formatDate(item.orderedOn) }) }}</StatusBadge>
+            <StatusBadge v-else :tone="TONES[item.state]" :icon="ICONS[item.state]">{{ t(`planning.states.${item.state}`) }}</StatusBadge>
             <template v-if="restock">
                 <BaseButton v-if="!item.ordered" variant="secondary" :href="orderRestockUrl(item)">{{ t('planning.restock.item.order') }}</BaseButton>
                 <template v-if="editable">
-                    <IconButton :icon="Pencil" :label="t('planning.restock.item.edit')" @click="emit('edit', item)" />
+                    <IconButton :icon="Pencil" :label="t('planning.restock.item.edit', { supplier: item.supplier.name })" @click="emit('edit', item)" />
                     <ConfirmButton
+                        destructive
                         :icon="Trash2"
-                        :label="t('planning.restock.item.cancel')"
-                        :confirm-label="t('planning.restock.item.cancel')"
+                        :label="t('planning.restock.item.cancel', { supplier: item.supplier.name })"
+                        :title="t('planning.restock.item.cancelTitle', { item: t('planning.restock.item.title', { supplier: item.supplier.name }) })"
+                        :confirm-label="t('planning.restock.item.confirmCancel')"
                         :message="t('planning.restock.item.cancelMessage')"
                         @confirm="emit('cancel', item)"
                     />

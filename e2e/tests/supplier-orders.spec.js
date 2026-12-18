@@ -88,7 +88,7 @@ test('create a supply from the order form, correct the order once received, then
     await productForm.getByRole('radio', { name: /^Fourniture/ }).click();
     await choose(page, productForm.getByRole('combobox', { name: 'Type' }), type.name);
     await productForm.getByLabel('Nom').fill(sleeve);
-    await productForm.getByRole('button', { name: 'Ajouter le produit' }).click();
+    await productForm.getByRole('button', { name: 'Ajouter la fourniture' }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Produit « ${sleeve} » créé`);
     await expect(form.getByRole('combobox', { name: 'Produit' })).toHaveValue(sleeve);
     await form.getByRole('spinbutton', { name: 'Quantité commandée' }).fill('100');
@@ -472,4 +472,24 @@ test('the received quantity of a line of a received order shows what it is on de
     await expectHeadingOver(rows.locator('.supplier-order-rows__heading--quantity'), quantity);
     await expectHeadingOver(rows.locator('.supplier-order-rows__heading--received'), received);
     await expectHeadingOver(rows.locator('.supplier-order-rows__heading--price'), price);
+});
+
+test('the selection bar stays at the top of the lines and never covers the products subtotal', async ({ page, request }) => {
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
+    const products = await Promise.all(['Renard', 'Loup', 'Chouette', 'Badge', 'Lynx', 'Cerf'].map((name) => createProduct(request, { name: unique(name), sellingPrice: 500 })));
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    await page.goto('/supplier-orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).locator('form').first();
+    await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
+    for (const product of products) {
+        await choose(page, form.getByRole('combobox', { name: 'Produit' }), product.name);
+        await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    }
+    await form.getByRole('checkbox', { name: `Sélectionner ${products[0].name}` }).click();
+    await form.getByRole('checkbox', { name: `Sélectionner ${products[1].name}` }).click();
+
+    await expect(form.getByRole('region', { name: 'Sélection' })).toBeInViewport();
+    await expect(form.locator('.supplier-order-lines__subtotal')).toBeInViewport();
 });

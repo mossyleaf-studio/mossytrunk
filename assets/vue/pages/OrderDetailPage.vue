@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { Pencil, Plus } from '@lucide/vue';
+import { Ban, Pencil, Plus, Undo2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
@@ -23,6 +23,7 @@ import SupplyForm from '../components/orders/SupplyForm.vue';
 import PaymentMethod from '../components/orders/PaymentMethod.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
 import BackLink from '../components/ui/BackLink.vue';
+import { formatCents } from '../composables/useMoney.ts';
 import { useOrder } from '../composables/useOrders.js';
 import { useProducts } from '../composables/useProducts.js';
 import { manualRulesOn, useDiscountRules } from '../composables/useDiscountRules.js';
@@ -101,6 +102,12 @@ async function onSplit() {
     await done(t('orders.split.saved'));
 }
 
+const refundConsequence = computed(() => {
+    const items = order.value.lines.reduce((count, line) => count + (line.productId ? line.quantity : 0), 0);
+    const amount = formatCents(order.value.total);
+    return items ? t('orders.detail.refundConsequence', { amount, count: items }, items) : t('orders.detail.refundConsequenceNone', { amount });
+});
+
 async function onRefund() {
     await run(refund, t('orders.detail.refunded'));
 }
@@ -119,19 +126,29 @@ onMounted(reload);
     <AppLayout :title="order ? t('orders.detail.title', { reference: order.reference }) : t('orders.detail.titleFallback')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="listUrl('/orders')">{{ t('orders.detail.back') }}</BackLink></template>
         <template #actions>
-            <ConfirmButton v-if="order" variant="delete" :label="t('orders.detail.delete')" :confirm-label="t('orders.detail.confirmDelete')" :message="t('orders.detail.deleteMessage')" @confirm="onDelete" />
+            <ConfirmButton
+                v-if="order"
+                destructive
+                variant="delete"
+                :label="t('orders.detail.delete')"
+                :title="t('orders.detail.deleteTitle', { reference: order.reference })"
+                :message="t('orders.detail.deleteMessage')"
+                @confirm="onDelete"
+            />
             <BaseButton v-if="order && !order.refundedAt" variant="secondary" @click="mergeOpen = true">{{ t('orders.merge.open') }}</BaseButton>
             <ConfirmButton
                 v-if="order && !order.refundedAt"
                 :label="t('orders.detail.refund')"
-                :confirm-label="t('orders.detail.confirmRefund')"
+                :title="t('orders.detail.refundTitle', { reference: order.reference })"
+                :consequence="refundConsequence"
                 :message="t('orders.detail.refundMessage')"
+                :confirm-label="t('orders.detail.refundConfirm', { amount: formatCents(order.total) })"
                 variant="secondary"
                 @confirm="onRefund"
             />
         </template>
         <template v-if="order" #meta>
-            <StatusBadge v-if="order.refundedAt" tone="warning">{{ t(order.cancelled ? 'orders.detail.cancelledOn' : 'orders.detail.refundedOn', { date: formatDate(order.refundedAt) }) }}</StatusBadge>
+            <StatusBadge v-if="order.refundedAt" tone="danger" :icon="order.cancelled ? Ban : Undo2">{{ t(order.cancelled ? 'orders.detail.cancelledOn' : 'orders.detail.refundedOn', { date: formatDate(order.refundedAt) }) }}</StatusBadge>
                 {{ formatDateTime(order.placedAt) }} ·
                 <OrderSourceLine :order="order" />
                 <template v-if="order.paymentMethod"> · <PaymentMethod :method="order.paymentMethod" /></template>
@@ -191,25 +208,25 @@ onMounted(reload);
             </div>
         </div>
 
-        <FormModal v-model:open="postageOpen" :title="t('orders.postage.title')">
+        <FormModal v-model:open="postageOpen" size="sm" :context="order?.reference" :title="t('orders.postage.title')">
             <PostageForm v-if="postageOpen && order" :postage="order.postage" :submit="stamp" @saved="onPostageSaved" @cancel="postageOpen = false" />
         </FormModal>
-        <FormModal v-model:open="noteOpen" :title="t('orders.note.title')">
+        <FormModal v-model:open="noteOpen" size="sm" :context="order?.reference" :title="t('orders.note.title')">
             <NoteForm v-if="noteOpen && order" :note="order.note" :submit="annotate" @saved="onNoteSaved" @cancel="noteOpen = false" />
         </FormModal>
-        <FormModal v-model:open="supplyOpen" :title="t('orders.supplies.add')">
+        <FormModal v-model:open="supplyOpen" size="md" :context="order?.reference" :title="t('orders.supplies.add')">
             <SupplyForm v-if="supplyOpen" :supplies="channelSupplies" :submit="addSupply" @saved="onSupplyAdded" @cancel="supplyOpen = false" />
         </FormModal>
-        <FormModal v-model:open="discountOpen" :title="t('orders.discounts.add')">
+        <FormModal v-model:open="discountOpen" size="sm" :context="order?.reference" :title="t('orders.discounts.add')">
             <GrantDiscountForm v-if="discountOpen" :rules="offeredDiscounts" :submit="grantDiscount" @saved="onDiscountGranted" @cancel="discountOpen = false" />
         </FormModal>
-        <FormModal v-model:open="mergeOpen" :title="t('orders.merge.title')">
+        <FormModal v-model:open="mergeOpen" size="md" :context="order?.reference" :title="t('orders.merge.title')">
             <MergeOrderForm v-if="mergeOpen && order" :order="order" :candidates="candidates" :submit="mergeWith" @merged="onMerged" @cancel="mergeOpen = false" />
         </FormModal>
-        <FormModal v-model:open="splitOpen" :title="t('orders.split.title')">
+        <FormModal v-model:open="splitOpen" size="md" :context="order?.reference" :title="t('orders.split.title')">
             <SplitLineForm v-if="splitting" :line="splitting" :others="order.lines.filter((line) => line.productId === null && line.id !== splitting.id)" :products="products" :submit="(payload) => splitLine(splitting.id, payload)" @saved="onSplit" @cancel="splitting = null" />
         </FormModal>
-        <FormModal v-model:open="identifyOpen" :title="t('orders.identify.title')">
+        <FormModal v-model:open="identifyOpen" size="sm" :context="order?.reference" :title="t('orders.identify.title')">
             <IdentifyLineForm v-if="identifying" :line="identifying" :products="products" :submit="(payload) => identifyLine(identifying.id, payload)" @saved="onIdentified" @cancel="identifying = null" />
         </FormModal>
     </AppLayout>

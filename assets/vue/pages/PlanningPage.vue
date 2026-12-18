@@ -102,7 +102,7 @@ onMounted(load);
             </BaseCard>
         </div>
 
-        <FormModal v-model:open="restockOpen" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
+        <FormModal v-model:open="restockOpen" size="lg" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
             <RestockForm :restock="editingRestock" @saved="onRestockSaved" @cancel="restockOpen = false" />
         </FormModal>
     </AppLayout>

@@ -7,18 +7,26 @@ namespace App\Product\Application\MoveVariant;
 use App\Integration\Domain\ExternalItemRepository;
 use App\Order\Domain\OrderRepository;
 use App\Product\Domain\Product;
+use App\Shared\Application\MovedItemFollower;
+use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\SellableItem;
 use App\Stock\Application\StockKeeper;
 use App\Stock\Domain\StockRepository;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 final readonly class SalesHistoryMove
 {
+    /**
+     * @param iterable<MovedItemFollower> $followers
+     */
     public function __construct(
         private OrderRepository $orders,
         private MovedSales $movedSales,
         private StockKeeper $stock,
         private StockRepository $stockItems,
         private ExternalItemRepository $externalItems,
+        #[AutowireIterator('app.moved_item_follower')]
+        private iterable $followers,
     ) {
     }
 
@@ -27,6 +35,9 @@ final readonly class SalesHistoryMove
         $unitCost = $this->stockItems->find($target->id(), $targetVariant)?->firstPurchaseUnitCost() ?? $target->buyingPrice();
 
         $this->stock->move($source, $variant, $target, $targetVariant);
+        foreach ($this->followers as $follower) {
+            $follower->followMove(new ItemKey($source->id(), $variant), $to);
+        }
         foreach ($this->orders->selling($source->id()) as $order) {
             $this->movedSales->move($order, $source->id(), $variant, $target, $targetVariant, $unitCost);
         }

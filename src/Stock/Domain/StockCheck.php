@@ -62,7 +62,7 @@ class StockCheck
             if (isset($counted[$key])) {
                 throw new CountedTwice($label);
             }
-            $counted[$key] = true;
+            $counted[$key] = $label;
             $correction = $count->item->correctTo($count->counted, $count->fallbackUnitCost, $checkedAt);
             $this->lines->add(new StockCheckLine($this, $count->item, $label, $correction));
         }
@@ -81,7 +81,7 @@ class StockCheck
         $taken = 0;
         $cost = Money::zero();
         foreach ($this->lines as $line) {
-            if ($taken < $quantity && $line->isFor($key)) {
+            if ($line->isFor($key)) {
                 $consumption = $line->explain($quantity - $taken);
                 $taken += $consumption->quantity;
                 $cost = $cost->add($consumption->cost);
@@ -91,45 +91,41 @@ class StockCheck
         return new LotConsumption($taken, $cost);
     }
 
-    public function move(ItemKey $key, SellableItem $to, bool $supply): void
+    public function move(ItemKey $key, SellableItem $to, bool $supply, Ulid $moment): void
     {
         foreach ($this->lines as $line) {
             if ($line->isFor($key)) {
-                $line->moveTo($to, $supply);
+                $line->moveTo($to, $supply, $moment);
             }
         }
     }
 
-    public function release(ItemKey $key, int $unitsOfOthers, int $limit): int
+    public function covers(ItemKey $key, Ulid $takenWith, ?ItemKey $item): bool
+    {
+        return null !== array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key) && $line->covers($takenWith, $item));
+    }
+
+    /**
+     * @param \Closure(StockCheckLine): int $unitsOfOthers
+     */
+    public function release(ItemKey $key, Ulid $takenWith, ?ItemKey $item, \Closure $unitsOfOthers, int $limit): int
     {
         $released = 0;
+        $spent = 0;
         foreach ($this->lines as $line) {
-            if ($line->isFor($key)) {
-                $released += $line->release($unitsOfOthers, $limit - $released);
-                $unitsOfOthers = max(0, $unitsOfOthers - $line->explainable());
+            if ($line->isFor($key) && $line->covers($takenWith, $item)) {
+                $others = max(0, $unitsOfOthers($line) - $spent);
+                $released += $line->release($others, $limit - $released);
+                $spent += min($line->explainable(), $others);
             }
         }
 
         return $released;
     }
 
-    public function widen(ItemKey $key, int $units, int $takenLater): int
+    public function lineCounting(ItemKey $key, Ulid $takenWith, ?ItemKey $item): ?StockCheckLine
     {
-        $line = array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key));
-
-        return $line?->widen($units, $takenLater) ?? 0;
-    }
-
-    public function narrow(ItemKey $key, int $units): Narrowing
-    {
-        $line = array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key));
-
-        return $line?->narrow($units) ?? new Narrowing(0, 0);
-    }
-
-    public function counts(ItemKey $key): bool
-    {
-        return null !== array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key));
+        return array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key) && $line->covers($takenWith, $item));
     }
 
     public function dismiss(Ulid $lineId): void
@@ -175,7 +171,7 @@ class StockCheck
      */
     public function lines(): array
     {
-        return array_values($this->lines->toArray());
+        return $this->lines->getValues();
     }
 
     public function workspace(): Workspace

@@ -10,13 +10,12 @@
         "nextMonth": "Mois suivant"
     },
     "confirm": {
-        "action": "Confirmer ?",
-        "message": "Cette action est définitive."
+        "title": "{action} ?"
     },
     "discard": {
         "title": "Abandonner la saisie ?",
         "message": "Ce qui a été saisi sera perdu.",
-        "action": "Abandonner",
+        "action": "Abandonner la saisie",
         "keep": "Continuer la saisie"
     },
     "toast": {
@@ -46,6 +45,19 @@
         "area": "Saturation et luminosité",
         "hue": "Teinte",
         "hex": "Code hexadécimal"
+    },
+    "rowActions": {
+        "label": "Actions : {name}"
+    },
+    "filter": {
+        "selected": "{count} sélectionné | {count} sélectionnés",
+        "allOf": "{all} · {count} sur {total}",
+        "clear": "Effacer",
+        "clearAll": "Tout effacer",
+        "remove": "Retirer {label}",
+        "tag": "{filter} : {value}",
+        "reset": "Effacer les filtres",
+        "tags": "Filtres appliqués"
     },
     "pageHelp": "Comment ça marche ?"
 }

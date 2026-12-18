@@ -128,9 +128,9 @@ useFormDirty(dirty, () => form);
                 </FormField>
             </FormDisclosure>
 
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" :loading="saving">{{ isEditing ? t('common.save') : t('discounts.form.create') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ isEditing ? t('discounts.form.save') : t('discounts.form.create') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

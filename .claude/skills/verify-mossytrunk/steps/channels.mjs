@@ -23,7 +23,7 @@ export default async ({ page, shot, choose }) => {
     await shot('channels-list');
 
     await page.getByRole('button', { name: 'Modifier Marchés' }).click();
-    const main = page.getByRole('dialog', { name: 'Modifier Marchés' });
+    const main = page.getByRole('dialog', { name: 'Modifier le canal' });
     await main.getByText('Le canal principal reste un marché.').waitFor();
     console.log(`proof: main channel kind radios disabled: ${await main.getByRole('radio', { name: /^En ligne/ }).isDisabled()}`);
     await shot('channel-main-edit');
@@ -37,14 +37,14 @@ export default async ({ page, shot, choose }) => {
 
     await page.getByRole('button', { name: 'Supprimer Verify éphémère' }).click();
     await shot('channel-delete-confirm');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le canal' }).click();
     await toast(/Canal « Verify éphémère » supprimé\./);
     await page.getByRole('link', { name: 'Verify éphémère', exact: true }).waitFor({ state: 'hidden' });
 
     await page.getByRole('link', { name: 'Verify Boutique', exact: true }).click();
     await page.getByRole('heading', { name: 'Verify Boutique', level: 1 }).waitFor();
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
-    const edit = page.getByRole('dialog', { name: 'Modifier Verify Boutique' });
+    const edit = page.getByRole('dialog', { name: 'Modifier le canal' });
     await edit.getByLabel('Nom').fill('Verify Comptoir');
     await edit.getByRole('radio', { name: /^Vente directe/ }).click();
     await shot('channel-edit-filled');
@@ -80,7 +80,7 @@ export default async ({ page, shot, choose }) => {
     await costs.getByText('Frais fixe Verify').waitFor();
     await shot('channel-costs');
     await costs.getByRole('button', { name: 'Supprimer Frais fixe Verify' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmer ?' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le frais' }).click();
     await toast(/Frais « Frais fixe Verify » supprimé\./);
     await costs.getByText('Frais fixe Verify').waitFor({ state: 'hidden' });
 
@@ -104,7 +104,7 @@ export default async ({ page, shot, choose }) => {
 
     await page.getByRole('searchbox', { name: 'Rechercher un produit' }).fill('Sticker');
     await page.getByRole('button', { name: 'Modifier les prix affichés' }).click();
-    const batch = page.getByRole('dialog', { name: 'Modifier les prix de Verify Comptoir' });
+    const batch = page.getByRole('dialog', { name: 'Modifier les prix' });
     await choose(batch.getByRole('combobox', { name: 'Nouveau prix' }), "D'après un autre prix");
     await choose(batch.getByRole('combobox', { name: 'À partir de' }), 'Marchés');
     const adjustment = batch.getByRole('spinbutton', { name: 'Ajustement' });
@@ -120,7 +120,7 @@ export default async ({ page, shot, choose }) => {
 
     await page.getByRole('searchbox', { name: 'Rechercher un produit' }).fill('Sticker Brume');
     await page.getByRole('button', { name: 'Modifier le prix de Sticker Brume' }).click();
-    const price = page.getByRole('dialog', { name: 'Prix de Sticker Brume sur Verify Comptoir' });
+    const price = page.getByRole('dialog', { name: 'Prix sur Verify Comptoir' });
     await price.getByLabel('Prix', { exact: true }).fill('10');
     await shot('channel-price-filled');
     await price.getByRole('button', { name: 'Enregistrer' }).click();

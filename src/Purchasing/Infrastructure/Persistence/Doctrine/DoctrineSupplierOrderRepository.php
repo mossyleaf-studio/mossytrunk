@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Purchasing\Infrastructure\Persistence\Doctrine;
 
 use App\Purchasing\Domain\SupplierOrder;
+use App\Purchasing\Domain\SupplierOrderLine;
 use App\Purchasing\Domain\SupplierOrderRepository;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class DoctrineSupplierOrderRepository implements SupplierOrderRepository
@@ -36,6 +38,15 @@ final readonly class DoctrineSupplierOrderRepository implements SupplierOrderRep
     public function findByIds(array $ids): array
     {
         return $this->scope->findByIds(SupplierOrder::class, $ids);
+    }
+
+    public function listing(Ulid $productId): array
+    {
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o')->from(SupplierOrder::class, 'o'), 'o')
+            ->andWhere('o.id IN (SELECT IDENTITY(l.order) FROM '.SupplierOrderLine::class.' l WHERE l.productId = :productId)')
+            ->setParameter('productId', $productId, UlidType::NAME)
+            ->getQuery()
+            ->getResult();
     }
 
     public function all(): array

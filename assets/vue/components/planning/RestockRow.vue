@@ -1,5 +1,5 @@
 <script setup>
-import { Pencil, Trash2 } from '@lucide/vue';
+import { Clock, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { useMutationBusy } from '../../composables/useMutation.js';
 import BaseButton from '../ui/BaseButton.vue';
@@ -18,6 +18,7 @@ const emit = defineEmits(['tick', 'edit', 'cancel']);
 const { t } = useI18n();
 const busy = useMutationBusy();
 
+const ICONS = { upcoming: Clock };
 const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 </script>
 
@@ -32,14 +33,16 @@ const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
             <span>{{ t('planning.restock.item.orderBy', { day: formatDate(restock.orderBy) }) }}</span>
             <a v-if="restock.supplierOrder" :href="`/supplier-orders/${restock.supplierOrder.id}`">{{ restock.supplierOrder.reference }}</a>
         </span>
-        <StatusBadge :tone="TONES[restock.state]">{{ t(`planning.restock.states.${restock.state}`, { day: formatDate(restock.orderedOn) }) }}</StatusBadge>
+        <StatusBadge :tone="TONES[restock.state]" :icon="ICONS[restock.state]">{{ t(`planning.restock.states.${restock.state}`, { day: formatDate(restock.orderedOn) }) }}</StatusBadge>
         <span class="restock-row__actions">
             <BaseButton v-if="!restock.ordered" variant="secondary" :href="orderRestockUrl(restock)">{{ t('planning.restock.item.order') }}</BaseButton>
-            <IconButton v-if="editable" :icon="Pencil" :label="t('planning.restock.item.edit')" @click="emit('edit', restock)" />
+            <IconButton v-if="editable" :icon="Pencil" :label="t('planning.restock.item.edit', { supplier: restock.supplier.name })" @click="emit('edit', restock)" />
             <ConfirmButton
+                destructive
                 :icon="Trash2"
-                :label="t('planning.restock.item.cancel')"
-                :confirm-label="t('planning.restock.item.cancel')"
+                :label="t('planning.restock.item.cancel', { supplier: restock.supplier.name })"
+                :title="t('planning.restock.item.cancelTitle', { item: t('planning.restock.item.title', { supplier: restock.supplier.name }) })"
+                :confirm-label="t('planning.restock.item.confirmCancel')"
                 :message="t('planning.restock.item.cancelMessage')"
                 @confirm="emit('cancel', restock)"
             />
@@ -54,7 +57,7 @@ const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 .restock-row__label { color: var(--color-ink); font-weight: 600; }
 .restock-row__meta { color: var(--color-muted); font-size: var(--font-size-sm); }
 .restock-row__when { align-items: flex-end; color: var(--color-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
-.restock-row__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+.restock-row__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
 
 @media (max-width: 48rem) {
     .restock-row { grid-template-columns: auto minmax(0, 1fr); }

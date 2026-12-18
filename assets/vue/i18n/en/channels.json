@@ -6,9 +6,9 @@
     "linkedTo": "Linked to {service}",
     "notLinked": "Not linked to a service",
     "edit": "Edit {name}",
-    "editTitle": "Edit {name}",
+    "editTitle": "Edit the channel",
     "remove": "Delete {name}",
-    "removeMessage": "Its prices are forgotten: products keep their selling price. Past orders do not change.",
+    "removeMessage": "Its prices are forgotten; past orders do not change.",
     "name": "Name",
     "namePlaceholder": "E.g. Etsy shop",
     "service": "Linked service",
@@ -54,17 +54,18 @@
         "price": "{channel} price",
         "follows": "Follows the {main} price",
         "edit": "Edit the price of {name}",
-        "editTitle": "Price of {name} on {channel}",
+        "editTitle": "Price on {channel}",
         "amount": "Price",
         "follow": "Follow the {main} price",
         "saved": "Price of {name} saved.",
         "batch": "Edit the shown prices",
-        "batchTitle": "Edit the prices of {channel}",
+        "batchTitle": "Edit the prices",
         "batchIntro": "Changes the price of the shown product on this channel. | Changes the price of the {count} shown products on this channel.",
         "apply": "Apply to {count} product | Apply to {count} products",
         "batchSaved": "{count} product updated. | {count} products updated.",
         "empty": "No product.",
-        "actions": "Actions"
+        "actions": "Actions",
+        "save": "Save the price"
     },
     "supplies": {
         "title": "Supplies",
@@ -92,7 +93,13 @@
         "added": "Cost “{label}” added.",
         "updated": "Cost “{label}” updated.",
         "removed": "Cost “{label}” deleted.",
-        "summary": "Costs: {costs}"
+        "summary": "Costs: {costs}",
+        "submit": "Add the cost",
+        "save": "Save the cost",
+        "removeConfirm": "Delete the cost",
+        "actions": "Actions"
     },
+    "removeConfirm": "Delete the channel",
+    "save": "Save the channel",
     "subtitle": "Each channel has its own prices and orders."
 }

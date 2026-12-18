@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
+import DataTable from '../components/ui/DataTable.vue';
 import FormModal from '../components/ui/FormModal.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import MoneyAmount from '../components/ui/MoneyAmount.vue';
@@ -84,7 +85,16 @@ onMounted(reload);
         <template #back><BackLink :href="listUrl('/supplier-orders')">{{ t('purchasing.detail.back') }}</BackLink></template>
         <template #actions>
             <template v-if="order && !receiving">
-                <ConfirmButton v-if="isOrdered" variant="delete" :label="t('common.delete')" :message="t('purchasing.detail.deleteMessage', { reference: order.reference })" @confirm="onRemove" />
+                <ConfirmButton
+                    v-if="isOrdered"
+                    destructive
+                    variant="delete"
+                    :label="t('common.delete')"
+                    :title="t('purchasing.detail.deleteTitle', { reference: order.reference })"
+                    :confirm-label="t('purchasing.detail.deleteConfirm')"
+                    :message="t('purchasing.detail.deleteMessage')"
+                    @confirm="onRemove"
+                />
                 <BaseButton variant="secondary" @click="mergeOpen = true">{{ t('purchasing.detail.merge') }}</BaseButton>
                 <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
                 <BaseButton v-if="isOrdered" @click="receiving = true">{{ t('purchasing.detail.unpack') }}</BaseButton>
@@ -108,50 +118,50 @@ onMounted(reload);
             <SupplierOrderReception v-if="receiving" :order="order" :submit="(lines) => receive(orderId, lines)" @received="onReceived" @cancel="receiving = false" />
 
             <BaseCard v-else>
-                <table class="compact-table">
-                    <thead>
+                <DataTable fit>
+                    <template #head>
                         <tr>
                             <th>{{ t('purchasing.detail.product') }}</th>
-                            <th class="compact-table__number">{{ t('purchasing.detail.ordered') }}</th>
-                            <th class="compact-table__number">{{ t('purchasing.detail.receivedQuantity') }}</th>
-                            <th class="compact-table__number">{{ t('purchasing.detail.price') }}</th>
-                            <th v-if="order.discount || order.deliveryFees" class="compact-table__number">{{ t('purchasing.detail.shares') }}</th>
-                            <th class="compact-table__number">{{ t('purchasing.detail.totalCost') }}</th>
-                            <th class="compact-table__number">{{ t('purchasing.detail.unitCost') }}</th>
+                            <th class="data-table__cell--number">{{ t('purchasing.detail.ordered') }}</th>
+                            <th class="data-table__cell--number">{{ t('purchasing.detail.receivedQuantity') }}</th>
+                            <th class="data-table__cell--number">{{ t('purchasing.detail.price') }}</th>
+                            <th v-if="order.discount" class="data-table__cell--number">{{ t('purchasing.detail.discountShare') }}</th>
+                            <th v-if="order.deliveryFees" class="data-table__cell--number">{{ t('purchasing.detail.feesShare') }}</th>
+                            <th class="data-table__cell--number">{{ t('purchasing.detail.totalCost') }}</th>
+                            <th class="data-table__cell--number">{{ t('purchasing.detail.unitCost') }}</th>
                         </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="line in order.lines" :key="line.id">
-                            <td>{{ line.label }}</td>
-                            <td class="compact-table__number">{{ line.orderedQuantity }}</td>
-                            <td class="compact-table__number">
-                                <template v-if="line.receivedQuantity === null">—</template>
-                                <template v-else>
-                                    {{ line.receivedQuantity }}
-                                    <QuantityGap :gap="line.receivedQuantity - line.orderedQuantity" class="supplier-order-page__gap" />
-                                </template>
-                            </td>
-                            <td class="compact-table__number"><MoneyAmount :cents="line.totalPrice" :currency="order.currency" /></td>
-                            <td v-if="order.discount || order.deliveryFees" class="compact-table__number supplier-order-page__shares">
-                                <span v-if="line.discountShare">−<MoneyAmount :cents="line.discountShare" :currency="order.currency" /></span>
-                                <span v-if="line.feesShare">+<MoneyAmount :cents="line.feesShare" :currency="order.currency" /></span>
-                            </td>
-                            <td class="compact-table__number"><MoneyAmount :cents="line.landedCost" :currency="order.currency" /></td>
-                            <td class="compact-table__number">
-                                <template v-if="line.unitCost !== null">
-                                    <MoneyAmount :cents="line.unitCost" />
-                                    <span v-if="line.unitCost !== line.plannedUnitCost" class="supplier-order-page__planned">{{ t('purchasing.detail.planned') }} <MoneyAmount :cents="line.plannedUnitCost" /></span>
-                                </template>
-                                <span v-else-if="line.receivedQuantity === 0" class="supplier-order-page__muted">{{ t('purchasing.detail.nothingReceived') }}</span>
-                                <MoneyAmount v-else :cents="line.plannedUnitCost" />
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                    </template>
+                    <tr v-for="line in order.lines" :key="line.id">
+                        <td>{{ line.label }}</td>
+                        <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
+                        <td class="data-table__cell--number">
+                            <template v-if="line.receivedQuantity !== null">
+                                {{ line.receivedQuantity }}
+                                <QuantityGap :gap="line.receivedQuantity - line.orderedQuantity" class="supplier-order-page__gap" />
+                            </template>
+                        </td>
+                        <td class="data-table__cell--number"><MoneyAmount :cents="line.totalPrice" :currency="order.currency" /></td>
+                        <td v-if="order.discount" class="data-table__cell--number supplier-order-page__share">
+                            <template v-if="line.discountShare">−<MoneyAmount :cents="line.discountShare" :currency="order.currency" /></template>
+                        </td>
+                        <td v-if="order.deliveryFees" class="data-table__cell--number supplier-order-page__share">
+                            <template v-if="line.feesShare">+<MoneyAmount :cents="line.feesShare" :currency="order.currency" /></template>
+                        </td>
+                        <td class="data-table__cell--number"><MoneyAmount :cents="line.landedCost" :currency="order.currency" /></td>
+                        <td class="data-table__cell--number">
+                            <template v-if="line.unitCost !== null">
+                                <MoneyAmount :cents="line.unitCost" />
+                                <span v-if="line.unitCost !== line.plannedUnitCost" class="supplier-order-page__planned">{{ t('purchasing.detail.planned') }} <MoneyAmount :cents="line.plannedUnitCost" /></span>
+                            </template>
+                            <span v-else-if="line.receivedQuantity === 0" class="supplier-order-page__muted">{{ t('purchasing.detail.nothingReceived') }}</span>
+                            <MoneyAmount v-else :cents="line.plannedUnitCost" />
+                        </td>
+                    </tr>
+                </DataTable>
             </BaseCard>
         </div>
 
-        <FormModal v-model:open="editOpen" :title="t('purchasing.detail.editTitle')" variant="large">
+        <FormModal v-model:open="editOpen" :context="order?.reference" :title="t('purchasing.detail.editTitle')" variant="large">
             <SupplierOrderForm
                 v-if="order"
                 :order="order"
@@ -164,7 +174,7 @@ onMounted(reload);
                 @cancel="editOpen = false"
             />
         </FormModal>
-        <FormModal v-model:open="mergeOpen" :title="t('purchasing.detail.mergeTitle')">
+        <FormModal v-model:open="mergeOpen" :context="order?.reference" :title="t('purchasing.detail.mergeTitle')">
             <MergeSupplierOrderForm v-if="mergeOpen && order" :order="order" :orders="list" :submit="(absorbedId) => merge(orderId, absorbedId)" @merged="onMerged" @cancel="mergeOpen = false" />
         </FormModal>
     </AppLayout>
@@ -177,7 +187,6 @@ onMounted(reload);
 .supplier-order-page__facts dd { margin: 0; font-weight: 600; }
 .supplier-order-page__gap { margin-left: var(--space-1); }
 .supplier-order-page__planned { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }
-.supplier-order-page__shares { color: var(--color-muted); font-size: var(--font-size-md); }
-.supplier-order-page__shares span { display: flex; justify-content: flex-end; white-space: nowrap; }
+.supplier-order-page__share { color: var(--color-muted); font-size: var(--font-size-md); }
 .supplier-order-page__muted { color: var(--color-subtle); }
 </style>

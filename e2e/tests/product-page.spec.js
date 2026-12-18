@@ -75,7 +75,7 @@ test('an existing product gets its design, then a new declination becomes a new 
     await declination.getByRole('checkbox').click();
     await expect(declination).toContainText('Prête');
     await page.getByRole('button', { name: 'Créer les nouveaux produits' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Créer les produits' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Créer 1 produit' }).click();
 
     await expect(page.getByTestId('toast').last()).toContainText('1 produit créé');
     await declination.getByRole('link', { name: 'Voir le produit' }).click();

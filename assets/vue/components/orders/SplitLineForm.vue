@@ -76,7 +76,7 @@ useFormDirty(dirty, () => [draft.lines, alongWith.value]);
             </dl>
             <p v-if="draft.lines.length && gap < 0" class="split-line-form__warning" role="alert">{{ t('orders.split.worthLess') }}</p>
             <p v-else-if="draft.lines.length && gap > 0" class="split-line-form__hint">{{ t('orders.split.discountHint') }}</p>
-            <FormActions>
+            <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
                 <BaseButton type="submit" :loading="saving" :disabled="draft.lines.length === 0">{{ t('orders.split.save') }}</BaseButton>
             </FormActions>

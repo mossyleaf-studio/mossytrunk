@@ -10,6 +10,7 @@ use App\Purchasing\Domain\Exception\ReceivedQuantityMissing;
 use App\Shared\Domain\CostAllocation;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\SellableItem;
 use Doctrine\Common\Collections\Collection;
 
 final readonly class SupplierOrderLines
@@ -52,6 +53,23 @@ final readonly class SupplierOrderLines
         } else {
             $twin->absorb($line);
         }
+    }
+
+    public function move(ItemKey $from, SellableItem $to): void
+    {
+        $line = $this->lineFor($from);
+        $target = $to->key();
+        if (null === $line || null === $target) {
+            return;
+        }
+        $twin = $this->lineFor($target);
+        if (null === $twin) {
+            $line->moveTo($target, $to);
+
+            return;
+        }
+        $twin->absorb($line);
+        $this->lines->removeElement($line);
     }
 
     /**

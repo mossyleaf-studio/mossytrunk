@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { Plus } from '@lucide/vue';
+import { Plus, Star } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -114,8 +114,10 @@ onMounted(reload);
             <template v-if="channel">
                 <ConfirmButton
                     v-if="!channel.main"
+                    destructive
                     variant="delete"
                     :label="t('channels.remove', { name: channel.name })"
+                    :confirm-label="t('channels.removeConfirm')"
                     :message="t('channels.removeMessage')"
                     @confirm="onRemoved"
                 />
@@ -129,7 +131,7 @@ onMounted(reload);
                     <dt>{{ t('channels.detail.kind') }}</dt>
                     <dd>
                         {{ t(`channels.kinds.${channel.kind}`) }}
-                        <StatusBadge v-if="channel.main" tone="success" :title="t('channels.mainHint')">{{ t('channels.main') }}</StatusBadge>
+                        <StatusBadge v-if="channel.main" tone="success" :icon="Star" :title="t('channels.mainHint')">{{ t('channels.main') }}</StatusBadge>
                     </dd>
                 </div>
                 <div><dt>{{ t('channels.detail.service') }}</dt><dd>{{ channel.serviceLabel ?? t('common.none') }}</dd></div>
@@ -158,7 +160,7 @@ onMounted(reload);
             </BaseCard>
         </div>
 
-        <FormModal v-model:open="editOpen" :title="t('channels.editTitle', { name: channel?.name ?? '' })">
+        <FormModal v-model:open="editOpen" :context="channel?.name" :title="t('channels.editTitle')">
             <SalesChannelForm
                 v-if="editOpen && channel"
                 :channel="channel"
@@ -168,10 +170,10 @@ onMounted(reload);
                 @cancel="editOpen = false"
             />
         </FormModal>
-        <FormModal v-model:open="costOpen" :title="editingCost ? t('channels.costs.editTitle') : t('channels.costs.add')">
+        <FormModal v-model:open="costOpen" :context="channel?.name" :title="editingCost ? t('channels.costs.editTitle') : t('channels.costs.add')">
             <ChannelCostForm v-if="costOpen" :key="editingCost?.id ?? 'new'" :cost="editingCost" :submit="saveCost" @saved="onCostSaved" @cancel="costOpen = false" />
         </FormModal>
-        <FormModal v-model:open="priceOpen" :title="t('channels.prices.editTitle', { name: pricing?.displayName ?? '', channel: channel?.name ?? '' })">
+        <FormModal v-model:open="priceOpen" size="sm" :context="pricing?.displayName" :title="t('channels.prices.editTitle', { channel: channel?.name ?? '' })">
             <ChannelPriceForm
                 v-if="priceOpen && pricing && channel && main"
                 :key="pricing.id"
@@ -183,7 +185,7 @@ onMounted(reload);
                 @cancel="priceOpen = false"
             />
         </FormModal>
-        <FormModal v-model:open="batchOpen" :title="t('channels.prices.batchTitle', { channel: channel?.name ?? '' })">
+        <FormModal v-model:open="batchOpen" size="lg" :context="channel?.name" :title="t('channels.prices.batchTitle')">
             <ChannelBatchPriceForm
                 v-if="batchOpen && channel"
                 :channel="channel"

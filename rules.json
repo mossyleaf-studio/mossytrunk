@@ -275,7 +275,6 @@
         "variant": 53
     },
     "spacingScale": {
-        "assets/styles/modal.css": 2,
         "assets/vue/components/dashboard/BestSellers.vue": 1,
         "assets/vue/components/dashboard/MonthlyResultChart.vue": 2,
         "assets/vue/components/designs/DesignIndex.vue": 1,
@@ -288,7 +287,6 @@
         "assets/vue/components/products/ProductTag.vue": 1,
         "assets/vue/components/products/RestockForm.vue": 1,
         "assets/vue/components/products/VariantPicker.vue": 1,
-        "assets/vue/components/purchasing/SupplierOrderLines.vue": 1,
         "assets/vue/components/reporting/ResultReceipt.vue": 1,
         "assets/vue/components/reports/QuadrantPanel.vue": 5,
         "assets/vue/components/reports/SheetReceipt.vue": 1,
@@ -302,8 +300,8 @@
         "src/Discount/Domain": 94,
         "src/Order/Domain": 99,
         "src/Purchasing/Domain": 97,
-        "src/Shared/Domain": 94,
-        "src/Stock/Domain": 98
+        "src/Shared/Domain": 95,
+        "src/Stock/Domain": 99
     },
     "classCrap": {
         "max": 40,
@@ -462,6 +460,13 @@
     },
     "restricted": [
         {
+            "paths": ["assets/vue/*.vue"],
+            "pattern": "<ConfirmButton\\b(?=(?:(?!/>)[\\s\\S])*?\\sdestructive\\b)(?!(?:(?!/>)[\\s\\S])*?t\\('[\\w.]*\\.(?:delete|remove|withdraw|cancel|renumber)\\w*')",
+            "reason": "the danger style is for deletions and irreversible destruction: a refund, a validation or a publication confirms with the normal primary",
+            "allow": [],
+            "allowReasons": {}
+        },
+        {
             "paths": ["assets/vue/*"],
             "pattern": "variant=\"drawer\"",
             "reason": "forms never open in a side panel: a short form uses the default BaseModal, a heavy one variant=\"large\" (centred on desktop, bottom sheet on mobile)",
@@ -579,6 +584,43 @@
                 "assets/vue/components/reports/ProductDecisions.vue": "a report table that takes the rows its page computed; its failed load is not yet reported there",
                 "assets/vue/components/stock/StockCountTable.vue": "the lines of a stock count the page already loaded"
             }
+        },
+        {
+            "paths": ["assets/vue/*.vue"],
+            "pattern": "<td\\b[^>]*>(?:(?!</td>)[\\s\\S])*?(?:(?<=>)\\s*—\\s*<|'—')",
+            "reason": "an empty table cell is blank, never a dash: a dash reads as a value and a 0,00 € as an amount",
+            "allow": [
+                "assets/vue/components/reports/EventHeat.vue"
+            ],
+            "allowReasons": {
+                "assets/vue/components/reports/EventHeat.vue": "a heat map tells « not on sale at that event » (—) from « none sold » (0)"
+            }
+        },
+        {
+            "paths": ["assets/vue/*.vue"],
+            "pattern": "<IconButton\\b[^>]*?:label=\"t\\('[\\w.-]+'\\)\"|<ConfirmButton\\b(?=[^>]*:icon=)[^>]*?:label=\"t\\('[\\w.-]+'\\)\"",
+            "reason": "a row action names its row (« Modifier Enveloppe kraft »): pass the row's name to the label",
+            "allow": [
+                "assets/vue/pages/OrderDetailPage.vue",
+                "assets/vue/components/orders/OrderMargin.vue",
+                "assets/vue/components/reports/ProductSheet.vue",
+                "assets/vue/components/settings/ServiceForm.vue",
+                "assets/vue/components/products/TypeVariantsEditor.vue",
+                "assets/vue/components/ui/SelectionBar.vue"
+            ],
+            "allowReasons": {
+                "assets/vue/components/ui/SelectionBar.vue": "clears the selection of the whole list, not a row action",
+                "assets/vue/pages/OrderDetailPage.vue": "the note of the page's one order, not a row action",
+                "assets/vue/components/orders/OrderMargin.vue": "the postage of the page's one order, not a row action",
+                "assets/vue/components/reports/ProductSheet.vue": "closes the sheet, not a row action",
+                "assets/vue/components/settings/ServiceForm.vue": "copies the callback URL, not a row action",
+                "assets/vue/components/products/TypeVariantsEditor.vue": "form editor controls, restyled with the forms"
+            }
+        },
+        {
+            "paths": ["assets/vue/*.vue", "assets/vue/*.js", "assets/vue/*.ts"],
+            "pattern": "tone=\"outline\"|'outline'",
+            "reason": "a status pill has four tones (neutral, warning, danger, success), each with an icon: an outline pill is a neutral one"
         },
         {
             "paths": ["tests/**/*.php"],

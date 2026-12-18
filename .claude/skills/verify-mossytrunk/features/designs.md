@@ -4,22 +4,22 @@ Designs are drafted in collections, declined onto templates (gabarits: a print f
 
 ## Sub-features
 
-- `page`: `/designs` "Créations": band "Sur l'établi" with a card per design in progress (progress "Adaptations de {nom}", "Prêt à valider"), left list "Collections" with "Toutes les créations" and "Sans collection", search "Rechercher un design, une collection, un gabarit".
+- `page`: `/designs` (design lists are tables Nom, Gabarits, État with a pill: validated success, on the bench warning, set aside neutral; the status filter sits in a toolbar with "{n} motifs" on the right) "Créations": band "Sur l'établi" with a card per design in progress (progress "Adaptations de {nom}", "Prêt à valider"), left list "Collections" with "Toutes les créations" and "Sans collection", search "Rechercher un design, une collection, un gabarit".
 - `status-filter`: "Statut des designs": "En cours", "Sortis de l'atelier", "Tous".
 - `shelf`: a collection's designs with status, "Mis de côté", "Pas encore décliné", "Sorti de l'atelier le …"; switch "Sur l'établi"; "Ajouter un design".
 - `gabarits`: button "Gabarits": list, add or edit (Nom "Tirage 15×15, Sticker mat…", Type, Prix de vente, Variantes proposées, "Adaptations à faire" such as "Fond perdu 3 mm"), delete.
 - `new-collection`: "Nouvelle collection" (Nom, Description); edit; delete ("Supprimer la collection {nom}").
 - `new-design`: "Nouveau design" (Nom du design, Collection, Décliner sur, Notes), "Commencer le design".
-- `release-collection`: "Sortir la collection de l'atelier" then "Valider": creates the products of its designs in progress.
-- `release-plan`: "Planifier la sortie" (Moment de la sortie: "Une date" or "Un événement", Étapes: add, move, remove, "Par design", "Attente"), "Planifier"; timeline "Sortie le …" with edit and cancel.
-- `design-detail`: `/designs/{id}`: "Modifier", "Supprimer", "Sortir de l'atelier" / "Créer les produits" / "Créer les nouveaux produits"; "Décliner sur" buttons per gabarit; one card per declination with its checklist "Adaptations {gabarit}", "Variantes", "Nom du produit", "Prix de vente", "Enregistrer la déclinaison", "Voir le produit", "Retirer la déclinaison"; "Prête" / "N à adapter".
+- `release-collection`: "Sortir la collection de l'atelier" then "Sortir {n} designs": creates the products of its designs in progress.
+- `release-plan`: "Planifier la sortie" (Moment de la sortie: "Une date" or "Un événement", Étapes: add, move, remove, "Par design", "Attente"), "Planifier la sortie"; timeline "Sortie le …" with edit and cancel.
+- `design-detail`: `/designs/{id}`: "Modifier", "Supprimer", "Sortir de l'atelier" (confirm "Créer {n} produits"); "Décliner sur" buttons per gabarit; one card per declination with its checklist "Adaptations {gabarit}", "Variantes", "Nom du produit", "Prix de vente", "Enregistrer la déclinaison", "Voir le produit", "Retirer la déclinaison"; "Prête" / "N à adapter".
 - `discard-guard`: the "Gabarits" dialog asks "Abandonner la saisie ?" while its form holds typed text.
 - `design-plan`: the design's own release plan, or "Sortie de la collection {nom}" with "Planifier ce design à part".
 
 ## How to get to it (user POV)
 
 - Menu "Créations"; a design card or row; a product's "Créer son design"; the planning's release timelines.
-- "Créer les produits" needs every declination ready; "Décliner sur" needs templates.
+- "Sortir de l'atelier" ("Créer {n} produits") needs every declination ready; "Décliner sur" needs templates.
 
 ## Driving it with verify
 
@@ -31,13 +31,13 @@ Preconditions:
 
 - **New gabarit.** Open `/designs`, `getByRole('button', { name: 'Gabarits', exact: true })`; in the dialog fill "Nom du gabarit" `Verify carte`, choose type `Sticker`, "Prix de vente" `3`, type `Marges 5 mm` in "Nouvelle adaptation" and press Enter, click "Ajouter le gabarit". Toast "Gabarit « Verify carte » enregistré." and the gabarit is listed with "À adapter : Marges 5 mm"; close with "Fermer".
 - **New collection.** `getByRole('button', { name: 'Nouvelle collection' })`; fill "Nom" `Verify collection` and "Description", click "Créer la collection". Toast "Collection « Verify collection » créée." and it appears in the "Collections" list.
-- **Plan the collection release.** Click the collection in `getByRole('navigation', { name: 'Collections' })`; in its shelf (`getByRole('region', { name: 'Verify collection' })`) click "Planifier la sortie", `fillDate(getByRole('group', { name: 'Date de sortie' }), <today + 60 days>)`, `getByRole('button', { name: 'Planifier', exact: true })`. Toast "Sortie de « Verify collection » planifiée." and the timeline "Planning de sortie" shows "Sortie le …".
+- **Plan the collection release.** Click the collection in `getByRole('navigation', { name: 'Collections' })`; in its shelf (`getByRole('region', { name: 'Verify collection' })`) click "Planifier la sortie", `fillDate(getByRole('group', { name: 'Date de sortie' }), <today + 60 days>)`, `getByRole('button', { name: 'Planifier la sortie', exact: true })`. Toast "Sortie de « Verify collection » planifiée." and the timeline "Planning de sortie" shows "Sortie le …".
 - **New design declined on a gabarit.** In the shelf click "Ajouter un design"; fill "Nom du design" `Verify Alpha`, click the chip "Sticker brillant", fill "Notes", "Commencer le design". Toast "Design « Verify Alpha » commencé." and the browser goes to `/designs/{id}` with the card "Sticker brillant" at "2 à adapter".
-- **Plan a release for the design alone.** The page says "Sortie de la collection Verify collection"; click "Planifier ce design à part", date today + 50 days, "Planifier". Toast "Sortie de « Verify Alpha » planifiée." and the inherited line disappears.
+- **Plan a release for the design alone.** The page says "Sortie de la collection Verify collection"; click "Planifier ce design à part", date today + 50 days, "Planifier la sortie". Toast "Sortie de « Verify Alpha » planifiée." and the inherited line disappears.
 - **Decline onto the new gabarit.** `getByRole('button', { name: 'Verify carte', exact: true })`. Toast "Décliné en « Verify carte »." and an article "Verify carte" appears. In it fill "Nom du produit" `Verify Alpha carte` and click "Enregistrer la déclinaison". Toast "Déclinaison « Verify carte » enregistrée."
 - **Tick the adaptations.** In `getByRole('article', { name: 'Sticker brillant' })` click the checkboxes "Détourage" and "Contour de découpe", in `Verify carte` "Marges 5 mm"; each card shows "Prête".
-- **Validate into products.** `getByRole('button', { name: "Sortir de l'atelier" })`, then in the alert dialog "Créer les produits". Toast "Sorti de l'atelier : 2 produits créés." and each card shows "Voir le produit".
-- **Release the collection.** Back on the shelf, "Ajouter un design" `Verify Beta` with the chip "Sticker mat"; on its page tick "Détourage", "Contour de découpe", "Contraste renforcé". On the shelf click `getByRole('button', { name: "Sortir la collection de l'atelier" })` and "Valider". Toast "Collection « Verify collection » sortie de l'atelier : 1 produit créé."
+- **Validate into products.** `getByRole('button', { name: "Sortir de l'atelier" })`, then in the alert dialog "Créer {n} produits" ("Sortir {nom} de l'atelier ?"). Toast "Sorti de l'atelier : 2 produits créés." and each card shows "Voir le produit".
+- **Release the collection.** Back on the shelf, "Ajouter un design" `Verify Beta` with the chip "Sticker mat"; on its page tick "Détourage", "Contour de découpe", "Contraste renforcé". On the shelf click `getByRole('button', { name: "Sortir la collection de l'atelier" })` and "Sortir 1 design". Toast "Collection « Verify collection » sortie de l'atelier : 1 produit créé."
 - **Proof.** Screenshots saved by the script, in order: `designs-page`, `gabarit-filled`, `gabarit-saved`, `collection-filled`, `collection-saved`, `collection-release-filled`, `collection-release-saved`, `new-design-Verify Alpha-filled`, `new-design-Verify Alpha-saved`, `design-release-filled`, `design-release-saved`, `declination-filled`, `declination-saved`, `adaptations-ticked`, `design-validated`, `new-design-Verify Beta-filled`, `new-design-Verify Beta-saved`, `beta-ticked`, `collection-ready`, `collection-validated`. Then, each returning the expected rows:
   - `verify sql "select name, description from design_collection where name = 'Verify collection'"` returns `Verify collection|Collection de vérification`.
   - `verify sql "select g.name, g.selling_price_cents, g.adaptations::text from gabarit g where g.name = 'Verify carte'"` returns `Verify carte|300|["Marges 5 mm"]`.
