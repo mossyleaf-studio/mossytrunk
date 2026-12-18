@@ -12,7 +12,7 @@ use App\Product\Domain\ProductKind;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Application\Transaction;
 use App\Shared\Domain\Money;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\VariantStock;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -23,7 +23,7 @@ final readonly class CreateProductHandler
         private ProductTypeChoice $types,
         private ProductReferenceChoice $references,
         private Transaction $transaction,
-        private StockKeeper $stock,
+        private VariantStock $stock,
         private ChannelPricing $channelPricing,
         private ClockInterface $clock,
     ) {

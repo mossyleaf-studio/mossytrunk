@@ -6,7 +6,7 @@ namespace App\Tests\Functional\Stock\Application;
 
 use App\Product\Domain\ProductRepository;
 use App\Stock\Application\LowStockThresholds;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\VariantStock;
 use App\Stock\Domain\Exception\NegativeLowStockThreshold;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -56,7 +56,7 @@ final class LowStockThresholdsTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $products = self::getContainer()->get(ProductRepository::class)->getMany([$known, $missing]);
 
-        self::getContainer()->get(StockKeeper::class)->alertBelow($products, 6);
+        self::getContainer()->get(VariantStock::class)->alertBelow($products, 6);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
@@ -70,6 +70,6 @@ final class LowStockThresholdsTest extends KernelTestCase
         $product = self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString(self::createProduct('Sticker', 400)));
 
         $this->expectException(NegativeLowStockThreshold::class);
-        self::getContainer()->get(StockKeeper::class)->alertBelow([$product], -1);
+        self::getContainer()->get(VariantStock::class)->alertBelow([$product], -1);
     }
 }

@@ -6,7 +6,7 @@ namespace App\Order\Application\RefundOrder;
 
 use App\Order\Domain\OrderRepository;
 use App\Shared\Application\Transaction;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\SaleStock;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -14,7 +14,7 @@ final readonly class RefundOrderHandler
 {
     public function __construct(
         private OrderRepository $orders,
-        private StockKeeper $stock,
+        private SaleStock $stock,
         private ClockInterface $clock,
         private Transaction $transaction,
     ) {

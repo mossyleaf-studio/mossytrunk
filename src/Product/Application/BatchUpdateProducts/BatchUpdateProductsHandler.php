@@ -9,7 +9,7 @@ use App\Product\Application\ProductTypeChoice;
 use App\Product\Domain\ProductRepository;
 use App\Sales\Domain\SalesChannelRepository;
 use App\Shared\Application\Transaction;
-use App\Stock\Application\StockKeeper;
+use App\Stock\Application\VariantStock;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -18,7 +18,7 @@ final readonly class BatchUpdateProductsHandler
     public function __construct(
         private ProductRepository $products,
         private ProductTypeChoice $types,
-        private StockKeeper $stock,
+        private VariantStock $stock,
         private SalesChannelRepository $channels,
         private ClockInterface $clock,
         private OfferedVariants $offered,
