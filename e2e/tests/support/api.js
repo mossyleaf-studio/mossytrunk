@@ -16,9 +16,9 @@ export async function defineVariants(request, type, variants) {
 
 const unprefixedTypes = new WeakMap();
 
-async function typeKeepingNames(request) {
+function typeKeepingNames(request) {
     if (!unprefixedTypes.has(request)) {
-        unprefixedTypes.set(request, await createType(request, unique('Divers'), { prefixesNames: false }));
+        unprefixedTypes.set(request, createType(request, unique('Divers'), { prefixesNames: false }));
     }
     return unprefixedTypes.get(request);
 }
