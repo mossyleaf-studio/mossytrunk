@@ -144,7 +144,7 @@ None at the moment.
 ## Left out, and why
 
 - **Publishing the stock to the website during an import**: an ordering question between two apps. The website's own `verify-website-invariants` models it.
-- **Workspaces kept apart**: `WorkspaceIsolationTest` already does it.
+- **Workspaces kept apart**: `WorkspaceFiltersTest` already does it.
 - **Etsy token refreshed twice at once**: the worst case is to connect again.
 - **Two events edited at once**: a wrong text, seen at once.
 - **Order and parcel references**: a unique index refuses a duplicate.

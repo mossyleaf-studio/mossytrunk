@@ -73,6 +73,12 @@ when@test:
         App\Shared\Infrastructure\Persistence\Doctrine\RefuseWritesOutsideTransaction:
             autoconfigure: false
             tags: ['doctrine.middleware']
+        App\Tests\Support\WorkspaceFilters\NeutralisedFilters:
+            autoconfigure: false
+            tags: ['doctrine.middleware']
+        App\Tests\Support\WorkspaceFilters\OwnerWorkspaceContext:
+            decorates: App\Shared\Application\WorkspaceContext
+            arguments: ['@.inner']
         App\Integration\Infrastructure\Connector\SumUp\SumUpGateway: '@App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway'
         App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway:
             autowire: true
