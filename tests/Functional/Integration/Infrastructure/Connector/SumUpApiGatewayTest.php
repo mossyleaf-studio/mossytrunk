@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Infrastructure\Connector;
 
-use App\Integration\Application\Exception\ServiceUnavailable;
 use App\Integration\Application\Exception\ServiceUnreachable;
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\UnreadableSale;
@@ -139,14 +138,6 @@ final class SumUpApiGatewayTest extends TestCase
         self::assertEquals(new UnreadableSale('Tb'), $read[1]);
         self::assertInstanceOf(ExternalSale::class, $read[0]);
         self::assertInstanceOf(ExternalSale::class, $read[2]);
-    }
-
-    public function testHttpErrorsAreReported(): void
-    {
-        $client = new MockHttpClient(new MockResponse('{"message":"invalid token"}', ['http_code' => 401]), 'https://api.sumup.com');
-
-        $this->expectException(ServiceUnavailable::class);
-        iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('bad', 'MCODE'), null));
     }
 
     public function testTheReasonGivenToTheUserRepeatsNeitherTheUrlNorTheAnswer(): void

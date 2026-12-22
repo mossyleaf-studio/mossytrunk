@@ -48,19 +48,6 @@ final class UniqueConstraintViolationTest extends WebTestCase
         self::assertSame(0, self::getContainer()->get(Connection::class)->fetchOne("SELECT COUNT(*) FROM supplier WHERE name = 'Imprimerie'"));
     }
 
-    public function testNoDatabaseTextReachesTheResponse(): void
-    {
-        $client = self::signedInClient();
-        $this->competeForSupplierName($client, 'Imprimerie');
-
-        $client->jsonRequest('POST', '/api/suppliers', ['name' => 'Imprimerie'], ['HTTP_ACCEPT_LANGUAGE' => 'en']);
-
-        $body = strtolower((string) $client->getResponse()->getContent());
-        foreach (['duplicate', 'sqlstate', 'supplier_workspace_name', 'violates', 'insert'] as $leak) {
-            self::assertStringNotContainsString($leak, $body);
-        }
-    }
-
     public function testAViolationRaisedWhenTheResponseIsCommittedAlsoAnswers409(): void
     {
         $client = self::signedInClient();

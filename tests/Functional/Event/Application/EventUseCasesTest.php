@@ -20,7 +20,6 @@ use App\Event\Domain\Exception\OverlappingEvent;
 use App\Planning\Application\DefinePlanningSettings\DefinePlanningSettings;
 use App\Planning\Application\DefinePlanningSettings\DefinePlanningSettingsHandler;
 use App\Reporting\Application\ListEvents\ListEventsHandler;
-use App\Shared\Domain\Exception\NegativeReadyMargin;
 use App\Tests\Support\ActsAsUser;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -84,12 +83,6 @@ final class EventUseCasesTest extends KernelTestCase
 
         $event = self::getContainer()->get(GetEventHandler::class)($id);
         self::assertSame([0, '2026-07-09'], [$event->readyDaysBefore, $event->readyBy]);
-    }
-
-    public function testANegativeMarginIsRefused(): void
-    {
-        $this->expectException(NegativeReadyMargin::class);
-        $this->schedule('Japan Expo', '2026-07-09', '2026-07-12', -1);
     }
 
     public function testEventsCannotOverlap(): void

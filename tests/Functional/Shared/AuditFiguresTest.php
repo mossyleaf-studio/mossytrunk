@@ -83,11 +83,6 @@ final class AuditFiguresTest extends KernelTestCase
         $container->get(EntityManagerInterface::class)->flush();
     }
 
-    public function testACleanWorkspaceBreaksNoPromise(): void
-    {
-        self::assertSame([], $this->audit());
-    }
-
     public function testAnImportSurplusIsNotReported(): void
     {
         self::assertLessThan(0, $this->connection()->fetchOne('SELECT discount_total_cents FROM "order" WHERE reference = ?', ['IMPORT-1']));

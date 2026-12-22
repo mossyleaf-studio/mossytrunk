@@ -780,9 +780,61 @@ def rule_precise_refusal(root, files, config):
                 yield path, line_of(text, offset), "%s is abstract, any refusal of its family passes: expect the concrete exception" % name
 
 
+def refusals_asserted(files, pattern):
+    owned = {name for name, _, abstract in refusals(files) if not abstract} - {"NotFound"}
+    asserted = {}
+    for path, text in files:
+        if fnmatch.fnmatch(path, pattern):
+            for name, _ in named_classes(text):
+                if name in owned:
+                    asserted.setdefault(name, set()).add(path)
+    return asserted
+
+
+def rule_layered_refusal(root, files, config):
+    unit = refusals_asserted(files, "tests/Unit/*Test.php")
+    application = refusals_asserted(files, "tests/Functional/*/Application/*Test.php")
+    reasons = config.get("layeredRefusals", {})
+    for name in sorted(set(unit) & set(application)):
+        if not reasons.get(name):
+            yield min(application[name]), 1, "%s is already asserted in tests/Unit: a use-case test proves what the handler adds, else list it in layeredRefusals with that reason" % name
+    for name in sorted(set(reasons) - (set(unit) & set(application))):
+        yield "rules.json", 1, "%s no longer needs its layeredRefusals entry: remove it" % name
+
+
+def rule_refusal_owner(root, files, config):
+    unit = refusals_asserted(files, "tests/Unit/*Test.php")
+    limits = config.get("refusalOwners", {})
+    for name in sorted(set(unit) | set(limits)):
+        count, limit = len(unit.get(name, ())), limits.get(name, 1)
+        if count > limit:
+            yield max(unit[name]), 1, "%s is asserted by %d unit test classes, %d allowed: assert it in the test of the object that owns it" % (name, count, limit)
+        elif name in limits and count < limit:
+            yield "rules.json", 1, "%s is asserted by %d unit test classes: lower its refusalOwners entry from %d, or remove it at 1" % (name, count, limit)
+
+
+ISOLATION_TEST = re.compile(r"\bfunction\s+(test\w*(?:AnotherWorkspace|OtherWorkspace)\w*)")
+
+
+def rule_isolation_test(root, files, config):
+    reasons = config.get("isolationTests", {})
+    found = set()
+    for path, text in files:
+        if path.startswith("tests/") and path.endswith("Test.php") and path != WORKSPACE_ROWS:
+            for match in ISOLATION_TEST.finditer(text):
+                test = "%s::%s" % (os.path.basename(path)[:-4], match.group(1))
+                found.add(test)
+                if not reasons.get(test):
+                    yield path, line_of(text, match.start()), "%s is a workspace isolation test: give its query a row in %s, or list it in isolationTests with why it needs its own scenario" % (test, WORKSPACE_ROWS)
+    for test in sorted(set(reasons) - found):
+        yield "rules.json", 1, "%s no longer needs its isolationTests entry: remove it" % test
+
 PER_REPO = {
     "refusal-proven": rule_refusal_proven,
     "precise-refusal": rule_precise_refusal,
+    "layered-refusal": rule_layered_refusal,
+    "refusal-owner": rule_refusal_owner,
+    "isolation-test": rule_isolation_test,
     "params": rule_params,
     "port-size": rule_port_size,
     "public-methods": rule_public_methods,

@@ -7,7 +7,6 @@ namespace App\Tests\Unit\Order\Domain;
 use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountTrigger;
 use App\Order\Domain\Exception\ManualDiscountBlocksSettlement;
-use App\Order\Domain\Exception\RefundedOrderLocked;
 use App\Order\Domain\ImportedReceipt;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
@@ -57,14 +56,6 @@ final class OrderSettleChargeTest extends TestCase
 
         self::assertSame($settled, $order->appliedDiscounts());
         self::assertSame(1_960, $order->figures()->total()->amount());
-    }
-
-    public function testARefundedOrderIsLocked(): void
-    {
-        $order = $this->etsyOrder(1_800);
-        $order->refund(new \DateTimeImmutable('2026-10-03'));
-
-        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->discounts()->settleCharge(Money::cents(1_860), 'Remise Etsy'));
     }
 
     public function testAnOrderCarryingAManualDiscountIsRefusedBecauseTheDiscountMovesWithTheGap(): void

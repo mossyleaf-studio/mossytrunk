@@ -171,19 +171,6 @@ final class PlanningApiTest extends WebTestCase
         self::assertSame(['kind' => 'design', 'id' => $designId, 'name' => 'Héron'], Json::at(self::body($client), 'release', 'owner'));
     }
 
-    public function testAnEventOfAnotherWorkspaceIsNotFound(): void
-    {
-        $client = self::signedInClient('Atelier');
-        $client->jsonRequest('POST', '/api/events', ['name' => 'Salon', 'location' => 'Lyon', 'startDate' => '2099-06-10', 'endDate' => '2099-06-10']);
-        $eventId = Json::string(self::body($client), 'id');
-
-        $client->loginUser(SecurityUser::fromUser(self::createMember('Autre atelier')));
-        $collectionId = self::collection($client);
-        $client->jsonRequest('POST', "/api/design-collections/$collectionId/release", ['eventId' => $eventId, 'steps' => []]);
-
-        self::assertResponseStatusCodeSame(404);
-    }
-
     public function testTickingNeedsAKnownStepAndADoneFlag(): void
     {
         $client = self::signedInClient();

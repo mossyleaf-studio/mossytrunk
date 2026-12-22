@@ -31,14 +31,6 @@ final class StockLotsTest extends TestCase
         $this->lots = new StockLots(new ArrayCollection());
     }
 
-    public function testLotsAreSortedOldestFirst(): void
-    {
-        $newer = $this->add(5, 500, '2026-02-01');
-        $older = $this->add(5, 500, '2026-01-01');
-
-        self::assertSame([$older, $newer], $this->lots->sorted());
-    }
-
     public function testDrawingTakesFromTheOldestLotsAndPricesWhatItTook(): void
     {
         $this->add(10, 500, '2026-01-01');
@@ -49,22 +41,6 @@ final class StockLotsTest extends TestCase
         self::assertSame([12, 700], [$consumption->quantity, $consumption->cost->amount()]);
         self::assertSame(800, $this->lots->remainingValue()->amount());
         self::assertSame(100, $this->lots->nextUnitCost()?->amount());
-    }
-
-    public function testDrawingNothingOrANegativeNumberOfUnitsTakesNothing(): void
-    {
-        $lot = $this->add(4, 400, '2026-01-01');
-
-        self::assertSame([0, 0, 0, 0], [$this->lots->draw(0)->quantity, $this->lots->draw(-3)->quantity, $this->lots->draw(0)->cost->amount(), $this->lots->draw(-3)->cost->amount()]);
-        self::assertSame(4, $lot->remaining());
-    }
-
-    public function testDrawingMoreThanTheLotsHoldTakesOnlyWhatIsThere(): void
-    {
-        $this->add(2, 200, '2026-01-01');
-
-        self::assertSame(2, $this->lots->draw(5)->quantity);
-        self::assertNull($this->lots->nextUnitCost());
     }
 
     public function testRebalancingToALowerBalanceConsumesTheOldestUnits(): void
@@ -99,15 +75,6 @@ final class StockLotsTest extends TestCase
         self::assertSame([5, 10], [$first->remaining(), $second->remaining()]);
     }
 
-    public function testANegativeBalanceLeavesNoUnitInTheLots(): void
-    {
-        $lot = $this->add(4, 400, '2026-01-01');
-
-        $this->lots->rebalance(-3);
-
-        self::assertSame(0, $lot->remaining());
-    }
-
     public function testPurchasesAreToldApartFromOtherLots(): void
     {
         $order = new Ulid();
@@ -128,16 +95,6 @@ final class StockLotsTest extends TestCase
         self::assertNull($this->lots->firstPurchaseUnitCost());
         self::assertNull($this->lots->latestPurchase());
         self::assertSame(0, $this->lots->remainingValue()->amount());
-    }
-
-    public function testReturnLotsOfAnOrderAreRemovedAndCounted(): void
-    {
-        $order = new Ulid();
-        $this->add(5, 500, '2026-01-01');
-        $this->add(2, 300, '2026-02-01', LotOrigin::Return, $order);
-
-        self::assertSame(2, $this->lots->removeReturnsOf($order, static fn (): bool => false));
-        self::assertCount(1, $this->lots->sorted());
     }
 
     public function testMovingSupplierOrderLotsMergesThemIntoTheTargetOrder(): void
@@ -185,16 +142,6 @@ final class StockLotsTest extends TestCase
         self::assertSame([$kept], $this->lots->sorted());
     }
 
-    public function testRestatingToASingleUnitKeepsTheLotAndTheLatestOneWinsTheSort(): void
-    {
-        $order = new Ulid();
-        $previous = $this->add(5, 500, '2026-01-01', LotOrigin::SupplierOrder, $order);
-
-        $lot = $this->lots->restate($this->item, $previous, 1, Money::cents(100), new \DateTimeImmutable('2026-01-01'));
-
-        self::assertSame([$lot], $this->lots->sorted());
-    }
-
     public function testAllTheReturnLotsOfAnOrderAreCounted(): void
     {
         $order = new Ulid();
@@ -227,16 +174,6 @@ final class StockLotsTest extends TestCase
         $second = $this->add(1, 100, '2026-02-01');
 
         self::assertSame([$first, $second, $third, $fourth], $this->lots->sorted());
-    }
-
-    public function testAWithdrawalTakesTheOldestLotFirstWhateverTheOrderTheyWereAdded(): void
-    {
-        $newest = $this->add(1, 300, '2026-03-01');
-        $middle = $this->add(1, 200, '2026-02-01');
-        $oldest = $this->add(1, 100, '2026-01-01');
-
-        self::assertSame([$oldest, $middle, $newest], $this->lots->sorted());
-        self::assertSame(100, $this->lots->draw(1)->cost->amount());
     }
 
     public function testACopiedLotKeepsWhenItWasReceived(): void

@@ -30,7 +30,6 @@ use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProductTypes\ListProductTypesHandler;
 use App\Product\Application\UpdateProductType\UpdateProductTypeHandler;
 use App\Product\Application\Variants\RenameTypeVariantHandler;
-use App\Product\Domain\Exception\DuplicateTypeVariant;
 use App\Product\Domain\Exception\VariantInUse;
 use App\Product\Domain\ProductKind;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
@@ -67,16 +66,6 @@ final class TypeVariantsTest extends KernelTestCase
         self::actAsMemberOf();
         self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
         $this->print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print', variants: ['A4', 'A3'])->id();
-    }
-
-    public function testATypeIsCreatedWithItsVariantsAndHowItNamesProducts(): void
-    {
-        self::getContainer()->get(CreateProductTypeHandler::class)('Original', variants: ['Encadré', 'Nu'], prefixesNames: false);
-
-        $types = array_column(self::getContainer()->get(ListProductTypesHandler::class)(), null, 'name');
-
-        self::assertSame([['Encadré', 'Nu'], false], [$types['Original']->variants, $types['Original']->prefixesNames]);
-        self::assertSame([['A4', 'A3'], true], [$types['Print']->variants, $types['Print']->prefixesNames]);
     }
 
     public function testRenamingAVariantRenamesItEverywhereItIsUsedByTheType(): void
@@ -176,17 +165,6 @@ final class TypeVariantsTest extends KernelTestCase
 
         self::assertEquals(['A4' => 500, 'A3' => 0], $before);
         self::assertEquals(['Grand' => 500, 'A3' => 0], self::discountShares($order));
-    }
-
-    public function testAVariantCannotBeRenamedAsAnotherOneOfTheType(): void
-    {
-        self::createProduct('Forêt', 1_500, 300, ['A4', 'A3'], $this->print);
-
-        DomainExceptions::assertThrown(new DuplicateTypeVariant('a3'), fn () => self::getContainer()->get(RenameTypeVariantHandler::class)($this->print, 'A4', 'a3'));
-        self::getContainer()->get('doctrine')->getManager()->clear();
-
-        self::assertSame(['A4', 'A3'], self::getContainer()->get(ListProductTypesHandler::class)()[0]->variants);
-        self::assertSame(['A4', 'A3'], self::getContainer()->get(ListProductsHandler::class)()[0]->variants);
     }
 
     public function testVariantsAreReorderedAndUnusedOnesDropped(): void

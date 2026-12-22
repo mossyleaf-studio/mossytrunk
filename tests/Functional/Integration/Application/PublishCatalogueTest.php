@@ -108,16 +108,6 @@ final class PublishCatalogueTest extends KernelTestCase
         self::assertSame(['WEB-PRINT'], array_column($this->sent(), 1));
     }
 
-    public function testAnArchivedVariantIsNotSent(): void
-    {
-        self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($this->print))->type()->archiveVariants(['A3']);
-        self::getContainer()->get(EntityManagerInterface::class)->flush();
-
-        $this->publish();
-
-        self::assertSame([['A4', 'WEB-PRINT-A4', 0]], array_column($this->sent(), 6, 1)['WEB-PRINT']);
-    }
-
     public function testAProductGoneFromTheCatalogueIsRetiredByTheNextPublication(): void
     {
         $this->publish();

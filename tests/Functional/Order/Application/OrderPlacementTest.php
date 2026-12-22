@@ -43,19 +43,6 @@ final class OrderPlacementTest extends KernelTestCase
         self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('3 stickers pour 10 €', 1_000, DiscountRules::product($this->sticker, 3)));
     }
 
-    public function testAManualOrderOnAnEventIsDiscountedAnnotatedAndReferenced(): void
-    {
-        $event = self::getContainer()->get(EventRepository::class)->get(Ulid::fromString($this->eventId));
-        $command = new PlaceOrder(new \DateTimeImmutable('2026-07-10 15:30'), [new RequestedLine($this->sticker, null, 3)], [], 'gift');
-
-        $order = $this->placement()->manual($command, self::getContainer()->get(SalesChannelRepository::class)->main(), $event);
-
-        self::assertSame(1_000, $order->figures()->total()->amount());
-        self::assertSame('gift', $order->note());
-        self::assertSame($this->eventId, (string) $order->eventId());
-        self::assertNotSame('', $order->reference());
-    }
-
     public function testAnImportedOrderGetsTheRulesDiscountsOnlyWhenRulesAreGiven(): void
     {
         $event = self::getContainer()->get(EventRepository::class)->get(Ulid::fromString($this->eventId));

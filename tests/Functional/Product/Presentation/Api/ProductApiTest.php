@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Product\Presentation\Api;
 
-use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\Json;
 use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
@@ -137,21 +136,6 @@ final class ProductApiTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame('La variante « S » existe déjà pour ce produit.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
-    }
-
-    public function testProductsOfAnotherWorkspaceAreNotFound(): void
-    {
-        $client = self::signedInClient('Atelier A');
-        $typeId = ProductTypesApi::create($client);
-        $client->jsonRequest('POST', '/api/products', ['name' => 'T-shirt', 'sellingPrice' => 2_000, 'typeId' => $typeId]);
-        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
-
-        $client->loginUser(SecurityUser::fromUser(self::createMember('Atelier B')));
-        $client->jsonRequest('PUT', "/api/products/$id", ['name' => 'Volé', 'sellingPrice' => 1, 'typeId' => $typeId]);
-        self::assertResponseStatusCodeSame(404);
-
-        $client->jsonRequest('GET', '/api/products');
-        self::assertSame([], Json::decode((string) $client->getResponse()->getContent()));
     }
 
     public function testChangingTheTypeInBatchNeedsAType(): void

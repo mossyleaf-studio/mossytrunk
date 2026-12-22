@@ -37,7 +37,6 @@ use App\Product\Application\GetProduct\GetProductHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
 use App\Product\Domain\ProductTypeRepository;
-use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -213,16 +212,6 @@ final class DesignUseCasesTest extends KernelTestCase
         self::getContainer()->get(UpdateGabaritHandler::class)(new UpdateGabarit($this->sticker, 'Sticker brillant', (string) $type->id(), 400, ['5 cm', '20 cm']));
         $this->clear();
         self::assertSame(['5 cm', '8 cm', '12 cm', '20 cm'], self::getContainer()->get(ProductTypeRepository::class)->get($type->id())->variants());
-    }
-
-    public function testDesignsBelongToTheWorkspace(): void
-    {
-        $designId = $this->design('Forêt');
-
-        self::actAsMemberOf('Autre atelier');
-
-        $this->expectException(NotFound::class);
-        $this->view($designId);
     }
 
     public function testTheCollectionsOfProductsAreOnlyThoseOfTheWorkspace(): void

@@ -9,7 +9,6 @@ use App\Event\Domain\ExpenseShares;
 use App\Fixtures\ChannelCharges;
 use App\Order\Domain\Basket;
 use App\Order\Domain\EventReference;
-use App\Order\Domain\Exception\NegativePostage;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderMerge;
@@ -22,7 +21,6 @@ use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\ChannelRate;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\Exception\CostLabelTooLong;
-use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Tests\Support\RecordedSales;
 use App\Tests\Support\TestMoment;
@@ -95,22 +93,10 @@ final class ChannelCostTest extends TestCase
         $this->etsy()->addCost(' ', ChannelCostKind::Fixed, 10);
     }
 
-    public function testACostIsNeverNegative(): void
-    {
-        $this->expectException(NegativeAmount::class);
-        $this->etsy()->addCost('Remise', ChannelCostKind::Fixed, -10);
-    }
-
     public function testAPercentCostIsNeverAboveAHundredPercent(): void
     {
         $this->expectException(RateAboveHundredPercent::class);
         $this->etsy()->addCost('Commission', ChannelCostKind::Percent, 10_001);
-    }
-
-    public function testPostageIsNeverNegative(): void
-    {
-        $this->expectException(NegativePostage::class);
-        $this->order($this->etsy(), 1)->stamp(Money::cents(-1));
     }
 
     private function etsy(): SalesChannel

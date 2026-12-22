@@ -6,7 +6,6 @@ namespace App\Tests\Functional\Stock\Application;
 
 use App\Product\Domain\ProductRepository;
 use App\Stock\Application\LowStockThresholds;
-use App\Stock\Domain\Exception\NegativeLowStockThreshold;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Doctrine\DBAL\Connection;
@@ -62,13 +61,5 @@ final class LowStockThresholdsTest extends KernelTestCase
         $thresholds = self::getContainer()->get(LowStockThresholds::class);
         self::assertSame([6, 6], [$thresholds->of($known), $thresholds->of($missing)]);
         self::assertCount(2, $thresholds->byProduct());
-    }
-
-    public function testANegativeThresholdIsRefused(): void
-    {
-        $product = self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString(self::createProduct('Sticker', 400)));
-
-        $this->expectException(NegativeLowStockThreshold::class);
-        self::getContainer()->get(LowStockThresholds::class)->alertBelow([$product], -1);
     }
 }
