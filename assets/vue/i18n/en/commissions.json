@@ -34,5 +34,69 @@
     "save": "Save the customer",
     "created": "Customer “{name}” added.",
     "updated": "Customer “{name}” updated.",
-    "removed": "Customer “{name}” deleted."
+    "removed": "Customer “{name}” deleted.",
+    "commissions": "Commissions",
+    "newCommission": "New commission",
+    "list": {
+        "date": "Date",
+        "customer": "Customer",
+        "title": "Title",
+        "total": "Total",
+        "payment": "Payment",
+        "count": "{count} commission | {count} commissions",
+        "filterLabel": "Filter the commissions",
+        "all": "All",
+        "unpaid": "Unpaid ({count})",
+        "paid": "Paid",
+        "empty": "No commissions yet.",
+        "noMatch": "No commission matches the filters."
+    },
+    "status": {
+        "unpaid": "Unpaid",
+        "paid": "Paid"
+    },
+    "form": {
+        "customer": "Customer",
+        "customerPlaceholder": "Choose a customer",
+        "newCustomer": "New customer",
+        "customerName": "Name of the new customer",
+        "title": "Title",
+        "date": "Date",
+        "note": "Note",
+        "create": "Add the commission",
+        "save": "Save the commission",
+        "editTitle": "Edit the commission"
+    },
+    "lines": {
+        "title": "Lines",
+        "name": "Item",
+        "quantity": "Quantity",
+        "unitPrice": "Unit price",
+        "total": "Total",
+        "add": "Add a line",
+        "remove": "Remove line {n}"
+    },
+    "detail": {
+        "title": "Commission",
+        "back": "Commissions",
+        "customer": "Customer",
+        "date": "Date",
+        "paidOn": "Paid on",
+        "note": "Note",
+        "deleteTitle": "Delete the commission “{title}”?",
+        "deleteConfirm": "Delete the commission",
+        "deleteMessage": "Its lines are erased.",
+        "added": "Commission “{title}” added.",
+        "updated": "Commission “{title}” updated.",
+        "deleted": "Commission “{title}” deleted."
+    },
+    "payment": {
+        "mark": "Mark as paid",
+        "day": "Payment day",
+        "undo": "Undo the payment",
+        "undoMessage": "The commission goes back to unpaid.",
+        "keep": "Keep the payment",
+        "marked": "Commission “{title}” marked as paid.",
+        "undone": "Payment of “{title}” undone."
+    }
 }

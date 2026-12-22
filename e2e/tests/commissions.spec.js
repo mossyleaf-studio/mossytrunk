@@ -1,4 +1,6 @@
 import { test, expect } from './support/test.js';
+import { fillDate } from './support/date.js';
+import { expectCleanLayout } from './support/layout.js';
 import { closeToast } from './support/toast.js';
 import { unique } from './support/unique.js';
 
@@ -47,4 +49,74 @@ test('a private person and a business are created, edited and deleted', async ({
         await closeToast(page, `Client « ${name} » supprimé.`);
     }
     await expect(page.getByText('Aucun client.')).toBeVisible();
+});
+
+test('a commission goes from a new customer to paid', async ({ page }) => {
+    const customer = unique('Camille');
+    const title = unique('Portrait');
+    await page.goto('/commissions');
+
+    await page.getByRole('button', { name: 'Nouvelle commission' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouvelle commission' });
+    await form.getByLabel('Intitulé').fill(title);
+    await form.getByRole('button', { name: 'Nouveau client' }).click();
+    await form.getByLabel('Nom du nouveau client').fill(customer);
+    await form.getByRole('button', { name: 'Créer' }).click();
+    await expect(form.getByRole('combobox', { name: 'Client' })).toContainText(customer);
+    await expect(form.getByLabel('Intitulé')).toHaveValue(title);
+
+    await form.getByLabel('Désignation').fill('Portrait');
+    await form.getByRole('spinbutton', { name: 'Quantité' }).fill('2');
+    await form.getByRole('spinbutton', { name: 'Prix unitaire' }).pressSequentially('45');
+    await expect(form.getByText('90,00 €')).toHaveCount(2);
+    await form.getByRole('button', { name: 'Ajouter une ligne' }).click();
+    await form.getByLabel('Désignation').nth(1).fill('Cadre');
+    await form.getByRole('spinbutton', { name: 'Prix unitaire' }).nth(1).pressSequentially('10');
+    await expect(form.getByText('100,00 €')).toBeVisible();
+    await form.getByRole('button', { name: 'Ajouter la commission' }).click();
+    await closeToast(page, `Commission « ${title} » ajoutée.`);
+
+    const row = page.getByRole('row').filter({ hasText: title });
+    await expect(row).toContainText('100,00 €');
+    await expect(row).toContainText('À payer');
+    await row.getByRole('link', { name: title }).click();
+
+    await page.getByRole('button', { name: 'Modifier' }).click();
+    const edit = page.getByRole('dialog', { name: 'Modifier la commission' });
+    await edit.getByRole('button', { name: 'Retirer la ligne 2' }).click();
+    await edit.getByRole('button', { name: 'Enregistrer la commission' }).click();
+    await closeToast(page, `Commission « ${title} » modifiée.`);
+    await expect(page.getByRole('row').filter({ hasText: 'Cadre' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Marquer comme payée' }).click();
+    const payment = page.getByRole('dialog', { name: 'Marquer comme payée' });
+    await payment.getByRole('button', { name: 'Marquer comme payée' }).click();
+    await closeToast(page, `Commission « ${title} » marquée payée.`);
+    await expect(page.getByRole('button', { name: 'Supprimer' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Annuler le paiement' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler le paiement' }).click();
+    await closeToast(page, `Paiement de « ${title} » annulé.`);
+
+    await page.getByRole('button', { name: 'Marquer comme payée' }).click();
+    await fillDate(payment.getByRole('group', { name: 'Jour du paiement' }).first(), '2025-12-31');
+    await payment.getByRole('button', { name: 'Marquer comme payée' }).click();
+    await closeToast(page, `Commission « ${title} » marquée payée.`);
+    await expect(page.getByText('31 déc. 2025')).toBeVisible();
+    await expectCleanLayout(page, new URL(page.url()).pathname);
+
+    await page.goto('/commissions');
+    await expect(row).toContainText('Payée');
+    await page.getByRole('button', { name: `Supprimer ${customer}` }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le client' }).click();
+    await closeToast(page, 'Ce client a des commissions : il ne peut pas être supprimé.');
+
+    await row.getByRole('link', { name: title }).click();
+    await page.getByRole('button', { name: 'Annuler le paiement' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler le paiement' }).click();
+    await closeToast(page, `Paiement de « ${title} » annulé.`);
+    await page.getByRole('button', { name: 'Supprimer' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer la commission' }).click();
+    await closeToast(page, `Commission « ${title} » supprimée.`);
+    await expect(page).toHaveURL(/\/commissions$/);
+    await expect(row).toHaveCount(0);
 });

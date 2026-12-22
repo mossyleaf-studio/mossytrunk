@@ -162,6 +162,16 @@ product:
     variant_moved_onto_itself: 'Choisissez un autre produit que celui d''origine.'
     variant_required: 'Choisissez une variante pour « {name} ».'
 commission:
+    empty_title: 'L''intitulé est obligatoire.'
+    no_line: 'La commission doit avoir au moins une ligne.'
+    empty_line_name: 'Le nom d''une ligne est obligatoire.'
+    non_positive_quantity: 'La quantité doit être d''au moins 1.'
+    negative_price: 'Le prix unitaire ne peut pas être négatif.'
+    payment_in_the_future: 'Le jour du paiement ne peut pas être dans le futur.'
+    paid_not_deletable: 'Cette commission est payée : annulez d''abord son paiement.'
+    already_paid: 'Cette commission est déjà payée.'
+    not_paid: 'Cette commission n''est pas payée.'
+    customer_has_commissions: 'Ce client a des commissions : il ne peut pas être supprimé.'
     empty_customer_name: 'Le nom est obligatoire.'
     invalid_siret: 'Le SIRET doit compter 14 chiffres.'
 purchasing:
@@ -206,7 +216,7 @@ shared:
     invalid_decimal_amount: '« {amount} » n''est pas un montant.'
     negative_amount: '{subject, select, price {Le prix ne peut pas être négatif.} paid_price {Le prix payé ne peut pas être négatif.} selling_price {Le prix de vente ne peut pas être négatif.} buying_price {Le prix d''achat ne peut pas être négatif.} overall_discount {La remise globale ne peut pas être négative.} delivery_cost {Les frais de livraison ne peuvent pas être négatifs.} channel_cost {Un frais de canal ne peut pas être négatif.} payment_fee {Les frais de paiement ne peuvent pas être négatifs.} other {Le montant ne peut pas être négatif.}}'
     non_positive_amount: '{subject, select, price {Le prix doit être supérieur à zéro.} discount {La remise doit être supérieure à zéro.} expense_amount {Le montant de la dépense doit être supérieur à zéro.} donation_amount {Le montant du don doit être supérieur à zéro.} other {Le montant doit être supérieur à zéro.}}'
-    not_found: '{subject, select, external_item {Article} order {Commande} supplier_order {Commande fournisseur} product {Produit} product_type {Type de produit} price {Prix} discount {Remise} customer {Client} supplier {Fournisseur} stock_check {Inventaire} stock_check_line {Ligne d''inventaire} design {Design} adaptation {Déclinaison} template {Gabarit} collection {Collection} release {Sortie} restock {Réassort} sales_channel {Canal de vente} event {Événement} workspace {Espace de travail} user {Utilisateur} service {Service} other {Élément}} introuvable ({id}).'
+    not_found: '{subject, select, commission {Commission} external_item {Article} order {Commande} supplier_order {Commande fournisseur} product {Produit} product_type {Type de produit} price {Prix} discount {Remise} customer {Client} supplier {Fournisseur} stock_check {Inventaire} stock_check_line {Ligne d''inventaire} design {Design} adaptation {Déclinaison} template {Gabarit} collection {Collection} release {Sortie} restock {Réassort} sales_channel {Canal de vente} event {Événement} workspace {Espace de travail} user {Utilisateur} service {Service} other {Élément}} introuvable ({id}).'
     reference_too_long: 'La référence ne peut pas dépasser {max} caractères.'
 stock:
     counted_twice: '« {item} » est compté deux fois.'
