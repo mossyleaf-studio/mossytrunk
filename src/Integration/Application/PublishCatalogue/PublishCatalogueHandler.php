@@ -18,7 +18,6 @@ final readonly class PublishCatalogueHandler
         private ConnectionOpening $opening,
         private SalesChannelRepository $channels,
         private StockedCatalogue $catalogue,
-        private ProductDescriptions $descriptions,
     ) {
     }
 
@@ -32,9 +31,8 @@ final readonly class PublishCatalogueHandler
         if ([] === $products) {
             throw new EmptyCatalogue($label);
         }
-        $described = $this->descriptions->of($products);
-        $changes = $connector->publishCatalogue($credentials, $described->products);
+        $changes = $connector->publishCatalogue($credentials, $products);
 
-        return new PublishedCatalogue($label, \count($products), $changes->created, $changes->updated, $changes->retired, $described->reports);
+        return new PublishedCatalogue($label, \count($products), $changes->created, $changes->updated, $changes->retired);
     }
 }

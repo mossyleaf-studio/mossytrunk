@@ -244,6 +244,21 @@ final class PurchasingUseCasesTest extends KernelTestCase
         }
     }
 
+    public function testMergingOrdersOfTwoSuppliersIsRefusedWithATranslatedReason(): void
+    {
+        $first = $this->place([new PurchaseLine($this->sticker, null, 10, 600)]);
+        $other = (string) self::getContainer()->get(CreateSupplierHandler::class)(new CreateSupplier('Cartonnerie'))->id();
+        $second = (string) self::getContainer()->get(PlaceSupplierOrderHandler::class)(new SupplierOrderDraft($other, new \DateTimeImmutable('2026-09-01'), [new PurchaseLine($this->sticker, null, 10, 600)]));
+
+        try {
+            self::getContainer()->get(MergeSupplierOrdersHandler::class)($first, $second);
+            self::fail('The merge must be refused.');
+        } catch (SupplierOrdersNotMergeable $exception) {
+            $message = self::getContainer()->get(TranslatorInterface::class)->trans($exception->getMessage(), $exception->parameters(), 'exceptions', 'fr');
+            self::assertSame('Ces commandes fournisseur ne peuvent pas être fusionnées : elles ne viennent pas du même fournisseur.', $message);
+        }
+    }
+
     public function testAnOrderedOrderCanBeRevisedThenDeleted(): void
     {
         $orderId = $this->place([new PurchaseLine($this->sticker, null, 10, 300)]);

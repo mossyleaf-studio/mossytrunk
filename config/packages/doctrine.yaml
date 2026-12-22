@@ -25,6 +25,11 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Accounting/Domain'
                 prefix: 'App\Accounting\Domain'
+            Commission:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Commission/Domain'
+                prefix: 'App\Commission\Domain'
             Design:
                 type: attribute
                 is_bundle: false

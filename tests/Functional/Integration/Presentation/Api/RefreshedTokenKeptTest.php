@@ -11,7 +11,6 @@ use App\Integration\Application\Exception\ServiceUnreachable;
 use App\Integration\Application\ReadCatalogue\ReadCatalogueHandler;
 use App\Integration\Domain\ServiceConnectionRepository;
 use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
-use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -51,17 +50,6 @@ final class RefreshedTokenKeptTest extends WebTestCase
         self::getContainer()->get(FakeEtsyGateway::class)->willFailListings(new ServiceUnreachable('Etsy', 'api.etsy.com'));
 
         $client->jsonRequest('POST', '/api/services/etsy/references');
-
-        $this->assertTokenRenewed($client);
-    }
-
-    public function testARenewedTokenSurvivesACataloguePublicationTheWebsiteRefuses(): void
-    {
-        $client = $this->clientWithAnExpiredEtsyToken();
-        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'website', ['address' => 'https://'.FakeWebsiteGateway::REFUSING_HOST, 'token' => 'integration-token-0123456789abcdef']);
-        self::getContainer()->get(EntityManagerInterface::class)->flush();
-
-        $client->jsonRequest('POST', '/api/services/website/catalogue/publish');
 
         $this->assertTokenRenewed($client);
     }

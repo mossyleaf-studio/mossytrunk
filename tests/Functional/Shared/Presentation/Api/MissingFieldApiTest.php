@@ -47,6 +47,7 @@ final class MissingFieldApiTest extends WebTestCase
         yield 'decline design' => ['POST', '/api/designs/{ulid}/declinations', [], 'gabaritId', 'Choose a template.'];
         yield 'design product' => ['POST', '/api/products/{ulid}/design', [], 'gabaritId', 'Choose a template.'];
         yield 'attach product to design' => ['POST', '/api/products/{ulid}/attach-design', ['gabaritId' => $ulid], 'designId', 'Choose a design.'];
+        yield 'create customer' => ['POST', '/api/customers', ['kind' => 'private'], 'name', 'The name is required.'];
         yield 'add connection' => ['POST', '/api/services', [], 'service', 'Choose a service.'];
     }
 

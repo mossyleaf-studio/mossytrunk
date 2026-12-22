@@ -8,6 +8,7 @@ use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\CreateGabarit\CreateGabarit;
 use App\Design\Application\CreateGabarit\CreateGabaritHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
+use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\Exception\EmptyCatalogue;
 use App\Integration\Application\Exception\ServiceLacksCapability;
@@ -16,6 +17,7 @@ use App\Integration\Application\PublishCatalogue\PublishCatalogueHandler;
 use App\Integration\Application\PublishCatalogue\PublishedCatalogue;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
+use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Product\Application\ArchiveProduct\ArchiveProductHandler;
 use App\Product\Application\CreateProduct\CreateProduct;
@@ -142,6 +144,18 @@ final class PublishCatalogueTest extends KernelTestCase
             ['WEB-LICHEN' => null, 'WEB-PRINT' => null, 'WEB-STICKER' => [Ulid::fromString($collection)->toBase32(), 'Forêt de mousse']],
             $this->collections(),
         );
+    }
+
+    public function testPublishingMakesNoCallToAConnectedEtsyShop(): void
+    {
+        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']);
+        self::getContainer()->get(CompleteAuthorizationHandler::class)('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
+        $etsy = self::getContainer()->get(FakeEtsyGateway::class);
+        $calls = $etsy->calls();
+
+        $this->publish();
+
+        self::assertSame($calls, $etsy->calls());
     }
 
     public function testOnlyAServiceThatPublishesCataloguesCanBeAsked(): void

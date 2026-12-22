@@ -1,5 +1,5 @@
 import { test, expect } from './support/test.js';
-import { addService, createProduct, createType, forgetService, restock } from './support/api.js';
+import { addService, createType, forgetService, restock } from './support/api.js';
 import { serviceAction } from './support/serviceMenu.js';
 
 async function createShopProducts(request) {
@@ -68,7 +68,6 @@ test('publish the catalogue to the website after importing the sales of its shop
     await confirmation.getByRole('button', { name: 'Publier le catalogue' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Catalogue publié sur Site web : 2 nouveaux produits, 0 mis à jour, 0 retiré de la boutique.');
     await expect(page.getByTestId('toast').last()).toContainText('2 commandes du site importées avant l\'envoi');
-    await expect(page.getByTestId('toast').last()).not.toContainText('Descriptions');
 
     await serviceAction(page, 'Site web', 'Publier le catalogue');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publier le catalogue' }).click();
@@ -76,36 +75,4 @@ test('publish the catalogue to the website after importing the sales of its shop
 
     const stock = await (await request.get(`/api/products/${sticker.id}/stock`)).json();
     expect(stock.map((item) => item.onHand)).toEqual([8]);
-});
-
-async function connectEtsy(request, keystring) {
-    await addService(request, 'etsy', { keystring, shared_secret: 'shared-secret' });
-    expect((await request.get('/settings/etsy/connect')).ok()).toBe(true);
-}
-
-async function publishCatalogue(page) {
-    await page.goto('/settings');
-    await serviceAction(page, 'Site web', 'Publier le catalogue');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Publier le catalogue' }).click();
-    return page.getByTestId('toast').last();
-}
-
-test('the publication says what happened to the Etsy descriptions', async ({ page, request }) => {
-    await createProduct(request, { name: 'Sticker Mousse', sellingPrice: 400 });
-    await addService(request, 'website', { address: 'https://boutique.exemple.fr', token: 'jeton-du-site-0123456789abcdef' });
-
-    await connectEtsy(request, 'unreadable');
-    let toast = await publishCatalogue(page);
-    await expect(toast).toContainText('Catalogue publié sur Site web : 1 nouveau produit');
-    await expect(toast).toContainText("Les annonces Etsy n'ont pas pu être lues : le catalogue a été envoyé sans descriptions.");
-
-    await connectEtsy(request, 'keystring123');
-    toast = await publishCatalogue(page);
-    await expect(toast).toContainText("Descriptions Etsy : 2 annonces lues, 0 produit décrit sur 1. Pour les autres : 1 produit sans annonce ni variation associée à lui seul, 2 annonces associées à aucun produit.");
-
-    await serviceAction(page, 'Etsy', 'Importer le catalogue');
-    await expect(page.getByTestId('toast').last()).toContainText('Catalogue Etsy importé');
-    toast = await publishCatalogue(page);
-    await expect(toast).toContainText('Descriptions Etsy : 2 annonces lues, 1 produit décrit sur 1.');
-    await expect(toast).not.toContainText('Pour les autres');
 });

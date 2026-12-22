@@ -24,6 +24,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | [supplier-orders.md](supplier-orders.md) | Suppliers, supplier orders, reception into stock at the real unit cost |
 | [designs.md](designs.md) | Designs and collections declined onto gabarits, validated into products |
 | [planning.md](planning.md) | Release planning of collections and designs: backward chain of dated steps, event ready-by margin, restocks, Planning page |
+| [commissions.md](commissions.md) | Customers of custom work (private persons and businesses) with their legal details |
 | [accounting.md](accounting.md) | URSSAF declarations per month or quarter, CSV export of orders |
 | [imports.md](imports.md) | Connected services, the generic sales import (event or online, unknown items created or linked by hand) |
 | [etsy-import.md](etsy-import.md) | Etsy specifics: shop connection, paid receipts, listings |
@@ -55,6 +56,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Canal de vente | `Sales\Domain\SalesChannel` | Where products are sold (Marché, En ligne or Vente directe), with its prices and orders; the main one carries the selling price |
 | Fourniture | `Product\Domain\Product` (`ProductKind::Supply`) | A stocked product that is used up, never sold (packaging, flyers) |
 | Format de référence | `Reference\Domain\ReferenceFormat` | How a workspace writes the references of one kind of item (text + tags, next number) |
+| Client (commissions) | `Commission\Domain\Customer` | Private person or business who orders custom work |
 | Fournisseur | `Purchasing\Domain\Supplier` | Who products are bought from |
 | Commande fournisseur | `Purchasing\Domain\SupplierOrder` | Purchase from a supplier: ordered, then received into stock |
 | Gabarit | `Design\Domain\Gabarit` | Generic support (tirage 15×15, sticker brillant…) with default prices and adaptations |

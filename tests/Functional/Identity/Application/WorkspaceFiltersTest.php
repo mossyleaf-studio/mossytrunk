@@ -7,6 +7,13 @@ namespace App\Tests\Functional\Identity\Application;
 use App\Accounting\Application\DeclarePeriod\DeclarePeriodHandler;
 use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineOrdersExport;
 use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineUrssafDeclarationRepository;
+use App\Commission\Application\CreateCustomer\CreateCustomer;
+use App\Commission\Application\CreateCustomer\CreateCustomerHandler;
+use App\Commission\Domain\BillingAddress;
+use App\Commission\Domain\BusinessDetails;
+use App\Commission\Domain\ContactDetails;
+use App\Commission\Domain\CustomerKind;
+use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCustomerRepository;
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\CreateDesign\CreateDesignHandler;
@@ -185,6 +192,8 @@ final class WorkspaceFiltersTest extends KernelTestCase
      */
     public static function readers(): iterable
     {
+        yield 'DoctrineCustomerRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCustomerRepository::class)->get(self::ulid($w('customer')))];
+        yield 'DoctrineCustomerRepository::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCustomerRepository::class)->all()];
         yield 'DoctrineOrdersExport::within' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineOrdersExport::class)->within(DateRange::year(2030))];
         yield 'DoctrineUrssafDeclarationRepository::find' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineUrssafDeclarationRepository::class)->find('2026-07')];
         yield 'DoctrineUrssafDeclarationRepository::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineUrssafDeclarationRepository::class)->all()];
@@ -431,6 +440,8 @@ final class WorkspaceFiltersTest extends KernelTestCase
         ExternalSales::connect($container->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']);
         $container->get(ImportSalesHandler::class)('sumup');
 
+        $customer = (string) $container->get(CreateCustomerHandler::class)(new CreateCustomer(CustomerKind::Private, 'Camille Roux', new ContactDetails(), new BillingAddress(), new BusinessDetails()))->id();
+
         $entityManager = $container->get(EntityManagerInterface::class);
         $workspace = $entityManager->getRepository(Workspace::class)->findOneBy(['name' => 'Atelier A']);
         self::assertInstanceOf(Workspace::class, $workspace);
@@ -455,6 +466,6 @@ final class WorkspaceFiltersTest extends KernelTestCase
             'item' => (string) $unlinked->id(),
             'connection' => (string) $connection->id(),
             'declined' => Ulid::fromString($declined)->toBase32(),
-        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'gabarit'));
+        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'gabarit', 'customer'));
     }
 }

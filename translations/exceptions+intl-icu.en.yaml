@@ -161,6 +161,9 @@ product:
     unknown_variant: '“{variant}” is not a variant of “{product}”.'
     variant_moved_onto_itself: 'Choose a product other than the original one.'
     variant_required: 'Choose a variant for “{name}”.'
+commission:
+    empty_customer_name: 'The name is required.'
+    invalid_siret: 'The SIRET must be 14 digits.'
 purchasing:
     non_positive_exchange_rate: 'The exchange rate must be above zero.'
     non_positive_lead_time: 'The order lead time must be at least 1 day.'
@@ -203,7 +206,7 @@ shared:
     invalid_decimal_amount: '“{amount}” is not an amount.'
     negative_amount: '{subject, select, price {The price} paid_price {The price paid} selling_price {The selling price} buying_price {The buying price} overall_discount {The overall discount} delivery_cost {The delivery cost} channel_cost {A channel cost} payment_fee {A payment fee} other {The amount}} cannot be negative.'
     non_positive_amount: '{subject, select, price {The price} discount {The discount} expense_amount {The expense amount} donation_amount {The donation amount} other {The amount}} must be greater than zero.'
-    not_found: '{subject, select, external_item {Item} order {Order} supplier_order {Supplier order} product {Product} product_type {Product type} price {Price} discount {Discount} supplier {Supplier} stock_check {Stock check} stock_check_line {Stock check line} design {Design} adaptation {Adaptation} template {Template} collection {Collection} release {Release} restock {Restock} sales_channel {Sales channel} event {Event} workspace {Workspace} user {User} service {Service} other {Item}} not found ({id}).'
+    not_found: '{subject, select, external_item {Item} order {Order} supplier_order {Supplier order} product {Product} product_type {Product type} price {Price} discount {Discount} customer {Customer} supplier {Supplier} stock_check {Stock check} stock_check_line {Stock check line} design {Design} adaptation {Adaptation} template {Template} collection {Collection} release {Release} restock {Restock} sales_channel {Sales channel} event {Event} workspace {Workspace} user {User} service {Service} other {Item}} not found ({id}).'
     reference_too_long: 'The reference cannot exceed {max} characters.'
 stock:
     counted_twice: '“{item}” is counted twice.'

@@ -58,7 +58,7 @@ final class WebsitePayloadMapper
     /**
      * @param list<StockedProduct> $products
      *
-     * @return array{products: list<array{id: string, reference: string, name: string, category: string, displayName: string, price: int, variants: list<array{name: ?string, sku: string, stock: int}>, collection: array{id: string, name: string}|null, descriptions?: array<string, string>}>}
+     * @return array{products: list<array{id: string, reference: string, name: string, category: string, displayName: string, price: int, variants: list<array{name: ?string, sku: string, stock: int}>, collection: array{id: string, name: string}|null}>}
      */
     public function catalogue(array $products): array
     {
@@ -71,7 +71,7 @@ final class WebsitePayloadMapper
             'price' => $product->price->amount(),
             'variants' => array_map(static fn (StockedItem $item): array => ['name' => $item->variant, 'sku' => $item->sku, 'stock' => $item->available], $product->items),
             'collection' => null === $product->collection ? null : ['id' => $product->collection->id, 'name' => $product->collection->name],
-        ] + ([] === $product->descriptions ? [] : ['descriptions' => $product->descriptions]), $products)];
+        ], $products)];
     }
 
     /**

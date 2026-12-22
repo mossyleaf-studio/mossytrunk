@@ -75,7 +75,7 @@
     },
     "costs": {
         "title": "Frais par commande",
-        "intro": "Taxes, commissions et frais fixes payés sur chaque commande de ce canal. Ils sont calculés à la création de la commande ; l'affranchissement se saisit sur chaque commande.",
+        "intro": "Taxes, frais proportionnels et frais fixes payés sur chaque commande de ce canal. Ils sont calculés à la création de la commande ; l'affranchissement se saisit sur chaque commande.",
         "empty": "Aucun frais.",
         "add": "Ajouter un frais",
         "edit": "Modifier {label}",
@@ -83,7 +83,7 @@
         "remove": "Supprimer {label}",
         "removeMessage": "Les commandes passées gardent leurs frais, sauf si vous les recalculez.",
         "label": "Nom",
-        "labelPlaceholder": "Ex. Commission Etsy",
+        "labelPlaceholder": "Ex. Frais de transaction Etsy",
         "kind": "Montant",
         "kinds": {
             "fixed": "€ par commande",

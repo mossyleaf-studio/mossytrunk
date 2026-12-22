@@ -12,6 +12,7 @@ const pages = [
     ['accounting', '/accounting', '**/api/accounting/urssaf*'],
     ['designs', '/designs', '**/api/designs'],
     ['channels', '/channels', '**/api/sales-channels', (page) => [page.getByText('Aucun canal.')]],
+    ['commissions', '/commissions', '**/api/customers', (page) => [page.getByText('Aucun client.')]],
     ['product reports', '/reports/products', '**/api/reports/products?*'],
     ['settings', '/settings', '**/api/references/formats', (page) => [page.getByRole('heading', { name: 'Références' })]],
     ['changelog', '/settings/changelog', '**/api/changelog'],

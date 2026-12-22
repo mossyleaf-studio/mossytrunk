@@ -56,8 +56,7 @@
                         "name": { "type": "string" }
                     },
                     "required": ["id", "name"]
-                },
-                "descriptions": { "type": "object", "additionalProperties": { "type": "string" } }
+                }
             },
             "required": ["id", "reference", "name", "category", "displayName", "price", "variants", "collection"]
         },

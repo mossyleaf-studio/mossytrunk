@@ -13,7 +13,7 @@ MAX_LINES = {"src/": {".php": 300}, TESTS: {".php": 300, ".py": 300}, "assets/":
 HANDLER = ("src/*/Application/*Handler.php", 120)
 SCRIPTS = (".js", ".ts", ".vue")
 CONTEXTS = (
-    "Accounting", "Design", "Discount", "Event", "Identity", "Integration", "Order", "Planning",
+    "Accounting", "Commission", "Design", "Discount", "Event", "Identity", "Integration", "Order", "Planning",
     "Product", "Purchasing", "Reference", "Reporting", "Sales", "Shared", "Stock",
 )
 LAYER = re.compile(r"^src/(%s)/(Domain|Application|Infrastructure|Presentation)/" % "|".join(CONTEXTS))
