@@ -20,6 +20,7 @@ interface WebsiteGateway
     /**
      * @param list<StockedProduct> $products
      * @param list<UpcomingEvent>  $events
+     * @param list<string>         $leftOut
      */
-    public function replaceCatalogue(WebsiteAccess $access, array $products, array $events): CatalogueChanges;
+    public function replaceCatalogue(WebsiteAccess $access, array $products, array $events, array $leftOut): CatalogueChanges;
 }

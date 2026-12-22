@@ -18,7 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[OwnTransaction('reads and publishes through a remote service: each write phase is atomic, and no transaction is held across the remote calls')]
-#[AsCommand(name: 'app:catalogue:publish', description: 'Imports the sales of a service, then publishes the catalogue with its stock to it; nothing is published while an order is left to import')]
+#[AsCommand(name: 'app:catalogue:publish', description: 'Imports the sales of a service, then publishes the catalogue with its stock to it; nothing is published while an unreadable order has no id')]
 final readonly class PublishCatalogueCommand
 {
     public function __construct(
@@ -43,7 +43,7 @@ final readonly class PublishCatalogueCommand
 
                 return Command::INVALID;
             }
-            ['sales' => $sales, 'catalogue' => $catalogue] = ($this->publication)($service, requireEveryOrder: true);
+            ['sales' => $sales, 'catalogue' => $catalogue] = ($this->publication)($service, requireNamedOrders: true);
         } catch (PublicationInProgress $inProgress) {
             $io->note($this->translated($inProgress));
 
@@ -59,6 +59,9 @@ final readonly class PublishCatalogueCommand
         }
 
         $io->success(\sprintf('%s: %d products sent (%d new, %d updated, %d withdrawn), %d orders imported.', $catalogue->label, $catalogue->products, $catalogue->created, $catalogue->updated, $catalogue->retired, $sales->ordersImported));
+        if ([] !== $sales->leftOut) {
+            $io->warning(\sprintf('%d orders not imported, their units stay off sale: %s', \count($sales->leftOut), implode(', ', $sales->leftOut)));
+        }
 
         return Command::SUCCESS;
     }

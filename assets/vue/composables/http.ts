@@ -51,7 +51,7 @@ const REFRESH_HEADER = 'X-Refresh';
 const REFRESHED_HEADER = 'X-Refreshed';
 const TIMEOUT_MS = 30000;
 const SLOW_TIMEOUT_MS = 180000;
-const SLOW_URL = /\/(import|catalogue|references)(\/|$|\?)/;
+const SLOW_URL = /\/(import|catalogue|references|documents)(\/|$|\?)/;
 
 async function fetchOrFail(url: string, options: RequestInit, readOnly: boolean): Promise<Response> {
     try {

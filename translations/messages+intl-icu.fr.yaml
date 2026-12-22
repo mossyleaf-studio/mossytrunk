@@ -53,3 +53,7 @@ services:
         label: 'Site web'
 sales:
     main_channel: 'Marchés'
+commission:
+    document:
+        quote: 'Devis'
+        invoice: 'Facture'

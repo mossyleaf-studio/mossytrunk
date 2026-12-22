@@ -9,6 +9,7 @@ import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import DataTable from '../components/ui/DataTable.vue';
 import FormModal from '../components/ui/FormModal.vue';
 import MoneyAmount from '../components/ui/MoneyAmount.vue';
+import CommissionDocuments from '../components/commission/CommissionDocuments.vue';
 import CommissionForm from '../components/commission/CommissionForm.vue';
 import PaymentBadge from '../components/commission/PaymentBadge.vue';
 import PaymentForm from '../components/commission/PaymentForm.vue';
@@ -139,6 +140,8 @@ onMounted(reload);
                     </template>
                 </DataTable>
             </BaseCard>
+
+            <CommissionDocuments :commission-id="commission.id" :documents="commission.documents" :reload="load" />
         </div>
 
         <FormModal v-model:open="editOpen" :context="commission?.title" :title="t('commissions.form.editTitle')" variant="large">

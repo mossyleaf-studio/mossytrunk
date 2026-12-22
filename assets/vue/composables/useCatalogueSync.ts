@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue';
 import type { CatalogueImportReport, Service } from '../types/service.ts';
-import { catalogueImportedMessage, cataloguePublishedMessage, referencesPublishedMessage } from './connectedServiceMessages.ts';
+import { catalogueImportedMessage, cataloguePublishedMessage, catalogueUnprotectedMessage, referencesPublishedMessage } from './connectedServiceMessages.ts';
 import { useToast } from './useToast.ts';
 import type { Importer } from './useServiceImporters.ts';
 import type { useServices } from './useServices.ts';
@@ -34,7 +34,10 @@ export function useCatalogueSync({ services, importerOf, loadProducts }: Catalog
     });
 
     const onPublishCatalogue = (service: Service) => track(publishingCatalogue, service, async () => {
-        toast.success(cataloguePublishedMessage(await services.publishCatalogue(service.key)));
+        const publication = await services.publishCatalogue(service.key);
+        toast.success(cataloguePublishedMessage(publication));
+        const warning = catalogueUnprotectedMessage(publication.sales);
+        if (warning) toast.warning(warning);
     });
 
     const onPublishReferences = (service: Service) => toast.attempt(async () => {

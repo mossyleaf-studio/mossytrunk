@@ -53,3 +53,7 @@ services:
         label: 'Website'
 sales:
     main_channel: 'Markets'
+commission:
+    document:
+        quote: 'Quote'
+        invoice: 'Invoice'

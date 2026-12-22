@@ -9,6 +9,7 @@ final readonly class ImportReport
     /**
      * @param list<string> $datesWithoutEvent
      * @param list<string> $unreadableReferences
+     * @param list<string> $leftOut
      */
     public function __construct(
         public string $service,
@@ -27,11 +28,12 @@ final readonly class ImportReport
         public int $ordersCancelled = 0,
         public int $salesUnreadable = 0,
         public array $unreadableReferences = [],
+        public array $leftOut = [],
     ) {
     }
 
-    public function ordersLeftOut(): int
+    public function ordersUnnamed(): int
     {
-        return $this->ordersWaitingForItems + $this->ordersWithoutEvent + $this->salesUnreadable;
+        return $this->salesUnreadable - \count($this->unreadableReferences);
     }
 }

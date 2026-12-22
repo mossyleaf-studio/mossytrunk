@@ -39,9 +39,9 @@ final readonly class ImportOutcomes
 
     public function oldestWaiting(): ?\DateTimeImmutable
     {
-        $waiting = [...array_keys($this->outcomes, SaleOutcome::WithoutEvent, true), ...array_keys($this->outcomes, SaleOutcome::WaitingForItems, true)];
+        $waiting = $this->waiting();
 
-        return [] === $waiting ? null : min(array_map(fn (int|string $id): \DateTimeImmutable => $this->sales[$id]->placedAt, $waiting));
+        return [] === $waiting ? null : min(array_map(static fn (ExternalSale $sale): \DateTimeImmutable => $sale->placedAt, $waiting));
     }
 
     public function report(FetchedSales $fetched, CatalogueGrowth $growth, ExternalItemResolver $resolver): ImportReport
@@ -63,6 +63,27 @@ final readonly class ImportOutcomes
             $fetched->cancelled,
             $fetched->unreadable,
             $fetched->unreadableReferences,
+            $this->leftOut($fetched),
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function leftOut(FetchedSales $fetched): array
+    {
+        $live = array_filter($this->waiting(), static fn (ExternalSale $sale): bool => null === $sale->cancelledAt);
+
+        return [...array_values(array_map(static fn (ExternalSale $sale): string => $sale->reference, $live)), ...$fetched->unreadableNotImported];
+    }
+
+    /**
+     * @return list<ExternalSale>
+     */
+    private function waiting(): array
+    {
+        $ids = [...array_keys($this->outcomes, SaleOutcome::WithoutEvent, true), ...array_keys($this->outcomes, SaleOutcome::WaitingForItems, true)];
+
+        return array_map(fn (int|string $id): ExternalSale => $this->sales[$id], $ids);
     }
 }

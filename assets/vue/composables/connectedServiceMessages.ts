@@ -27,8 +27,13 @@ export function referencesPublishedMessage(service: Pick<Service, 'label'>, publ
     return t('settings.connected.referencesPublished', { label: service.label, linked: published.itemsLinked, updated: published.listingsUpdated }, published.listingsUpdated);
 }
 
-export function cataloguePublishedMessage({ sales, catalogue }: { sales: Pick<ImportReport, 'ordersWaitingForItems' | 'ordersWithoutEvent' | 'ordersImported' | 'productsCreated'>; catalogue: PublishedCatalogue }) {
-    const notImported = sales.ordersWaitingForItems + sales.ordersWithoutEvent;
+export function catalogueUnprotectedMessage(sales: Pick<ImportReport, 'salesUnreadable' | 'unreadableReferences'>) {
+    const unprotected = sales.salesUnreadable - sales.unreadableReferences.length;
+    return unprotected > 0 ? t('settings.connected.catalogueSalesUnprotected', unprotected) : '';
+}
+
+export function cataloguePublishedMessage({ sales, catalogue }: { sales: Pick<ImportReport, 'leftOut' | 'ordersImported' | 'productsCreated'>; catalogue: PublishedCatalogue }) {
+    const notImported = sales.leftOut.length;
     const changes = [
         t('settings.connected.catalogueNew', catalogue.created),
         t('settings.connected.catalogueUpdated', catalogue.updated),

@@ -28,6 +28,39 @@ final class WebsiteGatewayContractTest extends TestCase
     private const string FIXTURE = __DIR__.'/../../../../Fixtures/website/orders.json';
 
     /**
+     * @return iterable<string, array{\Closure(): array{WebsiteGateway, \Closure(): mixed}}>
+     */
+    public static function publishingGateways(): iterable
+    {
+        yield 'the fake' => [static function (): array {
+            $fake = new FakeWebsiteGateway(new WebsitePayloadMapper(), self::FIXTURE);
+
+            return [$fake, static fn (): array => $fake->leftOut()];
+        }];
+        yield 'the real gateway' => [static function (): array {
+            $answer = new JsonMockResponse(['created' => 1, 'updated' => 0, 'retired' => 0]);
+            $gateway = new WebsiteApiGateway(new MockHttpClient($answer), new WebsitePayloadMapper());
+
+            return [$gateway, static fn (): mixed => Json::at(Json::decode(Json::string($answer->getRequestOptions(), 'body')), 'leftOut')];
+        }];
+    }
+
+    /**
+     * @param \Closure(): array{WebsiteGateway, \Closure(): mixed} $publishing
+     */
+    #[DataProvider('publishingGateways')]
+    public function testACatalogueIsTakenWithTheOrdersLeftOut(\Closure $publishing): void
+    {
+        [$gateway, $leftOutReceived] = $publishing();
+        $product = new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]);
+
+        $changes = $gateway->replaceCatalogue(new WebsiteAccess('https://shop.example', 'integration-token', 'Website'), [$product], [], ['ML-7K2P-9QXA']);
+
+        self::assertEquals(new CatalogueChanges(1, 0, 0), $changes);
+        self::assertSame(['ML-7K2P-9QXA'], $leftOutReceived());
+    }
+
+    /**
      * @return iterable<string, array{\Closure(): WebsiteGateway}>
      */
     public static function gateways(): iterable
@@ -60,7 +93,7 @@ final class WebsiteGatewayContractTest extends TestCase
     {
         $product = new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]);
 
-        $changes = $gateway()->replaceCatalogue(new WebsiteAccess('https://shop.example', 'integration-token', 'Website'), [$product], []);
+        $changes = $gateway()->replaceCatalogue(new WebsiteAccess('https://shop.example', 'integration-token', 'Website'), [$product], [], []);
 
         self::assertEquals(new CatalogueChanges(1, 0, 0), $changes);
     }
@@ -87,6 +120,7 @@ final class WebsiteGatewayContractTest extends TestCase
             new WebsiteAccess('https://shop.example', 'integration-token', 'Website'),
             [new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)])],
             [new UpcomingEvent('01JD3V5M8Q00000000000000E1', 'Japan Expo', 'Villepinte', '2030-07-04', '2030-07-07')],
+            [],
         );
 
         self::assertSame([1, 0, 0], [$changes->created, $changes->updated, $changes->retired]);
