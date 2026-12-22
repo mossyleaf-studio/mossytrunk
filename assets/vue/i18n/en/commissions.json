@@ -85,7 +85,7 @@
         "note": "Note",
         "deleteTitle": "Delete the commission “{title}”?",
         "deleteConfirm": "Delete the commission",
-        "deleteMessage": "Its lines are erased.",
+        "deleteMessage": "Its lines and documents are erased.",
         "added": "Commission “{title}” added.",
         "updated": "Commission “{title}” updated.",
         "deleted": "Commission “{title}” deleted."
@@ -98,5 +98,35 @@
         "keep": "Keep the payment",
         "marked": "Commission “{title}” marked as paid.",
         "undone": "Payment of “{title}” undone."
+    },
+    "documents": {
+        "title": "Documents",
+        "attached": "PDF attached",
+        "missing": "No file",
+        "removeMessage": "The PDF is erased from MossyTrunk.",
+        "quote": {
+            "name": "Quote",
+            "add": "Attach a quote",
+            "file": "Quote PDF file",
+            "download": "Download the quote",
+            "replace": "Replace the quote",
+            "replaceMessage": "The chosen file takes the place of the current quote, which is erased.",
+            "remove": "Delete the quote",
+            "added": "Quote attached.",
+            "replaced": "Quote replaced.",
+            "removed": "Quote deleted."
+        },
+        "invoice": {
+            "name": "Invoice",
+            "add": "Attach an invoice",
+            "file": "Invoice PDF file",
+            "download": "Download the invoice",
+            "replace": "Replace the invoice",
+            "replaceMessage": "The chosen file takes the place of the current invoice, which is erased.",
+            "remove": "Delete the invoice",
+            "added": "Invoice attached.",
+            "replaced": "Invoice replaced.",
+            "removed": "Invoice deleted."
+        }
     }
 }

@@ -17,6 +17,8 @@ export interface CommissionSummary {
     paidOn: string | null;
 }
 
+export type DocumentKind = 'quote' | 'invoice';
+
 export interface Commission {
     id: string;
     customer: { id: string; name: string };
@@ -26,4 +28,5 @@ export interface Commission {
     paidOn: string | null;
     lines: { name: string; quantity: number; unitPrice: Cents; total: Cents }[];
     total: Cents;
+    documents: DocumentKind[];
 }

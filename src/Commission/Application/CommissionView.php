@@ -6,12 +6,14 @@ namespace App\Commission\Application;
 
 use App\Commission\Domain\Commission;
 use App\Commission\Domain\CommissionLine;
+use App\Commission\Domain\DocumentKind;
 
 final readonly class CommissionView
 {
     /**
      * @param array{id: string, name: string}                                      $customer
      * @param list<array{name: string, quantity: int, unitPrice: int, total: int}> $lines
+     * @param list<DocumentKind>                                                   $documents
      */
     public function __construct(
         public string $id,
@@ -22,10 +24,14 @@ final readonly class CommissionView
         public ?string $paidOn,
         public array $lines,
         public int $total,
+        public array $documents,
     ) {
     }
 
-    public static function of(Commission $commission): self
+    /**
+     * @param list<DocumentKind> $documents
+     */
+    public static function of(Commission $commission, array $documents): self
     {
         $customer = $commission->customer();
 
@@ -43,6 +49,7 @@ final readonly class CommissionView
                 'total' => $line->total()->amount(),
             ], $commission->lines()),
             $commission->total()->amount(),
+            $documents,
         );
     }
 }

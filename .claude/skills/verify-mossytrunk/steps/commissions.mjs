@@ -46,6 +46,28 @@ export default async ({ page, shot, widths }) => {
     await page.getByRole('link', { name: /^Verify fresque/ }).click();
     await page.getByRole('button', { name: 'Marquer comme payée' }).waitFor();
     await widths('commission-detail');
+
+    const pdf = (body) => ({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.7 ${body}`) });
+    const quote = page.getByLabel('Fichier PDF du devis');
+    await quote.setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a pdf') });
+    await toast(/Seul un fichier PDF peut être joint\./);
+    await quote.setInputFiles(pdf('first'));
+    await toast(/Devis joint\./);
+    await page.getByLabel('Fichier PDF de la facture').setInputFiles(pdf('invoice'));
+    await toast(/Facture jointe\./);
+    await widths('commission-documents');
+    await page.getByRole('button', { name: 'Remplacer le devis' }).click();
+    await shot('commission-document-replace');
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remplacer le devis' }).click();
+    await (await chooser).setFiles(pdf('second'));
+    await toast(/Devis remplacé\./);
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Télécharger le devis' }).click();
+    console.log(`download: ${(await download).suggestedFilename()}`);
+    await page.getByRole('button', { name: 'Supprimer le devis' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le devis' }).click();
+    await toast(/Devis supprimé\./);
     await page.getByRole('button', { name: 'Marquer comme payée' }).click();
     const payment = page.getByRole('dialog', { name: 'Marquer comme payée' });
     await widths('commission-payment');
@@ -68,7 +90,7 @@ export default async ({ page, shot, widths }) => {
     await page.getByRole('button', { name: 'Annuler le paiement' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler le paiement' }).click();
     await toast(/Paiement de .* annulé\./);
-    await page.getByRole('button', { name: 'Supprimer' }).click();
+    await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer la commission' }).click();
     await toast(/Commission « Verify fresque.* » supprimée\./);
 

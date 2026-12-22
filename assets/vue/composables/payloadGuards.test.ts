@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOrder, isOrderSummaries, isProductDetail, isProducts, isStockHistory, isSupplierOrder, isSupplierOrders } from './payloadGuards.ts';
+import { isOrder, isOrderSummaries, isProductDetail, isProducts, isStockHistory, isSupplierOrder, isSupplierOrders, isCommission } from './payloadGuards.ts';
 
 const summary = { id: 'o1', reference: 'CMD-1', subtotal: 1000, discountTotal: 100, total: 900, profit: 300, unknownCosts: 0, unidentifiedLines: 0 };
 const order = {
@@ -78,5 +78,12 @@ describe('payload guards', () => {
         expect(isOrder({ ...order, lines: 'none' })).toBe(false);
         expect(isProducts([{ ...product, stock: [{ variant: null, onHand: 'many' }] }])).toBe(false);
         expect(isSupplierOrders([{ ...supplierOrder, lines: [{ id: 'l', totalPrice: 1000 }] }])).toBe(false);
+    });
+
+    it('wants to know which documents a commission has', () => {
+        const commission = { id: 'c', date: '2026-01-01', title: 'Portrait', total: 100, lines: [], documents: ['quote'] };
+        expect(isCommission(commission)).toBe(true);
+        expect(isCommission({ ...commission, documents: undefined })).toBe(false);
+        expect(isCommission({ ...commission, documents: ['receipt'] })).toBe(false);
     });
 });
