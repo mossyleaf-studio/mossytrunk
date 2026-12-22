@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Support\WorkspaceFilters;
 
 use App\Accounting\Application\DeclarePeriod\DeclarePeriodHandler;
+use App\Commission\Application\CreateCommission\CreateCommission;
+use App\Commission\Application\CreateCommission\CreateCommissionHandler;
 use App\Commission\Application\CreateCustomer\CreateCustomer;
 use App\Commission\Application\CreateCustomer\CreateCustomerHandler;
 use App\Commission\Domain\BillingAddress;
 use App\Commission\Domain\BusinessDetails;
+use App\Commission\Domain\CommissionItem;
 use App\Commission\Domain\ContactDetails;
 use App\Commission\Domain\CustomerKind;
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
@@ -59,7 +62,9 @@ use App\Sales\Application\CreateChannel\CreateChannelHandler;
 use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
 use App\Sales\Domain\ChannelKind;
 use App\Sales\Domain\SalesChannelRepository;
+use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\ItemKey;
+use App\Shared\Domain\Money;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
 use App\Stock\Application\TakeStockCheck\CountedItem;
@@ -69,6 +74,7 @@ use App\Tests\Support\DiscountRules;
 use App\Tests\Support\ExternalSales;
 use App\Tests\Support\TestMoment;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Uid\Ulid;
 
 trait ArrangesAtelierA
@@ -112,6 +118,7 @@ trait ArrangesAtelierA
         $container->get(ImportSalesHandler::class)('sumup');
 
         $customer = (string) $container->get(CreateCustomerHandler::class)(new CreateCustomer(CustomerKind::Private, 'Camille Roux', new ContactDetails(), new BillingAddress(), new BusinessDetails()))->id();
+        $commission = (string) $container->get(CreateCommissionHandler::class)(new CreateCommission($customer, 'Portrait', new \DateTimeImmutable('2030-03-02'), null, [new CommissionItem('Portrait', 1, Money::cents(4_500))]))->id();
 
         $entityManager = $container->get(EntityManagerInterface::class);
         $workspace = $entityManager->getRepository(Workspace::class)->findOneBy(['name' => 'Atelier A']);
@@ -137,6 +144,40 @@ trait ArrangesAtelierA
             'item' => (string) $unlinked->id(),
             'connection' => (string) $connection->id(),
             'declined' => Ulid::fromString($declined)->toBase32(),
-        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'gabarit', 'customer'));
+        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'gabarit', 'customer', 'commission'));
+    }
+
+    /**
+     * @param \Closure(ContainerInterface, Arranged): mixed $read
+     */
+    private static function sees(\Closure $read, ContainerInterface $container, Arranged $world): bool
+    {
+        try {
+            $result = $read($container, $world);
+        } catch (NotFound) {
+            return false;
+        }
+
+        return !\in_array($result, [null, [], 0, false, ''], true);
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $entity
+     *
+     * @return T
+     */
+    private static function reference(ContainerInterface $container, string $entity, string $id): object
+    {
+        $reference = $container->get(EntityManagerInterface::class)->getReference($entity, self::ulid($id));
+        self::assertInstanceOf($entity, $reference);
+
+        return $reference;
+    }
+
+    private static function ulid(string $id): Ulid
+    {
+        return Ulid::fromString($id);
     }
 }

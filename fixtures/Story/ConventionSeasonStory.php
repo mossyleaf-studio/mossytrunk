@@ -6,6 +6,8 @@ namespace App\Fixtures\Story;
 
 use App\Commission\Domain\BillingAddress;
 use App\Commission\Domain\BusinessDetails;
+use App\Commission\Domain\Commission;
+use App\Commission\Domain\CommissionItem;
 use App\Commission\Domain\ContactDetails;
 use App\Commission\Domain\Customer;
 use App\Commission\Domain\CustomerKind;
@@ -204,7 +206,7 @@ final class ConventionSeasonStory extends Story
             new StockCount($forestA4, max(0, $forestA4->onHand()), $prints[0]->buyingPrice()),
         ]));
 
-        $this->commissionCustomers();
+        $this->commissions();
         $this->purchase($prints, $others[0], $events[3]);
         $this->designs($sticker, $print, $stickers[0], $events[3]);
         $this->etsy($stickers, $prints[0]);
@@ -370,11 +372,29 @@ final class ConventionSeasonStory extends Story
         return $entity;
     }
 
-    private function commissionCustomers(): void
+    private function commissions(): void
     {
-        $this->entityManager->persist(Customer::create($this->workspace, CustomerKind::Private, 'Camille Roux', new ContactDetails('camille.roux@example.test', '06 12 34 56 78'), new BillingAddress('12 rue des Fougères', '69004', 'Lyon', 'France')));
-        $this->entityManager->persist(Customer::create($this->workspace, CustomerKind::Business, 'Librairie La Clairière', new ContactDetails('commandes@la-clairiere.test'), new BillingAddress('3 place du Marché', '38000', 'Grenoble', 'France'), new BusinessDetails('Sam Petit', '12345678900012', 'FR00123456789')));
-        $this->entityManager->persist(Customer::create($this->workspace, CustomerKind::Private, 'Noa Bernard'));
+        $camille = Customer::create($this->workspace, CustomerKind::Private, 'Camille Roux', new ContactDetails('camille.roux@example.test', '06 12 34 56 78'), new BillingAddress('12 rue des Fougères', '69004', 'Lyon', 'France'));
+        $bookshop = Customer::create($this->workspace, CustomerKind::Business, 'Librairie La Clairière', new ContactDetails('commandes@la-clairiere.test'), new BillingAddress('3 place du Marché', '38000', 'Grenoble', 'France'), new BusinessDetails('Sam Petit', '12345678900012', 'FR00123456789'));
+        $noa = Customer::create($this->workspace, CustomerKind::Private, 'Noa Bernard');
+        foreach ([$camille, $bookshop, $noa] as $customer) {
+            $this->entityManager->persist($customer);
+        }
+
+        $portrait = Commission::create($this->workspace, $camille, 'Portrait de famille', new \DateTimeImmutable('-40 days'), 'Format A3, fond forêt.', [
+            new CommissionItem('Portrait à l’aquarelle', 1, Money::cents(12_000)),
+            new CommissionItem('Personnage supplémentaire', 2, Money::cents(2_500)),
+        ]);
+        $portrait->markPaid(new \DateTimeImmutable('-30 days'), new \DateTimeImmutable());
+        $this->entityManager->persist($portrait);
+        $this->entityManager->persist(Commission::create($this->workspace, $bookshop, 'Affiches de la rentrée', new \DateTimeImmutable('-12 days'), null, [
+            new CommissionItem('Illustration originale', 1, Money::cents(25_000)),
+            new CommissionItem('Tirage A2', 10, Money::cents(1_200)),
+            new CommissionItem('Croquis préparatoire', 1, Money::zero()),
+        ]));
+        $this->entityManager->persist(Commission::create($this->workspace, $noa, 'Carte de vœux', new \DateTimeImmutable('-3 days'), null, [
+            new CommissionItem('Carte illustrée', 30, Money::cents(250)),
+        ]));
     }
 
     /**

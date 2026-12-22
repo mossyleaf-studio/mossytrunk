@@ -66,9 +66,9 @@ final class ExternalSales
         return new ExternalLine(mb_strtolower(trim($name)), $name, $unitPrice, $quantity, $variant, $category);
     }
 
-    public static function listing(string $listingId, string $title, int $unitPrice, int $quantity = 1, ?string $variation = null, ?string $sku = null): ExternalLine
+    public static function listing(string $listingId, string $title, int $unitPrice, int $quantity = 1, ?string $variation = null, ?string $sku = null, ?string $productId = null): ExternalLine
     {
-        return new ExternalLine($listingId, $title, Money::cents($unitPrice), $quantity, $variation, sku: $sku);
+        return new ExternalLine($listingId, $title, Money::cents($unitPrice), $quantity, $variation, sku: $sku, productId: $productId);
     }
 
     /**

@@ -62,6 +62,17 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
         self::assertSame($badge, (string) $item?->productId);
     }
 
+    public function testTheMatcherReadsTheVariantOfTheProductNamedByIdAndNeverOfTheOneNowHoldingTheSku(): void
+    {
+        $badge = self::createProduct('Badge', 300, variants: ['Bleu', 'Rouge'], reference: 'NEW');
+        self::createProduct('Aimant', 300, variants: ['Bleu', 'Rouge'], reference: 'BDG');
+
+        $bySku = $this->matcher()->match($this->context(), 'Old', 'Ancien', new ExternalLine('NEW-Rouge', 'Old', Money::cents(300), 1, 'Ancien', sku: 'NEW-Rouge', productId: $badge));
+        $byName = $this->matcher()->match($this->context(), 'Aimant', 'Bleu', new ExternalLine('BDG-Rouge', 'Aimant', Money::cents(300), 1, 'Bleu', sku: 'BDG-Rouge', productId: $badge));
+
+        self::assertSame([$badge, 'Rouge', $badge, 'Bleu'], [(string) $bySku?->productId, $bySku?->variant, (string) $byName?->productId, $byName?->variant]);
+    }
+
     public function testTheMatcherReadsAVariantFromTheSku(): void
     {
         $badge = self::createProduct('Badge', 300, variants: ['Bleu', 'Rouge'], reference: 'BDG');

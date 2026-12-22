@@ -34,5 +34,69 @@
     "save": "Enregistrer le client",
     "created": "Client « {name} » ajouté.",
     "updated": "Client « {name} » modifié.",
-    "removed": "Client « {name} » supprimé."
+    "removed": "Client « {name} » supprimé.",
+    "commissions": "Commissions",
+    "newCommission": "Nouvelle commission",
+    "list": {
+        "date": "Date",
+        "customer": "Client",
+        "title": "Intitulé",
+        "total": "Total",
+        "payment": "Paiement",
+        "count": "{count} commission | {count} commissions",
+        "filterLabel": "Filtrer les commissions",
+        "all": "Toutes",
+        "unpaid": "À payer ({count})",
+        "paid": "Payées",
+        "empty": "Aucune commission.",
+        "noMatch": "Aucune commission ne correspond aux filtres."
+    },
+    "status": {
+        "unpaid": "À payer",
+        "paid": "Payée"
+    },
+    "form": {
+        "customer": "Client",
+        "customerPlaceholder": "Choisir un client",
+        "newCustomer": "Nouveau client",
+        "customerName": "Nom du nouveau client",
+        "title": "Intitulé",
+        "date": "Date",
+        "note": "Note",
+        "create": "Ajouter la commission",
+        "save": "Enregistrer la commission",
+        "editTitle": "Modifier la commission"
+    },
+    "lines": {
+        "title": "Lignes",
+        "name": "Désignation",
+        "quantity": "Quantité",
+        "unitPrice": "Prix unitaire",
+        "total": "Total",
+        "add": "Ajouter une ligne",
+        "remove": "Retirer la ligne {n}"
+    },
+    "detail": {
+        "title": "Commission",
+        "back": "Commissions",
+        "customer": "Client",
+        "date": "Date",
+        "paidOn": "Payée le",
+        "note": "Note",
+        "deleteTitle": "Supprimer la commission « {title} » ?",
+        "deleteConfirm": "Supprimer la commission",
+        "deleteMessage": "Ses lignes sont effacées.",
+        "added": "Commission « {title} » ajoutée.",
+        "updated": "Commission « {title} » modifiée.",
+        "deleted": "Commission « {title} » supprimée."
+    },
+    "payment": {
+        "mark": "Marquer comme payée",
+        "day": "Jour du paiement",
+        "undo": "Annuler le paiement",
+        "undoMessage": "La commission repasse à payer.",
+        "keep": "Garder le paiement",
+        "marked": "Commission « {title} » marquée payée.",
+        "undone": "Paiement de « {title} » annulé."
+    }
 }

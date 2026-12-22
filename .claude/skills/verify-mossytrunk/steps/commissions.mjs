@@ -7,8 +7,8 @@ export default async ({ page, shot, widths }) => {
     };
 
     await page.goto('/commissions');
-    await page.getByText('Camille Roux').waitFor();
-    await widths('customers-list');
+    await page.getByRole('cell', { name: 'Camille Roux' }).first().waitFor();
+    await widths('commissions-list');
 
     await page.getByRole('button', { name: 'Ajouter un client' }).click();
     const dialog = page.getByRole('dialog', { name: 'Ajouter un client' });
@@ -28,6 +28,49 @@ export default async ({ page, shot, widths }) => {
     await widths('customer-edit');
     await edit.getByRole('button', { name: 'Enregistrer le client' }).click();
     await toast(/Client « Verify Atelier » modifié\./);
+
+    await page.getByRole('button', { name: 'Nouvelle commission' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouvelle commission' });
+    await form.getByRole('combobox', { name: 'Client' }).click();
+    await page.getByRole('option', { name: 'Verify Atelier', exact: true }).click();
+    await form.getByLabel('Intitulé').fill('Verify fresque pour la devanture de la boutique du centre ville');
+    await form.getByLabel('Désignation').fill('Fresque peinte à la main sur la devanture, deux couches et vernis');
+    await form.getByRole('spinbutton', { name: 'Prix unitaire' }).pressSequentially('1250');
+    await form.getByRole('button', { name: 'Ajouter une ligne' }).click();
+    await form.getByLabel('Désignation').nth(1).fill('Croquis');
+    await widths('commission-new');
+    await form.getByRole('spinbutton', { name: 'Prix unitaire' }).nth(1).pressSequentially('0');
+    await form.getByRole('button', { name: 'Ajouter la commission' }).click();
+    await toast(/Commission « Verify fresque.* » ajoutée\./);
+
+    await page.getByRole('link', { name: /^Verify fresque/ }).click();
+    await page.getByRole('button', { name: 'Marquer comme payée' }).waitFor();
+    await widths('commission-detail');
+    await page.getByRole('button', { name: 'Marquer comme payée' }).click();
+    const payment = page.getByRole('dialog', { name: 'Marquer comme payée' });
+    await widths('commission-payment');
+    const segments = payment.getByRole('group', { name: 'Jour du paiement' }).first().getByRole('spinbutton');
+    for (const [index, value] of [[2, '2025'], [1, '12'], [0, '31']]) {
+        await segments.nth(index).click();
+        await segments.nth(index).pressSequentially(value);
+    }
+    await payment.getByRole('button', { name: 'Marquer comme payée' }).click();
+    await toast(/marquée payée\./);
+    await widths('commission-paid');
+    const commissionUrl = page.url();
+
+    await page.goto('/commissions');
+    await page.getByRole('button', { name: 'Supprimer Verify Atelier' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le client' }).click();
+    await toast(/Ce client a des commissions/);
+
+    await page.goto(commissionUrl);
+    await page.getByRole('button', { name: 'Annuler le paiement' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler le paiement' }).click();
+    await toast(/Paiement de .* annulé\./);
+    await page.getByRole('button', { name: 'Supprimer' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer la commission' }).click();
+    await toast(/Commission « Verify fresque.* » supprimée\./);
 
     await page.getByRole('button', { name: 'Supprimer Verify Atelier' }).click();
     await shot('customer-delete-confirm');

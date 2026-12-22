@@ -6,6 +6,9 @@ namespace App\Tests\Functional\Identity\Application;
 
 use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineOrdersExport;
 use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineUrssafDeclarationRepository;
+use App\Commission\Domain\Customer;
+use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCommissionRepository;
+use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCommissionSummaries;
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCustomerRepository;
 use App\Design\Application\GetDesign\GetDesignHandler;
 use App\Design\Application\ListDesigns\ListDesignsHandler;
@@ -67,7 +70,6 @@ use App\Sales\Application\ListChannels\ListChannelsHandler;
 use App\Sales\Domain\SalesChannel;
 use App\Sales\Infrastructure\Persistence\Doctrine\DoctrineSalesChannelRepository;
 use App\Shared\Domain\DateRange;
-use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
 use App\Stock\Application\GetProductStock\GetProductStockHandler;
 use App\Stock\Application\GetStockSheet\GetStockSheetHandler;
@@ -87,7 +89,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\Uid\Ulid;
 
 final class WorkspaceFiltersTest extends KernelTestCase
 {
@@ -141,6 +142,9 @@ final class WorkspaceFiltersTest extends KernelTestCase
      */
     public static function readers(): iterable
     {
+        yield 'DoctrineCommissionRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionRepository::class)->get(self::ulid($w('commission')))];
+        yield 'DoctrineCommissionRepository::existsFor' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionRepository::class)->existsFor(self::reference($c, Customer::class, $w('customer')))];
+        yield 'DoctrineCommissionSummaries::list' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCommissionSummaries::class)->list()];
         yield 'DoctrineCustomerRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCustomerRepository::class)->get(self::ulid($w('customer')))];
         yield 'DoctrineCustomerRepository::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCustomerRepository::class)->all()];
         yield 'DoctrineOrdersExport::within' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineOrdersExport::class)->within(DateRange::year(2030))];
@@ -315,39 +319,5 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'GetProductsAnalysisHandler::__invoke, events' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetProductsAnalysisHandler::class)('2030')->events];
         yield 'GetProductsAnalysisHandler::__invoke, products' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetProductsAnalysisHandler::class)('2030')->products];
         yield 'GetProductsReportHandler::__invoke' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetProductsReportHandler::class)('2030')->products];
-    }
-
-    /**
-     * @param \Closure(ContainerInterface, Arranged): mixed $read
-     */
-    private static function sees(\Closure $read, ContainerInterface $container, Arranged $world): bool
-    {
-        try {
-            $result = $read($container, $world);
-        } catch (NotFound) {
-            return false;
-        }
-
-        return !\in_array($result, [null, [], 0, false, ''], true);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $entity
-     *
-     * @return T
-     */
-    private static function reference(ContainerInterface $container, string $entity, string $id): object
-    {
-        $reference = $container->get(EntityManagerInterface::class)->getReference($entity, self::ulid($id));
-        self::assertInstanceOf($entity, $reference);
-
-        return $reference;
-    }
-
-    private static function ulid(string $id): Ulid
-    {
-        return Ulid::fromString($id);
     }
 }
