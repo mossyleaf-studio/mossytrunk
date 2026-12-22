@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Integration\Application;
 
+use App\Integration\Application\Exception\IncompleteImport;
+use App\Integration\Application\Exception\PublicationInProgress;
 use App\Integration\Application\ImportSales\ImportReport;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Application\PublishCatalogue\PublishCatalogueHandler;
@@ -15,17 +17,29 @@ final readonly class CataloguePublication
         private Connectors $connectors,
         private ImportSalesHandler $import,
         private PublishCatalogueHandler $publish,
+        private PublicationLock $lock,
     ) {
     }
 
     /**
      * @return array{sales: ImportReport, catalogue: PublishedCatalogue}
      */
-    public function __invoke(string $service): array
+    public function __invoke(string $service, bool $requireEveryOrder = false): array
     {
-        $this->connectors->capable($service, CataloguePublishing::class);
-        $sales = ($this->import)($service);
+        $label = $this->connectors->capable($service, CataloguePublishing::class)->describe()->label;
+        if (!$this->lock->acquire($service)) {
+            throw new PublicationInProgress($label);
+        }
 
-        return ['sales' => $sales, 'catalogue' => ($this->publish)($service)];
+        try {
+            $sales = ($this->import)($service);
+            if ($requireEveryOrder && $sales->ordersLeftOut() > 0) {
+                throw new IncompleteImport($label, $sales->ordersLeftOut());
+            }
+
+            return ['sales' => $sales, 'catalogue' => ($this->publish)($service)];
+        } finally {
+            $this->lock->release($service);
+        }
     }
 }
