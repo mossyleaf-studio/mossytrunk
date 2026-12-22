@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Sales\Application;
 
-use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
-use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ExportCatalogue\ExportCatalogueHandler;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Domain\UnknownItems;
@@ -93,8 +91,7 @@ final class SalesChannelUseCasesTest extends KernelTestCase
     public function testAChannelWithOrdersWithoutEventCannotBecomeAMarket(): void
     {
         $etsy = $this->channel('Etsy', 'etsy');
-        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret'], unknownItems: UnknownItems::CreateProduct);
-        self::getContainer()->get(CompleteAuthorizationHandler::class)('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
+        ExternalSales::connectEtsy(self::getContainer(), unknownItems: UnknownItems::CreateProduct);
         self::getContainer()->get(ImportSalesHandler::class)('etsy');
         self::getContainer()->get('doctrine')->getManager()->clear();
 
@@ -120,7 +117,7 @@ final class SalesChannelUseCasesTest extends KernelTestCase
         self::assertSame($id, $this->view('Forêt')->id);
     }
 
-    public function testBatchSetsAFixedPriceOnAChannel(): void
+    public function testBatchSetsAFixedPriceOnAChannelAndMakesItFollowTheSellingPriceAgain(): void
     {
         $etsy = $this->channel('Etsy');
         $mousse = self::createProduct('Mousse', 400);
@@ -129,6 +126,10 @@ final class SalesChannelUseCasesTest extends KernelTestCase
 
         self::assertSame([$etsy => 550], $this->view('Mousse')->channelPrices);
         self::assertSame(400, $this->view('Mousse')->sellingPrice);
+
+        $this->batch([$mousse], new ChannelPriceChange($etsy, ChannelPriceMode::SellingPrice));
+
+        self::assertSame([], $this->view('Mousse')->channelPrices);
     }
 
     public function testBatchDerivesAChannelFromTheSellingPriceOrAnotherChannel(): void
@@ -146,17 +147,6 @@ final class SalesChannelUseCasesTest extends KernelTestCase
 
         $this->batch([$mousse], new ChannelPriceChange(null, ChannelPriceMode::Derived, sourceChannelId: $etsy, adjustmentCents: 10));
         self::assertSame(450, $this->view('Mousse')->sellingPrice);
-    }
-
-    public function testBatchMakesAChannelFollowTheSellingPriceAgain(): void
-    {
-        $etsy = $this->channel('Etsy');
-        $mousse = self::createProduct('Mousse', 400);
-        $this->batch([$mousse], new ChannelPriceChange($etsy, ChannelPriceMode::Fixed, 550));
-
-        $this->batch([$mousse], new ChannelPriceChange($etsy, ChannelPriceMode::SellingPrice));
-
-        self::assertSame([], $this->view('Mousse')->channelPrices);
     }
 
     public function testAPriceBelowZeroAbortsTheBatch(): void

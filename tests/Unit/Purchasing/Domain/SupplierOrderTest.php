@@ -98,17 +98,6 @@ final class SupplierOrderTest extends TestCase
         self::assertSame(143, $order->receivedUnits());
     }
 
-    public function testNothingReceivedMeansNoStockAndNoUnitCost(): void
-    {
-        $order = $this->order();
-        [$stickers, $prints] = $order->lines();
-
-        $received = $order->receive([(string) $stickers->id() => 100, (string) $prints->id() => 0], new \DateTimeImmutable('2026-09-10'));
-
-        self::assertSame([$stickers], $received);
-        self::assertNull($prints->unitCost());
-    }
-
     public function testGlobalDiscountFollowsLinePricesAndDeliveryFeesAreSharedEqually(): void
     {
         $order = SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [
@@ -234,23 +223,20 @@ final class SupplierOrderTest extends TestCase
         $this->printer->describe('Imprimerie du Lac', null, null, 0);
     }
 
-    public function testASupplierReferenceOfOneHundredCharactersIsAllowedWhateverTheirWeight(): void
-    {
-        $order = $this->order();
-
-        $order->referToSupplierOrder(str_repeat('é', 100));
-
-        self::assertSame(100, mb_strlen((string) $order->supplierReference()));
-    }
-
     public function testOnlyTheLinesThatArrivedAreReturnedAsReceived(): void
     {
         $order = $this->order();
         [$stickers, $prints] = $order->lines();
 
-        $received = $order->receive([(string) $stickers->id() => 0, (string) $prints->id() => 18], new \DateTimeImmutable('2026-09-10'));
+        $received = $order->receive([(string) $stickers->id() => 100, (string) $prints->id() => 0], new \DateTimeImmutable('2026-09-10'));
 
-        self::assertSame([$prints], $received);
+        self::assertSame([$stickers], $received);
+        self::assertNull($prints->unitCost());
+
+        $other = $this->order();
+        [$stickers, $prints] = $other->lines();
+
+        self::assertSame([$prints], $other->receive([(string) $stickers->id() => 0, (string) $prints->id() => 18], new \DateTimeImmutable('2026-09-10')));
     }
 
     public function testNothingIsReceivedUntilTheOrderArrives(): void
@@ -332,6 +318,9 @@ final class SupplierOrderTest extends TestCase
 
         $order->referToSupplierOrder(' ');
         self::assertNull($order->supplierReference());
+
+        $order->referToSupplierOrder(str_repeat('é', 100));
+        self::assertSame(100, mb_strlen((string) $order->supplierReference()));
 
         $this->expectException(SupplierReferenceTooLong::class);
         $order->referToSupplierOrder(str_repeat('X', 101));
@@ -444,16 +433,20 @@ final class SupplierOrderTest extends TestCase
         self::assertSame('2026-09-10', $order->receivedAt()?->format('Y-m-d'));
     }
 
-    public function testANegativeDiscountIsRefused(): void
+    /**
+     * @return iterable<string, array{?Money, ?Money}>
+     */
+    public static function negativeExtras(): iterable
     {
-        $this->expectException(NegativeAmount::class);
-        $this->order()->revise($this->printer, new \DateTimeImmutable('2026-09-01'), [new PurchasedItem($this->sticker->sellable(null), 1, Money::cents(100))], Money::cents(-1));
+        yield 'discount' => [Money::cents(-1), null];
+        yield 'delivery fees' => [null, Money::cents(-1)];
     }
 
-    public function testNegativeDeliveryFeesAreRefused(): void
+    #[DataProvider('negativeExtras')]
+    public function testANegativeDiscountOrDeliveryFeeIsRefused(?Money $discount, ?Money $fees): void
     {
         $this->expectException(NegativeAmount::class);
-        $this->order()->revise($this->printer, new \DateTimeImmutable('2026-09-01'), [new PurchasedItem($this->sticker->sellable(null), 1, Money::cents(100))], null, Money::cents(-1));
+        $this->order()->revise($this->printer, new \DateTimeImmutable('2026-09-01'), [new PurchasedItem($this->sticker->sellable(null), 1, Money::cents(100))], $discount, $fees);
     }
 
     public function testAnOrderNotYetReceivedCannotBeRedated(): void

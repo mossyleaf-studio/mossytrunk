@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Application;
 
-use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ConfigureConnection\ConnectionSettings;
 use App\Integration\Application\ConfigureConnection\UpdateConnectionHandler;
@@ -118,8 +117,7 @@ final class ServiceConnectionUseCasesTest extends KernelTestCase
 
     public function testChangingTheAccessOfAnAuthorizedServiceDisconnectsIt(): void
     {
-        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']);
-        self::getContainer()->get(CompleteAuthorizationHandler::class)('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
+        ExternalSales::connectEtsy(self::getContainer());
 
         $this->update('etsy', ['keystring' => 'keystring123', 'shared_secret' => '']);
         self::assertTrue($this->services()['etsy']->connection?->authorized);

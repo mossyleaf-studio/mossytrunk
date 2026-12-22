@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Infrastructure\Connector;
 
 use App\Identity\Domain\WorkspaceRepository;
-use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
-use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ServiceCredentials;
 use App\Integration\Domain\ServiceConnection;
 use App\Integration\Infrastructure\Connector\Etsy\EtsyHttp;
@@ -33,8 +31,7 @@ final class ShowEtsyReceiptCommandTest extends KernelTestCase
     public function testPrintsTheReceiptItsPaymentsItsLedgerEntriesAndTheFee(): void
     {
         self::actAsMemberOf('Atelier');
-        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']);
-        self::getContainer()->get(CompleteAuthorizationHandler::class)('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
+        ExternalSales::connectEtsy(self::getContainer());
         $requested = [];
         $responses = [
             new JsonMockResponse(['receipt_id' => 3_100_000_001, 'status' => 'Completed', 'create_timestamp' => 1_893_456_000, 'transactions' => [['transaction_id' => 11, 'title' => 'Sticker Mousse']]]),
@@ -68,8 +65,7 @@ final class ShowEtsyReceiptCommandTest extends KernelTestCase
     public function testRenewsAnExpiredTokenWithoutASignedInUser(): void
     {
         self::actAsMemberOf('Atelier');
-        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']);
-        self::getContainer()->get(CompleteAuthorizationHandler::class)('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
+        ExternalSales::connectEtsy(self::getContainer());
         $connection = self::getContainer()->get(EntityManagerInterface::class)->getRepository(ServiceConnection::class)->findOneBy(['service' => 'etsy']);
         self::assertInstanceOf(ServiceConnection::class, $connection);
         $connection->renewToken(new \DateTimeImmutable('-1 hour'));

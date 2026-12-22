@@ -17,6 +17,7 @@ use App\Tests\Support\Costs;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -82,7 +83,7 @@ final class StockItemTest extends TestCase
         self::assertSame(-2, $stock->onHand());
     }
 
-    public function testNewLotFirstCoversUnitsSoldWithoutStock(): void
+    public function testNewLotsFirstCoverUnitsSoldWithoutStock(): void
     {
         $stock = $this->stock();
         $stock->withdraw(3, Money::cents(90));
@@ -91,6 +92,13 @@ final class StockItemTest extends TestCase
         self::assertSame(7, $stock->onHand());
         self::assertSame(700, $stock->remainingValue()->amount());
         self::assertSame(300, $stock->withdraw(3, Money::zero())->amount());
+
+        $shortStock = $this->stock();
+        $shortStock->withdraw(3, Money::cents(90));
+        $short = $shortStock->receive(2, Money::cents(200), LotOrigin::Purchase, self::at('2026-03-01'));
+        $enough = $shortStock->receive(5, Money::cents(500), LotOrigin::Purchase, self::at('2026-03-02'));
+
+        self::assertSame([0, 4, 4], [$short->remaining(), $enough->remaining(), $shortStock->onHand()]);
     }
 
     public function testCancellingAWithdrawalPutsTheUnitsBackInTheLotsTheyCameFrom(): void
@@ -146,20 +154,7 @@ final class StockItemTest extends TestCase
         self::assertSame(0, $stock->lots()[0]->remaining());
     }
 
-    public function testCancellingAReturnCountedByALaterInventoryKeepsItsUnits(): void
-    {
-        $orderId = new Ulid();
-        $stock = $this->stock();
-        $stock->receive(5, Money::cents(1_000), LotOrigin::Purchase, self::at('2026-01-01'));
-        $stock->takeBack(2, Money::cents(300), self::at('2026-02-01'), $orderId);
-        $stock->correctTo(7, Money::cents(90), self::at('2026-04-01'));
-
-        $stock->cancelReturnOf($orderId);
-
-        self::assertSame(7, $stock->onHand());
-    }
-
-    public function testCancellingAReturnTellsHowManyOfItsUnitsAreKept(): void
+    public function testCancellingAReturnCountedByALaterInventoryKeepsItsUnitsAndTellsHowMany(): void
     {
         $orderId = new Ulid();
         $stock = $this->stock();
@@ -173,28 +168,27 @@ final class StockItemTest extends TestCase
         $stock->correctTo(11, Money::cents(90), self::at('2026-04-01'));
 
         self::assertSame([2], array_map(static fn (ReturnedUnits $returned): int => $returned->quantity, $stock->cancelReturnOf($orderId)));
+        self::assertSame(11, $stock->onHand());
     }
 
-    public function testAbsorbingAnItemBoughtLaterTakesItsUnitCostForNegativeStock(): void
+    /**
+     * @return iterable<string, array{int, string, int, string}>
+     */
+    public static function absorbedPurchases(): iterable
     {
-        $target = $this->stock();
-        $target->receive(1, Money::cents(100), LotOrigin::Purchase, self::at('2026-01-01'));
-        $later = $this->stock();
-        $later->receive(1, Money::cents(250), LotOrigin::Purchase, self::at('2026-03-01'));
-
-        $target->absorb($later);
-
-        self::assertSame(100 + 250 + 250, $target->withdraw(3, Money::zero())->amount());
+        yield 'the absorbed item was bought later' => [100, '2026-01-01', 250, '2026-03-01'];
+        yield 'the absorbed item was bought earlier' => [250, '2026-03-01', 100, '2026-01-01'];
     }
 
-    public function testAbsorbingAnItemBoughtEarlierKeepsTheUnitCostOfTheLaterPurchase(): void
+    #[DataProvider('absorbedPurchases')]
+    public function testAbsorbingAnItemKeepsTheUnitCostOfTheLaterPurchaseForNegativeStock(int $cost, string $boughtOn, int $absorbedCost, string $absorbedBoughtOn): void
     {
         $target = $this->stock();
-        $target->receive(1, Money::cents(250), LotOrigin::Purchase, self::at('2026-03-01'));
-        $earlier = $this->stock();
-        $earlier->receive(1, Money::cents(100), LotOrigin::Purchase, self::at('2026-01-01'));
+        $target->receive(1, Money::cents($cost), LotOrigin::Purchase, self::at($boughtOn));
+        $other = $this->stock();
+        $other->receive(1, Money::cents($absorbedCost), LotOrigin::Purchase, self::at($absorbedBoughtOn));
 
-        $target->absorb($earlier);
+        $target->absorb($other);
 
         self::assertSame(100 + 250 + 250, $target->withdraw(3, Money::zero())->amount());
     }
@@ -375,17 +369,6 @@ final class StockItemTest extends TestCase
         $this->expectException(VariantRequired::class);
 
         StockItem::open(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['S']), null);
-    }
-
-    public function testUnitsSoldWithoutStockAreCoveredBeforeTheNewLotKeepsAny(): void
-    {
-        $stock = $this->stock();
-        $stock->withdraw(3, Money::cents(90));
-
-        $short = $stock->receive(2, Money::cents(200), LotOrigin::Purchase, self::at('2026-03-01'));
-        $enough = $stock->receive(5, Money::cents(500), LotOrigin::Purchase, self::at('2026-03-02'));
-
-        self::assertSame([0, 4, 4], [$short->remaining(), $enough->remaining(), $stock->onHand()]);
     }
 
     public function testACancelledWithdrawalOfOneUnitIsAccepted(): void

@@ -1,4 +1,5 @@
 import fnmatch
+import glob
 import json
 import os
 import re
@@ -7,7 +8,8 @@ MAX_PARAMS = 7
 MAX_PUBLIC_METHODS = 5
 MAX_PORT_METHODS = 6
 CONNECTORS = "src/Integration/Infrastructure/Connector/"
-MAX_LINES = {"src/": {".php": 300}, "assets/": {".vue": 250, ".js": 150, ".ts": 150}}
+TESTS = "tests/"
+MAX_LINES = {"src/": {".php": 300}, TESTS: {".php": 300, ".py": 300}, "assets/": {".vue": 250, ".js": 150, ".ts": 150}}
 HANDLER = ("src/*/Application/*Handler.php", 120)
 SCRIPTS = (".js", ".ts", ".vue")
 CONTEXTS = (
@@ -418,12 +420,15 @@ def default_limit(path):
 
 def rule_file_size(root, files, config):
     limits = dict(config.get("fileLimits", {}))
-    for path, text in files:
+    scripts = [(path, read_text(root, path)) for path in sorted(glob.glob(TESTS + "**/*.py", root_dir=root, recursive=True))]
+    for path, text in files + scripts:
         lines = len(text.splitlines())
         limit = limits.pop(path, None)
         default = default_limit(path)
         if limit is None and default is not None and lines > default:
             yield path, 1, "%d lines, %d allowed: split it" % (lines, default)
+        elif limit is not None and default is not None and path.startswith(TESTS) and lines <= default:
+            yield "rules.json", 1, "%s has %d lines, %d allowed: remove its fileLimits entry" % (path, lines, default)
         elif limit is not None and lines < limit:
             yield "rules.json", 1, "%s has %d lines: lower its fileLimits entry from %d" % (path, lines, limit)
     for path in limits:

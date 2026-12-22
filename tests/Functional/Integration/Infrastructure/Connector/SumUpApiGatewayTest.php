@@ -104,40 +104,26 @@ final class SumUpApiGatewayTest extends TestCase
         self::assertSame(['T-STAND'], array_column($transactions, 'id'));
     }
 
-    public function testATransactionWithoutTimestampIsReadAsUnreadableAndTheOthersStillAre(): void
-    {
-        $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
-            if (str_contains($url, '/transactions/history?')) {
-                return new JsonMockResponse(['items' => [['id' => 'a'], ['id' => 'b']], 'links' => []]);
-            }
-
-            return new JsonMockResponse(str_ends_with($url, '?id=a')
-                ? ['transaction_code' => 'T1', 'amount' => 4.0, 'products' => []]
-                : ['transaction_code' => 'T2', 'timestamp' => '2030-03-14T10:00:00Z', 'amount' => 4.0, 'products' => []]);
-        }, 'https://api.sumup.com');
-
-        $read = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
-
-        self::assertEquals(new UnreadableSale('T1'), $read[0]);
-        self::assertSame('T2', $read[1] instanceof ExternalSale ? $read[1]->id : null);
-    }
-
-    public function testATransactionWithABlankTipIsReadAsUnreadableAndTheOthersStillAre(): void
+    public function testATransactionMissingItsTimestampOrWithABlankTipIsReadAsUnreadableAndTheOthersStillAre(): void
     {
         $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
             if (str_contains($url, '/transactions/history?')) {
                 return new JsonMockResponse(['items' => [['id' => 'a'], ['id' => 'b'], ['id' => 'c']], 'links' => []]);
             }
+            $read = ['transaction_code' => 'T'.substr($url, -1), 'timestamp' => '2030-03-14T10:00:00Z', 'amount' => 4.0, 'tip_amount' => 1.0, 'products' => []];
 
-            return new JsonMockResponse(['transaction_code' => 'T'.substr($url, -1), 'timestamp' => '2030-03-14T10:00:00Z', 'amount' => 4.0, 'tip_amount' => str_ends_with($url, '?id=b') ? '' : 1.0, 'products' => []]);
+            return new JsonMockResponse(match (substr($url, -1)) {
+                'a' => array_diff_key($read, ['timestamp' => null]),
+                'b' => ['tip_amount' => ''] + $read,
+                default => $read,
+            });
         }, 'https://api.sumup.com');
 
         $read = iterator_to_array((new SumUpApiGateway($client, new SumUpPayloadMapper()))->successfulPayments(new SumUpCredentials('sup_sk_test', 'MCODE'), null), false);
 
         self::assertCount(3, $read);
-        self::assertEquals(new UnreadableSale('Tb'), $read[1]);
-        self::assertInstanceOf(ExternalSale::class, $read[0]);
-        self::assertInstanceOf(ExternalSale::class, $read[2]);
+        self::assertEquals([new UnreadableSale('Ta'), new UnreadableSale('Tb')], [$read[0], $read[1]]);
+        self::assertSame('Tc', $read[2] instanceof ExternalSale ? $read[2]->id : null);
     }
 
     public function testTheReasonGivenToTheUserRepeatsNeitherTheUrlNorTheAnswer(): void

@@ -4,31 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Identity\Application;
 
-use App\Accounting\Application\DeclarePeriod\DeclarePeriodHandler;
 use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineOrdersExport;
 use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineUrssafDeclarationRepository;
-use App\Commission\Application\CreateCommission\CreateCommission;
-use App\Commission\Application\CreateCommission\CreateCommissionHandler;
-use App\Commission\Application\CreateCustomer\CreateCustomer;
-use App\Commission\Application\CreateCustomer\CreateCustomerHandler;
-use App\Commission\Domain\BillingAddress;
-use App\Commission\Domain\BusinessDetails;
-use App\Commission\Domain\CommissionItem;
-use App\Commission\Domain\ContactDetails;
 use App\Commission\Domain\Customer;
-use App\Commission\Domain\CustomerKind;
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCommissionRepository;
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCommissionSummaries;
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCustomerRepository;
-use App\Design\Application\CreateCollection\CreateCollectionHandler;
-use App\Design\Application\CreateDesign\CreateDesign;
-use App\Design\Application\CreateDesign\CreateDesignHandler;
-use App\Design\Application\CreateGabarit\CreateGabarit;
-use App\Design\Application\CreateGabarit\CreateGabaritHandler;
-use App\Design\Application\DeclineDesign\DeclineDesignHandler;
 use App\Design\Application\GetDesign\GetDesignHandler;
 use App\Design\Application\ListDesigns\ListDesignsHandler;
-use App\Design\Application\ValidateDesign\ValidateDesignHandler;
 use App\Design\Domain\Gabarit;
 use App\Design\Infrastructure\Persistence\Doctrine\DoctrineDesignCollectionRepository;
 use App\Design\Infrastructure\Persistence\Doctrine\DoctrineDesignRepository;
@@ -41,62 +24,33 @@ use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Event\Infrastructure\Persistence\Doctrine\DoctrineEventRepository;
 use App\Identity\Domain\Workspace;
-use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
-use App\Integration\Application\ImportSales\ImportSalesHandler;
-use App\Integration\Domain\ExternalItem;
 use App\Integration\Domain\ServiceConnection;
 use App\Integration\Infrastructure\Persistence\Doctrine\DbalArticleNames;
 use App\Integration\Infrastructure\Persistence\Doctrine\DbalStockedCatalogue;
 use App\Integration\Infrastructure\Persistence\Doctrine\DoctrineExternalItemRepository;
 use App\Integration\Infrastructure\Persistence\Doctrine\DoctrineServiceConnectionRepository;
-use App\Order\Application\AddOrderSupplies\AddOrderSupplies;
-use App\Order\Application\AddOrderSupplies\AddOrderSuppliesHandler;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\ListOrders\ListOrdersHandler;
-use App\Order\Application\PlaceOrder\PlaceOrder;
-use App\Order\Application\PlaceOrder\PlaceOrderHandler;
-use App\Order\Application\RequestedLine;
 use App\Order\Domain\Order;
 use App\Order\Infrastructure\Persistence\Doctrine\DoctrineImportedOrders;
 use App\Order\Infrastructure\Persistence\Doctrine\DoctrineOrderCounts;
 use App\Order\Infrastructure\Persistence\Doctrine\DoctrineOrderRepository;
 use App\Order\Infrastructure\Persistence\Doctrine\DoctrineOrdersToCheck;
 use App\Order\Infrastructure\Persistence\Doctrine\DoctrineOrderSummaries;
-use App\Planning\Application\DefinePlanningSettings\DefinePlanningSettings;
-use App\Planning\Application\DefinePlanningSettings\DefinePlanningSettingsHandler;
 use App\Planning\Application\GetEventPreparation\GetEventPreparationHandler;
 use App\Planning\Application\GetPlanning\GetPlanningHandler;
-use App\Planning\Application\PlanCollectionRelease\PlanCollectionRelease;
-use App\Planning\Application\PlanCollectionRelease\PlanCollectionReleaseHandler;
-use App\Planning\Application\PlanDesignRelease\PlanDesignRelease;
-use App\Planning\Application\PlanDesignRelease\PlanDesignReleaseHandler;
-use App\Planning\Application\PlanRestock\PlanRestock;
-use App\Planning\Application\PlanRestock\PlanRestockHandler;
-use App\Planning\Domain\PlannedStep;
 use App\Planning\Infrastructure\Persistence\Doctrine\DoctrinePlanningSettingsRepository;
 use App\Planning\Infrastructure\Persistence\Doctrine\DoctrineReleaseRepository;
 use App\Planning\Infrastructure\Persistence\Doctrine\DoctrineRestockRepository;
-use App\Product\Application\CreateProduct\CreateProduct;
-use App\Product\Application\CreateProduct\CreateProductHandler;
 use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProductTypes\ListProductTypesHandler;
 use App\Product\Domain\Product;
-use App\Product\Domain\ProductKind;
 use App\Product\Domain\ProductType;
 use App\Product\Infrastructure\Persistence\Doctrine\DoctrineProductRepository;
 use App\Product\Infrastructure\Persistence\Doctrine\DoctrineProductTypeRepository;
-use App\Purchasing\Application\CreateSupplier\CreateSupplier;
-use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
-use App\Purchasing\Application\GetSupplierOrder\GetSupplierOrderHandler;
-use App\Purchasing\Application\PlaceSupplierOrder\PlaceSupplierOrderHandler;
-use App\Purchasing\Application\PurchaseLine;
-use App\Purchasing\Application\ReceiveSupplierOrder\ReceiveSupplierOrderHandler;
-use App\Purchasing\Application\SupplierOrderDraft;
 use App\Purchasing\Infrastructure\Persistence\Doctrine\DoctrineSupplierOrderRepository;
 use App\Purchasing\Infrastructure\Persistence\Doctrine\DoctrineSupplierRepository;
-use App\Reference\Application\ChangeReferenceFormat\ChangeReferenceFormat;
-use App\Reference\Application\ChangeReferenceFormat\ChangeReferenceFormatHandler;
 use App\Reference\Domain\ReferenceKind;
 use App\Reference\Infrastructure\Persistence\Doctrine\DoctrineOrderReferences;
 use App\Reference\Infrastructure\Persistence\Doctrine\DoctrineReferenceFormatRepository;
@@ -111,46 +65,35 @@ use App\Reporting\Infrastructure\Persistence\Doctrine\DoctrineProductTypeNames;
 use App\Reporting\Infrastructure\Persistence\Doctrine\DoctrineReportedProducts;
 use App\Reporting\Infrastructure\Persistence\Doctrine\DoctrineSalesCalendar;
 use App\Reporting\Infrastructure\Persistence\Doctrine\DoctrineSalesLedger;
-use App\Sales\Application\CreateChannel\CreateChannelHandler;
 use App\Sales\Application\GetChannel\GetChannelHandler;
 use App\Sales\Application\ListChannels\ListChannelsHandler;
-use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
-use App\Sales\Domain\ChannelKind;
 use App\Sales\Domain\SalesChannel;
-use App\Sales\Domain\SalesChannelRepository;
 use App\Sales\Infrastructure\Persistence\Doctrine\DoctrineSalesChannelRepository;
 use App\Shared\Domain\DateRange;
-use App\Shared\Domain\Exception\NotFound;
-use App\Shared\Domain\ItemKey;
-use App\Shared\Domain\Money;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
 use App\Stock\Application\GetProductStock\GetProductStockHandler;
 use App\Stock\Application\GetStockSheet\GetStockSheetHandler;
 use App\Stock\Application\ListStockChecks\ListStockChecksHandler;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
-use App\Stock\Application\TakeStockCheck\CountedItem;
-use App\Stock\Application\TakeStockCheck\TakeStockCheck;
-use App\Stock\Application\TakeStockCheck\TakeStockCheckHandler;
 use App\Stock\Infrastructure\Persistence\Doctrine\DoctrineProductStockSettingRepository;
 use App\Stock\Infrastructure\Persistence\Doctrine\DoctrineStockCheckRepository;
 use App\Stock\Infrastructure\Persistence\Doctrine\DoctrineStockRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
-use App\Tests\Support\ExternalSales;
-use App\Tests\Support\TestMoment;
 use App\Tests\Support\WorkspaceFilters\Arranged;
+use App\Tests\Support\WorkspaceFilters\ArrangesAtelierA;
 use App\Tests\Support\WorkspaceFilters\NeutralisedFilters;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\Uid\Ulid;
 
 final class WorkspaceFiltersTest extends KernelTestCase
 {
     use ActsAsUser;
+    use ArrangesAtelierA;
     use CreatesProducts;
 
     /**
@@ -376,107 +319,5 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'GetProductsAnalysisHandler::__invoke, events' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetProductsAnalysisHandler::class)('2030')->events];
         yield 'GetProductsAnalysisHandler::__invoke, products' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetProductsAnalysisHandler::class)('2030')->products];
         yield 'GetProductsReportHandler::__invoke' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetProductsReportHandler::class)('2030')->products];
-    }
-
-    /**
-     * @param \Closure(ContainerInterface, Arranged): mixed $read
-     */
-    private static function sees(\Closure $read, ContainerInterface $container, Arranged $world): bool
-    {
-        try {
-            $result = $read($container, $world);
-        } catch (NotFound) {
-            return false;
-        }
-
-        return !\in_array($result, [null, [], 0, false, ''], true);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $entity
-     *
-     * @return T
-     */
-    private static function reference(ContainerInterface $container, string $entity, string $id): object
-    {
-        $reference = $container->get(EntityManagerInterface::class)->getReference($entity, self::ulid($id));
-        self::assertInstanceOf($entity, $reference);
-
-        return $reference;
-    }
-
-    private static function ulid(string $id): Ulid
-    {
-        return Ulid::fromString($id);
-    }
-
-    private static function arrangeInAtelierA(): Arranged
-    {
-        self::actAsMemberOf('Atelier A');
-        $container = self::getContainer();
-        $type = $container->get(CreateProductTypeHandler::class)('Print');
-        $product = self::createProduct('Forêt', 1_500, 400, typeId: (string) $type->id(), reference: 'FOR');
-        $free = self::createProduct('Bruyère', 800, typeId: (string) $type->id());
-        $event = (string) $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
-        $rule = (string) $container->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('2 prints', 2_500, DiscountRules::product($product, 2)));
-        $order = (string) $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 15:00'), [new RequestedLine($product, null, 1)]))->id();
-        $sleeve = (string) $container->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, typeId: (string) $container->get(CreateProductTypeHandler::class)('Pochette')->id(), kind: ProductKind::Supply));
-        $container->get(OfferSuppliesHandler::class)((string) $container->get(SalesChannelRepository::class)->main()->id(), [$sleeve]);
-        $container->get(AddOrderSuppliesHandler::class)(new AddOrderSupplies([$order], [new RequestedLine($sleeve, null, 3)]));
-        $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 16:00'), [new RequestedLine($product, null, 2)]));
-        $channel = (string) $container->get(CreateChannelHandler::class)('Boutique', ChannelKind::Online, 'etsy');
-        $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2031-06-01 10:00'), [new RequestedLine($free, null, 1)], channelId: $channel));
-        $collection = (string) $container->get(CreateCollectionHandler::class)('Automne', null);
-        $design = (string) $container->get(CreateDesignHandler::class)(new CreateDesign('Feuilles', $collection));
-        $container->get(CreateDesignHandler::class)(new CreateDesign('Seule', null));
-        $gabarit = (string) $container->get(CreateGabaritHandler::class)(new CreateGabarit('Affiche', (string) $type->id(), 2_000))->id();
-        $container->get(DeclineDesignHandler::class)($design, $gabarit);
-        $container->get(ValidateDesignHandler::class)($design);
-        $container->get(PlanDesignReleaseHandler::class)(new PlanDesignRelease($design, null, $event, [new PlannedStep('Print', 2)]));
-        $container->get(DefinePlanningSettingsHandler::class)(new DefinePlanningSettings([], 3));
-        $release = (string) $container->get(PlanCollectionReleaseHandler::class)(new PlanCollectionRelease($collection, null, $event, [new PlannedStep('Print', 2)]));
-        $supplier = (string) $container->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie'))->id();
-        $restock = (string) $container->get(PlanRestockHandler::class)(new PlanRestock($supplier, null, $event, 5));
-        $container->get(RestockHandler::class)(new Restock($product, null, 10, 5_000));
-        $container->get(RestockHandler::class)(new Restock($sleeve, null, 10, 1_000));
-        $check = (string) $container->get(TakeStockCheckHandler::class)(new TakeStockCheck($event, [new CountedItem($product, null, 5), new CountedItem($sleeve, null, 0)]));
-        $supplierOrder = (string) $container->get(PlaceSupplierOrderHandler::class)(new SupplierOrderDraft($supplier, new \DateTimeImmutable('2030-03-01'), [new PurchaseLine($product, null, 10, 300)], restockId: $restock));
-        $lines = $container->get(GetSupplierOrderHandler::class)($supplierOrder)->lines;
-        $container->get(ReceiveSupplierOrderHandler::class)($supplierOrder, [$lines[0]['id'] => 10]);
-        $container->get(DeclarePeriodHandler::class)('2026-07');
-        $container->get(ChangeReferenceFormatHandler::class)(new ChangeReferenceFormat(ReferenceKind::Order, 'A-{number}', false));
-        ExternalSales::connect($container->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']);
-        $container->get(ImportSalesHandler::class)('sumup');
-
-        $customer = (string) $container->get(CreateCustomerHandler::class)(new CreateCustomer(CustomerKind::Private, 'Camille Roux', new ContactDetails(), new BillingAddress(), new BusinessDetails()))->id();
-        $commission = (string) $container->get(CreateCommissionHandler::class)(new CreateCommission($customer, 'Portrait', new \DateTimeImmutable('2030-03-02'), null, [new CommissionItem('Portrait', 1, Money::cents(4_500))]))->id();
-
-        $entityManager = $container->get(EntityManagerInterface::class);
-        $workspace = $entityManager->getRepository(Workspace::class)->findOneBy(['name' => 'Atelier A']);
-        self::assertInstanceOf(Workspace::class, $workspace);
-        $linked = ExternalItem::seen($workspace, 'etsy', ExternalItem::keyOf('L1', null), 'L1', 'Listing', null, TestMoment::get());
-        $linked->link(new ItemKey(self::ulid($product), null));
-        $unlinked = ExternalItem::seen($workspace, 'etsy', ExternalItem::keyOf('L2', null), 'L2', 'Other listing', null, TestMoment::get());
-        $entityManager->persist($linked);
-        $entityManager->persist($unlinked);
-        $entityManager->flush();
-        $entityManager->getConnection()->executeStatement("UPDATE service_connection SET token_expires_at = '2030-01-01' WHERE service = 'sumup'");
-        $declined = $entityManager->getConnection()->fetchOne('SELECT product_id FROM design_declination WHERE product_id IS NOT NULL');
-        self::assertIsString($declined);
-        $connection = $container->get(DoctrineServiceConnectionRepository::class)->get('sumup');
-        $orderReference = $container->get(DoctrineOrderRepository::class)->get(self::ulid($order))->reference();
-        $mainChannel = (string) $container->get(SalesChannelRepository::class)->main()->id();
-        $entityManager->getConnection()->executeStatement('UPDATE "order" SET applied_discounts = ?::jsonb WHERE id = ?', [json_encode([['label' => '2 prints', 'ruleId' => $rule, 'amount' => 100]], \JSON_THROW_ON_ERROR), self::ulid($order)->toRfc4122()]);
-        $entityManager->clear();
-
-        return new Arranged([
-            'type' => (string) $type->id(),
-            'typeCode' => $type->code(),
-            'item' => (string) $unlinked->id(),
-            'connection' => (string) $connection->id(),
-            'declined' => Ulid::fromString($declined)->toBase32(),
-        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'gabarit', 'customer', 'commission'));
     }
 }

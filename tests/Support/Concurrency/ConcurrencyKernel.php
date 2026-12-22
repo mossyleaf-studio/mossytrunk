@@ -6,6 +6,7 @@ namespace App\Tests\Support\Concurrency;
 
 use App\Kernel;
 use Psr\Container\ContainerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\TestContainer;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 final class ConcurrencyKernel extends Kernel
@@ -35,6 +36,14 @@ final class ConcurrencyKernel extends Kernel
         \assert($service instanceof $id);
 
         return $service;
+    }
+
+    public function testContainer(string $id = 'test.service_container'): TestContainer
+    {
+        $container = $this->getContainer()->get($id);
+        \assert($container instanceof TestContainer);
+
+        return $container;
     }
 
     protected function build(ContainerBuilder $container): void
