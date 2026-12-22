@@ -46,7 +46,7 @@ final readonly class ExternalItemResolver
         $this->memory->unlink($remembered);
 
         $item = $this->matcher->match($context, $name, $variant, $line);
-        if (UnknownItems::CreateProduct === $this->connection->unknownItems()) {
+        if (UnknownItems::CreateProduct === $this->connection->unknownItems() && null === $this->matcher->identified($context, $line)) {
             $item ??= $this->creator->create($context, $name, $variant, $line);
         }
         $seen = $this->memory->remember($remembered, $name, $variant, $line);

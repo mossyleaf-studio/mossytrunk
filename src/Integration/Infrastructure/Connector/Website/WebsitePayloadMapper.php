@@ -99,6 +99,7 @@ final class WebsitePayloadMapper
         $sku = trim(Json::string($line['sku'] ?? ''));
         $name = trim(Json::string($line['name'] ?? ''));
         $variant = trim(Json::string($line['variant'] ?? ''));
+        $productId = trim(Json::string($line['productId'] ?? ''));
 
         return new ExternalLine(
             $sku,
@@ -107,6 +108,7 @@ final class WebsitePayloadMapper
             RequiredField::whole(self::SERVICE, $line, 'quantity', 1),
             '' === $variant ? null : $variant,
             sku: '' === $sku ? null : $sku,
+            productId: '' === $productId ? null : $productId,
         );
     }
 

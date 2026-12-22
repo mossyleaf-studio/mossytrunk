@@ -16,6 +16,7 @@ final readonly class ExternalLine
         public ?string $variant = null,
         public ?string $category = null,
         public ?string $sku = null,
+        public ?string $productId = null,
     ) {
     }
 }

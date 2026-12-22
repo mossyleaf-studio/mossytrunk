@@ -24,6 +24,7 @@
         "orderLine": {
             "type": "object",
             "properties": {
+                "productId": { "type": ["string", "null"] },
                 "sku": { "type": "string" },
                 "name": { "type": "string" },
                 "variant": { "type": ["string", "null"] },
@@ -35,7 +36,8 @@
         "catalogue": {
             "type": "object",
             "properties": {
-                "products": { "type": "array", "items": { "$ref": "#/definitions/catalogueProduct" } }
+                "products": { "type": "array", "items": { "$ref": "#/definitions/catalogueProduct" } },
+                "leftOut": { "type": "array", "items": { "type": "string" } }
             },
             "required": ["products"]
         },
@@ -45,7 +47,14 @@
                 "id": { "type": "string" },
                 "reference": { "type": "string" },
                 "name": { "type": "string" },
-                "category": { "type": "string" },
+                "category": {
+                    "type": ["string", "object"],
+                    "properties": {
+                        "id": { "type": "string" },
+                        "name": { "type": "string" }
+                    },
+                    "required": ["id", "name"]
+                },
                 "displayName": { "type": "string" },
                 "price": { "type": "integer" },
                 "variants": { "type": "array", "items": { "$ref": "#/definitions/catalogueVariant" } },
