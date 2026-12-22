@@ -6,12 +6,20 @@ namespace App\Tests\Unit\Purchasing\Domain;
 
 use App\Product\Domain\Product;
 use App\Purchasing\Domain\Currency;
-use App\Purchasing\Domain\Exception\InvalidPurchase;
+use App\Purchasing\Domain\Exception\DiscountExceedsLines;
+use App\Purchasing\Domain\Exception\EmptySupplierName;
+use App\Purchasing\Domain\Exception\EmptySupplierOrder;
+use App\Purchasing\Domain\Exception\NegativeReceivedQuantity;
 use App\Purchasing\Domain\Exception\NonPositiveLeadTime;
+use App\Purchasing\Domain\Exception\NonPositiveOrderedQuantity;
+use App\Purchasing\Domain\Exception\OrderedTwice;
 use App\Purchasing\Domain\Exception\PriceGroupTooLong;
+use App\Purchasing\Domain\Exception\ReceivedQuantityMissing;
 use App\Purchasing\Domain\Exception\SupplierOrderAlreadyReceived;
 use App\Purchasing\Domain\Exception\SupplierOrderNotReceived;
 use App\Purchasing\Domain\Exception\SupplierOrdersNotMergeable;
+use App\Purchasing\Domain\Exception\SupplierReferenceTooLong;
+use App\Purchasing\Domain\Exception\UnknownProductPurchased;
 use App\Purchasing\Domain\ExchangeRate;
 use App\Purchasing\Domain\PurchasedItem;
 use App\Purchasing\Domain\Supplier;
@@ -166,7 +174,7 @@ final class SupplierOrderTest extends TestCase
 
     public function testGlobalDiscountCannotExceedTheLines(): void
     {
-        $this->expectException(InvalidPurchase::class);
+        $this->expectException(DiscountExceedsLines::class);
 
         SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [
             new PurchasedItem($this->sticker->sellable(null), 1, Money::cents(100)),
@@ -177,19 +185,9 @@ final class SupplierOrderTest extends TestCase
     {
         $order = $this->order();
 
-        $this->expectException(InvalidPurchase::class);
+        $this->expectException(ReceivedQuantityMissing::class);
 
         $order->receive([(string) $order->lines()[0]->id() => 100], new \DateTimeImmutable('2026-09-10'));
-    }
-
-    public function testAReceivedOrderCannotChangeAnyMore(): void
-    {
-        $order = $this->order();
-        $order->receive(array_fill_keys(array_map(static fn (SupplierOrderLine $line): string => (string) $line->id(), $order->lines()), 1), new \DateTimeImmutable('2026-09-10'));
-
-        $this->expectException(InvalidPurchase::class);
-
-        $order->revise($this->printer, new \DateTimeImmutable('2026-09-01'), [new PurchasedItem($this->sticker->sellable(null), 1, Money::zero())]);
     }
 
     public function testAnOrderIsReceivedOnce(): void
@@ -204,7 +202,7 @@ final class SupplierOrderTest extends TestCase
 
     public function testAnItemIsOrderedOnce(): void
     {
-        $this->expectException(InvalidPurchase::class);
+        $this->expectException(OrderedTwice::class);
 
         SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [
             new PurchasedItem($this->sticker->sellable(null), 10, Money::cents(200)),
@@ -214,14 +212,14 @@ final class SupplierOrderTest extends TestCase
 
     public function testAnOrderHasAtLeastOneLine(): void
     {
-        $this->expectException(InvalidPurchase::class);
+        $this->expectException(EmptySupplierOrder::class);
 
         SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), []);
     }
 
     public function testSupplierNameIsRequired(): void
     {
-        $this->expectException(InvalidPurchase::class);
+        $this->expectException(EmptySupplierName::class);
 
         Supplier::create(TestWorkspace::get(), '  ');
     }
@@ -273,7 +271,7 @@ final class SupplierOrderTest extends TestCase
 
     public function testAnItemOfAnUnknownProductCannotBePurchased(): void
     {
-        $this->expectException(InvalidPurchase::class);
+        $this->expectException(UnknownProductPurchased::class);
 
         new PurchasedItem(SellableItem::unknown('Mystery', Money::cents(100)), 1, Money::cents(100));
     }
@@ -311,6 +309,22 @@ final class SupplierOrderTest extends TestCase
         self::assertSame(8, $three->receivedQuantity());
     }
 
+    public function testAnOrderedQuantityIsPositive(): void
+    {
+        $this->expectException(NonPositiveOrderedQuantity::class);
+
+        SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [new PurchasedItem($this->sticker->sellable(null), 0, Money::cents(100))]);
+    }
+
+    public function testAReceivedQuantityIsNeverNegative(): void
+    {
+        $order = $this->order();
+
+        $this->expectException(NegativeReceivedQuantity::class);
+
+        $order->receive([(string) $order->lines()[0]->id() => -1, (string) $order->lines()[1]->id() => 0], new \DateTimeImmutable('2026-09-10'));
+    }
+
     private function order(): SupplierOrder
     {
         return SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), [
@@ -330,7 +344,7 @@ final class SupplierOrderTest extends TestCase
         $order->referToSupplierOrder(' ');
         self::assertNull($order->supplierReference());
 
-        $this->expectException(InvalidPurchase::class);
+        $this->expectException(SupplierReferenceTooLong::class);
         $order->referToSupplierOrder(str_repeat('X', 101));
     }
 

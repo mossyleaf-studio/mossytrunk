@@ -192,7 +192,6 @@ sales:
     empty_channel_name: 'Le nom du canal est obligatoire.'
     main_channel_kept: '« {channel} » porte le prix de vente des produits : il ne peut pas être supprimé.'
     main_channel_not_a_market: '« {channel} » est le canal principal : il reste un marché.'
-    market_order_without_event: '« {channel} » est un canal de marché : ses commandes ont toujours un événement.'
     service_already_linked: '{service} est déjà lié au canal « {channel} ».'
     unknown_service: 'Service inconnu « {service} ».'
 shared:

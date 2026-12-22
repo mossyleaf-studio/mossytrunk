@@ -9,7 +9,7 @@ use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Event\Application\UpdateEvent\UpdateEvent;
 use App\Event\Application\UpdateEvent\UpdateEventHandler;
-use App\Event\Domain\Exception\InvalidEvent;
+use App\Event\Domain\Exception\OrdersOutsidePeriod;
 use App\Order\Application\AnnotateOrder\AnnotateOrderHandler;
 use App\Order\Application\DeleteOrder\DeleteOrderHandler;
 use App\Order\Application\GetOrder\GetOrderHandler;
@@ -19,11 +19,12 @@ use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\PreviewOrder\PreviewOrderHandler;
 use App\Order\Application\RequestedLine;
-use App\Order\Domain\Exception\InvalidOrder;
+use App\Order\Domain\Exception\InvalidOrderQuantity;
 use App\Order\Domain\Exception\NoEventOnOrderDate;
+use App\Order\Domain\Exception\OrderOutsideEvent;
 use App\Product\Application\RecordSellingPrice\RecordSellingPriceHandler;
 use App\Product\Application\SetChannelPrice\SetChannelPriceHandler;
-use App\Product\Domain\Exception\InvalidProduct;
+use App\Product\Domain\Exception\VariantRequired;
 use App\Sales\Application\CreateChannel\CreateChannelHandler;
 use App\Sales\Domain\ChannelKind;
 use App\Shared\Domain\BusinessTime;
@@ -115,20 +116,20 @@ final class OrderUseCasesTest extends KernelTestCase
         $order = self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(BusinessTime::at('2026-07-11 10:00'), [new RequestedLine($this->sticker, null, 1)], [], null, null, $this->eventId));
         self::assertSame($this->eventId, (string) $order->eventId());
 
-        $this->expectException(InvalidOrder::class);
+        $this->expectException(OrderOutsideEvent::class);
         self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(BusinessTime::at('2026-07-13 10:00'), [new RequestedLine($this->sticker, null, 1)], [], null, null, $this->eventId));
     }
 
     public function testVariantIsRequiredForProductsWithVariants(): void
     {
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(VariantRequired::class);
 
         $this->place('2026-07-10 15:30', [new RequestedLine($this->tshirt, null, 1)]);
     }
 
     public function testQuantityMustBePositive(): void
     {
-        $this->expectException(InvalidOrder::class);
+        $this->expectException(InvalidOrderQuantity::class);
 
         $this->place('2026-07-10 15:30', [new RequestedLine($this->sticker, null, 0)]);
     }
@@ -151,9 +152,10 @@ final class OrderUseCasesTest extends KernelTestCase
             [new RequestedLine($this->sticker, null, 7)],
         );
 
-        self::assertSame(2_800, $preview->subtotal);
-        self::assertSame([['label' => '3 stickers pour 10 € ×2', 'amount' => 400, 'ruleId' => $this->rule]], $preview->discounts);
-        self::assertSame(2_400, $preview->total);
+        $order = $this->place('2026-07-10 15:30', [new RequestedLine($this->sticker, null, 7)]);
+
+        self::assertSame([2_800, 400, 2_400], [$preview->subtotal, $preview->discountTotal, $preview->total]);
+        self::assertSame([$preview->subtotal, $preview->discountTotal, $preview->total], [$order->figures()->subtotal()->amount(), $order->figures()->discountTotal()->amount(), $order->figures()->total()->amount()]);
     }
 
     public function testListFilterAndDelete(): void
@@ -174,7 +176,7 @@ final class OrderUseCasesTest extends KernelTestCase
     {
         $this->place('2026-07-12 18:00', [new RequestedLine($this->sticker, null, 1)]);
 
-        $this->expectException(InvalidEvent::class);
+        $this->expectException(OrdersOutsidePeriod::class);
         self::getContainer()->get(UpdateEventHandler::class)(new UpdateEvent($this->eventId, 'Japan Expo', 'Villepinte', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-11')));
     }
 

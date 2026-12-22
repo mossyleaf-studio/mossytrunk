@@ -13,6 +13,8 @@ Read it before touching sign-in, users, workspaces, workspace scoping or secrets
 ## Workspace scoping
 
 - **Workspace scoping**: every aggregate root (Product, ProductType, Event, DiscountRule) is created with a `Workspace` (`Order` takes its event's). Every Doctrine repository query filters on `WorkspaceContext::current()` (Application port, `SecurityWorkspaceContext` reads the signed-in user) through `Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope` (`restrict()` a query builder, or `get`/`findBy`/`findOneBy`/`count`) — a new repository method must too. Unique constraints are per workspace.
+- **A new reader gets a row**: every public reading method under `src/<Context>/Infrastructure/Persistence/` of a class that injects `WorkspaceScope` or `WorkspaceContext` is a row of `tests/Functional/Identity/Application/WorkspaceFiltersTest.php`, named `Class::method`: arrange its data in « Atelier A », read it in the closure (which runs as « Atelier B »), and return something empty (`null`, `[]`, `0`, `false`) when nothing is found. Each row reads twice: hidden, then visible with the filter neutralised by the test-only code of `tests/Support/WorkspaceFilters/` (`sql` turns `workspace_id = ?` into a condition that always holds; `owner` makes the current workspace Atelier A, for checks done in PHP such as `WorkspaceScope::find`). `make rules` fails a reader without a row (`workspaceReaders` in `rules.json` lists the exceptions with their reason).
+- **Raw SQL** that reads a table owning a `workspace_id` column contains `workspace_id = :workspace`; `make rules` fails it otherwise (`workspaceSql` in `rules.json` lists the exceptions with their reason).
 
 ## Secrets
 

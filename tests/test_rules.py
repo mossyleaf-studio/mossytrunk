@@ -1278,6 +1278,93 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([1], [number for number, _ in problems])
         self.assertEqual([], self.repo("restricted", [("src/A.php", "function a() {\n if ($x) { $r->findOneBy([]); }\n $m->persist($x);\n}\n")], config))
 
+class RefusalRulesTest(unittest.TestCase):
+    REFUSALS = [
+        ("src/Order/Domain/Exception/InvalidOrder.php", "<?php\nabstract class InvalidOrder extends DomainException\n{\n}\n"),
+        ("src/Order/Domain/Exception/EmptyOrder.php", "<?php\nfinal class EmptyOrder extends InvalidOrder\n{\n}\n"),
+    ]
+
+    def proven(self, unit, allowed=None, functional=""):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory, "tests/Functional/OrderTest.php")
+            target.parent.mkdir(parents=True)
+            target.write_text(functional, encoding="utf-8")
+            files = self.REFUSALS + [("tests/Unit/OrderTest.php", unit)]
+            return list(rules_local.rule_refusal_proven(directory, files, {"unprovenRefusals": allowed or {}}))
+
+    def test_a_refusal_named_by_a_unit_test_is_proven(self):
+        for unit in (
+            "$this->expectException(EmptyOrder::class);",
+            "$this->expectExceptionObject(new EmptyOrder());",
+            "yield 'empty' => [new EmptyOrder()];",
+            "} catch (EmptyOrder $refusal) {",
+        ):
+            self.assertEqual([], self.proven(unit), unit)
+
+    def test_an_import_does_not_prove_a_refusal(self):
+        problems = self.proven("use App\\Order\\Domain\\Exception\\EmptyOrder;\n")
+
+        self.assertEqual(["src/Order/Domain/Exception/EmptyOrder.php"], [path for path, _, _ in problems])
+
+    def test_an_unproven_refusal_is_allowed_with_a_reason_and_the_test_naming_it(self):
+        entry = {"EmptyOrder": {"reason": "thrown by a handler", "test": "tests/Functional/OrderTest.php"}}
+
+        self.assertEqual([], self.proven("", entry, "$this->expectException(EmptyOrder::class);"))
+        self.assertEqual(1, len(self.proven("", entry, "")))
+        self.assertEqual(1, len(self.proven("new EmptyOrder()", entry, "new EmptyOrder()")))
+
+    def test_an_abstract_refusal_is_never_expected(self):
+        precise = [("tests/Unit/OrderTest.php", "$this->expectException(EmptyOrder::class);"), ("tests/Support/DomainExceptions.php", "catch (InvalidOrder $e)")]
+        vague = "$this->expectException(InvalidOrder::class);\ncatch (\\RuntimeException | InvalidOrder $e) {}\n"
+
+        self.assertEqual([], list(rules_local.rule_precise_refusal("", self.REFUSALS + precise, {})))
+        self.assertEqual([1, 2], [line for _, line, _ in rules_local.rule_precise_refusal("", self.REFUSALS + [("tests/Unit/OrderTest.php", vague)], {})])
+
+
+class WorkspaceRulesTest(unittest.TestCase):
+    REPOSITORY = "src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php"
+    ROWS = "tests/Functional/Identity/Application/WorkspaceFiltersTest.php"
+    CLASS = "class DoctrineStockRepository\n{\n    public function __construct(private WorkspaceScope $scope) {}\n\n    public function add(StockItem $item): void {}\n\n    public function all(array $ids = []): array {}\n}\n"
+    ENTITY = ("src/Order/Domain/Order.php", "#[ORM\\Table(name: '`order`')]\nclass Order\n{\n    private Workspace $workspace;\n}\n")
+    LINES = ("src/Order/Domain/OrderLine.php", "#[ORM\\Table(name: 'order_line')]\nclass OrderLine\n{\n    private Order $order;\n}\n")
+    ADAPTER = "src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrders.php"
+
+    def readers(self, rows, config=None, source=None):
+        files = [(self.REPOSITORY, source or self.CLASS), (self.ROWS, rows)]
+        return list(rules_local.PER_REPO["workspace-reader-rows"](".", files, config or {}))
+
+    def statements(self, body, config=None):
+        files = [self.ENTITY, self.LINES, (self.ADAPTER, "<?php\n" + body)]
+        return list(rules_local.PER_REPO["workspace-sql"](".", files, config or {}))
+
+    def test_a_reader_under_a_workspace_needs_a_row(self):
+        row = "        yield 'DoctrineStockRepository::all' => ['sql', $read];\n"
+        self.assertEqual([], self.readers(row))
+        self.assertEqual([], self.readers(row.replace("::all'", "::all, by product'")))
+        self.assertEqual([(self.REPOSITORY, 7)], [(path, number) for path, number, _ in self.readers("")])
+        self.assertEqual(1, len(self.readers(row.replace("::all'", "::allOfThem'"))))
+        self.assertEqual([], self.readers("", source=self.CLASS.replace("WorkspaceScope $scope", "Connection $connection")))
+
+    def test_a_reader_without_a_row_needs_an_allow_entry_that_still_applies(self):
+        config = {"workspaceReaders": {"DoctrineStockRepository::all": "reads nothing"}}
+        self.assertEqual([], self.readers("", config))
+        self.assertEqual(1, len(self.readers("        yield 'DoctrineStockRepository::all' => [];\n", config)))
+
+    def test_raw_sql_on_a_workspace_table_filters_on_the_workspace(self):
+        heredoc = "$sql = <<<'SQL'\n    SELECT o.id\n    FROM \"order\" o\n    %s\n    SQL;\n"
+        self.assertEqual([], self.statements(heredoc % "WHERE o.workspace_id = :workspace"))
+        self.assertEqual([(self.ADAPTER, 2)], [(path, number) for path, number, _ in self.statements(heredoc % "WHERE o.id = :id")])
+        for unfiltered in ("'SELECT id FROM \"order\"'", '"SELECT id FROM \\"order\\""', "'SELECT 1 FROM order_line l JOIN \"order\" o ON o.id = l.order_id'", "'UPDATE \"order\" SET note = :note'", "'DELETE FROM \"order\"'", "'UPDATE %s SET variant = :to'", '"SELECT id FROM {$table}"'):
+            self.assertEqual(1, len(self.statements("$sql = %s;\n" % unfiltered)), unfiltered)
+        for harmless in ("'SELECT id FROM order_line'", "'SELECT 1'", "'EXISTS (SELECT 1 FROM '.Order::class.' o)'", "'o.id = :id'"):
+            self.assertEqual([], self.statements("$sql = %s;\n" % harmless), harmless)
+
+    def test_an_unfiltered_statement_allow_needs_a_hit(self):
+        config = {"workspaceSql": {self.ADAPTER: "ids already scoped"}}
+        self.assertEqual([], self.statements("$sql = 'SELECT id FROM \"order\"';\n", config))
+        self.assertEqual(1, len(self.statements("$sql = 'SELECT 1';\n", config)))
+
+
 class DeployEnvRuleTest(unittest.TestCase):
     ENTRYPOINT = "docker/php/docker-entrypoint.sh"
 

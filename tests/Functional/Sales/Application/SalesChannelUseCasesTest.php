@@ -32,7 +32,7 @@ use App\Sales\Domain\Exception\MainChannelKept;
 use App\Sales\Domain\Exception\MainChannelNotAMarket;
 use App\Sales\Domain\Exception\ServiceAlreadyLinked;
 use App\Sales\Domain\Exception\UnknownSalesService;
-use App\Shared\Domain\Exception\InvalidMoney;
+use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -177,7 +177,7 @@ final class SalesChannelUseCasesTest extends KernelTestCase
         try {
             $this->batch([$foret, $mousse], new ChannelPriceChange($etsy, ChannelPriceMode::Derived, adjustmentCents: -500));
             self::fail('Negative price accepted');
-        } catch (InvalidMoney) {
+        } catch (NegativeAmount) {
         }
 
         self::getContainer()->get('doctrine')->getManager()->clear();

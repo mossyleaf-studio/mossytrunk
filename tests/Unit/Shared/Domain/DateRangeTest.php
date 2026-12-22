@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Shared\Domain;
 
 use App\Shared\Domain\DateRange;
-use App\Shared\Domain\Exception\InvalidDateRange;
+use App\Shared\Domain\Exception\DateRangeEndsBeforeStart;
 use PHPUnit\Framework\TestCase;
 
 final class DateRangeTest extends TestCase
 {
     public function testEndCannotPrecedeStart(): void
     {
-        $this->expectException(InvalidDateRange::class);
+        $this->expectException(DateRangeEndsBeforeStart::class);
 
         DateRange::fromDates(new \DateTimeImmutable('2026-05-10'), new \DateTimeImmutable('2026-05-09'));
     }

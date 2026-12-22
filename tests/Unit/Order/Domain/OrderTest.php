@@ -6,8 +6,12 @@ namespace App\Tests\Unit\Order\Domain;
 
 use App\Order\Domain\Basket;
 use App\Order\Domain\EventReference;
-use App\Order\Domain\Exception\InvalidOrder;
+use App\Order\Domain\Exception\DiscountExceedsSubtotal;
+use App\Order\Domain\Exception\EmptyOrder;
+use App\Order\Domain\Exception\InvalidOrderQuantity;
+use App\Order\Domain\Exception\NegativeShippingCost;
 use App\Order\Domain\Exception\OrderAlreadyRefunded;
+use App\Order\Domain\Exception\OrderOutsideEvent;
 use App\Order\Domain\Exception\OrdersNotMergeable;
 use App\Order\Domain\Exception\RefundedOrderLocked;
 use App\Order\Domain\Exception\SupplyNotOnChannel;
@@ -279,7 +283,7 @@ final class OrderTest extends TestCase
 
     public function testDateMustBeWithinEvent(): void
     {
-        $this->expectException(InvalidOrder::class);
+        $this->expectException(OrderOutsideEvent::class);
 
         Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-13 10:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
     }
@@ -300,21 +304,21 @@ final class OrderTest extends TestCase
 
     public function testOrderNeedsAtLeastOneItem(): void
     {
-        $this->expectException(InvalidOrder::class);
+        $this->expectException(EmptyOrder::class);
 
         Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([]), null, []);
     }
 
     public function testQuantityMustBePositive(): void
     {
-        $this->expectException(InvalidOrder::class);
+        $this->expectException(InvalidOrderQuantity::class);
 
         Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 0)]), null, []);
     }
 
     public function testDiscountsCannotExceedSubtotal(): void
     {
-        $this->expectException(InvalidOrder::class);
+        $this->expectException(DiscountExceedsSubtotal::class);
 
         Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)], [new AppliedDiscount('Trop', Money::cents(500))]), null, []);
     }
@@ -379,7 +383,7 @@ final class OrderTest extends TestCase
 
     public function testAnImportedOrderCannotHaveNegativeShipping(): void
     {
-        $this->expectException(InvalidOrder::class);
+        $this->expectException(NegativeShippingCost::class);
 
         Order::imported('CMD-1', TestWorkspace::get(), null, null, [new OrderedItem($this->sticker->sellable(null), 1)], new ImportedReceipt('etsy', '311', 'ETSY-311', self::at('2026-10-02 09:00'), Money::cents(400), Money::cents(-1), PaymentMethod::Card, null, [], 'Remise Etsy', CostLabel::of('Frais')), []);
     }

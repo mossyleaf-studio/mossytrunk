@@ -6,7 +6,7 @@ namespace App\Tests\Unit\Product\Domain;
 
 use App\Product\Domain\Product;
 use App\Sales\Domain\SalesChannel;
-use App\Shared\Domain\Exception\InvalidMoney;
+use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
@@ -71,7 +71,7 @@ final class ChannelPriceTest extends TestCase
 
     public function testAChannelPriceIsNeverNegative(): void
     {
-        $this->expectException(InvalidMoney::class);
+        $this->expectException(NegativeAmount::class);
 
         $this->product()->prices()->setOn(SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get())->id(), Money::cents(-1), TestMoment::get());
     }

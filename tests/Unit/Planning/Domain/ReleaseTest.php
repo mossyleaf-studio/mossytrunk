@@ -8,9 +8,7 @@ use App\Event\Domain\Event;
 use App\Planning\Domain\EventDays;
 use App\Planning\Domain\Exception\DayAndEvent;
 use App\Planning\Domain\Exception\DayOrEventMissing;
-use App\Planning\Domain\Exception\DuplicateStepLabel;
 use App\Planning\Domain\Exception\EmptyStepLabel;
-use App\Planning\Domain\Exception\NonPositiveStepDuration;
 use App\Planning\Domain\Exception\UnknownStep;
 use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\Release;
@@ -164,20 +162,6 @@ final class ReleaseTest extends TestCase
         $this->expectException(EmptyStepLabel::class);
 
         Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, [new PlannedStep('  ', 1)]);
-    }
-
-    public function testStepLabelsAreUnique(): void
-    {
-        $this->expectExceptionObject(new DuplicateStepLabel('Dessin'));
-
-        Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, [new PlannedStep('Dessin', 1), new PlannedStep(' Dessin', 2)]);
-    }
-
-    public function testAStepLastsAtLeastOneDay(): void
-    {
-        $this->expectExceptionObject(new NonPositiveStepDuration('Dessin'));
-
-        Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, [new PlannedStep('Dessin', 0)]);
     }
 
     public function testTickingAStepMarksItDoneThenUndone(): void

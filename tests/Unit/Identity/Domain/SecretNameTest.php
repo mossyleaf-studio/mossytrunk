@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Identity\Domain;
 
-use App\Identity\Domain\Exception\InvalidAccount;
+use App\Identity\Domain\Exception\InvalidSecretName;
 use App\Identity\Domain\SecretName;
 use PHPUnit\Framework\TestCase;
 
@@ -18,7 +18,7 @@ final class SecretNameTest extends TestCase
 
     public function testANameIsLowercaseAndShort(): void
     {
-        $this->expectException(InvalidAccount::class);
+        $this->expectException(InvalidSecretName::class);
 
         SecretName::of('SumUp', str_repeat('x', 60));
     }
