@@ -312,10 +312,10 @@
         "src/Reporting/Application/SalesLedger.php": {"max": 6, "reason": "the SQL read port of recorded sales: totals by event and month, first and last sale"}
     },
     "mutationMsi": {
-        "src/Discount/Domain": 94,
+        "src/Discount/Domain": 95,
         "src/Order/Domain": 99,
-        "src/Purchasing/Domain": 97,
-        "src/Shared/Domain": 96,
+        "src/Purchasing/Domain": 99,
+        "src/Shared/Domain": 97,
         "src/Stock/Domain": 99
     },
     "classCrap": {
