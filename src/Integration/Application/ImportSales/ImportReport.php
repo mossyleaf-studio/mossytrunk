@@ -29,4 +29,9 @@ final readonly class ImportReport
         public array $unreadableReferences = [],
     ) {
     }
+
+    public function ordersLeftOut(): int
+    {
+        return $this->ordersWaitingForItems + $this->ordersWithoutEvent + $this->salesUnreadable;
+    }
 }

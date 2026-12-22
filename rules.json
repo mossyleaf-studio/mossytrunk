@@ -28,6 +28,7 @@
             "src/Integration/Presentation/Web/ServiceCallbackController.php",
             "src/Identity/Infrastructure/Console/GenerateEncryptionKeyCommand.php",
             "src/Integration/Infrastructure/Console/SettleChargeCommand.php",
+            "src/Integration/Infrastructure/Console/PublishCatalogueCommand.php",
             "src/Integration/Infrastructure/Connector/Etsy/ShowEtsyReceiptCommand.php",
             "src/Integration/Infrastructure/Connector/SumUp/ShowSumUpTransactionCommand.php"
         ]
@@ -321,7 +322,8 @@
         "assets/vue/components/purchasing/SupplierOrderLineRows.vue": "editable lines in a form, not a read-only table of data"
     },
     "workspaceReaders": {
-        "WorkspaceScope::workspace": "returns the current workspace itself, it reads no data"
+        "WorkspaceScope::workspace": "returns the current workspace itself, it reads no data",
+        "DbalPublicationLock::acquire": "takes an advisory lock keyed on the current workspace, it reads no data"
     },
     "layeredRefusals": {
         "AdaptationsPending": "a refused validation leaves the design in progress and creates no product",
@@ -1095,10 +1097,12 @@
                 "src/*"
             ],
             "allow": [
-                "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php"
+                "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php",
+                "src/Integration/Infrastructure/Persistence/Doctrine/DbalPublicationLock.php"
             ],
             "reason": "writes of a workspace are serialized by WorkspaceLock, taken by the request listener and by AtomicChange: a handler never takes a lock of its own",
             "allowReasons": {
+                "src/Integration/Infrastructure/Persistence/Doctrine/DbalPublicationLock.php": "a session lock that keeps two publications apart across their transactions and remote calls, without blocking the workspace's writes",
                 "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php": "the one place that takes the workspace's advisory lock"
             }
         },
