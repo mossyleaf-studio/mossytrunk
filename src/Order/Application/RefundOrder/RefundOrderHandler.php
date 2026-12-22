@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Order\Application\RefundOrder;
 
+use App\Integration\Application\RefundsAtSource;
+use App\Order\Domain\Exception\OrderRefundedAtSource;
 use App\Order\Domain\OrderRepository;
 use App\Shared\Application\Transaction;
 use App\Stock\Application\SaleStock;
@@ -17,12 +19,16 @@ final readonly class RefundOrderHandler
         private SaleStock $stock,
         private ClockInterface $clock,
         private Transaction $transaction,
+        private RefundsAtSource $refundsAtSource,
     ) {
     }
 
     public function __invoke(string $orderId): void
     {
         $order = $this->orders->get(Ulid::fromString($orderId));
+        if (null === $order->lifecycle()->refundedAt() && null !== $this->refundsAtSource->of($order->source())) {
+            throw new OrderRefundedAtSource($order->reference());
+        }
         $refundedAt = $this->clock->now();
 
         $order->refund($refundedAt);

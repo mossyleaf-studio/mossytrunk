@@ -29,6 +29,8 @@
         "refundConsequence": "{amount} rendus · {count} article remis en stock | {amount} rendus · {count} articles remis en stock",
         "refundConsequenceNone": "{amount} rendus",
         "refundConfirm": "Rembourser {amount}",
+        "refundAtSource": "Cette commande se rembourse sur le site : remboursez le paiement dans SumUp, puis annulez la commande dans l'admin du site. Le prochain import l'annulera ici.",
+        "siteOrders": "Commandes du site",
         "deleteTitle": "Supprimer {reference} ?",
         "summary": "Récapitulatif",
         "articleCount": "{count} article | {count} articles",

@@ -96,7 +96,7 @@ export default async ({ page, shot }) => {
     });
     await step('orders-detail', async () => {
         await page.goto('/orders');
-        await page.locator('main a[href^="/orders/"]').first().click();
+        await page.getByRole('row').filter({ hasNotText: 'Site web' }).locator('a[href^="/orders/"]').first().click();
         await page.getByRole('heading', { name: /^Commande CMD-/ }).waitFor();
         for (const card of ['Articles', 'Fournitures']) {
             await page.getByRole('heading', { name: card, exact: true }).waitFor();
