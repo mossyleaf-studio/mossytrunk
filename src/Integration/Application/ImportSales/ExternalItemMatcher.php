@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Integration\Application\ImportSales;
 
 use App\Integration\Application\ExternalLine;
+use App\Product\Domain\Product;
 use App\Shared\Domain\SellableItem;
+use Symfony\Component\Uid\Ulid;
 
 final readonly class ExternalItemMatcher
 {
@@ -15,6 +17,11 @@ final readonly class ExternalItemMatcher
 
     public function match(ExternalItemResolutionContext $context, string $name, ?string $variant, ExternalLine $line): ?SellableItem
     {
+        $identified = $this->identified($context, $line);
+        if (null !== $identified) {
+            return $this->byId($context, $identified, $variant, $line);
+        }
+
         $bySku = null === $line->sku ? null : $this->bySku($context, $line->sku, $variant, $line);
         if (null !== $bySku) {
             return $bySku;
@@ -37,6 +44,25 @@ final readonly class ExternalItemMatcher
         }
 
         return null;
+    }
+
+    public function identified(ExternalItemResolutionContext $context, ExternalLine $line): ?Product
+    {
+        if (null === $line->productId || !Ulid::isValid($line->productId)) {
+            return null;
+        }
+        $product = $context->catalogue->index->withId(Ulid::fromString($line->productId));
+
+        return true === $product?->isSupply() ? null : $product;
+    }
+
+    private function byId(ExternalItemResolutionContext $context, Product $product, ?string $variant, ExternalLine $line): ?SellableItem
+    {
+        $byVariantSku = null === $line->sku ? null : $context->catalogue->index->withVariantSku($line->sku);
+
+        return null !== $byVariantSku && $byVariantSku[0] === $product
+            ? $this->variants->sold($context, $product, $byVariantSku[1], $line)
+            : $this->variants->forProduct($context, $product, $variant, $line);
     }
 
     private function bySku(ExternalItemResolutionContext $context, string $sku, ?string $variant, ExternalLine $line): ?SellableItem
