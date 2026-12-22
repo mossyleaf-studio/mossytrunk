@@ -630,6 +630,54 @@ def rule_dialog_wording(root, files, config):
                     yield "assets/vue/i18n/%s/%s" % (language, name), 1, "%s.%s reads « %s »: a button names its action (verb + object) and a confirmation states its consequence, never OK/Oui/Valider/Confirmer or « Êtes-vous sûr »" % (name[:-5], key, value)
 
 
+WORKSPACE_ROWS = "tests/Functional/Identity/Application/WorkspaceFiltersTest.php"
+WORKSPACE_SCOPED = re.compile(r"\b(?:WorkspaceScope|WorkspaceContext)\s+\$\w+")
+PHP_STRING = re.compile(r"<<<'?(\w+)'?\n(.*?)\n[ \t]*\1\b|'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"", re.S)
+SQL_STATEMENT = re.compile(r"\b(?:SELECT|UPDATE\s+\S+\s+SET|DELETE\s+FROM)\b", re.I)
+WORKSPACE_CONDITION = re.compile(r"\bworkspace_id\s*=\s*:workspace\b")
+
+
+def unnamed_readers(files):
+    rows = set(re.findall(r"^\s*yield '(\w+::\w+)", dict(files).get(WORKSPACE_ROWS, ""), re.M))
+    for path, text in files:
+        if not fnmatch.fnmatch(path, "src/*/Infrastructure/Persistence/*.php") or not WORKSPACE_SCOPED.search(text):
+            continue
+        for match in re.finditer(r"\bpublic\s+(?:static\s+)?function\s+(\w+)\s*\(", text):
+            reader = "%s::%s" % (os.path.basename(path)[:-4], match.group(1))
+            returns_nothing = re.match(r"\s*:\s*void\b", text[closing(text, match.end()):])
+            if match.group(1) != "__construct" and not returns_nothing and reader not in rows:
+                yield reader, path, line_of(text, match.start())
+
+
+def rule_workspace_reader_rows(root, files, config):
+    reasons = config.get("workspaceReaders", {})
+    unnamed = list(unnamed_readers(files))
+    for reader, path, number in unnamed:
+        if reader not in reasons:
+            yield path, number, "%s reads under a workspace and no row of %s names it: add one (arrange in one workspace, read from another)" % (reader, WORKSPACE_ROWS)
+    for reader in sorted(set(reasons) - {reader for reader, _, _ in unnamed}):
+        yield "rules.json", 1, "%s no longer needs its workspaceReaders entry: remove it" % reader
+
+
+def rule_workspace_sql(root, files, config):
+    tables = {
+        table
+        for path, text in files
+        if fnmatch.fnmatch(path, "src/*/Domain/*.php") and re.search(r"\bWorkspace \$workspace\b", text)
+        for table in re.findall(r"#\[ORM\\Table\(name: '`?(\w+)", text)
+    }
+    read = re.compile(r"\b(?:FROM|JOIN|UPDATE)\s+(?:\\?[\"`])?(?:(?:%s)\b|%%(?:\d+\$)?s|\{\$)" % "|".join(sorted(tables)), re.I)
+    flagged = []
+    for path, text in files:
+        if not fnmatch.fnmatch(path, "src/*/Infrastructure/*.php"):
+            continue
+        for literal in PHP_STRING.finditer(text):
+            statement = literal.group(2) or literal.group(3) or literal.group(4) or ""
+            if SQL_STATEMENT.search(statement) and read.search(statement) and not WORKSPACE_CONDITION.search(statement):
+                flagged.append((path, line_of(text, literal.start())))
+    yield from allowed_files(config, "workspaceSql", flagged, "raw SQL on a table that owns workspace_id: filter on `workspace_id = :workspace`, or list the file in rules.json workspaceSql with why its rows are already scoped")
+
+
 PER_FILE = {
     "silent-mutation": rule_silent_mutation,
     "toast-outside-mutation": rule_toast_outside_mutation,
@@ -713,4 +761,6 @@ PER_REPO = {
     "unique-conflict-messages": rule_unique_conflicts,
     "deploy-env": rule_deploy_env,
     "dialog-wording": rule_dialog_wording,
+    "workspace-reader-rows": rule_workspace_reader_rows,
+    "workspace-sql": rule_workspace_sql,
 }
