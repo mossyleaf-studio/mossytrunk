@@ -59,7 +59,7 @@ final class WebsitePayloadMapper
      * @param list<StockedProduct> $products
      * @param list<string>         $leftOut
      *
-     * @return array{products: list<array{id: string, reference: string, name: string, category: string, displayName: string, price: int, variants: list<array{name: ?string, sku: string, stock: int}>, collection: array{id: string, name: string}|null}>}
+     * @return array{products: list<array{id: string, reference: string, name: string, category: string, displayName: string, price: int, variants: list<array{name: ?string, sku: string, stock: int}>, collection: array{id: string, name: string}|null}>, leftOut: list<string>}
      */
     public function catalogue(array $products, array $leftOut): array
     {
