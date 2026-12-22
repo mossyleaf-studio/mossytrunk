@@ -80,7 +80,7 @@ onMounted(reload);
         <template #actions>
             <template v-if="commission">
                 <ConfirmButton
-                    v-if="!paid"
+                    v-if="!paid && commission.invoices.length === 0"
                     destructive
                     variant="delete"
                     :label="t('common.delete')"
@@ -141,7 +141,7 @@ onMounted(reload);
                 </DataTable>
             </BaseCard>
 
-            <CommissionDocuments :commission-id="commission.id" :documents="commission.documents" :reload="load" />
+            <CommissionDocuments :commission-id="commission.id" :documents="commission.documents" :invoices="commission.invoices" :paid="paid" :reload="load" />
         </div>
 
         <FormModal v-model:open="editOpen" :context="commission?.title" :title="t('commissions.form.editTitle')" variant="large">

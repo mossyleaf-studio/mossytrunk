@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
-const sections = ['services', 'references', 'planning', 'appearance'];
+const sections = ['services', 'references', 'planning', 'documents', 'appearance'];
 
 function go(event, id) {
     const section = document.getElementById(id);

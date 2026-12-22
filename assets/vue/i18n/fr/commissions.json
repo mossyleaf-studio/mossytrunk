@@ -114,7 +114,10 @@
             "remove": "Supprimer le devis",
             "added": "Devis joint.",
             "replaced": "Devis remplacé.",
-            "removed": "Devis supprimé."
+            "removed": "Devis supprimé.",
+            "generate": "Générer le devis",
+            "generateMessage": "Le devis généré prend la place du devis actuel, qui est effacé.",
+            "generated": "Devis généré."
         },
         "invoice": {
             "name": "Facture",
@@ -126,7 +129,18 @@
             "remove": "Supprimer la facture",
             "added": "Facture jointe.",
             "replaced": "Facture remplacée.",
-            "removed": "Facture supprimée."
+            "removed": "Facture supprimée.",
+            "generate": "Générer la facture",
+            "generateMessage": "Une facture émise prend un numéro définitif : elle ne peut plus être modifiée ni supprimée.",
+            "generated": "Facture générée."
+        },
+        "issued": {
+            "state": "Facture émise",
+            "name": "Facture n° {number}",
+            "replaces": "remplace la n° {number}",
+            "download": "Télécharger la facture n° {number}",
+            "replace": "Remplacer la facture émise",
+            "replaceMessage": "Une nouvelle facture, avec un nouveau numéro, annule et remplace la précédente. Les deux restent disponibles."
         }
     }
 }

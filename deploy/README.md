@@ -1,6 +1,6 @@
 # MossyTrunk — running on a server
 
-This folder is all a server needs: `compose.yaml` runs the app image (FrankenPHP, assets built in) and a PostgreSQL 18 database. No source checkout, no PHP or Node on the host.
+This folder is all a server needs: `compose.yaml` runs the app image (FrankenPHP, assets built in), a PostgreSQL 18 database and Gotenberg, which turns quotes and invoices into PDF. No source checkout, no PHP or Node on the host.
 
 ## Prerequisites
 
@@ -52,6 +52,12 @@ On every start the container first checks that `APP_SECRET`, `APP_ENCRYPTION_KEY
 There is no sign-up, password or invitation in MossyTrunk: people sign in with their mossyleaf account. To let someone in, invite them in mossyleaf accounts with the `mossytrunk` group (`make invite EMAIL=… NAME=… GROUPS=mossytrunk WORKSPACE="Atelier Mousse"` in `accounts`). Their first sign-in creates their MossyTrunk user in the workspace named by `WORKSPACE` (the `mossytrunk_workspace` claim; they join the workspace an invitation opened under that name, which is opened if none exists; a name already used by someone's personal workspace is refused at their first sign-in). Invited without `WORKSPACE`, they get a new workspace of their own, named after them. The claim only counts on the first sign-in: moving an existing user to another workspace is not possible.
 
 Users created before mossyleaf accounts keep their workspace and all its data: the first time they sign in with an account that has **the same email**, MossyTrunk links it to them, provided the account's `email_verified` claim is true. So invite every existing user with the email they already use here (`docker compose exec -T database psql -U app app -c 'select email from app_user where account_id is null'` lists those not linked yet).
+
+## PDF converter
+
+The `gotenberg` service (`gotenberg/gotenberg`, `-libreoffice` image, version pinned in `compose.yaml`) makes the PDFs of quotes and invoices. It is new: the first `make deploy` pulls it (about 390 MB to download, 900 MB on disk) and starts it, with no manual step and no variable to set. It may use 768 MB of memory at most, stops LibreOffice after 5 minutes without a conversion, and sits on an internal network only the app shares: no published port, no internet access. The app starts and stays healthy without it; only generating and previewing a document then say the converter is unavailable.
+
+After a version change, list its fonts again (`docker compose run --rm --no-deps --entrypoint fc-list gotenberg : family`) and update `src/Commission/Infrastructure/Document/server-fonts.txt`, which names the fonts a template can use without a warning.
 
 ## Shop of the studio's website
 

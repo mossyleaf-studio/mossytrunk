@@ -10,6 +10,8 @@ import ReferenceFormats from '../components/settings/ReferenceFormats.vue';
 import ReferenceFormatForm from '../components/settings/ReferenceFormatForm.vue';
 import PlanningSettingsForm from '../components/settings/PlanningSettingsForm.vue';
 import SettingsSections from '../components/settings/SettingsSections.vue';
+import DocumentSettingsForm from '../components/settings/DocumentSettingsForm.vue';
+import DocumentTemplates from '../components/settings/DocumentTemplates.vue';
 import FormModal from '../components/ui/FormModal.vue';
 import type { ReferenceFormat } from '../types/referenceFormat.ts';
 import { firstError } from '../composables/loadErrors.ts';
@@ -17,6 +19,7 @@ import { useSaved } from '../composables/useSaved.ts';
 import { useSession } from '../composables/useSession.ts';
 import { useReferenceFormats } from '../composables/useReferenceFormats.ts';
 import { usePlanningSettings } from '../composables/usePlanningSettings.ts';
+import { useDocumentSettings } from '../composables/useDocumentSettings.ts';
 
 const { t } = useI18n();
 
@@ -25,7 +28,9 @@ const references = useReferenceFormats();
 const done = useSaved({ reload: () => references.load() });
 const planningSaved = useSaved();
 const planningSettings = usePlanningSettings();
-const failure = firstError(references.loadError, planningSettings.loadError);
+const documents = useDocumentSettings();
+const documentsSaved = useSaved({ reload: () => documents.load() });
+const failure = firstError(references.loadError, planningSettings.loadError, documents.loadError);
 
 const editingFormat = ref<ReferenceFormat>();
 const formatModalOpen = ref(false);
@@ -43,7 +48,7 @@ async function onFormatSaved(renamed: number) {
         : t('settings.references.saved', { kind: formatKind.value }));
 }
 
-const reload = () => Promise.all([references.load(), planningSettings.load()]);
+const reload = () => Promise.all([references.load(), planningSettings.load(), documents.load()]);
 
 onMounted(reload);
 </script>
@@ -76,6 +81,24 @@ onMounted(reload);
                         />
                     </BaseCard>
                 </div>
+                <div id="documents" class="settings-page__section" tabindex="-1">
+                    <BaseCard :title="t('settings.documents.title')">
+                        <template v-if="documents.settings.value">
+                            <DocumentTemplates
+                                :templates="documents.settings.value.templates"
+                                :upload="documents.upload"
+                                :preview="documents.preview"
+                                :reload="documents.load"
+                            />
+                            <DocumentSettingsForm
+                                class="settings-page__seller"
+                                :settings="documents.settings.value"
+                                :submit="documents.define"
+                                @saved="documentsSaved(t('settings.documents.saved'))"
+                            />
+                        </template>
+                    </BaseCard>
+                </div>
                 <div id="appearance" class="settings-page__section" tabindex="-1">
                     <BaseCard :title="t('settings.appearance.title')">
                         <p class="settings-page__intro">{{ t('settings.appearance.intro') }}</p>
@@ -102,6 +125,7 @@ onMounted(reload);
 .settings-page { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--space-6); }
 .settings-page__sections { display: flex; flex-direction: column; gap: var(--space-4); }
 .settings-page__section { scroll-margin-top: var(--space-4); }
+.settings-page__seller { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 0.0625rem solid var(--color-border); }
 .settings-page__intro { margin: 0 0 var(--space-4); color: var(--color-muted); font-size: var(--font-size-md); }
 
 @media (max-width: 40rem) {

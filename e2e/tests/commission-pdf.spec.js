@@ -1,0 +1,48 @@
+import { test, expect } from './support/test.js';
+import { closeToast } from './support/toast.js';
+import { unique } from './support/unique.js';
+
+const template = '../src/Commission/Infrastructure/Document/example.fr.docx';
+
+test('a commission gets its invoice from the template, then a replacement', async ({ page }) => {
+    const customer = unique('Camille');
+    const title = unique('Portrait');
+    const json = async (url, data) => (await page.request.post(url, { data })).json();
+    await page.goto('/commissions');
+    const { id: customerId } = await json('/api/customers', { kind: 'private', name: customer, address: { street: '3 place Haute', postcode: '59000', city: 'Lille' } });
+    const { id } = await json('/api/commissions', { customerId, title, date: '2026-03-02', lines: [{ name: 'Portrait', quantity: 1, unitPrice: 4500 }] });
+
+    await page.goto(`/commissions/${id}`);
+    await page.getByRole('button', { name: 'Générer la facture' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Générer la facture' }).click();
+    await closeToast(page, 'Votre nom manque : renseignez-le dans Paramètres › Devis et factures.');
+
+    await page.goto('/settings');
+    await page.getByLabel('Fichier Word de la facture').setInputFiles(template);
+    const preview = page.getByRole('dialog', { name: 'Aperçu avec des données d’exemple' });
+    await expect(preview.getByRole('link', { name: 'Télécharger l’aperçu' })).toBeVisible();
+    await preview.getByRole('button', { name: 'Fermer' }).click();
+    await closeToast(page, 'Modèle de facture enregistré.');
+    await page.getByLabel('Avec « EI »').fill('Lou Martin EI');
+    await page.getByLabel('Adresse', { exact: true }).fill('1 rue des Arts, 59000 Lille');
+    await page.getByLabel('SIRET').fill('123 456 789 00012');
+    await page.getByLabel('Mention de TVA').fill('TVA non applicable');
+    await page.getByLabel('Conditions de paiement').fill('Virement');
+    await page.getByLabel('Premier numéro de facture').fill('7');
+    await page.getByRole('button', { name: 'Enregistrer les coordonnées' }).click();
+    await closeToast(page, 'Coordonnées enregistrées.');
+
+    await page.goto(`/commissions/${id}`);
+    await page.getByRole('button', { name: 'Générer la facture' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Générer la facture' }).click();
+    await closeToast(page, 'Facture générée.');
+    await page.getByRole('button', { name: 'Remplacer la facture émise' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remplacer la facture émise' }).click();
+    await closeToast(page, 'Facture générée.');
+
+    await expect(page.getByText('remplace la n° 7')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Télécharger la facture n° 7' }).click();
+    expect((await download).suggestedFilename()).toMatch(/^facture-7-/);
+});
