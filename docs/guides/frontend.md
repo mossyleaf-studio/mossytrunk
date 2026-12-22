@@ -36,3 +36,14 @@ Read it before touching anything in `assets/vue/`, `templates/` or `assets/style
 
 - Page mutations (save, remove, archive…) go through `useMutation({ reload })` (`run(action, success)`: error toast with the API's `detail` on failure, success toast and reload otherwise, returns whether it worked); a bare `await mutation(); toast.success()` is refused by the `silent-mutation` rule. When the mutation runs inside a child form that emits `saved`, the page's handler closes its modal then calls `done(message)` from `useSaved({ reload })` (`composables/useSaved.ts`: toast, then reload; `done(message, otherReload)` reloads something else, `done(message, null)` nothing); a page never calls `toast.success` or `toast.attempt(…, message)` itself (rule `toast-outside-mutation`, no allow list). `app.js` toasts any uncaught error as a safety net (the API's message, else `common.error`).
 - Add `data-test` attributes only when a role/label selector is not practical for Playwright.
+
+## Before you push
+
+Most front changes sent back by a review were layouts broken at a width nobody had opened.
+
+- **Open every screen and dialog you changed** with the `verify-mossytrunk` skill: a steps file that reaches each one, opens its folded blocks and calls `await widths('<name>')` there. It takes a full-page screenshot at 390, 1280 and 1440 px and lists what is cut, spills out of its box, scrolls sideways or wraps a short text on two lines.
+- **Fix every line your change caused**: a fixed track narrower than its pill, a column left with whatever the others leave, a date on two lines. A table may scroll sideways at 390, never at 1280 or 1440.
+- **Look at the screenshots too**, next to the ticket: order of the columns, place of the title, status and actions. At 390 nothing is hidden that has no other way in.
+- **Use hard data**: long names and a full list (`VERIFY_ACCOUNT=volume`), then the empty state.
+- **CSS you delete or name**: search the class in the component first. A deleted `display: grid` or a class used twice breaks a row you did not mean to touch.
+- **Labels you rename**: search the old one in `e2e/tests` and in the skill's `steps/` and `features/`, and run the journeys that used it.
