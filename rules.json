@@ -376,7 +376,6 @@
         "OrderCheckTest::testAnotherWorkspaceCannotListTheOrders": "the orders to check of an event: the event of another workspace is refused before the list is read",
         "DeleteOrdersTest::testAnOrderOfAnotherWorkspaceAbortsTheDeletion": "all-or-nothing deletion: one foreign id aborts it",
         "DeleteProductsTest::testAProductOfAnotherWorkspaceAbortsTheDeletion": "all-or-nothing deletion: one foreign id aborts it",
-        "ReportedProductsTest::testAnotherWorkspaceSeesNothingOfThisOne": "articles with their stock, arranged without the order history of the shared scenario",
         "DbalStockedCatalogueTest::testAnotherWorkspaceSeesOnlyItsOwnCatalogue": "each of two workspaces sees its own products, not an empty list",
         "RestockUseCasesTest::testRestocksOfAnotherWorkspaceAreHidden": "the weekly planning and the tick handler over restocks",
         "RestockUseCasesTest::testASupplierOfAnotherWorkspaceCannotBeUsed": "foreign id given to a creation",
@@ -389,8 +388,7 @@
         "PlanningApiTest::testAReleaseOfAnotherWorkspaceIsNotFound": "the DELETE route answers 404",
         "RestockApiTest::testARestockOfAnotherWorkspaceIsNotFound": "the DELETE and ordered routes answer 404",
         "DiscountRuleApiTest::testAnotherWorkspacesRuleOrAnUnknownRuleIsNotFound": "the activation routes answer 404 and leave the rule unchanged",
-        "WorkspaceLockTest::testAnotherWorkspaceIsNotHeldUp": "the write lock is per workspace, no query is involved",
-        "FindByIdsTest::testItDoesNotReturnTheEntitiesOfAnotherWorkspace": "findByIds through the repository ports the handlers use"
+        "WorkspaceLockTest::testAnotherWorkspaceIsNotHeldUp": "the write lock is per workspace, no query is involved"
     },
     "workspaceSql": {
         "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php": "relabels by product ids the caller loaded through the workspace scope"

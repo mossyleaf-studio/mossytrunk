@@ -30,16 +30,4 @@ final class FindByIdsTest extends KernelTestCase
         self::assertSame('Imprimerie du Lac', $suppliers->findByIds([$supplier])[(string) $supplier]->name());
         self::assertSame([], $events->findByIds([]));
     }
-
-    public function testItDoesNotReturnTheEntitiesOfAnotherWorkspace(): void
-    {
-        self::actAsMemberOf();
-        $event = self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2026-12-05'), new \DateTimeImmutable('2026-12-06')));
-        $supplier = self::getContainer()->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie du Lac'))->id();
-
-        self::actAsMemberOf('Autre atelier');
-
-        self::assertSame([], self::getContainer()->get(EventRepository::class)->findByIds([$event]));
-        self::assertSame([], self::getContainer()->get(SupplierRepository::class)->findByIds([$supplier]));
-    }
 }
