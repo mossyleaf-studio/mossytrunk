@@ -81,30 +81,30 @@ final class EtsyApiGatewayTest extends TestCase
         self::assertCount(3, $requests);
     }
 
-    public function testDescribedListingsAreTheActiveListingsWithTheirInventoryAndTheirTranslations(): void
+    public function testActiveListingsAreReadWithTheirInventory(): void
     {
         $requests = [];
         $client = new MockHttpClient(static function (string $method, string $url) use (&$requests): MockResponse {
             $requests[] = $url;
 
-            return new JsonMockResponse(['count' => 1, 'results' => [['listing_id' => 7, 'language' => 'fr', 'description' => 'Sticker mat.']]]);
+            return new JsonMockResponse(['count' => 1, 'results' => [['listing_id' => 7]]]);
         }, 'https://api.etsy.com');
         $gateway = new EtsyListingsApi(new EtsyHttp($client, new MockClock()));
 
-        $listings = iterator_to_array($gateway->describedListings(new EtsyApp('key', 'secret'), 'token', '42'), false);
+        $listings = iterator_to_array($gateway->activeListings(new EtsyApp('key', 'secret'), 'token', '42'), false);
 
-        self::assertSame([['listing_id' => 7, 'language' => 'fr', 'description' => 'Sticker mat.']], $listings);
-        self::assertSame(['https://api.etsy.com/v3/application/shops/42/listings?state=active&includes=Inventory%2CTranslations&limit=100&offset=0'], $requests);
+        self::assertSame([['listing_id' => 7]], $listings);
+        self::assertSame(['https://api.etsy.com/v3/application/shops/42/listings?state=active&includes=Inventory&limit=100&offset=0'], $requests);
     }
 
-    public function testDescribedListingsThatCannotBeReadMakeEtsyUnreachable(): void
+    public function testListingsThatCannotBeReadMakeEtsyUnreachable(): void
     {
         $client = new MockHttpClient(new MockResponse('<html>maintenance</html>'), 'https://api.etsy.com');
         $gateway = new EtsyListingsApi(new EtsyHttp($client, new MockClock()));
 
         $this->expectException(ServiceUnreachable::class);
 
-        iterator_to_array($gateway->describedListings(new EtsyApp('key', 'secret'), 'token', '42'), false);
+        iterator_to_array($gateway->activeListings(new EtsyApp('key', 'secret'), 'token', '42'), false);
     }
 
     public function testTheReasonGivenToTheUserRepeatsNeitherTheUrlNorTheAnswer(): void

@@ -8,8 +8,6 @@ use App\Integration\Application\Authorization;
 use App\Integration\Application\AuthorizingConnector;
 use App\Integration\Application\CatalogueReading;
 use App\Integration\Application\Credentials;
-use App\Integration\Application\DescribedListing;
-use App\Integration\Application\DescriptionReading;
 use App\Integration\Application\Exception\ServiceNotConnected;
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\LinePrices;
@@ -23,7 +21,7 @@ use App\Integration\Domain\UnknownItems;
 use App\Integration\Infrastructure\Connector\ReadableSale;
 use App\Shared\Infrastructure\Http\Json;
 
-final readonly class EtsyConnector implements AuthorizingConnector, CatalogueReading, ReferencePublishing, DescriptionReading
+final readonly class EtsyConnector implements AuthorizingConnector, CatalogueReading, ReferencePublishing
 {
     public const string KEY = 'etsy';
 
@@ -33,7 +31,6 @@ final readonly class EtsyConnector implements AuthorizingConnector, CatalogueRea
         private EtsyListingsGateway $listings,
         private EtsyCatalogueMapper $catalogue,
         private EtsyInventorySkus $inventorySkus,
-        private EtsyDescriptions $descriptions,
         private EtsyPayloadMapper $mapper,
     ) {
     }
@@ -67,13 +64,6 @@ final readonly class EtsyConnector implements AuthorizingConnector, CatalogueRea
     {
         foreach ($this->listings->activeListings(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials)) as $listing) {
             yield from $this->catalogue->lines($listing);
-        }
-    }
-
-    public function describedListings(Credentials $credentials): iterable
-    {
-        foreach ($this->listings->describedListings(self::app($credentials), $this->accessToken($credentials), $this->shopId($credentials)) as $listing) {
-            yield new DescribedListing(Json::string($listing['listing_id'] ?? ''), $this->catalogue->lines($listing), $this->descriptions->of($listing));
         }
     }
 

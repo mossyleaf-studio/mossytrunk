@@ -405,7 +405,6 @@
     "publicMethodLimits": {
         "src/Discount/Application/DiscountTargetUpkeep.php": {"max": 6, "reason": "one callback per catalogue change that leaves a discount target dangling, with the check that decides a variant rename"},
         "src/Integration/Application/CatalogueIndex.php": {"max": 8, "reason": "one lookup per way a product is found (name, reference, SKU, id) plus the registration of a new one, over one shared index"},
-        "src/Integration/Application/Connectors.php": {"max": 6, "reason": "the registry of connectors: lookup, capability, description and label over one tagged list"},
         "src/Integration/Application/ImportSales/ExternalItemMemory.php": {"max": 6, "reason": "the memory of one import run: lookup, remember, relink counters over the same item map"},
         "src/Reporting/Application/SalesLedger.php": {"max": 6, "reason": "the SQL read port of recorded sales: totals by event and month, first and last sale"}
     },
@@ -856,7 +855,6 @@
                 "src/Design/Application/CreateDesign/CreateDesignHandler.php",
                 "src/Integration/Application/ImportSales/SaleFees.php",
                 "src/Integration/Application/LinkExternalItem/LinkExternalItemHandler.php",
-                "src/Integration/Application/PublishCatalogue/ProductDescriptions.php",
                 "src/Order/Application/AddOrderSupplies/AddOrderSuppliesHandler.php",
                 "src/Order/Application/OrderPricing.php",
                 "src/Product/Application/ChannelPricing.php",
@@ -871,7 +869,6 @@
                 "src/Design/Application/CreateDesign/CreateDesignHandler.php": "one gabarit lookup per gabarit picked for one design: a handful",
                 "src/Integration/Application/ImportSales/SaleFees.php": "the call is a label formatter, not a query",
                 "src/Integration/Application/LinkExternalItem/LinkExternalItemHandler.php": "one product lookup per line of one external item: a handful",
-                "src/Integration/Application/PublishCatalogue/ProductDescriptions.php": "one connection lookup per connector of the registry: three services",
                 "src/Order/Application/AddOrderSupplies/AddOrderSuppliesHandler.php": "one product lookup per supply added to one order: a handful",
                 "src/Order/Application/OrderPricing.php": "one product lookup per line of the order being priced",
                 "src/Product/Application/ChannelPricing.php": "one channel lookup per channel price typed on one product: a handful",

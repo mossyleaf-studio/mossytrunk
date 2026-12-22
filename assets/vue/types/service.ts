@@ -55,22 +55,10 @@ export interface PublishedReferences {
     listingsUpdated: number;
 }
 
-export interface DescriptionReport {
-    label: string;
-    read: boolean;
-    listings: number;
-    described: number;
-    notReached: number;
-    withoutText: number;
-    unlinked: number;
-    bundles: number;
-}
-
 export interface PublishedCatalogue {
     label: string;
     products: number;
     created: number;
     updated: number;
     retired: number;
-    descriptions: DescriptionReport[];
 }

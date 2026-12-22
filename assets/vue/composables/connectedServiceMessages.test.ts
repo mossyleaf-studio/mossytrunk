@@ -40,25 +40,21 @@ describe('messages', () => {
     it('announces the products created from the sales of the shop', () => {
         const message = cataloguePublishedMessage({
             sales: { ordersWaitingForItems: 0, ordersWithoutEvent: 0, ordersImported: 2, productsCreated: 2 },
-            catalogue: { label: 'Site', created: 2, updated: 0, retired: 0, products: 2, descriptions: [] },
+            catalogue: { label: 'Site', created: 2, updated: 0, retired: 0, products: 2 },
         });
         expect(message).toContain('catalogueSalesProductsCreated|{"count":2}');
     });
 
-    it('reports a catalogue publication with its sales and description gaps', () => {
+    it('reports a catalogue publication with its sales', () => {
         const message = cataloguePublishedMessage({
             sales: { ordersWaitingForItems: 1, ordersWithoutEvent: 2, ordersImported: 3, productsCreated: 0 },
             catalogue: {
                 label: 'Site', created: 1, updated: 0, retired: 0, products: 5,
-                descriptions: [{ label: 'Etsy', read: true, listings: 4, described: 3, notReached: 1, withoutText: 0, unlinked: 0, bundles: 0 }, { label: 'Other', read: false, listings: 0, described: 0, notReached: 0, withoutText: 0, unlinked: 0, bundles: 0 }],
             },
         });
         expect(message).toContain('catalogueNewHidden');
         expect(message).toContain('catalogueSalesImported');
         expect(message).toContain('catalogueSalesNotImported');
         expect(message).not.toContain('catalogueSalesProductsCreated');
-        expect(message).toContain('descriptionsGap');
-        expect(message).toContain('descriptionsNotReached');
-        expect(message).toContain('descriptionsUnread');
     });
 });
