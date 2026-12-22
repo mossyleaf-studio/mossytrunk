@@ -160,10 +160,13 @@ product:
     unknown_variant: '« {variant} » n''est pas une variante de « {product} ».'
     variant_moved_onto_itself: 'Choisissez un autre produit que celui d''origine.'
     variant_required: 'Choisissez une variante pour « {name} ».'
+commission:
+    empty_customer_name: 'Le nom est obligatoire.'
+    invalid_siret: 'Le SIRET doit compter 14 chiffres.'
 purchasing:
     non_positive_exchange_rate: 'Le taux de change doit être supérieur à zéro.'
     non_positive_lead_time: 'Le délai de commande doit être d''au moins 1 jour.'
-    supplier_orders_not_mergeable: 'Ces commandes fournisseur ne peuvent pas être fusionnées : {reason, select, same_order {c''est la même commande} different_supplier {elles ne viennent pas du même fournisseur} different_status {l''une est reçue, l''autre non} different_currency {elles ne sont pas dans la même devise au même taux} supplier_reference_too_long {leurs références fournisseur jointes dépasseraient 100 caractères} other {{reason}}}.'
+    supplier_orders_not_mergeable: 'Ces commandes fournisseur ne peuvent pas être fusionnées : {reason, select, same_order {c''est la même commande} different_customer {Client} supplier {elles ne viennent pas du même fournisseur} different_status {l''une est reçue, l''autre non} different_currency {elles ne sont pas dans la même devise au même taux} supplier_reference_too_long {leurs références fournisseur jointes dépasseraient 100 caractères} other {{reason}}}.'
     unknown_product_purchased: '« {label} » n''est pas un produit du catalogue : il ne peut pas être commandé à un fournisseur.'
     price_group_too_long: 'Le nom d''un groupe ne peut pas dépasser {max} caractères.'
     supplier_reference_too_long: 'La référence fournisseur ne peut pas dépasser {max} caractères.'

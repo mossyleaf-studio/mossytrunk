@@ -1,0 +1,38 @@
+{
+    "title": "Commissions",
+    "customers": "Customers",
+    "add": "Add a customer",
+    "empty": "No customers yet.",
+    "name": "Name",
+    "actions": "Actions",
+    "kind": "Kind",
+    "kinds": {
+        "private": "Private person",
+        "business": "Business"
+    },
+    "names": {
+        "private": "Full name",
+        "business": "Company name"
+    },
+    "contactName": "Contact name",
+    "email": "Email",
+    "phone": "Phone",
+    "siret": "SIRET",
+    "siretHint": "14 digits, spaces accepted.",
+    "vatNumber": "VAT number",
+    "billingAddress": "Billing address",
+    "street": "Street",
+    "postcode": "Postcode",
+    "city": "City",
+    "country": "Country",
+    "edit": "Edit {name}",
+    "editTitle": "Edit the customer",
+    "remove": "Delete {name}",
+    "removeConfirm": "Delete the customer",
+    "removeMessage": "Their details are erased.",
+    "create": "Add the customer",
+    "save": "Save the customer",
+    "created": "Customer “{name}” added.",
+    "updated": "Customer “{name}” updated.",
+    "removed": "Customer “{name}” deleted."
+}

@@ -1,0 +1,38 @@
+{
+    "title": "Commissions",
+    "customers": "Clients",
+    "add": "Ajouter un client",
+    "empty": "Aucun client.",
+    "name": "Nom",
+    "actions": "Actions",
+    "kind": "Type",
+    "kinds": {
+        "private": "Particulier",
+        "business": "Entreprise"
+    },
+    "names": {
+        "private": "Nom complet",
+        "business": "Raison sociale"
+    },
+    "contactName": "Nom du contact",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "siret": "SIRET",
+    "siretHint": "14 chiffres, espaces acceptés.",
+    "vatNumber": "Numéro de TVA",
+    "billingAddress": "Adresse de facturation",
+    "street": "Rue",
+    "postcode": "Code postal",
+    "city": "Ville",
+    "country": "Pays",
+    "edit": "Modifier {name}",
+    "editTitle": "Modifier le client",
+    "remove": "Supprimer {name}",
+    "removeConfirm": "Supprimer le client",
+    "removeMessage": "Ses coordonnées sont effacées.",
+    "create": "Ajouter le client",
+    "save": "Enregistrer le client",
+    "created": "Client « {name} » ajouté.",
+    "updated": "Client « {name} » modifié.",
+    "removed": "Client « {name} » supprimé."
+}

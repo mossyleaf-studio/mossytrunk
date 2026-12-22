@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Story;
 
+use App\Commission\Domain\BillingAddress;
+use App\Commission\Domain\BusinessDetails;
+use App\Commission\Domain\ContactDetails;
+use App\Commission\Domain\Customer;
+use App\Commission\Domain\CustomerKind;
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignCollection;
 use App\Design\Domain\Gabarit;
@@ -199,6 +204,7 @@ final class ConventionSeasonStory extends Story
             new StockCount($forestA4, max(0, $forestA4->onHand()), $prints[0]->buyingPrice()),
         ]));
 
+        $this->commissionCustomers();
         $this->purchase($prints, $others[0], $events[3]);
         $this->designs($sticker, $print, $stickers[0], $events[3]);
         $this->etsy($stickers, $prints[0]);
@@ -362,6 +368,13 @@ final class ConventionSeasonStory extends Story
         $this->entityManager->persist($entity);
 
         return $entity;
+    }
+
+    private function commissionCustomers(): void
+    {
+        $this->entityManager->persist(Customer::create($this->workspace, CustomerKind::Private, 'Camille Roux', new ContactDetails('camille.roux@example.test', '06 12 34 56 78'), new BillingAddress('12 rue des Fougères', '69004', 'Lyon', 'France')));
+        $this->entityManager->persist(Customer::create($this->workspace, CustomerKind::Business, 'Librairie La Clairière', new ContactDetails('commandes@la-clairiere.test'), new BillingAddress('3 place du Marché', '38000', 'Grenoble', 'France'), new BusinessDetails('Sam Petit', '12345678900012', 'FR00123456789')));
+        $this->entityManager->persist(Customer::create($this->workspace, CustomerKind::Private, 'Noa Bernard'));
     }
 
     /**
