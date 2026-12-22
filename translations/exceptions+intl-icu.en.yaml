@@ -87,6 +87,8 @@ integration:
     service_not_added: '{service} is not added: add it in Settings › Connected services.'
     unreadable_catalogue: 'This file is not a readable {service} catalogue: export it from {service} as CSV.'
     catalogue_too_large: 'This file is too large: a {service} catalogue cannot exceed {max} MB.'
+    publication_in_progress: 'A publication to {service} is already in progress: try again in a moment.'
+    incomplete_import: '{count, plural, one {# order of {service} could not be imported} other {# orders of {service} could not be imported}}: the catalogue was not published. Import the sales to sort them out, then publish again.'
     empty_catalogue: 'No product to publish to {service}: the whole catalogue of the shop would be withdrawn. Check that you are in the right workspace and that your products are not archived.'
     catalogue_refused: '{service} refused the catalogue: {reason}'
     missing_permission: '{service} did not allow this action: connect the shop again in Settings › Connected services to grant access to listings.'

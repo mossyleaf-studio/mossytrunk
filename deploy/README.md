@@ -131,6 +131,16 @@ docker compose down            # stop, data kept
 docker compose down -v         # stop and DELETE the database
 ```
 
+### Hourly publication of the catalogue to the website
+
+Without it, the shop's stock only changes on a click on « Publier le catalogue ». Add this line to the crontab of the user who deploys (`crontab -e`), replacing `WORKSPACE_NAME` with the name of the workspace that holds the shop:
+
+```cron
+0 * * * * cd /mnt/mossytrunk && sudo -n docker compose exec -T app php bin/console app:catalogue:publish website --workspace="WORKSPACE_NAME" >> "$HOME/publish-catalogue.log" 2>&1
+```
+
+Each run imports the website's sales, then publishes the catalogue (`docs/business/website-import.md`, W21). Its output, successes and failures, goes to `~/publish-catalogue.log`. A failure also reaches GlitchTip when `SENTRY_DSN` is set; when the command cannot start at all (container stopped, `sudo` refused), only the log says it. While an order is waiting to be linked, has no event or cannot be read, every run fails and nothing is published: import the sales in MossyTrunk and sort them out.
+
 ### Audit of stock and order figures
 
 ```bash
