@@ -86,6 +86,7 @@ integration:
     secret_needed_again: '« {name, select, api_key {Clé API} shared_secret {Shared secret} token {Jeton} other {{name}}} » est à saisir à nouveau : la valeur enregistrée allait avec l''ancienne adresse du site.'
     service_not_added: '{service} n''est pas ajouté : ajoutez-le dans Paramètres › Services connectés.'
     unreadable_catalogue: 'Le fichier n''est pas un catalogue {service} lisible : exportez-le depuis {service} au format CSV.'
+    catalogue_too_large: 'Le fichier est trop lourd : un catalogue {service} ne peut pas dépasser {max} Mo.'
     empty_catalogue: 'Aucun produit à publier sur {service} : le catalogue de la boutique serait entièrement retiré. Vérifiez que vous êtes dans le bon espace de travail et que vos produits ne sont pas archivés.'
     catalogue_refused: '{service} a refusé le catalogue : {reason}'
     missing_permission: '{service} n''a pas autorisé cette action : reconnectez la boutique dans Paramètres › Services connectés pour accorder l''accès aux annonces.'
