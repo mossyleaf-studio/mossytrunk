@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Plus, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -23,6 +23,7 @@ defineProps<{ errors: Record<string, string | undefined> }>();
 const lines = defineModel<DraftLine[]>({ required: true });
 
 const typed = ref<{ line: DraftLine; value: Partial<PricedLine> }>();
+watch(lines, () => { typed.value = undefined; }, { deep: true });
 const shown = computed(() => lines.value.map((line) => (typed.value?.line === line ? { ...line, ...typed.value.value } : line)));
 const read = (event: Event) => typedNumber((event.target as HTMLInputElement).value, intlLocale() ?? undefined);
 const typeQuantity = (line: DraftLine, event: Event) => { typed.value = { line, value: { quantity: read(event) } }; };
@@ -56,8 +57,10 @@ const remove = (index: number) => { lines.value = lines.value.filter((_, positio
 <style scoped>
 .commission-lines { display: flex; flex-direction: column; gap: var(--space-3); }
 .commission-lines__row { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 8rem 6.5rem 2rem; align-items: start; gap: var(--space-2); }
-.commission-lines__total { align-self: end; justify-self: end; margin-bottom: var(--space-2); }
-.commission-lines__remove { align-self: end; margin-bottom: var(--space-1); }
+.commission-lines__total,
+.commission-lines__row :deep(.commission-lines__remove) { align-self: start; margin-top: calc(var(--font-size) * 1.5 + var(--space-1)); }
+.commission-lines__total { display: flex; align-items: center; justify-self: end; min-height: 2.375rem; }
+.commission-lines__row :deep(.commission-lines__remove) { position: relative; top: var(--space-1); }
 .commission-lines__add { align-self: flex-start; }
 .commission-lines__error { margin: 0; color: var(--color-danger); font-size: var(--font-size-sm); }
 
@@ -74,7 +77,7 @@ const remove = (index: number) => { lines.value = lines.value.filter((_, positio
 @media (max-width: 40rem) {
     .commission-lines__row { grid-template-columns: 7rem minmax(0, 1fr) 2rem; }
     .commission-lines__name { grid-column: 1 / -1; }
-    .commission-lines__total { grid-area: 3 / 1 / auto / 3; margin-bottom: 0; }
-    .commission-lines__remove { grid-area: 2 / 3; }
+    .commission-lines__total { grid-area: 3 / 1 / auto / 3; margin-top: 0; min-height: 0; }
+    .commission-lines__row :deep(.commission-lines__remove) { grid-area: 2 / 3; }
 }
 </style>

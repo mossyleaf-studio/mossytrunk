@@ -52,9 +52,9 @@ async function addCustomer(payload: CustomerPayload) {
 const submit = (payload: CommissionPayload) => update(props.commissionId, payload);
 const submitPayment = (paidOn: string) => pay(props.commissionId, paidOn);
 
-async function onSaved() {
+async function onSaved(saved: string) {
     editOpen.value = false;
-    await done(t('commissions.detail.updated', { title: title.value }));
+    await done(t('commissions.detail.updated', { title: saved }));
 }
 
 async function onPaid() {

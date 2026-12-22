@@ -33,6 +33,7 @@ const create = (name: string) => props.save({
         :placeholder="t('commissions.form.customerPlaceholder')"
         :create-label="t('commissions.form.newCustomer')"
         :name-label="t('commissions.form.customerName')"
+        :name-placeholder="t(`commissions.names.${kind}`)"
     >
         <template #extra>
             <ChoiceGroup v-model="kind" class="customer-select__kinds" :aria-label="t('commissions.kind')">
