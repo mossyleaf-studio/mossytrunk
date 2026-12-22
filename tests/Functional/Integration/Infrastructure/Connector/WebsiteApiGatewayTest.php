@@ -10,6 +10,7 @@ use App\Integration\Application\Exception\CatalogueRefused;
 use App\Integration\Application\Exception\IntegrationDisabled;
 use App\Integration\Application\Exception\ServiceUnreachable;
 use App\Integration\Application\ExternalSale;
+use App\Integration\Application\StockedCategory;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
 use App\Integration\Application\UnreadableSale;
@@ -160,7 +161,7 @@ final class WebsiteApiGatewayTest extends TestCase
             0,
             20.0,
             60.0,
-            '{"products":[{"id":"01JD3V5M8Q0000000000000001","reference":"STK-001","name":"Mousse","category":"Sticker","displayName":"Sticker Mousse","price":400,"variants":[{"name":null,"sku":"STK-001","stock":3}],"collection":null}]}',
+            '{"products":[{"id":"01JD3V5M8Q0000000000000001","reference":"STK-001","name":"Mousse","category":{"id":"01JD3V5M8Q00000000000000T2","name":"Sticker"},"displayName":"Sticker Mousse","price":400,"variants":[{"name":null,"sku":"STK-001","stock":3}],"collection":null}]}',
         ]], $requests);
         self::assertSame([1, 0, 2], [$changes->created, $changes->updated, $changes->retired]);
     }
@@ -231,7 +232,7 @@ final class WebsiteApiGatewayTest extends TestCase
     {
         return (new WebsiteApiGateway($client, new WebsitePayloadMapper()))->replaceCatalogue(
             new WebsiteAccess($address, 'integration-token', 'Website'),
-            [new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', 'Sticker', 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)])],
+            [new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)])],
         );
     }
 }
