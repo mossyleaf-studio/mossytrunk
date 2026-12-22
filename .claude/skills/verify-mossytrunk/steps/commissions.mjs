@@ -98,4 +98,52 @@ export default async ({ page, shot, widths }) => {
     await shot('customer-delete-confirm');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le client' }).click();
     await toast(/Client « Verify Atelier » supprimé\./);
+
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Ajouter un modèle de devis' }).waitFor();
+    for (const [field, kind] of [['Fichier Word du devis', 'devis'], ['Fichier Word de la facture', 'facture']]) {
+        await page.getByLabel(field).setInputFiles('/app/src/Commission/Infrastructure/Document/example.fr.docx');
+        await toast(new RegExp(`Modèle de ${kind} enregistré\\.`));
+        const preview = page.getByRole('dialog', { name: 'Aperçu avec des données d’exemple' });
+        await preview.getByRole('link', { name: 'Télécharger l’aperçu' }).waitFor();
+        if (kind === 'facture') await widths('template-preview');
+        await preview.getByRole('button', { name: 'Fermer' }).click();
+    }
+    await page.getByLabel('Avec « EI »').fill('Atelier Mousse, Louise Bernard-Delacroix EI');
+    await page.getByLabel('Adresse', { exact: true }).fill('14 rue des Trois Couronnes, bâtiment B\n59800 Lille');
+    await page.getByLabel('SIRET').fill('123 456 789 00012');
+    await page.getByLabel('Mention de TVA').fill('TVA non applicable, art. L. 223 et s. du code des impositions sur les biens et services (CIBS)');
+    await page.getByLabel('Conditions de paiement').fill('Virement. Escompte pour paiement anticipé : néant');
+    await page.getByLabel('Taux des pénalités de retard').fill('12 %');
+    await page.getByRole('button', { name: 'Enregistrer les coordonnées' }).click();
+    await toast(/Coordonnées enregistrées\./);
+    await widths('settings-documents');
+
+    await page.goto('/commissions');
+    await page.getByRole('button', { name: 'Modifier Camille Roux' }).click();
+    const camille = page.getByRole('dialog', { name: 'Modifier le client' });
+    await camille.getByLabel('Rue').fill('3 place Haute');
+    await camille.getByLabel('Code postal').fill('59000');
+    await camille.getByLabel('Ville').fill('Lille');
+    await camille.getByRole('button', { name: 'Enregistrer le client' }).click();
+    await toast(/Client « Camille Roux » modifié\./);
+    await page.getByRole('link', { name: 'Portrait de famille' }).click();
+    const confirmed = async (name) => {
+        await page.getByRole('button', { name }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name }).click();
+    };
+    await page.getByRole('button', { name: 'Générer le devis' }).click();
+    await toast(/Devis généré\./);
+    await confirmed('Générer la facture');
+    await toast(/Facture générée\./);
+    await widths('commission-generated');
+    await page.getByRole('button', { name: 'Annuler le paiement' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler le paiement' }).click();
+    await toast(/Paiement de .* annulé\./);
+    await confirmed('Remplacer la facture émise');
+    await toast(/Facture générée\./);
+    await widths('commission-replaced');
+    const invoice = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Télécharger la facture n° 1' }).click();
+    console.log(`download: ${(await invoice).suggestedFilename()}`);
 };

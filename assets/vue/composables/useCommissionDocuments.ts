@@ -14,5 +14,9 @@ export function useCommissionDocuments() {
 
     const detach = (id: string, kind: DocumentKind) => api.del(url(id, kind));
 
-    return { url, attach, detach };
+    const invoiceUrl = (id: string, number: number) => `/api/commissions/${id}/invoices/${number}`;
+
+    const generate = (id: string, kind: DocumentKind) => api.post(`${url(id, kind)}/generate`);
+
+    return { url, invoiceUrl, attach, detach, generate };
 }

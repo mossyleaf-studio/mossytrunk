@@ -1,6 +1,6 @@
 FROM dunglas/frankenphp:1-php8.5.12-bookworm AS base
 
-RUN install-php-extensions pdo_pgsql intl zip opcache apcu
+RUN install-php-extensions pdo_pgsql intl zip gd opcache apcu
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

@@ -114,7 +114,10 @@
             "remove": "Delete the quote",
             "added": "Quote attached.",
             "replaced": "Quote replaced.",
-            "removed": "Quote deleted."
+            "removed": "Quote deleted.",
+            "generate": "Generate the quote",
+            "generateMessage": "The generated quote takes the place of the current one, which is erased.",
+            "generated": "Quote generated."
         },
         "invoice": {
             "name": "Invoice",
@@ -126,7 +129,18 @@
             "remove": "Delete the invoice",
             "added": "Invoice attached.",
             "replaced": "Invoice replaced.",
-            "removed": "Invoice deleted."
+            "removed": "Invoice deleted.",
+            "generate": "Generate the invoice",
+            "generateMessage": "An issued invoice takes a number for good: it can no longer be changed or deleted.",
+            "generated": "Invoice generated."
+        },
+        "issued": {
+            "state": "Invoice issued",
+            "name": "Invoice no. {number}",
+            "replaces": "replaces no. {number}",
+            "download": "Download invoice no. {number}",
+            "replace": "Replace the issued invoice",
+            "replaceMessage": "A new invoice, with a new number, cancels and replaces the previous one. Both stay available."
         }
     }
 }

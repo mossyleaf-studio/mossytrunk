@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Commission\Domain;
 
 use App\Commission\Domain\Commission;
+use App\Commission\Domain\CommissionDocumentRepository;
 use App\Commission\Domain\CommissionItem;
 use App\Commission\Domain\CommissionLine;
 use App\Commission\Domain\CommissionRemoval;
@@ -140,7 +141,7 @@ final class CommissionTest extends TestCase
 
         $this->expectException(PaidCommissionNotDeletable::class);
 
-        (new CommissionRemoval($commissions))->remove(self::paid());
+        (new CommissionRemoval($commissions, $this->createStub(CommissionDocumentRepository::class)))->remove(self::paid());
     }
 
     private static function paid(): Commission

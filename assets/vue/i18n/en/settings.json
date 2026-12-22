@@ -200,5 +200,53 @@
             "label": "Ask me",
             "description": "The order waits for you to link the item to a product."
         }
+    },
+    "documents": {
+        "title": "Quotes and invoices",
+        "seller": "Your details",
+        "sellerName": "Name",
+        "sellerNameHint": "With “EI” or “Entrepreneur individuel”.",
+        "sellerAddress": "Address",
+        "sellerSiret": "SIRET",
+        "vatMention": "VAT mention",
+        "vatMentionHint": "Under the franchise: “TVA non applicable, art. L. 223 et s. du code des impositions sur les biens et services (CIBS)”.",
+        "payment": "Payment and numbering",
+        "paymentTerms": "Payment terms",
+        "paymentTermsHint": "For instance: “Bank transfer. No discount for early payment”.",
+        "paymentDays": "Payment delay (days)",
+        "latePenaltyRate": "Late-payment penalty rate",
+        "latePenaltyRateHint": "Required on invoices to businesses.",
+        "firstInvoiceNumber": "First invoice number",
+        "firstInvoiceNumberHint": "To follow invoices already issued elsewhere.",
+        "firstInvoiceNumberLocked": "An invoice has been issued: the first number no longer changes.",
+        "wholeNumber": "Enter a whole number.",
+        "save": "Save the details",
+        "saved": "Details saved.",
+        "templates": {
+            "intro": "A Word file (.docx) with placeholders such as {'${customer.name}'}. Start from the example template; embedding the fonts in the file keeps them from being replaced.",
+            "example": "Download the example template",
+            "ready": "Template saved",
+            "missing": "No template",
+            "previewLoading": "Preparing the preview…",
+            "previewTitle": "Preview with sample data",
+            "downloadPreview": "Download the preview",
+            "missingFonts": "The server does not have these fonts and replaces them, which can move the layout: {fonts}. Embedding them in the Word file avoids it.",
+            "quote": {
+                "name": "Quote template",
+                "add": "Add a quote template",
+                "replace": "Replace the quote template",
+                "preview": "Preview the quote",
+                "file": "Quote Word file",
+                "uploaded": "Quote template saved."
+            },
+            "invoice": {
+                "name": "Invoice template",
+                "add": "Add an invoice template",
+                "replace": "Replace the invoice template",
+                "preview": "Preview the invoice",
+                "file": "Invoice Word file",
+                "uploaded": "Invoice template saved."
+            }
+        }
     }
 }

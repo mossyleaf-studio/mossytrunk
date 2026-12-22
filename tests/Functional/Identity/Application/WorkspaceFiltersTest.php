@@ -14,6 +14,8 @@ use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCommissionDocumen
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCommissionRepository;
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCommissionSummaries;
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCustomerRepository;
+use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineDocumentSettingsRepository;
+use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineDocumentTemplateRepository;
 use App\Design\Application\GetDesign\GetDesignHandler;
 use App\Design\Application\ListDesigns\ListDesignsHandler;
 use App\Design\Domain\Gabarit;
@@ -25,7 +27,6 @@ use App\Discount\Application\ListDiscountRules\ListDiscountRulesHandler;
 use App\Discount\Infrastructure\Persistence\Doctrine\DoctrineDiscountRuleRepository;
 use App\Event\Application\GetEvent\GetEventHandler;
 use App\Event\Infrastructure\Persistence\Doctrine\DoctrineEventRepository;
-use App\Identity\Domain\Workspace;
 use App\Integration\Domain\ServiceConnection;
 use App\Integration\Infrastructure\Persistence\Doctrine\DbalArticleNames;
 use App\Integration\Infrastructure\Persistence\Doctrine\DbalStockedCatalogue;
@@ -85,9 +86,8 @@ use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
 use App\Tests\Support\WorkspaceFilters\Arranged;
 use App\Tests\Support\WorkspaceFilters\ArrangesAtelierA;
-use App\Tests\Support\WorkspaceFilters\NeutralisedFilters;
+use App\Tests\Support\WorkspaceFilters\AssertsReaderFiltered;
 use Doctrine\ORM\EntityManagerInterface;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -95,33 +95,8 @@ final class WorkspaceFiltersTest extends KernelTestCase
 {
     use ActsAsUser;
     use ArrangesAtelierA;
+    use AssertsReaderFiltered;
     use CreatesProducts;
-
-    /**
-     * @param \Closure(ContainerInterface, Arranged): mixed $read
-     */
-    #[DataProvider('readers')]
-    public function testAReaderHidesAnotherWorkspaceUntilItsFilterIsNeutralised(string $neutralise, \Closure $read): void
-    {
-        $world = self::arrangeInAtelierA();
-        self::actAsMemberOf('Atelier B');
-        $container = self::getContainer();
-        $container->get(EntityManagerInterface::class)->clear();
-
-        self::assertFalse(self::sees($read, $container, $world), 'Atelier B must not see the data of Atelier A.');
-
-        $container->get(EntityManagerInterface::class)->clear();
-        try {
-            if ('sql' === $neutralise) {
-                NeutralisedFilters::$sql = true;
-            } else {
-                NeutralisedFilters::$owner = $container->get(EntityManagerInterface::class)->getRepository(Workspace::class)->findOneBy(['name' => 'Atelier A']);
-            }
-            self::assertTrue(self::sees($read, $container, $world), 'Without its workspace filter the reader must return the data of Atelier A, else the row proves nothing.');
-        } finally {
-            NeutralisedFilters::reset();
-        }
-    }
 
     /**
      * @return iterable<string, array{string, \Closure}>
@@ -133,6 +108,9 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineCommissionDocumentRepository::find' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionDocumentRepository::class)->find(self::ulid($w('commission')), DocumentKind::Quote)];
         yield 'DoctrineCommissionDocumentRepository::get' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionDocumentRepository::class)->get(self::ulid($w('commission')), DocumentKind::Quote)];
         yield 'DoctrineCommissionDocumentRepository::kindsOf' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionDocumentRepository::class)->kindsOf(self::ulid($w('commission')))];
+        yield 'DoctrineCommissionDocumentRepository::issuedInvoices' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionDocumentRepository::class)->issuedInvoices(self::ulid($w('invoiced')))];
+        yield 'DoctrineDocumentSettingsRepository::current' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineDocumentSettingsRepository::class)->current()];
+        yield 'DoctrineDocumentTemplateRepository::find' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineDocumentTemplateRepository::class)->find(DocumentKind::Invoice)];
         yield 'DoctrineCommissionSummaries::list' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCommissionSummaries::class)->list()];
         yield 'DoctrineCustomerRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCustomerRepository::class)->get(self::ulid($w('customer')))];
         yield 'DoctrineCustomerRepository::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCustomerRepository::class)->all()];

@@ -41,7 +41,7 @@ up() {
   [ -d vendor ] || dc run --rm --no-deps php composer install --no-interaction --no-progress
   [ -d e2e/node_modules ] || dc run --rm --no-deps playwright npm ci --no-audit --no-fund
   dc up -d --wait php database oidc
-  dc up -d node
+  dc up -d node gotenberg
   until [ -f public/build/entrypoints.json ] && curl -sf -o /dev/null "http://localhost:$DEV_SERVER_PORT/build/entrypoints.json"; do
     dc ps --status exited --services | grep -q node && die "node container exited: $(dc logs --tail 20 node)"
     sleep 3

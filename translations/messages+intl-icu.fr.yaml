@@ -57,3 +57,17 @@ commission:
     document:
         quote: 'Devis'
         invoice: 'Facture'
+    pdf:
+        late_penalties: 'Taux de pénalités de retard : {rate}. Indemnité forfaitaire pour frais de recouvrement : 40 €.'
+        replaces: 'Annule et remplace la facture n° {number}'
+        siret: 'SIRET : {siret}'
+        vat_number: 'N° de TVA intracommunautaire : {number}'
+    sample:
+        seller_name: 'Camille Martin EI'
+        seller_address: "4 rue du Parc\n59800 Lille"
+        vat_mention: 'TVA non applicable, art. L. 223 et s. du code des impositions sur les biens et services (CIBS)'
+        payment_terms: 'Virement à 30 jours. Escompte pour paiement anticipé : néant'
+        customer_name: 'Librairie & Compagnie'
+        title: 'Affiches d’automne'
+        first_line: 'Création de l’affiche'
+        second_line: 'Tirage A3'

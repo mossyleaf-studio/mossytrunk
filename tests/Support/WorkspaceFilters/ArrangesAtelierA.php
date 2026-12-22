@@ -11,12 +11,16 @@ use App\Commission\Application\CreateCommission\CreateCommission;
 use App\Commission\Application\CreateCommission\CreateCommissionHandler;
 use App\Commission\Application\CreateCustomer\CreateCustomer;
 use App\Commission\Application\CreateCustomer\CreateCustomerHandler;
+use App\Commission\Application\DefineDocumentSettings\DefineDocumentSettingsHandler;
+use App\Commission\Application\GenerateDocument\GenerateDocumentHandler;
+use App\Commission\Application\UploadTemplate\UploadTemplateHandler;
 use App\Commission\Domain\BillingAddress;
 use App\Commission\Domain\BusinessDetails;
 use App\Commission\Domain\CommissionItem;
 use App\Commission\Domain\ContactDetails;
 use App\Commission\Domain\CustomerKind;
 use App\Commission\Domain\DocumentKind;
+use App\Commission\Domain\SellerDetails;
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\CreateDesign\CreateDesignHandler;
@@ -124,6 +128,10 @@ trait ArrangesAtelierA
         $customer = (string) $container->get(CreateCustomerHandler::class)(new CreateCustomer(CustomerKind::Private, 'Camille Roux', new ContactDetails(), new BillingAddress(), new BusinessDetails()))->id();
         $commission = (string) $container->get(CreateCommissionHandler::class)(new CreateCommission($customer, 'Portrait', new \DateTimeImmutable('2030-03-02'), null, [new CommissionItem('Portrait', 1, Money::cents(4_500))]))->id();
         $container->get(AttachDocumentHandler::class)($commission, DocumentKind::Quote, '%PDF-1.7');
+        $container->get(DefineDocumentSettingsHandler::class)(new SellerDetails('Lou EI', '1 rue', '12345678900012', 'TVA', 'comptant'), 1);
+        $container->get(UploadTemplateHandler::class)(DocumentKind::Invoice, (string) file_get_contents(\dirname(__DIR__, 3).'/src/Commission/Infrastructure/Document/example.fr.docx'));
+        $invoiced = (string) $container->get(CreateCommissionHandler::class)(new CreateCommission((string) $container->get(CreateCustomerHandler::class)(new CreateCustomer(CustomerKind::Private, 'Noa', new ContactDetails(), new BillingAddress('1 rue', '59000', 'Lille'), new BusinessDetails()))->id(), 'Fresque', new \DateTimeImmutable('2030-03-02'), null, [new CommissionItem('Fresque', 1, Money::cents(4_500))]))->id();
+        $container->get(GenerateDocumentHandler::class)($invoiced, DocumentKind::Invoice);
 
         $entityManager = $container->get(EntityManagerInterface::class);
         $workspace = $entityManager->getRepository(Workspace::class)->findOneBy(['name' => 'Atelier A']);
@@ -149,7 +157,7 @@ trait ArrangesAtelierA
             'item' => (string) $unlinked->id(),
             'connection' => (string) $connection->id(),
             'declined' => Ulid::fromString($declined)->toBase32(),
-        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'gabarit', 'customer', 'commission'));
+        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'gabarit', 'customer', 'commission', 'invoiced'));
     }
 
     /**

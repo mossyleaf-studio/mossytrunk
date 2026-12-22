@@ -3,14 +3,15 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
+import IssuedInvoices from './IssuedInvoices.vue';
 import { useCommissionDocuments } from '../../composables/useCommissionDocuments.ts';
 import { useMutation } from '../../composables/useMutation.ts';
-import type { DocumentKind } from '../../types/commission.ts';
+import type { DocumentKind, IssuedInvoice } from '../../types/commission.ts';
 
-const props = defineProps<{ commissionId: string; documents: DocumentKind[]; reload: () => Promise<unknown> }>();
+const props = defineProps<{ commissionId: string; documents: DocumentKind[]; invoices: IssuedInvoice[]; paid: boolean; reload: () => Promise<unknown> }>();
 
 const { t } = useI18n();
-const { url, attach, detach } = useCommissionDocuments();
+const { url, attach, detach, generate } = useCommissionDocuments();
 const { run, busy } = useMutation({ reload: () => props.reload() });
 const kinds: DocumentKind[] = ['quote', 'invoice'];
 const pickers: Partial<Record<DocumentKind, HTMLInputElement>> = {};
@@ -29,6 +30,13 @@ async function picked(kind: DocumentKind, event: Event) {
     await run(() => attach(props.commissionId, kind, file), t(`commissions.documents.${kind}.${done}`));
 }
 
+const issued = (kind: DocumentKind) => kind === 'invoice' && props.invoices.length > 0;
+const onGenerate = (kind: DocumentKind) => run(() => generate(props.commissionId, kind), t(`commissions.documents.${kind}.generated`));
+const stateOf = (kind: DocumentKind) => {
+    if (props.documents.includes(kind)) return 'commissions.documents.attached';
+    return issued(kind) ? 'commissions.documents.issued.state' : 'commissions.documents.missing';
+};
+
 const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, kind), t(`commissions.documents.${kind}.removed`));
 </script>
 
@@ -38,9 +46,24 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
             <li v-for="kind in kinds" :key="kind" class="commission-documents__row">
                 <div class="commission-documents__body">
                     <p class="commission-documents__name">{{ t(`commissions.documents.${kind}.name`) }}</p>
-                    <p class="commission-documents__state">{{ t(documents.includes(kind) ? 'commissions.documents.attached' : 'commissions.documents.missing') }}</p>
+                    <p class="commission-documents__state">{{ t(stateOf(kind)) }}</p>
                 </div>
                 <div class="commission-documents__actions">
+                    <ConfirmButton
+                        v-if="kind === 'invoice' && !(paid && issued(kind))"
+                        variant="secondary"
+                        :label="t(issued(kind) ? 'commissions.documents.issued.replace' : 'commissions.documents.invoice.generate')"
+                        :message="t(issued(kind) ? 'commissions.documents.issued.replaceMessage' : 'commissions.documents.invoice.generateMessage')"
+                        @confirm="onGenerate(kind)"
+                    />
+                    <ConfirmButton
+                        v-else-if="kind === 'quote' && documents.includes(kind)"
+                        variant="secondary"
+                        :label="t('commissions.documents.quote.generate')"
+                        :message="t('commissions.documents.quote.generateMessage')"
+                        @confirm="onGenerate(kind)"
+                    />
+                    <BaseButton v-else-if="kind === 'quote'" variant="secondary" :disabled="busy" @click="onGenerate(kind)">{{ t('commissions.documents.quote.generate') }}</BaseButton>
                     <template v-if="documents.includes(kind)">
                         <BaseButton variant="secondary" :href="url(commissionId, kind)" download data-turbo="false">{{ t(`commissions.documents.${kind}.download`) }}</BaseButton>
                         <ConfirmButton
@@ -68,6 +91,7 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
                         @change="picked(kind, $event)"
                     >
                 </div>
+                <IssuedInvoices v-if="issued(kind)" class="commission-documents__issued" :commission-id="commissionId" :invoices="invoices" />
             </li>
         </ul>
     </BaseCard>
@@ -82,4 +106,5 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
 .commission-documents__state { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 .commission-documents__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .commission-documents__picker { display: none; }
+.commission-documents__issued { flex-basis: 100%; }
 </style>

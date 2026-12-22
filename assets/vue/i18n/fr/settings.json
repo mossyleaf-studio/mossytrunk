@@ -200,5 +200,53 @@
             "label": "Me demander",
             "description": "La commande attend que vous associiez l'article à un produit."
         }
+    },
+    "documents": {
+        "title": "Devis et factures",
+        "seller": "Vos coordonnées",
+        "sellerName": "Nom",
+        "sellerNameHint": "Avec « EI » ou « Entrepreneur individuel ».",
+        "sellerAddress": "Adresse",
+        "sellerSiret": "SIRET",
+        "vatMention": "Mention de TVA",
+        "vatMentionHint": "En franchise : « TVA non applicable, art. L. 223 et s. du code des impositions sur les biens et services (CIBS) ».",
+        "payment": "Paiement et numérotation",
+        "paymentTerms": "Conditions de paiement",
+        "paymentTermsHint": "Par exemple : « Virement. Escompte pour paiement anticipé : néant ».",
+        "paymentDays": "Délai de paiement (jours)",
+        "latePenaltyRate": "Taux des pénalités de retard",
+        "latePenaltyRateHint": "Exigé sur les factures aux entreprises.",
+        "firstInvoiceNumber": "Premier numéro de facture",
+        "firstInvoiceNumberHint": "Pour suivre des factures déjà émises ailleurs.",
+        "firstInvoiceNumberLocked": "Une facture a été émise : le premier numéro ne change plus.",
+        "wholeNumber": "Saisissez un nombre entier.",
+        "save": "Enregistrer les coordonnées",
+        "saved": "Coordonnées enregistrées.",
+        "templates": {
+            "intro": "Un fichier Word (.docx) avec des emplacements comme {'${customer.name}'}. Partez du modèle d’exemple ; intégrer les polices dans le fichier évite qu’elles soient remplacées.",
+            "example": "Télécharger le modèle d’exemple",
+            "ready": "Modèle enregistré",
+            "missing": "Aucun modèle",
+            "previewLoading": "Préparation de l’aperçu…",
+            "previewTitle": "Aperçu avec des données d’exemple",
+            "downloadPreview": "Télécharger l’aperçu",
+            "missingFonts": "Ces polices manquent sur le serveur et sont remplacées, ce qui peut déplacer la mise en page : {fonts}. Les intégrer dans le fichier Word l’évite.",
+            "quote": {
+                "name": "Modèle de devis",
+                "add": "Ajouter un modèle de devis",
+                "replace": "Remplacer le modèle de devis",
+                "preview": "Aperçu du devis",
+                "file": "Fichier Word du devis",
+                "uploaded": "Modèle de devis enregistré."
+            },
+            "invoice": {
+                "name": "Modèle de facture",
+                "add": "Ajouter un modèle de facture",
+                "replace": "Remplacer le modèle de facture",
+                "preview": "Aperçu de la facture",
+                "file": "Fichier Word de la facture",
+                "uploaded": "Modèle de facture enregistré."
+            }
+        }
     }
 }

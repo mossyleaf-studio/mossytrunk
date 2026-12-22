@@ -31,8 +31,9 @@ final readonly class DoctrineCommissionDocumentRepository implements CommissionD
     {
         $document = $this->ofCommission($commissionId)
             ->select('d')
-            ->andWhere('d.kind = :kind')
+            ->andWhere('d.kind = :kind AND (d.kind = :quote OR d.number IS NULL)')
             ->setParameter('kind', $kind->value)
+            ->setParameter('quote', DocumentKind::Quote->value)
             ->getQuery()
             ->getOneOrNullResult();
 
@@ -47,9 +48,29 @@ final readonly class DoctrineCommissionDocumentRepository implements CommissionD
     public function kindsOf(Ulid $commissionId): array
     {
         /** @var list<array{kind: DocumentKind}> $rows */
-        $rows = $this->ofCommission($commissionId)->select('d.kind')->getQuery()->getArrayResult();
+        $rows = $this->ofCommission($commissionId)
+            ->select('d.kind')
+            ->andWhere('d.kind = :quote OR d.number IS NULL')
+            ->setParameter('quote', DocumentKind::Quote->value)
+            ->getQuery()
+            ->getArrayResult();
 
         return array_column($rows, 'kind');
+    }
+
+    public function issuedInvoices(Ulid $commissionId): array
+    {
+        /** @var list<CommissionDocument> $invoices */
+        $invoices = $this->ofCommission($commissionId)
+            ->select('d')
+            ->andWhere('d.kind = :kind AND d.number IS NOT NULL')
+            ->setParameter('kind', DocumentKind::Invoice->value)
+            ->orderBy('d.number', 'ASC')
+            ->addOrderBy('d.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $invoices;
     }
 
     public function remove(CommissionDocument $document): void

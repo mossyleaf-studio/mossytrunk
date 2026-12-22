@@ -99,7 +99,8 @@
         "OIDC_TOKEN_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
         "OIDC_USERINFO_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
         "OIDC_LOGOUT_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
-        "ASSETS_DIR": "defaults to build in config/services.yaml parameters; e2e and .env.test override it"
+        "ASSETS_DIR": "defaults to build in config/services.yaml parameters; e2e and .env.test override it",
+        "GOTENBERG_URL": "the image's .env points at the gotenberg service of deploy/compose.yaml"
     },
     "singleWriter": [
         {
@@ -245,7 +246,6 @@
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 70,
         "src/Product/Domain/Product.php": 289,
-        "tests/Functional/Identity/Application/WorkspaceFiltersTest.php":      310,
         "tests/Functional/Integration/Presentation/Api/ServicesApiTest.php": 452,
         "tests/Functional/Order/Presentation/Api/OrderApiTest.php": 331,
         "tests/Functional/Planning/Application/PlanningUseCasesTest.php": 456,
