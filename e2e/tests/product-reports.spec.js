@@ -44,7 +44,7 @@ test('the product report ranks what sold and opens its decision sheet', async ({
 for (const width of [1440, 1280, 1024, 390]) {
     test(`the palmarès with its sheet open does not overflow at ${width} wide`, async ({ page, request }) => {
         const event = await createEvent(request);
-        const product = await createProduct(request, { name: unique('Carte'), sellingPrice: 500 });
+        const product = await createProduct(request, { name: unique(width === 390 ? 'Carte Wanderlustkalender' : 'Carte'), sellingPrice: 500 });
         await restock(request, product, { quantity: 20, totalPaid: 2_000 });
         await request.post('/api/orders', { data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: product.id, variant: null, quantity: 3 }] } });
         await page.setViewportSize({ width, height: 900 });
