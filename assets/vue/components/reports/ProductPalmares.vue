@@ -229,7 +229,7 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
     .palmares__head .palmares__figure,
     .palmares__head > :nth-child(5) { display: none; }
     .palmares__row { padding-block: var(--space-2); }
-    .palmares__name { white-space: normal; }
+    .palmares__name { overflow-wrap: anywhere; white-space: normal; }
     .palmares__track { grid-column: 2 / 4; grid-row: 2; }
     .palmares__row .palmares__figure { grid-column: 4; grid-row: 2; }
 }
