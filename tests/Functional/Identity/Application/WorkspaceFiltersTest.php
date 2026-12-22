@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Identity\Application;
 
+use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineArtistAuthorDeclarationRepository;
+use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineCommissionReceipts;
 use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineOrdersExport;
 use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineUrssafDeclarationRepository;
 use App\Commission\Domain\Customer;
@@ -112,32 +114,30 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineCommissionSummaries::list' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCommissionSummaries::class)->list()];
         yield 'DoctrineCustomerRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCustomerRepository::class)->get(self::ulid($w('customer')))];
         yield 'DoctrineCustomerRepository::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCustomerRepository::class)->all()];
+        yield 'DoctrineArtistAuthorDeclarationRepository::find' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineArtistAuthorDeclarationRepository::class)->find(2025)];
+        yield 'DoctrineArtistAuthorDeclarationRepository::byYear' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineArtistAuthorDeclarationRepository::class)->byYear()];
+        yield 'DoctrineCommissionReceipts::ofWorkspace' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCommissionReceipts::class)->ofWorkspace()];
         yield 'DoctrineOrdersExport::within' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineOrdersExport::class)->within(DateRange::year(2030))];
         yield 'DoctrineUrssafDeclarationRepository::find' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineUrssafDeclarationRepository::class)->find('2026-07')];
         yield 'DoctrineUrssafDeclarationRepository::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineUrssafDeclarationRepository::class)->all()];
-
         yield 'DoctrineImportedOrders::importedExternalIds' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineImportedOrders::class)->importedExternalIds('sumup', ['TFAKE0001'])];
         yield 'DoctrineImportedOrders::latestImportedPlacedAt' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineImportedOrders::class)->latestImportedPlacedAt('sumup')];
         yield 'DoctrineImportedOrders::awaitingSaleFees' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineImportedOrders::class)->awaitingSaleFees('sumup')];
         yield 'DoctrineImportedOrders::importedAsOneOf' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineImportedOrders::class)->importedAsOneOf('sumup', ['TFAKE0001'])];
         yield 'DoctrineOrdersToCheck::ofEvent' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrdersToCheck::class)->ofEvent(self::ulid($w('event')))];
-
         yield 'DoctrineCatalogueAlerts::counts' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCatalogueAlerts::class)->counts()->article->withoutCost + $c->get(DoctrineCatalogueAlerts::class)->counts()->article->lowStock];
         yield 'DoctrineProductMovementLedger::sales' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductMovementLedger::class)->sales(self::ulid($w('product')), static fn (string $source): string => $source)];
         yield 'DoctrineProductMovementLedger::supplies' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductMovementLedger::class)->supplies(self::ulid($w('sleeve')))];
         yield 'DoctrineProductMovementLedger::losses' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductMovementLedger::class)->losses(self::ulid($w('product')))];
         yield 'DoctrineProductTypeNames::of' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductTypeNames::class)->of([self::ulid($w('product'))])];
         yield 'DbalArticleNames::of' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DbalArticleNames::class)->of([self::ulid($w('product'))])];
-
         yield 'DoctrineExternalItemRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineExternalItemRepository::class)->get(self::ulid($w('item')))];
         yield 'DoctrineExternalItemRepository::ofService' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineExternalItemRepository::class)->ofService('etsy')];
         yield 'DoctrineExternalItemRepository::unlinkedCount' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineExternalItemRepository::class)->unlinkedCount('etsy')];
         yield 'DoctrineExternalItemRepository::linkedTo' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineExternalItemRepository::class)->linkedTo(self::ulid($w('product')))];
-
         yield 'DoctrineGabaritRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineGabaritRepository::class)->get(self::ulid($w('gabarit')))];
         yield 'DoctrineGabaritRepository::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineGabaritRepository::class)->all()];
         yield 'DoctrineGabaritRepository::ofType' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineGabaritRepository::class)->ofType(self::reference($c, ProductType::class, $w('type')))];
-
         yield 'DoctrineDesignCollectionRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignCollectionRepository::class)->get(self::ulid($w('collection')))];
         yield 'DoctrineDesignCollectionRepository::findByIds' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignCollectionRepository::class)->findByIds([self::ulid($w('collection'))])];
         yield 'DoctrineDesignCollectionRepository::all' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignCollectionRepository::class)->all()];

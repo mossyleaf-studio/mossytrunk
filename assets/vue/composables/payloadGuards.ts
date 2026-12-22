@@ -1,3 +1,4 @@
+import type { ArtistAuthorOverview } from '../types/accounting.ts';
 import type { Commission, CommissionSummary } from '../types/commission.ts';
 import type { Order, OrderSummary } from '../types/order.ts';
 import type { Product, ProductDetail, StockHistoryItem } from '../types/product.ts';
@@ -65,3 +66,7 @@ export const isCommission: Guard<Commission> = (data): data is Commission => isF
     && itemsOf(data, 'lines', ['quantity', 'unitPrice', 'total'])
     && Array.isArray(data.documents)
     && data.documents.every((kind) => kind === 'quote' || kind === 'invoice');
+
+export const isArtistAuthorOverview: Guard<ArtistAuthorOverview> = (data): data is ArtistAuthorOverview => isFields(data)
+    && Array.isArray(data.years)
+    && data.years.every((year) => isFields(year) && hasAmounts(year, ['year', 'income']) && itemsOf(year, 'commissions', ['total']));

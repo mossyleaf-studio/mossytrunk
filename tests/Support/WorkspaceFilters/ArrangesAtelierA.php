@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support\WorkspaceFilters;
 
+use App\Accounting\Application\DeclareArtistAuthorYear\DeclareArtistAuthorYearHandler;
 use App\Accounting\Application\DeclarePeriod\DeclarePeriodHandler;
 use App\Commission\Application\AttachDocument\AttachDocumentHandler;
 use App\Commission\Application\CreateCommission\CreateCommission;
@@ -119,6 +120,7 @@ trait ArrangesAtelierA
         $lines = $container->get(GetSupplierOrderHandler::class)($supplierOrder)->lines;
         $container->get(ReceiveSupplierOrderHandler::class)($supplierOrder, [$lines[0]['id'] => 10]);
         $container->get(DeclarePeriodHandler::class)('2026-07');
+        $container->get(DeclareArtistAuthorYearHandler::class)(2025);
         $container->get(ChangeReferenceFormatHandler::class)(new ChangeReferenceFormat(ReferenceKind::Order, 'A-{number}', false));
         ExternalSales::connect($container->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']);
         $container->get(ImportSalesHandler::class)('sumup');

@@ -28,6 +28,15 @@ enum DeclarationStatus: string
         };
     }
 
+    public static function ofYear(int $year, Money $income, ?ArtistAuthorDeclaration $declaration, \DateTimeImmutable $today): self
+    {
+        return match (true) {
+            null !== $declaration => $declaration->income()->equals($income) ? self::Declared : self::Changed,
+            ArtistAuthorDeclaration::isOver($year, $today) => self::Due,
+            default => self::Current,
+        };
+    }
+
     public function isPending(): bool
     {
         return \in_array($this, [self::Due, self::Late, self::Changed], true);

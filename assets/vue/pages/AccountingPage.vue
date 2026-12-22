@@ -5,6 +5,7 @@ import { ToggleGroupItem } from 'reka-ui';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseSelect from '../components/ui/BaseSelect.vue';
+import ArtistAuthorSection from '../components/accounting/ArtistAuthorSection.vue';
 import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
 import MoneyAmount from '../components/ui/MoneyAmount.vue';
 import DeclarationSlip from '../components/accounting/DeclarationSlip.vue';
@@ -13,10 +14,14 @@ import PeriodLedger from '../components/accounting/PeriodLedger.vue';
 import StockPotential from '../components/stock/StockPotential.vue';
 import type { DeclarationPeriod } from '../types/accounting.ts';
 import { periodLabel, periodOf, useAccounting } from '../composables/useAccounting.ts';
+import { useArtistAuthor } from '../composables/useArtistAuthor.ts';
+import { firstError } from '../composables/loadErrors.ts';
 import { useMutation } from '../composables/useMutation.ts';
 
 const { t } = useI18n();
 const { overview, potential, loadError, load, loadPotential, setPeriodicity, declare, withdraw, exportUrl } = useAccounting();
+const { artist, artistError, loadArtist, declareYear, withdrawYear } = useArtistAuthor();
+const failure = firstError(loadError, artistError);
 const { run, busy: saving } = useMutation({ reload: () => reload() });
 
 const selectedKey = ref<string | null>(null);
@@ -28,12 +33,12 @@ const selected = computed(() => allPeriods.value.find((period) => period.key ===
 const otherPending = computed(() => (overview.value?.pending ?? []).filter((period) => period.key !== selected.value?.key));
 
 async function reload(year = overview.value?.year) {
-    await load(year);
+    await Promise.all([load(year), loadArtist()]);
 }
 
 async function onYear(year: string | number) {
     selectedKey.value = null;
-    await reload(Number(year));
+    await load(Number(year));
 }
 
 async function onPeriodicity(periodicity: string | number) {
@@ -49,13 +54,21 @@ async function onWithdraw(period: DeclarationPeriod) {
     await run(() => withdraw(period.key), t('accounting.toast.withdrawn', { period: periodOf(period) }));
 }
 
-const loadAll = () => Promise.all([load(), loadPotential()]);
+async function onDeclareYear(year: number) {
+    await run(() => declareYear(year), t('accounting.artist.toast.declared', { year }));
+}
+
+async function onWithdrawYear(year: number) {
+    await run(() => withdrawYear(year), t('accounting.artist.toast.withdrawn', { year }));
+}
+
+const loadAll = () => Promise.all([load(), loadPotential(), loadArtist()]);
 
 onMounted(loadAll);
 </script>
 
 <template>
-    <AppLayout :title="t('accounting.title')" :failure="loadError" @retry="loadAll">
+    <AppLayout :title="t('accounting.title')" :failure="failure" @retry="loadAll">
         <template #actions>
             <template v-if="overview">
                 <ChoiceGroup :model-value="overview.periodicity" class="accounting-page__periodicity" :aria-label="t('accounting.periodicity.label')" @update:model-value="onPeriodicity">
@@ -93,6 +106,8 @@ onMounted(loadAll);
                     <OrdersExport :url-for="exportUrl" />
                 </BaseCard>
             </div>
+
+            <ArtistAuthorSection v-if="artist?.years.length" :years="artist.years" :saving="saving" :error="artistError ?? undefined" @retry="loadArtist" @declare="onDeclareYear" @withdraw="onWithdrawYear" />
         </div>
     </AppLayout>
 </template>
