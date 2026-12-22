@@ -250,6 +250,12 @@
     "dataTable": {
         "assets/vue/components/purchasing/SupplierOrderLineRows.vue": "editable lines in a form, not a read-only table of data"
     },
+    "workspaceReaders": {
+        "WorkspaceScope::workspace": "returns the current workspace itself, it reads no data"
+    },
+    "workspaceSql": {
+        "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php": "relabels by product ids the caller loaded through the workspace scope"
+    },
     "paramLimits": {
         "src/Product/Application/BatchUpdateProducts/BatchUpdateProductsHandler.php::__construct": 8,
         "src/Product/Application/UpdateProduct/UpdateProductHandler.php::__construct": 8
