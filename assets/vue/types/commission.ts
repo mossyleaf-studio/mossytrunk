@@ -1,0 +1,29 @@
+import type { Cents } from '../composables/cents.ts';
+
+export interface CommissionPayload {
+    customerId: string;
+    title: string;
+    date: string;
+    note: string | null;
+    lines: { name: string; quantity: number; unitPrice: number | null }[];
+}
+
+export interface CommissionSummary {
+    id: string;
+    date: string;
+    customerName: string;
+    title: string;
+    total: Cents;
+    paidOn: string | null;
+}
+
+export interface Commission {
+    id: string;
+    customer: { id: string; name: string };
+    title: string;
+    date: string;
+    note: string | null;
+    paidOn: string | null;
+    lines: { name: string; quantity: number; unitPrice: Cents; total: Cents }[];
+    total: Cents;
+}

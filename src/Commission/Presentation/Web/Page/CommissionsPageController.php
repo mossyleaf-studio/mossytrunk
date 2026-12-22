@@ -19,6 +19,6 @@ final readonly class CommissionsPageController
 
     public function __invoke(): Response
     {
-        return $this->page->render('CommissionsPage', 'commissions', preload: ['/api/customers']);
+        return $this->page->render('CommissionsPage', 'commissions', preload: ['/api/commissions', '/api/customers']);
     }
 }

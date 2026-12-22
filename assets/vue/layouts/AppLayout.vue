@@ -91,7 +91,7 @@ const emit = defineEmits<{ retry: [] }>();
 .app-layout__row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
 .app-layout__titles { flex: 1 1 auto; min-width: 0; }
 .app-layout__titleline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.app-layout__title { margin: 0; }
+.app-layout__title { margin: 0; overflow-wrap: anywhere; }
 .app-layout__meta { margin-top: var(--space-2); color: var(--color-muted); font-size: var(--font-size-md); }
 .app-layout__actions { display: flex; flex: none; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 .app-layout__actions :deep(.button--delete) { margin-right: var(--space-4); }

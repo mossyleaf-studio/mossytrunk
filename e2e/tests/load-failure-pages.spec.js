@@ -12,7 +12,8 @@ const pages = [
     ['accounting', '/accounting', '**/api/accounting/urssaf*'],
     ['designs', '/designs', '**/api/designs'],
     ['channels', '/channels', '**/api/sales-channels', (page) => [page.getByText('Aucun canal.')]],
-    ['commissions', '/commissions', '**/api/customers', (page) => [page.getByText('Aucun client.')]],
+    ['commissions', '/commissions', '**/api/commissions', (page) => [page.getByText('Aucune commission.')]],
+    ['customers', '/commissions', '**/api/customers', (page) => [page.getByText('Aucun client.')]],
     ['product reports', '/reports/products', '**/api/reports/products?*'],
     ['settings', '/settings', '**/api/references/formats', (page) => [page.getByRole('heading', { name: 'Références' })]],
     ['changelog', '/settings/changelog', '**/api/changelog'],
@@ -24,6 +25,7 @@ const details = [
     ['event', `/events/${missing}`, `**/api/events/${missing}`, 'Marchés & salons', '/events'],
     ['supplier order', `/supplier-orders/${missing}`, `**/api/supplier-orders/${missing}`, 'Commandes fournisseurs', '/supplier-orders'],
     ['design', `/designs/${missing}`, `**/api/designs/${missing}`, 'Créations', '/designs'],
+    ['commission', `/commissions/${missing}`, `**/api/commissions/${missing}`, 'Commissions', '/commissions'],
     ['channel', `/channels/${missing}`, `**/api/sales-channels/${missing}`, 'Canaux de vente', '/channels'],
 ];
 

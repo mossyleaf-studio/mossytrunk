@@ -1,3 +1,4 @@
+import type { Commission, CommissionSummary } from '../types/commission.ts';
 import type { Order, OrderSummary } from '../types/order.ts';
 import type { Product, ProductDetail, StockHistoryItem } from '../types/product.ts';
 import type { SupplierOrder } from '../types/supplierOrder.ts';
@@ -51,3 +52,14 @@ export const isSupplierOrder: Guard<SupplierOrder> = (data): data is SupplierOrd
     && itemsOf(data, 'lines', ['totalPrice', 'landedCost']);
 
 export const isSupplierOrders = listOf(isSupplierOrder);
+
+const isCommissionSummary: Guard<CommissionSummary> = (data): data is CommissionSummary => isFields(data)
+    && hasTexts(data, ['id', 'date', 'title', 'customerName'])
+    && hasAmounts(data, ['total']);
+
+export const isCommissionSummaries = listOf(isCommissionSummary);
+
+export const isCommission: Guard<Commission> = (data): data is Commission => isFields(data)
+    && hasTexts(data, ['id', 'date', 'title'])
+    && hasAmounts(data, ['total'])
+    && itemsOf(data, 'lines', ['quantity', 'unitPrice', 'total']);
