@@ -86,6 +86,7 @@ integration:
     secret_needed_again: '“{name, select, api_key {API key} shared_secret {Shared secret} token {Token} other {{name}}}” must be typed again: the saved value went with the previous site address.'
     service_not_added: '{service} is not added: add it in Settings › Connected services.'
     unreadable_catalogue: 'This file is not a readable {service} catalogue: export it from {service} as CSV.'
+    catalogue_too_large: 'This file is too large: a {service} catalogue cannot exceed {max} MB.'
     empty_catalogue: 'No product to publish to {service}: the whole catalogue of the shop would be withdrawn. Check that you are in the right workspace and that your products are not archived.'
     catalogue_refused: '{service} refused the catalogue: {reason}'
     missing_permission: '{service} did not allow this action: connect the shop again in Settings › Connected services to grant access to listings.'
