@@ -59,6 +59,7 @@ export interface Order {
     channelCosts: Cents;
     note: string | null;
     cancelled: boolean;
+    refundAtSource: { url: string | null } | null;
 }
 
 export interface OrderSummary {

@@ -23,6 +23,7 @@ import SupplyForm from '../components/orders/SupplyForm.vue';
 import PaymentMethod from '../components/orders/PaymentMethod.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
 import BackLink from '../components/ui/BackLink.vue';
+import Notice from '../components/ui/Notice.vue';
 import { formatCents } from '../composables/useMoney.ts';
 import type { OrderDiscount, OrderLine, OrderSupply } from '../types/order.ts';
 import { useOrder } from '../composables/useOrders.ts';
@@ -139,7 +140,7 @@ onMounted(reload);
             />
             <BaseButton v-if="order && !order.refundedAt" variant="secondary" @click="mergeOpen = true">{{ t('orders.merge.open') }}</BaseButton>
             <ConfirmButton
-                v-if="order && !order.refundedAt"
+                v-if="order && !order.refundedAt && !order.refundAtSource"
                 :label="t('orders.detail.refund')"
                 :title="t('orders.detail.refundTitle', { reference: order.reference })"
                 :consequence="refundConsequence"
@@ -158,6 +159,10 @@ onMounted(reload);
         </template>
 
         <div v-if="order" class="order-detail-page">
+            <Notice v-if="!order.refundedAt && order.refundAtSource">
+                {{ t('orders.detail.refundAtSource') }}
+                <a v-if="order.refundAtSource.url" class="order-detail-page__site-link" :href="order.refundAtSource.url" target="_blank" rel="noopener">{{ t('orders.detail.siteOrders') }}</a>
+            </Notice>
             <div class="order-detail-page__grid">
                 <div class="order-detail-page__main">
                     <BaseCard :title="t('orders.detail.items')">
@@ -236,6 +241,7 @@ onMounted(reload);
 .order-detail-page { display: flex; flex-direction: column; gap: var(--space-4); }
 .order-detail-page__grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-4); align-items: start; }
 .order-detail-page__hint { margin: var(--space-2) 0 0; color: var(--color-muted); font-size: var(--font-size-md); }
+.order-detail-page__site-link { color: inherit; font-weight: 600; }
 .order-detail-page__main, .order-detail-page__side, .order-detail-page__summary { display: flex; flex-direction: column; gap: var(--space-4); }
 .order-detail-page__meta { color: var(--color-muted); font-size: var(--font-size-md); }
 

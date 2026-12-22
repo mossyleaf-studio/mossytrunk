@@ -50,6 +50,9 @@ test('add the website in the connected services and import the orders of its sho
     await expect(page.getByRole('row').filter({ hasText: 'Print Forêt du site — A4' })).toContainText('18,00');
     await expect(page.getByText('Frais de port')).toBeVisible();
     await expect(page.getByTestId('order-total')).toContainText('30,50');
+    await expect(page.getByRole('button', { name: 'Rembourser' })).toHaveCount(0);
+    await expect(page.getByText('Cette commande se rembourse sur le site')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Commandes du site' })).toHaveAttribute('href', 'https://boutique.exemple.fr/admin/orders');
 });
 
 test('publish the catalogue to the website after importing the sales of its shop', async ({ page, request }) => {

@@ -13,6 +13,7 @@ use App\Order\Application\GetOrder\OrderView;
 use App\Order\Application\ListOrders\ListOrdersHandler;
 use App\Order\Application\ListOrders\OrderSummaryView;
 use App\Order\Application\MergeOrders\MergeOrdersHandler;
+use App\Order\Application\RefundOrder\RefundOrderHandler;
 use App\Order\Domain\PaymentMethod;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Sales\Application\CreateChannel\CreateChannelHandler;
@@ -27,6 +28,19 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class ImportSumUpSalesTest extends KernelTestCase
 {
     use ImportsSumUpSales;
+
+    public function testAnImportedOrderCanBeRefundedHere(): void
+    {
+        $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
+        $this->import();
+        $id = self::getContainer()->get(ListOrdersHandler::class)()[0]->id;
+
+        self::getContainer()->get(RefundOrderHandler::class)($id);
+
+        $order = self::getContainer()->get(GetOrderHandler::class)($id);
+        self::assertNull($order->refundAtSource);
+        self::assertNotNull($order->refundedAt);
+    }
 
     public function testRequiresSumUpToBeAddedToTheWorkspace(): void
     {
