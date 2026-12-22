@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Integration\Presentation\Api;
+namespace App\Shared\Presentation\Api;
 
-use App\Integration\Application\ListChangelog\ListChangelogHandler;
+use App\Shared\Application\ListChangelog\ListChangelogHandler;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
