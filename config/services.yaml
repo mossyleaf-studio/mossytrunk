@@ -37,6 +37,7 @@ services:
     App\Integration\Infrastructure\Connector\Website\WebsiteGateway: '@App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway'
 
     App\Shared\Application\Changelog\PublishedReleases: '@App\Shared\Infrastructure\Github\GithubReleases'
+    App\Commission\Application\Document\PdfConverter: '@App\Commission\Infrastructure\Document\GotenbergPdfConverter'
 
     app.website.client:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
@@ -103,6 +104,14 @@ when@test:
         App\Shared\Infrastructure\Github\FakeGithubReleases:
             autowire: true
             autoconfigure: false
+            public: true
+        App\Commission\Application\Document\PdfConverter: '@App\Commission\Infrastructure\Document\FakePdfConverter'
+        App\Commission\Infrastructure\Document\FakePdfConverter:
+            autowire: true
+            autoconfigure: false
+            public: true
+        App\Commission\Infrastructure\Document\GotenbergPdfConverter:
+            autowire: true
             public: true
         App\Tests\Support\EndToEndSessionStorageFactory:
             arguments:

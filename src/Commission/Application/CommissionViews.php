@@ -15,6 +15,6 @@ final readonly class CommissionViews
 
     public function of(Commission $commission): CommissionView
     {
-        return CommissionView::of($commission, $this->documents->kindsOf($commission->id()));
+        return CommissionView::of($commission, $this->documents->kindsOf($commission->id()), $this->documents->issuedInvoices($commission->id()));
     }
 }

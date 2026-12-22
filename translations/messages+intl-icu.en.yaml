@@ -57,3 +57,17 @@ commission:
     document:
         quote: 'Quote'
         invoice: 'Invoice'
+    pdf:
+        late_penalties: 'Late-payment penalty rate: {rate}. Fixed compensation for recovery costs: €40.'
+        replaces: 'Cancels and replaces invoice no. {number}'
+        siret: 'SIRET: {siret}'
+        vat_number: 'VAT number: {number}'
+    sample:
+        seller_name: 'Camille Martin EI'
+        seller_address: "4 rue du Parc\n59800 Lille"
+        vat_mention: 'TVA non applicable, art. L. 223 et s. du code des impositions sur les biens et services (CIBS)'
+        payment_terms: 'Bank transfer within 30 days'
+        customer_name: 'Bookshop & Co'
+        title: 'Autumn posters'
+        first_line: 'Poster design'
+        second_line: 'A3 print'

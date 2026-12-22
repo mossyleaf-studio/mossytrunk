@@ -8,6 +8,7 @@ services:
   php:
     image: mossytrunk-dev
     build: .
+    networks: [default, converter]
     healthcheck: *php-healthcheck
     depends_on:
       database:
@@ -84,6 +85,18 @@ services:
     ports:
       - "${OIDC_PORT:-8092}:8080"
 
+  gotenberg:
+    image: gotenberg/gotenberg:9.16.0-libreoffice
+    command:
+      - gotenberg
+      - --libreoffice-idle-shutdown-timeout=5m
+      - --libreoffice-deny-private-ips=true
+      - --libreoffice-deny-public-ips=true
+      - --api-disable-download-from=true
+      - --webhook-disable=true
+    mem_limit: 768m
+    networks: [converter]
+
   database:
     image: postgres:18-alpine
     environment:
@@ -99,6 +112,10 @@ services:
       start_interval: 1s
     volumes:
       - database_data:/var/lib/postgresql:rw
+
+networks:
+  converter:
+    internal: true
 
 volumes:
   database_data:

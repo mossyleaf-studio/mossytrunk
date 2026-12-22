@@ -4,6 +4,19 @@ declare(strict_types=1);
 
 namespace App\Tests\Support\Concurrency;
 
+use App\Commission\Application\CreateCommission\CreateCommission;
+use App\Commission\Application\CreateCommission\CreateCommissionHandler;
+use App\Commission\Application\CreateCustomer\CreateCustomer;
+use App\Commission\Application\CreateCustomer\CreateCustomerHandler;
+use App\Commission\Application\DefineDocumentSettings\DefineDocumentSettingsHandler;
+use App\Commission\Application\UploadTemplate\UploadTemplateHandler;
+use App\Commission\Domain\BillingAddress;
+use App\Commission\Domain\BusinessDetails;
+use App\Commission\Domain\CommissionItem;
+use App\Commission\Domain\ContactDetails;
+use App\Commission\Domain\CustomerKind;
+use App\Commission\Domain\DocumentKind;
+use App\Commission\Domain\SellerDetails;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Identity\Application\SignIn\SignIn;
@@ -18,6 +31,7 @@ use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
 use App\Sales\Domain\SalesChannel;
+use App\Shared\Domain\Money;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
 use App\Tests\Support\ExternalSales;
@@ -80,6 +94,41 @@ final readonly class ConcurrentShop
         $client->loginUser(SecurityUser::fromUser($user));
         $order = ['placedAt' => '2026-07-10T15:00', 'lines' => [['productId' => $productId, 'variant' => null, 'quantity' => $quantity]]];
         $client->request('POST', '/api/orders', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode($order, \JSON_THROW_ON_ERROR));
+
+        return ['status' => $client->getResponse()->getStatusCode(), 'waited' => Barrier::$sawWaiter];
+    }
+
+    /**
+     * @return array{user: string, commissions: list<string>}
+     */
+    public function openInvoicing(): array
+    {
+        $opened = $this->open();
+        $this->signIn($this->user($opened['user']));
+        $connection = $this->kernel->service(Connection::class);
+        $connection->beginTransaction();
+        ($this->kernel->service(DefineDocumentSettingsHandler::class))(new SellerDetails('Lou EI', '1 rue', '12345678900012', 'TVA', 'comptant'), 1);
+        ($this->kernel->service(UploadTemplateHandler::class))(DocumentKind::Invoice, (string) file_get_contents(\dirname(__DIR__, 3).'/src/Commission/Infrastructure/Document/example.fr.docx'));
+        $customer = (string) ($this->kernel->service(CreateCustomerHandler::class))(new CreateCustomer(CustomerKind::Private, 'Noa', new ContactDetails(), new BillingAddress('1 rue', '59000', 'Lille'), new BusinessDetails()))->id();
+        $commissions = [];
+        foreach (['Fresque', 'Portrait'] as $title) {
+            $commissions[] = (string) ($this->kernel->service(CreateCommissionHandler::class))(new CreateCommission($customer, $title, new \DateTimeImmutable('2026-06-01'), null, [new CommissionItem($title, 1, Money::cents(100))]))->id();
+        }
+        $connection->commit();
+
+        return ['user' => $opened['user'], 'commissions' => $commissions];
+    }
+
+    /**
+     * @return array{status: int, waited: bool}
+     */
+    public function invoice(string $userId, string $commissionId): array
+    {
+        $client = new KernelBrowser($this->kernel);
+        $client->disableReboot();
+        $client->catchExceptions(false);
+        $client->loginUser(SecurityUser::fromUser($this->user($userId)));
+        $client->request('POST', "/api/commissions/$commissionId/documents/invoice/generate", server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json']);
 
         return ['status' => $client->getResponse()->getStatusCode(), 'waited' => Barrier::$sawWaiter];
     }

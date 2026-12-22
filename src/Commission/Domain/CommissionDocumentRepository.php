@@ -19,5 +19,10 @@ interface CommissionDocumentRepository
      */
     public function kindsOf(Ulid $commissionId): array;
 
+    /**
+     * @return list<CommissionDocument>
+     */
+    public function issuedInvoices(Ulid $commissionId): array;
+
     public function remove(CommissionDocument $document): void;
 }

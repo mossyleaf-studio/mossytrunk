@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace App\Commission\Application;
 
 use App\Commission\Domain\Commission;
+use App\Commission\Domain\CommissionDocument;
 use App\Commission\Domain\CommissionLine;
 use App\Commission\Domain\DocumentKind;
 
 final readonly class CommissionView
 {
     /**
-     * @param array{id: string, name: string}                                      $customer
-     * @param list<array{name: string, quantity: int, unitPrice: int, total: int}> $lines
-     * @param list<DocumentKind>                                                   $documents
+     * @param array{id: string, name: string}                                          $customer
+     * @param list<array{name: string, quantity: int, unitPrice: int, total: int}>     $lines
+     * @param list<DocumentKind>                                                       $documents
+     * @param list<array{number: int|null, issuedOn: string|null, replaces: int|null}> $invoices
      */
     public function __construct(
         public string $id,
@@ -25,13 +27,15 @@ final readonly class CommissionView
         public array $lines,
         public int $total,
         public array $documents,
+        public array $invoices,
     ) {
     }
 
     /**
-     * @param list<DocumentKind> $documents
+     * @param list<DocumentKind>       $documents
+     * @param list<CommissionDocument> $invoices
      */
-    public static function of(Commission $commission, array $documents): self
+    public static function of(Commission $commission, array $documents, array $invoices): self
     {
         $customer = $commission->customer();
 
@@ -50,6 +54,11 @@ final readonly class CommissionView
             ], $commission->lines()),
             $commission->total()->amount(),
             $documents,
+            array_map(static fn (CommissionDocument $invoice): array => [
+                'number' => $invoice->number(),
+                'issuedOn' => $invoice->issuedOn()?->format('Y-m-d'),
+                'replaces' => $invoice->replacesNumber(),
+            ], $invoices),
         );
     }
 }
