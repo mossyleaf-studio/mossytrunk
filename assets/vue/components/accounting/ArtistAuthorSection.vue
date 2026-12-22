@@ -66,7 +66,7 @@ function send(action: 'declare' | 'withdraw', year: number) {
                 </template>
                 <template #default="slot">
                     <tr v-for="commission in rowsOf(slot)" :key="commission.id">
-                        <td class="data-table__cell--truncate" :title="commission.title"><a :href="`/commissions/${commission.id}`">{{ commission.title }}</a></td>
+                        <td class="data-table__cell--truncate artist-author__commission" :title="commission.title"><a :href="`/commissions/${commission.id}`">{{ commission.title }}</a></td>
                         <td class="data-table__cell--truncate" :title="commission.customerName">{{ commission.customerName }}</td>
                         <td class="artist-author__date">{{ formatDate(commission.paidOn) }}</td>
                         <td class="data-table__cell--number"><MoneyAmount :cents="commission.total" /></td>
@@ -143,6 +143,7 @@ function send(action: 'declare' | 'withdraw', year: number) {
 .artist-author__box { display: flex; flex-direction: column; }
 .artist-author__box-label { font-weight: 600; }
 .artist-author__amount { font-family: var(--font-display); font-size: var(--font-size-4xl); line-height: 1; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.artist-author__commission { --column-max: clamp(12rem, 24vw, 28rem); }
 .artist-author__date { white-space: nowrap; }
 .artist-author__notice { font-size: var(--font-size-md); }
 .artist-author__done { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-accent-strong); }

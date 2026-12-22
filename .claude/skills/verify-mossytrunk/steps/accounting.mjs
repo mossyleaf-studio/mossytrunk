@@ -85,9 +85,12 @@ export default async ({ page, shot, widths, choose }) => {
     await download(`${iso(-30)} to ${iso(0)}`);
 
     const year = new Date().getFullYear() - 1;
-    const customer = await page.request.post('/api/customers', { data: { kind: 'private', name: 'Camille Roux-Lafontaine de la Clairière' } });
-    const commission = await page.request.post('/api/commissions', { data: { customerId: (await customer.json()).id, title: 'Fresque de la grande salle, seize panneaux peints à la main', date: `${year}-11-02`, lines: [{ name: 'Fresque', quantity: 1, unitPrice: 45000 }] } });
-    await page.request.post(`/api/commissions/${(await commission.json()).id}/payment`, { data: { paidOn: `${year}-12-31` } });
+    await page.evaluate(async (paidYear) => {
+        const post = async (url, data) => (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })).json();
+        const customer = await post('/api/customers', { kind: 'private', name: 'Camille Roux-Lafontaine de la Clairière' });
+        const commission = await post('/api/commissions', { customerId: customer.id, title: 'Fresque de la grande salle, seize panneaux peints à la main', date: `${paidYear}-11-02`, lines: [{ name: 'Fresque', quantity: 1, unitPrice: 45000 }] });
+        await post(`/api/commissions/${commission.id}/payment`, { paidOn: `${paidYear}-12-31` });
+    }, year);
     await page.reload();
 
     const artist = page.getByRole('region', { name: `Déclaration artiste-auteur ${year}` });
