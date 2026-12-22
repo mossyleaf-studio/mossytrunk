@@ -8,12 +8,16 @@ use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ImportSales\ImportReport;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Application\ListExternalItems\ListExternalItemsHandler;
+use App\Integration\Application\RemoveConnection\RemoveConnectionHandler;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Integration\Infrastructure\Connector\Website\WebsitePayloadMapper;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\GetOrder\OrderView;
 use App\Order\Application\ListOrders\ListOrdersHandler;
 use App\Order\Application\ListOrders\OrderSummaryView;
+use App\Order\Application\RefundOrder\RefundOrderHandler;
+use App\Order\Domain\Exception\OrderAlreadyRefunded;
+use App\Order\Domain\Exception\OrderRefundedAtSource;
 use App\Order\Domain\ImportedOrders;
 use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
@@ -72,6 +76,44 @@ final class ImportWebsiteSalesTest extends KernelTestCase
         $cancelled = $this->summary(self::CANCELLED);
         self::assertSame([true, true, 650], [$cancelled->cancelled, null !== $cancelled->refundedAt, $cancelled->total]);
         self::assertSame([[null, -2]], $this->stockOf($this->sticker), 'only the two stickers of the paid order are gone');
+    }
+
+    public function testAnOrderOfTheSiteIsNotRefundedHere(): void
+    {
+        $this->import();
+        $before = $this->order(self::PAID);
+        self::assertSame(['url' => 'https://shop.example/admin/orders'], $before->refundAtSource);
+
+        try {
+            self::getContainer()->get(RefundOrderHandler::class)($before->id);
+            self::fail('The site\'s order was refunded here.');
+        } catch (OrderRefundedAtSource $refused) {
+            self::assertSame('order.refunded_at_source', $refused->getMessage());
+        }
+
+        self::assertEquals($before, $this->order(self::PAID));
+        self::assertSame([['A4', -1]], $this->stockOf($this->print));
+    }
+
+    public function testAnOrderOfARemovedSiteIsStillNotRefundedAndHasNoAdminLink(): void
+    {
+        $this->import();
+        self::getContainer()->get(RemoveConnectionHandler::class)('website');
+        $order = $this->order(self::PAID);
+        self::assertSame(['url' => null], $order->refundAtSource);
+
+        $this->expectException(OrderRefundedAtSource::class);
+
+        self::getContainer()->get(RefundOrderHandler::class)($order->id);
+    }
+
+    public function testACancelledOrderOfTheSiteIsStillToldItIsAlreadyRefunded(): void
+    {
+        $this->import();
+
+        $this->expectException(OrderAlreadyRefunded::class);
+
+        self::getContainer()->get(RefundOrderHandler::class)($this->summary(self::CANCELLED)->id);
     }
 
     public function testAnUnknownSkuWaitsToBeLinkedAndCreatesNoProduct(): void

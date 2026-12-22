@@ -22,6 +22,7 @@ use App\Order\Application\IdentifyOrderLine\IdentifyOrderLineHandler;
 use App\Order\Application\ListOrders\ListOrdersHandler;
 use App\Order\Application\ListOrders\OrderSummaryView;
 use App\Order\Application\MergeOrders\MergeOrdersHandler;
+use App\Order\Application\RefundOrder\RefundOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Order\Application\SplitOrderLine\SplitOrderLine;
 use App\Order\Application\SplitOrderLine\SplitOrderLineHandler;
@@ -59,6 +60,19 @@ final class ImportSumUpSalesTest extends KernelTestCase
         self::getContainer()->get(LocaleSwitcher::class)->setLocale('en');
         self::actAsMemberOf();
         ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']);
+    }
+
+    public function testAnImportedOrderCanBeRefundedHere(): void
+    {
+        $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
+        $this->import();
+        $id = self::getContainer()->get(ListOrdersHandler::class)()[0]->id;
+
+        self::getContainer()->get(RefundOrderHandler::class)($id);
+
+        $order = self::getContainer()->get(GetOrderHandler::class)($id);
+        self::assertNull($order->refundAtSource);
+        self::assertNotNull($order->refundedAt);
     }
 
     public function testRequiresSumUpToBeAddedToTheWorkspace(): void

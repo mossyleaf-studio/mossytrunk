@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Integration\Infrastructure\Connector\Website;
 
+use App\Integration\Application\CancellationAtSource;
 use App\Integration\Application\CatalogueChanges;
 use App\Integration\Application\CataloguePublishing;
 use App\Integration\Application\Credentials;
@@ -15,7 +16,7 @@ use App\Integration\Domain\UnknownItems;
 use App\Shared\Application\Translator;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-final readonly class WebsiteConnector implements CataloguePublishing
+final readonly class WebsiteConnector implements CataloguePublishing, CancellationAtSource
 {
     public const string KEY = 'website';
 
@@ -51,6 +52,11 @@ final readonly class WebsiteConnector implements CataloguePublishing
     public function publishCatalogue(Credentials $credentials, array $products): CatalogueChanges
     {
         return $this->gateway->replaceCatalogue($this->access($credentials), $products);
+    }
+
+    public function ordersAdminUrl(Credentials $credentials): string
+    {
+        return $credentials->get('address').'/admin/orders';
     }
 
     private function access(Credentials $credentials): WebsiteAccess

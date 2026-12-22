@@ -49,6 +49,10 @@
             "reason": "thrown by PlaceOrderHandler, a handler",
             "test": "tests/Functional/Order/Application/OrderUseCasesTest.php"
         },
+        "OrderRefundedAtSource": {
+            "reason": "thrown by RefundOrderHandler, a handler",
+            "test": "tests/Functional/Integration/Application/ImportWebsiteSalesTest.php"
+        },
         "OrdersOnSeveralChannels": {
             "reason": "thrown by AddOrderSuppliesHandler, a handler",
             "test": "tests/Functional/Order/Application/OrderSuppliesTest.php"
