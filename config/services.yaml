@@ -36,7 +36,7 @@ services:
     App\Integration\Infrastructure\Connector\Etsy\EtsyListingsGateway: '@App\Integration\Infrastructure\Connector\Etsy\EtsyListingsApi'
     App\Integration\Infrastructure\Connector\Website\WebsiteGateway: '@App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway'
 
-    App\Integration\Application\Changelog\PublishedReleases: '@App\Integration\Infrastructure\Github\GithubReleases'
+    App\Shared\Application\Changelog\PublishedReleases: '@App\Shared\Infrastructure\Github\GithubReleases'
 
     app.website.client:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
@@ -99,8 +99,8 @@ when@test:
         App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway:
             autowire: true
             public: true
-        App\Integration\Application\Changelog\PublishedReleases: '@App\Integration\Infrastructure\Github\FakeGithubReleases'
-        App\Integration\Infrastructure\Github\FakeGithubReleases:
+        App\Shared\Application\Changelog\PublishedReleases: '@App\Shared\Infrastructure\Github\FakeGithubReleases'
+        App\Shared\Infrastructure\Github\FakeGithubReleases:
             autowire: true
             autoconfigure: false
             public: true

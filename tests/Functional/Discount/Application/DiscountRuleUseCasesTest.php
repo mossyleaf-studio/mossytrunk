@@ -17,7 +17,6 @@ use App\Discount\Application\ListDiscountRules\ListDiscountRulesHandler;
 use App\Discount\Application\StartDiscountRule\StartDiscountRuleHandler;
 use App\Discount\Application\StopDiscountRule\StopDiscountRuleHandler;
 use App\Discount\Application\UpdateDiscountRule\UpdateDiscountRuleHandler;
-use App\Discount\Domain\Exception\DiscountExpired;
 use App\Discount\Domain\Exception\DiscountNotRunning;
 use App\Discount\Domain\Exception\OnlyEligibleCollection;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
@@ -32,7 +31,6 @@ use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Product\Application\UpdateProductType\UpdateProductTypeHandler;
-use App\Product\Domain\Exception\UnknownTypeVariant;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
@@ -103,19 +101,6 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
         self::assertSame($yesterday, self::getContainer()->get(ListDiscountRulesHandler::class)()[0]->endsOn);
     }
 
-    public function testAnUpcomingRuleStartsToday(): void
-    {
-        $today = BusinessTime::midnightOf(new \DateTimeImmutable())->format('Y-m-d');
-        $id = $this->createRule('2099-01-01', '2099-01-31');
-        self::assertSame('upcoming', self::getContainer()->get(ListDiscountRulesHandler::class)()[0]->status);
-
-        self::getContainer()->get(StartDiscountRuleHandler::class)($id);
-        self::getContainer()->get('doctrine')->getManager()->clear();
-
-        $rule = self::getContainer()->get(ListDiscountRulesHandler::class)()[0];
-        self::assertSame(['running', $today, '2099-01-31'], [$rule->status, $rule->startsOn, $rule->endsOn]);
-    }
-
     public function testStartingARunningRuleChangesNothing(): void
     {
         $id = $this->createRule(null, null);
@@ -127,38 +112,11 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
         self::assertSame(['running', null, null], [$rule->status, $rule->startsOn, $rule->endsOn]);
     }
 
-    public function testAnExpiredRuleCannotStart(): void
-    {
-        $id = $this->createRule('2020-01-01', '2020-01-31');
-
-        DomainExceptions::assertThrown(new DiscountExpired('Lot'), static fn () => self::getContainer()->get(StartDiscountRuleHandler::class)($id));
-    }
-
     public function testOnlyARunningRuleCanBeStopped(): void
     {
         $upcoming = $this->createRule('2099-01-01', null);
 
         DomainExceptions::assertThrown(new DiscountNotRunning('Lot'), static fn () => self::getContainer()->get(StopDiscountRuleHandler::class)($upcoming));
-    }
-
-    public function testAnotherWorkspacesRuleCannotBeStarted(): void
-    {
-        $id = $this->createRule('2099-01-01', null);
-        self::actAsMemberOf('Autre atelier');
-
-        $this->expectException(NotFound::class);
-
-        self::getContainer()->get(StartDiscountRuleHandler::class)($id);
-    }
-
-    public function testAnotherWorkspacesRuleCannotBeStopped(): void
-    {
-        $id = $this->createRule(null, null);
-        self::actAsMemberOf('Autre atelier');
-
-        $this->expectException(NotFound::class);
-
-        self::getContainer()->get(StopDiscountRuleHandler::class)($id);
     }
 
     private function createRule(?string $startsOn, ?string $endsOn): string
@@ -173,33 +131,6 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
             $startsOn,
             $endsOn,
         ));
-    }
-
-    public function testTwoPrintsAndOneStickerForFifteenEurosDuringItsPeriod(): void
-    {
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print')->id();
-        $sticker = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
-        $create = self::getContainer()->get(CreateProductHandler::class);
-        $foret = (string) self::createProduct('Forêt', 1_500, typeId: $print);
-        $mousse = (string) self::createProduct('Mousse', 400, typeId: $sticker);
-        self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition(
-            '2 prints et 1 sticker pour 15 €',
-            [DiscountRules::type($print, 2), DiscountRules::type($sticker, 1)],
-            'fixedPrice',
-            1_500,
-            '2026-07-09',
-            '2026-07-09',
-        ));
-        self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-10')));
-        $lines = [new RequestedLine($foret, null, 2), new RequestedLine($mousse, null, 1)];
-
-        $during = self::getContainer()->get(PreviewOrderHandler::class)(new \DateTimeImmutable('2026-07-09 12:00'), $lines);
-        $after = self::getContainer()->get(PreviewOrderHandler::class)(new \DateTimeImmutable('2026-07-10 12:00'), $lines);
-
-        self::assertSame(1_500, $during->total);
-        self::assertSame('2 prints et 1 sticker pour 15 €', $during->discounts[0]['label']);
-        self::assertNotNull($during->discounts[0]['ruleId']);
-        self::assertSame(3_400, $after->total);
     }
 
     public function testUnknownProductIsRejected(): void
@@ -255,16 +186,6 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
 
         self::assertSame([['label' => '3 prints Mossy ou Évoli : −2 €', 'amount' => 200, 'ruleId' => $rule]], self::getContainer()->get(GetOrderHandler::class)($order)->discounts);
         self::assertSame(['Print Mossy / Print Évoli · 8x8'], DiscountRules::names(self::getContainer()->get(ListDiscountRulesHandler::class)()[0]));
-    }
-
-    public function testAConditionVariantMustBeOneOfTheType(): void
-    {
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print', variants: ['A4'])->id();
-
-        DomainExceptions::assertThrown(
-            new UnknownTypeVariant('Print', 'A3'),
-            static fn () => self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('A3', [DiscountRules::type($print, 1, 'A3')], 'amountOff', 300)),
-        );
     }
 
     public function testADiscountOnATypeOfOneCollectionOnlyAppliesToItsProductsOfThatCollection(): void

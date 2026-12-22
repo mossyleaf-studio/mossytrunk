@@ -37,12 +37,15 @@ export function useEvent(eventId: string) {
     const errors = { event: ref<Error | null>(null), report: ref<Error | null>(null), target: ref<Error | null>(null), preparation: ref<Error | null>(null) };
     const loadError = firstError(...Object.values(errors));
 
+    async function loadPreparation() {
+        if (event.value && event.value.timing !== 'past') await api.load(`/api/events/${eventId}/preparation`, preparation, errors.preparation);
+    }
+
     async function load() {
         await Promise.all([
-            api.load(`/api/events/${eventId}`, event, errors.event),
+            api.load(`/api/events/${eventId}`, event, errors.event).then(loadPreparation),
             api.load(`/api/events/${eventId}/report`, report, errors.report),
             api.load(`/api/events/${eventId}/target`, target, errors.target),
-            api.load(`/api/events/${eventId}/preparation`, preparation, errors.preparation),
         ]);
     }
 

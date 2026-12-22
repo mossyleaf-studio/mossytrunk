@@ -7,10 +7,8 @@ namespace App\Tests\Functional\Integration\Application;
 use App\Accounting\Application\ExportOrders\ExportOrdersHandler;
 use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
-use App\Integration\Application\ConnectionSecrets;
 use App\Integration\Application\DisconnectService\DisconnectServiceHandler;
 use App\Integration\Application\Exception\ServiceNotConnected;
-use App\Integration\Application\Exception\ServiceUnreachable;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Application\LinkExternalItem\LinkExternalItemHandler;
 use App\Integration\Application\ListExternalItems\ListExternalItemsHandler;
@@ -245,26 +243,6 @@ final class ImportEtsySalesTest extends KernelTestCase
 
         self::assertSame('fake-access-renewed', self::getContainer()->get(ServiceCredentials::class)->authorized($connection)->accessToken);
         self::assertGreaterThan(new \DateTimeImmutable('+30 minutes'), $connection->tokenExpiresAt());
-    }
-
-    public function testARenewedTokenSurvivesAFailedImport(): void
-    {
-        $this->authorize();
-        $entities = self::getContainer()->get(EntityManagerInterface::class);
-        self::getContainer()->get(ServiceConnectionRepository::class)->get('etsy')->renewToken(new \DateTimeImmutable('-1 minute'));
-        $entities->flush();
-        self::getContainer()->get(FakeEtsyGateway::class)->willFailReceipts(new ServiceUnreachable('Etsy', 'api.etsy.com'));
-
-        try {
-            $this->import();
-            self::fail('The import should have failed.');
-        } catch (ServiceUnreachable) {
-        }
-        $entities->clear();
-
-        $connection = self::getContainer()->get(ServiceConnectionRepository::class)->get('etsy');
-        self::assertGreaterThan(new \DateTimeImmutable('+30 minutes'), $connection->tokenExpiresAt());
-        self::assertSame('fake-access-renewed', self::getContainer()->get(ConnectionSecrets::class)->reveal($connection, 'access_token'));
     }
 
     private function authorize(): string

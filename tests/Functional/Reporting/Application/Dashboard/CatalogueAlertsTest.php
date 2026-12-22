@@ -47,14 +47,6 @@ final class CatalogueAlertsTest extends KernelTestCase
         self::assertSame([2, 1, 0], $this->alerts());
     }
 
-    public function testAProductIsWithoutCostWhenItsBuyingPriceIsZero(): void
-    {
-        self::createProduct('Gratuit', 400);
-        self::createProduct('Acheté', 400, 100);
-
-        self::assertSame(1, $this->alerts()[2]);
-    }
-
     public function testArchivedProductsAndProductsOfArchivedTypesAreNotCounted(): void
     {
         $container = self::getContainer();

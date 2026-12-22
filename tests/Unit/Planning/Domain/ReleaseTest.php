@@ -85,18 +85,6 @@ final class ReleaseTest extends TestCase
         self::assertSame([['2026-12-08', '2026-12-10'], ['2026-12-11', '2026-12-12']], self::datesOf($release->scheduledSteps(null, 1, null)));
     }
 
-    public function testADesignReleasesOnADay(): void
-    {
-        $designId = new Ulid();
-
-        $release = Release::ofDesign(TestWorkspace::get(), $designId, BusinessTime::at('2026-07-09 14:00'), null, self::steps());
-
-        self::assertSame($designId, $release->designId());
-        self::assertNull($release->collectionId());
-        self::assertNull($release->eventId());
-        self::assertSame('2026-07-09 00:00', $release->releaseDay(null)->format('Y-m-d H:i'));
-    }
-
     public function testAReleaseOnAnEventCannotTellItsDayWithoutTheEventDays(): void
     {
         $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), null, new Ulid(), self::steps());
@@ -139,15 +127,6 @@ final class ReleaseTest extends TestCase
         self::assertNull($release->day());
         self::assertSame($event->id(), $release->eventId());
         self::assertSame('2026-09-05', $release->releaseDay(self::daysOf($event))->format('Y-m-d'));
-    }
-
-    public function testRescheduleStillNeedsADayOrAnEvent(): void
-    {
-        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, self::steps());
-
-        $this->expectException(DayOrEventMissing::class);
-
-        $release->schedule(null, null);
     }
 
     public function testStepLabelsAreTrimmed(): void
@@ -202,16 +181,6 @@ final class ReleaseTest extends TestCase
             new PlannedStep('Dessin', 2, perDesign: false, waiting: false, done: false),
             new PlannedStep('Emballage', 1, perDesign: false, waiting: false, done: false),
         ], $release->steps());
-    }
-
-    public function testAPerDesignStepLastsItsDaysTimesTheCollectionDesigns(): void
-    {
-        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-12-13'), null, [
-            new PlannedStep('Croquis', 0.5, perDesign: true, waiting: false),
-            new PlannedStep('Impression', 2),
-        ]);
-
-        self::assertSame([['2026-12-09', '2026-12-10'], ['2026-12-11', '2026-12-12']], self::datesOf($release->scheduledSteps(null, 4, null)));
     }
 
     public function testAReleaseIsPastOnceItsDayIsBehindToday(): void

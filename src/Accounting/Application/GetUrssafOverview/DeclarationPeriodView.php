@@ -7,8 +7,8 @@ namespace App\Accounting\Application\GetUrssafOverview;
 use App\Accounting\Application\PeriodTurnover;
 use App\Accounting\Domain\DeclarationStatus;
 use App\Accounting\Domain\UrssafDeclaration;
-use App\Reporting\Domain\UrssafContribution;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\UrssafContribution;
 
 final readonly class DeclarationPeriodView
 {

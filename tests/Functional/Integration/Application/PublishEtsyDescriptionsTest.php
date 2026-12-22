@@ -6,10 +6,6 @@ namespace App\Tests\Functional\Integration\Application;
 
 use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
-use App\Integration\Application\ConfigureConnection\ConnectionSettings;
-use App\Integration\Application\ConfigureConnection\UpdateConnectionHandler;
-use App\Integration\Application\ConnectionSecrets;
-use App\Integration\Application\Exception\CatalogueRefused;
 use App\Integration\Application\Exception\MissingPermission;
 use App\Integration\Application\Exception\ServiceUnavailable;
 use App\Integration\Application\Exception\ServiceUnreachable;
@@ -19,7 +15,6 @@ use App\Integration\Application\PublishCatalogue\DescriptionReport;
 use App\Integration\Application\PublishCatalogue\PublishCatalogueHandler;
 use App\Integration\Application\PublishCatalogue\PublishedCatalogue;
 use App\Integration\Application\ReadCatalogue\ReadCatalogueHandler;
-use App\Integration\Domain\ServiceConnectionRepository;
 use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Order\Application\RequestedLine;
@@ -28,7 +23,6 @@ use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\EtsyListings;
 use App\Tests\Support\ExternalSales;
-use Doctrine\ORM\EntityManagerInterface;
 use Monolog\Handler\TestHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -238,17 +232,6 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
         yield 'unreachable or unreadable' => [new ServiceUnreachable('Etsy', 'api.etsy.com')];
     }
 
-    public function testListingsWhoseTextsCannotBeReadGiveNothing(): void
-    {
-        $this->connectEtsy();
-        $this->list([['listing_id' => 1500000003, 'title' => 'Autocollant', 'language' => 7, 'description' => ['Moss'], 'translations' => 'none', 'inventory' => ['products' => [['sku' => 'WEB-STICKER', 'property_values' => [], 'offerings' => []]]]]]);
-
-        $published = $this->publish();
-
-        self::assertSame([$this->sticker => [], $this->print => []], $this->descriptions());
-        self::assertSame([self::report(listings: 1, notReached: 1, withoutText: 1)], self::reports($published));
-    }
-
     public function testListingsReadThatGiveNoDescriptionAreCountedByWhatTheyLack(): void
     {
         $this->connectEtsy();
@@ -264,29 +247,6 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
 
         self::assertSame([$this->sticker => [], $this->print => []], $this->descriptions());
         self::assertSame([self::report(listings: 3, notReached: 1, withoutText: 1, unlinked: 1, bundles: 1)], self::reports($published));
-    }
-
-    #[DataProvider('undeclaredLanguages')]
-    public function testAListingWhoseLanguageIsNotDeclaredKeepsItsTextUnderTheLanguageTheTextShows(?string $language): void
-    {
-        $this->connectEtsy();
-        $listing = EtsyListings::listing(1500000003, 'Autocollant', [['sku' => 'WEB-STICKER', 'values' => []]]) + ['description' => 'A matte sticker for your laptop, cut in the studio.', 'translations' => []];
-        $this->list([null === $language ? $listing : $listing + ['language' => $language]]);
-
-        $published = $this->publish();
-
-        self::assertSame(['en' => 'A matte sticker for your laptop, cut in the studio.'], $this->descriptions()[$this->sticker]);
-        self::assertSame([self::report(listings: 1, described: 1, notReached: 1)], self::reports($published));
-    }
-
-    /**
-     * @return iterable<string, array{?string}>
-     */
-    public static function undeclaredLanguages(): iterable
-    {
-        yield 'no language' => [null];
-        yield 'an empty language' => [''];
-        yield 'another language' => ['de'];
     }
 
     /**
@@ -311,26 +271,6 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
         self::getContainer()->get('logger')->pushHandler($handler);
 
         return $handler;
-    }
-
-    public function testARenewedEtsyTokenSurvivesAFailedPublication(): void
-    {
-        $this->connectEtsy();
-        $entities = self::getContainer()->get(EntityManagerInterface::class);
-        self::getContainer()->get(ServiceConnectionRepository::class)->get('etsy')->renewToken(new \DateTimeImmutable('-1 minute'));
-        self::getContainer()->get(UpdateConnectionHandler::class)(new ConnectionSettings('website', ['address' => 'https://'.FakeWebsiteGateway::REFUSING_HOST, 'token' => 'integration-token-0123456789abcdef']));
-        $entities->flush();
-
-        try {
-            $this->publish();
-            self::fail('The publication should have been refused.');
-        } catch (CatalogueRefused) {
-        }
-        $entities->clear();
-
-        $etsy = self::getContainer()->get(ServiceConnectionRepository::class)->get('etsy');
-        self::assertGreaterThan(new \DateTimeImmutable('+30 minutes'), $etsy->tokenExpiresAt());
-        self::assertSame('fake-access-renewed', self::getContainer()->get(ConnectionSecrets::class)->reveal($etsy, 'access_token'));
     }
 
     private function connectEtsy(): void

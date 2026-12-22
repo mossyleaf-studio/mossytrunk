@@ -66,7 +66,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Article à associer | `Integration\Domain\ExternalItem` | A service item not matched to a product, waiting to be linked |
 | Inventaire | `Stock\Domain\StockCheck` | Count after an event; missing units flag a probable missing order |
 | Chiffre d'affaires | `SalesFigures::$turnover` | Σ order totals of an event |
-| URSSAF | `Reporting\Domain\UrssafContribution` | 12.8 % of turnover |
+| URSSAF | `Shared\Domain\UrssafContribution` | 12.8 % of turnover, the rate for the sale of goods |
 | Résultat | `SalesFigures::$result` | Turnover − cost of goods − expenses − URSSAF |
 
 ## Cross-cutting conventions

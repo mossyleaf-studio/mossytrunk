@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Integration\Application\Changelog;
+namespace App\Tests\Unit\Shared\Application\Changelog;
 
-use App\Integration\Application\Changelog\NoteItem;
-use App\Integration\Application\Changelog\NoteSection;
-use App\Integration\Application\Changelog\ReleaseNotesParser;
+use App\Shared\Application\Changelog\NoteItem;
+use App\Shared\Application\Changelog\NoteSection;
+use App\Shared\Application\Changelog\ReleaseNotesParser;
 use PHPUnit\Framework\TestCase;
 
 final class ReleaseNotesParserTest extends TestCase

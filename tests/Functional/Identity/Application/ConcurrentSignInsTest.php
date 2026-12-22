@@ -68,16 +68,6 @@ final class ConcurrentSignInsTest extends TestCase
         self::assertSame('Gorse (2)', Json::string($personal, 'workspace'));
     }
 
-    public function testAPersonalWorkspaceOpenedFirstRefusesTheInvitationToTheSameName(): void
-    {
-        self::finish(self::signInAlone('heather-personal', 'Heather'));
-        [$process, $output, $errors] = self::signInAlone('heather-invited', 'Someone', 'Heather');
-        $failure = stream_get_contents($output).stream_get_contents($errors);
-
-        self::assertNotSame(0, proc_close($process));
-        self::assertStringContainsString('WorkspaceNameTaken', (string) $failure);
-    }
-
     /**
      * @return array{resource, resource, resource}
      */

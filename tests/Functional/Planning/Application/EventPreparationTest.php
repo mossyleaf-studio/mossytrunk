@@ -23,7 +23,6 @@ use App\Planning\Application\RestockView;
 use App\Planning\Domain\PlannedStep;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
 use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
-use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -69,16 +68,6 @@ final class EventPreparationTest extends KernelTestCase
         $preparation = self::getContainer()->get(GetEventPreparationHandler::class)($this->event('Salon', '2026-12-05', '2026-12-05'));
 
         self::assertSame(['2026-12-02', 3, [], []], [$preparation->readyBy, $preparation->readyDaysBefore, $preparation->releases, $preparation->restocks]);
-    }
-
-    public function testTheEventOfAnotherWorkspaceIsNotFound(): void
-    {
-        $eventId = $this->event('Salon', '2026-12-05', '2026-12-05');
-
-        self::actAsMemberOf('Autre atelier');
-
-        $this->expectException(NotFound::class);
-        self::getContainer()->get(GetEventPreparationHandler::class)($eventId);
     }
 
     private function event(string $name, string $start, string $end, ?int $readyDaysBefore = null): string

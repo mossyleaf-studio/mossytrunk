@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Application;
 
-use App\Integration\Application\Exception\ServiceLacksCapability;
 use App\Integration\Application\ExportCatalogue\ExportCatalogueHandler;
 use App\Product\Application\ArchiveProduct\ArchiveProductHandler;
 use App\Product\Application\CreateProductType\CreateProductTypeHandler;
@@ -42,12 +41,5 @@ final class ExportCatalogueTest extends KernelTestCase
         self::assertStringContainsString(',A5,15.00,', $file->content);
         self::assertStringNotContainsString('A3', $file->content);
         self::assertStringNotContainsString('Ancien', $file->content);
-    }
-
-    public function testOnlyAServiceThatExportsCataloguesCanBeAsked(): void
-    {
-        $this->expectException(ServiceLacksCapability::class);
-
-        self::getContainer()->get(ExportCatalogueHandler::class)('etsy');
     }
 }

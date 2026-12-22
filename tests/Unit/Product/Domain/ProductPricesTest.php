@@ -6,7 +6,6 @@ namespace App\Tests\Unit\Product\Domain;
 
 use App\Product\Domain\Exception\LastPriceKept;
 use App\Product\Domain\Exception\PriceDatedInTheFuture;
-use App\Product\Domain\Exception\SupplyIsNotSold;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductPrices;
 use App\Product\Domain\SellingPriceChange;
@@ -117,15 +116,6 @@ final class ProductPricesTest extends TestCase
         self::assertSame([], $prices->channelPrices());
     }
 
-    public function testASupplyIsNeverSoldNorGivenAChannelPrice(): void
-    {
-        $supply = Product::supply(TestWorkspace::get(), 'SUP-1', 'Pochette', TestProductType::get(), TestMoment::get());
-        $prices = $supply->prices();
-
-        $this->expectException(SupplyIsNotSold::class);
-        $prices->setOn(new Ulid(), Money::zero(), TestMoment::get());
-    }
-
     public function testTheLastChangeIsKept(): void
     {
         $prices = $this->prices(Money::cents(1_000), history: [[1_000, '2026-01-01']]);
@@ -154,16 +144,6 @@ final class ProductPricesTest extends TestCase
 
         $this->expectException(NegativeAmount::class);
         $prices->record(Money::cents(-1), $this->at('2026-02-01'), $this->at(self::NOW));
-    }
-
-    public function testASupplyOnlyKeepsAZeroPrice(): void
-    {
-        $supply = Product::supply(TestWorkspace::get(), 'SUP-1', 'Pochette', TestProductType::get(), TestMoment::get());
-        $prices = new ProductPrices($supply, new ArrayCollection(), new ArrayCollection(), Money::zero(), static function (Money $price): void {
-        });
-
-        $this->expectException(SupplyIsNotSold::class);
-        $prices->reprice(Money::cents(100), new \DateTimeImmutable());
     }
 
     /**

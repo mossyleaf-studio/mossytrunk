@@ -34,7 +34,6 @@ use App\Purchasing\Application\PlaceSupplierOrder\PlaceSupplierOrderHandler;
 use App\Purchasing\Application\PurchaseLine;
 use App\Purchasing\Application\ReviseSupplierOrder\ReviseSupplierOrderHandler;
 use App\Purchasing\Application\SupplierOrderDraft;
-use App\Purchasing\Domain\Exception\NonPositiveLeadTime;
 use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -96,18 +95,6 @@ final class RestockUseCasesTest extends KernelTestCase
         self::assertSame(['2026-12-12', '2026-12-12', '2026-12-02'], [$restock->day, $restock->readyBy, $restock->orderBy]);
     }
 
-    public function testALeadTimeUnderOneDayIsRefused(): void
-    {
-        try {
-            $this->plan(new PlanRestock($this->supplierId, null, $this->event(), 0));
-            self::fail('A lead time of 0 days was accepted.');
-        } catch (NonPositiveLeadTime) {
-        }
-        $this->clear();
-
-        self::assertSame([], $this->restocks());
-    }
-
     public function testARestockNeedsAnEvent(): void
     {
         try {
@@ -161,17 +148,6 @@ final class RestockUseCasesTest extends KernelTestCase
         $this->clear();
         $restock = $this->restocks()[0];
         self::assertSame([false, null, 'upcoming'], [$restock->ordered, $restock->orderedOn, $restock->state]);
-    }
-
-    public function testUntickingARestockOrderedThroughASupplierOrderDropsTheLink(): void
-    {
-        $restockId = $this->plan(new PlanRestock($this->supplierId, null, $this->event(), 5));
-        self::getContainer()->get(OrderRestockHandler::class)($restockId, $this->supplierOrder($this->supplierId));
-
-        self::getContainer()->get(TickRestockHandler::class)($restockId, false);
-        $this->clear();
-
-        self::assertNull($this->restocks()[0]->supplierOrder);
     }
 
     public function testARestockIsOrderedThroughAnOrderOfItsSupplier(): void
@@ -350,22 +326,6 @@ final class RestockUseCasesTest extends KernelTestCase
         self::assertSame([], $this->planning()->thisWeek);
         $this->expectException(NotFound::class);
         self::getContainer()->get(TickRestockHandler::class)($restockId, true);
-    }
-
-    public function testARestockOfAnotherWorkspaceCannotBeRevisedNorCancelled(): void
-    {
-        $restockId = $this->plan(new PlanRestock($this->supplierId, null, $this->event(), 5));
-
-        self::actAsMemberOf('Autre atelier');
-        $supplierId = $this->supplier('Cartonnerie');
-
-        try {
-            self::getContainer()->get(ReviseRestockHandler::class)(new ReviseRestock($restockId, $supplierId, null, $this->event('Salon', '2026-12-20'), 5));
-            self::fail('A restock of another workspace was revised.');
-        } catch (NotFound) {
-        }
-        $this->expectException(NotFound::class);
-        self::getContainer()->get(CancelRestockHandler::class)($restockId);
     }
 
     public function testASupplierOfAnotherWorkspaceCannotBeUsed(): void

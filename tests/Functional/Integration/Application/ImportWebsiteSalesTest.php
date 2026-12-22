@@ -10,7 +10,6 @@ use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Application\ListExternalItems\ListExternalItemsHandler;
 use App\Integration\Application\RemoveConnection\RemoveConnectionHandler;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
-use App\Integration\Infrastructure\Connector\Website\WebsitePayloadMapper;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\GetOrder\OrderView;
 use App\Order\Application\ListOrders\ListOrdersHandler;
@@ -164,22 +163,6 @@ final class ImportWebsiteSalesTest extends KernelTestCase
 
         self::assertSame(0, $report->ordersImported);
         self::assertLessThanOrEqual(1, $gateway->calls() - $callsBefore);
-    }
-
-    public function testAnOrderMissingAFieldIsSkippedAndReportedWhileTheOthersAreImported(): void
-    {
-        $order = ['placedAt' => '2030-02-06T10:00:00+01:00', 'lines' => [['sku' => 'WEB-STICKER', 'name' => 'Mousse', 'variant' => null, 'unitPrice' => 400, 'quantity' => 1]], 'goods' => 400, 'shipping' => 0, 'cancelledAt' => null];
-        self::getContainer()->get(FakeWebsiteGateway::class)->willReturn(self::getContainer()->get(WebsitePayloadMapper::class)->sales([
-            ['id' => 'ML-GOOD-1'] + $order,
-            ['id' => 'ML-BAD', 'goods' => '4.00'] + $order,
-            ['id' => ''] + $order,
-            ['id' => 'ML-GOOD-2'] + $order,
-        ]));
-
-        $report = $this->import();
-
-        self::assertSame([2, 2, ['ML-BAD']], [$report->ordersImported, $report->salesUnreadable, $report->unreadableReferences]);
-        self::assertSame(['ML-GOOD-1', 'ML-GOOD-2'], array_merge(...array_column(self::getContainer()->get(ListOrdersHandler::class)(), 'externalReferences')));
     }
 
     private function import(): ImportReport

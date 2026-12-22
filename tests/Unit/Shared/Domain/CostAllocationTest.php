@@ -12,37 +12,6 @@ use PHPUnit\Framework\TestCase;
 
 final class CostAllocationTest extends TestCase
 {
-    public function testEqualSharesSpreadTheLeftoverCentsOnTheFirstParts(): void
-    {
-        self::assertSame([100, 100, 100, 100, 100], self::cents(CostAllocation::equally(Money::cents(500), 5)));
-        self::assertSame([34, 33, 33], self::cents(CostAllocation::equally(Money::cents(100), 3)));
-    }
-
-    public function testProportionalSharesFollowTheWeightsAndAddUpExactly(): void
-    {
-        $shares = CostAllocation::proportionally(Money::cents(1_000), [Money::cents(3_000), Money::cents(1_000)]);
-
-        self::assertSame([750, 250], self::cents($shares));
-    }
-
-    public function testProportionalSharesGiveTheLeftoverToTheLargestRemainders(): void
-    {
-        $shares = CostAllocation::proportionally(Money::cents(100), [Money::cents(1), Money::cents(1), Money::cents(1)]);
-
-        self::assertSame(100, array_sum(self::cents($shares)));
-    }
-
-    public function testNegativeSharesAddUpToTheAmount(): void
-    {
-        self::assertSame(-10, array_sum(self::cents(CostAllocation::equally(Money::cents(-10), 3))));
-        self::assertSame(-10, array_sum(self::cents(CostAllocation::proportionally(Money::cents(-10), [Money::cents(1), Money::cents(1), Money::cents(1)]))));
-    }
-
-    public function testWeightlessLinesShareEqually(): void
-    {
-        self::assertSame([50, 50], self::cents(CostAllocation::proportionally(Money::cents(100), [Money::zero(), Money::zero()])));
-    }
-
     /**
      * @return iterable<string, array{int, list<int>, list<int>}>
      */

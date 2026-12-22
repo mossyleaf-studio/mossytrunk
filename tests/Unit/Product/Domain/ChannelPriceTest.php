@@ -12,7 +12,6 @@ use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Uid\Ulid;
 
 final class ChannelPriceTest extends TestCase
 {
@@ -46,27 +45,6 @@ final class ChannelPriceTest extends TestCase
 
         self::assertSame(['A4', 2_000], [$item->variant, $item->sellingPrice->amount()]);
         self::assertSame(1_500, $product->prices()->sellableOn(null, 'A4')->sellingPrice->amount());
-    }
-
-    public function testTheMainChannelPriceIsTheSellingPrice(): void
-    {
-        $product = $this->product();
-        $markets = SalesChannel::main(TestWorkspace::get(), 'Marchés', TestMoment::get());
-
-        $product->prices()->setOn(null, Money::cents(1_700), TestMoment::get());
-
-        self::assertSame([1_700, 1_700], [$product->sellingPrice()->amount(), $product->prices()->on($markets->id())->amount()]);
-        self::assertSame([], $product->prices()->channelPrices());
-    }
-
-    public function testAPriceOnOneChannelIsNotReadOnAnother(): void
-    {
-        $product = $this->product();
-        $etsy = new Ulid();
-
-        $product->prices()->setOn($etsy, Money::cents(1_800), TestMoment::get());
-
-        self::assertSame([1_800, 1_500], [$product->prices()->on($etsy)->amount(), $product->prices()->on(new Ulid())->amount()]);
     }
 
     public function testAChannelPriceIsNeverNegative(): void

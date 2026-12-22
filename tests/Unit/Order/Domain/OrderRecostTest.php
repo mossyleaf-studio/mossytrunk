@@ -7,7 +7,6 @@ namespace App\Tests\Unit\Order\Domain;
 use App\Event\Domain\Event;
 use App\Order\Domain\Basket;
 use App\Order\Domain\EventReference;
-use App\Order\Domain\Exception\RefundedOrderLocked;
 use App\Order\Domain\ImportedReceipt;
 use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
@@ -24,7 +23,6 @@ use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\SellableItem;
 use App\Stock\Domain\LotRevision;
-use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
@@ -111,18 +109,6 @@ final class OrderRecostTest extends TestCase
         self::assertSame([67, 33, 50], [$two->figures()->suppliesCost()->amount(), $one->figures()->suppliesCost()->amount(), $foreign->figures()->suppliesCost()->amount()]);
     }
 
-    public function testARefundedOrderKeepsEveryCostAndFigure(): void
-    {
-        $order = $this->orderOfTwoLines(40, 20);
-        $order->refund(new \DateTimeImmutable('2026-07-11'));
-        $figures = [$order->figures()->costOfGoods()->amount(), $order->figures()->profit()->amount(), $order->figures()->total()->amount()];
-
-        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->recost(new ItemKey($this->sticker->id(), null), $this->revision->newCostOf(...)));
-
-        self::assertSame([40, 20], $this->lineCosts($order));
-        self::assertSame($figures, [$order->figures()->costOfGoods()->amount(), $order->figures()->profit()->amount(), $order->figures()->total()->amount()]);
-    }
-
     public function testMergingOrdersAddsUpTheirSuppliesOfTheSameVariant(): void
     {
         $order = $this->orderUsing([['S', 2, 40], ['M', 1, 10]]);
@@ -130,19 +116,6 @@ final class OrderRecostTest extends TestCase
         (new OrderMerge())->absorb($order, $this->orderUsing([['S', 3, 60], ['M', 1, 10]]), new NoChannelCharges());
 
         self::assertSame([[5, 100], [2, 20]], array_map(static fn (OrderSupply $supply): array => [$supply->quantity(), $supply->cost()->amount()], $order->supplySet()->items()));
-    }
-
-    public function testARefundedOrderKeepsItsSupplyCosts(): void
-    {
-        $order = $this->orderUsing([['S', 2, 40]]);
-        $order->refund(new \DateTimeImmutable('2026-07-11'));
-        $figures = [$order->figures()->suppliesCost()->amount(), $order->figures()->profit()->amount(), $order->figures()->total()->amount()];
-
-        DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->recost(new ItemKey($this->sleeve->id(), 'S'), $this->revision->newCostOf(...)));
-
-        self::assertSame([40], $this->supplyCosts($order));
-        self::assertSame($figures, [$order->figures()->suppliesCost()->amount(), $order->figures()->profit()->amount(), $order->figures()->total()->amount()]);
-        self::assertSame(40, $order->figures()->suppliesCost()->amount());
     }
 
     private function orderOfTwoLines(int $firstCost, int $secondCost): Order

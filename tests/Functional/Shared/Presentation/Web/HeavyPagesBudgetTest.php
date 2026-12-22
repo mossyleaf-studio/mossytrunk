@@ -22,7 +22,7 @@ final class HeavyPagesBudgetTest extends WebTestCase
         'dashboard' => 15,
         'product report' => 12,
         'orders list' => 25,
-        'event report' => 22,
+        'event report' => 17,
     ];
 
     private const array BASELINE_MULTIPLES = [

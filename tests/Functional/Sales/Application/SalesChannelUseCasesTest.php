@@ -29,7 +29,6 @@ use App\Sales\Domain\ChannelKind;
 use App\Sales\Domain\Exception\ChannelHasOrdersWithoutEvent;
 use App\Sales\Domain\Exception\ChannelNameTaken;
 use App\Sales\Domain\Exception\MainChannelKept;
-use App\Sales\Domain\Exception\MainChannelNotAMarket;
 use App\Sales\Domain\Exception\ServiceAlreadyLinked;
 use App\Sales\Domain\Exception\UnknownSalesService;
 use App\Shared\Domain\Exception\NegativeAmount;
@@ -89,14 +88,6 @@ final class SalesChannelUseCasesTest extends KernelTestCase
 
         $this->expectException(MainChannelKept::class);
         self::getContainer()->get(DeleteChannelHandler::class)($main->id);
-    }
-
-    public function testTheMainChannelCannotChangeKind(): void
-    {
-        $main = $this->channels()[0];
-
-        $this->expectException(MainChannelNotAMarket::class);
-        self::getContainer()->get(UpdateChannelHandler::class)($main->id, 'Marchés', ChannelKind::Online, null);
     }
 
     public function testAChannelWithOrdersWithoutEventCannotBecomeAMarket(): void
@@ -193,16 +184,6 @@ final class SalesChannelUseCasesTest extends KernelTestCase
 
         self::assertStringContainsString(',12.00,', $file->content);
         self::assertStringNotContainsString('15.00', $file->content);
-    }
-
-    public function testChannelsBelongToTheirWorkspace(): void
-    {
-        $etsy = $this->channel('Etsy');
-        self::actAsMemberOf('Autre atelier');
-
-        self::assertSame(['Marchés'], array_column($this->channels(), 'name'));
-        $this->expectException(NotFound::class);
-        self::getContainer()->get(DeleteChannelHandler::class)($etsy);
     }
 
     public function testAnUnknownOrForeignChannelCannotPriceAProduct(): void

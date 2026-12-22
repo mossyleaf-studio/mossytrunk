@@ -96,7 +96,8 @@ Read the guide before touching its area (plain links, not imports: open one only
 
 ## Testing
 
-- **Tests first**: write the tests of a change (unit, functional, Playwright, see the testing guide) before the code, run them and see them **fail** for the expected reason (missing behaviour, not a typo or setup error); only then write the code that makes them pass.
+- **Tests first**: write the tests of a change before the code, run them and see them **fail** for the expected reason (missing behaviour, not a typo or setup error); only then write the code that makes them pass.
+- **One test per rule**, at the lowest layer that can see it: a handler test needs an effect of its own, a browser test a journey or something only a browser shows ([testing.md](docs/guides/testing.md#testing-expectations)).
 - PHPStan runs at **level 10** on `src`, `tests` and `fixtures`: no `mixed` leaks — narrow with `instanceof`/`is_*`, type arrays with shapes (`array{…}`, `list<…>`), read decoded JSON in tests through `tests/Support/Json`. Ignores live in `phpstan.dist.neon` only (never inline).
 - Every `src` method keeps a CRAP score ≤ 10 and the other limits of `make rules`, `make crap` and `make mutation` hold: [testing.md](docs/guides/testing.md#testing-expectations).
 

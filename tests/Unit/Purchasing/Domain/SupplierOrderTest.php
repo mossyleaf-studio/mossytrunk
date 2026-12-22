@@ -128,17 +128,6 @@ final class SupplierOrderTest extends TestCase
         self::assertSame(230, $prints->unitCost()?->amount());
     }
 
-    public function testFiveEurosOfDeliveryOverFiveLinesAddOneEuroToEach(): void
-    {
-        $products = array_map(static fn (int $index): Product => Product::create(TestWorkspace::get(), "P$index", "Produit $index", Money::cents(100), TestProductType::get(), TestMoment::get()), range(1, 5));
-        $order = SupplierOrder::place('CMF-1', $this->printer, new \DateTimeImmutable('2026-09-01'), array_map(
-            static fn (Product $product): PurchasedItem => new PurchasedItem($product->sellable(null), 10, Money::cents(1_000)),
-            $products,
-        ), deliveryFees: Money::cents(500));
-
-        self::assertSame([1_100, 1_100, 1_100, 1_100, 1_100], array_map(static fn (SupplierOrderLine $line): int => $line->landedCost()->amount(), $order->lines()));
-    }
-
     /**
      * @return iterable<string, array{list<int>, int, int, list<int>}>
      */

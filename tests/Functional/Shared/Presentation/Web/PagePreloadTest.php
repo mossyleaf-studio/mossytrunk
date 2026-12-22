@@ -45,13 +45,24 @@ final class PagePreloadTest extends WebTestCase
     public function testTheEventPagesPreloadThePlanningSettingsOfTheEventFormAndTheEventPreparation(): void
     {
         $client = self::signedInClient();
-        $event = Json::string(Json::decode($this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12'])), 'id');
+        $event = Json::string(Json::decode($this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2099-07-09', 'endDate' => '2099-07-12'])), 'id');
 
         self::assertArrayHasKey('/api/planning-settings', $this->preloadedOn($client, '/events'));
         $preloaded = $this->preloadedOn($client, "/events/$event");
         self::assertArrayHasKey('/api/planning-settings', $preloaded);
-        self::assertSame('2026-07-06', Json::string($preloaded, "/api/events/$event/preparation", 'readyBy'));
+        self::assertSame('2099-07-06', Json::string($preloaded, "/api/events/$event/preparation", 'readyBy'));
         self::assertSame(3, Json::int($this->preloadedOn($client, '/settings'), '/api/planning-settings', 'readyDaysBefore'));
+    }
+
+    public function testAPastEventPageDoesNotPreloadItsPreparation(): void
+    {
+        $client = self::signedInClient();
+        $event = Json::string(Json::decode($this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2000-07-09', 'endDate' => '2000-07-12'])), 'id');
+
+        $preloaded = $this->preloadedOn($client, "/events/$event");
+
+        self::assertArrayHasKey("/api/events/$event", $preloaded);
+        self::assertArrayNotHasKey("/api/events/$event/preparation", $preloaded);
     }
 
     public function testTheProductReportPagePreloadsTheBestSellersAndTheAnalysisOnly(): void
@@ -70,6 +81,7 @@ final class PagePreloadTest extends WebTestCase
         $client = self::signedInClient();
 
         self::assertSame(['/api/products', '/api/sales-channels', '/api/discount-rules'], array_keys($this->preloadedOn($client, '/orders/01M3SZ3G7ZEJ76R9Z0S55P53TQ')));
+        self::assertSame(['/api/product-types', '/api/events/01M3SZ3G7ZEJ76R9Z0S55P53TQ/stock-checks', '/api/planning-settings'], array_keys($this->preloadedOn($client, '/events/01M3SZ3G7ZEJ76R9Z0S55P53TQ')));
     }
 
     /**

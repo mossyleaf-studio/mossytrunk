@@ -18,18 +18,6 @@ final class DiscountActionTest extends TestCase
         self::assertTrue(DiscountAction::fixedPrice(Money::cents(1_500))->saving(Money::cents(1_000))->isNegative());
     }
 
-    public function testAmountOffNeverExceedsTheRegularPrice(): void
-    {
-        self::assertSame(500, DiscountAction::amountOff(Money::cents(500))->saving(Money::cents(3_400))->amount());
-        self::assertSame(300, DiscountAction::amountOff(Money::cents(500))->saving(Money::cents(300))->amount());
-    }
-
-    public function testPercentOffIsRoundedToTheCent(): void
-    {
-        self::assertSame(340, DiscountAction::percentOff(1_000)->saving(Money::cents(3_400))->amount());
-        self::assertSame(33, DiscountAction::percentOff(3_333)->saving(Money::cents(100))->amount());
-    }
-
     public function testValueMustBePositive(): void
     {
         $this->expectException(NonPositiveAmount::class);

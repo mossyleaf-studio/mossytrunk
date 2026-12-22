@@ -49,7 +49,6 @@ use App\Reporting\Application\ListEvents\ListEventsHandler;
 use App\Reporting\Application\ProductMovement;
 use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
 use App\Sales\Domain\SalesChannelRepository;
-use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Money;
 use App\Stock\Application\DismissDiscrepancy\DismissDiscrepancyHandler;
 use App\Stock\Application\GetProductStock\GetProductStockHandler;
@@ -663,16 +662,6 @@ final class StockUseCasesTest extends KernelTestCase
         $this->clear();
 
         self::assertSame([['variant' => null, 'onHand' => 6, 'low' => true, 'negative' => false]], $this->product($this->tshirt)->stock);
-    }
-
-    public function testStockBelongsToTheWorkspace(): void
-    {
-        $this->restock($this->sticker, null, 10, 1_000);
-
-        self::actAsMemberOf('Autre atelier');
-
-        $this->expectException(NotFound::class);
-        self::getContainer()->get(GetProductStockHandler::class)($this->sticker);
     }
 
     public function testDeletingAnOrderAfterAMoveIgnoresTheOrdersTakenOnTheTargetBeforeIt(): void

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Integration\Infrastructure\Github;
+namespace App\Shared\Infrastructure\Github;
 
-use App\Integration\Application\Changelog\PublishedReleases;
-use App\Integration\Application\Changelog\Release;
+use App\Shared\Application\Changelog\PublishedReleases;
+use App\Shared\Application\Changelog\Release;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;

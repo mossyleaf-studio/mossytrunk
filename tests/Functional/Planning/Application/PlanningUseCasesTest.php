@@ -33,14 +33,12 @@ use App\Planning\Application\ReleaseView;
 use App\Planning\Application\ReplanRelease\ReplanRelease;
 use App\Planning\Application\ReplanRelease\ReplanReleaseHandler;
 use App\Planning\Application\TickReleaseStep\TickReleaseStepHandler;
-use App\Planning\Domain\Exception\DayAndEvent;
 use App\Planning\Domain\Exception\ReleaseAlreadyPlanned;
 use App\Planning\Domain\PlannedStep;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
 use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
 use App\Purchasing\Application\UpdateSupplier\UpdateSupplier;
 use App\Purchasing\Application\UpdateSupplier\UpdateSupplierHandler;
-use App\Shared\Domain\Exception\NegativeReadyMargin;
 use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use Doctrine\DBAL\Connection;
@@ -72,12 +70,6 @@ final class PlanningUseCasesTest extends KernelTestCase
         $this->defineSettings([new PlannedStep('Photos', 2)], 0);
         $this->clear();
         self::assertSame([[['label' => 'Photos', 'days' => 2, 'perDesign' => false, 'waiting' => false]], 0], [$get()->steps, $get()->readyDaysBefore]);
-    }
-
-    public function testANegativeDefaultMarginIsRefused(): void
-    {
-        $this->expectException(NegativeReadyMargin::class);
-        $this->defineSettings([], -1);
     }
 
     public function testACollectionIsPlannedOnADay(): void
@@ -159,15 +151,6 @@ final class PlanningUseCasesTest extends KernelTestCase
         $this->clear();
 
         self::assertSame(['2026-12-03', '2026-12-05'], [$this->releases()[0]->steps[0]['start'], $this->releases()[0]->steps[0]['end']]);
-    }
-
-    public function testAReleaseOnADayIgnoresTheMargin(): void
-    {
-        $this->defineSettings([], 5);
-        $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Impression', 3)]));
-        $this->clear();
-
-        self::assertSame(['2026-11-17', '2026-11-19'], [$this->releases()[0]->steps[0]['start'], $this->releases()[0]->steps[0]['end']]);
     }
 
     public function testThePlanningTellsTodayAndTheEventsNotOverYet(): void
@@ -392,34 +375,6 @@ final class PlanningUseCasesTest extends KernelTestCase
 
         $this->expectException(NotFound::class);
         $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), null, $eventId, []));
-    }
-
-    public function testAReleaseCannotBeOnADayAndAnEvent(): void
-    {
-        $eventId = $this->event();
-
-        $this->expectException(DayAndEvent::class);
-        $this->planDesign(new PlanDesignRelease($this->design('Héron'), new \DateTimeImmutable('2026-11-20'), $eventId, []));
-    }
-
-    public function testAReleaseOfAnotherWorkspaceCannotBeReplanned(): void
-    {
-        $releaseId = $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, []));
-
-        self::actAsMemberOf('Autre atelier');
-
-        $this->expectException(NotFound::class);
-        self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($releaseId, new \DateTimeImmutable('2026-12-20'), null, []));
-    }
-
-    public function testAReleaseOfAnotherWorkspaceCannotBeCancelled(): void
-    {
-        $releaseId = $this->planCollection(new PlanCollectionRelease($this->collection('Sous-bois'), new \DateTimeImmutable('2026-11-20'), null, []));
-
-        self::actAsMemberOf('Autre atelier');
-
-        $this->expectException(NotFound::class);
-        self::getContainer()->get(CancelReleaseHandler::class)($releaseId);
     }
 
     public function testDeletingTheOwnerRemovesItsRelease(): void

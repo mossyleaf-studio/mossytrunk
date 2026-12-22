@@ -18,7 +18,7 @@ Model: `src/Accounting/Domain/`; overview `src/Accounting/Application/GetUrssafO
 | # | Rule | Where | Tests |
 |---|---|---|---|
 | A1 | A period is declared by the **last day of the following month**: monthly → end of next month; quarterly → 30 April, 31 July, 31 October, 31 January | `DeclarationPeriod::deadline()` | `DeclarationPeriodTest` |
-| A2 | Turnover of a period = Σ order totals whose date (Paris) falls in it; the estimated contribution is URSSAF 12.8 % of it (same rate as the event report) | `PeriodTurnover`, `UrssafContribution` | `AccountingUseCasesTest` |
+| A2 | Turnover of a period = Σ order totals whose date (Paris) falls in it; the estimated contribution is URSSAF 12.8 % of it, the rate for the sale of goods (same rate as the event report) | `PeriodTurnover`, `UrssafContribution` | `AccountingUseCasesTest` |
 | A3 | Status: « À venir » (not started), « En cours » (today inside), « À déclarer » (over, deadline not passed), « En retard » (deadline passed), « Déclarée », « Montant modifié » (declared, but its orders changed since), « Avant l'activité » (ends before the first order) | `DeclarationStatus::of()` | `DeclarationStatusTest`, `AccountingUseCasesTest` |
 | A4 | Only a finished period can be marked declared; marking it again replaces the snapshot; the mark can be withdrawn (it does not change anything on urssaf.fr) | `UrssafDeclaration::record()`, `declare()`, `DeclarePeriodHandler`, `WithdrawDeclarationHandler` | `DeclarationPeriodTest`, `AccountingUseCasesTest` |
 | A5 | Pending periods (to declare, late, changed) are listed from the period of the first order up to the last finished one, oldest first | `DeclarationStatus::isPending()`, `GetUrssafOverviewHandler` | `DeclarationStatusTest`, `AccountingUseCasesTest` |
