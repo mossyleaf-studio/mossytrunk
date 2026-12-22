@@ -27,6 +27,7 @@ final readonly class ServiceSales
         $sales = $read->sales;
         $service = $opened->connection->service();
         $alreadyImported = array_flip($this->orders->importedExternalIds($service, array_map(strval(...), array_keys($sales))));
+        $unreadable = $read->unreadableReferences();
 
         return new FetchedSales(
             $opened->connector->describe(),
@@ -37,7 +38,8 @@ final readonly class ServiceSales
             $this->saleFees->settleImported($service, $sales),
             $this->cancellations->cancelImported($service, $sales),
             \count($read->unreadable),
-            $read->unreadableReferences(),
+            $unreadable,
+            array_values(array_diff($unreadable, $this->orders->importedExternalIds($service, $unreadable))),
         );
     }
 }

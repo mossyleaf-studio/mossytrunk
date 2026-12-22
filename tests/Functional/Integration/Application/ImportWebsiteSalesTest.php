@@ -7,14 +7,17 @@ namespace App\Tests\Functional\Integration\Application;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ImportSales\ImportReport;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
+use App\Integration\Application\LinkExternalItem\LinkExternalItemHandler;
 use App\Integration\Application\ListExternalItems\ListExternalItemsHandler;
 use App\Integration\Application\RemoveConnection\RemoveConnectionHandler;
+use App\Integration\Application\UnreadableSale;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\GetOrder\OrderView;
 use App\Order\Application\ListOrders\ListOrdersHandler;
 use App\Order\Application\ListOrders\OrderSummaryView;
 use App\Order\Application\RefundOrder\RefundOrderHandler;
+use App\Order\Application\RequestedLine;
 use App\Order\Domain\Exception\OrderAlreadyRefunded;
 use App\Order\Domain\Exception\OrderRefundedAtSource;
 use App\Order\Domain\ImportedOrders;
@@ -154,6 +157,33 @@ final class ImportWebsiteSalesTest extends KernelTestCase
         self::assertLessThanOrEqual(1, $gateway->calls() - $callsBefore);
         self::assertSame([], self::getContainer()->get(ImportedOrders::class)->awaitingSaleFees('website'), 'a zero fee is a known fee: nothing is read again');
         self::assertCount(2, $this->imported());
+    }
+
+    public function testTheReportNamesTheOrdersThatTookNoStock(): void
+    {
+        $gateway = self::getContainer()->get(FakeWebsiteGateway::class);
+        $placedAt = new \DateTimeImmutable('2030-02-06T10:00:00+01:00');
+        $known = [ExternalSales::listing('WEB-STICKER', 'Mousse', 400, sku: 'WEB-STICKER')];
+        $unknown = [ExternalSales::listing('WEB-GONE', 'Carnet Lichen', 1_200, sku: 'WEB-GONE')];
+        $gateway->willReturn([ExternalSales::website('ML-IMPORTED', $placedAt, $known)]);
+        $this->import();
+        $gateway->willReturn([
+            ExternalSales::website('ML-WAITING', $placedAt, $unknown),
+            ExternalSales::website('ML-CANCELLED', $placedAt, $unknown, cancelledAt: $placedAt),
+            new UnreadableSale('ML-IMPORTED'),
+            new UnreadableSale('ML-UNREADABLE'),
+            new UnreadableSale(''),
+        ]);
+
+        $report = $this->import();
+
+        self::assertSame(['ML-WAITING', 'ML-UNREADABLE'], $report->leftOut);
+        self::assertSame(1, $report->ordersUnnamed());
+
+        $item = self::getContainer()->get(ListExternalItemsHandler::class)('website')[0];
+        self::getContainer()->get(LinkExternalItemHandler::class)('website', $item->id, [new RequestedLine($this->sticker, null, 1)]);
+
+        self::assertSame(['ML-UNREADABLE'], $this->import()->leftOut);
     }
 
     private function import(): ImportReport

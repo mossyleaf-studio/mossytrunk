@@ -27,8 +27,9 @@ export function referencesPublishedMessage(service: Pick<Service, 'label'>, publ
     return t('settings.connected.referencesPublished', { label: service.label, linked: published.itemsLinked, updated: published.listingsUpdated }, published.listingsUpdated);
 }
 
-export function cataloguePublishedMessage({ sales, catalogue }: { sales: Pick<ImportReport, 'ordersWaitingForItems' | 'ordersWithoutEvent' | 'ordersImported' | 'productsCreated'>; catalogue: PublishedCatalogue }) {
-    const notImported = sales.ordersWaitingForItems + sales.ordersWithoutEvent;
+export function cataloguePublishedMessage({ sales, catalogue }: { sales: Pick<ImportReport, 'leftOut' | 'salesUnreadable' | 'unreadableReferences' | 'ordersImported' | 'productsCreated'>; catalogue: PublishedCatalogue }) {
+    const notImported = sales.leftOut.length;
+    const unprotected = sales.salesUnreadable - sales.unreadableReferences.length;
     const changes = [
         t('settings.connected.catalogueNew', catalogue.created),
         t('settings.connected.catalogueUpdated', catalogue.updated),
@@ -40,5 +41,6 @@ export function cataloguePublishedMessage({ sales, catalogue }: { sales: Pick<Im
         sales.ordersImported > 0 ? t('settings.connected.catalogueSalesImported', sales.ordersImported) : '',
         sales.productsCreated > 0 ? t('settings.connected.catalogueSalesProductsCreated', sales.productsCreated) : '',
         notImported > 0 ? t('settings.connected.catalogueSalesNotImported', notImported) : '',
+        unprotected > 0 ? t('settings.connected.catalogueSalesUnprotected', unprotected) : '',
     ].filter(Boolean).join(' ');
 }

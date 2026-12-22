@@ -23,13 +23,14 @@ final class FakeGatewaysResetTest extends KernelTestCase
         $website = self::getContainer()->get(FakeWebsiteGateway::class);
         $access = new WebsiteAccess('https://shop.example', 'token', 'Site web');
         $product = new StockedProduct('01JD3V5M8Q0000000000000002', 'STK-001', 'Mousse', 'Sticker', 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]);
-        $website->replaceCatalogue($access, [$product]);
+        $website->replaceCatalogue($access, [$product], ['ML-1']);
 
         $website->reset();
 
         self::assertSame([], $website->published());
+        self::assertSame([], $website->leftOut());
         self::assertSame(0, $website->calls());
-        self::assertSame(1, $website->replaceCatalogue($access, [$product])->created);
+        self::assertSame(1, $website->replaceCatalogue($access, [$product], [])->created);
     }
 
     public function testEtsyForgetsItsCallsFailuresAndUpdates(): void

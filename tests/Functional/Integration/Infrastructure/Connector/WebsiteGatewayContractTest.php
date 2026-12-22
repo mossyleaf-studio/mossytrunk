@@ -4,20 +4,58 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Infrastructure\Connector;
 
+use App\Integration\Application\CatalogueChanges;
+use App\Integration\Application\StockedItem;
+use App\Integration\Application\StockedProduct;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Integration\Infrastructure\Connector\Website\WebsiteAccess;
 use App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway;
 use App\Integration\Infrastructure\Connector\Website\WebsiteGateway;
 use App\Integration\Infrastructure\Connector\Website\WebsitePayloadMapper;
+use App\Shared\Domain\Money;
 use App\Tests\Support\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class WebsiteGatewayContractTest extends TestCase
 {
     private const string FIXTURE = __DIR__.'/../../../../Fixtures/website/orders.json';
+
+    /**
+     * @return iterable<string, array{\Closure(): array{WebsiteGateway, \Closure(): mixed}}>
+     */
+    public static function publishingGateways(): iterable
+    {
+        yield 'the fake' => [static function (): array {
+            $fake = new FakeWebsiteGateway(new WebsitePayloadMapper(), self::FIXTURE);
+
+            return [$fake, static fn (): array => $fake->leftOut()];
+        }];
+        yield 'the real gateway' => [static function (): array {
+            $answer = new JsonMockResponse(['created' => 1, 'updated' => 0, 'retired' => 0]);
+            $gateway = new WebsiteApiGateway(new MockHttpClient($answer), new WebsitePayloadMapper());
+
+            return [$gateway, static fn (): mixed => Json::at(Json::decode(Json::string($answer->getRequestOptions(), 'body')), 'leftOut')];
+        }];
+    }
+
+    /**
+     * @param \Closure(): array{WebsiteGateway, \Closure(): mixed} $publishing
+     */
+    #[DataProvider('publishingGateways')]
+    public function testACatalogueIsTakenWithTheOrdersLeftOut(\Closure $publishing): void
+    {
+        [$gateway, $leftOutReceived] = $publishing();
+        $product = new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', 'Sticker', 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]);
+
+        $changes = $gateway->replaceCatalogue(new WebsiteAccess('https://shop.example', 'integration-token', 'Website'), [$product], ['ML-7K2P-9QXA']);
+
+        self::assertEquals(new CatalogueChanges(1, 0, 0), $changes);
+        self::assertSame(['ML-7K2P-9QXA'], $leftOutReceived());
+    }
 
     /**
      * @return iterable<string, array{\Closure(): WebsiteGateway}>

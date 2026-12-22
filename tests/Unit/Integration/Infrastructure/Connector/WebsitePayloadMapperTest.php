@@ -139,13 +139,13 @@ final class WebsitePayloadMapperTest extends TestCase
         $body = (new WebsitePayloadMapper())->catalogue([
             new StockedProduct('01JD3V5M8Q0000000000000001', 'PRT-002', 'Forêt', 'Print', 'Print Forêt', Money::cents(1_500), [new StockedItem('A4', 'PRT-002-A4', 12), new StockedItem('A3', 'PRT-002-A3', 0)]),
             new StockedProduct('01JD3V5M8Q0000000000000002', 'STK-001', 'Mousse', 'Sticker', 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]),
-        ]);
+        ], []);
 
         self::assertSame(
             '{"products":['
             .'{"id":"01JD3V5M8Q0000000000000001","reference":"PRT-002","name":"Forêt","category":"Print","displayName":"Print Forêt","price":1500,"variants":[{"name":"A4","sku":"PRT-002-A4","stock":12},{"name":"A3","sku":"PRT-002-A3","stock":0}],"collection":null},'
             .'{"id":"01JD3V5M8Q0000000000000002","reference":"STK-001","name":"Mousse","category":"Sticker","displayName":"Sticker Mousse","price":400,"variants":[{"name":null,"sku":"STK-001","stock":3}],"collection":null}'
-            .']}',
+            .'],"leftOut":[]}',
             json_encode($body, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE),
         );
     }
@@ -155,7 +155,7 @@ final class WebsitePayloadMapperTest extends TestCase
         $body = (new WebsitePayloadMapper())->catalogue([
             new StockedProduct('01JD3V5M8Q0000000000000002', 'STK-001', 'Évoli', 'Sticker', 'Sticker Évoli', Money::cents(400), [new StockedItem(null, 'STK-001', 3)], collection: new StockedCollection('01JD3V5M8Q00000000000000C1', 'Eevee & friends')),
             new StockedProduct('01JD3V5M8Q0000000000000003', 'STK-002', 'Mossy', 'Sticker', 'Sticker Mossy', Money::cents(500), [new StockedItem(null, 'STK-002', 1)]),
-        ]);
+        ], []);
 
         self::assertSame(
             [['id' => '01JD3V5M8Q00000000000000C1', 'name' => 'Eevee & friends'], null],

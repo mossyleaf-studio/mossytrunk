@@ -44,10 +44,10 @@ final readonly class WebsiteApiGateway implements WebsiteGateway
         }
     }
 
-    public function replaceCatalogue(WebsiteAccess $access, array $products): CatalogueChanges
+    public function replaceCatalogue(WebsiteAccess $access, array $products, array $leftOut): CatalogueChanges
     {
         try {
-            $response = $this->request('PUT', '/integrations/catalogue', $access, ['json' => $this->mapper->catalogue($products)]);
+            $response = $this->request('PUT', '/integrations/catalogue', $access, ['json' => $this->mapper->catalogue($products, $leftOut)]);
             $status = $response->getStatusCode();
             if (Response::HTTP_UNPROCESSABLE_ENTITY === $status) {
                 throw new CatalogueRefused($access->label, $this->mapper->refusalReason($response->getContent(false)));
