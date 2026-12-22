@@ -651,7 +651,7 @@
             "pattern": "<IconButton\\b[^>]*?:label=\"t\\('[\\w.-]+'\\)\"|<ConfirmButton\\b(?=[^>]*:icon=)[^>]*?:label=\"t\\('[\\w.-]+'\\)\"",
             "reason": "a row action names its row (« Modifier Enveloppe kraft »): pass the row's name to the label",
             "allow": [
-                "assets/vue/pages/OrderDetailPage.vue",
+                "assets/vue/components/orders/OrderNote.vue",
                 "assets/vue/components/orders/OrderMargin.vue",
                 "assets/vue/components/reports/ProductSheet.vue",
                 "assets/vue/components/settings/ServiceForm.vue",
@@ -660,7 +660,7 @@
             ],
             "allowReasons": {
                 "assets/vue/components/ui/SelectionBar.vue": "clears the selection of the whole list, not a row action",
-                "assets/vue/pages/OrderDetailPage.vue": "the note of the page's one order, not a row action",
+                "assets/vue/components/orders/OrderNote.vue": "the note of the page's one order, not a row action",
                 "assets/vue/components/orders/OrderMargin.vue": "the postage of the page's one order, not a row action",
                 "assets/vue/components/reports/ProductSheet.vue": "closes the sheet, not a row action",
                 "assets/vue/components/settings/ServiceForm.vue": "copies the callback URL, not a row action",

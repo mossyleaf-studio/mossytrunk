@@ -24,7 +24,7 @@ Sales recorded as orders, usually attached to a market or fair. Each order recor
 - `amount`: top of the aside card: Sous-total, remises (each with a remove icon), Frais de port, Total in larger type; the "Ajouter une remise" link sits between them, outside the list of figures (dialog: Remise, "Appliquer").
 - `supplies`: card "Fournitures" ("coût {montant}" in its header) with "Ajouter" (button named "Ajouter une fourniture"; Fourniture, Variante, Quantité, "Une autre fourniture") whenever the channel offers supplies, "Aucune fourniture." when empty, and remove.
 - `margin`: bottom of the aside card, muted: Coût d'achat, "Fournitures · frais du canal" (each channel fee listed on its own indented line under it), Affranchissement with pencil (dialog "Affranchissement"), then Bénéfice (coloured by sign) and the note "Avant cotisations URSSAF et dépenses de l'événement." in small text.
-- `comment`: the inline link "Ajouter un commentaire" while empty; once a comment exists, card "Commentaire" with pencil (dialog).
+- `comment`: in the right column under the "Récapitulatif" card (right after it on a phone), the inline link "Ajouter un commentaire" while empty; once a comment exists, card "Commentaire" with pencil (dialog), its text in italics.
 - `merge`: button "Fusionner avec…" (dialog "Fusionner deux commandes": "Commande à fusionner", "Fusionner les commandes").
 - `refund`: button "Rembourser" opens "Rembourser {référence} ?" with "{montant} rendus · {n} articles remis en stock", then "Rembourser {montant}" (normal primary): items return to stock, badge "Remboursée".
 - `delete`: "Supprimer la commande" opens "Supprimer {référence} ?", then the danger button "Supprimer la commande".
