@@ -325,6 +325,7 @@
         "OnlyEligibleCollection": "the rule is built from the collections and products the handler loads",
         "OnlyEligibleProduct": "deleting a product checks the stored discount rules and aborts the whole deletion",
         "OnlyEligibleType": "deleting a type checks the stored discount rules",
+        "OrderAlreadyRefunded": "the handler checks it before the source, so a refunded website order keeps this refusal",
         "OrderOutsideEvent": "the handler loads the chosen event and checks the order date against it",
         "OrdersOutsidePeriod": "rescheduling an event counts its stored orders",
         "OverlappingEvent": "the handler looks up the stored events, ignoring the one rescheduled",
