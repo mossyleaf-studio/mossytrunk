@@ -10,9 +10,9 @@ use App\Accounting\Domain\DeclarationStatus;
 use App\Accounting\Domain\UrssafDeclarationRepository;
 use App\Reporting\Application\SalesLedger;
 use App\Reporting\Domain\SalesYears;
-use App\Reporting\Domain\UrssafContribution;
 use App\Shared\Application\WorkspaceContext;
 use App\Shared\Domain\DateRange;
+use App\Shared\Domain\UrssafContribution;
 use Psr\Clock\ClockInterface;
 
 final readonly class GetUrssafOverviewHandler
@@ -54,7 +54,7 @@ final readonly class GetUrssafOverviewHandler
             $year,
             $years,
             $periodicity->value,
-            UrssafContribution::RATE_BASIS_POINTS / 100,
+            UrssafContribution::GOODS_RATE_BASIS_POINTS / 100,
             $periods,
             $pending,
             array_sum(array_map(static fn (DeclarationPeriodView $period): int => $period->turnover, $periods)),

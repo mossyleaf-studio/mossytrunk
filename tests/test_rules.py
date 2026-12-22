@@ -532,7 +532,7 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual(1, len(self.restricted_in_repo(path, read + "\n")), read)
         self.assertEqual([], self.restricted_in_repo(path, "#[MapRequestPayload] DeclineDesignPayload $payload\n"))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Presentation/Api/RefreshAfterWrite.php", "json_decode($header, true);\n"))
-        self.assertEqual([], self.restricted_in_repo("src/Accounting/Presentation/Api/GetStockPotentialController.php", "$getStockPotential()->toArray();\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Reporting/Presentation/Api/GetStockPotentialController.php", "$getStockPotential()->toArray();\n"))
 
     def test_a_controller_never_casts_a_payload_value(self):
         path = "src/Design/Presentation/Api/WorkOnDesignController.php"

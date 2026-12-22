@@ -3,7 +3,7 @@
 At the end of an event the user wants to know what was sold, what was spent and what is left.
 The report is **computed on the fly** from the event and its orders — nothing is stored.
 
-Model: `src/Reporting/Domain/SalesFigures.php` (formula shared with the [dashboard](dashboard.md)), `UrssafContribution.php`, `ProductSales.php`;
+Model: `src/Reporting/Domain/SalesFigures.php` (formula shared with the [dashboard](dashboard.md)), `ProductSales.php`, `src/Shared/Domain/UrssafContribution.php`;
 use case `GetEventReport` → `GET /api/events/{id}/report`; UI: report card on `/events/{id}` (`EventReport.vue`).
 
 ## Formula
@@ -23,7 +23,7 @@ result (Résultat)  = turnover − cost of goods − supplies − supplies consu
 
 | # | Rule | Where | Tests |
 |---|---|---|---|
-| R1 | URSSAF contributions are **12.8 % of the turnover** (after discounts), micro-entrepreneur flat rate for selling goods. The rate lives in one constant | `UrssafContribution::RATE_BASIS_POINTS` | `EventFiguresTest`, `MoneyTest` |
+| R1 | URSSAF contributions are **12.8 % of the turnover** (after discounts), micro-entrepreneur flat rate for selling goods. The rate lives in one constant | `UrssafContribution::GOODS_RATE_BASIS_POINTS` | `EventFiguresTest`, `MoneyTest` |
 | R2 | Cost of goods uses the cost of the units **taken from stock at the time of sale** (oldest lot first, see [stock.md](stock.md)). A cost of 0 means *unknown* (product never bought) and is flagged with a warning icon | `ProductSalesLedger::ofEvent()`, `OrderRecap` | `EventReportTest`, `OrderRecapTest` |
 | R3 | Only the event's own orders count | `GetEventReportHandler` | `EventReportTest` |
 | R4 | The result can be negative (loss) | `SalesFigures::of()` | `EventFiguresTest` |
