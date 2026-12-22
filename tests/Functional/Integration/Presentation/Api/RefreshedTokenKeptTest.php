@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Presentation\Api;
 
 use App\Identity\Infrastructure\Security\SecurityUser;
-use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ConnectionSecrets;
 use App\Integration\Application\Exception\ServiceUnreachable;
 use App\Integration\Application\ReadCatalogue\ReadCatalogueHandler;
