@@ -28,28 +28,21 @@ final class EventResultsTest extends KernelTestCase
         self::actAsMemberOf();
     }
 
-    public function testByEventGivesEveryEventItsFigures(): void
+    public function testByEventGivesEveryEventItsFiguresAndOfGivesTheSameForOneEvent(): void
     {
         [$expo, $market] = $this->twoEventsWithOrders();
+        $results = self::getContainer()->get(EventResults::class);
+        $events = self::getContainer()->get(EventRepository::class);
 
-        $results = self::getContainer()->get(EventResults::class)->byEvent(self::getContainer()->get(EventRepository::class)->all());
+        $byEvent = $results->byEvent($events->all());
 
-        self::assertEqualsCanonicalizing([$expo, $market], array_keys($results));
-        self::assertSame(15_000, $results[$expo]->turnover->amount());
-        self::assertSame(10_000, $results[$expo]->expenses->amount());
-        self::assertSame(1_500, $results[$market]->turnover->amount());
-        self::assertSame(0, $results[$market]->expenses->amount());
-    }
-
-    public function testOfOneEventEqualsItsFiguresAmongAllEvents(): void
-    {
-        [$expo, $market] = $this->twoEventsWithOrders();
-        $container = self::getContainer();
-        $results = $container->get(EventResults::class);
-        $events = $container->get(EventRepository::class);
-
+        self::assertEqualsCanonicalizing([$expo, $market], array_keys($byEvent));
+        self::assertSame(15_000, $byEvent[$expo]->turnover->amount());
+        self::assertSame(10_000, $byEvent[$expo]->expenses->amount());
+        self::assertSame(1_500, $byEvent[$market]->turnover->amount());
+        self::assertSame(0, $byEvent[$market]->expenses->amount());
         foreach ([$expo, $market] as $id) {
-            self::assertEquals($results->byEvent($events->all())[$id], $results->of($events->get(Ulid::fromString($id)), $events->all()));
+            self::assertEquals($byEvent[$id], $results->of($events->get(Ulid::fromString($id)), $events->all()));
         }
     }
 

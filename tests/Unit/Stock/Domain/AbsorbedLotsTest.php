@@ -30,7 +30,7 @@ final class AbsorbedLotsTest extends TestCase
         $this->lots = new StockLots(new ArrayCollection());
     }
 
-    public function testLotsOfAnOrderAlreadyHeldJoinIntoOne(): void
+    public function testLotsAreAddedAsCopiesAndThoseOfAnOrderAlreadyHeldJoinIntoOne(): void
     {
         $order = new Ulid();
         $this->lots->add($this->lot(3, 3, 300, '2026-02-01', $order));
@@ -40,6 +40,14 @@ final class AbsorbedLotsTest extends TestCase
         $joined = $this->lots->lotFrom($order);
         self::assertSame([5, 4, 700], [$joined?->quantity(), $joined?->remaining(), $joined?->totalCost()->amount()]);
         self::assertCount(2, $this->lots->sorted());
+
+        $lot = $this->lot(3, 3, 300, '2026-02-01', null, LotOrigin::Purchase);
+        $other = new StockLots(new ArrayCollection());
+
+        new AbsorbedLots($other, $this->item)->add([$lot]);
+
+        self::assertSame([3, 300], [$other->sorted()[0]->quantity(), $other->sorted()[0]->totalCost()->amount()]);
+        self::assertNotSame($lot, $other->sorted()[0]);
     }
 
     public function testTheJoinedLotKeepsTheEarliestMomentItWasReceivedWith(): void

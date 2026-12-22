@@ -20,6 +20,7 @@ use App\Tests\Support\Costs;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -357,20 +358,24 @@ final class StockCheckTest extends TestCase
         self::assertSame(5, $check->unexplainedUnits());
     }
 
-    public function testReleasingSkipsTheUnitsOthersExplainedOnTheFirstLine(): void
+    /**
+     * @return iterable<string, array{int, int, int, int, int}>
+     */
+    public static function releasesAcrossLines(): iterable
     {
-        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestProductType::get(), TestMoment::get()), 100);
-        $hoodieStock = StockItem::open($hoodie, null);
-        $hoodieStock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
-        $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [
-            new StockCount($this->stock, 7, $this->sticker->buyingPrice()),
-            new StockCount($hoodieStock, 8, $hoodie->buyingPrice()),
-        ]);
-        $key = new ItemKey($hoodie->id(), null);
-        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false, new Ulid());
-        $check->explain($key, 5);
+        yield 'units others explained are skipped on the first line' => [8, 5, 3, 2, 2];
+        yield 'every line is released within the limit left by the ones before' => [7, 6, 0, 4, 4];
+        yield 'units others explained are not negative after a line' => [7, 6, 0, 10, 6];
+    }
 
-        self::assertSame(2, $check->release($key, new Ulid(), null, static fn (): int => 3, 2));
+    #[DataProvider('releasesAcrossLines')]
+    public function testTheLinesOfAKeyAreReleasedInTurn(int $hoodieCounted, int $explained, int $others, int $limit, int $released): void
+    {
+        [$check, $key] = $this->twoLinesOnHoodie(7, $hoodieCounted);
+        $check->explain($key, $explained);
+
+        self::assertSame($released, $check->release($key, new Ulid(), null, static fn (): int => $others, $limit));
+        self::assertSame($released, $check->unexplainedUnits());
     }
 
     public function testADismissedLineIsMovedToo(): void
@@ -395,23 +400,6 @@ final class StockCheckTest extends TestCase
         $check->move(new ItemKey($this->sticker->id(), 'rose'), $flyer->sellable(null), true, new Ulid());
 
         self::assertTrue($check->lines()[0]->isFor(new ItemKey($flyer->id(), null)));
-    }
-
-    public function testEveryLineOfAKeyIsReleasedWithinTheLimitLeftByTheOnesBeforeIt(): void
-    {
-        [$check, $key] = $this->twoLinesOnHoodie(7, 7);
-        $check->explain($key, 6);
-
-        self::assertSame(4, $check->release($key, new Ulid(), null, static fn (): int => 0, 4));
-        self::assertSame(4, $check->unexplainedUnits());
-    }
-
-    public function testTheUnitsOthersExplainedAreNotNegativeAfterALine(): void
-    {
-        [$check, $key] = $this->twoLinesOnHoodie(7, 7);
-        $check->explain($key, 6);
-
-        self::assertSame(6, $check->release($key, new Ulid(), null, static fn (): int => 0, 10));
     }
 
     public function testADismissedLineLeavesTheUnitsOthersExplainedToTheNextLine(): void

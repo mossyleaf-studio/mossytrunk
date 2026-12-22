@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ConfigureConnection\ConnectionSettings;
 use App\Integration\Application\ExternalLine;
@@ -12,6 +13,8 @@ use App\Integration\Domain\SalesContext;
 use App\Integration\Domain\UnknownItems;
 use App\Order\Domain\PaymentMethod;
 use App\Shared\Domain\Money;
+use Symfony\Bundle\FrameworkBundle\Test\TestContainer;
+use Symfony\Component\DependencyInjection\Container;
 
 final class ExternalSales
 {
@@ -74,5 +77,12 @@ final class ExternalSales
     public static function connect(AddConnectionHandler $add, string $service, array $fields, ?SalesContext $salesContext = null, ?UnknownItems $unknownItems = null): void
     {
         $add(new ConnectionSettings($service, $fields, $salesContext, $unknownItems));
+    }
+
+    public static function connectEtsy(Container $container, ?SalesContext $salesContext = null, ?UnknownItems $unknownItems = null): void
+    {
+        \assert($container instanceof TestContainer);
+        self::connect($container->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret'], $salesContext, $unknownItems);
+        $container->get(CompleteAuthorizationHandler::class)('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
     }
 }

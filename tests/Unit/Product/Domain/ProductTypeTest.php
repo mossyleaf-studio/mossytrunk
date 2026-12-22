@@ -10,6 +10,7 @@ use App\Product\Domain\Exception\InvalidTypeColor;
 use App\Product\Domain\Exception\UnknownTypeVariant;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductType;
+use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Exception\EmptyVariant;
 use App\Shared\Domain\Money;
 use App\Tests\Support\DomainExceptions;
@@ -127,23 +128,29 @@ final class ProductTypeTest extends TestCase
         self::assertSame(['A3', 'A4'], $print->variants());
     }
 
-    public function testDefinedVariantsAreUnique(): void
+    /**
+     * @return iterable<string, array{list<string>, \Closure(ProductType): mixed, DomainException}>
+     */
+    public static function refusedVariantChanges(): iterable
     {
-        $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $print->defineVariants(['A3', 'A4']);
-
-        DomainExceptions::assertThrown(new DuplicateTypeVariant('a4'), static fn () => $print->defineVariants(['A4', 'a4']));
-
-        self::assertSame(['A3', 'A4'], $print->variants());
+        yield 'a duplicate variant' => [['A3', 'A4'], static fn (ProductType $print) => $print->defineVariants(['A4', 'a4']), new DuplicateTypeVariant('a4')];
+        yield 'an empty variant' => [[], static fn (ProductType $print) => $print->defineVariants(['A4', '  ']), new EmptyVariant()];
+        yield 'a rename onto another variant' => [['A4', 'A3'], static fn (ProductType $print) => $print->renameVariant('A4', ' a3 '), new DuplicateTypeVariant('a3')];
     }
 
-    public function testDefinedVariantsAreNotEmpty(): void
+    /**
+     * @param list<string>                 $variants
+     * @param \Closure(ProductType): mixed $change
+     */
+    #[DataProvider('refusedVariantChanges')]
+    public function testARefusedChangeLeavesTheVariantsAsTheyWere(array $variants, \Closure $change, DomainException $refusal): void
     {
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
+        $print->defineVariants($variants);
 
-        DomainExceptions::assertThrown(new EmptyVariant(), static fn () => $print->defineVariants(['A4', '  ']));
+        DomainExceptions::assertThrown($refusal, static fn () => $change($print));
 
-        self::assertSame([], $print->variants());
+        self::assertSame($variants, $print->variants());
     }
 
     public function testRenamingAVariantKeepsItsPlaceAndReturnsTheFormerSpelling(): void
@@ -164,16 +171,6 @@ final class ProductTypeTest extends TestCase
         $print->defineVariants(['A4']);
 
         DomainExceptions::assertThrown(new UnknownTypeVariant('Print', 'A5'), static fn () => $print->renameVariant('A5', 'A6'));
-    }
-
-    public function testRenamingOntoAnotherVariantIsRefused(): void
-    {
-        $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $print->defineVariants(['A4', 'A3']);
-
-        DomainExceptions::assertThrown(new DuplicateTypeVariant('a3'), static fn () => $print->renameVariant('A4', ' a3 '));
-
-        self::assertSame(['A4', 'A3'], $print->variants());
     }
 
     public function testVariantsCanBeArchivedAndStayArchivedWhenRenamed(): void

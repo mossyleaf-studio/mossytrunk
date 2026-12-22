@@ -12,8 +12,6 @@ use App\Identity\Domain\Email;
 use App\Identity\Domain\User;
 use App\Identity\Domain\Workspace;
 use App\Identity\Infrastructure\Security\SecurityUser;
-use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
-use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ServiceCredentials;
 use App\Integration\Domain\ServiceConnectionRepository;
 use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
@@ -94,8 +92,7 @@ final readonly class ConcurrentShop
         $this->signIn($this->user($userId));
         $connection = $this->kernel->service(Connection::class);
         $connection->beginTransaction();
-        ExternalSales::connect($this->kernel->service(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']);
-        ($this->kernel->service(CompleteAuthorizationHandler::class))('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
+        ExternalSales::connectEtsy($this->kernel->testContainer());
         $this->kernel->service(ServiceConnectionRepository::class)->get('etsy')->renewToken(new \DateTimeImmutable('2020-01-01'));
         $this->kernel->service(EntityManagerInterface::class)->flush();
         $connection->commit();

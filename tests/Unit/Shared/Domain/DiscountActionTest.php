@@ -8,6 +8,7 @@ use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Exception\InvalidPercentage;
 use App\Shared\Domain\Exception\NonPositiveAmount;
 use App\Shared\Domain\Money;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class DiscountActionTest extends TestCase
@@ -25,17 +26,20 @@ final class DiscountActionTest extends TestCase
         DiscountAction::fixedPrice(Money::zero());
     }
 
-    public function testPercentageIsMoreThanZero(): void
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function percentagesOutOfBounds(): iterable
     {
-        $this->expectException(InvalidPercentage::class);
-
-        DiscountAction::percentOff(0);
+        yield 'zero' => [0];
+        yield 'above one hundred' => [10_001];
     }
 
-    public function testPercentageIsAtMostOneHundred(): void
+    #[DataProvider('percentagesOutOfBounds')]
+    public function testPercentageIsMoreThanZeroAndAtMostOneHundred(int $basisPoints): void
     {
         $this->expectException(InvalidPercentage::class);
 
-        DiscountAction::percentOff(10_001);
+        DiscountAction::percentOff($basisPoints);
     }
 }

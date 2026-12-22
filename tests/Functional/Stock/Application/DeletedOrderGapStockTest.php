@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Stock\Application;
+
+use App\Order\Application\DeleteOrder\DeleteOrderHandler;
+use App\Order\Application\RefundOrder\RefundOrderHandler;
+use App\Order\Application\RequestedLine;
+use App\Product\Application\MoveVariant\MoveVariant;
+use App\Product\Application\MoveVariant\MoveVariantHandler;
+use App\Stock\Application\DismissDiscrepancy\DismissDiscrepancyHandler;
+use App\Stock\Application\TakeStockCheck\CountedItem;
+use App\Stock\Application\TakeStockCheck\TakeStockCheck;
+use App\Stock\Application\TakeStockCheck\TakeStockCheckHandler;
+use App\Tests\Support\SellsFromStock;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+final class DeletedOrderGapStockTest extends KernelTestCase
+{
+    use SellsFromStock;
+
+    public function testDeletingAnOrderThatExplainedAnInventoryGapFlagsTheGapAgain(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 5)]));
+        $late = $this->place('2026-07-11 18:00', [new RequestedLine($this->sticker, null, 2)]);
+        $this->clear();
+        self::assertSame([5, 1], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits]);
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $late->id());
+        $this->clear();
+
+        self::assertSame([5, 3], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits]);
+    }
+
+    public function testDeletingAnOrderThatExplainedAClassedGapReopensItsUnits(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 2)]);
+        $checkId = (string) self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 5)]));
+        $late = $this->place('2026-07-11 18:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(DismissDiscrepancyHandler::class)($checkId, $this->checks()[0]->lines[0]['id']);
+        $this->clear();
+        self::assertSame([5, 0], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits]);
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $late->id());
+        $this->clear();
+
+        self::assertSame([5, 2, true], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits, $this->checks()[0]->lines[0]['dismissed']]);
+    }
+
+    public function testDeletingAnOrderThatShapedAnInventoryGapChangesWhatLaterOrdersExplained(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $early = $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 8)]));
+        $this->place('2026-07-11 18:00', [new RequestedLine($this->sticker, null, 1)]);
+        $this->clear();
+        self::assertSame([7, 0], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits]);
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $early->id());
+        $this->clear();
+
+        self::assertSame([8, 1], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits], 'ten units, counted eight: two missing, one explained by the later order');
+    }
+
+    public function testDeletingAnOrderAfterAMoveIgnoresTheOrdersTakenOnTheTargetBeforeIt(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 7)]));
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 6)]));
+        $this->place('2026-07-10 15:00', [new RequestedLine($hoodie, 'M', 4)]);
+        $this->clear();
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+        $late = $this->place('2026-07-11 18:00', [new RequestedLine($hoodie, 'M', 4)]);
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $late->id());
+        $this->clear();
+
+        self::assertSame(2, $this->product($hoodie)->onHand);
+        self::assertSame([0, 1], array_map(static fn ($check): int => $check->unexplainedUnits, $this->checks()));
+    }
+
+    public function testDeletingAnOrderCountedThenMovedOntoAnotherCountedItemGivesItsUnitBack(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        $order = $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 1)]);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($hoodie, 'M', 1)]));
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+        self::assertSame(0, $this->product($hoodie)->onHand);
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $order->id());
+        $this->clear();
+
+        self::assertSame(1, $this->product($hoodie)->onHand);
+    }
+
+    public function testCancellingAReturnMovedWithItsVariantAfterAnInventoryLeavesTheCount(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 4_000, 1_500, ['M']);
+        $this->restock($this->tshirt, 'S', 10, 9_000);
+        $order = $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 4)]);
+        self::getContainer()->get(RefundOrderHandler::class)((string) $order->id());
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->tshirt, 'S', 10)]));
+        $this->clear();
+
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $order->id());
+        $this->clear();
+
+        self::assertSame(10, $this->product($hoodie)->onHand);
+    }
+}
