@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Integration\Infrastructure\Connector\Etsy;
 
 use App\Integration\Application\Exception\ServiceUnavailable;
-use App\Integration\Application\Exception\ServiceUnreachable;
 use App\Integration\Application\Tokens;
 use App\Shared\Infrastructure\Http\Json;
 use Psr\Clock\ClockInterface;
@@ -14,8 +13,6 @@ use Symfony\Contracts\Service\ResetInterface;
 
 final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyListingsGateway, ResetInterface
 {
-    public const string UNREADABLE_KEYSTRING = 'unreadable';
-
     /** @var list<array<string, mixed>>|null */
     private ?array $receipts = null;
 
@@ -25,7 +22,6 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
     /** @var array<string, array<string, mixed>> */
     private array $updates = [];
 
-    private ?ServiceUnavailable $describingFailure = null;
     private ?ServiceUnavailable $receiptsFailure = null;
     private ?ServiceUnavailable $exchangeFailure = null;
     private ?ServiceUnavailable $listingsFailure = null;
@@ -52,7 +48,6 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
         $this->receipts = null;
         $this->listings = null;
         $this->updates = [];
-        $this->describingFailure = null;
         $this->receiptsFailure = null;
         $this->exchangeFailure = null;
         $this->listingsFailure = null;
@@ -70,11 +65,6 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
         foreach ($listings as $listing) {
             $this->listings[Json::string($listing['listing_id'] ?? '')] = $listing;
         }
-    }
-
-    public function willFailDescribing(ServiceUnavailable $failure): void
-    {
-        $this->describingFailure = $failure;
     }
 
     public function willFailListings(ServiceUnavailable $failure): void
@@ -188,19 +178,6 @@ final class FakeEtsyGateway implements EtsyOAuthGateway, EtsyShopGateway, EtsyLi
         ++$this->calls;
         if (null !== $this->listingsFailure) {
             throw $this->listingsFailure;
-        }
-
-        return array_values($this->listed());
-    }
-
-    public function describedListings(EtsyApp $app, string $accessToken, string $shopId): iterable
-    {
-        ++$this->calls;
-        if (self::UNREADABLE_KEYSTRING === $app->keystring) {
-            throw new ServiceUnreachable('Etsy', 'api.etsy.com');
-        }
-        if (null !== $this->describingFailure) {
-            throw $this->describingFailure;
         }
 
         return array_values($this->listed());

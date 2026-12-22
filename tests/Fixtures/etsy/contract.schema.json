@@ -73,22 +73,9 @@
             "properties": {
                 "listing_id": { "type": "integer" },
                 "title": { "type": "string" },
-                "language": { "type": "string" },
-                "description": { "type": ["string", "null"] },
-                "translations": {
-                    "type": "object",
-                    "additionalProperties": { "anyOf": [{ "$ref": "#/definitions/translation" }, { "type": "null" }] }
-                },
                 "inventory": { "$ref": "#/definitions/inventory" }
             },
             "required": ["listing_id", "title", "inventory"]
-        },
-        "translation": {
-            "type": "object",
-            "properties": {
-                "language": { "type": "string" },
-                "description": { "type": ["string", "null"] }
-            }
         },
         "inventory": {
             "type": "object",
