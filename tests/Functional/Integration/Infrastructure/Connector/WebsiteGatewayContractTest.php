@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Infrastructure\Connector;
 
+use App\Integration\Application\CatalogueChanges;
+use App\Integration\Application\StockedCategory;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
 use App\Integration\Application\UpcomingEvent;
@@ -14,9 +16,11 @@ use App\Integration\Infrastructure\Connector\Website\WebsiteGateway;
 use App\Integration\Infrastructure\Connector\Website\WebsitePayloadMapper;
 use App\Shared\Domain\Money;
 use App\Tests\Support\Json;
+use App\Tests\Support\JsonContract;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class WebsiteGatewayContractTest extends TestCase
@@ -30,12 +34,35 @@ final class WebsiteGatewayContractTest extends TestCase
     {
         yield 'the fake' => [static fn (): WebsiteGateway => new FakeWebsiteGateway(new WebsitePayloadMapper(), self::FIXTURE)];
         yield 'the real gateway' => [static fn (): WebsiteGateway => new WebsiteApiGateway(
-            new MockHttpClient(static fn (string $method): MockResponse => new MockResponse(
-                'PUT' === $method ? '{"created":1,"updated":0,"retired":0}' : (string) file_get_contents(self::FIXTURE),
-                ['response_headers' => ['Content-Type' => 'application/json']],
-            )),
+            new MockHttpClient(self::site(...)),
             new WebsitePayloadMapper(),
         )];
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private static function site(string $method, string $url, array $options): MockResponse
+    {
+        if ('PUT' !== $method) {
+            return new MockResponse((string) file_get_contents(self::FIXTURE), ['response_headers' => ['Content-Type' => 'application/json']]);
+        }
+        JsonContract::assertValid('website', 'catalogue', json_decode(Json::string($options, 'body'), flags: \JSON_THROW_ON_ERROR), 'the catalogue of WebsiteGatewayContractTest');
+
+        return new JsonMockResponse(['created' => 1, 'updated' => 0, 'retired' => 0]);
+    }
+
+    /**
+     * @param \Closure(): WebsiteGateway $gateway
+     */
+    #[DataProvider('gateways')]
+    public function testAProductPublishedWithItsCategoryIsCountedAsCreated(\Closure $gateway): void
+    {
+        $product = new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]);
+
+        $changes = $gateway()->replaceCatalogue(new WebsiteAccess('https://shop.example', 'integration-token', 'Website'), [$product], []);
+
+        self::assertEquals(new CatalogueChanges(1, 0, 0), $changes);
     }
 
     /**
@@ -58,7 +85,7 @@ final class WebsiteGatewayContractTest extends TestCase
     {
         $changes = $gateway()->replaceCatalogue(
             new WebsiteAccess('https://shop.example', 'integration-token', 'Website'),
-            [new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', 'Sticker', 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)])],
+            [new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)])],
             [new UpcomingEvent('01JD3V5M8Q00000000000000E1', 'Japan Expo', 'Villepinte', '2030-07-04', '2030-07-07')],
         );
 

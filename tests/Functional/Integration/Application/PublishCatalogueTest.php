@@ -51,14 +51,18 @@ final class PublishCatalogueTest extends KernelTestCase
 
     private string $sticker;
     private string $print;
+    private string $stickerType;
+    private string $printType;
 
     protected function setUp(): void
     {
         self::getContainer()->get(LocaleSwitcher::class)->setLocale('en');
         self::actAsMemberOf();
         $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        $this->sticker = self::createProduct('Mousse', 400, typeId: (string) $types('Sticker')->id(), reference: 'WEB-STICKER');
-        $this->print = self::createProduct('Forêt', 1_800, variants: ['A4', 'A3'], typeId: (string) $types('Print', variants: ['A4', 'A3'])->id(), reference: 'WEB-PRINT');
+        $this->stickerType = (string) $types('Sticker')->id();
+        $this->printType = (string) $types('Print', variants: ['A4', 'A3'])->id();
+        $this->sticker = self::createProduct('Mousse', 400, typeId: $this->stickerType, reference: 'WEB-STICKER');
+        $this->print = self::createProduct('Forêt', 1_800, variants: ['A4', 'A3'], typeId: $this->printType, reference: 'WEB-PRINT');
         ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'website', ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']);
     }
 
@@ -72,8 +76,8 @@ final class PublishCatalogueTest extends KernelTestCase
         self::assertSame(['Website', 2, 2, 0, 0], [$published->label, $published->products, $published->created, $published->updated, $published->retired]);
         self::assertSame(
             [
-                [$this->print, 'WEB-PRINT', 'Forêt', 'Print', 'Print Forêt', 1_800, [['A4', 'WEB-PRINT-A4', 0], ['A3', 'WEB-PRINT-A3', 4]]],
-                [$this->sticker, 'WEB-STICKER', 'Mousse', 'Sticker', 'Sticker Mousse', 400, [[null, 'WEB-STICKER', 12]]],
+                [$this->print, 'WEB-PRINT', 'Forêt', [$this->printType, 'Print'], 'Print Forêt', 1_800, [['A4', 'WEB-PRINT-A4', 0], ['A3', 'WEB-PRINT-A3', 4]]],
+                [$this->sticker, 'WEB-STICKER', 'Mousse', [$this->stickerType, 'Sticker'], 'Sticker Mousse', 400, [[null, 'WEB-STICKER', 12]]],
             ],
             $this->sent(),
         );
@@ -234,7 +238,7 @@ final class PublishCatalogueTest extends KernelTestCase
     }
 
     /**
-     * @return list<array{string, string, string, string, string, int, list<array{?string, string, int}>}>
+     * @return list<array{string, string, string, array{string, string}, string, int, list<array{?string, string, int}>}>
      */
     private function sent(): array
     {
@@ -243,7 +247,7 @@ final class PublishCatalogueTest extends KernelTestCase
                 $product->id,
                 $product->reference,
                 $product->name,
-                $product->category,
+                [$product->category->id, $product->category->name],
                 $product->displayName,
                 $product->price->amount(),
                 array_map(static fn (StockedItem $item): array => [$item->variant, $item->sku, $item->available], $product->items),
