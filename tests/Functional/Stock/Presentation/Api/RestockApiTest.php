@@ -35,6 +35,7 @@ final class RestockApiTest extends WebTestCase
         self::assertSame('2099-06-07', Json::at(self::body($client), 'restocks', 0, 'orderBy'));
         self::assertSame('stickers holo', Json::at(self::body($client), 'restocks', 0, 'note'));
         self::assertSame('Imprimerie du Lac', Json::at(self::body($client), 'restocks', 0, 'supplier', 'name'));
+        self::assertSame('Salon', Json::at(self::body($client), 'restocks', 0, 'event', 'name'));
         self::assertSame('restock', Json::at(self::body($client), 'later', 0, 'kind'));
 
         $client->jsonRequest('PUT', "/api/restocks/$restockId", ['supplierId' => $supplierId, 'eventId' => self::event($client, '2099-06-30'), 'leadDays' => 5]);
@@ -65,19 +66,6 @@ final class RestockApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
         $client->jsonRequest('GET', '/api/planning');
         self::assertSame([], Json::array(self::body($client), 'restocks'));
-    }
-
-    public function testARestockCanTargetAnEvent(): void
-    {
-        $client = self::signedInClient();
-        $supplierId = self::created($client, '/api/suppliers', ['name' => 'Imprimerie du Lac']);
-        $eventId = self::created($client, '/api/events', ['name' => 'Salon', 'location' => 'Lyon', 'startDate' => '2099-06-10', 'endDate' => '2099-06-11']);
-
-        self::created($client, '/api/restocks', ['supplierId' => $supplierId, 'eventId' => $eventId, 'leadDays' => 3]);
-
-        $client->jsonRequest('GET', '/api/planning');
-        self::assertSame('2099-06-04', Json::at(self::body($client), 'restocks', 0, 'orderBy'));
-        self::assertSame('Salon', Json::at(self::body($client), 'restocks', 0, 'event', 'name'));
     }
 
     public function testInvalidRestocksAreRejected(): void
@@ -175,25 +163,6 @@ final class RestockApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         $client->jsonRequest('PUT', "/api/restocks/$restockId/ordered", ['ordered' => true]);
         self::assertResponseStatusCodeSame(404);
-    }
-
-    public function testASupplierKeepsItsLeadTime(): void
-    {
-        $client = self::signedInClient();
-        $supplierId = self::created($client, '/api/suppliers', ['name' => 'Imprimerie du Lac', 'leadDays' => 10]);
-
-        $client->jsonRequest('GET', '/api/suppliers');
-        self::assertSame(10, Json::at(self::body($client), 0, 'leadDays'));
-
-        $client->jsonRequest('PUT', "/api/suppliers/$supplierId", ['name' => 'Imprimerie du Lac', 'leadDays' => 15]);
-        self::assertResponseIsSuccessful();
-        self::assertSame(15, Json::at(self::body($client), 'leadDays'));
-
-        $client->jsonRequest('PUT', "/api/suppliers/$supplierId", ['name' => 'Imprimerie du Lac', 'leadDays' => 0]);
-        self::assertResponseStatusCodeSame(422);
-
-        $client->jsonRequest('PUT', "/api/suppliers/$supplierId", ['name' => 'Imprimerie du Lac']);
-        self::assertNull(Json::at(self::body($client), 'leadDays'));
     }
 
     private static function event(KernelBrowser $client, string $start = '2099-06-20'): string

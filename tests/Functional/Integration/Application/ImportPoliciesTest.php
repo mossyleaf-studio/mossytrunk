@@ -6,7 +6,6 @@ namespace App\Tests\Functional\Integration\Application;
 
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
-use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ImportSales\ImportReport;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
@@ -151,7 +150,7 @@ final class ImportPoliciesTest extends KernelTestCase
 
     public function testEtsySalesCanCreateTheMissingProductsAtTheEtsyPrice(): void
     {
-        $this->connectEtsy(unknownItems: UnknownItems::CreateProduct);
+        ExternalSales::connectEtsy(self::getContainer(), unknownItems: UnknownItems::CreateProduct);
         self::getContainer()->get(FakeEtsyGateway::class)->willReturn([
             ExternalSales::etsy('9001', new \DateTimeImmutable('2030-01-01T10:00:00Z'), [ExternalSales::listing('77', 'Carnet lichen', 1_250, 2)]),
         ]);
@@ -164,7 +163,7 @@ final class ImportPoliciesTest extends KernelTestCase
 
     public function testEtsySalesAtAnEventNeedTheEventToExist(): void
     {
-        $this->connectEtsy(SalesContext::AtEvent);
+        ExternalSales::connectEtsy(self::getContainer(), SalesContext::AtEvent);
         self::createProduct('Carnet', 1_250);
         self::getContainer()->get(FakeEtsyGateway::class)->willReturn([
             ExternalSales::etsy('9002', new \DateTimeImmutable('2030-01-01T10:00:00Z'), [ExternalSales::listing('78', 'Carnet', 1_250)]),
@@ -177,7 +176,7 @@ final class ImportPoliciesTest extends KernelTestCase
 
     public function testEtsyMatchesTheSkuBeforeTheTitle(): void
     {
-        $this->connectEtsy();
+        ExternalSales::connectEtsy(self::getContainer());
         self::createProduct('Carnet', 1_250);
         $reference = self::getContainer()->get(ListProductsHandler::class)()[0]->reference;
         self::getContainer()->get(FakeEtsyGateway::class)->willReturn([
@@ -186,12 +185,6 @@ final class ImportPoliciesTest extends KernelTestCase
 
         self::assertSame(1, $this->import('etsy')->ordersImported);
         self::assertSame(1_300, self::getContainer()->get(ListOrdersHandler::class)()[0]->total, 'sold at the Etsy price');
-    }
-
-    private function connectEtsy(?SalesContext $salesContext = null, ?UnknownItems $unknownItems = null): void
-    {
-        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret'], $salesContext, $unknownItems);
-        self::getContainer()->get(CompleteAuthorizationHandler::class)('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
     }
 
     private function import(string $service): ImportReport

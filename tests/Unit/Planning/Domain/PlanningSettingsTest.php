@@ -24,13 +24,25 @@ final class PlanningSettingsTest extends TestCase
         self::assertSame(1, $settings->restDay());
     }
 
-    public function testDefiningKeepsTheStepOrderWithTrimmedLabelsAndTheMargin(): void
+    public function testDefiningKeepsTheStepsInOrderWithTrimmedLabelsTheirKindAndTheMargin(): void
     {
         $settings = PlanningSettings::of(TestWorkspace::get());
 
-        $settings->define([new PlannedStep(' Dessin ', 3), new PlannedStep('Impression', 2)], 5, null);
+        $settings->define([
+            new PlannedStep(' Dessin ', 3),
+            new PlannedStep('Croquis', 0.5, perDesign: true, waiting: false),
+            new PlannedStep('Impression', 2.0),
+            new PlannedStep('Photos', 1.5),
+            new PlannedStep('Livraison', 10, waiting: true),
+        ], 5, null);
 
-        self::assertEquals([new PlannedStep('Dessin', 3, perDesign: false, waiting: false), new PlannedStep('Impression', 2, perDesign: false, waiting: false)], $settings->steps());
+        self::assertEquals([
+            new PlannedStep('Dessin', 3, perDesign: false, waiting: false),
+            new PlannedStep('Croquis', 0.5, perDesign: true, waiting: false),
+            new PlannedStep('Impression', 2, perDesign: false, waiting: false),
+            new PlannedStep('Photos', 1.5, perDesign: false, waiting: false),
+            new PlannedStep('Livraison', 10, perDesign: false, waiting: true),
+        ], $settings->steps());
         self::assertSame(5, $settings->readyDaysBefore());
     }
 
@@ -39,19 +51,6 @@ final class PlanningSettingsTest extends TestCase
         $this->expectException(NegativeReadyMargin::class);
 
         PlanningSettings::of(TestWorkspace::get())->define([], -1, null);
-    }
-
-    public function testAStepLastsHalfDaysAndCanCountPerDesign(): void
-    {
-        $settings = PlanningSettings::of(TestWorkspace::get());
-
-        $settings->define([new PlannedStep('Croquis', 0.5, perDesign: true, waiting: false), new PlannedStep('Impression', 2.0), new PlannedStep('Photos', 1.5)], 3, null);
-
-        self::assertEquals([
-            new PlannedStep('Croquis', 0.5, perDesign: true, waiting: false),
-            new PlannedStep('Impression', 2, perDesign: false, waiting: false),
-            new PlannedStep('Photos', 1.5, perDesign: false, waiting: false),
-        ], $settings->steps());
     }
 
     public function testTheRestDayIsAWeekdayOrNone(): void
@@ -70,15 +69,6 @@ final class PlanningSettingsTest extends TestCase
         $this->expectException(UnknownRestDay::class);
 
         PlanningSettings::of(TestWorkspace::get())->define([], 3, 8);
-    }
-
-    public function testAStepCanBeAWaitingStep(): void
-    {
-        $settings = PlanningSettings::of(TestWorkspace::get());
-
-        $settings->define([new PlannedStep('Impression', 10, waiting: true)], 3, null);
-
-        self::assertEquals([new PlannedStep('Impression', 10, perDesign: false, waiting: true)], $settings->steps());
     }
 
     public function testAStepLastsWholeOrHalfDaysOnly(): void

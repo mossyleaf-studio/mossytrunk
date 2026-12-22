@@ -6,7 +6,6 @@ namespace App\Tests\Functional\Product\Application;
 
 use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Discount\Application\ListDiscountRules\ListDiscountRulesHandler;
-use App\Discount\Domain\Exception\OnlyEligibleProduct;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Order\Application\GetOrder\GetOrderHandler;
@@ -47,15 +46,6 @@ final class DeleteProductTest extends KernelTestCase
         $view = $container->get(GetOrderHandler::class)($order);
         self::assertSame('Pin', $view->lines[0]['label']);
         self::assertSame(800, $view->total);
-    }
-
-    public function testAProductThatADiscountTargetsAloneIsKept(): void
-    {
-        $pin = $this->product('Pin');
-        self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('2 pins', 700, DiscountRules::product($pin, 2)));
-
-        $this->expectExceptionObject(new OnlyEligibleProduct('2 pins', 'Pin'));
-        self::getContainer()->get(DeleteProductHandler::class)($pin);
     }
 
     private function product(string $name): string

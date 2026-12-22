@@ -34,12 +34,13 @@ final class GetProductTest extends KernelTestCase
     use ActsAsUser;
     use CreatesProducts;
 
-    public function testLossMovementFollowsTheEventsCurrentName(): void
+    public function testTheSaleAndLossMovementsShowTheirEventsCurrentName(): void
     {
         self::actAsMemberOf();
         $productId = self::createProduct('Sticker', 400);
         $eventId = (string) self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Japan Expo', 'Villepinte', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
         self::getContainer()->get(RestockHandler::class)(new Restock($productId, null, 10, 1_000));
+        self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), [new RequestedLine($productId, null, 3)]));
         self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($eventId, [new CountedItem($productId, null, 6)]));
         self::getContainer()->get(UpdateEventHandler::class)(new UpdateEvent($eventId, 'Japan Expo 2026', 'Paris Nord', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
         self::getContainer()->get('doctrine')->getManager()->clear();
@@ -50,19 +51,7 @@ final class GetProductTest extends KernelTestCase
         self::assertCount(1, $losses);
         self::assertSame('Japan Expo 2026', $losses[0]->label);
         self::assertSame('/events/'.$eventId, $losses[0]->link);
-    }
-
-    public function testTheSaleMovementShowsItsEventsCurrentName(): void
-    {
-        self::actAsMemberOf();
-        $productId = self::createProduct('Sticker', 400);
-        $eventId = (string) self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Japan Expo', 'Villepinte', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        self::getContainer()->get(RestockHandler::class)(new Restock($productId, null, 10, 1_000));
-        self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), [new RequestedLine($productId, null, 3)]));
-        self::getContainer()->get(UpdateEventHandler::class)(new UpdateEvent($eventId, 'Japan Expo 2026', 'Villepinte', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        self::getContainer()->get('doctrine')->getManager()->clear();
-
-        self::assertSame('Japan Expo 2026', self::saleLabel(self::getContainer()->get(GetProductHandler::class)($productId)));
+        self::assertSame('Japan Expo 2026', self::saleLabel($view));
     }
 
     public function testASaleWithoutAnEventKeepsItsSourceLabel(): void

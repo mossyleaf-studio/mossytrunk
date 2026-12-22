@@ -52,15 +52,7 @@ final class SupplierOrderLinesTest extends TestCase
         self::assertSame([$flyer->id()->toRfc4122(), 'Flyer', 100, 20], [$this->order->lines()[0]->productId()->toRfc4122(), $this->order->lines()[0]->label(), $this->order->lines()[0]->orderedQuantity(), $this->order->lines()[1]->orderedQuantity()]);
     }
 
-    public function testAMovedItemJoinsTheLineOfTheTargetAlreadyInTheOrder(): void
-    {
-        $this->order->moveItem(new ItemKey($this->sticker->id(), null), $this->print->sellable(null));
-
-        self::assertCount(1, $this->order->lines());
-        self::assertSame([120, 3_000], [$this->order->lines()[0]->orderedQuantity(), $this->order->lines()[0]->totalPrice()->amount()]);
-    }
-
-    public function testAMovedItemJoiningALineSharesTheDeliveryFeesAgain(): void
+    public function testAMovedItemJoinsTheLineOfTheTargetAlreadyInTheOrderAndSharesTheDeliveryFeesAgain(): void
     {
         $order = SupplierOrder::place('CMF-2', Supplier::create(TestWorkspace::get(), 'Imprimerie du Lac', 'contact@lac.test'), new \DateTimeImmutable('2026-09-01'), [
             new PurchasedItem($this->sticker->sellable(null), 100, Money::cents(2_000)),
@@ -70,6 +62,8 @@ final class SupplierOrderLinesTest extends TestCase
 
         $order->moveItem(new ItemKey($this->sticker->id(), null), $this->print->sellable(null));
 
+        self::assertCount(1, $order->lines());
+        self::assertSame([120, 3_000], [$order->lines()[0]->orderedQuantity(), $order->lines()[0]->totalPrice()->amount()]);
         self::assertSame([600], array_map(static fn ($line): int => $line->feesShare()->amount(), $order->lines()));
     }
 

@@ -6,8 +6,6 @@ namespace App\Tests\Functional\Integration\Infrastructure\Console;
 
 use App\Identity\Domain\Language;
 use App\Identity\Domain\User;
-use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
-use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Integration\Infrastructure\Console\SettleChargeCommand;
@@ -41,8 +39,7 @@ final class SettleChargeCommandTest extends KernelTestCase
         $this->member = self::actAsMemberOf('Atelier');
         $types = self::getContainer()->get(CreateProductTypeHandler::class);
         self::createProduct('Mousse', 400, 60, typeId: (string) $types('Sticker')->id());
-        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']);
-        self::getContainer()->get(CompleteAuthorizationHandler::class)('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
+        ExternalSales::connectEtsy(self::getContainer());
         $this->output = new BufferedOutput();
     }
 
