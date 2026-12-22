@@ -43,6 +43,16 @@ final class CustomerApiTest extends WebTestCase
         self::assertSame([], Json::decode((string) $client->getResponse()->getContent()));
     }
 
+    public function testAnUnknownCustomerIsNamedInTheNotFoundMessage(): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('DELETE', '/api/customers/01ARZ3NDEKTSV4RRFFQ69G5FAV');
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('Customer not found (01ARZ3NDEKTSV4RRFFQ69G5FAV).', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+    }
+
     public function testAWrongSiretOrEmailIsRefusedOnItsField(): void
     {
         $client = self::signedInClient();

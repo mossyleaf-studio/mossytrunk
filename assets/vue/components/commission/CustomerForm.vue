@@ -59,7 +59,7 @@ async function onSubmit() {
 </script>
 
 <template>
-    <form novalidate @submit.prevent="onSubmit">
+    <form class="customer-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <FormSection>
@@ -116,5 +116,6 @@ async function onSubmit() {
 </template>
 
 <style scoped>
+.customer-form { display: flex; flex-direction: column; gap: var(--space-5); }
 .customer-form__kinds { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 </style>
