@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Integration\Infrastructure\Persistence\Doctrine;
 
 use App\Integration\Application\StockedCatalogue;
+use App\Integration\Application\StockedCategory;
 use App\Integration\Application\StockedCollection;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
@@ -33,7 +34,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
             $id = self::key($row['id']);
             $items = self::items(SqlValue::string($row['reference']), self::labels($row['variants']), self::labels($row['archived_variants']), $stock[$id] ?? []);
             if ([] !== $items) {
-                $stocked[] = new StockedProduct($id, SqlValue::string($row['reference']), SqlValue::string($row['name']), SqlValue::string($row['type_name']), self::displayName($row), Money::cents(SqlValue::int($row['price_cents'])), $items, collection: $collections[$id] ?? null);
+                $stocked[] = new StockedProduct($id, SqlValue::string($row['reference']), SqlValue::string($row['name']), new StockedCategory(self::key($row['type_id']), SqlValue::string($row['type_name'])), self::displayName($row), Money::cents(SqlValue::int($row['price_cents'])), $items, collection: $collections[$id] ?? null);
             }
         }
 
@@ -47,7 +48,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
     {
         return $this->connection->fetchAllAssociative(
             <<<'SQL'
-                SELECT p.id, p.reference, p.name, p.variants, t.name AS type_name, t.prefixes_names, t.archived_variants,
+                SELECT p.id, p.reference, p.name, p.variants, t.id AS type_id, t.name AS type_name, t.prefixes_names, t.archived_variants,
                        COALESCE(cp.price_cents, p.selling_price_cents) AS price_cents
                 FROM product p
                 JOIN product_type t ON t.id = p.type_id

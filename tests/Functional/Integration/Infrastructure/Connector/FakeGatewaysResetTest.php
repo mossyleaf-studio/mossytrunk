@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Infrastructure\Connector;
 
 use App\Integration\Application\Exception\ServiceUnreachable;
+use App\Integration\Application\StockedCategory;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
 use App\Integration\Infrastructure\Connector\Etsy\EtsyApp;
@@ -22,7 +23,7 @@ final class FakeGatewaysResetTest extends KernelTestCase
     {
         $website = self::getContainer()->get(FakeWebsiteGateway::class);
         $access = new WebsiteAccess('https://shop.example', 'token', 'Site web');
-        $product = new StockedProduct('01JD3V5M8Q0000000000000002', 'STK-001', 'Mousse', 'Sticker', 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]);
+        $product = new StockedProduct('01JD3V5M8Q0000000000000002', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]);
         $website->replaceCatalogue($access, [$product]);
 
         $website->reset();

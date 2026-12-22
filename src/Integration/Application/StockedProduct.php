@@ -15,7 +15,7 @@ final readonly class StockedProduct
         public string $id,
         public string $reference,
         public string $name,
-        public string $category,
+        public StockedCategory $category,
         public string $displayName,
         public Money $price,
         public array $items,
