@@ -4,7 +4,7 @@ vi.mock('../i18n/index.js', () => ({
     t: (key: string, params: unknown, count?: number) => `${key}|${JSON.stringify(typeof params === 'object' ? params : { count: params })}${count === undefined ? '' : `#${count}`}`,
 }));
 
-const { catalogueImportedMessage, cataloguePublishedMessage, connectionOutcome, referencesPublishedMessage } = await import('./connectedServiceMessages.ts');
+const { catalogueImportedMessage, cataloguePublishedMessage, catalogueUnprotectedMessage, connectionOutcome, referencesPublishedMessage } = await import('./connectedServiceMessages.ts');
 
 describe('connectionOutcome', () => {
     it('maps the outcomes to a tone', () => {
@@ -39,7 +39,7 @@ describe('messages', () => {
 
     it('announces the products created from the sales of the shop', () => {
         const message = cataloguePublishedMessage({
-            sales: { ordersWaitingForItems: 0, ordersWithoutEvent: 0, ordersImported: 2, productsCreated: 2 },
+            sales: { leftOut: [], ordersImported: 2, productsCreated: 2 },
             catalogue: { label: 'Site', created: 2, updated: 0, retired: 0, products: 2 },
         });
         expect(message).toContain('catalogueSalesProductsCreated|{"count":2}');
@@ -47,14 +47,19 @@ describe('messages', () => {
 
     it('reports a catalogue publication with its sales', () => {
         const message = cataloguePublishedMessage({
-            sales: { ordersWaitingForItems: 1, ordersWithoutEvent: 2, ordersImported: 3, productsCreated: 0 },
+            sales: { leftOut: ['ML-1', 'ML-2'], ordersImported: 3, productsCreated: 0 },
             catalogue: {
                 label: 'Site', created: 1, updated: 0, retired: 0, products: 5,
             },
         });
         expect(message).toContain('catalogueNewHidden');
         expect(message).toContain('catalogueSalesImported');
-        expect(message).toContain('catalogueSalesNotImported');
+        expect(message).toContain('catalogueSalesNotImported|{"count":2}');
         expect(message).not.toContain('catalogueSalesProductsCreated');
+    });
+
+    it('warns that the units of an order that cannot be named are not protected', () => {
+        expect(catalogueUnprotectedMessage({ salesUnreadable: 2, unreadableReferences: ['ML-1'] })).toContain('catalogueSalesUnprotected|{"count":1}');
+        expect(catalogueUnprotectedMessage({ salesUnreadable: 1, unreadableReferences: ['ML-1'] })).toBe('');
     });
 });

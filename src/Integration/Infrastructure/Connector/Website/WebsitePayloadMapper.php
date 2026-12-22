@@ -11,6 +11,7 @@ use App\Integration\Application\ExternalSale;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
 use App\Integration\Application\UnreadableSale;
+use App\Integration\Application\UpcomingEvent;
 use App\Integration\Infrastructure\Connector\ReadableSale;
 use App\Integration\Infrastructure\Connector\RequiredField;
 use App\Order\Domain\PaymentMethod;
@@ -57,10 +58,12 @@ final class WebsitePayloadMapper
 
     /**
      * @param list<StockedProduct> $products
+     * @param list<UpcomingEvent>  $events
+     * @param list<string>         $leftOut
      *
-     * @return array{products: list<array{id: string, reference: string, name: string, category: array{id: string, name: string}, displayName: string, price: int, variants: list<array{name: ?string, sku: string, stock: int}>, collection: array{id: string, name: string}|null}>}
+     * @return array{products: list<array{id: string, reference: string, name: string, category: array{id: string, name: string}, displayName: string, price: int, variants: list<array{name: ?string, sku: string, stock: int}>, collection: array{id: string, name: string}|null}>, events: list<array{id: string, name: string, place: string, startsOn: string, endsOn: string}>, leftOut: list<string>}
      */
-    public function catalogue(array $products): array
+    public function catalogue(array $products, array $events, array $leftOut): array
     {
         return ['products' => array_map(static fn (StockedProduct $product): array => [
             'id' => $product->id,
@@ -71,7 +74,13 @@ final class WebsitePayloadMapper
             'price' => $product->price->amount(),
             'variants' => array_map(static fn (StockedItem $item): array => ['name' => $item->variant, 'sku' => $item->sku, 'stock' => $item->available], $product->items),
             'collection' => null === $product->collection ? null : ['id' => $product->collection->id, 'name' => $product->collection->name],
-        ], $products)];
+        ], $products), 'events' => array_map(static fn (UpcomingEvent $event): array => [
+            'id' => $event->id,
+            'name' => $event->name,
+            'place' => $event->place,
+            'startsOn' => $event->startsOn,
+            'endsOn' => $event->endsOn,
+        ], $events), 'leftOut' => $leftOut];
     }
 
     /**

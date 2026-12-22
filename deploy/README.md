@@ -139,7 +139,7 @@ Without it, the shop's stock only changes on a click on « Publier le catalogue 
 0 * * * * cd /mnt/mossytrunk && sudo -n docker compose exec -T app php bin/console app:catalogue:publish website --workspace="WORKSPACE_NAME" >> "$HOME/publish-catalogue.log" 2>&1
 ```
 
-Each run imports the website's sales, then publishes the catalogue (`docs/business/website-import.md`, W21). Its output, successes and failures, goes to `~/publish-catalogue.log`. A failure also reaches GlitchTip when `SENTRY_DSN` is set; when the command cannot start at all (container stopped, `sudo` refused), only the log says it. While an order is waiting to be linked, has no event or cannot be read, every run fails and nothing is published: import the sales in MossyTrunk and sort them out.
+Each run imports the website's sales, then publishes the catalogue (`docs/business/website-import.md`, W21). Its output, successes and failures, goes to `~/publish-catalogue.log`. A failure also reaches GlitchTip when `SENTRY_DSN` is set; when the command cannot start at all (container stopped, `sudo` refused), only the log says it. An order waiting to be linked, without event or unreadable does not stop a run: its reference is printed and the website keeps its units off sale until you import the sales in MossyTrunk and sort it out. Only an unreadable order without an id makes every run fail, with nothing published: check the orders on the website.
 
 ### Audit of stock and order figures
 

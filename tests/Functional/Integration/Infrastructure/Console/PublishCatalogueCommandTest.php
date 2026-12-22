@@ -97,40 +97,44 @@ final class PublishCatalogueCommandTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{SalesContext, list<ExternalSale|UnreadableSale>, string}>
+     * @return iterable<string, array{SalesContext, list<ExternalSale|UnreadableSale>, list<string>}>
      */
     public static function ordersLeftOut(): iterable
     {
-        yield 'waiting for an item' => [SalesContext::Online, [self::sale('ML-1', 'UNKNOWN', 1)], '1 commande de Site web'];
-        yield 'unreadable' => [SalesContext::Online, [new UnreadableSale('ML-1')], '1 commande de Site web'];
-        yield 'without an event' => [SalesContext::AtEvent, [self::sale('ML-1', 'WEB-STICKER', 1), self::sale('ML-2', 'WEB-STICKER', 1)], '2 commandes de Site web'];
+        yield 'waiting for an item' => [SalesContext::Online, [self::sale('ML-1', 'UNKNOWN', 1)], ['ML-1']];
+        yield 'unreadable' => [SalesContext::Online, [new UnreadableSale('ML-1')], ['ML-1']];
+        yield 'without an event' => [SalesContext::AtEvent, [self::sale('ML-1', 'WEB-STICKER', 1), self::sale('ML-2', 'WEB-STICKER', 1)], ['ML-1', 'ML-2']];
     }
 
     /**
      * @param list<ExternalSale|UnreadableSale> $orders
+     * @param list<string>                      $leftOut
      */
     #[DataProvider('ordersLeftOut')]
-    public function testNothingIsPublishedWhileAnOrderIsLeftToImport(SalesContext $context, array $orders, string $counted): void
+    public function testAnOrderLeftToImportIsNamedToTheSiteAndReported(SalesContext $context, array $orders, array $leftOut): void
     {
         $this->connect(salesContext: $context);
         $this->gateway()->willReturn($orders);
 
-        self::assertSame(Command::FAILURE, $this->publish());
+        self::assertSame(Command::SUCCESS, $this->publish());
 
-        self::assertSame([], $this->gateway()->published());
-        $this->assertLogged($counted);
-        $this->assertLockIsFree();
+        self::assertSame($leftOut, $this->gateway()->leftOut());
+        self::assertSame([12], $this->stockSent());
+        self::assertStringContainsString(implode(', ', $leftOut), $this->output->fetch());
+        self::assertSame([], $this->logs->getRecords());
     }
 
-    public function testTheOrdersThatCouldBeImportedStayWhenThePublicationIsRefused(): void
+    public function testNothingIsPublishedWhileAnOrderCannotBeNamed(): void
     {
         $this->connect();
-        $this->gateway()->willReturn([self::sale('ML-1', 'WEB-STICKER', 2), self::sale('ML-2', 'UNKNOWN', 1)]);
+        $this->gateway()->willReturn([self::sale('ML-1', 'WEB-STICKER', 2), new UnreadableSale('')]);
 
         self::assertSame(Command::FAILURE, $this->publish());
 
-        self::assertSame(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(Order::class)->count(['source' => 'website']));
         self::assertSame([], $this->gateway()->published());
+        self::assertSame(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(Order::class)->count(['source' => 'website']), 'the orders that could be imported stay');
+        $this->assertLogged('1 commande de Site web');
+        $this->assertLockIsFree();
     }
 
     public function testARunThatFindsAPublicationInProgressStopsWithoutFailing(): void
