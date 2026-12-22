@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-export default async ({ page, shot }) => {
+export default async ({ page, shot, widths, choose }) => {
     page.setDefaultTimeout(30000);
     const toast = async (text) => {
         const found = page.getByTestId('toast').filter({ hasText: text }).first();
@@ -8,7 +8,7 @@ export default async ({ page, shot }) => {
         console.log(`toast: ${(await found.textContent()).trim()}`);
         await found.waitFor({ state: 'detached' });
     };
-    const slip = page.getByRole('region', { name: /^Déclaration / });
+    const slip = page.getByRole('region', { name: /^Déclaration (?!artiste)/ });
     const periodOfSlip = async () => (await slip.getByRole('heading').first().textContent()).trim();
     const declareButton = () => slip.getByRole('button', { name: /^Marquer comme déclarée/ });
     const download = async (label) => {
@@ -23,7 +23,7 @@ export default async ({ page, shot }) => {
     await page.goto('/accounting');
     await page.getByRole('heading', { name: 'Comptabilité', exact: true }).first().waitFor();
     await page.getByText('Déclarations URSSAF', { exact: true }).waitFor();
-    await page.getByRole('combobox', { name: 'Année' }).waitFor();
+    await page.getByRole('combobox', { name: 'Année', exact: true }).waitFor();
     await page.getByText('Stock à vendre', { exact: true }).waitFor();
     await shot('accounting-page');
 
@@ -83,4 +83,33 @@ export default async ({ page, shot }) => {
     await page.getByText(/^Toutes les commandes du/).waitFor();
     await shot('accounting-export-custom');
     await download(`${iso(-30)} to ${iso(0)}`);
+
+    const year = new Date().getFullYear() - 1;
+    await page.evaluate(async (paidYear) => {
+        const post = async (url, data) => (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })).json();
+        const customer = await post('/api/customers', { kind: 'private', name: 'Camille Roux-Lafontaine de la Clairière' });
+        const commission = await post('/api/commissions', { customerId: customer.id, title: 'Fresque de la grande salle, seize panneaux peints à la main', date: `${paidYear}-11-02`, lines: [{ name: 'Fresque', quantity: 1, unitPrice: 45000 }] });
+        await post(`/api/commissions/${commission.id}/payment`, { paidOn: `${paidYear}-12-31` });
+    }, year);
+    await page.reload();
+
+    const artist = page.getByRole('region', { name: `Déclaration artiste-auteur ${year}` });
+    const declareYear = artist.getByRole('button', { name: "Marquer l'année comme déclarée" });
+    await declareYear.scrollIntoViewIfNeeded();
+    await shot('accounting-artist-due');
+    await widths('artist');
+    await declareYear.click();
+    await toast(`Déclaration artiste-auteur ${year} marquée comme déclarée.`);
+    await artist.getByRole('button', { name: 'Annuler la déclaration' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler la déclaration' }).click();
+    await toast(`Déclaration artiste-auteur ${year} annulée.`);
+    await declareYear.click();
+    await toast(`Déclaration artiste-auteur ${year} marquée comme déclarée.`);
+    await artist.getByText(/Déclarée le/).waitFor();
+    await shot('accounting-artist-declared');
+    console.log(`proof: artist-author ${year} declared`);
+    await choose(page.getByRole('combobox', { name: 'Année artiste-auteur' }), String(year + 1));
+    const current = page.getByRole('region', { name: `Déclaration artiste-auteur ${year + 1}` });
+    await current.scrollIntoViewIfNeeded();
+    await shot('accounting-artist-current');
 };

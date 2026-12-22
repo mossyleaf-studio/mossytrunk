@@ -69,5 +69,29 @@
         "summary": "Toutes les commandes du {from} au {to}, une ligne par commande.",
         "chooseDates": "Choisissez les dates de début et de fin.",
         "download": "Télécharger le CSV"
+    },
+    "artist": {
+        "title": "Artiste-auteur",
+        "year": "Année artiste-auteur",
+        "label": "Déclaration artiste-auteur {year}",
+        "income": "Recettes encaissées",
+        "incomeHint": "Montant à déclarer (micro-BNC)",
+        "commission": "Commission",
+        "customer": "Client",
+        "paidOn": "Payée le",
+        "amount": "Montant",
+        "gross": "Montant brut : l'abattement de 34 % n'est pas déduit, l'Urssaf et les impôts l'appliquent ensuite.",
+        "opening": "La déclaration des revenus {year} ouvre au printemps {next}.",
+        "urssaf": "Ouvrir l'Urssaf artistes-auteurs",
+        "noIncome": "Aucune commission payée : déclarez tout de même 0 €.",
+        "current": "L'année n'est pas terminée : le montant peut encore évoluer.",
+        "changed": "Déclaré {amount} le {date} ; les commissions de l'année ont changé depuis. Corrigez la déclaration sur urssaf.fr puis marquez-la à nouveau.",
+        "declare": "Marquer l'année comme déclarée",
+        "withdrawTitle": "Annuler la déclaration artiste-auteur {year} ?",
+        "withdrawMessage": "L'année repasse « à déclarer » ; rien ne change sur urssaf.fr.",
+        "toast": {
+            "declared": "Déclaration artiste-auteur {year} marquée comme déclarée.",
+            "withdrawn": "Déclaration artiste-auteur {year} annulée."
+        }
     }
 }

@@ -25,7 +25,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | [designs.md](designs.md) | Designs and collections declined onto gabarits, validated into products |
 | [planning.md](planning.md) | Release planning of collections and designs: backward chain of dated steps, event ready-by margin, restocks, Planning page |
 | [commissions.md](commissions.md) | Custom work: customers (private persons and businesses) with their legal details, commissions with their lines, payment |
-| [accounting.md](accounting.md) | URSSAF declarations per month or quarter, CSV export of orders |
+| [accounting.md](accounting.md) | URSSAF declarations per month or quarter, yearly Artiste-auteur declaration of commissions, CSV export of orders |
 | [imports.md](imports.md) | Connected services, the generic sales import (event or online, unknown items created or linked by hand) |
 | [etsy-import.md](etsy-import.md) | Etsy specifics: shop connection, paid receipts, listings |
 | [sumup-import.md](sumup-import.md) | SumUp specifics: payments read, categories, free amounts, variants, payment method |
@@ -65,6 +65,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Déclinaison | `Design\Domain\Declination` | A design on a gabarit; becomes a product on validation |
 | Sortie / étape de sortie | `Planning\Domain\Release`, `PlanningSettings`, `ScheduledStep` | Release date or event of a collection or design, with its dated steps; the workspace's planning settings pre-fill the steps and set the default ready-by margin |
 | Déclaration URSSAF | `Accounting\Domain\UrssafDeclaration` | A month or quarter marked declared, with the turnover declared |
+| Déclaration Artiste-auteur | `Accounting\Domain\ArtistAuthorDeclaration` | A calendar year of commissions marked declared, with the gross amount declared |
 | Service connecté | `Integration\Domain\ServiceConnection` | An external service (SumUp, Etsy, the studio's website…) added to the workspace, with its access and import options |
 | Article à associer | `Integration\Domain\ExternalItem` | A service item not matched to a product, waiting to be linked |
 | Inventaire | `Stock\Domain\StockCheck` | Count after an event; missing units flag a probable missing order |

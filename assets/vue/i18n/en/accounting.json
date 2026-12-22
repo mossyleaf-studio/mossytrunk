@@ -69,5 +69,29 @@
         "summary": "All orders from {from} to {to}, one line per order.",
         "chooseDates": "Choose the start and end dates.",
         "download": "Download the CSV"
+    },
+    "artist": {
+        "title": "Artiste-auteur",
+        "year": "Artiste-auteur year",
+        "label": "{year} artiste-auteur declaration",
+        "income": "Income received",
+        "incomeHint": "Amount to declare (micro-BNC)",
+        "commission": "Commission",
+        "customer": "Customer",
+        "paidOn": "Paid on",
+        "amount": "Amount",
+        "gross": "Gross amount: the 34% allowance is not deducted, Urssaf and the tax office apply it afterwards.",
+        "opening": "The declaration of {year} income opens in spring {next}.",
+        "urssaf": "Open Urssaf artistes-auteurs",
+        "noIncome": "No commission paid: still declare €0.",
+        "current": "The year is not over yet: the amount may still change.",
+        "changed": "Declared {amount} on {date}; the year's commissions have changed since. Correct the declaration on urssaf.fr, then mark it again.",
+        "declare": "Mark the year as declared",
+        "withdrawTitle": "Withdraw the {year} artiste-auteur declaration?",
+        "withdrawMessage": "The year goes back to “to declare”; nothing changes on urssaf.fr.",
+        "toast": {
+            "declared": "{year} artiste-auteur declaration marked as declared.",
+            "withdrawn": "{year} artiste-auteur declaration withdrawn."
+        }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Commission\Application;
 
+use App\Accounting\Application\DeclarePeriod\DeclarePeriodHandler;
 use App\Accounting\Application\ExportOrders\ExportOrdersHandler;
 use App\Accounting\Application\GetUrssafOverview\GetUrssafOverviewHandler;
 use App\Commission\Application\CreateCommission\CreateCommission;
@@ -24,6 +25,7 @@ use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Reporting\Application\Dashboard\GetDashboard\GetDashboardHandler;
 use App\Reporting\Application\GetEventReport\GetEventReportHandler;
+use App\Reporting\Application\GetStockPotential\GetStockPotentialHandler;
 use App\Reporting\Application\ListEvents\ListEventsHandler;
 use App\Reporting\Application\ProductsReport\GetProductsReportHandler;
 use App\Shared\Domain\Money;
@@ -44,6 +46,7 @@ final class PaidCommissionChangesNothingTest extends KernelTestCase
         $event = (string) $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Japan Expo', 'Villepinte', new \DateTimeImmutable('2025-07-09'), new \DateTimeImmutable('2025-07-12')));
         $print = self::createProduct('Print', 1_500, 500);
         $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2025-07-10 12:00'), [new RequestedLine($print, null, 2)]));
+        $container->get(DeclarePeriodHandler::class)('2025-07');
         $figures = static function () use ($container, $event): string {
             $container->get(EntityManagerInterface::class)->clear();
 
@@ -54,6 +57,7 @@ final class PaidCommissionChangesNothingTest extends KernelTestCase
                 $container->get(GetEventReportHandler::class)($event),
                 $container->get(GetProductsReportHandler::class)('2025'),
                 $container->get(GetUrssafOverviewHandler::class)(2025),
+                $container->get(GetStockPotentialHandler::class)(),
                 $container->get(ExportOrdersHandler::class)('2025-01-01', '2025-12-31')->content,
             ]);
         };

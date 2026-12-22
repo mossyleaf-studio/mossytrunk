@@ -19,6 +19,6 @@ final readonly class AccountingPageController
 
     public function __invoke(): Response
     {
-        return $this->page->render('AccountingPage', 'accounting', preload: ['/api/accounting/urssaf', '/api/accounting/stock-potential']);
+        return $this->page->render('AccountingPage', 'accounting', preload: ['/api/accounting/urssaf', '/api/accounting/stock-potential', '/api/accounting/artist-author']);
     }
 }

@@ -31,3 +31,26 @@ export interface UrssafOverview {
     yearTurnover: Cents;
     yearContribution: Cents;
 }
+
+export interface PaidCommission {
+    id: string;
+    title: string;
+    customerName: string;
+    paidOn: string;
+    total: Cents;
+}
+
+export type ArtistAuthorStatus = Extract<PeriodStatus, 'current' | 'due' | 'declared' | 'changed'>;
+
+export interface ArtistAuthorYear {
+    year: number;
+    income: Cents;
+    status: ArtistAuthorStatus;
+    declaredIncome: Cents | null;
+    declaredAt: string | null;
+    commissions: PaidCommission[];
+}
+
+export interface ArtistAuthorOverview {
+    years: ArtistAuthorYear[];
+}

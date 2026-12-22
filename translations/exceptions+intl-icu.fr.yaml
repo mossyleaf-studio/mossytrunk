@@ -2,9 +2,11 @@ accounting:
     period_ends_before_start: 'La fin de la période doit suivre son début.'
     period_not_over: 'La période {period} n''est pas terminée : elle ne peut pas encore être déclarée.'
     unknown_period: 'Période de déclaration inconnue « {period} ».'
+    year_not_over: 'L''année {year} n''est pas terminée : elle ne peut pas encore être déclarée.'
 conflict:
     generic: 'Cet élément existe déjà : rechargez la page et réessayez.'
     urssaf_declaration_workspace_period: 'Cette période a déjà été déclarée.'
+    artist_author_declaration_workspace_year: 'Cette année a déjà été déclarée.'
     order_workspace_reference: 'Une autre commande utilise déjà cette référence : réessayez.'
     imported_sale_workspace_source_external_id: 'Cette vente a déjà été importée.'
     gabarit_workspace_name: 'Un gabarit portant ce nom existe déjà.'
