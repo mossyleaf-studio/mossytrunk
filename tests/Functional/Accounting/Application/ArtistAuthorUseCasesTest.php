@@ -8,6 +8,7 @@ use App\Accounting\Application\DeclareArtistAuthorYear\DeclareArtistAuthorYearHa
 use App\Accounting\Application\GetArtistAuthorOverview\ArtistAuthorYearView;
 use App\Accounting\Application\GetArtistAuthorOverview\GetArtistAuthorOverviewHandler;
 use App\Accounting\Application\WithdrawArtistAuthorDeclaration\WithdrawArtistAuthorDeclarationHandler;
+use App\Commission\Application\DeleteCommission\DeleteCommissionHandler;
 use App\Commission\Application\MarkCommissionPaid\MarkCommissionPaidHandler;
 use App\Commission\Application\UndoCommissionPayment\UndoCommissionPaymentHandler;
 use App\Shared\Domain\BusinessTime;
@@ -61,12 +62,14 @@ final class ArtistAuthorUseCasesTest extends KernelTestCase
         $record();
         self::getContainer()->get(UndoCommissionPaymentHandler::class)($commission);
         $record();
+        self::getContainer()->get(DeleteCommissionHandler::class)($commission);
+        $record();
         $declare(2024);
         $record();
         self::getContainer()->get(WithdrawArtistAuthorDeclarationHandler::class)(2024);
-        $record();
 
-        self::assertSame([['declared', 45_000, 45_000], ['changed', 45_000, 0], ['declared', 0, 0], ['due', null, 0]], $states);
+        self::assertSame([['declared', 45_000, 45_000], ['changed', 45_000, 0], ['changed', 45_000, 0], ['declared', 0, 0]], $states);
+        self::assertSame([], $this->years());
     }
 
     private function paid(string $commission, string $moment): void
