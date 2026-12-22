@@ -396,6 +396,7 @@
         "OrderCheckTest::testAnotherWorkspaceCannotListTheOrders": "the orders to check of an event: the event of another workspace is refused before the list is read",
         "DeleteOrdersTest::testAnOrderOfAnotherWorkspaceAbortsTheDeletion": "all-or-nothing deletion: one foreign id aborts it",
         "DeleteProductsTest::testAProductOfAnotherWorkspaceAbortsTheDeletion": "all-or-nothing deletion: one foreign id aborts it",
+        "PublishCatalogueTest::testAnEventOfAnotherWorkspaceIsNeverSent": "what leaves for the website: the publication itself, not only its query",
         "DbalStockedCatalogueTest::testAnotherWorkspaceSeesOnlyItsOwnCatalogue": "each of two workspaces sees its own products, not an empty list",
         "RestockUseCasesTest::testRestocksOfAnotherWorkspaceAreHidden": "the weekly planning and the tick handler over restocks",
         "RestockUseCasesTest::testASupplierOfAnotherWorkspaceCannotBeUsed": "foreign id given to a creation",

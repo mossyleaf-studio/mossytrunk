@@ -24,6 +24,7 @@
         "orderLine": {
             "type": "object",
             "properties": {
+                "productId": { "type": ["string", "null"] },
                 "sku": { "type": "string" },
                 "name": { "type": "string" },
                 "variant": { "type": ["string", "null"] },
@@ -35,9 +36,22 @@
         "catalogue": {
             "type": "object",
             "properties": {
-                "products": { "type": "array", "items": { "$ref": "#/definitions/catalogueProduct" } }
+                "products": { "type": "array", "items": { "$ref": "#/definitions/catalogueProduct" } },
+                "leftOut": { "type": "array", "items": { "type": "string" } },
+                "events": { "type": "array", "items": { "$ref": "#/definitions/catalogueEvent" } }
             },
             "required": ["products"]
+        },
+        "catalogueEvent": {
+            "type": "object",
+            "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "place": { "type": "string" },
+                "startsOn": { "type": "string", "format": "date" },
+                "endsOn": { "type": "string", "format": "date" }
+            },
+            "required": ["id", "name", "place", "startsOn", "endsOn"]
         },
         "catalogueProduct": {
             "type": "object",
@@ -45,7 +59,14 @@
                 "id": { "type": "string" },
                 "reference": { "type": "string" },
                 "name": { "type": "string" },
-                "category": { "type": "string" },
+                "category": {
+                    "type": ["string", "object"],
+                    "properties": {
+                        "id": { "type": "string" },
+                        "name": { "type": "string" }
+                    },
+                    "required": ["id", "name"]
+                },
                 "displayName": { "type": "string" },
                 "price": { "type": "integer" },
                 "variants": { "type": "array", "items": { "$ref": "#/definitions/catalogueVariant" } },
