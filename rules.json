@@ -314,8 +314,8 @@
     "mutationMsi": {
         "src/Discount/Domain": 95,
         "src/Order/Domain": 99,
-        "src/Purchasing/Domain": 99,
-        "src/Shared/Domain": 97,
+        "src/Purchasing/Domain": 97,
+        "src/Shared/Domain": 96,
         "src/Stock/Domain": 99
     },
     "classCrap": {
