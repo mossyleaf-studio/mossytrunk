@@ -25,7 +25,7 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 ## How to get to it (user POV)
 
 - Menu "Marchés & salons"; a row or a name link in either card; the dashboard's event bars; an order's event link.
-- "Vérifier les commandes" is in the « Plus » menu and "Faire l'inventaire" a button on the event page; "Prêt le…" and the restock button only on an upcoming event.
+- "Vérifier les commandes" is in the « Plus » menu and "Faire l'inventaire" a button on the event page; the "Préparation" card (and "Prêt le…") on an upcoming event, or an ongoing one with a release or a restock; "Préparer un réassort" only on an upcoming event.
 - The target card shows only on an event not yet past with expenses, and its history needs past events with sales; the missing-order banner needs a stock check that found fewer items than expected.
 
 ## Driving it with verify
