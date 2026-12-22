@@ -672,13 +672,32 @@ class LocalRulesTest(unittest.TestCase):
         files = [("src/Integration/Infrastructure/Connector/Etsy/Wide.php", "<?php\nfinal class Wide\n{\n" + "    public function m(): void {}\n" * 9 + "}\n")]
         self.assertEqual([], list(rules_local.PER_REPO["port-size"](".", files, {})))
 
-    def sizes(self, files, limits=None):
-        return [why for _, _, why in rules_local.PER_REPO["file-size"](".", files, {"fileLimits": limits or {}})]
+    def sizes(self, files, limits=None, scripts=None):
+        with tempfile.TemporaryDirectory() as directory:
+            for path, content in (scripts or {}).items():
+                (Path(directory) / path).parent.mkdir(parents=True, exist_ok=True)
+                (Path(directory) / path).write_text(content, encoding="utf-8")
+            return [why for _, _, why in rules_local.PER_REPO["file-size"](directory, files, {"fileLimits": limits or {}})]
+
+    def test_a_file_under_tests_above_300_lines_is_rejected(self):
+        self.assertEqual(1, len(self.sizes([("tests/Unit/BigTest.php", "x\n" * 301)])))
+        self.assertEqual([], self.sizes([("tests/Unit/SmallTest.php", "x\n" * 300)]))
+        self.assertEqual(1, len(self.sizes([], scripts={"tests/test_big.py": "x\n" * 301})))
+        self.assertEqual([], self.sizes([], scripts={"tests/test_small.py": "x\n" * 300}))
+
+    def test_a_frozen_test_file_only_shrinks_and_leaves_the_ratchet_within_the_limit(self):
+        path = "tests/Unit/BigTest.php"
+        self.assertEqual([], self.sizes([(path, "x\n" * 400)], {path: 400}))
+        self.assertIn("lower its fileLimits entry", self.sizes([(path, "x\n" * 400)], {path: 420})[0])
+        self.assertIn("remove its fileLimits entry", self.sizes([(path, "x\n" * 300)], {path: 300})[0])
+        self.assertIn("remove its fileLimits entry", self.sizes([(path, "x\n" * 200)], {path: 420})[0])
+        script = {"tests/test_big.py": "x\n" * 400}
+        self.assertEqual([], self.sizes([], {"tests/test_big.py": 400}, script))
+        self.assertIn("lower its fileLimits entry", self.sizes([], {"tests/test_big.py": 420}, script)[0])
 
     def test_files_above_the_default_size_are_rejected(self):
         self.assertEqual(1, len(self.sizes([("assets/vue/pages/Big.vue", "x\n" * 251)])))
         self.assertEqual([], self.sizes([("assets/vue/pages/Small.vue", "x\n" * 250)]))
-        self.assertEqual([], self.sizes([("tests/Unit/BigTest.php", "x\n" * 400)]))
 
     def test_a_handler_above_120_lines_is_rejected(self):
         folder = "src/Reporting/Application/Analysis/"

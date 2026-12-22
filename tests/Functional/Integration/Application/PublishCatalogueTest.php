@@ -144,24 +144,6 @@ final class PublishCatalogueTest extends KernelTestCase
         );
     }
 
-    public function testTheQueriesOfAPublicationDoNotGrowWithTheProductsOfACollection(): void
-    {
-        $collection = (string) self::getContainer()->get(CreateCollectionHandler::class)('Forêt de mousse', null);
-        $gabarit = $this->gabarit();
-        self::getContainer()->get(DesignProductHandler::class)($this->sticker, $gabarit, $collection);
-        $before = $this->queriesOfAPublication();
-
-        foreach (['A', 'B', 'C'] as $letter) {
-            $product = self::createProduct('Mousse '.$letter, 400, typeId: $this->stickerType(), reference: 'WEB-STICKER-'.$letter);
-            self::getContainer()->get(DesignProductHandler::class)($product, $gabarit, $collection);
-        }
-        $after = $this->queriesOfAPublication();
-
-        self::assertGreaterThan(0, $before);
-        self::assertCount(5, $this->collections());
-        self::assertSame($before, $after);
-    }
-
     public function testOnlyAServiceThatPublishesCataloguesCanBeAsked(): void
     {
         DomainExceptions::assertThrown(new ServiceLacksCapability('SumUp', 'catalogue_publishing'), static fn (): PublishedCatalogue => self::getContainer()->get(PublishCatalogueHandler::class)('sumup'));
@@ -180,16 +162,6 @@ final class PublishCatalogueTest extends KernelTestCase
     private function gabarit(?string $typeId = null): string
     {
         return (string) self::getContainer()->get(CreateGabaritHandler::class)(new CreateGabarit('Sticker 5 cm', $typeId ?? $this->stickerType(), 400, [], []))->id();
-    }
-
-    private function queriesOfAPublication(): int
-    {
-        $holder = self::getContainer()->get('doctrine.debug_data_holder');
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        $holder->reset();
-        $this->publish();
-
-        return \count($holder->getData()['default'] ?? []);
     }
 
     /**

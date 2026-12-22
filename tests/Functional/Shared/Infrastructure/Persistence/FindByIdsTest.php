@@ -22,6 +22,7 @@ final class FindByIdsTest extends KernelTestCase
     {
         self::actAsMemberOf();
         $event = self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2026-12-05'), new \DateTimeImmutable('2026-12-06')));
+        self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Marché', 'Lille', new \DateTimeImmutable('2026-11-21'), new \DateTimeImmutable('2026-11-22')));
         $supplier = self::getContainer()->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie du Lac'))->id();
         $events = self::getContainer()->get(EventRepository::class);
         $suppliers = self::getContainer()->get(SupplierRepository::class);

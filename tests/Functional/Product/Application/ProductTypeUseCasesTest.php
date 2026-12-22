@@ -16,6 +16,7 @@ use App\Product\Domain\Exception\TypeCodeAlreadyUsed;
 use App\Product\Domain\ProductType;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
+use App\Tests\Support\DomainExceptions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class ProductTypeUseCasesTest extends KernelTestCase
@@ -82,22 +83,15 @@ final class ProductTypeUseCasesTest extends KernelTestCase
         );
     }
 
-    public function testEditedNameStaysUnique(): void
+    public function testNamesAreUniqueCaseInsensitiveAtCreationAndEdition(): void
     {
         $create = self::getContainer()->get(CreateProductTypeHandler::class);
         $create('Print');
         $sticker = (string) $create('Sticker')->id();
+        $update = self::getContainer()->get(UpdateProductTypeHandler::class);
 
-        $this->expectException(TypeAlreadyExists::class);
-        self::getContainer()->get(UpdateProductTypeHandler::class)($sticker, 'PRINT', '#2f7f7a');
-    }
-
-    public function testNamesAreUniqueCaseInsensitive(): void
-    {
-        self::getContainer()->get(CreateProductTypeHandler::class)('Print');
-
-        $this->expectException(TypeAlreadyExists::class);
-        self::getContainer()->get(CreateProductTypeHandler::class)(' print ');
+        DomainExceptions::assertThrown(new TypeAlreadyExists('PRINT'), static fn () => $update($sticker, 'PRINT', '#2f7f7a'));
+        DomainExceptions::assertThrown(new TypeAlreadyExists('print'), static fn () => $create(' print '));
     }
 
     public function testProductsCarryTheirTypeAndAreSortedByTypeThenName(): void

@@ -44,6 +44,7 @@ use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -100,39 +101,22 @@ final class OrderTest extends TestCase
         self::assertSame([[75, 1_125], [125, 1_875]], array_map(static fn ($line): array => [$line->discount()->amount(), $line->total()->subtract($line->discount())->amount()], $order->lines()));
     }
 
-    public function testARuleDiscountIsSharedOnlyBetweenTheLinesItCoversAndTheOthersBetweenAllLines(): void
+    public function testADiscountIsSharedBetweenTheUnitsItCoversElseBetweenAllLines(): void
     {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
-            new OrderedItem($this->sticker->sellable(null), 3),
-            new OrderedItem($this->tshirt->sellable('M'), 1),
-        ], [
+        $basket = [new OrderedItem($this->sticker->sellable(null), 3), new OrderedItem($this->tshirt->sellable('M'), 1)];
+        $ruleAndManual = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket($basket, [
             new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 3)]),
             new AppliedDiscount('Geste', Money::cents(320)),
         ]), null, []);
-
-        self::assertSame([320, 200], self::lineDiscounts($order));
-        self::assertSame(520, $order->figures()->discountTotal()->amount());
-    }
-
-    public function testACoveredDiscountIsSharedByTheCoveredUnitsOfEachLine(): void
-    {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
+        $coveredUnits = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem($this->tshirt->sellable('M'), 3),
             new OrderedItem($this->tshirt->sellable('S'), 1),
             new OrderedItem($this->sticker->sellable(null), 1),
         ], [new AppliedDiscount('2 T-shirts', Money::cents(300), new Ulid(), covers: [new CoveredUnits($this->tshirt->id(), 'M', 1), new CoveredUnits($this->tshirt->id(), 'S', 1)])]), null, []);
+        $coveringNothingLeft = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket($basket, [new AppliedDiscount('Ancienne remise', Money::cents(200), new Ulid(), covers: [new CoveredUnits(new Ulid(), null, 1)])]), null, []);
 
-        self::assertSame([150, 150, 0], self::lineDiscounts($order));
-    }
-
-    public function testADiscountCoveringNoLineLeftIsSharedBetweenAllLines(): void
-    {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
-            new OrderedItem($this->sticker->sellable(null), 3),
-            new OrderedItem($this->tshirt->sellable('M'), 1),
-        ], [new AppliedDiscount('Ancienne remise', Money::cents(200), new Ulid(), covers: [new CoveredUnits(new Ulid(), null, 1)])]), null, []);
-
-        self::assertSame([75, 125], self::lineDiscounts($order));
+        self::assertSame([[320, 200], [150, 150, 0], [75, 125]], array_map(self::lineDiscounts(...), [$ruleAndManual, $coveredUnits, $coveringNothingLeft]));
+        self::assertSame(520, $ruleAndManual->figures()->discountTotal()->amount());
     }
 
     public function testMovedSalesKeepTheDiscountsThatCoveredThem(): void
@@ -149,16 +133,17 @@ final class OrderTest extends TestCase
         self::assertEquals([new CoveredUnits($holo->id(), null, 3)], $order->appliedDiscounts()[0]->covers);
     }
 
-    public function testRuleDiscountsRecordedWithoutTheirUnitsAreCoveredAfterwards(): void
+    public function testRuleDiscountsRecordedWithoutTheirUnitsAreCoveredAfterwardsOnce(): void
     {
         $rule = new Ulid();
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
         ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), $rule), new AppliedDiscount('Geste', Money::cents(320))]), null, []);
+        $calculated = [new AppliedDiscount('3 stickers pour 10 €', Money::cents(150), $rule, covers: [new CoveredUnits($this->sticker->id(), null, 3)])];
 
-        $order->discounts()->cover([new AppliedDiscount('3 stickers pour 10 €', Money::cents(150), $rule, covers: [new CoveredUnits($this->sticker->id(), null, 3)])]);
-
+        self::assertTrue($order->discounts()->cover($calculated));
+        self::assertFalse($order->discounts()->cover($calculated));
         self::assertSame([320, 200], self::lineDiscounts($order));
         self::assertSame([200, 320], array_map(static fn (AppliedDiscount $discount): int => $discount->amount->amount(), $order->appliedDiscounts()));
     }
@@ -188,19 +173,21 @@ final class OrderTest extends TestCase
         self::assertSame(83, $order->lines()[0]->unitCost()->amount());
     }
 
-    public function testMergingAKnownCostLineAndAnUnknownCostLineKeepsTheOrderUnknownWhicheverSideIsKnown(): void
+    public function testMergingTwoLinesKeepsTheCostUnknownWhenEitherCostIsUnknown(): void
     {
         $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get(), TestMoment::get());
-        $unknown = fn (): Order => Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($holo->sellable(null), 1)], new ImportedReceipt('sumup', 'TX-U', 'TX-U', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
-        $known = fn (): Order => Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [(new OrderedItem($holo->sellable(null), 1))->costing(Money::cents(500))], new ImportedReceipt('sumup', 'TX-K', 'TX-K', self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
+        $order = function (string $code, ?int $cost) use ($holo): Order {
+            $item = new OrderedItem($holo->sellable(null), 1);
 
-        $intoUnknown = $unknown();
-        (new OrderMerge())->absorb($intoUnknown, $known(), new NoChannelCharges());
-        $intoKnown = $known();
-        (new OrderMerge())->absorb($intoKnown, $unknown(), new NoChannelCharges());
+            return Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [null === $cost ? $item : $item->costing(Money::cents($cost))], new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents(400), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
+        };
 
-        self::assertSame([2, true, 0], [$intoUnknown->lines()[0]->quantity(), $intoUnknown->lines()[0]->hasUnknownCost(), $intoUnknown->figures()->costOfGoods()->amount()]);
-        self::assertSame([2, true, 0], [$intoKnown->lines()[0]->quantity(), $intoKnown->lines()[0]->hasUnknownCost(), $intoKnown->figures()->costOfGoods()->amount()]);
+        foreach ([[null, 500], [500, null], [null, null]] as [$intoCost, $otherCost]) {
+            $into = $order('TX1', $intoCost);
+            (new OrderMerge())->absorb($into, $order('TX2', $otherCost), new NoChannelCharges());
+
+            self::assertSame([2, true, 1, 0], [$into->lines()[0]->quantity(), $into->lines()[0]->hasUnknownCost(), $into->lineSet()->unknownCosts(), $into->figures()->costOfGoods()->amount()]);
+        }
     }
 
     public function testMovingSalesMergesCostsButOneUnknownCostKeepsTheMergedLineUnknown(): void
@@ -276,16 +263,19 @@ final class OrderTest extends TestCase
         Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-13 10:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
     }
 
-    public function testFirstDayOfEventIsIncluded(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function boundaryDays(): iterable
     {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-09 00:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
-
-        self::assertSame(400, $order->figures()->total()->amount());
+        yield 'first day' => ['2026-07-09 00:00'];
+        yield 'last day' => ['2026-07-12 23:59'];
     }
 
-    public function testLastDayOfEventIsIncluded(): void
+    #[DataProvider('boundaryDays')]
+    public function testTheFirstAndLastDaysOfTheEventAreIncluded(string $placedAt): void
     {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-12 23:59'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
+        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at($placedAt), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
         self::assertSame(400, $order->figures()->total()->amount());
     }
@@ -429,66 +419,71 @@ final class OrderTest extends TestCase
         DomainExceptions::assertThrown(new NegativeAmount('payment_fee'), fn () => $this->imported('TX1', 1, 400)->settleSaleFee('sumup', 'TX1', Money::cents(-1), CostLabel::of('Frais')));
     }
 
-    public function testOrdersOfDifferentEventsOrSourcesAreNotMerged(): void
+    /**
+     * @return iterable<string, array{\Closure(self): array{Order, Order}, string}>
+     */
+    public static function refusedMerges(): iterable
     {
-        $other = new EventReference(new Ulid(), 'Salon', DateRange::fromDates(new \DateTimeImmutable('2026-08-01'), new \DateTimeImmutable('2026-08-01')));
-        $manual = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
+        yield 'an imported order takes a manual one' => [static fn (self $test): array => [$test->imported('TX1', 1, 400), $test->manual()], 'different_source'];
+        yield 'a manual order takes an imported one' => [static fn (self $test): array => [$test->manual(), $test->imported('TX1', 1, 400)], 'different_source'];
+        yield 'another event' => [static function (self $test): array {
+            $salon = new EventReference(new Ulid(), 'Salon', DateRange::fromDates(new \DateTimeImmutable('2026-08-01'), new \DateTimeImmutable('2026-08-01')));
 
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_source'), fn () => (new OrderMerge())->absorb($this->imported('TX1', 1, 400), $manual, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_source'), fn () => (new OrderMerge())->absorb($manual, $this->imported('TX1', 1, 400), new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => (new OrderMerge())->absorb(Order::place('CMD-1', TestWorkspace::get(), $other, self::at('2026-08-01 10:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []), $manual, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('same_order'), static fn () => (new OrderMerge())->absorb($manual, $manual, new NoChannelCharges()));
+            return [Order::place('CMD-1', TestWorkspace::get(), $salon, self::at('2026-08-01 10:00'), new Basket([new OrderedItem($test->sticker->sellable(null), 1)]), null, []), $test->manual()];
+        }, 'different_event'];
+        yield 'itself' => [static function (self $test): array {
+            $order = $test->manual();
+
+            return [$order, $order];
+        }, 'same_order'];
+        yield 'an order with an event takes one without' => [static fn (self $test): array => [$test->manual(), $test->withoutEvent('CMD-2', '2026-07-10 15:05')], 'different_event'];
+        yield 'an order without an event takes one with' => [static fn (self $test): array => [$test->withoutEvent('CMD-2', '2026-07-10 15:05'), $test->manual()], 'different_event'];
+        yield 'another channel' => [static fn (self $test): array => [$test->withoutEvent('CMD-1', '2026-10-02 09:00', new Ulid()), $test->withoutEvent('CMD-2', '2026-10-02 09:05', new Ulid())], 'different_channel'];
+        yield 'no channel takes a channel' => [static fn (self $test): array => [$test->manual(), $test->manual(new Ulid())], 'different_channel'];
+        yield 'a channel takes no channel' => [static fn (self $test): array => [$test->manual(new Ulid()), $test->manual()], 'different_channel'];
+        yield 'a refunded order' => [static function (self $test): array {
+            $refunded = $test->manual();
+            $refunded->refund(self::at('2026-07-20 10:00'));
+
+            return [$test->manual(), $refunded];
+        }, 'refunded'];
     }
 
-    public function testOrdersOfTheSameEventIdMergeEvenWhenBuiltFromDifferentReferences(): void
+    /**
+     * @param \Closure(self): array{Order, Order} $orders
+     */
+    #[DataProvider('refusedMerges')]
+    public function testSomeOrdersAreNeverMerged(\Closure $orders, string $reason): void
     {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
-        $again = new EventReference($this->event->id, 'Japan Expo', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        $other = Order::place('CMD-2', TestWorkspace::get(), $again, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
+        [$into, $other] = $orders($this);
 
-        self::assertTrue((new OrderMerge())->canAbsorb($order, $other));
+        self::assertFalse((new OrderMerge())->canAbsorb($into, $other));
+        DomainExceptions::assertThrown(new OrdersNotMergeable($reason), static fn () => (new OrderMerge())->absorb($into, $other, new NoChannelCharges()));
     }
 
-    public function testOrdersWithoutAnEventMergeTogether(): void
+    /**
+     * @return iterable<string, array{\Closure(self): array{Order, Order}}>
+     */
+    public static function acceptedMerges(): iterable
     {
-        $order = $this->withoutEvent('CMD-1', '2026-10-02 09:00');
+        yield 'the same event and source' => [static fn (self $test): array => [$test->manual(), $test->manual()]];
+        yield 'the same event id built from another reference' => [static function (self $test): array {
+            $again = new EventReference($test->event->id, 'Japan Expo', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
 
-        self::assertTrue((new OrderMerge())->canAbsorb($order, $this->withoutEvent('CMD-2', '2026-10-02 09:05')));
+            return [$test->manual(), Order::place('CMD-2', TestWorkspace::get(), $again, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($test->sticker->sellable(null), 1)]), null, [])];
+        }];
+        yield 'two orders without an event' => [static fn (self $test): array => [$test->withoutEvent('CMD-1', '2026-10-02 09:00'), $test->withoutEvent('CMD-2', '2026-10-02 09:05')]];
     }
 
-    public function testAnOrderWithAnEventAndOneWithoutAreNeverMergeable(): void
+    /**
+     * @param \Closure(self): array{Order, Order} $orders
+     */
+    #[DataProvider('acceptedMerges')]
+    public function testOrdersOfTheSameEventSourceAndChannelCanBeMerged(\Closure $orders): void
     {
-        $withEvent = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
-        $withoutEvent = $this->withoutEvent('CMD-2', '2026-07-10 15:05');
+        [$into, $other] = $orders($this);
 
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => (new OrderMerge())->absorb($withEvent, $withoutEvent, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_event'), fn () => (new OrderMerge())->absorb($withoutEvent, $withEvent, new NoChannelCharges()));
-    }
-
-    public function testOrdersOfDifferentChannelsAreNotMerged(): void
-    {
-        $first = $this->withoutEvent('CMD-1', '2026-10-02 09:00', new Ulid());
-        $second = $this->withoutEvent('CMD-2', '2026-10-02 09:05', new Ulid());
-        $unassigned = Order::place('CMD-3', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
-        $onChannel = Order::place('CMD-4', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), new Ulid(), []);
-
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => (new OrderMerge())->absorb($first, $second, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => (new OrderMerge())->absorb($second, $first, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => (new OrderMerge())->absorb($unassigned, $onChannel, new NoChannelCharges()));
-        DomainExceptions::assertThrown(new OrdersNotMergeable('different_channel'), fn () => (new OrderMerge())->absorb($onChannel, $unassigned, new NoChannelCharges()));
-    }
-
-    public function testAnOrderCanAbsorbAnotherUnrefundedOrderOfItsEventAndSource(): void
-    {
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
-        $sameEvent = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:05'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
-        $refunded = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:10'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
-        $refunded->refund(self::at('2026-07-20 10:00'));
-
-        self::assertTrue((new OrderMerge())->canAbsorb($order, $sameEvent));
-        self::assertFalse((new OrderMerge())->canAbsorb($order, $order));
-        self::assertFalse((new OrderMerge())->canAbsorb($order, $refunded));
-        self::assertFalse((new OrderMerge())->canAbsorb($order, $this->imported('TX1', 1, 400)));
+        self::assertTrue((new OrderMerge())->canAbsorb($into, $other));
     }
 
     public function testAnOrderIsTickedOffOnceCheckedAndCanBeUnticked(): void
@@ -577,18 +572,6 @@ final class OrderTest extends TestCase
         DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), static fn () => $order->supplySet()->remove(new Ulid()));
     }
 
-    public function testCoveringDiscountsTellsWhetherAnythingChanged(): void
-    {
-        $rule = new Ulid();
-        $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
-            new OrderedItem($this->sticker->sellable(null), 3),
-        ], [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), $rule)]), null, []);
-        $calculated = [new AppliedDiscount('3 stickers pour 10 €', Money::cents(200), $rule, covers: [new CoveredUnits($this->sticker->id(), null, 3)])];
-
-        self::assertTrue($order->discounts()->cover($calculated));
-        self::assertFalse($order->discounts()->cover($calculated));
-    }
-
     public function testALineOfAnUnknownProductTakesTheChosenProductAndItsCost(): void
     {
         $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [
@@ -656,6 +639,11 @@ final class OrderTest extends TestCase
     private function imported(string $code, int $stickers, int $charged, array $rules = []): Order
     {
         return Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($this->sticker->sellable(null), $stickers)], new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents($charged), Money::zero(), null, null, $rules, 'Remise SumUp', CostLabel::of('Frais')), []);
+    }
+
+    private function manual(?Ulid $channel = null): Order
+    {
+        return Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 1)]), $channel, []);
     }
 
     private function withoutEvent(string $reference, string $localTime, ?Ulid $channel = null): Order
@@ -729,18 +717,6 @@ final class OrderTest extends TestCase
 
         self::assertSame([1, 0, 80], [$filled, $order->lineSet()->unknownCosts(), $order->figures()->costOfGoods()->amount()]);
         self::assertSame([0, 80], array_map(static fn ($line): int => $line->cost()->amount(), $order->lines()));
-    }
-
-    public function testMergingTwoLinesWithAnUnknownCostKeepsTheCostUnknown(): void
-    {
-        $free = Product::create(TestWorkspace::get(), 'FRE', 'Free', Money::cents(250), TestProductType::get(), TestMoment::get());
-        $receipt = static fn (string $code): ImportedReceipt => new ImportedReceipt('sumup', $code, $code, self::at('2026-07-10 15:00'), Money::cents(250), Money::zero(), null, null, [], 'Remise SumUp', CostLabel::of('Frais'));
-        $first = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($free->sellable(null), 1)], $receipt('TX1'), []);
-        $second = Order::imported('CMD-2', TestWorkspace::get(), $this->event, null, [new OrderedItem($free->sellable(null), 1)], $receipt('TX2'), []);
-
-        (new OrderMerge())->absorb($first, $second, new NoChannelCharges());
-
-        self::assertSame([2, 1, 0], [$first->lines()[0]->quantity(), $first->lineSet()->unknownCosts(), $first->figures()->costOfGoods()->amount()]);
     }
 
     public function testAmountsWithoutProductStayOnTheirOwnLines(): void

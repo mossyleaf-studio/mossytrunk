@@ -100,13 +100,6 @@ final class DiscountRuleTest extends TestCase
         $this->rule([DiscountTargets::on(0, $this->sticker)]);
     }
 
-    public function testATargetAppearsInOneConditionOnly(): void
-    {
-        $this->expectExceptionObject(new DuplicateConditionTarget('Print'));
-
-        $this->rule([DiscountTargets::on(1, $this->print), DiscountTargets::on(2, $this->print)]);
-    }
-
     public function testValidityEndCannotPrecedeItsStart(): void
     {
         $this->expectException(ValidityEndsBeforeStart::class);
@@ -293,8 +286,11 @@ final class DiscountRuleTest extends TestCase
         $forest = $this->print('Forêt', ['A4', 'A3']);
         $this->rule([DiscountTargets::on(1, $forest), DiscountTargets::on(1, $forest, 'A3'), DiscountTargets::on(1, $forest, 'A4'), DiscountTargets::on(1, $this->print, 'A3')]);
 
+        DomainExceptions::assertThrown(new DuplicateConditionTarget('Print'), fn () => $this->rule([DiscountTargets::on(1, $this->print), DiscountTargets::on(2, $this->print)]));
         DomainExceptions::assertThrown(new DuplicateConditionTarget('Print Forêt · A3'), fn () => $this->rule([DiscountTargets::on(1, $forest, 'A3'), DiscountTargets::on(2, $forest, 'a3')]));
         DomainExceptions::assertThrown(new DuplicateConditionTarget('Print · A3'), fn () => $this->rule([DiscountTargets::on(1, $this->print, 'A3'), DiscountTargets::on(2, $this->print, 'a3')]));
+        DomainExceptions::assertThrown(new DuplicateConditionTarget('Sticker'), fn () => $this->rule([new ConditionSpec(1, [DiscountTargets::product($this->sticker), DiscountTargets::product($this->sticker)])]));
+        DomainExceptions::assertThrown(new DuplicateConditionTarget('Sticker'), fn () => $this->rule([DiscountTargets::on(1, $this->holo), new ConditionSpec(1, [DiscountTargets::type($this->print), DiscountTargets::product($this->sticker)]), DiscountTargets::on(1, $this->sticker)]));
     }
 
     public function testConditionsOnAMovedVariantFollowItAndOthersFollowWhenTheTargetHasTheirVariant(): void
@@ -426,11 +422,9 @@ final class DiscountRuleTest extends TestCase
         self::assertFalse($condition->matches($this->holo->id(), $this->holo->type()->id(), null));
     }
 
-    public function testAConditionNeedsATargetAndATargetAppearsOnceInTheRule(): void
+    public function testAConditionNeedsATarget(): void
     {
         DomainExceptions::assertThrown(new ConditionWithoutTarget(), fn () => $this->rule([new ConditionSpec(1, [])]));
-        DomainExceptions::assertThrown(new DuplicateConditionTarget('Sticker'), fn () => $this->rule([new ConditionSpec(1, [DiscountTargets::product($this->sticker), DiscountTargets::product($this->sticker)])]));
-        DomainExceptions::assertThrown(new DuplicateConditionTarget('Sticker'), fn () => $this->rule([DiscountTargets::on(1, $this->holo), new ConditionSpec(1, [DiscountTargets::type($this->print), DiscountTargets::product($this->sticker)]), DiscountTargets::on(1, $this->sticker)]));
     }
 
     public function testWithdrawingAProductShrinksItsGroupAndKeepsTheCondition(): void

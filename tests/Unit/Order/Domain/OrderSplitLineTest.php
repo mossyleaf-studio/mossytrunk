@@ -79,6 +79,8 @@ final class OrderSplitLineTest extends TestCase
         DomainExceptions::assertThrown(new EmptyOrder(), fn () => $order->discounts()->splitLine($lineId, [], [], 'Remise SumUp', []));
         DomainExceptions::assertThrown(new UnknownProductChosen(), fn () => $order->discounts()->splitLine($lineId, [new OrderedItem(SellableItem::unknown('Other', Money::cents(1_000)), 1)], [], 'Remise SumUp', []));
 
+        DomainExceptions::assertThrown(new LineAlreadyIdentified('Print'), fn () => $order->discounts()->splitLine($lineId, [new OrderedItem($this->keychain->sellable(null), 2)], [], 'Remise SumUp', [$known->id()]));
+
         $order->refund(new \DateTimeImmutable('2026-07-11'));
         DomainExceptions::assertThrown(new RefundedOrderLocked('CMD-1'), fn () => $order->discounts()->splitLine($lineId, [new OrderedItem($this->keychain->sellable(null), 1)], [], 'Remise SumUp', []));
     }
@@ -106,14 +108,6 @@ final class OrderSplitLineTest extends TestCase
         $order->discounts()->splitLine($mug->id(), [new OrderedItem($this->keychain->sellable(null), 1)], [], 'Remise SumUp', []);
 
         self::assertSame([['Keychain', false]], array_map(static fn (OrderLine $line): array => [$line->label(), $line->isOutsideCatalogue()], $order->lines()));
-    }
-
-    public function testOnlyUnknownLinesAreSplitTogether(): void
-    {
-        $order = $this->typedAmount(1_000, [new OrderedItem($this->print->sellable(null), 1)], 1_400);
-        $known = $order->lines()[0];
-
-        DomainExceptions::assertThrown(new LineAlreadyIdentified('Print'), fn () => $order->discounts()->splitLine($this->unknownLine($order)->id(), [new OrderedItem($this->keychain->sellable(null), 2)], [], 'Remise SumUp', [$known->id()]));
     }
 
     /**

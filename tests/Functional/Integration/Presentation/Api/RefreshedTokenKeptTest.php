@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Presentation\Api;
 
 use App\Identity\Infrastructure\Security\SecurityUser;
-use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ConnectionSecrets;
 use App\Integration\Application\Exception\ServiceUnreachable;
@@ -76,8 +75,7 @@ final class RefreshedTokenKeptTest extends WebTestCase
         $container = self::getContainer();
         $types = $container->get(CreateProductTypeHandler::class);
         self::createProduct('Mousse', 400, typeId: (string) $types('Sticker')->id());
-        ExternalSales::connect($container->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']);
-        $container->get(CompleteAuthorizationHandler::class)('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
+        ExternalSales::connectEtsy($container);
         $container->get(ReadCatalogueHandler::class)('etsy');
         $container->get(ServiceConnectionRepository::class)->get('etsy')->renewToken(new \DateTimeImmutable('-1 minute'));
         $container->get(EntityManagerInterface::class)->flush();

@@ -100,27 +100,18 @@ final class ImportWebsiteSalesTest extends KernelTestCase
         self::assertSame([['label' => 'Online payment', 'amount' => 76]], $order->charges);
     }
 
-    public function testASecondImportSkipsEverything(): void
-    {
-        $this->import();
-
-        $second = $this->import();
-
-        self::assertSame([0, 2, 0, 0], [$second->ordersImported, $second->ordersAlreadyImported, $second->feesUpdated, $second->ordersCancelled]);
-        self::assertSame([], self::getContainer()->get(ImportedOrders::class)->awaitingSaleFees('website'), 'a zero fee is a known fee: nothing is read again');
-        self::assertCount(2, $this->imported());
-    }
-
-    public function testAnImportWithNothingNewCallsTheSiteOnce(): void
+    public function testASecondImportSkipsEverythingAndCallsTheSiteOnce(): void
     {
         $gateway = self::getContainer()->get(FakeWebsiteGateway::class);
         $this->import();
         $callsBefore = $gateway->calls();
 
-        $report = $this->import();
+        $second = $this->import();
 
-        self::assertSame(0, $report->ordersImported);
+        self::assertSame([0, 2, 0, 0], [$second->ordersImported, $second->ordersAlreadyImported, $second->feesUpdated, $second->ordersCancelled]);
         self::assertLessThanOrEqual(1, $gateway->calls() - $callsBefore);
+        self::assertSame([], self::getContainer()->get(ImportedOrders::class)->awaitingSaleFees('website'), 'a zero fee is a known fee: nothing is read again');
+        self::assertCount(2, $this->imported());
     }
 
     private function import(): ImportReport

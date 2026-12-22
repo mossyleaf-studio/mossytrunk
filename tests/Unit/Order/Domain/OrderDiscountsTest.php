@@ -13,19 +13,15 @@ use Symfony\Component\Uid\Ulid;
 
 final class OrderDiscountsTest extends TestCase
 {
-    public function testTheRuleDiscountsExplainAGapWithinTheRoundingTolerance(): void
+    public function testRuleDiscountsExplainAGapWithinTheToleranceElseItIsOneLabelledDiscount(): void
     {
         $rule = new AppliedDiscount('Lot', Money::cents(399), new Ulid());
+        $free = new AppliedDiscount('Lot', Money::zero(), new Ulid());
 
         self::assertSame([$rule], OrderDiscounts::explaining(Money::cents(401), [$rule], 'Remise SumUp'));
-    }
-
-    public function testAGapBeyondTheToleranceOrWithoutRulesBecomesOneLabelledDiscount(): void
-    {
-        $rule = new AppliedDiscount('Lot', Money::cents(399), new Ulid());
-
-        self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(402))], OrderDiscounts::explaining(Money::cents(402), [$rule], 'Remise SumUp'));
-        self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(100))], OrderDiscounts::explaining(Money::cents(100), [], 'Remise SumUp'));
+        foreach ([[402, [$rule]], [100, []], [1, []], [-1, [$free]]] as [$gap, $rules]) {
+            self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents($gap))], OrderDiscounts::explaining(Money::cents($gap), $rules, 'Remise SumUp'));
+        }
     }
 
     public function testALabelledDiscountIsAddedToTheOneAlreadyThere(): void
@@ -53,18 +49,6 @@ final class OrderDiscountsTest extends TestCase
 
         self::assertSame([100, 399], self::amounts(OrderDiscounts::withGap($existing, Money::cents(400), [$rule], 'Remise SumUp')));
         self::assertSame([500], self::amounts(OrderDiscounts::withGap($existing, Money::cents(400), [], 'Remise SumUp')));
-    }
-
-    public function testAGapOfOneCentWithoutRulesIsOneLabelledDiscount(): void
-    {
-        self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(1))], OrderDiscounts::explaining(Money::cents(1), [], 'Remise SumUp'));
-    }
-
-    public function testASurplusIsNeverExplainedByRuleDiscounts(): void
-    {
-        $rule = new AppliedDiscount('Lot', Money::zero(), new Ulid());
-
-        self::assertEquals([new AppliedDiscount('Remise SumUp', Money::cents(-1))], OrderDiscounts::explaining(Money::cents(-1), [$rule], 'Remise SumUp'));
     }
 
     public function testEveryRuleDiscountThatExplainsAGapIsKept(): void

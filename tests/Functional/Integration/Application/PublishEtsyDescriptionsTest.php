@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Application;
 
-use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\Exception\MissingPermission;
 use App\Integration\Application\Exception\ServiceUnavailable;
@@ -48,7 +47,7 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
 
     public function testAListingLinkedToAProductGivesItItsTextInEachLanguageEtsyHolds(): void
     {
-        $this->connectEtsy();
+        ExternalSales::connectEtsy(self::getContainer());
         $this->list([self::described(EtsyListings::listing(1500000001, 'Sticker Mousse', [['sku' => '', 'values' => []]]), 'fr', 'Sticker &amp; vinyle <b>mat</b>.', [
             'en-US' => ['language' => 'en-US', 'description' => 'Matte vinyl sticker.'],
             'de' => ['language' => 'de', 'description' => 'Matter Vinylaufkleber.'],
@@ -63,7 +62,7 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
 
     public function testAListingNeverLinkedReachesItsProductByItsSku(): void
     {
-        $this->connectEtsy();
+        ExternalSales::connectEtsy(self::getContainer());
         $this->list([
             self::described(EtsyListings::listing(1500000003, 'Autocollant', [['sku' => 'WEB-STICKER', 'values' => []]]), 'en', 'Moss sticker.'),
             self::described(EtsyListings::listing(1500000004, 'Affiche', [['sku' => 'WEB-PRINT-A5', 'values' => ['Petit']]]), 'fr', 'Affiche de la forêt.'),
@@ -75,12 +74,25 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
         self::assertSame([self::report(listings: 2, described: 2)], self::reports($published));
     }
 
-    public function testABundleListingGivesNothing(): void
+    /**
+     * @return iterable<string, array{\Closure(self): list<RequestedLine>}>
+     */
+    public static function bundles(): iterable
     {
-        $this->connectEtsy();
+        yield 'a bundle of products' => [static fn (self $test): array => [new RequestedLine($test->print, 'A4', 1), new RequestedLine($test->sticker, null, 2)]];
+        yield 'a pack of one product' => [static fn (self $test): array => [new RequestedLine($test->sticker, null, 3)]];
+    }
+
+    /**
+     * @param \Closure(self): list<RequestedLine> $lines
+     */
+    #[DataProvider('bundles')]
+    public function testAListingLinkedToSeveralUnitsGivesNothing(\Closure $lines): void
+    {
+        ExternalSales::connectEtsy(self::getContainer());
         $this->list([self::described(EtsyListings::listing(1500000005, 'Lot forêt', [['sku' => '', 'values' => []]]), 'fr', 'Une affiche et deux stickers.')]);
         self::getContainer()->get(ReadCatalogueHandler::class)('etsy');
-        $this->link('1500000005', null, [new RequestedLine($this->print, 'A4', 1), new RequestedLine($this->sticker, null, 2)]);
+        $this->link('1500000005', null, $lines($this));
 
         $published = $this->publish();
 
@@ -90,7 +102,7 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
 
     public function testABundleLineGivesNothingWhileTheOtherLinesOfItsListingGiveTheirProduct(): void
     {
-        $this->connectEtsy();
+        ExternalSales::connectEtsy(self::getContainer());
         $this->list([self::described(EtsyListings::listing(1500000007, 'Mousse ou lot', [['sku' => '', 'values' => ['Seul']], ['sku' => '', 'values' => ['Lot']]]), 'fr', 'Seul ou en lot.')]);
         self::getContainer()->get(ReadCatalogueHandler::class)('etsy');
         $this->link('1500000007', 'Seul', [new RequestedLine($this->sticker, null, 1)]);
@@ -102,22 +114,9 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
         self::assertSame([self::report(listings: 1, described: 1, notReached: 1, bundles: 1)], self::reports($published));
     }
 
-    public function testAPackOfOneProductGivesNothing(): void
-    {
-        $this->connectEtsy();
-        $this->list([self::described(EtsyListings::listing(1500000008, 'Trois stickers', [['sku' => '', 'values' => []]]), 'fr', 'Trois stickers Mousse.')]);
-        self::getContainer()->get(ReadCatalogueHandler::class)('etsy');
-        $this->link('1500000008', null, [new RequestedLine($this->sticker, null, 3)]);
-
-        $published = $this->publish();
-
-        self::assertSame([$this->sticker => [], $this->print => []], $this->descriptions());
-        self::assertSame([self::report(listings: 1, notReached: 2, bundles: 1)], self::reports($published));
-    }
-
     public function testAProductWhoseVariantsAreLinkedOneByOneToTheVariationsOfAListingTakesItsText(): void
     {
-        $this->connectEtsy();
+        ExternalSales::connectEtsy(self::getContainer());
         $this->list([self::described(EtsyListings::listing(1500000002, 'Affiche forêt', [['sku' => '', 'values' => ['Grand']], ['sku' => '', 'values' => ['Petit']]]), 'fr', 'Affiche de la forêt.')]);
         self::getContainer()->get(ReadCatalogueHandler::class)('etsy');
         $this->link('1500000002', 'Grand', [new RequestedLine($this->print, 'A4', 1)]);
@@ -128,38 +127,48 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
         self::assertSame(['fr' => 'Affiche de la forêt.'], $this->descriptions()[$this->print]);
     }
 
-    public function testVariationsLinkedToTwoProductsGiveTheTextToEach(): void
+    /**
+     * @return iterable<string, array{\Closure(self): list<string>}>
+     */
+    public static function sharedListings(): iterable
     {
-        $this->connectEtsy();
-        $this->list([self::described(EtsyListings::listing(1500000006, 'Mousse et forêt', [['sku' => 'WEB-STICKER', 'values' => ['Sticker']], ['sku' => 'WEB-PRINT-A4', 'values' => ['Affiche']]]), 'fr', 'Au choix.')]);
+        yield 'variations reaching two products by their SKU' => [static function (self $test): array {
+            $test->list([self::described(EtsyListings::listing(1500000006, 'Mousse et forêt', [['sku' => 'WEB-STICKER', 'values' => ['Sticker']], ['sku' => 'WEB-PRINT-A4', 'values' => ['Affiche']]]), 'fr', 'Au choix.')]);
 
-        $published = $this->publish();
+            return [$test->sticker, $test->print];
+        }];
+        yield 'three variations linked to three products' => [static function (self $test): array {
+            $pin = self::createProduct('Lichen', 600, typeId: (string) self::getContainer()->get(CreateProductTypeHandler::class)('Pin')->id(), reference: 'WEB-PIN');
+            $test->list([self::described(EtsyListings::listing(1500000009, 'Choisissez votre motif', [['sku' => '', 'values' => ['Motif 1']], ['sku' => '', 'values' => ['Motif 2']], ['sku' => '', 'values' => ['Motif 3']]]), 'fr', 'Au choix.')]);
+            self::getContainer()->get(ReadCatalogueHandler::class)('etsy');
+            $test->link('1500000009', 'Motif 1', [new RequestedLine($test->sticker, null, 1)]);
+            $test->link('1500000009', 'Motif 2', [new RequestedLine($test->print, 'A5', 1)]);
+            $test->link('1500000009', 'Motif 3', [new RequestedLine($pin, null, 1)]);
 
-        self::assertSame([$this->sticker => ['fr' => 'Au choix.'], $this->print => ['fr' => 'Au choix.']], $this->descriptions());
-        self::assertSame([self::report(listings: 1, described: 2)], self::reports($published));
+            return [$test->sticker, $test->print, $pin];
+        }];
     }
 
-    public function testAListingWhoseThreeVariationsAreLinkedToThreeProductsFillsTheThree(): void
+    /**
+     * @param \Closure(self): list<string> $share
+     */
+    #[DataProvider('sharedListings')]
+    public function testAListingSharedByProductsGivesItsTextToEach(\Closure $share): void
     {
-        $pin = self::createProduct('Lichen', 600, typeId: (string) self::getContainer()->get(CreateProductTypeHandler::class)('Pin')->id(), reference: 'WEB-PIN');
-        $this->connectEtsy();
-        $this->list([self::described(EtsyListings::listing(1500000009, 'Choisissez votre motif', [['sku' => '', 'values' => ['Motif 1']], ['sku' => '', 'values' => ['Motif 2']], ['sku' => '', 'values' => ['Motif 3']]]), 'fr', 'Un motif au choix.')]);
-        self::getContainer()->get(ReadCatalogueHandler::class)('etsy');
-        $this->link('1500000009', 'Motif 1', [new RequestedLine($this->sticker, null, 1)]);
-        $this->link('1500000009', 'Motif 2', [new RequestedLine($this->print, 'A5', 1)]);
-        $this->link('1500000009', 'Motif 3', [new RequestedLine($pin, null, 1)]);
+        ExternalSales::connectEtsy(self::getContainer());
+        $reached = $share($this);
 
         $published = $this->publish();
 
-        self::assertSame(['fr' => 'Un motif au choix.'], $this->descriptions()[$this->sticker]);
-        self::assertSame(['fr' => 'Un motif au choix.'], $this->descriptions()[$this->print]);
-        self::assertSame(['fr' => 'Un motif au choix.'], $this->descriptions()[$pin]);
-        self::assertSame([self::report(listings: 1, described: 3)], self::reports($published));
+        $expected = array_fill_keys($reached, ['fr' => 'Au choix.']);
+        ksort($expected);
+        self::assertSame($expected, $this->descriptions());
+        self::assertSame([self::report(listings: 1, described: \count($reached))], self::reports($published));
     }
 
     public function testAProductWithItsOwnListingTakesItsTextOverAListingSharedWithOtherProducts(): void
     {
-        $this->connectEtsy();
+        ExternalSales::connectEtsy(self::getContainer());
         $this->list([
             self::described(EtsyListings::listing(1500000010, 'Mousse et forêt', [['sku' => 'WEB-STICKER', 'values' => ['Sticker']], ['sku' => 'WEB-PRINT-A4', 'values' => ['Affiche']]]), 'fr', 'Au choix.'),
             self::described(EtsyListings::listing(1500000020, 'Sticker Mousse', [['sku' => 'WEB-STICKER', 'values' => []]]), 'fr', 'Le sticker Mousse.'),
@@ -173,7 +182,7 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
 
     public function testAProductReachedByTwoListingsTakesTheOneWithTheLowestListingId(): void
     {
-        $this->connectEtsy();
+        ExternalSales::connectEtsy(self::getContainer());
         $this->list([
             self::described(EtsyListings::listing(1500000010, 'Sticker Mousse grand', [['sku' => 'WEB-STICKER', 'values' => []]]), 'fr', 'La seconde annonce.'),
             self::described(EtsyListings::listing(999000001, 'Sticker Mousse', [['sku' => 'WEB-STICKER', 'values' => []]]), 'en', 'The first listing.'),
@@ -209,7 +218,7 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
     #[DataProvider('etsyFailures')]
     public function testAnEtsyThatFailsLetsTheCatalogueLeaveWithoutDescriptionsAndSaysEtsyCouldNotBeRead(ServiceUnavailable $failure): void
     {
-        $this->connectEtsy();
+        ExternalSales::connectEtsy(self::getContainer());
         self::getContainer()->get(FakeEtsyGateway::class)->willFailDescribing($failure);
         $logs = $this->recordLogs();
 
@@ -234,7 +243,7 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
 
     public function testListingsReadThatGiveNoDescriptionAreCountedByWhatTheyLack(): void
     {
-        $this->connectEtsy();
+        ExternalSales::connectEtsy(self::getContainer());
         $this->list([
             EtsyListings::listing(1500000003, 'Autocollant', [['sku' => 'WEB-STICKER', 'values' => []]]) + ['translations' => []],
             self::described(EtsyListings::listing(1500000004, 'Carte postale', [['sku' => '', 'values' => []]]), 'fr', 'Une carte postale.'),
@@ -271,12 +280,6 @@ final class PublishEtsyDescriptionsTest extends KernelTestCase
         self::getContainer()->get('logger')->pushHandler($handler);
 
         return $handler;
-    }
-
-    private function connectEtsy(): void
-    {
-        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']);
-        self::getContainer()->get(CompleteAuthorizationHandler::class)('etsy', 'code', 'verifier', 'https://app.test/settings/etsy/callback');
     }
 
     /**

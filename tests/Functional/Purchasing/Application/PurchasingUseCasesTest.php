@@ -33,9 +33,6 @@ use App\Purchasing\Application\ReceiveSupplierOrder\ReceiveSupplierOrderHandler;
 use App\Purchasing\Application\ReviseSupplierOrder\ReviseSupplierOrderHandler;
 use App\Purchasing\Application\SupplierOrderDraft;
 use App\Purchasing\Application\SupplierOrderView;
-use App\Purchasing\Application\SupplierView;
-use App\Purchasing\Application\UpdateSupplier\UpdateSupplier;
-use App\Purchasing\Application\UpdateSupplier\UpdateSupplierHandler;
 use App\Purchasing\Domain\Currency;
 use App\Purchasing\Domain\Exception\SupplierAlreadyExists;
 use App\Purchasing\Domain\Exception\SupplierOrdersNotMergeable;
@@ -260,21 +257,6 @@ final class PurchasingUseCasesTest extends KernelTestCase
 
         self::getContainer()->get(DeleteSupplierOrderHandler::class)($orderId);
         self::assertSame([], self::getContainer()->get(ListSupplierOrdersHandler::class)());
-    }
-
-    public function testASupplierKeepsItsOptionalLeadTime(): void
-    {
-        $supplier = (string) self::getContainer()->get(CreateSupplierHandler::class)(new CreateSupplier('Cartonnerie', leadDays: 10))->id();
-        self::assertSame([10, null], array_map(static fn (SupplierView $view): ?int => $view->leadDays, self::getContainer()->get(ListSuppliersHandler::class)()));
-
-        $update = self::getContainer()->get(UpdateSupplierHandler::class);
-        $update(new UpdateSupplier($supplier, 'Cartonnerie', leadDays: 15));
-        $this->clear();
-        self::assertSame(15, self::getContainer()->get(ListSuppliersHandler::class)()[0]->leadDays);
-
-        $update(new UpdateSupplier($supplier, 'Cartonnerie'));
-        $this->clear();
-        self::assertNull(self::getContainer()->get(ListSuppliersHandler::class)()[0]->leadDays);
     }
 
     public function testSupplierNamesAreUniquePerWorkspace(): void

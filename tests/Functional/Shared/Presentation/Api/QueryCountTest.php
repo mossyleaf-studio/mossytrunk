@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Shared\Presentation\Api;
 
+use App\Integration\Application\StockedProduct;
+use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Tests\Support\Json;
 use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
@@ -87,14 +89,25 @@ final class QueryCountTest extends WebTestCase
         $type = ProductTypesApi::create($client, 'Print', ['A4']);
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
         self::assertResponseStatusCodeSame(201);
-        $this->newPrints($client, $type, 1);
+        $collection = $this->post($client, '/api/design-collections', ['name' => 'Forêt de mousse']);
+        $gabarit = $this->post($client, '/api/gabarits', ['name' => 'Affiche', 'typeId' => $type, 'sellingPrice' => 1_500, 'variants' => ['A4']]);
+        $collect = static function (string $product) use ($client, $gabarit, $collection): void {
+            $client->jsonRequest('POST', "/api/products/$product/design", ['gabaritId' => $gabarit, 'collectionId' => $collection]);
+            self::assertResponseStatusCodeSame(201);
+        };
+        array_map($collect, $this->newPrints($client, $type, 1));
         $this->queriesOfPublication($client);
 
         $few = $this->queriesOfPublication($client);
-        $this->newPrints($client, $type, 3);
+        array_map($collect, $this->newPrints($client, $type, 3));
         $many = $this->queriesOfPublication($client);
 
+        self::assertGreaterThan(0, $few);
         self::assertSame($few, $many);
+        self::assertSame(
+            array_fill(0, 4, 'Forêt de mousse'),
+            array_map(static fn (StockedProduct $product): ?string => $product->collection?->name, self::getContainer()->get(FakeWebsiteGateway::class)->published()),
+        );
     }
 
     private function queriesOfPublication(KernelBrowser $client): int

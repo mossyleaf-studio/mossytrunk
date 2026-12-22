@@ -32,7 +32,7 @@ final class CatalogueAlertsTest extends KernelTestCase
         self::actAsMemberOf();
     }
 
-    public function testLowStockIsAtOrBelowTheThresholdAndNegativeStockIsCountedApart(): void
+    public function testEveryVariantSlotAtOrBelowTheThresholdIsLowAndNegativeStockIsCountedApart(): void
     {
         $atThreshold = self::createProduct('Au seuil', 400, 100, [], null, 3);
         $aboveThreshold = self::createProduct('Au-dessus', 400, 100, [], null, 3);
@@ -43,8 +43,10 @@ final class CatalogueAlertsTest extends KernelTestCase
         $this->restock($aboveThreshold, 4);
         $this->restock($zeroThreshold, 1);
         $this->sell($negative, 1);
+        $oneVariantEmpty = self::createProduct('Variantes', 400, 100, ['S', 'M'], (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print')->id(), 3);
+        self::getContainer()->get(RestockHandler::class)(new Restock($oneVariantEmpty, 'S', 50, 5_000));
 
-        self::assertSame([2, 1, 0], $this->alerts());
+        self::assertSame([3, 1, 0], $this->alerts());
     }
 
     public function testArchivedProductsAndProductsOfArchivedTypesAreNotCounted(): void

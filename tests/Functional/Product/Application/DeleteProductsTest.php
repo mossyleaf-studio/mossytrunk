@@ -14,6 +14,7 @@ use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
+use App\Tests\Support\DomainExceptions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DeleteProductsTest extends KernelTestCase
@@ -46,11 +47,7 @@ final class DeleteProductsTest extends KernelTestCase
         $pin = $this->product('Pin');
         self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('2 pins', 700, DiscountRules::product($pin, 2)));
 
-        try {
-            $this->delete([$sticker, $pin]);
-            self::fail('a product a discount targets alone was deleted');
-        } catch (OnlyEligibleProduct) {
-        }
+        DomainExceptions::assertThrown(new OnlyEligibleProduct('2 pins', 'Pin'), fn () => $this->delete([$sticker, $pin]));
 
         self::getContainer()->get('doctrine')->getManager()->clear();
         self::assertCount(2, self::getContainer()->get(ListProductsHandler::class)());

@@ -32,16 +32,7 @@ final class AppliedDiscountsColumnTest extends KernelTestCase
     use ActsAsUser;
     use CreatesProducts;
 
-    public function testTheColumnIsJsonb(): void
-    {
-        self::actAsMemberOf();
-
-        self::assertSame('jsonb', $this->connection()->fetchOne(
-            "SELECT data_type FROM information_schema.columns WHERE table_name = 'order' AND column_name = 'applied_discounts'",
-        ));
-    }
-
-    public function testManualAndCoveringDiscountsSurviveARoundTrip(): void
+    public function testDiscountsAreStoredAsJsonbAndSurviveARoundTrip(): void
     {
         self::actAsMemberOf();
         $eventId = self::getContainer()->get(ScheduleEventHandler::class)(
@@ -62,6 +53,7 @@ final class AppliedDiscountsColumnTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
+        self::assertSame('jsonb', $this->connection()->fetchOne("SELECT data_type FROM information_schema.columns WHERE table_name = 'order' AND column_name = 'applied_discounts'"));
         self::assertEquals($discounts, self::getContainer()->get(OrderRepository::class)->get($order->id())->appliedDiscounts());
         $stored = $this->connection()->fetchOne('SELECT applied_discounts::text FROM "order" WHERE id = ?', [$order->id()->toRfc4122()]);
         self::assertIsString($stored);
