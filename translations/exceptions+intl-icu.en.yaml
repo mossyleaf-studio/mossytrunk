@@ -2,9 +2,11 @@ accounting:
     period_ends_before_start: 'The end of the period must come after its start.'
     period_not_over: 'The period {period} is not over: it cannot be declared yet.'
     unknown_period: 'Unknown declaration period “{period}”.'
+    year_not_over: 'The year {year} is not over: it cannot be declared yet.'
 conflict:
     generic: 'This item already exists: reload the page and try again.'
     urssaf_declaration_workspace_period: 'This period has already been declared.'
+    artist_author_declaration_workspace_year: 'This year has already been declared.'
     order_workspace_reference: 'Another order already uses this reference: try again.'
     imported_sale_workspace_source_external_id: 'This sale has already been imported.'
     gabarit_workspace_name: 'A template with this name already exists.'

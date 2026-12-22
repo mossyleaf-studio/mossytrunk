@@ -92,3 +92,13 @@ export async function restock(request, product, { variant = null, quantity, tota
     const response = await request.post('/api/stock/restock', { data: { productId: product.id, variant, quantity, totalPaid } });
     expect(response.status()).toBe(204);
 }
+
+export async function createPaidCommission(request, { title = unique('Portrait'), price, paidOn }) {
+    const customer = await request.post('/api/customers', { data: { kind: 'private', name: unique('Camille') } });
+    expect(customer.status()).toBe(201);
+    const commission = await request.post('/api/commissions', { data: { customerId: (await customer.json()).id, title, date: paidOn, lines: [{ name: title, quantity: 1, unitPrice: price }] } });
+    expect(commission.status()).toBe(201);
+    const { id } = await commission.json();
+    expect((await request.post(`/api/commissions/${id}/payment`, { data: { paidOn } })).status()).toBe(200);
+    return { id, title };
+}

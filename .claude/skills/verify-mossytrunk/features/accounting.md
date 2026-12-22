@@ -1,6 +1,6 @@
 # Accounting
 
-URSSAF turnover declarations by month or quarter, and a CSV export of orders for the accountant.
+URSSAF turnover declarations by month or quarter, the yearly Artiste-auteur declaration of commissions, and a CSV export of orders for the accountant.
 
 ## Sub-features
 
@@ -10,12 +10,13 @@ URSSAF turnover declarations by month or quarter, and a CSV export of orders for
 - `ledger`: grid "Périodes de l'année", each cell with the amount and a status: Déclarée, Montant modifié, En retard, À déclarer, En cours, À venir, Avant l'activité.
 - `slip`: the selected period's declaration: dates, "Ventes de marchandises (BIC)", Commandes, "Cotisations estimées", "À déclarer avant le", "Répartition par moyen de paiement".
 - `declare`: "Marquer comme déclarée (N commandes)" (toast "Déclaration {période} marquée comme déclarée."); "Annuler la déclaration" with confirmation; "Montant modifié" when orders changed after declaring.
+- `artist-author`: section "Artiste-auteur" at the bottom of the page, shown once the workspace has a commission: select "Année artiste-auteur", slip "Déclaration artiste-auteur {année}" with the status (En cours, À déclarer, Déclarée, Montant modifié), "Recettes encaissées", the line on the 34 % allowance, the commissions paid in the year (links to their pages), the link "Ouvrir l'Urssaf artistes-auteurs"; "Marquer l'année comme déclarée" (finished years only, toast "Déclaration artiste-auteur {année} marquée comme déclarée.") and "Annuler la déclaration" with confirmation.
 - `stock-potential`: card "Stock à vendre": "Articles en stock", "Chiffre d'affaires potentiel", "URSSAF estimée", "Coût du stock restant", "Revenu potentiel".
 - `export`: card "Exporter les commandes": "Mois dernier", "Trimestre dernier", "Cette année", "Période personnalisée" (two dates), summary "Toutes les commandes du … au …", "Télécharger le CSV".
 
 ## How to get to it (user POV)
 
-- Menu "Comptabilité" (`/accounting`); opens on the first pending period, else the current one; the ledger cells select a period.
+- Menu "Comptabilité" (`/accounting`); opens on the first pending period, else the current one; the ledger cells select a period. The Artiste-auteur section opens on its oldest year to declare or changed, else the current one.
 
 ## Driving it with verify
 
@@ -30,8 +31,10 @@ Preconditions:
 - **Declare a second one.** The same button on that next period; its ledger cell now reads "Déclarée".
 - **Withdraw the first one.** Select its ledger cell `await page.getByRole('button', { name: /^{période} :/ }).click()` (slip says "Déclarée le …"), then "Annuler la déclaration" and the same label in the confirm box. Toast "Déclaration {période} annulée." ({période} as above) The period is "À déclarer" or "En retard" again; the second stays declared.
 - **Export the orders.** With "Mois dernier" selected, `await page.getByRole('link', { name: 'Télécharger le CSV' }).click()` downloads `commandes-<from>-au-<to>.csv`; then "Cette année", "Trimestre dernier", then "Période personnalisée" with the last 30 days typed into the two date fields.
-- **Proof.** `verify run .claude/skills/verify-mossytrunk/steps/accounting.mjs` saves shots `accounting-page`, `accounting-quarterly`, `accounting-monthly`, `accounting-declare-before`, `accounting-declared-first`, `accounting-declared-second`, `accounting-withdraw-before`, `accounting-withdrawn`, `accounting-export-year`, `accounting-export-custom` and prints `proof:` lines (periods, CSV name and order count). Then:
+- **Declare a year of commissions.** The fixtures only pay commissions this year, so the steps file first adds one paid on 31 December of last year (API, `page.request`), then reloads. The slip "Déclaration artiste-auteur {last year}" reads "À déclarer" and lists it; "Marquer l'année comme déclarée" shows the toast and "Déclarée le …"; its "Annuler la déclaration" (confirm) puts it back; declare it again. The year select reaches the current year ("En cours", the fixtures' paid portrait, no declare button).
+- **Proof.** `verify run .claude/skills/verify-mossytrunk/steps/accounting.mjs` saves shots `accounting-page`, `accounting-quarterly`, `accounting-monthly`, `accounting-declare-before`, `accounting-declared-first`, `accounting-declared-second`, `accounting-withdraw-before`, `accounting-withdrawn`, `accounting-export-year`, `accounting-export-custom`, `accounting-artist-due`, `accounting-artist-declared`, `accounting-artist-current` (and `artist` at three widths) and prints `proof:` lines (periods, CSV name and order count). Then:
   - `verify sql "select declaration_periodicity from workspace where name = 'Atelier Mousse'"` returns `monthly`.
+  - `verify sql "select year, income_cents from artist_author_declaration"` returns one row: last year and `45000`; `urssaf_declaration` holds no row for it.
   - `verify sql "select period, turnover_cents from urssaf_declaration order by period"` returns exactly one row: the second declared period (`YYYY-MM`) with the turnover shown on its slip; the withdrawn one has no row.
   - `verify sql "select count(*) from \"order\" where workspace_id = (select id from workspace where name = 'Atelier Mousse') and status = 'open' and placed_at >= date_trunc('year', now())"` equals the printed `orders=` of the "Cette année" CSV (the export leaves cancelled orders out); for the custom range, the same count with `placed_at >= current_date - 30 and placed_at < current_date + 1` equals its `orders=`.
 
