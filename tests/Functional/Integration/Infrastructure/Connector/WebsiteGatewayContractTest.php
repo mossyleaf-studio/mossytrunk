@@ -8,6 +8,7 @@ use App\Integration\Application\CatalogueChanges;
 use App\Integration\Application\StockedCategory;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
+use App\Integration\Application\UpcomingEvent;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Integration\Infrastructure\Connector\Website\WebsiteAccess;
 use App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway;
@@ -59,7 +60,7 @@ final class WebsiteGatewayContractTest extends TestCase
     {
         $product = new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]);
 
-        $changes = $gateway()->replaceCatalogue(new WebsiteAccess('https://shop.example', 'integration-token', 'Website'), [$product]);
+        $changes = $gateway()->replaceCatalogue(new WebsiteAccess('https://shop.example', 'integration-token', 'Website'), [$product], []);
 
         self::assertEquals(new CatalogueChanges(1, 0, 0), $changes);
     }
@@ -74,5 +75,20 @@ final class WebsiteGatewayContractTest extends TestCase
 
         self::assertEquals((new WebsitePayloadMapper())->sales(Json::array(Json::decode((string) file_get_contents(self::FIXTURE)), 'orders')), $orders);
         self::assertSame(['ML-7K2P-9QXA', 'ML-3D8H-4TNC'], array_column($orders, 'id'));
+    }
+
+    /**
+     * @param \Closure(): WebsiteGateway $gateway
+     */
+    #[DataProvider('gateways')]
+    public function testACatalogueSentWithItsUpcomingEventsAnswersWhatChanged(\Closure $gateway): void
+    {
+        $changes = $gateway()->replaceCatalogue(
+            new WebsiteAccess('https://shop.example', 'integration-token', 'Website'),
+            [new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)])],
+            [new UpcomingEvent('01JD3V5M8Q00000000000000E1', 'Japan Expo', 'Villepinte', '2030-07-04', '2030-07-07')],
+        );
+
+        self::assertSame([1, 0, 0], [$changes->created, $changes->updated, $changes->retired]);
     }
 }

@@ -8,6 +8,8 @@ use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\CreateGabarit\CreateGabarit;
 use App\Design\Application\CreateGabarit\CreateGabaritHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
+use App\Event\Application\ScheduleEvent\ScheduleEvent;
+use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\Exception\EmptyCatalogue;
@@ -17,6 +19,7 @@ use App\Integration\Application\PublishCatalogue\PublishCatalogueHandler;
 use App\Integration\Application\PublishCatalogue\PublishedCatalogue;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
+use App\Integration\Application\UpcomingEvent;
 use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Product\Application\ArchiveProduct\ArchiveProductHandler;
@@ -36,12 +39,14 @@ use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\ExternalSales;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Component\Uid\Ulid;
 
 final class PublishCatalogueTest extends KernelTestCase
 {
     use ActsAsUser;
+    use ClockSensitiveTrait;
     use CreatesProducts;
 
     private string $sticker;
@@ -162,9 +167,40 @@ final class PublishCatalogueTest extends KernelTestCase
         self::assertSame($calls, $etsy->calls());
     }
 
+    public function testTheEventsNotOverInParisAreSentSoonestFirst(): void
+    {
+        self::mockTime('2030-03-13 23:30:00 UTC');
+        self::schedule('Fini hier', 'Arras', '2030-03-12', '2030-03-13');
+        $later = self::schedule('Japan Expo', 'Villepinte', '2030-07-04', '2030-07-07');
+        $today = self::schedule('Salon du jour', 'Lyon', '2030-03-14', '2030-03-14');
+
+        $this->publish();
+
+        self::assertEquals(
+            [new UpcomingEvent($today, 'Salon du jour', 'Lyon', '2030-03-14', '2030-03-14'), new UpcomingEvent($later, 'Japan Expo', 'Villepinte', '2030-07-04', '2030-07-07')],
+            self::getContainer()->get(FakeWebsiteGateway::class)->events(),
+        );
+    }
+
+    public function testAnEventOfAnotherWorkspaceIsNeverSent(): void
+    {
+        self::actAsMemberOf('Autre atelier');
+        self::schedule('Chez les autres', 'Gand', '2099-05-01', '2099-05-02');
+        self::actAsMemberOf();
+
+        $this->publish();
+
+        self::assertSame([], self::getContainer()->get(FakeWebsiteGateway::class)->events());
+    }
+
     public function testOnlyAServiceThatPublishesCataloguesCanBeAsked(): void
     {
         DomainExceptions::assertThrown(new ServiceLacksCapability('SumUp', 'catalogue_publishing'), static fn (): PublishedCatalogue => self::getContainer()->get(PublishCatalogueHandler::class)('sumup'));
+    }
+
+    private static function schedule(string $name, string $location, string $start, string $end): string
+    {
+        return (string) self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent($name, $location, new \DateTimeImmutable($start), new \DateTimeImmutable($end)));
     }
 
     private function publish(): PublishedCatalogue
