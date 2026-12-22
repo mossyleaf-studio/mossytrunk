@@ -305,7 +305,11 @@ test('the batch edit dialog closes clean, explains its price date, asks before d
     const discard = page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' });
     await expect(discard).toBeVisible();
     await discard.getByRole('button', { name: 'Continuer la saisie' }).click();
-    await batch.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('');
+    await expect(discard).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await discard.getByRole('button', { name: 'Abandonner la saisie' }).click();
+    await expect(batch).toHaveCount(0);
+    await page.getByRole('button', { name: 'Modifier les produits' }).click();
 
     await batch.getByLabel(/^Prix .+ principal$/).fill('3,50');
     await fillDate(batch.getByRole('group', { name: 'Prix à partir du' }), since);

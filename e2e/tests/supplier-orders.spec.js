@@ -474,7 +474,7 @@ test('on a phone a received supplier order with a group fits its sheet without s
     for (const [size, titles] of Object.entries(visibleTexts)) {
         await page.setViewportSize(SIZES[size]);
         await expect(received).toBeVisible();
-        for (const text of ['Quantité', 'Reçu', 'Prix total']) await expect(titles.getByText(text, { exact: true })).toBeVisible();
+        for (const text of ['Quantité', 'Reçu', 'Prix total']) await expect(titles.getByText(text, { exact: true }).first()).toBeVisible();
     }
     await page.setViewportSize(SIZES.desktop);
     await expectHeadingOver(rows.locator('.supplier-order-rows__heading--quantity'), quantity);

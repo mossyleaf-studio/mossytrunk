@@ -505,7 +505,7 @@ test('a design moved out of its collection stops following its release and plans
     const day = uniqueDay();
     await fillDate(release.getByRole('group', { name: 'Date de sortie' }), day);
     await release.getByRole('button', { name: 'Planifier la sortie', exact: true }).click();
-    await expect(page.getByTestId('toast')).toContainText(`Sortie de « ${design.name} » planifiée.`);
+    await expect(page.getByTestId('toast').last()).toContainText(`Sortie de « ${design.name} » planifiée.`);
 
     const timeline = page.getByRole('region', { name: 'Planning de sortie' });
     await expect(timeline.getByRole('listitem').filter({ hasText: 'Croquis' })).toContainText(span(day, 1, 1));
