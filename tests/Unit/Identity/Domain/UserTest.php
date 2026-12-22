@@ -6,7 +6,7 @@ namespace App\Tests\Unit\Identity\Domain;
 
 use App\Identity\Domain\Email;
 use App\Identity\Domain\Exception\EmailAlreadyUsed;
-use App\Identity\Domain\Exception\InvalidAccount;
+use App\Identity\Domain\Exception\EmptyWorkspaceName;
 use App\Identity\Domain\User;
 use App\Identity\Domain\Workspace;
 use App\Tests\Support\TestMoment;
@@ -55,7 +55,7 @@ final class UserTest extends TestCase
 
     public function testWorkspaceNameIsRequired(): void
     {
-        $this->expectException(InvalidAccount::class);
+        $this->expectException(EmptyWorkspaceName::class);
 
         Workspace::create('  ', TestMoment::get());
     }

@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Product\Domain;
 
 use App\Product\Domain\Exception\DuplicateVariant;
-use App\Product\Domain\Exception\InvalidProduct;
+use App\Product\Domain\Exception\EmptyProductName;
+use App\Product\Domain\Exception\LastPriceKept;
+use App\Product\Domain\Exception\PriceDatedInTheFuture;
+use App\Product\Domain\Exception\ProductHasNoVariants;
+use App\Product\Domain\Exception\UnknownVariant;
 use App\Product\Domain\Exception\VariantChoiceMissing;
 use App\Product\Domain\Exception\VariantRequired;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductType;
 use App\Shared\Domain\Exception\EmptyReference;
 use App\Shared\Domain\Exception\EmptyVariant;
-use App\Shared\Domain\Exception\InvalidMoney;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\ReferenceTooLong;
 use App\Shared\Domain\Money;
@@ -41,7 +44,7 @@ final class ProductTest extends TestCase
         self::assertSame('STK-01', $product->reference());
         self::assertSame('Sticker', $product->name());
 
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(EmptyProductName::class);
         Product::create(TestWorkspace::get(), 'STK-01', '   ', Money::cents(400), TestProductType::get(), TestMoment::get());
     }
 
@@ -64,7 +67,7 @@ final class ProductTest extends TestCase
     {
         $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
-        $this->expectException(InvalidMoney::class);
+        $this->expectException(NegativeAmount::class);
         $product->prices()->reprice(Money::cents(-1), TestMoment::get());
     }
 
@@ -75,7 +78,7 @@ final class ProductTest extends TestCase
         try {
             $product->addVariant('M');
             self::fail('Duplicate variant accepted');
-        } catch (InvalidProduct) {
+        } catch (DuplicateVariant) {
         }
 
         $this->expectException(EmptyVariant::class);
@@ -89,7 +92,7 @@ final class ProductTest extends TestCase
         try {
             $product->replaceVariants(['L', 'L']);
             self::fail('Duplicate variant accepted');
-        } catch (InvalidProduct) {
+        } catch (DuplicateVariant) {
         }
 
         self::assertSame(['S', 'M'], $product->variants());
@@ -117,7 +120,7 @@ final class ProductTest extends TestCase
     {
         $product = Product::create(TestWorkspace::get(), 'TS-01', 'T-shirt', Money::cents(2_000), variants: ['Mousse'], type: TestProductType::get(), now: TestMoment::get());
 
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(UnknownVariant::class);
         $product->sellable('Lichen');
     }
 
@@ -129,7 +132,7 @@ final class ProductTest extends TestCase
         self::assertNull($product->sellable('  ')->variant);
         self::assertSame('Original painting', $product->sellable(null)->label());
 
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(ProductHasNoVariants::class);
         $product->sellable('Blue');
     }
 
@@ -218,7 +221,7 @@ final class ProductTest extends TestCase
         $product->prices()->forget($product->prices()->history()[1]->id());
 
         self::assertSame(400, $product->sellingPrice()->amount());
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(LastPriceKept::class);
         $product->prices()->forget($product->prices()->history()[0]->id());
     }
 
@@ -226,7 +229,7 @@ final class ProductTest extends TestCase
     {
         $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
 
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(PriceDatedInTheFuture::class);
 
         $product->prices()->record(Money::cents(500), new \DateTimeImmutable('2026-10-01'), new \DateTimeImmutable('2026-09-29'));
     }

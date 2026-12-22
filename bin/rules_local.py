@@ -645,7 +645,51 @@ PER_FILE = {
     "own-transaction": rule_own_transaction,
 }
 
+REFUSAL_FILE = "src/*/Domain/Exception/*.php"
+REFUSAL_CLASS = re.compile(r"^(abstract |final )?(?:readonly )?class (\w+)", re.M)
+REFUSAL_NAMED = re.compile(r"\bnew\s+(?:[\w\\]*\\)?(\w+)|\b(\w+)::class\b|\bcatch\s*\(([^)$]*)")
+
+
+def refusals(files):
+    for path, text in files:
+        found = REFUSAL_CLASS.search(text) if fnmatch.fnmatch(path, REFUSAL_FILE) else None
+        if found:
+            yield found.group(2), path, found.group(1) == "abstract "
+
+
+def named_classes(text):
+    for match in REFUSAL_NAMED.finditer(text):
+        for name in re.findall(r"\w+", match.group(match.lastindex)):
+            yield name, match.start()
+
+
+def rule_refusal_proven(root, files, config):
+    concrete = {name: path for name, path, abstract in refusals(files) if not abstract}
+    proven = {name for path, text in files if path.startswith("tests/Unit/") for name, _ in named_classes(text)}
+    allowed = config.get("unprovenRefusals", {})
+    for name, path in sorted(concrete.items()):
+        if name not in proven and name not in allowed:
+            yield path, 1, "%s is asserted by no test of tests/Unit: prove it on the object that throws it" % name
+    for name, entry in allowed.items():
+        if name not in concrete or name in proven:
+            yield "rules.json", 1, "%s no longer needs its unprovenRefusals entry: remove it" % name
+        elif not entry.get("reason") or name not in {found for found, _ in named_classes(read_text(root, entry.get("test", "")))}:
+            yield "rules.json", 1, "unprovenRefusals %s needs a reason and the test that names it" % name
+
+
+def rule_precise_refusal(root, files, config):
+    abstract = {name for name, _, is_abstract in refusals(files) if is_abstract}
+    for path, text in files:
+        if not path.startswith("tests/") or not path.endswith("Test.php"):
+            continue
+        for name, offset in named_classes(text):
+            if name in abstract:
+                yield path, line_of(text, offset), "%s is abstract, any refusal of its family passes: expect the concrete exception" % name
+
+
 PER_REPO = {
+    "refusal-proven": rule_refusal_proven,
+    "precise-refusal": rule_precise_refusal,
     "params": rule_params,
     "port-size": rule_port_size,
     "public-methods": rule_public_methods,

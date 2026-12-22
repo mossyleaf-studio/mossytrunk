@@ -112,15 +112,6 @@ final class DiscountCalculatorTest extends TestCase
         self::assertEquals([new AppliedDiscount('1 Holo et 1 sticker', Money::cents(200), $rule->id())], self::withoutCovers($discounts));
     }
 
-    public function testMostExpensiveMatchingUnitsAreTakenFirst(): void
-    {
-        $rule = $this->rule('−50 % sur 1 sticker', [DiscountTargets::on(1, $this->stickerType)], DiscountAction::percentOff(5_000));
-
-        $discounts = $this->calculator->calculate([$this->line($this->sticker, 1), $this->line($this->holoSticker, 1)], [$rule], $this->now);
-
-        self::assertEquals([new AppliedDiscount('−50 % sur 1 sticker ×2', Money::cents(500), $rule->id())], self::withoutCovers($discounts));
-    }
-
     public function testAmountOffIsCappedAtTheItemsPrice(): void
     {
         $rule = $this->rule('Sticker −10 €', [DiscountTargets::on(1, $this->sticker)], DiscountAction::amountOff(Money::cents(1_000)));

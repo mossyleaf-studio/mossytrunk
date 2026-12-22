@@ -1278,6 +1278,49 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([1], [number for number, _ in problems])
         self.assertEqual([], self.repo("restricted", [("src/A.php", "function a() {\n if ($x) { $r->findOneBy([]); }\n $m->persist($x);\n}\n")], config))
 
+class RefusalRulesTest(unittest.TestCase):
+    REFUSALS = [
+        ("src/Order/Domain/Exception/InvalidOrder.php", "<?php\nabstract class InvalidOrder extends DomainException\n{\n}\n"),
+        ("src/Order/Domain/Exception/EmptyOrder.php", "<?php\nfinal class EmptyOrder extends InvalidOrder\n{\n}\n"),
+    ]
+
+    def proven(self, unit, allowed=None, functional=""):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory, "tests/Functional/OrderTest.php")
+            target.parent.mkdir(parents=True)
+            target.write_text(functional, encoding="utf-8")
+            files = self.REFUSALS + [("tests/Unit/OrderTest.php", unit)]
+            return list(rules_local.rule_refusal_proven(directory, files, {"unprovenRefusals": allowed or {}}))
+
+    def test_a_refusal_named_by_a_unit_test_is_proven(self):
+        for unit in (
+            "$this->expectException(EmptyOrder::class);",
+            "$this->expectExceptionObject(new EmptyOrder());",
+            "yield 'empty' => [new EmptyOrder()];",
+            "} catch (EmptyOrder $refusal) {",
+        ):
+            self.assertEqual([], self.proven(unit), unit)
+
+    def test_an_import_does_not_prove_a_refusal(self):
+        problems = self.proven("use App\\Order\\Domain\\Exception\\EmptyOrder;\n")
+
+        self.assertEqual(["src/Order/Domain/Exception/EmptyOrder.php"], [path for path, _, _ in problems])
+
+    def test_an_unproven_refusal_is_allowed_with_a_reason_and_the_test_naming_it(self):
+        entry = {"EmptyOrder": {"reason": "thrown by a handler", "test": "tests/Functional/OrderTest.php"}}
+
+        self.assertEqual([], self.proven("", entry, "$this->expectException(EmptyOrder::class);"))
+        self.assertEqual(1, len(self.proven("", entry, "")))
+        self.assertEqual(1, len(self.proven("new EmptyOrder()", entry, "new EmptyOrder()")))
+
+    def test_an_abstract_refusal_is_never_expected(self):
+        precise = [("tests/Unit/OrderTest.php", "$this->expectException(EmptyOrder::class);"), ("tests/Support/DomainExceptions.php", "catch (InvalidOrder $e)")]
+        vague = "$this->expectException(InvalidOrder::class);\ncatch (\\RuntimeException | InvalidOrder $e) {}\n"
+
+        self.assertEqual([], list(rules_local.rule_precise_refusal("", self.REFUSALS + precise, {})))
+        self.assertEqual([1, 2], [line for _, line, _ in rules_local.rule_precise_refusal("", self.REFUSALS + [("tests/Unit/OrderTest.php", vague)], {})])
+
+
 class DeployEnvRuleTest(unittest.TestCase):
     ENTRYPOINT = "docker/php/docker-entrypoint.sh"
 

@@ -8,7 +8,9 @@ use App\Product\Domain\Product;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\SellableItem;
-use App\Stock\Domain\Exception\InvalidStock;
+use App\Stock\Domain\Exception\CountedTwice;
+use App\Stock\Domain\Exception\EmptyStockCheck;
+use App\Stock\Domain\Exception\NothingToResolve;
 use App\Stock\Domain\LotOrigin;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckLine;
@@ -226,7 +228,7 @@ final class StockCheckTest extends TestCase
     {
         $check = $this->check(10);
 
-        $this->expectException(InvalidStock::class);
+        $this->expectException(NothingToResolve::class);
 
         $check->dismiss($check->lines()[0]->id());
     }
@@ -245,13 +247,13 @@ final class StockCheckTest extends TestCase
         $check->explain(new ItemKey($flyer->id(), null), 10);
         self::assertSame([30, 300], [$check->lines()[0]->consumed(), $check->consumedSupplies()->amount()]);
 
-        $this->expectException(InvalidStock::class);
+        $this->expectException(NothingToResolve::class);
         $check->dismiss($check->lines()[0]->id());
     }
 
     public function testAnItemCannotBeCountedTwice(): void
     {
-        $this->expectException(InvalidStock::class);
+        $this->expectException(CountedTwice::class);
 
         StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [
             new StockCount($this->stock, 7, Money::zero()),
@@ -261,7 +263,7 @@ final class StockCheckTest extends TestCase
 
     public function testACheckCountsAtLeastOneItem(): void
     {
-        $this->expectException(InvalidStock::class);
+        $this->expectException(EmptyStockCheck::class);
 
         StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), []);
     }

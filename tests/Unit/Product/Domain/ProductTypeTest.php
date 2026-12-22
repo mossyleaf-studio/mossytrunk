@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Product\Domain;
 
 use App\Product\Domain\Exception\DuplicateTypeVariant;
-use App\Product\Domain\Exception\InvalidProduct;
+use App\Product\Domain\Exception\EmptyTypeName;
+use App\Product\Domain\Exception\InvalidTypeCode;
+use App\Product\Domain\Exception\InvalidTypeColor;
 use App\Product\Domain\Exception\UnknownTypeVariant;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductType;
@@ -39,14 +41,14 @@ final class ProductTypeTest extends TestCase
 
     public function testNameIsRequired(): void
     {
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(EmptyTypeName::class);
 
         ProductType::create(TestWorkspace::get(), '  ', 'PRI');
     }
 
     public function testCodeFormat(): void
     {
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(InvalidTypeCode::class);
 
         ProductType::create(TestWorkspace::get(), 'Print', 'pri-1');
     }
@@ -64,7 +66,7 @@ final class ProductTypeTest extends TestCase
     {
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
 
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(InvalidTypeCode::class);
         $print->recode('AFFICHES1');
     }
 
@@ -91,7 +93,7 @@ final class ProductTypeTest extends TestCase
     #[DataProvider('invalidColors')]
     public function testColorMustBeHex(string $color): void
     {
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(InvalidTypeColor::class);
 
         ProductType::create(TestWorkspace::get(), 'Print', 'PRI')->recolor($color);
     }
