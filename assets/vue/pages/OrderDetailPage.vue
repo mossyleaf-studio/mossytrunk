@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { Ban, Pencil, Plus, Undo2 } from '@lucide/vue';
+import { Ban, Plus, Undo2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import FormModal from '../components/ui/FormModal.vue';
-import IconButton from '../components/ui/IconButton.vue';
 import NoteForm from '../components/orders/NoteForm.vue';
+import OrderNote from '../components/orders/OrderNote.vue';
 import GrantDiscountForm from '../components/orders/GrantDiscountForm.vue';
 import IdentifyLineForm from '../components/orders/IdentifyLineForm.vue';
 import MergeOrderForm from '../components/orders/MergeOrderForm.vue';
@@ -177,38 +177,34 @@ onMounted(reload);
                             <a :href="`/channels/${order.channelId}`">{{ t('orders.supplies.noneOnChannel', { channel: order.channelName }) }}</a>
                         </p>
                     </BaseCard>
-                    <BaseCard v-if="order.note" :title="t('orders.note.title')">
-                        <template #actions>
-                            <IconButton :icon="Pencil" :label="t('orders.note.edit')" @click="noteOpen = true" />
-                        </template>
-                        <p class="order-detail-page__note">{{ order.note }}</p>
-                    </BaseCard>
-                    <BaseButton v-else variant="ghost" class="order-detail-page__comment" @click="noteOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.note.add') }}</BaseButton>
                 </div>
-                <BaseCard class="order-detail-page__summary" :aria-label="t('orders.detail.summary')">
-                    <OrderTotals
-                        :subtotal="order.subtotal"
-                        :discounts="order.discounts"
-                        :shipping="order.shipping"
-                        :total="order.total"
-                        link-rules
-                        :withdrawable="!order.refundedAt"
-                        @withdraw="onDiscountWithdrawn"
-                    >
-                        <template v-if="!order.refundedAt && offeredDiscounts.length" #add>
-                            <BaseButton variant="ghost" @click="discountOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.discounts.add') }}</BaseButton>
-                        </template>
-                    </OrderTotals>
-                    <OrderMargin
-                        :cost-of-goods="order.costOfGoods"
-                        :supplies-cost="order.suppliesCost"
-                        :charges="order.charges"
-                        :postage="order.postage"
-                        :postage-editable="order.channelId !== null"
-                        :margin="order.margin"
-                        @edit-postage="postageOpen = true"
-                    />
-                </BaseCard>
+                <div class="order-detail-page__side">
+                    <BaseCard class="order-detail-page__summary" :aria-label="t('orders.detail.summary')">
+                        <OrderTotals
+                            :subtotal="order.subtotal"
+                            :discounts="order.discounts"
+                            :shipping="order.shipping"
+                            :total="order.total"
+                            link-rules
+                            :withdrawable="!order.refundedAt"
+                            @withdraw="onDiscountWithdrawn"
+                        >
+                            <template v-if="!order.refundedAt && offeredDiscounts.length" #add>
+                                <BaseButton variant="ghost" @click="discountOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.discounts.add') }}</BaseButton>
+                            </template>
+                        </OrderTotals>
+                        <OrderMargin
+                            :cost-of-goods="order.costOfGoods"
+                            :supplies-cost="order.suppliesCost"
+                            :charges="order.charges"
+                            :postage="order.postage"
+                            :postage-editable="order.channelId !== null"
+                            :margin="order.margin"
+                            @edit-postage="postageOpen = true"
+                        />
+                    </BaseCard>
+                    <OrderNote :note="order.note" @edit="noteOpen = true" />
+                </div>
             </div>
         </div>
 
@@ -240,10 +236,8 @@ onMounted(reload);
 .order-detail-page { display: flex; flex-direction: column; gap: var(--space-4); }
 .order-detail-page__grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-4); align-items: start; }
 .order-detail-page__hint { margin: var(--space-2) 0 0; color: var(--color-muted); font-size: var(--font-size-md); }
-.order-detail-page__note { margin: 0; white-space: pre-line; }
-.order-detail-page__main, .order-detail-page__summary { display: flex; flex-direction: column; gap: var(--space-4); }
+.order-detail-page__main, .order-detail-page__side, .order-detail-page__summary { display: flex; flex-direction: column; gap: var(--space-4); }
 .order-detail-page__meta { color: var(--color-muted); font-size: var(--font-size-md); }
-.order-detail-page__comment { align-self: flex-start; }
 
 @media (max-width: 56.25rem) { .order-detail-page__grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 40rem) { .order-detail-page__meta { display: none; } }
