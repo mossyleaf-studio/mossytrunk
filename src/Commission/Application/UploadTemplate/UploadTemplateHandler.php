@@ -9,6 +9,7 @@ use App\Commission\Application\Document\Placeholders;
 use App\Commission\Application\Document\SampleDocument;
 use App\Commission\Application\Document\TemplateInspector;
 use App\Commission\Application\Document\WordTemplates;
+use App\Commission\Application\Exception\MisplacedPlaceholder;
 use App\Commission\Application\Exception\MissingPlaceholder;
 use App\Commission\Application\Exception\UnknownPlaceholder;
 use App\Commission\Domain\DocumentKind;
@@ -49,9 +50,12 @@ final readonly class UploadTemplateHandler
         foreach (array_diff($variables, Placeholders::VALUES, Placeholders::LINES) as $unknown) {
             throw new UnknownPlaceholder($unknown);
         }
-        foreach (array_diff(Placeholders::requiredIn($kind), $variables) as $missing) {
+        foreach (Placeholders::missingFrom($kind, $variables) as $missing) {
             throw new MissingPlaceholder($missing);
         }
-        $this->renderer->word($content, $this->sample->of($kind));
+        $filled = $this->renderer->word($content, $this->sample->of($kind));
+        foreach ($this->word->variables($filled) as $left) {
+            throw new MisplacedPlaceholder(explode('#', $left)[0]);
+        }
     }
 }

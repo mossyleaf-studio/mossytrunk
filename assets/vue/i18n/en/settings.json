@@ -227,6 +227,7 @@
             "example": "Download the example template",
             "ready": "Template saved",
             "missing": "No template",
+            "previewLoading": "Preparing the preview…",
             "previewTitle": "Preview with sample data",
             "downloadPreview": "Download the preview",
             "missingFonts": "The server does not have these fonts and replaces them, which can move the layout: {fonts}. Embedding them in the Word file avoids it.",

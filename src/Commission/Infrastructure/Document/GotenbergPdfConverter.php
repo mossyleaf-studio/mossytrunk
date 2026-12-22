@@ -29,8 +29,8 @@ final readonly class GotenbergPdfConverter implements PdfConverter
             $response = $this->httpClient->request('POST', rtrim($this->url, '/').'/forms/libreoffice/convert', [
                 'headers' => ['Content-Type' => 'multipart/form-data; boundary='.$boundary],
                 'body' => "--$boundary\r\nContent-Disposition: form-data; name=\"files\"; filename=\"document.docx\"\r\nContent-Type: ".self::WORD_TYPE."\r\n\r\n".$word."\r\n--$boundary--\r\n",
-                'timeout' => 30,
-                'max_duration' => 45,
+                'timeout' => 15,
+                'max_duration' => 20,
             ]);
             $status = $response->getStatusCode();
             $pdf = $response->getContent(false);

@@ -6,7 +6,7 @@ namespace App\Commission\Infrastructure\Document;
 
 final class DocxFonts
 {
-    private const string TEXT_PARTS = '#^word/(document|styles|header\d*|footer\d*)\.xml$#';
+    private const string TEXT_PARTS = '#^word/(document\d*|styles|header\d*|footer\d*)\.xml$#';
 
     /**
      * @param array<string, string> $entries

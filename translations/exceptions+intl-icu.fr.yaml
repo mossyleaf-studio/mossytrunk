@@ -198,6 +198,7 @@ commission:
     template_too_large: 'Ce document est trop volumineux une fois décompressé.'
     template_doctype: 'Ce document contient une déclaration de type de document : il est refusé.'
     template_lines_outside_table: 'L’emplacement « line.name » doit être dans une ligne de tableau.'
+    misplaced_placeholder: 'L’emplacement « {name} » est au mauvais endroit : les emplacements « line.… » vont dans la ligne de tableau qui contient « line.name », les autres en dehors.'
     converter_unavailable: 'Le convertisseur PDF est indisponible : réessayez plus tard.'
     conversion_failed: 'Le convertisseur PDF n’a pas pu lire ce document.'
 purchasing:

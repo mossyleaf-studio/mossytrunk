@@ -18,7 +18,7 @@ final readonly class DocxInspector implements TemplateInspector
     public function assertSafe(string $template): void
     {
         $entries = DocxArchive::unpack($template);
-        if (!isset($entries['word/document.xml'], $entries['[Content_Types].xml'])) {
+        if (!isset($entries['[Content_Types].xml']) || [] === preg_grep('#^word/document\d*\.xml$#', array_keys($entries))) {
             throw new TemplateNotWord();
         }
         foreach ($entries as $name => $data) {

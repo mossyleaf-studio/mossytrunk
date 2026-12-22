@@ -198,6 +198,7 @@ commission:
     template_too_large: 'This document is too large once unpacked.'
     template_doctype: 'This document contains a document type declaration: it is refused.'
     template_lines_outside_table: 'The placeholder “line.name” must be in a table row.'
+    misplaced_placeholder: 'The placeholder “{name}” is in the wrong place: “line.…” placeholders go in the table row holding “line.name”, the others outside it.'
     converter_unavailable: 'The PDF converter is unavailable: try again later.'
     conversion_failed: 'The PDF converter could not read this document.'
 purchasing:

@@ -227,6 +227,7 @@
             "example": "Télécharger le modèle d’exemple",
             "ready": "Modèle enregistré",
             "missing": "Aucun modèle",
+            "previewLoading": "Préparation de l’aperçu…",
             "previewTitle": "Aperçu avec des données d’exemple",
             "downloadPreview": "Télécharger l’aperçu",
             "missingFonts": "Ces polices manquent sur le serveur et sont remplacées, ce qui peut déplacer la mise en page : {fonts}. Les intégrer dans le fichier Word l’évite.",

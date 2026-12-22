@@ -29,13 +29,15 @@ const { saving, errors, run } = useFormSubmit('form');
 const dirty = ref(false);
 const { settle } = useFormDirty(dirty, () => form);
 
-const whole = (value: string) => {
-    if (!/^[0-9]+$/.test(value.trim())) throw new Error(t('settings.documents.wholeNumber'));
-    return Number(value);
+const whole = (field: 'paymentDays' | 'firstInvoiceNumber') => {
+    const value = form[field].trim();
+    if (/^[0-9]+$/.test(value)) return Number(value);
+    const message = t('settings.documents.wholeNumber');
+    throw Object.assign(new Error(message), { fieldErrors: { [field]: message } });
 };
 
 const onSubmit = () => run(async () => {
-    await props.submit({ ...form, paymentDays: whole(form.paymentDays), firstInvoiceNumber: whole(form.firstInvoiceNumber) });
+    await props.submit({ ...form, paymentDays: whole('paymentDays'), firstInvoiceNumber: whole('firstInvoiceNumber') });
     settle();
     emit('saved');
 });
@@ -44,7 +46,6 @@ const onSubmit = () => run(async () => {
 <template>
     <form class="document-settings-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormErrors :errors="errors" />
             <FormSection :title="t('settings.documents.seller')">
                 <FormField :label="t('settings.documents.sellerName')" :hint="t('settings.documents.sellerNameHint')" :error="errors.sellerName">
                     <input v-model="form.sellerName" type="text" maxlength="255">
@@ -75,6 +76,7 @@ const onSubmit = () => run(async () => {
                     <input v-model="form.firstInvoiceNumber" type="text" inputmode="numeric" maxlength="9" :readonly="settings.invoiceIssued">
                 </FormField>
             </FormSection>
+            <FormErrors :errors="errors" />
             <FormActions>
                 <BaseButton type="submit" :loading="saving">{{ t('settings.documents.save') }}</BaseButton>
             </FormActions>

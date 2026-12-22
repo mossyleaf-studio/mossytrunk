@@ -30,6 +30,28 @@ trait WordTemplateFiles
         });
     }
 
+    private static function templateWithLinesAfterTheTable(): string
+    {
+        return self::rewritten(static function (\ZipArchive $zip): void {
+            $xml = str_replace('${line.name}', 'Portrait', (string) $zip->getFromName('word/document.xml'));
+            $zip->addFromString('word/document.xml', str_replace('</w:body>', '<w:p><w:r><w:t>${line.name}</w:t></w:r></w:p></w:body>', $xml));
+        });
+    }
+
+    private static function templateWithMainPart(string $part, string $font): string
+    {
+        return self::rewritten(static function (\ZipArchive $zip) use ($part, $font): void {
+            $xml = str_replace('<w:body>', '<w:body><w:p><w:r><w:rPr><w:rFonts w:ascii="'.$font.'"/></w:rPr><w:t>x</w:t></w:r></w:p>', (string) $zip->getFromName('word/document.xml'));
+            $zip->addFromString($part, $xml);
+            $zip->deleteName('word/document.xml');
+            $zip->addFromString('word/_rels/'.basename($part).'.rels', (string) $zip->getFromName('word/_rels/document.xml.rels'));
+            $zip->deleteName('word/_rels/document.xml.rels');
+            foreach (['[Content_Types].xml', '_rels/.rels'] as $index) {
+                $zip->addFromString($index, str_replace('word/document.xml', $part, (string) $zip->getFromName($index)));
+            }
+        });
+    }
+
     private static function templateUnpackingTo(int $megabytes): string
     {
         $big = (string) tempnam(sys_get_temp_dir(), 'big');

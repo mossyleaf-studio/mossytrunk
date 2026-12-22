@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import Callout from '../ui/Callout.vue';
 import FormModal from '../ui/FormModal.vue';
 import { useMutation } from '../../composables/useMutation.ts';
+import { useToast } from '../../composables/useToast.ts';
 import type { DocumentKind } from '../../types/commission.ts';
 import type { TemplatePreview } from '../../types/documentSettings.ts';
 
@@ -17,10 +18,12 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const { run, busy } = useMutation();
+const toast = useToast();
 const kinds: DocumentKind[] = ['quote', 'invoice'];
 const pickers: Partial<Record<DocumentKind, HTMLInputElement>> = {};
 const shown = ref<{ url: string; missingFonts: string[] } | null>(null);
 const open = ref(false);
+let latest = 0;
 
 const register = (kind: DocumentKind, element: unknown) => {
     if (element instanceof HTMLInputElement) pickers[kind] = element;
@@ -32,13 +35,19 @@ function release() {
 }
 
 async function show(kind: DocumentKind) {
-    await run(async () => {
+    const request = ++latest;
+    release();
+    open.value = true;
+    try {
         const { pdf, missingFonts } = await props.preview(kind);
+        if (request !== latest || !open.value) return;
         const bytes = Uint8Array.from(atob(pdf), (character) => character.charCodeAt(0));
-        release();
         shown.value = { url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), missingFonts };
-        open.value = true;
-    });
+    } catch (caught) {
+        if (request !== latest) return;
+        open.value = false;
+        toast.error((caught as Error).message);
+    }
 }
 
 async function picked(kind: DocumentKind, event: Event) {
@@ -48,6 +57,8 @@ async function picked(kind: DocumentKind, event: Event) {
     if (!file) return;
     if (!(await run(() => props.upload(kind, file), t(`settings.documents.templates.${kind}.uploaded`)))) return;
     await props.reload();
+    await nextTick();
+    input.parentElement?.querySelector('button')?.focus();
     await show(kind);
 }
 
@@ -81,7 +92,8 @@ onBeforeUnmount(release);
             </li>
         </ul>
         <FormModal v-model:open="open" size="lg" :title="t('settings.documents.templates.previewTitle')">
-            <template v-if="shown">
+            <p v-if="!shown" class="document-templates__loading" role="status">{{ t('settings.documents.templates.previewLoading') }}</p>
+            <template v-else>
                 <Callout v-if="shown.missingFonts.length > 0">
                     <p class="document-templates__warning">{{ t('settings.documents.templates.missingFonts', { fonts: shown.missingFonts.join(', ') }) }}</p>
                 </Callout>
@@ -94,8 +106,8 @@ onBeforeUnmount(release);
 
 <style scoped>
 .document-templates { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
-.document-templates__intro, .document-templates__warning { margin: 0; }
-.document-templates__intro { color: var(--color-muted); font-size: var(--font-size-md); }
+.document-templates__intro, .document-templates__warning, .document-templates__loading { margin: 0; }
+.document-templates__intro, .document-templates__loading { color: var(--color-muted); font-size: var(--font-size-md); }
 .document-templates__list { align-self: stretch; margin: 0; padding: 0; list-style: none; }
 .document-templates__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); padding: var(--space-3) 0; border-top: 0.0625rem solid var(--color-border); }
 .document-templates__name { margin: 0; font-weight: 600; }

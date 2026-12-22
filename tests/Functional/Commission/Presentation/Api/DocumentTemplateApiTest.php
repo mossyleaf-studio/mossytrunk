@@ -31,6 +31,12 @@ final class DocumentTemplateApiTest extends WebTestCase
         yield 'UTF-16' => [static fn (): string => self::templateWith(['word/styles.xml' => (string) mb_convert_encoding('<!DOCTYPE x>', 'UTF-16')]), 'This file is not a Word document (.docx).'];
         yield 'unknown placeholder' => [static fn (): string => self::templateReplacing('${seller.name}', '${seller.nickname}'), 'The placeholder “seller.nickname” does not exist.'];
         yield 'no number' => [static fn (): string => self::templateReplacing('${document.number}', ''), 'The template lacks the placeholder “document.number”.'];
+        yield 'line after the table' => [static fn (): string => self::templateWithLinesAfterTheTable(), 'The placeholder “line.name” must be in a table row.'];
+        yield 'line total outside the repeated row' => [static fn (): string => self::templateReplacing('<w:tbl>', '<w:p><w:r><w:t>${line.total}</w:t></w:r></w:p><w:tbl>'), 'The placeholder “line.total” is in the wrong place: “line.…” placeholders go in the table row holding “line.name”, the others outside it.'];
+        yield 'total in the repeated row' => [static fn (): string => self::templateReplacing('${line.total}', '${line.total} ${total}'), 'The placeholder “total” is in the wrong place: “line.…” placeholders go in the table row holding “line.name”, the others outside it.'];
+        yield 'no total' => [static fn (): string => self::templateReplacing('${total}', ''), 'The template lacks the placeholder “total”.'];
+        yield 'no penalties' => [static fn (): string => self::templateReplacing('${payment.latePenalties}', ''), 'The template lacks the placeholder “payment.latePenalties”.'];
+        yield 'no business identifiers' => [static fn (): string => self::templateReplacing('${customer.identifiers}', '${customer.siret}'), 'The template lacks the placeholder “customer.identifiers”.'];
         yield 'line outside a table' => [static fn (): string => self::templateReplacing('<w:tbl>', '<w:p><w:r><w:t>${line.name}</w:t></w:r></w:p><w:tbl>'), 'The placeholder “line.name” must be in a table row.'];
     }
 
@@ -46,6 +52,26 @@ final class DocumentTemplateApiTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame($detail, Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+    }
+
+    public function testAnInvoiceMayNameTheSiretAndVatNumberApart(): void
+    {
+        $client = self::signedInClient();
+
+        self::upload($client, 'invoice', self::templateReplacing('${customer.identifiers}', '${customer.siret} ${customer.vatNumber}'));
+
+        self::assertResponseStatusCodeSame(204);
+    }
+
+    public function testTheMainPartMayHaveANumberedName(): void
+    {
+        $client = self::signedInClient();
+
+        self::upload($client, 'invoice', self::templateWithMainPart('word/document2.xml', 'Brush Script MT'));
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('GET', '/api/document-templates/invoice/preview');
+
+        self::assertSame(['Brush Script MT'], Json::at(Json::decode((string) $client->getResponse()->getContent()), 'missingFonts'));
     }
 
     public function testThePreviewIsFilledWithSampleDataAndNamesTheFontsTheServerLacks(): void
