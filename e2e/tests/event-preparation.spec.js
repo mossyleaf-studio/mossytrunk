@@ -1,6 +1,5 @@
 import { test, expect } from './support/test.js';
-import { unique } from './support/unique.js';
-import { createEvent } from './support/api.js';
+import { createEvent, planCollectionOn } from './support/api.js';
 
 const shortDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
 const dayBefore = (iso, days) => shortDate.format(new Date(Date.parse(iso) - days * 86_400_000));
@@ -10,16 +9,6 @@ const MARGIN = "Jours de marge avant l'événement";
 async function setMargin(field, days) {
     await field.fill(String(days));
     await field.press('Tab');
-}
-
-async function planCollectionOn(request, event, steps) {
-    const name = unique('Sous-bois');
-    const created = await request.post('/api/design-collections', { data: { name, description: '' } });
-    expect(created.status()).toBe(201);
-    const collection = { id: (await created.json()).id, name };
-    const planned = await request.post(`/api/design-collections/${collection.id}/release`, { data: { eventId: event.id, steps } });
-    expect(planned.status()).toBe(201);
-    return collection;
 }
 
 test.beforeEach(async ({ request }) => {

@@ -53,7 +53,8 @@ const moreItems = computed(() => (event.value ? [
     { label: t('events.detail.addDonation'), select: () => { donationOpen.value = true; } },
 ] : []));
 const upcoming = computed(() => event.value?.timing === 'upcoming');
-const hasPreparation = computed(() => upcoming.value || (preparation.value?.releases.length ?? 0) > 0 || (preparation.value?.restocks.length ?? 0) > 0);
+const hasPreparation = computed(() => event.value?.timing !== 'past'
+    && (upcoming.value || (preparation.value?.releases.length ?? 0) > 0 || (preparation.value?.restocks.length ?? 0) > 0));
 
 function openRestock(restock?: Restock) {
     editingRestock.value = restock;

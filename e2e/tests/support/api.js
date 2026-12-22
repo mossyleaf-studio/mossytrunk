@@ -54,6 +54,16 @@ export async function createEvent(request, { name = unique('Convention'), startD
     return { id: (await response.json()).id, name, startDate, endDate: endDate ?? startDate };
 }
 
+export async function planCollectionOn(request, event, steps) {
+    const name = unique('Sous-bois');
+    const created = await request.post('/api/design-collections', { data: { name, description: '' } });
+    expect(created.status()).toBe(201);
+    const collection = { id: (await created.json()).id, name };
+    const planned = await request.post(`/api/design-collections/${collection.id}/release`, { data: { eventId: event.id, steps } });
+    expect(planned.status()).toBe(201);
+    return collection;
+}
+
 export async function createDiscountRule(request, { name = unique('Remise'), conditions, action }) {
     const response = await request.post('/api/discount-rules', { data: { name, conditions, action } });
     expect(response.status()).toBe(201);
