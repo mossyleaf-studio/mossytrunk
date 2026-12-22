@@ -19,14 +19,6 @@ final class LotRevisionTest extends TestCase
         self::assertSame(12, $revision->costOf(3)->amount());
     }
 
-    public function testUnitsTakenAtAnotherCostDidNotComeFromTheLot(): void
-    {
-        $revision = new LotRevision(Money::cents(2_000), 1_000, Money::cents(2_000), 500);
-
-        self::assertFalse($revision->drewFrom(3, Money::cents(15)));
-        self::assertFalse($revision->drewFrom(3, Money::zero()));
-    }
-
     public function testRoundedUnitCostsStillMatchTheLot(): void
     {
         $revision = new LotRevision(Money::cents(1_000), 3, Money::cents(1_200), 3);

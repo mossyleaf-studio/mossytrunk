@@ -25,15 +25,6 @@ final class AuthenticationTest extends WebTestCase
         self::assertResponseRedirects('/login');
     }
 
-    public function testAnonymousApiCallsAreUnauthorized(): void
-    {
-        $client = self::createClient();
-
-        $client->jsonRequest('GET', '/api/products');
-
-        self::assertResponseStatusCodeSame(401);
-    }
-
     public function testSignedInUsersSkipTheLogin(): void
     {
         $client = self::signedInClient();

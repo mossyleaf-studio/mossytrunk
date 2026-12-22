@@ -90,6 +90,7 @@ final class RefreshedTokenKeptTest extends WebTestCase
     {
         self::assertFalse($client->getResponse()->isSuccessful());
         $container = self::getContainer();
+        $container->get(EntityManagerInterface::class)->clear();
         $connection = $container->get(ServiceConnectionRepository::class)->get('etsy');
         self::assertGreaterThan(new \DateTimeImmutable('+30 minutes'), $connection->tokenExpiresAt());
         self::assertSame('fake-access-renewed', $container->get(ConnectionSecrets::class)->reveal($connection, 'access_token'));

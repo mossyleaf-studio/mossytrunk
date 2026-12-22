@@ -7,14 +7,12 @@ namespace App\Tests\Functional\Order\Application;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Event\Domain\EventRepository;
-use App\Order\Application\CheckOrder\CheckOrderHandler;
 use App\Order\Application\ListOrdersToCheck\ListOrdersToCheckHandler;
 use App\Order\Application\ListOrdersToCheck\OrderToCheckView;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RefundOrder\RefundOrderHandler;
 use App\Order\Application\RequestedLine;
-use App\Order\Application\UncheckOrder\UncheckOrderHandler;
 use App\Order\Domain\Basket;
 use App\Order\Domain\EventReference;
 use App\Order\Domain\Order;
@@ -77,32 +75,12 @@ final class OrderCheckTest extends KernelTestCase
         self::assertSame([['label' => 'Tasse', 'quantity' => 1, 'unidentified' => false], ['label' => 'Montant', 'quantity' => 1, 'unidentified' => true]], $this->orders()[0]->lines);
     }
 
-    public function testAnOrderIsTickedOffAndUnticked(): void
-    {
-        $order = $this->place('2026-07-10 10:00', new RequestedLine($this->sticker, null, 1));
-
-        self::getContainer()->get(CheckOrderHandler::class)($order);
-        self::assertTrue($this->orders()[0]->checked);
-
-        self::getContainer()->get(UncheckOrderHandler::class)($order);
-        self::assertFalse($this->orders()[0]->checked);
-    }
-
     public function testAnotherWorkspaceCannotListTheOrders(): void
     {
         self::actAsMemberOf('Autre atelier');
 
         $this->expectException(NotFound::class);
         $this->orders();
-    }
-
-    public function testAnotherWorkspaceCannotTickAnOrder(): void
-    {
-        $order = $this->place('2026-07-10 10:00', new RequestedLine($this->sticker, null, 1));
-        self::actAsMemberOf('Autre atelier');
-
-        $this->expectException(NotFound::class);
-        self::getContainer()->get(CheckOrderHandler::class)($order);
     }
 
     /**

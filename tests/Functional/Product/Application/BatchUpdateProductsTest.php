@@ -12,7 +12,6 @@ use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
 use App\Product\Domain\Exception\PriceDatedInTheFuture;
 use App\Product\Domain\Exception\VariantChoiceMissing;
-use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\NotFound;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
@@ -128,19 +127,6 @@ final class BatchUpdateProductsTest extends KernelTestCase
         $product = self::getContainer()->get(ListProductsHandler::class)()[0];
         self::assertSame('Print Forêt', $product->displayName);
         self::assertSame(1_500, $product->sellingPrice);
-    }
-
-    public function testInvalidChangeAbortsTheWholeBatch(): void
-    {
-        $foret = $this->product('Forêt', 1_500);
-
-        try {
-            $this->batch(new BatchUpdateProducts([$foret], sellingPriceCents: -1));
-            self::fail('Negative price accepted');
-        } catch (NegativeAmount) {
-        }
-
-        self::assertSame(['Forêt' => 1_500], $this->prices());
     }
 
     /**

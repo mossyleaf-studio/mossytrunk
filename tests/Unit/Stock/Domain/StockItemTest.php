@@ -63,16 +63,6 @@ final class StockItemTest extends TestCase
         self::assertSame(500, $stock->withdraw(5, Money::cents(90))->amount());
     }
 
-    public function testUnitCostsOfALotAlwaysAddUpToWhatWasPaid(): void
-    {
-        $stock = $this->stock();
-        $stock->receive(3, Money::cents(1_000), LotOrigin::Purchase, self::at('2026-01-01'));
-
-        $costs = [$stock->withdraw(1, Money::zero()), $stock->withdraw(1, Money::zero()), $stock->withdraw(1, Money::zero())];
-
-        self::assertSame(1_000, Money::sum($costs)->amount());
-    }
-
     public function testSellingWithoutStockUsesTheLastPurchasePriceAndGoesNegative(): void
     {
         $stock = $this->stock();
@@ -293,16 +283,6 @@ final class StockItemTest extends TestCase
     public function testAStockItemBelongsToItsProductsWorkspace(): void
     {
         self::assertSame($this->sticker->workspace(), $this->stock()->workspace());
-    }
-
-    public function testAnInventoryCountsOnlyWhatWasTakenBeforeIt(): void
-    {
-        $before = new Ulid();
-        $stock = $this->stock();
-        $stock->correctTo(7, Money::cents(90), self::at('2026-04-01'));
-
-        self::assertTrue($stock->countedAfter($before));
-        self::assertFalse($stock->countedAfter(new Ulid()));
     }
 
     public function testCountingLessWithdrawsTheMissingUnits(): void

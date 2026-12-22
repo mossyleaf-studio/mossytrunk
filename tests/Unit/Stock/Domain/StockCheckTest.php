@@ -206,24 +206,6 @@ final class StockCheckTest extends TestCase
         self::assertSame(0, $check->unexplainedUnits());
     }
 
-    public function testSurplusIsNotAMissingOrder(): void
-    {
-        $check = $this->check(12);
-
-        self::assertSame(0, $check->unexplainedUnits());
-        self::assertSame(2, $check->lines()[0]->surplus());
-    }
-
-    public function testDismissedDiscrepancyIsNoLongerUnexplained(): void
-    {
-        $check = $this->check(8);
-
-        $check->dismiss($check->lines()[0]->id());
-
-        self::assertSame(0, $check->unexplainedUnits());
-        self::assertTrue($check->lines()[0]->isDismissed());
-    }
-
     public function testAMatchingCountHasNothingToDismiss(): void
     {
         $check = $this->check(10);

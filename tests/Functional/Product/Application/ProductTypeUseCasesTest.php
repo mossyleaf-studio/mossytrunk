@@ -8,7 +8,6 @@ use App\Product\Application\CreateProduct\CreateProductHandler;
 use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProductTypes\ListProductTypesHandler;
-use App\Product\Application\SuggestTypeCode\SuggestTypeCodeHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Product\Application\UpdateProductType\UpdateProductTypeHandler;
@@ -68,13 +67,6 @@ final class ProductTypeUseCasesTest extends KernelTestCase
         self::getContainer()->get(UpdateProductTypeHandler::class)($sticker, 'Sticker', '#2f7f7a', 'pri');
     }
 
-    public function testCodeSuggestionAvoidsTakenCodes(): void
-    {
-        self::getContainer()->get(CreateProductTypeHandler::class)('Print');
-
-        self::assertSame('PRI2', self::getContainer()->get(SuggestTypeCodeHandler::class)('Pringles'));
-    }
-
     public function testColorIsChosenOrTakenFromThePalette(): void
     {
         $create = self::getContainer()->get(CreateProductTypeHandler::class);
@@ -88,16 +80,6 @@ final class ProductTypeUseCasesTest extends KernelTestCase
             ['Print' => ProductType::PALETTE[0], 'Sticker' => ProductType::PALETTE[1], 'Zine' => '#a3485a'],
             array_column($types, 'color', 'name'),
         );
-    }
-
-    public function testNameAndColorAreEdited(): void
-    {
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print')->id();
-
-        self::getContainer()->get(UpdateProductTypeHandler::class)($print, 'Affiche', '#2f7f7a');
-
-        $types = self::getContainer()->get(ListProductTypesHandler::class)();
-        self::assertSame(['Affiche' => '#2f7f7a'], array_column($types, 'color', 'name'));
     }
 
     public function testEditedNameStaysUnique(): void

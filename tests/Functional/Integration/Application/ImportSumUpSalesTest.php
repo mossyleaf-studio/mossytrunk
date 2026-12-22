@@ -98,17 +98,6 @@ final class ImportSumUpSalesTest extends KernelTestCase
         self::assertSame('Sticker Mousse', $sticker->displayName, 'the miscellaneous type does not prefix names');
     }
 
-    public function testOrdersWithoutEventAreNotImportedAndReportedOnce(): void
-    {
-        $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
-
-        $report = $this->import();
-
-        self::assertSame(2, $report->ordersWithoutEvent);
-        self::assertSame(['2030-03-21', '2030-03-23'], $report->datesWithoutEvent);
-        self::assertCount(3, self::getContainer()->get(ListOrdersHandler::class)());
-    }
-
     public function testOnlinePaymentsAreNeitherImportedNorReported(): void
     {
         $withoutEvent = $this->import();

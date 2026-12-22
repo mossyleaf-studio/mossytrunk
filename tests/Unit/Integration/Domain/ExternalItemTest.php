@@ -108,21 +108,6 @@ final class ExternalItemTest extends TestCase
         self::assertEquals([[$tote->id(), 'Vert', 1], [$sticker->id(), null, 3]], self::components($item));
     }
 
-    public function testABundleNeedsAProductAndPositiveQuantities(): void
-    {
-        $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
-        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
-
-        try {
-            $item->linkAll([]);
-            self::fail('An empty link was accepted.');
-        } catch (EmptyItemLink) {
-        }
-
-        $this->expectException(NonPositiveLinkedQuantity::class);
-        $item->linkAll([new LinkedComponent(new ItemKey($sticker->id(), null), 0, 'Sticker')]);
-    }
-
     public function testARefusedLinkKeepsTheLinksTheItemHad(): void
     {
         $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));

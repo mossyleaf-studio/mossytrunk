@@ -113,21 +113,6 @@ final class ReportedProductsTest extends KernelTestCase
         self::assertEquals(new \DateTimeImmutable('2026-05-01'), $several[0]->firstReceivedAt);
     }
 
-    public function testAnotherWorkspaceSeesNothingOfThisOne(): void
-    {
-        $type = ProductType::create($this->workspace, 'Affiche', 'AFF');
-        $product = Product::create($this->workspace, 'AFF-1', 'Forêt', Money::cents(1_500), $type, TestMoment::get());
-        $stock = StockItem::open($product, null);
-        $stock->receive(4, Money::cents(1_200), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
-        $this->persist($type, $product, $stock);
-        $articles = self::getContainer()->get(ReportedProducts::class);
-        self::assertCount(1, $articles->articles());
-
-        self::actAsMemberOf('Autre atelier');
-
-        self::assertSame([], $articles->articles());
-    }
-
     private function persist(object ...$entities): void
     {
         foreach ($entities as $entity) {

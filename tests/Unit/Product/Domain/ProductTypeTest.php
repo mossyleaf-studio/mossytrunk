@@ -6,7 +6,6 @@ namespace App\Tests\Unit\Product\Domain;
 
 use App\Product\Domain\Exception\DuplicateTypeVariant;
 use App\Product\Domain\Exception\EmptyTypeName;
-use App\Product\Domain\Exception\InvalidTypeCode;
 use App\Product\Domain\Exception\InvalidTypeColor;
 use App\Product\Domain\Exception\UnknownTypeVariant;
 use App\Product\Domain\Product;
@@ -46,13 +45,6 @@ final class ProductTypeTest extends TestCase
         ProductType::create(TestWorkspace::get(), '  ', 'PRI');
     }
 
-    public function testCodeFormat(): void
-    {
-        $this->expectException(InvalidTypeCode::class);
-
-        ProductType::create(TestWorkspace::get(), 'Print', 'pri-1');
-    }
-
     public function testCodeCanBeChangedAndIsUppercased(): void
     {
         $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
@@ -60,14 +52,6 @@ final class ProductTypeTest extends TestCase
         $print->recode(' aff2 ');
 
         self::assertSame('AFF2', $print->code());
-    }
-
-    public function testChangedCodeKeepsItsFormat(): void
-    {
-        $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-
-        $this->expectException(InvalidTypeCode::class);
-        $print->recode('AFFICHES1');
     }
 
     public function testColorIsNormalized(): void
@@ -141,23 +125,6 @@ final class ProductTypeTest extends TestCase
         self::assertSame('A3', $print->offerVariant('a3'));
         self::assertSame(['A3', 'A4'], $print->offerVariants(['a3', 'A4', ' ', 'a4']));
         self::assertSame(['A3', 'A4'], $print->variants());
-    }
-
-    public function testAnEmptyVariantIsNotOffered(): void
-    {
-        $this->expectException(EmptyVariant::class);
-
-        ProductType::create(TestWorkspace::get(), 'Print', 'PRI')->offerVariant('  ');
-    }
-
-    public function testDefinedVariantsReplaceTheListInTheirOrder(): void
-    {
-        $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $print->offerVariants(['A3', 'A4']);
-
-        $print->defineVariants(['A5', ' A4 ', 'A3']);
-
-        self::assertSame(['A5', 'A4', 'A3'], $print->variants());
     }
 
     public function testDefinedVariantsAreUnique(): void

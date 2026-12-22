@@ -37,9 +37,7 @@ use App\Purchasing\Application\SupplierView;
 use App\Purchasing\Application\UpdateSupplier\UpdateSupplier;
 use App\Purchasing\Application\UpdateSupplier\UpdateSupplierHandler;
 use App\Purchasing\Domain\Currency;
-use App\Purchasing\Domain\Exception\ReceivedQuantityMissing;
 use App\Purchasing\Domain\Exception\SupplierAlreadyExists;
-use App\Purchasing\Domain\Exception\SupplierOrderAlreadyReceived;
 use App\Purchasing\Domain\Exception\SupplierOrdersNotMergeable;
 use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
 use App\Sales\Domain\SalesChannelRepository;
@@ -188,15 +186,6 @@ final class PurchasingUseCasesTest extends KernelTestCase
         self::assertSame(2_700, self::getContainer()->get(GetProductStockHandler::class)($this->sticker)[0]->remainingValue);
     }
 
-    public function testAReceivedOrderNeedsEveryReceivedQuantity(): void
-    {
-        $orderId = $this->place([new PurchaseLine($this->sticker, null, 10, 300)]);
-        self::getContainer()->get(ReceiveSupplierOrderHandler::class)($orderId, [$this->view($orderId)->lines[0]['id'] => 10]);
-
-        $this->expectException(ReceivedQuantityMissing::class);
-        self::getContainer()->get(ReviseSupplierOrderHandler::class)($orderId, new SupplierOrderDraft($this->supplierId, new \DateTimeImmutable('2026-09-01'), [new PurchaseLine($this->sticker, null, 10, 300)]));
-    }
-
     public function testTwoOrdersOfTheSameSupplierAreMergedLineByLine(): void
     {
         $first = $this->place([new PurchaseLine($this->sticker, null, 100, 2_000)]);
@@ -244,16 +233,6 @@ final class PurchasingUseCasesTest extends KernelTestCase
         self::assertSame(30, $this->view($first)->lines[0]['unitCost']);
     }
 
-    public function testOnlyOrdersOfTheSameSupplierAndStatusAreMerged(): void
-    {
-        $first = $this->place([new PurchaseLine($this->sticker, null, 10, 300)]);
-        $second = $this->place([new PurchaseLine($this->sticker, null, 10, 300)]);
-        self::getContainer()->get(ReceiveSupplierOrderHandler::class)($second, [$this->view($second)->lines[0]['id'] => 10]);
-
-        $this->expectException(SupplierOrdersNotMergeable::class);
-        self::getContainer()->get(MergeSupplierOrdersHandler::class)($first, $second);
-    }
-
     public function testMergingOrdersWhoseJoinedReferencesAreTooLongIsRefusedWithATranslatedReason(): void
     {
         $first = $this->placeReferenced('CMD-1');
@@ -266,16 +245,6 @@ final class PurchasingUseCasesTest extends KernelTestCase
             $message = self::getContainer()->get(TranslatorInterface::class)->trans($exception->getMessage(), $exception->parameters(), 'exceptions', 'fr');
             self::assertSame('Ces commandes fournisseur ne peuvent pas être fusionnées : leurs références fournisseur jointes dépasseraient 100 caractères.', $message);
         }
-    }
-
-    public function testAReceivedOrderCannotBeDeleted(): void
-    {
-        $orderId = $this->place([new PurchaseLine($this->sticker, null, 10, 300)]);
-        self::getContainer()->get(ReceiveSupplierOrderHandler::class)($orderId, [$this->view($orderId)->lines[0]['id'] => 10]);
-
-        $this->expectException(SupplierOrderAlreadyReceived::class);
-
-        self::getContainer()->get(DeleteSupplierOrderHandler::class)($orderId);
     }
 
     public function testAnOrderedOrderCanBeRevisedThenDeleted(): void

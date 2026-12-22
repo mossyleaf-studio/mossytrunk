@@ -1353,6 +1353,43 @@ class RefusalRulesTest(unittest.TestCase):
         self.assertEqual([], list(rules_local.rule_precise_refusal("", self.REFUSALS + precise, {})))
         self.assertEqual([1, 2], [line for _, line, _ in rules_local.rule_precise_refusal("", self.REFUSALS + [("tests/Unit/OrderTest.php", vague)], {})])
 
+    UNIT = "tests/Unit/Order/OrderTest.php"
+    APPLICATION = "tests/Functional/Order/Application/OrderUseCasesTest.php"
+    NOT_FOUND = ("src/Shared/Domain/Exception/NotFound.php", "<?php\nfinal class NotFound extends DomainException\n{\n}\n")
+
+    def run_rule(self, name, files, config=None):
+        return list(rules_local.PER_REPO[name](".", self.REFUSALS + [self.NOT_FOUND] + files, config or {}))
+
+    def test_a_refusal_is_asserted_in_one_layer(self):
+        unit = (self.UNIT, "new EmptyOrder(); new NotFound();")
+        api = ("tests/Functional/Order/Presentation/OrderApiTest.php", "new EmptyOrder();")
+        both = [unit, (self.APPLICATION, "$this->expectException(EmptyOrder::class); new NotFound();")]
+        entry = {"layeredRefusals": {"EmptyOrder": "the handler saves nothing"}}
+
+        self.assertEqual([], self.run_rule("layered-refusal", [unit, api]))
+        self.assertEqual([self.APPLICATION], [path for path, _, _ in self.run_rule("layered-refusal", both)])
+        self.assertEqual([], self.run_rule("layered-refusal", both, entry))
+        self.assertEqual(["rules.json"], [path for path, _, _ in self.run_rule("layered-refusal", [unit], entry)])
+
+    def test_a_refusal_has_one_owner(self):
+        one = (self.UNIT, "new EmptyOrder(); new NotFound();")
+        two = [one, ("tests/Unit/Order/BasketTest.php", "EmptyOrder::class; new NotFound();")]
+
+        self.assertEqual([], self.run_rule("refusal-owner", [one]))
+        self.assertEqual(1, len(self.run_rule("refusal-owner", two)))
+        self.assertEqual([], self.run_rule("refusal-owner", two, {"refusalOwners": {"EmptyOrder": 2}}))
+        self.assertEqual(["rules.json"], [path for path, _, _ in self.run_rule("refusal-owner", [one], {"refusalOwners": {"EmptyOrder": 2}})])
+
+    def test_an_isolation_test_lives_in_the_shared_one(self):
+        method = "public function testAnOrderOfAnotherWorkspaceIsHidden(): void {}\n"
+        shared = [("tests/Functional/Identity/Application/WorkspaceFiltersTest.php", method)]
+        own = [(self.APPLICATION, method)]
+        entry = {"isolationTests": {"OrderUseCasesTest::testAnOrderOfAnotherWorkspaceIsHidden": "foreign id given to a creation"}}
+
+        self.assertEqual([], self.run_rule("isolation-test", shared))
+        self.assertEqual([(self.APPLICATION, 1)], [(path, line) for path, line, _ in self.run_rule("isolation-test", own)])
+        self.assertEqual([], self.run_rule("isolation-test", own, entry))
+        self.assertEqual(["rules.json"], [path for path, _, _ in self.run_rule("isolation-test", shared, entry)])
 
 class WorkspaceRulesTest(unittest.TestCase):
     REPOSITORY = "src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php"

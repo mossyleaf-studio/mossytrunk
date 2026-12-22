@@ -24,7 +24,6 @@ use App\Order\Domain\Exception\NoEventOnOrderDate;
 use App\Order\Domain\Exception\OrderOutsideEvent;
 use App\Product\Application\RecordSellingPrice\RecordSellingPriceHandler;
 use App\Product\Application\SetChannelPrice\SetChannelPriceHandler;
-use App\Product\Domain\Exception\VariantRequired;
 use App\Sales\Application\CreateChannel\CreateChannelHandler;
 use App\Sales\Domain\ChannelKind;
 use App\Shared\Domain\BusinessTime;
@@ -118,13 +117,6 @@ final class OrderUseCasesTest extends KernelTestCase
 
         $this->expectException(OrderOutsideEvent::class);
         self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(BusinessTime::at('2026-07-13 10:00'), [new RequestedLine($this->sticker, null, 1)], [], null, null, $this->eventId));
-    }
-
-    public function testVariantIsRequiredForProductsWithVariants(): void
-    {
-        $this->expectException(VariantRequired::class);
-
-        $this->place('2026-07-10 15:30', [new RequestedLine($this->tshirt, null, 1)]);
     }
 
     public function testQuantityMustBePositive(): void

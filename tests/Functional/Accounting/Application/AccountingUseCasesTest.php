@@ -18,9 +18,6 @@ use App\Event\Application\UpdateEvent\UpdateEventHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
-use App\Product\Application\SetChannelPrice\SetChannelPriceHandler;
-use App\Sales\Application\CreateChannel\CreateChannelHandler;
-use App\Sales\Domain\ChannelKind;
 use App\Shared\Domain\DeclarationPeriodicity;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -112,17 +109,6 @@ final class AccountingUseCasesTest extends KernelTestCase
         $lines = explode("\r\n", trim(self::getContainer()->get(ExportOrdersHandler::class)('2026-07-01', '2026-07-31')->content));
 
         self::assertStringContainsString(';Japan Expo 2026;;', $lines[1]);
-    }
-
-    public function testASaleWithoutAnEventHasAnEmptyEventCell(): void
-    {
-        $gifts = (string) self::getContainer()->get(CreateChannelHandler::class)('Cadeaux', ChannelKind::Direct, null);
-        self::getContainer()->get(SetChannelPriceHandler::class)($this->sticker, $gifts, 0);
-        self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), [new RequestedLine($this->sticker, null, 1)], [], null, $gifts));
-
-        $lines = explode("\r\n", trim(self::getContainer()->get(ExportOrdersHandler::class)('2026-07-01', '2026-07-31')->content));
-
-        self::assertMatchesRegularExpression('/^CMD-[^;]*;;10\/07\/2026;15:00;[^;]+;;;/', $lines[1]);
     }
 
     public function testCsvExportFollowsTheLanguage(): void

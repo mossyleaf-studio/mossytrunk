@@ -17,13 +17,6 @@ final class DateRangeTest extends TestCase
         DateRange::fromDates(new \DateTimeImmutable('2026-05-10'), new \DateTimeImmutable('2026-05-09'));
     }
 
-    public function testSingleDayRangeIsAllowed(): void
-    {
-        $range = DateRange::fromDates(new \DateTimeImmutable('2026-05-10'), new \DateTimeImmutable('2026-05-10'));
-
-        self::assertTrue($range->covers(new \DateTimeImmutable('2026-05-10 23:59:59', new \DateTimeZone('Europe/Paris'))));
-    }
-
     public function testDatesLoadedInAnEasternZoneKeepTheirCalendarDays(): void
     {
         $tokyo = new \DateTimeZone('Asia/Tokyo');

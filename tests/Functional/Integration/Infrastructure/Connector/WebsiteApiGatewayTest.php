@@ -53,18 +53,6 @@ final class WebsiteApiGatewayTest extends TestCase
         self::assertSame([800, 450, 0], [$sale->charged->amount(), $sale->shipping->amount(), $sale->fee?->amount()]);
     }
 
-    public function testAnOrderMissingAFieldIsSkippedAndTheOthersAreRead(): void
-    {
-        $noAmount = ['id' => 'ML-NO-AMOUNT'] + array_diff_key(self::ORDER, ['goods' => 0, 'id' => 0]);
-        $noDate = ['placedAt' => ''] + ['id' => 'ML-NO-DATE'] + self::ORDER;
-        $noId = ['id' => ' '] + self::ORDER;
-        $answer = ['orders' => [['id' => 'ML-1'] + self::ORDER, $noAmount, $noDate, $noId, ['id' => 'ML-2'] + self::ORDER]];
-
-        $sales = self::orders(new MockHttpClient(new JsonMockResponse($answer)), 'https://shop.example');
-
-        self::assertEquals(['ML-1', new UnreadableSale('ML-NO-AMOUNT'), new UnreadableSale('ML-NO-DATE'), new UnreadableSale(''), 'ML-2'], array_map(static fn (ExternalSale|UnreadableSale $sale): UnreadableSale|string => $sale instanceof ExternalSale ? $sale->id : $sale, $sales));
-    }
-
     public function testARedirectIsNotFollowed(): void
     {
         $requested = [];

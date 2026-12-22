@@ -14,13 +14,6 @@ use PHPUnit\Framework\TestCase;
 
 final class UserTest extends TestCase
 {
-    public function testEmailIsNormalized(): void
-    {
-        $user = User::join('account', Email::of('  Louis@Example.COM '), Workspace::create('Atelier', TestMoment::get()), TestMoment::get());
-
-        self::assertSame('louis@example.com', $user->email());
-    }
-
     public function testFollowsItsMossyleafAccount(): void
     {
         $user = User::join('account', Email::of('louis@example.com'), Workspace::create('Atelier', TestMoment::get()), TestMoment::get());

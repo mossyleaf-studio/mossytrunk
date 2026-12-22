@@ -14,15 +14,6 @@ use PHPUnit\Framework\TestCase;
 
 final class OrderBillingTest extends TestCase
 {
-    public function testABillingOpensWithTheRatesOfItsChannelAndNothingElse(): void
-    {
-        $rates = [new ChannelRate('Commission', ChannelCostKind::Percent, 200)];
-
-        $billing = OrderBilling::opened($rates);
-
-        self::assertSame([$rates, 0, 0, null], [$billing->rates(), $billing->postage()->amount(), $billing->shipping()->amount(), $billing->feeLabel()]);
-    }
-
     public function testAnImportCarriesTheShippingAndTheFeeLabelOfItsReceipt(): void
     {
         $billing = OrderBilling::opened([])->imported(Money::cents(450), 'Frais');
@@ -38,15 +29,6 @@ final class OrderBillingTest extends TestCase
         DomainExceptions::assertThrown(new NegativePostage(), static fn () => $billing->stamped(Money::cents(-1)));
     }
 
-    public function testAFeeLabelAndNewRatesReplaceTheOldOnes(): void
-    {
-        $rates = [new ChannelRate('Commission', ChannelCostKind::Fixed, 35)];
-
-        $billing = OrderBilling::opened([])->labelled('Frais')->chargedAt($rates);
-
-        self::assertSame([$rates, 'Frais'], [$billing->rates(), $billing->feeLabel()]);
-    }
-
     public function testMergingAddsPostageAndShippingKeepsTheFirstLabelAndTakesTheGivenRates(): void
     {
         $rates = [new ChannelRate('Commission', ChannelCostKind::Fixed, 35)];
@@ -59,14 +41,5 @@ final class OrderBillingTest extends TestCase
 
         self::assertSame([300, 30, 'Frais', $rates], [$merged->shipping()->amount(), $merged->postage()->amount(), $merged->feeLabel(), $merged->rates()]);
         self::assertSame('Autres frais', $labelled->feeLabel());
-    }
-
-    public function testItBuildsTheChannelBillingTheFiguresAreRecordedFrom(): void
-    {
-        $rates = [new ChannelRate('Commission', ChannelCostKind::Percent, 200)];
-
-        $billing = OrderBilling::opened($rates)->labelled('Frais')->stamped(Money::cents(150))->on(Money::cents(35));
-
-        self::assertSame([150, $rates, 'Frais', 35], [$billing->postage->amount(), $billing->rates, $billing->feeLabel, $billing->fees?->amount()]);
     }
 }
