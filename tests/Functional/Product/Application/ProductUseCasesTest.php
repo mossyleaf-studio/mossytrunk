@@ -15,7 +15,7 @@ use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
-use App\Product\Domain\Exception\InvalidProduct;
+use App\Product\Domain\Exception\ReferenceAlreadyUsed;
 use App\Product\Domain\ProductTypeRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -104,10 +104,10 @@ final class ProductUseCasesTest extends KernelTestCase
         try {
             $create(new CreateProduct('Forêt bis', 1_500, reference: 'FORET'));
             self::fail('a used reference is refused at creation');
-        } catch (InvalidProduct) {
+        } catch (ReferenceAlreadyUsed) {
         }
 
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(ReferenceAlreadyUsed::class);
         self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct((string) $river, 'Rivière', 1_500, [], reference: 'FORET'));
     }
 

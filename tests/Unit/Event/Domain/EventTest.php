@@ -6,15 +6,17 @@ namespace App\Tests\Unit\Event\Domain;
 
 use App\Event\Domain\Event;
 use App\Event\Domain\EventTiming;
-use App\Event\Domain\Exception\InvalidEvent;
+use App\Event\Domain\Exception\EmptyEventLocation;
+use App\Event\Domain\Exception\EmptyEventName;
+use App\Event\Domain\Exception\EmptyExpenseLabel;
 use App\Event\Domain\Exception\ReschedulingStrandsExpense;
 use App\Event\Domain\Exception\SharingEndsBeforeEvent;
 use App\Event\Domain\Exception\TooFewSharingEvents;
 use App\Event\Domain\Exception\UnknownDonation;
+use App\Event\Domain\Exception\UnknownExpense;
 use App\Event\Domain\ExpenseShares;
 use App\Event\Domain\ExpenseSpread;
 use App\Shared\Domain\DateRange;
-use App\Shared\Domain\Exception\InvalidMoney;
 use App\Shared\Domain\Exception\NonPositiveAmount;
 use App\Shared\Domain\Money;
 use App\Tests\Support\TestMoment;
@@ -24,13 +26,6 @@ use Symfony\Component\Uid\Ulid;
 
 final class EventTest extends TestCase
 {
-    public function testNameAndLocationAreRequired(): void
-    {
-        $this->expectException(InvalidEvent::class);
-
-        Event::schedule(TestWorkspace::get(), 'Japan Expo', '  ', self::period());
-    }
-
     public function testCoversDaysOfItsPeriod(): void
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
@@ -96,7 +91,7 @@ final class EventTest extends TestCase
         self::assertSame('Stand (angle)', $event->expenses()[0]->label());
         self::assertSame(32_000, ExpenseShares::among([$event])->totalOf($event)->amount());
 
-        $this->expectException(InvalidMoney::class);
+        $this->expectException(NonPositiveAmount::class);
         $event->reviseExpense($stand->id(), 'Stand', Money::zero());
     }
 
@@ -184,7 +179,7 @@ final class EventTest extends TestCase
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
 
-        $this->expectException(InvalidEvent::class);
+        $this->expectException(UnknownExpense::class);
         $event->removeExpense(new Ulid());
     }
 
@@ -192,7 +187,7 @@ final class EventTest extends TestCase
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
 
-        $this->expectException(InvalidMoney::class);
+        $this->expectException(NonPositiveAmount::class);
         $event->addExpense('Stand', Money::zero(), TestMoment::get());
     }
 
@@ -200,8 +195,22 @@ final class EventTest extends TestCase
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
 
-        $this->expectException(InvalidEvent::class);
+        $this->expectException(EmptyExpenseLabel::class);
         $event->addExpense(' ', Money::cents(100), TestMoment::get());
+    }
+
+    public function testNameIsRequired(): void
+    {
+        $this->expectException(EmptyEventName::class);
+
+        Event::schedule(TestWorkspace::get(), '  ', 'Villepinte', self::period());
+    }
+
+    public function testLocationIsRequired(): void
+    {
+        $this->expectException(EmptyEventLocation::class);
+
+        Event::schedule(TestWorkspace::get(), 'Japan Expo', '  ', self::period());
     }
 
     private static function period(): DateRange

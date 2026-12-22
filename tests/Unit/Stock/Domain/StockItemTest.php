@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Stock\Domain;
 
-use App\Product\Domain\Exception\InvalidProduct;
+use App\Product\Domain\Exception\VariantRequired;
 use App\Product\Domain\Product;
 use App\Shared\Domain\Money;
-use App\Stock\Domain\Exception\InvalidStock;
+use App\Stock\Domain\Exception\NegativeCount;
+use App\Stock\Domain\Exception\NonPositiveStockQuantity;
 use App\Stock\Domain\LotOrigin;
 use App\Stock\Domain\ReturnedUnits;
 use App\Stock\Domain\StockItem;
@@ -354,14 +355,14 @@ final class StockItemTest extends TestCase
 
     public function testCountCannotBeNegative(): void
     {
-        $this->expectException(InvalidStock::class);
+        $this->expectException(NegativeCount::class);
 
         $this->stock()->correctTo(-1, Money::zero(), self::at('2026-04-01'));
     }
 
     public function testReceivedQuantityMustBePositive(): void
     {
-        $this->expectException(InvalidStock::class);
+        $this->expectException(NonPositiveStockQuantity::class);
 
         $this->stock()->receive(0, Money::cents(100), LotOrigin::Purchase, self::at('2026-01-01'));
     }
@@ -391,7 +392,7 @@ final class StockItemTest extends TestCase
 
     public function testStockItemMustMatchAVariantOfTheProduct(): void
     {
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(VariantRequired::class);
 
         StockItem::open(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['S']), null);
     }
@@ -416,7 +417,7 @@ final class StockItemTest extends TestCase
         $stock->cancelWithdrawal(1);
 
         self::assertSame([3, 300], [$stock->onHand(), $stock->remainingValue()->amount()]);
-        $this->expectException(InvalidStock::class);
+        $this->expectException(NonPositiveStockQuantity::class);
         $stock->cancelWithdrawal(0);
     }
 

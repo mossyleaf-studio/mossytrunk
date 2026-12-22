@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Sales\Domain;
 
+use App\Product\Domain\Product;
 use App\Sales\Domain\ChannelKind;
 use App\Sales\Domain\Exception\EmptyChannelName;
 use App\Sales\Domain\Exception\MainChannelNotAMarket;
+use App\Sales\Domain\Exception\NotASupply;
 use App\Sales\Domain\SalesChannel;
+use App\Shared\Domain\Money;
 use App\Tests\Support\TestMoment;
+use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
@@ -49,5 +53,14 @@ final class SalesChannelTest extends TestCase
         $channel->changeKind(ChannelKind::Market);
 
         self::assertSame(ChannelKind::Market, $channel->kind());
+    }
+
+    public function testOnlySuppliesAreOfferedAsSupplies(): void
+    {
+        $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+
+        $this->expectExceptionObject(new NotASupply($sticker->displayName()));
+
+        SalesChannel::open(TestWorkspace::get(), 'Etsy', TestMoment::get())->offerSupplies([$sticker]);
     }
 }

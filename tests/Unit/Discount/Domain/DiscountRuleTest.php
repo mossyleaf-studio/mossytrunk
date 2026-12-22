@@ -11,12 +11,20 @@ use App\Discount\Domain\DiscountCondition;
 use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountStatus;
 use App\Discount\Domain\DiscountTrigger;
+use App\Discount\Domain\Exception\ConditionQuantityTooSmall;
 use App\Discount\Domain\Exception\ConditionWithoutTarget;
+use App\Discount\Domain\Exception\DiscountExpired;
+use App\Discount\Domain\Exception\DiscountNotRunning;
+use App\Discount\Domain\Exception\DiscountNotValidOn;
+use App\Discount\Domain\Exception\DiscountStartedToday;
 use App\Discount\Domain\Exception\DuplicateConditionTarget;
-use App\Discount\Domain\Exception\InvalidDiscountRule;
+use App\Discount\Domain\Exception\EmptyDiscountName;
+use App\Discount\Domain\Exception\NoDiscountCondition;
+use App\Discount\Domain\Exception\NotAManualDiscount;
 use App\Discount\Domain\Exception\OnlyEligibleCollection;
 use App\Discount\Domain\Exception\OnlyEligibleProduct;
 use App\Discount\Domain\Exception\OnlyEligibleType;
+use App\Discount\Domain\Exception\ValidityEndsBeforeStart;
 use App\Discount\Domain\ValidityPeriod;
 use App\Product\Domain\Exception\UnknownTypeVariant;
 use App\Product\Domain\Exception\UnknownVariant;
@@ -73,21 +81,21 @@ final class DiscountRuleTest extends TestCase
 
     public function testNeedsANameAndAtLeastOneCondition(): void
     {
-        $this->expectException(InvalidDiscountRule::class);
+        $this->expectException(NoDiscountCondition::class);
 
         $this->rule([]);
     }
 
     public function testNameIsRequired(): void
     {
-        $this->expectException(InvalidDiscountRule::class);
+        $this->expectException(EmptyDiscountName::class);
 
         DiscountRule::create(TestWorkspace::get(), '  ', [DiscountTargets::on(1, $this->sticker)], DiscountAction::amountOff(Money::cents(100)));
     }
 
     public function testConditionQuantityIsAtLeastOne(): void
     {
-        $this->expectException(InvalidDiscountRule::class);
+        $this->expectException(ConditionQuantityTooSmall::class);
 
         $this->rule([DiscountTargets::on(0, $this->sticker)]);
     }
@@ -101,7 +109,7 @@ final class DiscountRuleTest extends TestCase
 
     public function testValidityEndCannotPrecedeItsStart(): void
     {
-        $this->expectException(InvalidDiscountRule::class);
+        $this->expectException(ValidityEndsBeforeStart::class);
 
         ValidityPeriod::between(new \DateTimeImmutable('2026-07-10'), new \DateTimeImmutable('2026-07-09'));
     }
@@ -137,7 +145,7 @@ final class DiscountRuleTest extends TestCase
     {
         $rule = $this->summer(new \DateTimeImmutable('2026-09-29'), null);
 
-        $this->expectException(InvalidDiscountRule::class);
+        $this->expectException(DiscountStartedToday::class);
 
         $rule->stopBefore(new \DateTimeImmutable('2026-09-29 12:00'));
     }
@@ -155,9 +163,62 @@ final class DiscountRuleTest extends TestCase
     {
         $rule = $this->summer(new \DateTimeImmutable('2026-07-01'), new \DateTimeImmutable('2026-07-31'));
 
-        $this->expectException(InvalidDiscountRule::class);
+        $this->expectException(DiscountExpired::class);
 
         $rule->startOn(new \DateTimeImmutable('2026-09-29 12:00'));
+    }
+
+    public function testARuleThatIsNotYetOrNoLongerRunningCannotBeStopped(): void
+    {
+        foreach ([['2026-12-01', '2026-12-31'], ['2026-07-01', '2026-07-31']] as [$start, $end]) {
+            $rule = $this->summer(new \DateTimeImmutable($start), new \DateTimeImmutable($end));
+
+            try {
+                $rule->stopBefore(new \DateTimeImmutable('2026-09-29 12:00'));
+                self::fail('Only a running discount is stopped.');
+            } catch (DiscountNotRunning) {
+            }
+
+            self::assertSame($end, $rule->validity()->end()?->format('Y-m-d'));
+        }
+    }
+
+    public function testStartingARunningDiscountKeepsItsDates(): void
+    {
+        $rule = $this->summer(new \DateTimeImmutable('2026-07-01'), new \DateTimeImmutable('2026-07-31'));
+
+        $rule->startOn(new \DateTimeImmutable('2026-07-15 12:00'));
+
+        self::assertSame(['2026-07-01', '2026-07-31'], [$rule->validity()->start()?->format('Y-m-d'), $rule->validity()->end()?->format('Y-m-d')]);
+    }
+
+    public function testBothDaysOfThePeriodAreIncluded(): void
+    {
+        $rule = $this->summer(new \DateTimeImmutable('2026-07-01'), new \DateTimeImmutable('2026-07-31'));
+        $paris = new \DateTimeZone('Europe/Paris');
+
+        self::assertSame(
+            [false, true, true, false],
+            array_map(static fn (string $moment): bool => $rule->appliesOn(new \DateTimeImmutable($moment, $paris)), ['2026-06-30 23:59', '2026-07-01 00:00', '2026-07-31 23:59', '2026-08-01 00:00']),
+        );
+    }
+
+    public function testAManualRuleIsGrantedWithinItsPeriodOnly(): void
+    {
+        $rule = DiscountRule::create(TestWorkspace::get(), 'Cadeau', [], DiscountAction::percentOff(10_000), ValidityPeriod::between(new \DateTimeImmutable('2026-07-01'), new \DateTimeImmutable('2026-07-31')), DiscountTrigger::Manual);
+        self::assertSame('Cadeau', $rule->grantOn(new \DateTimeImmutable('2026-07-10 12:00'))->label);
+        $late = new \DateTimeImmutable('2026-08-01 12:00');
+
+        $this->expectExceptionObject(new DiscountNotValidOn('Cadeau', $late));
+
+        $rule->grantOn($late);
+    }
+
+    public function testAnAutomaticRuleIsNeverGrantedByHand(): void
+    {
+        $this->expectExceptionObject(new NotAManualDiscount('Été'));
+
+        $this->summer(null, null)->grantOn(new \DateTimeImmutable('2026-07-10 12:00'));
     }
 
     private function summer(?\DateTimeImmutable $start, ?\DateTimeImmutable $end): DiscountRule
@@ -184,7 +245,7 @@ final class DiscountRuleTest extends TestCase
         $both->withdrawProduct($this->holo->id(), $this->holo->displayName());
         self::assertSame([['Sticker', 1]], $this->targets($both));
 
-        $this->expectException(InvalidDiscountRule::class);
+        $this->expectException(OnlyEligibleProduct::class);
         $both->withdrawProduct($this->sticker->id(), $this->sticker->displayName());
     }
 

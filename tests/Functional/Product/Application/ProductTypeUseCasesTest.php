@@ -12,7 +12,8 @@ use App\Product\Application\SuggestTypeCode\SuggestTypeCodeHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Product\Application\UpdateProductType\UpdateProductTypeHandler;
-use App\Product\Domain\Exception\InvalidProduct;
+use App\Product\Domain\Exception\TypeAlreadyExists;
+use App\Product\Domain\Exception\TypeCodeAlreadyUsed;
 use App\Product\Domain\ProductType;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -60,10 +61,10 @@ final class ProductTypeUseCasesTest extends KernelTestCase
         try {
             $create('Affiche', code: 'PRI');
             self::fail('a used code is refused at creation');
-        } catch (InvalidProduct) {
+        } catch (TypeCodeAlreadyUsed) {
         }
 
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(TypeCodeAlreadyUsed::class);
         self::getContainer()->get(UpdateProductTypeHandler::class)($sticker, 'Sticker', '#2f7f7a', 'pri');
     }
 
@@ -105,7 +106,7 @@ final class ProductTypeUseCasesTest extends KernelTestCase
         $create('Print');
         $sticker = (string) $create('Sticker')->id();
 
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(TypeAlreadyExists::class);
         self::getContainer()->get(UpdateProductTypeHandler::class)($sticker, 'PRINT', '#2f7f7a');
     }
 
@@ -113,7 +114,7 @@ final class ProductTypeUseCasesTest extends KernelTestCase
     {
         self::getContainer()->get(CreateProductTypeHandler::class)('Print');
 
-        $this->expectException(InvalidProduct::class);
+        $this->expectException(TypeAlreadyExists::class);
         self::getContainer()->get(CreateProductTypeHandler::class)(' print ');
     }
 

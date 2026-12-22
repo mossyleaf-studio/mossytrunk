@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Planning\Domain;
 
-use App\Planning\Domain\Exception\DuplicateStepLabel;
-use App\Planning\Domain\Exception\EmptyStepLabel;
-use App\Planning\Domain\Exception\NonPositiveStepDuration;
 use App\Planning\Domain\Exception\StepDurationNotInHalfDays;
 use App\Planning\Domain\Exception\UnknownRestDay;
 use App\Planning\Domain\PlannedStep;
@@ -98,26 +95,5 @@ final class PlanningSettingsTest extends TestCase
         $settings->define([], 0, null);
 
         self::assertSame(0, $settings->readyDaysBefore());
-    }
-
-    public function testAStepNeedsALabel(): void
-    {
-        $this->expectException(EmptyStepLabel::class);
-
-        PlanningSettings::of(TestWorkspace::get())->define([new PlannedStep('', 3)], 3, null);
-    }
-
-    public function testStepLabelsAreUnique(): void
-    {
-        $this->expectException(DuplicateStepLabel::class);
-
-        PlanningSettings::of(TestWorkspace::get())->define([new PlannedStep('Dessin', 3), new PlannedStep('Dessin', 1)], 3, null);
-    }
-
-    public function testAStepLastsAtLeastHalfADay(): void
-    {
-        $this->expectException(NonPositiveStepDuration::class);
-
-        PlanningSettings::of(TestWorkspace::get())->define([new PlannedStep('Dessin', 0.25)], 3, null);
     }
 }

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Integration\Domain;
 
-use App\Integration\Domain\Exception\InvalidConnection;
+use App\Integration\Domain\Exception\InvalidSetting;
+use App\Integration\Domain\Exception\UnknownService;
 use App\Integration\Domain\SalesContext;
 use App\Integration\Domain\ServiceConnection;
 use App\Integration\Domain\UnknownItems;
@@ -87,7 +88,7 @@ final class ServiceConnectionTest extends TestCase
     #[DataProvider('invalidServices')]
     public function testTheServiceKeyIsShortLowercaseAndNotManual(string $service): void
     {
-        $this->expectException(InvalidConnection::class);
+        $this->expectException(UnknownService::class);
 
         ServiceConnection::create(TestWorkspace::get(), $service, [], SalesContext::Online, UnknownItems::LinkByHand, TestMoment::get());
     }
@@ -105,7 +106,7 @@ final class ServiceConnectionTest extends TestCase
 
     public function testASettingNameIsSnakeCase(): void
     {
-        $this->expectException(InvalidConnection::class);
+        $this->expectException(InvalidSetting::class);
 
         $this->connection(['Merchant Code' => 'MC42']);
     }

@@ -10,6 +10,7 @@ use App\Accounting\Application\ExportOrders\ExportOrdersHandler;
 use App\Accounting\Application\GetUrssafOverview\DeclarationPeriodView;
 use App\Accounting\Application\GetUrssafOverview\GetUrssafOverviewHandler;
 use App\Accounting\Application\WithdrawDeclaration\WithdrawDeclarationHandler;
+use App\Accounting\Domain\Exception\DeclarationPeriodEndsBeforeStart;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Event\Application\UpdateEvent\UpdateEvent;
@@ -135,6 +136,13 @@ final class AccountingUseCasesTest extends KernelTestCase
         $lines = explode("\r\n", trim($csv->content));
         self::assertStringStartsWith("\u{FEFF}Reference;External references;Date;Time;Source;Event", $lines[0]);
         self::assertStringContainsString(';Manual entry;Japan Expo;', $lines[1]);
+    }
+
+    public function testAnExportCannotEndBeforeItStarts(): void
+    {
+        $this->expectException(DeclarationPeriodEndsBeforeStart::class);
+
+        self::getContainer()->get(ExportOrdersHandler::class)('2026-07-31', '2026-07-01');
     }
 
     /**

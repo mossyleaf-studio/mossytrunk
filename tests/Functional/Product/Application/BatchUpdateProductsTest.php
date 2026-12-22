@@ -12,7 +12,7 @@ use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
 use App\Product\Domain\Exception\PriceDatedInTheFuture;
 use App\Product\Domain\Exception\VariantChoiceMissing;
-use App\Shared\Domain\Exception\InvalidMoney;
+use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\NotFound;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
@@ -137,7 +137,7 @@ final class BatchUpdateProductsTest extends KernelTestCase
         try {
             $this->batch(new BatchUpdateProducts([$foret], sellingPriceCents: -1));
             self::fail('Negative price accepted');
-        } catch (InvalidMoney) {
+        } catch (NegativeAmount) {
         }
 
         self::assertSame(['Forêt' => 1_500], $this->prices());

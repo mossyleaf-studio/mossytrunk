@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Shared\Domain;
 
 use App\Shared\Domain\DiscountAction;
-use App\Shared\Domain\Exception\InvalidMoney;
 use App\Shared\Domain\Exception\InvalidPercentage;
+use App\Shared\Domain\Exception\NonPositiveAmount;
 use App\Shared\Domain\Money;
 use PHPUnit\Framework\TestCase;
 
@@ -32,7 +32,7 @@ final class DiscountActionTest extends TestCase
 
     public function testValueMustBePositive(): void
     {
-        $this->expectException(InvalidMoney::class);
+        $this->expectException(NonPositiveAmount::class);
 
         DiscountAction::fixedPrice(Money::zero());
     }

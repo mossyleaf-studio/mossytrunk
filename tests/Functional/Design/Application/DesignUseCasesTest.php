@@ -13,6 +13,7 @@ use App\Design\Application\CreateDesign\CreateDesignHandler;
 use App\Design\Application\CreateGabarit\CreateGabarit;
 use App\Design\Application\CreateGabarit\CreateGabaritHandler;
 use App\Design\Application\DeclineDesign\DeclineDesignHandler;
+use App\Design\Application\DeleteGabarit\DeleteGabaritHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Design\Application\DesignView;
 use App\Design\Application\GetDesign\GetDesignHandler;
@@ -26,7 +27,9 @@ use App\Design\Application\WithdrawDeclination\WithdrawDeclinationHandler;
 use App\Design\Application\WorkOnCollection\WorkOnCollectionHandler;
 use App\Design\Application\WorkOnDesign\WorkOnDesignHandler;
 use App\Design\Domain\DesignCollectionRepository;
-use App\Design\Domain\Exception\InvalidDesign;
+use App\Design\Domain\Exception\AdaptationsPending;
+use App\Design\Domain\Exception\GabaritInUse;
+use App\Design\Domain\Exception\ProductAlreadyDesigned;
 use App\Design\Domain\GabaritRepository;
 use App\Identity\Domain\User;
 use App\Product\Application\CreateProductType\CreateProductTypeHandler;
@@ -86,7 +89,7 @@ final class DesignUseCasesTest extends KernelTestCase
         try {
             self::getContainer()->get(ValidateDesignHandler::class)($designId);
             self::fail('Validation should have been refused.');
-        } catch (InvalidDesign) {
+        } catch (AdaptationsPending) {
         }
         $this->clear();
 
@@ -141,7 +144,7 @@ final class DesignUseCasesTest extends KernelTestCase
         $this->clear();
 
         self::assertContains('Print Héron', array_map(static fn (ProductView $product): string => $product->displayName, self::getContainer()->get(ListProductsHandler::class)()));
-        $this->expectException(InvalidDesign::class);
+        $this->expectException(ProductAlreadyDesigned::class);
         $designProduct($productId, $this->print);
     }
 
@@ -171,7 +174,7 @@ final class DesignUseCasesTest extends KernelTestCase
 
         self::assertSame(['id' => $designId, 'name' => 'Mousse'], self::getContainer()->get(GetProductHandler::class)($productId)->design);
         self::assertCount(2, $this->view($designId)->declinations);
-        $this->expectException(InvalidDesign::class);
+        $this->expectException(ProductAlreadyDesigned::class);
         $attach($productId, $designId, $this->sticker);
     }
 
@@ -233,6 +236,15 @@ final class DesignUseCasesTest extends KernelTestCase
         self::actAs($this->member);
 
         self::assertArrayNotHasKey($elsewhere, self::getContainer()->get(DesignCollectionRepository::class)->byProduct());
+    }
+
+    public function testAGabaritADesignIsDeclinedOnCannotBeDeleted(): void
+    {
+        $this->design('Forêt');
+
+        $this->expectExceptionObject(new GabaritInUse('Tirage 15×15', 1));
+
+        self::getContainer()->get(DeleteGabaritHandler::class)($this->print);
     }
 
     private function design(string $name): string

@@ -37,7 +37,9 @@ use App\Purchasing\Application\SupplierView;
 use App\Purchasing\Application\UpdateSupplier\UpdateSupplier;
 use App\Purchasing\Application\UpdateSupplier\UpdateSupplierHandler;
 use App\Purchasing\Domain\Currency;
-use App\Purchasing\Domain\Exception\InvalidPurchase;
+use App\Purchasing\Domain\Exception\ReceivedQuantityMissing;
+use App\Purchasing\Domain\Exception\SupplierAlreadyExists;
+use App\Purchasing\Domain\Exception\SupplierOrderAlreadyReceived;
 use App\Purchasing\Domain\Exception\SupplierOrdersNotMergeable;
 use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
 use App\Sales\Domain\SalesChannelRepository;
@@ -191,7 +193,7 @@ final class PurchasingUseCasesTest extends KernelTestCase
         $orderId = $this->place([new PurchaseLine($this->sticker, null, 10, 300)]);
         self::getContainer()->get(ReceiveSupplierOrderHandler::class)($orderId, [$this->view($orderId)->lines[0]['id'] => 10]);
 
-        $this->expectException(InvalidPurchase::class);
+        $this->expectException(ReceivedQuantityMissing::class);
         self::getContainer()->get(ReviseSupplierOrderHandler::class)($orderId, new SupplierOrderDraft($this->supplierId, new \DateTimeImmutable('2026-09-01'), [new PurchaseLine($this->sticker, null, 10, 300)]));
     }
 
@@ -248,7 +250,7 @@ final class PurchasingUseCasesTest extends KernelTestCase
         $second = $this->place([new PurchaseLine($this->sticker, null, 10, 300)]);
         self::getContainer()->get(ReceiveSupplierOrderHandler::class)($second, [$this->view($second)->lines[0]['id'] => 10]);
 
-        $this->expectException(InvalidPurchase::class);
+        $this->expectException(SupplierOrdersNotMergeable::class);
         self::getContainer()->get(MergeSupplierOrdersHandler::class)($first, $second);
     }
 
@@ -271,7 +273,7 @@ final class PurchasingUseCasesTest extends KernelTestCase
         $orderId = $this->place([new PurchaseLine($this->sticker, null, 10, 300)]);
         self::getContainer()->get(ReceiveSupplierOrderHandler::class)($orderId, [$this->view($orderId)->lines[0]['id'] => 10]);
 
-        $this->expectException(InvalidPurchase::class);
+        $this->expectException(SupplierOrderAlreadyReceived::class);
 
         self::getContainer()->get(DeleteSupplierOrderHandler::class)($orderId);
     }
@@ -308,7 +310,7 @@ final class PurchasingUseCasesTest extends KernelTestCase
 
     public function testSupplierNamesAreUniquePerWorkspace(): void
     {
-        $this->expectException(InvalidPurchase::class);
+        $this->expectException(SupplierAlreadyExists::class);
 
         self::getContainer()->get(CreateSupplierHandler::class)(new CreateSupplier('imprimerie du lac'));
     }

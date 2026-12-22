@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Accounting\Domain;
 
 use App\Accounting\Domain\DeclarationPeriod;
-use App\Accounting\Domain\Exception\InvalidDeclaration;
+use App\Accounting\Domain\Exception\DeclarationPeriodNotOver;
+use App\Accounting\Domain\Exception\UnknownDeclarationPeriod;
 use App\Accounting\Domain\UrssafDeclaration;
 use App\Shared\Domain\DeclarationPeriodicity;
 use App\Shared\Domain\Money;
@@ -41,7 +42,7 @@ final class DeclarationPeriodTest extends TestCase
         self::assertSame('2026-T4', DeclarationPeriod::fromKey('2026-T4')->key());
         self::assertSame('2026-02', DeclarationPeriod::fromKey('2026-02')->key());
 
-        $this->expectException(InvalidDeclaration::class);
+        $this->expectException(UnknownDeclarationPeriod::class);
         DeclarationPeriod::fromKey('2026-13');
     }
 
@@ -57,7 +58,7 @@ final class DeclarationPeriodTest extends TestCase
 
     public function testAPeriodIsDeclaredOnlyOnceItIsOver(): void
     {
-        $this->expectException(InvalidDeclaration::class);
+        $this->expectException(DeclarationPeriodNotOver::class);
 
         UrssafDeclaration::record(TestWorkspace::get(), DeclarationPeriod::fromKey('2026-09'), Money::cents(100), new \DateTimeImmutable('2026-09-15'));
     }

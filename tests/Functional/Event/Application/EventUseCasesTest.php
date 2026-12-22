@@ -16,7 +16,6 @@ use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Event\Application\UpdateEvent\UpdateEvent;
 use App\Event\Application\UpdateEvent\UpdateEventHandler;
 use App\Event\Domain\EventRepository;
-use App\Event\Domain\Exception\InvalidEvent;
 use App\Event\Domain\Exception\OverlappingEvent;
 use App\Planning\Application\DefinePlanningSettings\DefinePlanningSettings;
 use App\Planning\Application\DefinePlanningSettings\DefinePlanningSettingsHandler;
@@ -112,7 +111,7 @@ final class EventUseCasesTest extends KernelTestCase
         self::assertSame('Japan Expo 2026', $event->name);
         self::assertSame('2026-07-08', $event->startDate);
 
-        $this->expectException(InvalidEvent::class);
+        $this->expectException(OverlappingEvent::class);
         $update(new UpdateEvent((string) $id, 'Japan Expo', 'Paris', new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-05')));
     }
 

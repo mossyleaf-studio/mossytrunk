@@ -9,8 +9,12 @@ use App\Design\Domain\DesignStatus;
 use App\Design\Domain\Exception\AdaptationsPending;
 use App\Design\Domain\Exception\AlreadyDeclined;
 use App\Design\Domain\Exception\DeclinationAlreadyProduced;
+use App\Design\Domain\Exception\DuplicateAdaptation;
+use App\Design\Domain\Exception\EmptyAdaptation;
 use App\Design\Domain\Exception\EmptyDesignName;
-use App\Design\Domain\Exception\InvalidDesign;
+use App\Design\Domain\Exception\NothingToValidate;
+use App\Design\Domain\Exception\SameProductTwice;
+use App\Design\Domain\Exception\UnknownAdaptation;
 use App\Design\Domain\Gabarit;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductType;
@@ -52,7 +56,7 @@ final class DesignTest extends TestCase
         $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
         $design->decline($this->print, TestMoment::get());
 
-        $this->expectException(InvalidDesign::class);
+        $this->expectException(AlreadyDeclined::class);
 
         $design->decline($this->print, TestMoment::get());
     }
@@ -115,7 +119,7 @@ final class DesignTest extends TestCase
 
     public function testValidationNeedsADeclination(): void
     {
-        $this->expectException(InvalidDesign::class);
+        $this->expectException(NothingToValidate::class);
 
         Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get())->validate(new \DateTimeImmutable());
     }
@@ -132,7 +136,7 @@ final class DesignTest extends TestCase
         self::assertCount(2, $declinations);
         self::assertSame(DesignStatus::Validated, $design->status());
         self::assertFalse($design->isCurrent());
-        $this->expectException(InvalidDesign::class);
+        $this->expectException(DeclinationAlreadyProduced::class);
         $design->tick($declinations[0]->id(), 'Recadrage carré', false);
     }
 
@@ -240,14 +244,14 @@ final class DesignTest extends TestCase
         $glossy = $design->decline($this->glossy, TestMoment::get());
         $design->tick($glossy->id(), 'Détourage', true);
 
-        $this->expectException(InvalidDesign::class);
+        $this->expectException(SameProductTwice::class);
 
         $design->validate(new \DateTimeImmutable());
     }
 
     public function testGabaritAdaptationsAreUnique(): void
     {
-        $this->expectException(InvalidDesign::class);
+        $this->expectException(DuplicateAdaptation::class);
 
         Gabarit::create(TestWorkspace::get(), 'Carte', TestProductType::get(), Money::zero(), [], ['Recto', 'Recto']);
     }
@@ -304,6 +308,23 @@ final class DesignTest extends TestCase
         }
 
         self::assertFalse($design->usesVariant($sticker, '8 cm'));
+    }
+
+    public function testAnAdaptationIsNotBlank(): void
+    {
+        $this->expectException(EmptyAdaptation::class);
+
+        Gabarit::create(TestWorkspace::get(), 'Carte', TestProductType::get(), Money::zero(), [], ['  ']);
+    }
+
+    public function testOnlyAnAdaptationOfTheGabaritCanBeTicked(): void
+    {
+        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $declination = $design->decline($this->print, TestMoment::get());
+
+        $this->expectExceptionObject(new UnknownAdaptation('Vernis'));
+
+        $design->tick($declination->id(), 'Vernis', true);
     }
 
     private function readyDesign(): Design

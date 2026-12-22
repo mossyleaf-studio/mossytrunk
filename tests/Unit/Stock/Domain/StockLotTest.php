@@ -7,7 +7,7 @@ namespace App\Tests\Unit\Stock\Domain;
 use App\Product\Domain\Product;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
-use App\Stock\Domain\Exception\InvalidStock;
+use App\Stock\Domain\Exception\InconsistentLotRemaining;
 use App\Stock\Domain\LotOrigin;
 use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockLot;
@@ -30,14 +30,14 @@ final class StockLotTest extends TestCase
 
     public function testALotCannotHoldMoreUnitsThanItReceived(): void
     {
-        $this->expectException(InvalidStock::class);
+        $this->expectException(InconsistentLotRemaining::class);
 
         $this->lot(5, 6);
     }
 
     public function testALotCannotHoldANegativeNumberOfUnits(): void
     {
-        $this->expectException(InvalidStock::class);
+        $this->expectException(InconsistentLotRemaining::class);
 
         $this->lot(5, -1);
     }

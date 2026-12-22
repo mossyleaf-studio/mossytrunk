@@ -32,6 +32,56 @@
             "src/Integration/Infrastructure/Connector/SumUp/ShowSumUpTransactionCommand.php"
         ]
     },
+    "unprovenRefusals": {
+        "ChannelHasOrdersWithoutEvent": {
+            "reason": "thrown by UpdateChannelHandler, a handler",
+            "test": "tests/Functional/Sales/Application/SalesChannelUseCasesTest.php"
+        },
+        "DeclarationPeriodEndsBeforeStart": {
+            "reason": "thrown by ExportOrdersHandler, a handler",
+            "test": "tests/Functional/Accounting/Application/AccountingUseCasesTest.php"
+        },
+        "GabaritInUse": {
+            "reason": "thrown by DeleteGabaritHandler, a handler",
+            "test": "tests/Functional/Design/Application/DesignUseCasesTest.php"
+        },
+        "NoEventOnOrderDate": {
+            "reason": "thrown by PlaceOrderHandler, a handler",
+            "test": "tests/Functional/Order/Application/OrderUseCasesTest.php"
+        },
+        "OrdersOnSeveralChannels": {
+            "reason": "thrown by AddOrderSuppliesHandler, a handler",
+            "test": "tests/Functional/Order/Application/OrderSuppliesTest.php"
+        },
+        "PastRestockTarget": {
+            "reason": "thrown by PlanRestockHandler and ReviseRestockHandler, a handler",
+            "test": "tests/Functional/Planning/Application/RestockUseCasesTest.php"
+        },
+        "ReleaseAlreadyPlanned": {
+            "reason": "thrown by PlanCollectionReleaseHandler and PlanDesignReleaseHandler, a handler",
+            "test": "tests/Functional/Planning/Application/PlanningUseCasesTest.php"
+        },
+        "RestockWithoutEvent": {
+            "reason": "thrown by PlanRestockHandler and ReviseRestockHandler, a handler",
+            "test": "tests/Functional/Planning/Application/RestockUseCasesTest.php"
+        },
+        "ServiceAlreadyAdded": {
+            "reason": "thrown by AddConnectionHandler, a handler",
+            "test": "tests/Functional/Integration/Application/ServiceConnectionUseCasesTest.php"
+        },
+        "SoldWithoutVariant": {
+            "reason": "thrown by MoveVariantHandler, a handler",
+            "test": "tests/Functional/Product/Application/MoveVariantTest.php"
+        },
+        "TypeStillUsed": {
+            "reason": "thrown by DeleteProductTypeHandler, a handler",
+            "test": "tests/Functional/Product/Application/DeleteProductTypeTest.php"
+        },
+        "VariantMovedOntoItself": {
+            "reason": "thrown by MoveVariantHandler, a handler",
+            "test": "tests/Functional/Product/Application/MoveVariantTest.php"
+        }
+    },
     "getHandlersThatWrite": {
         "src/Integration/Application/CompleteAuthorization/CompleteAuthorizationHandler.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing",
         "src/Identity/Application/SignIn/SignInHandler.php": "the redirect back from mossyleaf accounts (/login/check) is a GET by protocol: a first sign-in joins or opens its workspace and a later one follows the account's email, all through AtomicChange, which holds the lock of that workspace, and a refused sign-in saves nothing"
@@ -268,7 +318,7 @@
         "src/Reporting/Application/SalesLedger.php": {"max": 6, "reason": "the SQL read port of recorded sales: totals by event and month, first and last sale"}
     },
     "mutationMsi": {
-        "src/Discount/Domain": 94,
+        "src/Discount/Domain": 95,
         "src/Order/Domain": 99,
         "src/Purchasing/Domain": 97,
         "src/Shared/Domain": 96,
