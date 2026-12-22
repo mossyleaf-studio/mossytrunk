@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Functional\Integration\Infrastructure\Github;
+namespace App\Tests\Functional\Shared\Infrastructure\Github;
 
-use App\Integration\Infrastructure\Github\GithubReleasePayload;
-use App\Integration\Infrastructure\Github\GithubReleases;
+use App\Shared\Infrastructure\Github\GithubReleasePayload;
+use App\Shared\Infrastructure\Github\GithubReleases;
 use App\Tests\Support\Json;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;

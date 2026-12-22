@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Functional\Integration\Presentation\Api;
+namespace App\Tests\Functional\Shared\Presentation\Api;
 
-use App\Integration\Infrastructure\Github\FakeGithubReleases;
+use App\Shared\Infrastructure\Github\FakeGithubReleases;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
