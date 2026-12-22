@@ -1,5 +1,5 @@
 <script setup>
-import { CalendarClock, CalendarDays, ChartNoAxesColumn, Landmark, LayoutDashboard, Palette, Percent, Receipt, Settings, Store, Tag, Truck } from '@lucide/vue';
+import { CalendarClock, CalendarDays, ChartNoAxesColumn, Landmark, LayoutDashboard, Palette, PenTool, Percent, Receipt, Settings, Store, Tag, Truck } from '@lucide/vue';
 import { NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuRoot } from 'reka-ui';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -15,6 +15,7 @@ const groups = [
             { href: '/events', label: 'layout.nav.events', icon: CalendarDays },
             { href: '/discounts', label: 'layout.nav.discounts', icon: Percent },
             { href: '/channels', label: 'layout.nav.channels', icon: Store },
+            { href: '/commissions', label: 'layout.nav.commissions', icon: PenTool },
         ],
     },
     {

@@ -23,6 +23,9 @@
     "/channels": [
         "color-contrast"
     ],
+    "/commissions": [
+        "color-contrast"
+    ],
     "/discounts": [
         "color-contrast"
     ],

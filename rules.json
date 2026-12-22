@@ -800,6 +800,7 @@
             "reason": "a list, a report or a publication reads through a SQL port (O21), not by loading every aggregate of a repository: the files below load a small setup table or are still to be converted",
             "allow": [
                 "src/Accounting/Application/GetUrssafOverview/GetUrssafOverviewHandler.php",
+                "src/Commission/Application/ListCustomers/ListCustomersHandler.php",
                 "src/Design/Application/ListDesigns/ListDesignsHandler.php",
                 "src/Design/Application/ListGabarits/ListGabaritsHandler.php",
                 "src/Discount/Application/ListDiscountRules/ListDiscountRulesHandler.php",

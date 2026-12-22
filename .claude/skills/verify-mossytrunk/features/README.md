@@ -43,6 +43,7 @@ Each feature file starts with an H1 and one paragraph on what the user sees. The
 - [events.md](events.md): markets and fairs list, new event, event detail, edit, preparation, report, sales target, expenses, donations, missing-order banner, order check, stock check. Journey: `steps/events.mjs`.
 - [discounts.md](discounts.md): discount rules list, new rule, conditions, actions, period, manual rules, start or stop, edit, delete. Journey: `steps/discounts.mjs`.
 - [channels.md](channels.md): sales channels list, add channel, channel detail, costs per order, supplies, prices, batch prices, main channel. Journey: `steps/channels.mjs`.
+- [commissions.md](commissions.md): customers of custom work, new customer, private person or business, SIRET, edit, delete. Journey: `steps/commissions.mjs`.
 - [designs.md](designs.md): Créations, workbench, collections, templates (gabarits), new design, declinations, release plan, release collection, design detail. Journey: `steps/designs.mjs`.
 - [planning.md](planning.md): Planning page, overview timeline, to-do list, restock preparation, release steps, event preparation. Journey: `steps/planning.mjs`.
 - [products-stock.md](products-stock.md): product list, filters, stock value, new product, supplies, product types and variants, restock, stock history, edit, archive, delete, move variant, batch edit, export, product detail, movements, price history, channel prices, design link. Journey: `steps/products-stock.mjs`.

@@ -174,6 +174,11 @@ export default async ({ page, shot }) => {
         await dialog('channel-batch-price', button('Modifier les prix affichés'), /prix/i);
     });
 
+    await step('commissions', async () => {
+        await visit('commissions', '/commissions', 'Commissions');
+        await dialog('commissions-add', button('Ajouter un client'), 'Ajouter un client');
+    });
+
     await step('designs', async () => {
         await visit('designs', '/designs', 'Créations');
         await dialog('designs-gabarits', button('Gabarits'), /abarit/);
