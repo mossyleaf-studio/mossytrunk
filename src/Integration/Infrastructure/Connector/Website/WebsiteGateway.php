@@ -8,6 +8,7 @@ use App\Integration\Application\CatalogueChanges;
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\StockedProduct;
 use App\Integration\Application\UnreadableSale;
+use App\Integration\Application\UpcomingEvent;
 
 interface WebsiteGateway
 {
@@ -18,7 +19,8 @@ interface WebsiteGateway
 
     /**
      * @param list<StockedProduct> $products
+     * @param list<UpcomingEvent>  $events
      * @param list<string>         $leftOut
      */
-    public function replaceCatalogue(WebsiteAccess $access, array $products, array $leftOut): CatalogueChanges;
+    public function replaceCatalogue(WebsiteAccess $access, array $products, array $events, array $leftOut): CatalogueChanges;
 }

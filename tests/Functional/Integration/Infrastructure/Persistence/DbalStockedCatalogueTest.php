@@ -98,13 +98,26 @@ final class DbalStockedCatalogueTest extends KernelTestCase
         self::assertNotContains('P-ELSEWHERE', array_column($this->fromSql(null), 1));
     }
 
+    public function testTwoTypesWithCloseNamesAreSentWithTheirOwnIds(): void
+    {
+        $types = self::getContainer()->get(CreateProductTypeHandler::class);
+        $one = (string) $types('Badge')->id();
+        $many = (string) $types('Badges')->id();
+        self::createProduct('Seul', 100, typeId: $one, reference: 'P-ONE');
+        self::createProduct('Lot', 100, typeId: $many, reference: 'P-MANY');
+
+        $categories = array_column($this->fromSql(null), 3, 1);
+
+        self::assertSame([[$one, 'Badge'], [$many, 'Badges']], [$categories['P-ONE'], $categories['P-MANY']]);
+    }
+
     private static function restock(string $productId, ?string $variant, int $quantity): void
     {
         self::getContainer()->get(RestockHandler::class)(new Restock($productId, $variant, $quantity, $quantity * 100));
     }
 
     /**
-     * @return list<array{string, string, string, string, string, int, list<array{?string, string, int}>, ?array{string, string}}>
+     * @return list<array{string, string, string, array{string, string}, string, int, list<array{?string, string, int}>, ?array{string, string}}>
      */
     private function fromSql(?Ulid $channel): array
     {
@@ -113,7 +126,7 @@ final class DbalStockedCatalogueTest extends KernelTestCase
                 $product->id,
                 $product->reference,
                 $product->name,
-                $product->category,
+                [$product->category->id, $product->category->name],
                 $product->displayName,
                 $product->price->amount(),
                 array_map(static fn ($item): array => [$item->variant, $item->sku, $item->available], $product->items),
@@ -124,7 +137,7 @@ final class DbalStockedCatalogueTest extends KernelTestCase
     }
 
     /**
-     * @return list<array{string, string, string, string, string, int, list<array{?string, string, int}>, ?array{string, string}}>
+     * @return list<array{string, string, string, array{string, string}, string, int, list<array{?string, string, int}>, ?array{string, string}}>
      */
     private function expected(?Ulid $channel): array
     {
@@ -135,7 +148,7 @@ final class DbalStockedCatalogueTest extends KernelTestCase
             $items = $product->isArchived() ? [] : self::itemsOf($product, $stock[(string) $product->id()] ?? []);
             $collection = $collections[(string) $product->id()] ?? null;
             if ([] !== $items) {
-                $expected[] = [(string) $product->id(), $product->reference(), $product->name(), $product->type()->name(), $product->displayName(), $product->prices()->on($channel)->amount(), $items, null === $collection ? null : [(string) $collection->id(), $collection->name()]];
+                $expected[] = [(string) $product->id(), $product->reference(), $product->name(), [(string) $product->type()->id(), $product->type()->name()], $product->displayName(), $product->prices()->on($channel)->amount(), $items, null === $collection ? null : [(string) $collection->id(), $collection->name()]];
             }
         }
 

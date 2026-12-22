@@ -49,9 +49,9 @@ final readonly class WebsiteConnector implements CataloguePublishing, Cancellati
         return $this->gateway->paidOrders($this->access($credentials));
     }
 
-    public function publishCatalogue(Credentials $credentials, array $products, array $leftOut): CatalogueChanges
+    public function publishCatalogue(Credentials $credentials, array $products, array $events, array $leftOut): CatalogueChanges
     {
-        return $this->gateway->replaceCatalogue($this->access($credentials), $products, $leftOut);
+        return $this->gateway->replaceCatalogue($this->access($credentials), $products, $events, $leftOut);
     }
 
     public function ordersAdminUrl(Credentials $credentials): string

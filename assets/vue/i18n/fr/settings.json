@@ -141,7 +141,7 @@
         "publishReferencesMessage": "Chaque annonce associée reçoit sa référence comme SKU ; prix, titres, stocks et photos ne changent pas.",
         "referencesPublished": "{label} : {updated} annonce mise à jour ({linked} articles associés). | {label} : {updated} annonces mises à jour ({linked} articles associés).",
         "publishCatalogue": "Publier le catalogue",
-        "publishCatalogueMessage": "Le catalogue de {label} est remplacé par celui de MossyTrunk ; les nouveaux produits y arrivent masqués.",
+        "publishCatalogueMessage": "Le catalogue de {label} est remplacé par celui de MossyTrunk ; les nouveaux produits y arrivent masqués. Les événements à venir sont envoyés aussi.",
         "cataloguePublished": "Catalogue publié sur {label} : {changes}.",
         "catalogueNew": "{count} nouveau produit | {count} nouveaux produits",
         "catalogueUpdated": "{count} mis à jour | {count} mis à jour",

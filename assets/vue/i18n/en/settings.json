@@ -141,7 +141,7 @@
         "publishReferencesMessage": "Each linked listing gets its reference as SKU; prices, titles, stock and photos do not change.",
         "referencesPublished": "{label}: {updated} listing updated ({linked} linked items). | {label}: {updated} listings updated ({linked} linked items).",
         "publishCatalogue": "Publish the catalogue",
-        "publishCatalogueMessage": "{label}'s catalogue is replaced by MossyTrunk's; new products arrive hidden.",
+        "publishCatalogueMessage": "{label}'s catalogue is replaced by MossyTrunk's; new products arrive hidden. Upcoming events are sent too.",
         "cataloguePublished": "Catalogue published to {label}: {changes}.",
         "catalogueNew": "{count} new product | {count} new products",
         "catalogueUpdated": "{count} updated | {count} updated",
