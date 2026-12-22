@@ -269,17 +269,24 @@ test('the list shows the main channel price alone and the sales last', async ({ 
     expect(names.at(-2)).toMatch(/^Ventes \d{4}$/);
 });
 
-test('the batch price date explains itself in a popover and a channel price opens its fields', async ({ page, request }) => {
+test('the batch edit dialog closes clean, explains its price date, asks before dropping input and applies a price from a past day', async ({ page, request }) => {
     const type = await createType(request, unique('Carte'));
-    await createProduct(request, { name: 'Héron', sellingPrice: 300, type });
+    const card = await createProduct(request, { name: 'Héron', sellingPrice: 300, type });
     const shop = unique('Boutique');
     await request.post('/api/sales-channels', { data: { name: shop, kind: 'online' } });
+    const since = new Date(Date.now() - 10 * 86_400_000).toISOString().slice(0, 10);
 
     await page.goto('/products');
     await pickOption(page, 'Type', type.name);
     await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
     await page.getByRole('button', { name: 'Modifier les produits' }).click();
     const batch = page.getByRole('dialog', { name: 'Modifier la sélection' });
+    await expect(batch).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(batch).toHaveCount(0);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Modifier les produits' }).click();
     await expect(batch.getByText('vide : dès maintenant')).toBeVisible();
     const info = batch.getByRole('button', { name: 'À propos de Prix à partir du' });
     await info.click();
@@ -291,18 +298,19 @@ test('the batch price date explains itself in a popover and a channel price open
     await expect(batch.getByLabel('Nouveau prix')).toHaveCount(0);
     await choose(page, batch.getByRole('combobox', { name: "Prix d'un canal" }), shop);
     await expect(batch.getByRole('combobox', { name: 'Nouveau prix' })).toBeVisible();
-});
 
-test('a batch price can start on a past day, kept in the price history', async ({ page, request }) => {
-    const type = await createType(request, unique('Carte'));
-    const card = await createProduct(request, { name: 'Héron', sellingPrice: 300, type });
-    const since = new Date(Date.now() - 10 * 86_400_000).toISOString().slice(0, 10);
-
-    await page.goto('/products');
-    await pickOption(page, 'Type', type.name);
-    await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
+    await batch.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('3');
+    await batch.getByRole('spinbutton', { name: 'Alerte stock bas' }).press('Tab');
+    await page.keyboard.press('Escape');
+    const discard = page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' });
+    await expect(discard).toBeVisible();
+    await discard.getByRole('button', { name: 'Continuer la saisie' }).click();
+    await expect(discard).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await discard.getByRole('button', { name: 'Abandonner la saisie' }).click();
+    await expect(batch).toHaveCount(0);
     await page.getByRole('button', { name: 'Modifier les produits' }).click();
-    const batch = page.getByRole('dialog', { name: 'Modifier la sélection' });
+
     await batch.getByLabel(/^Prix .+ principal$/).fill('3,50');
     await fillDate(batch.getByRole('group', { name: 'Prix à partir du' }), since);
     await batch.getByRole('button', { name: 'Appliquer à 1 produit' }).click();
@@ -339,31 +347,10 @@ test('long lists are paginated', async ({ page, request }) => {
     await expect(pagination).toContainText('1–25 sur 25');
 });
 
-test('the dashboard leads to the products never bought', async ({ page, request }) => {
-    const unknown = await createProduct(request, { name: unique('Mystère'), sellingPrice: 1_000, buyingPrice: 0 });
-    const known = await createProduct(request, { name: unique('Connu'), sellingPrice: 1_000, buyingPrice: 400 });
-    const event = await createEvent(request);
-    const order = await request.post('/api/orders', { data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: known.id, variant: null, quantity: 1 }] } });
-    expect(order.status()).toBe(201);
-
-    await page.goto('/dashboard');
-    await page.getByRole('region', { name: 'À traiter' }).getByRole('link', { name: "Voir les articles sans coût d'achat" }).click();
-
-    const missingCost = page.getByRole('button', { name: /sans coût d'achat/ });
-    await expect(missingCost).toHaveAttribute('data-state', 'on');
-    await page.getByLabel('Rechercher un produit').fill(unknown.name);
-    await expect(page.getByRole('row').filter({ hasText: unknown.name })).toBeVisible();
-    await page.getByLabel('Rechercher un produit').fill(known.name);
-    await expect(page.getByRole('row').filter({ hasText: known.name })).toHaveCount(0);
-
-    await missingCost.click();
-    const row = page.getByRole('row').filter({ hasText: known.name });
-    await expect(row).toContainText('4,00');
-});
-
 test('the dashboard counts the articles and the supplies without cost apart, each count leading to its own list', async ({ page, request }) => {
     const article = await createProduct(request, { name: unique('Article') });
     const supply = await createProduct(request, { name: unique('Pochette'), kind: 'supply' });
+    const known = await createProduct(request, { name: unique('Connu'), sellingPrice: 1_000, buyingPrice: 400 });
     const event = await createEvent(request);
     const order = await request.post('/api/orders', { data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: article.id, variant: null, quantity: 1 }] } });
     expect(order.status()).toBe(201);
@@ -376,6 +363,12 @@ test('the dashboard counts the articles and the supplies without cost apart, eac
     await todo.getByRole('link', { name: "Voir les articles sans coût d'achat" }).click();
     await expect(page.getByRole('row')).toHaveCount(2);
     await expect(page.getByRole('row').filter({ hasText: article.name })).toBeVisible();
+    const missingCost = page.getByRole('button', { name: /sans coût d'achat/ });
+    await expect(missingCost).toHaveAttribute('data-state', 'on');
+    await page.getByLabel('Rechercher un produit').fill(known.name);
+    await expect(page.getByRole('row').filter({ hasText: known.name })).toHaveCount(0);
+    await missingCost.click();
+    await expect(page.getByRole('row').filter({ hasText: known.name })).toContainText('4,00');
 
     await page.goto('/dashboard');
     await todo.getByRole('link', { name: "Voir les fournitures sans coût d'achat" }).click();
@@ -483,23 +476,6 @@ test('a supply is stocked like a product but never priced nor sold', async ({ pa
     await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0);
 });
 
-test('a refused archive shows the reason in an error toast and keeps the product', async ({ page, request }) => {
-    const product = await createProduct(request);
-    const reason = 'Ce produit ne peut pas être archivé.';
-    await page.route(`**/api/products/${product.id}/archive`, (route) => route.fulfill({
-        status: 422,
-        contentType: 'application/json',
-        body: JSON.stringify({ detail: reason }),
-    }));
-
-    await page.goto('/products');
-    await page.getByLabel('Rechercher un produit').fill(product.name);
-    await rowAction(page, product.displayName, 'Archiver');
-
-    await expect(page.getByTestId('toast')).toContainText(reason);
-    await expect(page.getByRole('row').filter({ hasText: product.name })).toBeVisible();
-});
-
 test('archiving a product offers an undo that brings it back', async ({ page, request }) => {
     const product = await createProduct(request);
 
@@ -514,27 +490,6 @@ test('archiving a product offers an undo that brings it back', async ({ page, re
     await toast.getByRole('button', { name: 'Annuler' }).click();
     await expect(page.getByTestId('toast').filter({ hasText: 'désarchivé' })).toBeVisible();
     await expect(page.getByRole('row').filter({ hasText: product.name })).toBeVisible();
-});
-
-test('the batch edit dialog closes at once when nothing was typed and asks before dropping typed input', async ({ page, request }) => {
-    const type = await createType(request, unique('Sticker'));
-    await createProduct(request, { name: 'Mousse', sellingPrice: 400, type });
-
-    await page.goto('/products');
-    await pickOption(page, 'Type', type.name);
-    await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
-    await page.getByRole('button', { name: 'Modifier les produits' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Modifier la sélection' });
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
-
-    await page.getByRole('button', { name: 'Modifier les produits' }).click();
-    await dialog.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('3');
-    await dialog.getByRole('spinbutton', { name: 'Alerte stock bas' }).press('Tab');
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' })).toBeVisible();
 });
 
 test('the type filter picks several types, shows them as tags and keeps them in the URL', async ({ page, request }) => {

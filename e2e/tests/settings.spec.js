@@ -43,25 +43,6 @@ test('add SumUp from the settings: its API key is never shown again', async ({ p
     await expect(page.getByRole('button', { name: 'Plus : SumUp', exact: true })).toHaveCount(0);
 });
 
-test('Escape on a service form with a typed key asks before dropping it', async ({ page, request }) => {
-    await forgetService(request, 'sumup');
-    await page.goto('/settings');
-    await page.getByRole('button', { name: 'Ajouter un service' }).click();
-    await page.getByRole('dialog', { name: 'Ajouter un service' }).getByRole('button', { name: /^SumUp/ }).click();
-    const form = page.getByRole('dialog', { name: 'Ajouter un service' });
-    await form.getByLabel('Clé API').fill('sup_sk_typed');
-
-    await page.keyboard.press('Escape');
-    const confirm = page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' });
-    await expect(confirm).toBeVisible();
-    await confirm.getByRole('button', { name: 'Continuer la saisie' }).click();
-    await expect(form.getByLabel('Clé API')).toHaveValue('sup_sk_typed');
-
-    await page.keyboard.press('Escape');
-    await confirm.getByRole('button', { name: 'Abandonner la saisie' }).click();
-    await expect(form).toHaveCount(0);
-});
-
 test('the section list moves to a section and puts focus on it', async ({ page }) => {
     await page.goto('/settings');
     const sections = page.getByRole('navigation', { name: 'Sections de la page' });

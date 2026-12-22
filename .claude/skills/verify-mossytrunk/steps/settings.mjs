@@ -46,8 +46,14 @@ export default async ({ page, shot }) => {
     await page.getByRole('menuitem', { name: 'Articles', exact: true }).click();
     await page.getByRole('dialog').first().waitFor();
     await shot('items-linker');
+    await page.getByRole('dialog').getByRole('button', { name: 'Associer', exact: true }).first().click();
+    await page.getByRole('dialog').getByRole('checkbox', { name: 'Article hors catalogue' }).click();
     await page.keyboard.press('Escape');
+    await guard.waitFor();
+    await shot('items-linker-discard-guard');
+    await guard.getByRole('button', { name: 'Abandonner la saisie' }).click();
     await page.getByRole('dialog').first().waitFor({ state: 'hidden' });
+    console.log('proof: item link form changed, guarded with Esc, discarded');
 
     const references = page.getByRole('region', { name: 'Références' });
     const editFormat = async (template) => {
@@ -94,6 +100,18 @@ export default async ({ page, shot }) => {
     console.log(`proof: planning margin ${original} saved as ${original + 2} and read back after reload`);
     await setMargin(original);
     console.log(`proof: planning margin restored to ${original}`);
+
+    await margin.fill(String(original + 1));
+    await margin.press('Tab');
+    const prompted = page.waitForEvent('dialog');
+    const click = page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Produits', exact: true }).click();
+    const prompt = await prompted;
+    check(prompt.message().includes('Abandonner la saisie ?'), `unexpected prompt "${prompt.message()}"`);
+    await prompt.dismiss();
+    await click;
+    check(new URL(page.url()).pathname === '/settings', 'left the settings with an unsaved margin');
+    await setMargin(original);
+    console.log('proof: an unsaved planning margin asks before leaving, and stays when refused');
 
     await page.getByRole('radio', { name: 'Fjord' }).click();
     await toast('Apparence enregistrée.');

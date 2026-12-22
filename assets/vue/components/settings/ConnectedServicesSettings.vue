@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import EmptyState from '../ui/EmptyState.vue';
-import BaseModal from '../ui/BaseModal.vue';
+import FormModal from '../ui/FormModal.vue';
 import ExternalItemLinker from '../import/ExternalItemLinker.vue';
 import ImportProblem from '../import/ImportProblem.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
@@ -64,7 +64,7 @@ const { importingCatalogue, onImportCatalogue, onPublishCatalogue, onPublishRefe
         :update="services.update"
         @saved="onSaved"
     />
-    <BaseModal v-model:open="linkerOpen" size="lg" :context="linking?.service.label" :title="t('settings.connected.items')">
+    <FormModal v-model:open="linkerOpen" size="lg" :context="linking?.service.label" :title="t('settings.connected.items')">
         <ExternalItemLinker
             v-if="linking"
             :label="linking.service.label"
@@ -76,7 +76,7 @@ const { importingCatalogue, onImportCatalogue, onPublishCatalogue, onPublishRefe
             @linked="onItemLinked(linking, $event)"
             @reimport="reimport(linking)"
         />
-    </BaseModal>
+    </FormModal>
 </template>
 
 <style scoped>

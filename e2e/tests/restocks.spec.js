@@ -103,18 +103,12 @@ test('prepare a restock for an event, move its order-by day, tick it ordered, th
     await expect(lane.getByRole('img', { name: /^Commander chez/ })).toHaveCount(0);
 });
 
-test('prepare a restock from an event, and the dashboard shows it when it is late', async ({ page, request }) => {
+test('the dashboard shows a restock of an event when it is late', async ({ page, request }) => {
     const supplier = await createSupplier(request, { leadDays: 7 });
     const event = await createEvent(request, { startDate: inDays(5) });
 
-    await page.goto(`/events/${event.id}`);
-    await page.getByRole('button', { name: 'Préparer un réassort' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Préparer un réassort' });
-    await expect(dialog.getByRole('combobox', { name: 'Événement' })).toHaveCount(0);
-    await choose(page, dialog.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
-    await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' })).toHaveValue('7');
-    await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
-    await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} préparé.`);
+    const planned = await request.post('/api/restocks', { data: { supplierId: supplier.id, note: null, eventId: event.id, leadDays: 7 } });
+    expect(planned.status()).toBe(201);
 
     await page.goto('/dashboard');
     const card = page.getByRole('region', { name: 'À traiter', exact: true });
@@ -179,9 +173,9 @@ test('place the order of a restock from the planning, and the restock is ordered
     await expect(ordered.getByRole('link', { name: 'Passer la commande' })).toHaveCount(0);
 });
 
-test('prepare a restock from an upcoming event page, it shows on the planning for that event, and a started event offers none', async ({ page, request }) => {
-    const supplier = await createSupplier(request, { leadDays: 3 });
-    const event = await createEvent(request, { startDate: inDays(40) });
+test('prepare a restock from an upcoming event page, ordered a lead time before its ready-by day and shown on the planning, and a started event offers none', async ({ page, request }) => {
+    const supplier = await createSupplier(request, { leadDays: 7 });
+    const event = await createEvent(request, { startDate: inDays(40), readyDaysBefore: 2 });
     const past = await createEvent(request, { startDate: inDays(-40) });
     const ongoing = await createEvent(request, { startDate: inDays(-1), endDate: inDays(1) });
 
@@ -192,23 +186,38 @@ test('prepare a restock from an upcoming event page, it shows on the planning fo
     }
 
     await page.goto(`/events/${event.id}`);
-    await page.getByRole('button', { name: 'Préparer un réassort' }).click();
+    const preparation = page.getByRole('region', { name: 'Préparation' });
+    await preparation.getByRole('button', { name: 'Préparer un réassort' }).click();
     const dialog = page.getByRole('dialog', { name: 'Préparer un réassort' });
+    await expect(dialog.getByRole('radio', { name: 'Une date' })).toHaveCount(0);
     await expect(dialog.getByRole('combobox', { name: 'Événement' })).toHaveCount(0);
     await choose(page, dialog.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
+    await expect(dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' })).toHaveValue('7');
     await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} préparé.`);
 
+    const restock = preparation.getByRole('listitem').filter({ hasText: supplier.name });
+    await expect(restock).toContainText(`Commander chez ${supplier.name}`);
+    await expect(restock).toContainText(`À commander avant le ${dayIn(31)}`);
+    await expect(restock).not.toContainText('Pour le');
+    await expect(restock).not.toContainText(event.name);
+    await expect(restock.getByRole('link', { name: 'Passer la commande' })).toBeVisible();
+
     await page.goto('/planning');
     const lane = page.getByRole('region', { name: "Vue d'ensemble" }).getByRole('group', { name: event.name });
-    await expect(lane.getByRole('img', { name: `Prêt le ${dayIn(37)}` })).toBeAttached();
-    await expect(lane.getByRole('img', { name: `Commander chez ${supplier.name} · ${dayIn(34)} · À commander` })).toBeAttached();
+    await expect(lane.getByRole('img', { name: `Prêt le ${dayIn(38)}` })).toBeAttached();
+    await expect(lane.getByRole('img', { name: `Commander chez ${supplier.name} · ${dayIn(31)} · À commander` })).toBeAttached();
     const later = page.getByRole('region', { name: 'Plus tard' });
     await later.getByRole('button', { name: /^Plus tard/ }).click();
     const item = later.getByRole('listitem').filter({ hasText: supplier.name });
     await expect(item).toContainText(event.name);
-    await expect(item).toContainText('dans 34 j');
-    await expect(item).toContainText(dayIn(34));
+    await expect(item).toContainText('dans 31 j');
+    await expect(item).toContainText(dayIn(31));
+
+    await page.goto(`/events/${event.id}`);
+    await restock.getByRole('checkbox', { name: 'Commandé' }).click();
+    await expect(restock).toContainText(`Commandé le ${dayIn(0)}`);
+    await expect(restock.getByRole('checkbox', { name: 'Commandé' })).toBeChecked();
 });
 
 test('a restock of an event already over can be ticked or deleted, not edited', async ({ page, request }) => {

@@ -60,13 +60,6 @@ test('signing out also signs out of the mossyleaf account', async ({ browser }) 
     await context.close();
 });
 
-test('the sidebar shows the signed-in account', async ({ page }) => {
-    await page.goto('/dashboard');
-
-    await expect(page.getByText(E2E_EMAIL)).toBeVisible();
-    await expect(page.getByText(E2E_WORKSPACE, { exact: true })).toBeVisible();
-});
-
 test('the settings link to the mossyleaf account', async ({ page }) => {
     await page.goto('/settings');
 

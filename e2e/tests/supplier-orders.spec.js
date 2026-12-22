@@ -401,7 +401,7 @@ test('lines are grouped, completed and released with checkboxes, saved, and come
     await expect(moneyOf(edit, 'Prix du groupe')).toHaveValue(/100,00/);
 });
 
-test('on a phone the supplier order form shows whole product names with its actions in view', async ({ page, request }) => {
+test('on a phone the supplier order form shows whole product names with its actions in view, and its line fields show what they are there and on desktop', async ({ page, request }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
     const product = await createProduct(request, { name: unique('Autocollant holographique') });
@@ -419,9 +419,23 @@ test('on a phone the supplier order form shows whole product names with its acti
     expect(await label.evaluate((cell) => cell.scrollWidth <= cell.clientWidth)).toBe(true);
     await expectFieldsApart([form.getByRole('spinbutton', { name: `Quantité de ${product.name}` }), moneyOf(form, `Prix total de ${product.name}`)]);
     await expect(dialog.getByRole('button', { name: 'Passer la commande' })).toBeInViewport();
+    const quantity = form.getByRole('spinbutton', { name: `Quantité de ${product.name}` });
+    const price = moneyOf(form, `Prix total de ${product.name}`);
+    const rows = form.locator('.supplier-order-rows');
+    const visibleTexts = { desktop: rows.locator('.supplier-order-rows__heading'), phone: rows.locator('.supplier-order-rows__caption') };
+    for (const [size, titles] of Object.entries(visibleTexts)) {
+        await page.setViewportSize(SIZES[size]);
+        await expect(quantity).toBeVisible();
+        await expect(price).toBeVisible();
+        await expect(titles.getByText('Quantité', { exact: true })).toBeVisible();
+        await expect(titles.getByText('Prix total', { exact: true })).toBeVisible();
+    }
+    await page.setViewportSize(SIZES.desktop);
+    await expectHeadingOver(rows.locator('.supplier-order-rows__heading--quantity'), quantity);
+    await expectHeadingOver(rows.locator('.supplier-order-rows__heading--price'), price);
 });
 
-test('on a phone a received supplier order with a group fits its sheet without scrolling sideways', async ({ page, request }) => {
+test('on a phone a received supplier order with a group fits its sheet without scrolling sideways, and its received quantity shows what it is there and on desktop', async ({ page, request }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
     const [fox, wolf] = await Promise.all(['Renard holographique', 'Loup holographique'].map((name) => createProduct(request, { name: unique(name) })));
@@ -452,59 +466,15 @@ test('on a phone a received supplier order with a group fits its sheet without s
         moneyOf(dialog, `Prix total de ${fox.name}`),
     ]);
     await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeInViewport();
-});
-
-test('the quantity and price fields of a line show what they are on desktop and on a phone', async ({ page, request }) => {
-    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
-    const product = await createProduct(request, { name: unique('Autocollant') });
-
-    await page.goto('/supplier-orders');
-    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
-    const form = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).locator('form').first();
-    await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
-    await choose(page, form.getByRole('combobox', { name: 'Produit' }), product.name);
-    await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
-
-    const quantity = form.getByRole('spinbutton', { name: `Quantité de ${product.name}` });
-    const price = moneyOf(form, `Prix total de ${product.name}`);
-    const rows = form.locator('.supplier-order-rows');
-    const visibleTexts = { desktop: rows.locator('.supplier-order-rows__heading'), phone: rows.locator('.supplier-order-rows__caption') };
-    for (const [size, titles] of Object.entries(visibleTexts)) {
-        await page.setViewportSize(SIZES[size]);
-        await expect(quantity).toBeVisible();
-        await expect(price).toBeVisible();
-        await expect(titles.getByText('Quantité', { exact: true })).toBeVisible();
-        await expect(titles.getByText('Prix total', { exact: true })).toBeVisible();
-    }
-    await page.setViewportSize(SIZES.desktop);
-    await expectHeadingOver(rows.locator('.supplier-order-rows__heading--quantity'), quantity);
-    await expectHeadingOver(rows.locator('.supplier-order-rows__heading--price'), price);
-});
-
-test('the received quantity of a line of a received order shows what it is on desktop and on a phone', async ({ page, request }) => {
-    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Atelier') } })).json();
-    const product = await createProduct(request, { name: unique('Autocollant') });
-    const order = await (await request.post('/api/supplier-orders', { data: {
-        supplierId: supplier.id,
-        orderedOn: '2026-09-01',
-        receivedOn: '2026-09-05',
-        lines: [{ productId: product.id, variant: null, quantity: 10, totalPrice: 500, received: 10 }],
-    } })).json();
-    const { lines } = await (await request.get(`/api/supplier-orders/${order.id}`)).json();
-    await request.post(`/api/supplier-orders/${order.id}/reception`, { data: { lines: lines.map((line) => ({ lineId: line.id, received: 10 })) } });
-
-    await page.goto(`/supplier-orders/${order.id}`);
-    await page.getByRole('button', { name: 'Modifier' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Modifier la commande fournisseur' });
-    const quantity = dialog.getByRole('spinbutton', { name: `Quantité de ${product.name}` });
-    const received = dialog.getByRole('spinbutton', { name: `Quantité reçue de ${product.name}` });
-    const price = moneyOf(dialog, `Prix total de ${product.name}`);
+    const quantity = dialog.getByRole('spinbutton', { name: `Quantité de ${fox.name}` });
+    const received = dialog.getByRole('spinbutton', { name: `Quantité reçue de ${fox.name}` });
+    const price = moneyOf(dialog, `Prix total de ${fox.name}`);
     const rows = dialog.locator('.supplier-order-rows');
     const visibleTexts = { desktop: rows.locator('.supplier-order-rows__heading'), phone: rows.locator('.supplier-order-rows__caption') };
     for (const [size, titles] of Object.entries(visibleTexts)) {
         await page.setViewportSize(SIZES[size]);
         await expect(received).toBeVisible();
-        for (const text of ['Quantité', 'Reçu', 'Prix total']) await expect(titles.getByText(text, { exact: true })).toBeVisible();
+        for (const text of ['Quantité', 'Reçu', 'Prix total']) await expect(titles.getByText(text, { exact: true }).first()).toBeVisible();
     }
     await page.setViewportSize(SIZES.desktop);
     await expectHeadingOver(rows.locator('.supplier-order-rows__heading--quantity'), quantity);

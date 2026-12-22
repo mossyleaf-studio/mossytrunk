@@ -14,6 +14,7 @@ test('dashboard shows the results of a year, month by month', async ({ page, req
 
     await page.goto('/');
     await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Carnet de bord' })).toBeVisible();
     await choose(page, page.getByRole('combobox', { name: 'Année' }), '2035');
 
     await expect(page.getByTestId('year-result')).toHaveText(/42,20/);

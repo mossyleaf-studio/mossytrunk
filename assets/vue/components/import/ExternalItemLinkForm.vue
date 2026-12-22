@@ -9,6 +9,7 @@ import FormSection from '../ui/FormSection.vue';
 import OrderDraftLines from '../orders/OrderDraftLines.vue';
 import OrderLinePicker from '../orders/OrderLinePicker.vue';
 import { useDraftLines } from '../../composables/useOrderDraft.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const props = defineProps({
@@ -24,6 +25,8 @@ const outsideCatalogue = ref(props.item.outsideCatalogue);
 const hintId = useId();
 
 props.item.components.forEach(({ productId, variant, quantity }) => draft.add({ productId, variant, quantity }));
+const dirty = ref(false);
+useFormDirty(dirty, () => [draft.requested(), outsideCatalogue.value]);
 
 async function onSubmit() {
     await run(async () => {

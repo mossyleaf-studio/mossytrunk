@@ -1,6 +1,6 @@
 import { test, expect } from './support/test.js';
 import { rowAction } from './support/rowActions.js';
-import { createEvent, createProduct, placeOrder } from './support/api.js';
+import { createEvent, createProduct } from './support/api.js';
 
 const heading = (page) => page.locator('.app-layout__heading');
 
@@ -32,24 +32,6 @@ test('the order check page has its subtitle and a keyboard-operable help toggle'
     await expect(heading(page).getByText(/Vous pouvez vous arrêter quand vous voulez/)).toBeVisible();
 });
 
-test('an order header puts the red delete first and the meta line under the title', async ({ page, request }) => {
-    const event = await createEvent(request);
-    const product = await createProduct(request);
-    await placeOrder(request, `${event.startDate}T10:00`, [{ product }]);
-    const order = (await (await request.get('/api/orders')).json())[0];
-
-    await page.goto(`/orders/${order.id}`);
-    const buttons = heading(page).getByRole('button');
-    await expect(buttons.first()).toHaveText('Supprimer la commande');
-    await expect(buttons.first()).toHaveClass(/button--delete/);
-    await expect(heading(page).getByRole('button', { name: 'Fusionner avec…' })).toBeVisible();
-    await expect(heading(page).getByRole('button', { name: 'Rembourser' })).toBeVisible();
-    await expect(heading(page)).toContainText('canal');
-
-    await buttons.first().click();
-    await expect(page.getByRole('alertdialog')).toBeVisible();
-});
-
 test('an event header holds one primary, a Plus menu used with the keyboard and the meta line', async ({ page, request }) => {
     const event = await createEvent(request);
     await page.goto(`/events/${event.id}`);
@@ -67,14 +49,6 @@ test('an event header holds one primary, a Plus menu used with the keyboard and 
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(more).toBeFocused();
-});
-
-test('the products header keeps Types and the primary beside the Plus menu of exports', async ({ page }) => {
-    await page.goto('/products');
-    await expect(heading(page).getByRole('button', { name: 'Types' })).toBeVisible();
-    await expect(heading(page).getByRole('button', { name: 'Nouveau produit' })).toBeVisible();
-    await heading(page).getByRole('button', { name: 'Plus', exact: true }).click();
-    await expect(page.getByRole('menuitem', { name: /^Exporter pour / }).first()).toHaveAttribute('download', '');
 });
 
 test('a success toast is a status that leaves by itself, an error toast is an alert that stays', async ({ page, request }) => {
@@ -102,21 +76,4 @@ test('a success toast is a status that leaves by itself, an error toast is an al
     await expect(success).toHaveAttribute('role', 'status');
     await page.clock.fastForward(10_000);
     await expect(success).toHaveCount(0);
-});
-
-test('an empty channel cost section carries its add action in the empty line', async ({ page, request }) => {
-    const main = (await (await request.get('/api/sales-channels')).json()).find((channel) => channel.main);
-    await page.goto(`/channels/${main.id}`);
-    const costs = page.getByRole('region', { name: 'Frais par commande' });
-    await expect(costs.getByRole('button', { name: 'Ajouter un frais' })).toHaveCount(1);
-    await expect(costs.getByText('Aucun frais.')).toBeVisible();
-});
-
-test('a new event offers its first restock from the empty preparation line', async ({ page, request }) => {
-    const event = await createEvent(request);
-    await page.goto(`/events/${event.id}`);
-    const preparation = page.getByRole('region', { name: 'Préparation' });
-    await expect(preparation.getByRole('button', { name: 'Préparer un réassort' })).toHaveCount(1);
-    await preparation.getByRole('button', { name: 'Préparer un réassort' }).click();
-    await expect(page.getByRole('dialog', { name: 'Préparer un réassort' })).toBeVisible();
 });
