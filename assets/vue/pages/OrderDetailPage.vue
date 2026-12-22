@@ -177,6 +177,32 @@ onMounted(reload);
                             <a :href="`/channels/${order.channelId}`">{{ t('orders.supplies.noneOnChannel', { channel: order.channelName }) }}</a>
                         </p>
                     </BaseCard>
+                </div>
+                <div class="order-detail-page__side">
+                    <BaseCard class="order-detail-page__summary" :aria-label="t('orders.detail.summary')">
+                        <OrderTotals
+                            :subtotal="order.subtotal"
+                            :discounts="order.discounts"
+                            :shipping="order.shipping"
+                            :total="order.total"
+                            link-rules
+                            :withdrawable="!order.refundedAt"
+                            @withdraw="onDiscountWithdrawn"
+                        >
+                            <template v-if="!order.refundedAt && offeredDiscounts.length" #add>
+                                <BaseButton variant="ghost" @click="discountOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.discounts.add') }}</BaseButton>
+                            </template>
+                        </OrderTotals>
+                        <OrderMargin
+                            :cost-of-goods="order.costOfGoods"
+                            :supplies-cost="order.suppliesCost"
+                            :charges="order.charges"
+                            :postage="order.postage"
+                            :postage-editable="order.channelId !== null"
+                            :margin="order.margin"
+                            @edit-postage="postageOpen = true"
+                        />
+                    </BaseCard>
                     <BaseCard v-if="order.note" :title="t('orders.note.title')">
                         <template #actions>
                             <IconButton :icon="Pencil" :label="t('orders.note.edit')" @click="noteOpen = true" />
@@ -185,30 +211,6 @@ onMounted(reload);
                     </BaseCard>
                     <BaseButton v-else variant="ghost" class="order-detail-page__comment" @click="noteOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.note.add') }}</BaseButton>
                 </div>
-                <BaseCard class="order-detail-page__summary" :aria-label="t('orders.detail.summary')">
-                    <OrderTotals
-                        :subtotal="order.subtotal"
-                        :discounts="order.discounts"
-                        :shipping="order.shipping"
-                        :total="order.total"
-                        link-rules
-                        :withdrawable="!order.refundedAt"
-                        @withdraw="onDiscountWithdrawn"
-                    >
-                        <template v-if="!order.refundedAt && offeredDiscounts.length" #add>
-                            <BaseButton variant="ghost" @click="discountOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.discounts.add') }}</BaseButton>
-                        </template>
-                    </OrderTotals>
-                    <OrderMargin
-                        :cost-of-goods="order.costOfGoods"
-                        :supplies-cost="order.suppliesCost"
-                        :charges="order.charges"
-                        :postage="order.postage"
-                        :postage-editable="order.channelId !== null"
-                        :margin="order.margin"
-                        @edit-postage="postageOpen = true"
-                    />
-                </BaseCard>
             </div>
         </div>
 
@@ -240,8 +242,8 @@ onMounted(reload);
 .order-detail-page { display: flex; flex-direction: column; gap: var(--space-4); }
 .order-detail-page__grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-4); align-items: start; }
 .order-detail-page__hint { margin: var(--space-2) 0 0; color: var(--color-muted); font-size: var(--font-size-md); }
-.order-detail-page__note { margin: 0; white-space: pre-line; }
-.order-detail-page__main, .order-detail-page__summary { display: flex; flex-direction: column; gap: var(--space-4); }
+.order-detail-page__note { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-style: italic; }
+.order-detail-page__main, .order-detail-page__side, .order-detail-page__summary { display: flex; flex-direction: column; gap: var(--space-4); }
 .order-detail-page__meta { color: var(--color-muted); font-size: var(--font-size-md); }
 .order-detail-page__comment { align-self: flex-start; }
 

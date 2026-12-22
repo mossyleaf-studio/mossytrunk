@@ -112,7 +112,23 @@ test('place a gift on a channel without events with a comment, then edit the com
     await dialog.getByLabel('Commentaire').fill('Cadeau pour Paul');
     await dialog.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Commentaire enregistré.');
-    await expect(page.getByRole('region', { name: 'Commentaire' })).toContainText('Cadeau pour Paul');
+    const comment = page.getByRole('region', { name: 'Commentaire' });
+    await expect(comment).toContainText('Cadeau pour Paul');
+    await expect(comment.getByText('Cadeau pour Paul')).toHaveCSS('font-style', 'italic');
+
+    const summary = await page.getByRole('region', { name: 'Récapitulatif' }).boundingBox();
+    const isUnderSummary = async (block) => {
+        const box = await block.boundingBox();
+        expect(box.x).toBe(summary.x);
+        expect(box.y).toBeGreaterThan(summary.y + summary.height);
+    };
+    await isUnderSummary(comment);
+
+    await page.getByRole('button', { name: 'Modifier le commentaire' }).click();
+    await dialog.getByLabel('Commentaire').fill('');
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(comment).toHaveCount(0);
+    await isUnderSummary(page.getByRole('button', { name: 'Ajouter un commentaire' }));
 });
 
 test('search orders by number, date and time', async ({ page, request }) => {
