@@ -1,7 +1,8 @@
 import { test, expect } from './support/test.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
-import { createEvent, createProduct } from './support/api.js';
+import { fillDateRange } from './support/date.js';
+import { createEvent, createProduct, planCollectionOn } from './support/api.js';
 
 const shortDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
@@ -220,19 +221,40 @@ test('prepare a restock from an upcoming event page, ordered a lead time before 
     await expect(restock.getByRole('checkbox', { name: 'Commandé' })).toBeChecked();
 });
 
-test('a restock of an event already over can be ticked or deleted, not edited', async ({ page, request }) => {
+test('an ongoing event keeps its restocks, and once past shows no preparation and does not ask for it', async ({ page, request }) => {
     const supplier = await createSupplier(request, { leadDays: 3 });
     const event = await createEvent(request, { startDate: inDays(20) });
     const planned = await request.post('/api/restocks', { data: { supplierId: supplier.id, note: null, eventId: event.id, leadDays: 3 } });
     expect(planned.status()).toBe(201);
-    const moved = await request.put(`/api/events/${event.id}`, { data: { name: event.name, location: 'Lyon', startDate: inDays(-20), endDate: inDays(-20), readyDaysBefore: null } });
+    await planCollectionOn(request, event, [{ label: 'Dessins', days: 3 }]);
+    const moved = await request.put(`/api/events/${event.id}`, { data: { name: event.name, location: 'Lyon', startDate: inDays(-1), endDate: inDays(1), readyDaysBefore: null } });
     expect(moved.ok()).toBe(true);
 
     await page.goto(`/events/${event.id}`);
-    const row = page.getByRole('region', { name: 'Préparation' }).getByRole('listitem').filter({ hasText: supplier.name });
+    const preparation = page.getByRole('region', { name: 'Préparation' });
+    const row = preparation.getByRole('listitem').filter({ hasText: supplier.name });
     await expect(row.getByRole('checkbox', { name: 'Commandé' })).toBeVisible();
     await expect(row.getByRole('button', { name: 'Supprimer le réassort' })).toBeVisible();
     await expect(row.getByRole('button', { name: 'Modifier le réassort' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Modifier', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: "Modifier l'événement" });
+    await fillDateRange(dialog.getByRole('group', { name: 'Dates', exact: true }), inDays(-20), inDays(-20));
+    await dialog.getByRole('button', { name: "Enregistrer l'événement", exact: true }).click();
+    await expect(page.getByTestId('toast').last()).toContainText(`Événement « ${event.name} » mis à jour.`);
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: event.name })).toBeVisible();
+    await expect(preparation).toHaveCount(0);
+
+    const asked = [];
+    page.on('request', (sent) => {
+        if (sent.url().includes('/preparation')) asked.push(sent.url());
+    });
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: event.name })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(preparation).toHaveCount(0);
+    expect(asked).toEqual([]);
 });
 
 test('a restock needs an upcoming event and a lead time', async ({ page, request }) => {
