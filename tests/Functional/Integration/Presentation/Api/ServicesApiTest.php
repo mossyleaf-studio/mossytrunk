@@ -358,7 +358,7 @@ final class ServicesApiTest extends WebTestCase
         $report = Json::decode((string) $client->getResponse()->getContent());
         self::assertSame([1, 1], [Json::at($report, 'sales', 'ordersImported'), Json::at($report, 'sales', 'ordersWaitingForItems')]);
         self::assertSame(1, Json::at($report, 'catalogue', 'products'));
-        self::assertSame(['WEB-STICKER' => 0], self::stockSent());
+        self::assertSame([['WEB-STICKER' => 0], ['ML-7K2P-9QXA']], [self::stockSent(), self::getContainer()->get(FakeWebsiteGateway::class)->leftOut()]);
     }
 
     public function testAServiceThatPublishesNoCatalogueImportsNothingEither(): void

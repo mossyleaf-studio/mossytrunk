@@ -29,6 +29,9 @@ final class FakeWebsiteGateway implements WebsiteGateway, ResetInterface
     /** @var list<UpcomingEvent> */
     private array $events = [];
 
+    /** @var list<string> */
+    private array $leftOut = [];
+
     private int $calls = 0;
 
     public function __construct(
@@ -43,6 +46,7 @@ final class FakeWebsiteGateway implements WebsiteGateway, ResetInterface
         $this->orders = null;
         $this->published = [];
         $this->events = [];
+        $this->leftOut = [];
         $this->calls = 0;
     }
 
@@ -74,7 +78,7 @@ final class FakeWebsiteGateway implements WebsiteGateway, ResetInterface
         return $this->mapper->sales(Json::object($payload)['orders'] ?? null);
     }
 
-    public function replaceCatalogue(WebsiteAccess $access, array $products, array $events): CatalogueChanges
+    public function replaceCatalogue(WebsiteAccess $access, array $products, array $events, array $leftOut): CatalogueChanges
     {
         ++$this->calls;
         if (self::REFUSING_HOST === $access->host()) {
@@ -84,6 +88,7 @@ final class FakeWebsiteGateway implements WebsiteGateway, ResetInterface
         $sent = array_column($products, 'id');
         $this->published = $products;
         $this->events = $events;
+        $this->leftOut = $leftOut;
 
         return new CatalogueChanges(\count(array_diff($sent, $known)), \count(array_intersect($sent, $known)), \count(array_diff($known, $sent)));
     }
@@ -102,5 +107,13 @@ final class FakeWebsiteGateway implements WebsiteGateway, ResetInterface
     public function events(): array
     {
         return $this->events;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function leftOut(): array
+    {
+        return $this->leftOut;
     }
 }

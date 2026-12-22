@@ -24,7 +24,7 @@ final readonly class CataloguePublication
     /**
      * @return array{sales: ImportReport, catalogue: PublishedCatalogue}
      */
-    public function __invoke(string $service, bool $requireEveryOrder = false): array
+    public function __invoke(string $service, bool $requireNamedOrders = false): array
     {
         $label = $this->connectors->capable($service, CataloguePublishing::class)->describe()->label;
         if (!$this->lock->acquire($service)) {
@@ -33,11 +33,11 @@ final readonly class CataloguePublication
 
         try {
             $sales = ($this->import)($service);
-            if ($requireEveryOrder && $sales->ordersLeftOut() > 0) {
-                throw new IncompleteImport($label, $sales->ordersLeftOut());
+            if ($requireNamedOrders && $sales->ordersUnnamed() > 0) {
+                throw new IncompleteImport($label, $sales->ordersUnnamed());
             }
 
-            return ['sales' => $sales, 'catalogue' => ($this->publish)($service)];
+            return ['sales' => $sales, 'catalogue' => ($this->publish)($service, $sales->leftOut)];
         } finally {
             $this->lock->release($service);
         }

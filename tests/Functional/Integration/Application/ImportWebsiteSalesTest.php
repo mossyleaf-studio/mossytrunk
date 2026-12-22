@@ -11,6 +11,7 @@ use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Application\LinkExternalItem\LinkExternalItemHandler;
 use App\Integration\Application\ListExternalItems\ListExternalItemsHandler;
 use App\Integration\Application\RemoveConnection\RemoveConnectionHandler;
+use App\Integration\Application\UnreadableSale;
 use App\Integration\Domain\UnknownItems;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Order\Application\GetOrder\GetOrderHandler;
@@ -161,6 +162,28 @@ final class ImportWebsiteSalesTest extends KernelTestCase
         self::assertLessThanOrEqual(1, $gateway->calls() - $callsBefore);
         self::assertSame([], self::getContainer()->get(ImportedOrders::class)->awaitingSaleFees('website'), 'a zero fee is a known fee: nothing is read again');
         self::assertCount(2, $this->imported());
+    }
+
+    public function testTheReportNamesTheOrdersThatTookNoStock(): void
+    {
+        $this->sell(ExternalSales::listing('WEB-STICKER', 'Mousse', 400, sku: 'WEB-STICKER'));
+        $this->import();
+        $placedAt = new \DateTimeImmutable('2030-02-06T10:00:00+01:00');
+        $unknown = [ExternalSales::listing('WEB-GONE', 'Carnet Lichen', 1_200, sku: 'WEB-GONE')];
+        self::getContainer()->get(FakeWebsiteGateway::class)->willReturn([
+            ExternalSales::website('ML-WAITING', $placedAt, $unknown),
+            ExternalSales::website('ML-CANCELLED', $placedAt, $unknown, cancelledAt: $placedAt),
+            new UnreadableSale('ML-0000-0001'), new UnreadableSale('ML-UNREADABLE'), new UnreadableSale(''),
+        ]);
+
+        $report = $this->import();
+
+        self::assertSame([['ML-WAITING', 'ML-UNREADABLE'], 1], [$report->leftOut, $report->ordersUnnamed()]);
+
+        $item = self::getContainer()->get(ListExternalItemsHandler::class)('website')[0];
+        self::getContainer()->get(LinkExternalItemHandler::class)('website', $item->id, [new RequestedLine($this->sticker, null, 1)]);
+
+        self::assertSame(['ML-UNREADABLE'], $this->import()->leftOut);
     }
 
     public function testAProductRenumberedAndRenamedAfterTheSaleIsStillMatchedByItsId(): void

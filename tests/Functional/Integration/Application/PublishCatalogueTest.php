@@ -195,7 +195,7 @@ final class PublishCatalogueTest extends KernelTestCase
 
     public function testOnlyAServiceThatPublishesCataloguesCanBeAsked(): void
     {
-        DomainExceptions::assertThrown(new ServiceLacksCapability('SumUp', 'catalogue_publishing'), static fn (): PublishedCatalogue => self::getContainer()->get(PublishCatalogueHandler::class)('sumup'));
+        DomainExceptions::assertThrown(new ServiceLacksCapability('SumUp', 'catalogue_publishing'), static fn (): PublishedCatalogue => self::getContainer()->get(PublishCatalogueHandler::class)('sumup', []));
     }
 
     private static function schedule(string $name, string $location, string $start, string $end): string
@@ -205,7 +205,7 @@ final class PublishCatalogueTest extends KernelTestCase
 
     private function publish(): PublishedCatalogue
     {
-        return self::getContainer()->get(PublishCatalogueHandler::class)('website');
+        return self::getContainer()->get(PublishCatalogueHandler::class)('website', []);
     }
 
     private function stickerType(): string

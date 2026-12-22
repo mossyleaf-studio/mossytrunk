@@ -27,7 +27,10 @@ final readonly class PublishCatalogueHandler
     ) {
     }
 
-    public function __invoke(string $service): PublishedCatalogue
+    /**
+     * @param list<string> $leftOut
+     */
+    public function __invoke(string $service, array $leftOut): PublishedCatalogue
     {
         $connector = $this->connectors->capable($service, CataloguePublishing::class);
         $label = $connector->describe()->label;
@@ -38,7 +41,7 @@ final readonly class PublishCatalogueHandler
             throw new EmptyCatalogue($label);
         }
         $events = array_map(self::upcoming(...), $this->events->notOverOn($this->clock->now()));
-        $changes = $connector->publishCatalogue($credentials, $products, $events);
+        $changes = $connector->publishCatalogue($credentials, $products, $events, $leftOut);
 
         return new PublishedCatalogue($label, \count($products), $changes->created, $changes->updated, $changes->retired);
     }
