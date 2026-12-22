@@ -81,7 +81,7 @@ class CommissionDocument
         $this->record($issued);
     }
 
-    public function isIssuedInvoice(): bool
+    private function isIssuedInvoice(): bool
     {
         return DocumentKind::Invoice === $this->kind && null !== $this->number;
     }

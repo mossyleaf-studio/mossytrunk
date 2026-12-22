@@ -30,11 +30,8 @@ final class PhpWordTemplates implements WordTemplates
             foreach ($values as $name => $value) {
                 $processor->setValue($name, $value);
             }
-            $filled = $processor->save();
-            $content = (string) file_get_contents($filled);
-            unlink($filled);
 
-            return $content;
+            return (string) file_get_contents($processor->save());
         });
     }
 
@@ -52,12 +49,15 @@ final class PhpWordTemplates implements WordTemplates
         try {
             file_put_contents($path, $template);
             try {
-                $processor = new TemplateProcessor($path);
+                $processor = new DisposableTemplate($path);
             } catch (\Throwable) {
                 throw new TemplateNotWord();
             }
-
-            return $use($processor);
+            try {
+                return $use($processor);
+            } finally {
+                $processor->dispose();
+            }
         } finally {
             unlink($path);
         }
