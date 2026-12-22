@@ -14,6 +14,7 @@ use App\Integration\Application\StockedCategory;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
 use App\Integration\Application\UnreadableSale;
+use App\Integration\Application\UpcomingEvent;
 use App\Integration\Infrastructure\Connector\Website\WebsiteAccess;
 use App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway;
 use App\Integration\Infrastructure\Connector\Website\WebsitePayloadMapper;
@@ -161,7 +162,7 @@ final class WebsiteApiGatewayTest extends TestCase
             0,
             20.0,
             60.0,
-            '{"products":[{"id":"01JD3V5M8Q0000000000000001","reference":"STK-001","name":"Mousse","category":{"id":"01JD3V5M8Q00000000000000T2","name":"Sticker"},"displayName":"Sticker Mousse","price":400,"variants":[{"name":null,"sku":"STK-001","stock":3}],"collection":null}]}',
+            '{"products":[{"id":"01JD3V5M8Q0000000000000001","reference":"STK-001","name":"Mousse","category":{"id":"01JD3V5M8Q00000000000000T2","name":"Sticker"},"displayName":"Sticker Mousse","price":400,"variants":[{"name":null,"sku":"STK-001","stock":3}],"collection":null}],"events":[{"id":"01JD3V5M8Q00000000000000E1","name":"Japan Expo","place":"Villepinte","startsOn":"2030-07-04","endsOn":"2030-07-07"}]}',
         ]], $requests);
         self::assertSame([1, 0, 2], [$changes->created, $changes->updated, $changes->retired]);
     }
@@ -233,6 +234,7 @@ final class WebsiteApiGatewayTest extends TestCase
         return (new WebsiteApiGateway($client, new WebsitePayloadMapper()))->replaceCatalogue(
             new WebsiteAccess($address, 'integration-token', 'Website'),
             [new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)])],
+            [new UpcomingEvent('01JD3V5M8Q00000000000000E1', 'Japan Expo', 'Villepinte', '2030-07-04', '2030-07-07')],
         );
     }
 }
