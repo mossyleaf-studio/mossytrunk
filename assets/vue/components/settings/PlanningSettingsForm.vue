@@ -8,6 +8,7 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import ReadyMarginField from '../planning/ReadyMarginField.vue';
 import StepListEditor from '../planning/StepListEditor.vue';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { intlLocale } from '../../i18n/locale.js';
 
@@ -27,12 +28,15 @@ const restDays = computed(() => [
     ...[1, 2, 3, 4, 5, 6, 7].map((day) => ({ value: day, label: weekday.format(Date.UTC(2026, 0, 4 + day)) })),
 ]);
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
+const dirty = ref(false);
+const { settle } = useFormDirty(dirty, () => [steps.value, readyDaysBefore.value, restDay.value]);
 
 const onSubmit = () => run(async () => {
     if (!Number.isInteger(readyDaysBefore.value)) {
         throw new Error(t('settings.planning.marginRequired'));
     }
     await props.submit({ steps: steps.value, readyDaysBefore: readyDaysBefore.value, restDay: restDay.value === '' ? null : restDay.value });
+    settle();
     emit('saved');
 });
 </script>

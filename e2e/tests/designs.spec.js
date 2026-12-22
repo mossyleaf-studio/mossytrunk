@@ -101,19 +101,9 @@ test('find a design by searching, then open its collection alone', async ({ page
 
     await page.getByRole('group', { name: 'Statut des designs' }).getByRole('button', { name: /Sortis de l'atelier/ }).click();
     await expect(page.getByText('Aucun motif ne correspond aux filtres.')).toBeVisible();
-});
-
-test('clear the filters when a search matches no design', async ({ page, request }) => {
-    const design = unique('Lichen');
-    await request.post('/api/designs', { data: { name: design, collectionId: null, notes: '' } });
-
-    await page.goto('/designs');
-    const search = page.getByRole('searchbox', { name: SEARCH });
-    await search.fill(unique('Introuvable'));
-    await expect(page.getByText('Aucun motif ne correspond aux filtres.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Effacer les filtres' }).click();
-    await expect(search).toHaveValue('');
+    await expect(page.getByRole('searchbox', { name: SEARCH })).toHaveValue('');
     await expect(page.getByRole('table').getByRole('link', { name: design })).toBeVisible();
 });
 

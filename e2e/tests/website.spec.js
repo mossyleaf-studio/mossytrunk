@@ -75,21 +75,6 @@ test('publish the catalogue to the website after importing the sales of its shop
     expect(stock.map((item) => item.onHand)).toEqual([8]);
 });
 
-test('products created from the orders of the site are announced when the catalogue is published', async ({ page, request }) => {
-    await addService(request, 'website', { address: 'https://boutique.exemple.fr', token: 'jeton-du-site-0123456789abcdef' }, { unknownItems: 'create_product' });
-
-    await page.goto('/settings');
-    const services = page.getByRole('region', { name: 'Services connectés' });
-    await serviceAction(page, 'Site web', 'Publier le catalogue');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Publier le catalogue' }).click();
-
-    await expect(page.getByTestId('toast').last()).toContainText('2 produits ont été créés à partir des commandes du site et envoyés avec le catalogue.');
-    await page.getByRole('button', { name: 'Plus : Site web', exact: true }).click();
-    await expect(page.getByRole('menuitem', { name: 'Publier le catalogue', exact: true })).toBeEnabled();
-    await page.keyboard.press('Escape');
-    await expect(services.getByRole('button', { name: 'Importer les ventes' })).toBeEnabled();
-});
-
 async function connectEtsy(request, keystring) {
     await addService(request, 'etsy', { keystring, shared_secret: 'shared-secret' });
     expect((await request.get('/settings/etsy/connect')).ok()).toBe(true);

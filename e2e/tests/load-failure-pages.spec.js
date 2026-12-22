@@ -11,9 +11,9 @@ const pages = [
     ['planning', '/planning', '**/api/planning'],
     ['accounting', '/accounting', '**/api/accounting/urssaf*'],
     ['designs', '/designs', '**/api/designs'],
-    ['channels', '/channels', '**/api/sales-channels'],
+    ['channels', '/channels', '**/api/sales-channels', (page) => [page.getByText('Aucun canal.')]],
     ['product reports', '/reports/products', '**/api/reports/products?*'],
-    ['settings', '/settings', '**/api/references/formats'],
+    ['settings', '/settings', '**/api/references/formats', (page) => [page.getByRole('heading', { name: 'Références' })]],
     ['changelog', '/settings/changelog', '**/api/changelog'],
 ];
 
@@ -27,47 +27,42 @@ const details = [
 ];
 
 const checks = [
-    ['order check', `/events/${missing}/check`, `**/api/events/${missing}/orders-to-check`],
-    ['stock check', `/events/${missing}/stock-check`, `**/api/events/${missing}/stock-sheet`],
+    ['order check', `/events/${missing}/check`, `**/api/events/${missing}/orders-to-check`, (page) => [page.getByText('Aucune commande pour cet événement.'), page.getByRole('link', { name: "Arrêter pour l'instant" })]],
+    ['stock check', `/events/${missing}/stock-check`, `**/api/events/${missing}/stock-sheet`, (page) => [page.getByRole('searchbox')]],
 ];
 
-for (const [name, path, api] of pages) {
+async function failThenRetry(page, path, api, absent) {
+    await withoutPreload(page);
+    await page.route(api, (route) => route.fulfill(failure));
+
+    await page.goto(path);
+
+    await expect(page.getByRole('alert')).toContainText('Base indisponible');
+    for (const claim of absent(page)) await expect(claim).toHaveCount(0);
+
+    await page.unroute(api);
+    await page.getByRole('button', { name: 'Réessayer' }).click();
+}
+
+for (const [name, path, api, absent = () => []] of pages) {
     test(`a failed ${name} load says so and offers a retry`, async ({ page }) => {
-        await withoutPreload(page);
-        await page.route(api, (route) => route.fulfill(failure));
-
-        await page.goto(path);
-
-        await expect(page.getByRole('alert')).toContainText('Base indisponible');
-
-        await page.unroute(api);
-        await page.getByRole('button', { name: 'Réessayer' }).click();
+        await failThenRetry(page, path, api, absent);
 
         await expect(page.getByRole('alert')).toHaveCount(0);
     });
 }
 
-for (const [name, path, api] of [...details.map(([n, p, a]) => [n, p, a]), ...checks]) {
+for (const [name, path, api, absent = () => []] of checks) {
     test(`a failed ${name} load says so and offers a retry`, async ({ page }) => {
-        await withoutPreload(page);
-        await page.route(api, (route) => route.fulfill(failure));
-
-        await page.goto(path);
-
-        await expect(page.getByRole('alert')).toContainText('Base indisponible');
-
-        await page.unroute(api);
-        await page.getByRole('button', { name: 'Réessayer' }).click();
+        await failThenRetry(page, path, api, absent);
 
         await expect(page.getByRole('alert')).toContainText('introuvable');
     });
 }
 
-for (const [name, path, , back, list] of details) {
-    test(`an unknown ${name} says it is not found, with a link back to the list`, async ({ page }) => {
-        await withoutPreload(page);
-
-        await page.goto(path);
+for (const [name, path, api, back, list] of details) {
+    test(`a failed ${name} load says so and offers a retry, then an unknown one links back to the list`, async ({ page }) => {
+        await failThenRetry(page, path, api, () => []);
 
         const notice = page.getByRole('alert');
         await expect(notice).toContainText('introuvable');

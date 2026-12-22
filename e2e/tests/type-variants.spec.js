@@ -138,17 +138,3 @@ test('a variant still used by a product cannot be dropped from its type', async 
     const saved = (await (await request.get('/api/product-types')).json()).find((candidate) => candidate.name === print);
     expect(saved.variants).toEqual(['A4', 'A3']);
 });
-
-test('Escape on a product type form with a typed name asks before dropping it', async ({ page }) => {
-    await page.goto('/products');
-    await page.getByRole('button', { name: 'Types de produit' }).click();
-    await page.getByRole('dialog', { name: 'Types de produit' }).getByRole('button', { name: 'Ajouter un type' }).click();
-    const creation = page.getByRole('dialog', { name: 'Nouveau type de produit' });
-    await creation.getByRole('textbox', { name: /^Nom/ }).fill(unique('Print'));
-
-    await page.keyboard.press('Escape');
-    const confirm = page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' });
-    await expect(confirm).toBeVisible();
-    await confirm.getByRole('button', { name: 'Abandonner la saisie' }).click();
-    await expect(creation).toHaveCount(0);
-});

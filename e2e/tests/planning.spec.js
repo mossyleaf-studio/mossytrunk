@@ -13,6 +13,13 @@ const dayIn = (days) => dayBefore(inDays(days), 0);
 const dayMonthIn = (days) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(inDays(days)));
 const between = (from, to) => `${dayIn(from)} → ${dayIn(to)}`;
 
+const MARGIN = "Jours de marge avant l'événement";
+
+async function setMargin(field, days) {
+    await field.fill(String(days));
+    await field.press('Tab');
+}
+
 async function createCollection(request) {
     const name = unique('Sous-bois');
     const response = await request.post('/api/design-collections', { data: { name, description: '' } });
@@ -78,10 +85,14 @@ test('a waiting step and a rest day are set in the settings, and a started waiti
     await expect(lane.getByRole('img', { name: `Impression · ${collection.name} · ${between(-3, 1)} · En attente` })).toBeVisible();
 });
 
-test('define the release steps in the settings: add, reorder, remove, save', async ({ page, request }) => {
+test('define the release steps and the margin in the settings: add, reorder, remove, save, and keep a refused margin from being lost', async ({ page, request }) => {
     await defineTemplate(request, []);
     await page.goto('/settings');
     const card = page.getByRole('region', { name: 'Planning', exact: true });
+
+    const margin = card.getByRole('spinbutton', { name: MARGIN });
+    await expect(margin).toHaveValue('3');
+    await setMargin(margin, 5);
 
     for (const [index, [label, days]] of [['Dessins', 3], ['Impression', 2], ['Photos', 1]].entries()) {
         await card.getByRole('button', { name: 'Ajouter une étape' }).click();
@@ -100,6 +111,20 @@ test('define the release steps in the settings: add, reorder, remove, save', asy
     await expect(card.getByRole('spinbutton', { name: "Jours de l'étape 1" })).toHaveValue('3');
     await expect(card.getByRole('textbox', { name: "Nom de l'étape 2" })).toHaveValue('Photos');
     await expect(card.getByRole('spinbutton', { name: "Jours de l'étape 2" })).toHaveValue('1');
+    await expect(margin).toHaveValue('5');
+
+    await margin.fill('');
+    await margin.press('Tab');
+    await card.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(card.getByRole('alert')).toContainText('Indiquez la marge en jours, 0 pour le jour même.');
+
+    const prompted = page.waitForEvent('dialog');
+    const reloaded = page.reload();
+    const dialog = await prompted;
+    expect(dialog.type()).toBe('beforeunload');
+    await dialog.accept();
+    await reloaded;
+    await expect(margin).toHaveValue('5');
 });
 
 test('a step lasts half days and can count per design, in the settings and on the collection', async ({ page, request }) => {
@@ -222,23 +247,6 @@ test('a design follows its collection release until it is planned on its own', a
     await expect(timeline).toContainText(dayBefore(day, 0));
     await expect(timeline.getByRole('listitem').filter({ hasText: 'Croquis' })).toContainText(span(day, 2, 1));
     await expect(timeline.getByRole('button', { name: 'Modifier la sortie' })).toBeVisible();
-});
-
-test('a design without collection plans its own release', async ({ page, request }) => {
-    await defineTemplate(request, [{ label: 'Croquis', days: 1 }]);
-    const design = await createDesign(request);
-
-    await page.goto(`/designs/${design.id}`);
-    await expect(page.getByRole('button', { name: 'Planifier ce design à part' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Planifier la sortie' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Planifier la sortie' });
-    const day = uniqueDay();
-    await fillDate(dialog.getByRole('group', { name: 'Date de sortie' }), day);
-    await dialog.getByRole('button', { name: 'Planifier la sortie', exact: true }).click();
-    await expect(page.getByTestId('toast')).toContainText(`Sortie de « ${design.name} » planifiée.`);
-
-    const timeline = page.getByRole('region', { name: 'Planning de sortie' });
-    await expect(timeline.getByRole('listitem').filter({ hasText: 'Croquis' })).toContainText(span(day, 1, 1));
 });
 
 async function arrangeLateNearAndFarSteps(request) {
@@ -475,7 +483,8 @@ test('the dashboard to-do card lists the late and this week steps as links, and 
     await expect(card.getByRole('checkbox')).toHaveCount(0);
 });
 
-test('a design moved out of its collection stops following its release', async ({ page, request }) => {
+test('a design moved out of its collection stops following its release and plans its own', async ({ page, request }) => {
+    await defineTemplate(request, [{ label: 'Croquis', days: 1 }]);
     const collection = await createCollection(request);
     await planRelease(request, { collectionId: collection.id, day: uniqueDay(), steps: [{ label: 'Dessins', days: 3 }] });
     const design = await createDesign(request, collection.id);
@@ -490,6 +499,16 @@ test('a design moved out of its collection stops following its release', async (
     await expect(page.getByText(`Sortie de la collection ${collection.name}`)).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Planning de sortie' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Planifier la sortie' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Planifier ce design à part' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Planifier la sortie' }).click();
+    const release = page.getByRole('dialog', { name: 'Planifier la sortie' });
+    const day = uniqueDay();
+    await fillDate(release.getByRole('group', { name: 'Date de sortie' }), day);
+    await release.getByRole('button', { name: 'Planifier la sortie', exact: true }).click();
+    await expect(page.getByTestId('toast')).toContainText(`Sortie de « ${design.name} » planifiée.`);
+
+    const timeline = page.getByRole('region', { name: 'Planning de sortie' });
+    await expect(timeline.getByRole('listitem').filter({ hasText: 'Croquis' })).toContainText(span(day, 1, 1));
 });
 
 test('the release form shows a domain error and keeps a past event when editing', async ({ page, request }) => {

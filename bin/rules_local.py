@@ -284,6 +284,51 @@ def rule_data_table(root, files, config):
     yield from allowed_files(config, "dataTable", flagged, "tables go through components/ui/DataTable.vue, which carries the row height, the sticky header, the pagination and the empty cells: no <table> elsewhere")
 
 
+def rule_form_dirty(root, files, config):
+    guards = {"useFormDirty"} | {
+        os.path.splitext(os.path.basename(path))[0]
+        for path, text in files
+        if path.startswith("assets/vue/composables/") and ".test." not in path and "useFormDirty(" in text
+    }
+    guarded = re.compile(r"\b(?:%s)\s*\(" % "|".join(sorted(guards)))
+    flagged = [(path, 1) for path, text in files if path.startswith("assets/vue/") and path.endswith("Form.vue") and not guarded.search(text)]
+    yield from allowed_files(config, "formDirty", flagged, "a form reports its unsaved input: call useFormDirty, directly or through a composable that calls it")
+
+
+BROWSER_TESTS = "e2e/tests"
+MOCKING_SPECS = ("load-failure*", "dialogs.spec.js", "page-chrome.spec.js")
+ERROR_STATUS = r"\bstatus\s*:[^,}\n]*\b[45]\d\d\b"
+ERROR_CONSTANT = re.compile(r"\bconst\s+(\w+)\s*=\s*(?:[45]\d\d\b|\{[^{};]*%s)" % ERROR_STATUS)
+
+
+def browser_tests(root):
+    for folder, _, names in os.walk(os.path.join(root, BROWSER_TESTS)):
+        for name in sorted(names):
+            if name.endswith((".js", ".ts")):
+                path = os.path.relpath(os.path.join(folder, name), root)
+                yield path, read_text(root, path)
+
+
+def rule_mocked_errors(root, files, config):
+    specs = dict(browser_tests(root))
+    shared = {name for path, text in specs.items() if "/support/" in path for name in ERROR_CONSTANT.findall(text)}
+    counted = {}
+    for path, text in specs.items():
+        name = os.path.basename(path)
+        if ".spec." not in name or any(fnmatch.fnmatch(name, exempt) for exempt in MOCKING_SPECS):
+            continue
+        constants = shared | set(ERROR_CONSTANT.findall(text))
+        mocks = re.compile("|".join([ERROR_STATUS] + [r"\b%s\b" % constant for constant in constants]))
+        lines = [
+            line_of(text, call.start())
+            for call in re.finditer(r"\.fulfill\(", text)
+            if mocks.search(text[call.end():closing(text, call.end())])
+        ]
+        if lines:
+            counted[path] = lines
+    yield from ratchet(counted, config.get("mockedErrors", {}), "mockedErrors", "mocked error answers", "prove a refusal below the browser, or a failed load in a load-failure spec")
+
+
 def closing(text, start, pair="()"):
     depth, end = 1, start
     while depth and end < len(text):
@@ -751,6 +796,8 @@ PER_REPO = {
     "computed-default": rule_computed_default,
     "accent-border": rule_accent_border,
     "data-table": rule_data_table,
+    "form-dirty": rule_form_dirty,
+    "mocked-errors": rule_mocked_errors,
     "merge-keys": rule_merge_keys,
     "single-writer": rule_single_writer,
     "must-call": rule_must_call,

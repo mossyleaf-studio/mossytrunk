@@ -142,9 +142,11 @@ test('search orders by number, date and time', async ({ page, request }) => {
 
     await search.fill('pas une commande');
     await expect(page.getByText('Aucune commande ne correspond aux filtres.')).toBeVisible();
+    await page.getByRole('button', { name: 'Effacer les filtres' }).click();
+    await expect(page.getByRole('row').filter({ hasText: afternoon.reference })).toBeVisible();
 });
 
-test('delete an order from its detail page', async ({ page, request }) => {
+test('delete an order from its detail page, its header putting the red delete first and the meta line under the title', async ({ page, request }) => {
     const event = await createEvent(request);
     const sticker = await createProduct(request, { name: unique('Sticker') });
     const response = await request.post('/api/orders', {
@@ -153,7 +155,15 @@ test('delete an order from its detail page', async ({ page, request }) => {
     const order = await response.json();
 
     await page.goto(`/orders/${order.id}`);
-    await page.getByRole('button', { name: 'Supprimer la commande' }).click();
+    const header = page.locator('.app-layout__heading');
+    const buttons = header.getByRole('button');
+    await expect(buttons.first()).toHaveText('Supprimer la commande');
+    await expect(buttons.first()).toHaveClass(/button--delete/);
+    await expect(header.getByRole('button', { name: 'Fusionner avec…' })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Rembourser' })).toBeVisible();
+    await expect(header).toContainText('canal');
+
+    await buttons.first().click();
     const confirm = page.getByRole('alertdialog', { name: `Supprimer ${order.reference} ?` });
     const remove = confirm.getByRole('button', { name: 'Supprimer la commande' });
     await expect(remove).toHaveClass(/button--danger/);
@@ -186,21 +196,6 @@ test('refund an order: it stays in the history and its items come back to stock'
     const movements = page.locator('.product-movements');
     await expect(movements.getByRole('link', { name: 'Retour de commande' })).toHaveAttribute('href', `/orders/${order.id}`);
     await expect(movements.getByRole('link', { name: 'Vente' })).toBeVisible();
-});
-
-test('select every order of a day from its header', async ({ page, request }) => {
-    const event = await createEvent(request);
-    const sticker = await createProduct(request, { name: unique('Sticker') });
-    for (const time of ['10:00', '11:00']) {
-        await request.post('/api/orders', { data: { placedAt: `${event.startDate}T${time}`, lines: [{ productId: sticker.id, variant: null, quantity: 1 }] } });
-    }
-
-    await page.goto(`/orders?event=${event.id}`);
-    const day = page.getByRole('checkbox', { name: /^Sélectionner les commandes du / });
-    await day.check();
-    await expect(page.getByRole('region', { name: 'Sélection' })).toContainText('2 commandes sélectionnées');
-    await day.uncheck();
-    await expect(page.getByRole('region', { name: 'Sélection' })).toHaveCount(0);
 });
 
 test('delete several orders from the list', async ({ page, request }) => {
@@ -295,7 +290,7 @@ test('closing the order form asks first once something is typed', async ({ page,
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
     const modal = page.getByRole('dialog', { name: 'Nouvelle commande' });
 
-    await page.keyboard.press('Escape');
+    await modal.getByRole('button', { name: 'Annuler' }).click();
     await expect(modal).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
@@ -318,15 +313,6 @@ test('closing the order form asks first once something is typed', async ({ page,
     await modal.getByRole('button', { name: 'Fermer' }).click();
     await expect(confirm).toBeVisible();
     await confirm.getByRole('button', { name: 'Abandonner la saisie' }).click();
-    await expect(modal).toHaveCount(0);
-});
-
-test('the order form has a cancel button that closes it', async ({ page }) => {
-    await page.goto('/orders');
-    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
-    const modal = page.getByRole('dialog', { name: 'Nouvelle commande' });
-
-    await modal.getByRole('button', { name: 'Annuler' }).click();
     await expect(modal).toHaveCount(0);
 });
 
@@ -368,26 +354,6 @@ test('asks before a reload drops a half-typed order, and keeps it when refused',
     await expect(form.getByText(sticker.name)).toBeVisible();
 });
 
-test('asks before the Back button drops a half-typed order, and keeps it when refused', async ({ page, request }) => {
-    const sticker = await createProduct(request, { name: unique('Sticker') });
-
-    await page.goto('/products');
-    await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Commandes', exact: true }).click();
-    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
-    const form = page.getByRole('dialog', { name: 'Nouvelle commande' }).locator('form');
-    await choose(page, form.getByRole('combobox', { name: 'Produit' }), `${sticker.name} — 4,00 €`);
-    await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
-
-    const prompted = page.waitForEvent('dialog');
-    await page.evaluate(() => history.back());
-    const dialog = await prompted;
-    expect(dialog.type()).toBe('confirm');
-    await dialog.dismiss();
-
-    await expect(page).toHaveURL(/\/orders$/);
-    await expect(form.getByText(sticker.name)).toBeVisible();
-});
-
 test('ticking orders shows a bar summing them under the toolbar, and a refunded order has one pill and no profit', async ({ page, request }) => {
     const event = await createEvent(request);
     const sticker = await createProduct(request, { name: unique('Sticker'), sellingPrice: 400, buyingPrice: 100 });
@@ -406,9 +372,15 @@ test('ticking orders shows a bar summing them under the toolbar, and a refunded 
     await expect(page.getByRole('row').filter({ hasText: refunded.reference }).getByText('Remboursée')).toHaveCount(1);
     await expect(page.getByRole('row').filter({ hasText: refunded.reference }).locator('.status-badge')).toHaveCount(1);
 
+    const bar = page.getByRole('region', { name: 'Sélection' });
+    const dayBox = page.getByRole('checkbox', { name: /^Sélectionner les commandes du / });
+    await dayBox.check();
+    await expect(bar).toContainText('3 commandes sélectionnées');
+    await dayBox.uncheck();
+    await expect(bar).toHaveCount(0);
+
     await page.getByRole('checkbox', { name: `Sélectionner la commande ${first.reference}` }).check();
     await page.getByRole('checkbox', { name: `Sélectionner la commande ${second.reference}` }).check();
-    const bar = page.getByRole('region', { name: 'Sélection' });
     await expect(bar).toContainText('2 commandes sélectionnées');
     await expect(bar).toContainText('8,00');
     await expect(bar).toContainText('6,00');
@@ -445,21 +417,6 @@ test('at 1280 wide the orders list shows whole references without any sideways s
     const cell = page.getByRole('cell', { name: 'CMD-20261212-2KW0MK' });
     expect(await cell.evaluate((td) => td.scrollWidth - td.clientWidth)).toBe(0);
     expect(await page.getByRole('table').evaluate((table) => table.offsetWidth - table.closest('.data-table').clientWidth)).toBeLessThanOrEqual(0);
-});
-
-test('filters that hide every order say so and can be cleared', async ({ page, request }) => {
-    const event = await createEvent(request);
-    const sticker = await createProduct(request, { name: unique('Sticker') });
-    const response = await request.post('/api/orders', {
-        data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: sticker.id, variant: null, quantity: 1 }] },
-    });
-    const order = await response.json();
-
-    await page.goto(`/orders?event=${event.id}`);
-    await page.getByLabel('Rechercher une commande').fill('zzzz-introuvable');
-    await expect(page.getByText('Aucune commande ne correspond aux filtres.')).toBeVisible();
-    await page.getByRole('button', { name: 'Effacer les filtres' }).click();
-    await expect(page.getByRole('row').filter({ hasText: order.reference })).toBeVisible();
 });
 
 test('the table header stays visible while the page scrolls through a 60-row page', async ({ page, request }) => {

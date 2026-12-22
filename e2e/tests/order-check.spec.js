@@ -20,7 +20,10 @@ test('the orders of an event are ticked off one by one, then the stock check fol
 
     await page.getByRole('checkbox', { name: `Commande ${references[0]} vérifiée` }).click();
     await expect(page.getByText('1 / 2 commandes vérifiées')).toBeVisible();
-    await page.reload();
+    await page.getByRole('link', { name: "Arrêter pour l'instant" }).click();
+    await expect(page).toHaveURL(new RegExp(`/events/${event.id}$`));
+    await page.getByRole('button', { name: 'Plus', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Vérifier les commandes' }).click();
     await expect(page.getByRole('checkbox', { name: `Commande ${references[0]} vérifiée` })).toBeChecked();
 
     await page.getByText('Seulement les commandes à vérifier').click();
@@ -31,14 +34,4 @@ test('the orders of an event are ticked off one by one, then the stock check fol
 
     await page.getByRole('status').getByRole('link', { name: "Passer à l'inventaire" }).click();
     await expect(page).toHaveURL(new RegExp(`/events/${event.id}/stock-check$`));
-});
-
-test('the check can be stopped and resumed later', async ({ page, request }) => {
-    const product = await createProduct(request, { name: unique('Badge'), sellingPrice: 300 });
-    const event = await createEvent(request);
-    await request.post('/api/orders', { data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: product.id, variant: null, quantity: 1 }] } });
-
-    await page.goto(`/events/${event.id}/check`);
-    await page.getByRole('link', { name: "Arrêter pour l'instant" }).click();
-    await expect(page).toHaveURL(new RegExp(`/events/${event.id}$`));
 });

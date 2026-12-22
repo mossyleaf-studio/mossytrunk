@@ -37,6 +37,14 @@ describe('messages', () => {
         expect(referencesPublishedMessage({ label: 'Etsy' }, { itemsLinked: 4, listingsUpdated: 2 })).toContain('referencesPublished');
     });
 
+    it('announces the products created from the sales of the shop', () => {
+        const message = cataloguePublishedMessage({
+            sales: { ordersWaitingForItems: 0, ordersWithoutEvent: 0, ordersImported: 2, productsCreated: 2 },
+            catalogue: { label: 'Site', created: 2, updated: 0, retired: 0, products: 2, descriptions: [] },
+        });
+        expect(message).toContain('catalogueSalesProductsCreated|{"count":2}');
+    });
+
     it('reports a catalogue publication with its sales and description gaps', () => {
         const message = cataloguePublishedMessage({
             sales: { ordersWaitingForItems: 1, ordersWithoutEvent: 2, ordersImported: 3, productsCreated: 0 },

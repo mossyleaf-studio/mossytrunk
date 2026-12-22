@@ -787,6 +787,39 @@ class LocalRulesTest(unittest.TestCase):
     def styled(self, rule, css, config=None, path="assets/vue/components/a/A.vue"):
         return self.vue(rule, "<template><div /></template>\n<style scoped>\n%s</style>\n" % css, config, path)
 
+    def test_a_form_component_reports_its_unsaved_input(self):
+        form = "assets/vue/components/a/AForm.vue"
+        composable = ("assets/vue/composables/useDraft.ts", "export function useDraft() { useFormDirty(dirty, source); }\n")
+
+        def scan(text, config=None):
+            return list(rules_local.PER_REPO["form-dirty"](".", [(form, text), composable], config or {}))
+
+        self.assertEqual(1, len(scan("<script setup>\nconst name = ref('');\n</script>\n")))
+        self.assertEqual([], scan("<script setup>\nuseFormDirty(dirty, () => name.value);\n</script>\n"))
+        self.assertEqual([], scan("<script setup>\nconst draft = useDraft();\n</script>\n"))
+        self.assertEqual([], scan("<template />\n", {"formDirty": {form: "reason"}}))
+        self.assertEqual(1, len(scan("useFormDirty(a, b)\n", {"formDirty": {form: "reason"}})))
+
+    def test_no_browser_test_is_added_that_mocks_an_error_answer(self):
+        def scan(specs, limits=None):
+            with tempfile.TemporaryDirectory() as root:
+                for name, text in specs.items():
+                    self_path = os.path.join(root, "e2e", "tests", name)
+                    os.makedirs(os.path.dirname(self_path), exist_ok=True)
+                    with open(self_path, "w") as handle:
+                        handle.write(text)
+                return list(rules_local.PER_REPO["mocked-errors"](root, [], {"mockedErrors": limits or {}}))
+
+        mocked = "await page.route(api, (route) => route.fulfill({ status: 422, json: {} }));\n"
+        self.assertEqual(1, len(scan({"a.spec.js": mocked})))
+        self.assertEqual(1, len(scan({"a.spec.js": "const failure = { status: 500 };\nroute.fulfill(failure);\n"})))
+        self.assertEqual(1, len(scan({"a.spec.js": "const GONE = 404;\nroute.fulfill({ status: GONE });\n"})))
+        self.assertEqual(1, len(scan({"a.spec.js": "route.fulfill(failure);\n", "support/failures.js": "export const failure = { status: 500 };\n"})))
+        self.assertEqual([], scan({"a.spec.js": "route.fulfill({ status: 200, json: [] });\nexpect(response.status()).toBe(422);\n"}))
+        self.assertEqual([], scan({"load-failure-pages.spec.js": mocked, "dialogs.spec.js": mocked, "page-chrome.spec.js": mocked}))
+        self.assertEqual([], scan({"a.spec.js": mocked}, {"e2e/tests/a.spec.js": 1}))
+        self.assertEqual(1, len(scan({"a.spec.js": mocked}, {"e2e/tests/a.spec.js": 2})))
+
     def test_a_single_grid_column_cannot_outgrow_the_screen(self):
         path = "assets/vue/pages/ProductDetailPage.vue"
         self.assertEqual(1, len(self.restricted_in_repo(path, ".page__grid { grid-template-columns: 1fr; }\n")))

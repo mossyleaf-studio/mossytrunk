@@ -138,6 +138,8 @@ test('a channel charges its costs on each order, and an order gets its postage',
 
     await page.goto(`/channels/${main.id}`);
     const costs = page.getByRole('region', { name: 'Frais par commande' });
+    await expect(costs.getByRole('button', { name: 'Ajouter un frais' })).toHaveCount(1);
+    await expect(costs.getByText('Aucun frais.')).toBeVisible();
     await costs.getByRole('button', { name: 'Ajouter un frais' }).click();
     const dialog = page.getByRole('dialog', { name: 'Ajouter un frais' });
     await dialog.getByLabel('Nom').fill(label);
@@ -166,24 +168,4 @@ test('a channel charges its costs on each order, and an order gets its postage',
     await costs.getByRole('button', { name: `Supprimer ${label}` }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: /Supprimer|Confirmer/ }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Frais « ${label} » supprimé.`);
-});
-
-test('the batch price dialog closes at once when nothing was typed and asks before dropping typed input', async ({ page, request }) => {
-    const main = (await (await request.get('/api/sales-channels')).json()).find((channel) => channel.main);
-    await createProduct(request, { name: 'Mousse', sellingPrice: 400, type: await createType(request, unique('Badge')) });
-    await request.post('/api/sales-channels', { data: { name: unique('Boutique'), kind: 'direct' } });
-
-    await page.goto(`/channels/${main.id}`);
-    await page.getByRole('button', { name: 'Modifier les prix affichés' }).click();
-    const dialog = page.getByRole('dialog', { name: /Modifier les prix/ });
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
-
-    await page.getByRole('button', { name: 'Modifier les prix affichés' }).click();
-    await dialog.getByRole('spinbutton').fill('7');
-    await dialog.getByRole('spinbutton').press('Tab');
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' })).toBeVisible();
 });

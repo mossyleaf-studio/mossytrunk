@@ -46,7 +46,10 @@ test('schedule an event and track its expenses', async ({ page }) => {
     await expect(target.getByTestId('target-per-day')).toContainText('122,33');
 });
 
-test('an empty event form counts its errors and focuses the first invalid field', async ({ page }) => {
+test('an empty event form counts its errors and focuses the first invalid field, then an overlapping event is refused', async ({ page, request }) => {
+    const { createEvent } = await import('./support/api.js');
+    const day = uniqueDay();
+    await createEvent(request, { startDate: day, endDate: day });
     await page.goto('/events');
     await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click();
     const form = page.getByRole('dialog', { name: 'Nouveau marché ou salon' }).locator('form');
@@ -54,6 +57,12 @@ test('an empty event form counts its errors and focuses the first invalid field'
 
     await expect(form.getByText(/^\d+ champs? à corriger\.$/)).toBeVisible();
     await expect(form.getByLabel('Nom')).toBeFocused();
+
+    await form.getByLabel('Nom').fill(unique('Second'));
+    await form.getByLabel('Lieu').fill('Lyon');
+    await fillDateRange(form.getByRole('group', { name: 'Dates', exact: true }), day, day);
+    await form.getByRole('button', { name: "Créer l'événement" }).click();
+    await expect(form.getByRole('alert').filter({ hasText: 'chevauchent' })).toBeVisible();
 });
 
 test('an ongoing event shows its sales target', async ({ page, request }) => {
@@ -126,23 +135,6 @@ test('record donations received at an event', async ({ page, request }) => {
     await donations.getByRole('button', { name: 'Supprimer Don', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Don de 5,00');
     await expect(donations.getByRole('row', { name: /Total/ })).toContainText('25,00');
-});
-
-test('refuses overlapping events', async ({ page }) => {
-    const day = uniqueDay();
-    await page.goto('/events');
-    const form = page.getByRole('dialog').locator('form');
-
-    for (const name of [unique('Premier'), unique('Second')]) {
-        await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click();
-        await form.getByLabel('Nom').fill(name);
-        await form.getByLabel('Lieu').fill('Lyon');
-        await fillDateRange(form.getByRole('group', { name: 'Dates', exact: true }), day, day);
-        await form.getByRole('button', { name: "Créer l'événement" }).click();
-        await expect(page.getByTestId('toast').or(form.getByRole('alert')).first()).toBeVisible();
-    }
-
-    await expect(form.getByRole('alert')).toContainText('chevauchent');
 });
 
 test('event report details expenses, orders, URSSAF and the result', async ({ page, request }) => {

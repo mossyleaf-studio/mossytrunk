@@ -297,6 +297,9 @@
         "assets/vue/components/accounting/PeriodLedger.vue": "the accent top border marks a declared period, a done state",
         "assets/vue/components/stock/LotStrip.vue": "the accent border marks the next lot to be consumed, the current one of the strip"
     },
+    "mockedErrors": {
+        "e2e/tests/products.spec.js": 1
+    },
     "dataTable": {
         "assets/vue/components/purchasing/SupplierOrderLineRows.vue": "editable lines in a form, not a read-only table of data"
     },
