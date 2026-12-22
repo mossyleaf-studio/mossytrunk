@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Integration\Application\ListChangelog;
+namespace App\Shared\Application\ListChangelog;
 
 final readonly class Changelog
 {

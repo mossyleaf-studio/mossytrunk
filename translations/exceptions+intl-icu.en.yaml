@@ -113,6 +113,7 @@ order:
     not_mergeable: 'These orders cannot be merged: {reason, select, same_order {it is the same order} different_event {they are not from the same event} different_source {they do not come from the same source} different_channel {they are not on the same channel} refunded {one of them is refunded} other {{reason}}}.'
     line_already_identified: '“{label}” already has a product.'
     already_refunded: 'Order {reference} is already refunded.'
+    refunded_at_source: 'Order {reference} is refunded from the website: refund the payment in SumUp, then cancel the order in the site’s admin. The next import cancels it here.'
     refunded_locked: 'Order {reference} is refunded: it can no longer be changed.'
     manual_discount_blocks_settlement: 'This order carries a discount granted by hand, which a settlement would change: remove it first.'
     unknown_product_chosen: 'Choose a product from the catalogue.'

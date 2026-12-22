@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Integration\Application\ListChangelog;
+namespace App\Shared\Application\ListChangelog;
 
-use App\Integration\Application\Changelog\PublishedReleases;
-use App\Integration\Application\Changelog\Release;
-use App\Integration\Application\Changelog\ReleaseNotesParser;
+use App\Shared\Application\Changelog\PublishedReleases;
+use App\Shared\Application\Changelog\Release;
+use App\Shared\Application\Changelog\ReleaseNotesParser;
 
 final readonly class ListChangelogHandler
 {

@@ -21,6 +21,7 @@ final readonly class OrderView
      * @param list<array{label: string, amount: int, ruleId: ?string, manual?: array{kind: string, value: int}}>                                                      $discounts
      * @param list<array{id: string, productId: string, label: string, quantity: int, cost: int}>                                                                     $supplies
      * @param list<array{label: string, amount: int}>                                                                                                                 $charges
+     * @param array{url: ?string}|null                                                                                                                                $refundAtSource
      */
     public function __construct(
         public string $id,
@@ -49,10 +50,14 @@ final readonly class OrderView
         public int $channelCosts,
         public ?string $note,
         public bool $cancelled,
+        public ?array $refundAtSource,
     ) {
     }
 
-    public static function fromOrder(Order $order, string $sourceLabel, ?string $channelName = null, ?string $eventName = null): self
+    /**
+     * @param array{url: ?string}|null $refundAtSource
+     */
+    public static function fromOrder(Order $order, string $sourceLabel, ?string $channelName = null, ?string $eventName = null, ?array $refundAtSource = null): self
     {
         return new self(
             (string) $order->id(),
@@ -97,6 +102,7 @@ final readonly class OrderView
             $order->figures()->channelCosts()->amount(),
             $order->note(),
             $order->lifecycle()->isCancelled(),
+            $refundAtSource,
         );
     }
 }

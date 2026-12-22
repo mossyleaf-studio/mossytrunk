@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Integration\Infrastructure\Github;
+namespace App\Shared\Infrastructure\Github;
 
-use App\Integration\Application\Changelog\PublishedReleases;
+use App\Shared\Application\Changelog\PublishedReleases;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Service\ResetInterface;
 

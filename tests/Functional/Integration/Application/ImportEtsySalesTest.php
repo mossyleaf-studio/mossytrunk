@@ -20,6 +20,7 @@ use App\Integration\Domain\ServiceConnectionRepository;
 use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\ListOrders\ListOrdersHandler;
+use App\Order\Application\RefundOrder\RefundOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\MoveVariant\MoveVariant;
@@ -61,6 +62,19 @@ final class ImportEtsySalesTest extends KernelTestCase
         self::getContainer()->get(DisconnectServiceHandler::class)('etsy');
 
         self::assertFalse($this->etsy()->connection?->authorized);
+    }
+
+    public function testAnImportedOrderCanBeRefundedHere(): void
+    {
+        $this->authorize();
+        $this->import();
+        $id = self::getContainer()->get(ListOrdersHandler::class)()[0]->id;
+
+        self::getContainer()->get(RefundOrderHandler::class)($id);
+
+        $order = self::getContainer()->get(GetOrderHandler::class)($id);
+        self::assertNull($order->refundAtSource);
+        self::assertNotNull($order->refundedAt);
     }
 
     public function testImportIsRefusedUntilTheShopIsAuthorized(): void

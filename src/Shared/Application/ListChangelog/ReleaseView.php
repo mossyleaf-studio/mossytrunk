@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Integration\Application\ListChangelog;
+namespace App\Shared\Application\ListChangelog;
 
-use App\Integration\Application\Changelog\NoteSection;
+use App\Shared\Application\Changelog\NoteSection;
 
 final readonly class ReleaseView
 {

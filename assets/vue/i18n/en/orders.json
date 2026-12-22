@@ -29,6 +29,8 @@
         "refundConsequence": "{amount} refunded · {count} item back in stock | {amount} refunded · {count} items back in stock",
         "refundConsequenceNone": "{amount} refunded",
         "refundConfirm": "Refund {amount}",
+        "refundAtSource": "This order is refunded from the website: refund the payment in SumUp, then cancel the order in the site's admin. The next import cancels it here.",
+        "siteOrders": "Orders on the website",
         "deleteTitle": "Delete {reference}?",
         "summary": "Summary",
         "articleCount": "{count} item | {count} items",
