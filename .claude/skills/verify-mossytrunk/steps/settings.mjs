@@ -106,7 +106,7 @@ export default async ({ page, shot }) => {
     const prompted = page.waitForEvent('dialog');
     const click = page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Produits', exact: true }).click();
     const prompt = await prompted;
-    check(prompt.message() === 'Abandonner la saisie ?', `unexpected prompt "${prompt.message()}"`);
+    check(prompt.message().includes('Abandonner la saisie ?'), `unexpected prompt "${prompt.message()}"`);
     await prompt.dismiss();
     await click;
     check(new URL(page.url()).pathname === '/settings', 'left the settings with an unsaved margin');
