@@ -62,4 +62,6 @@ export const isCommissionSummaries = listOf(isCommissionSummary);
 export const isCommission: Guard<Commission> = (data): data is Commission => isFields(data)
     && hasTexts(data, ['id', 'date', 'title'])
     && hasAmounts(data, ['total'])
-    && itemsOf(data, 'lines', ['quantity', 'unitPrice', 'total']);
+    && itemsOf(data, 'lines', ['quantity', 'unitPrice', 'total'])
+    && Array.isArray(data.documents)
+    && data.documents.every((kind) => kind === 'quote' || kind === 'invoice');

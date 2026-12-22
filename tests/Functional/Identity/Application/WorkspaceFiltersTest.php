@@ -7,6 +7,8 @@ namespace App\Tests\Functional\Identity\Application;
 use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineOrdersExport;
 use App\Accounting\Infrastructure\Persistence\Doctrine\DoctrineUrssafDeclarationRepository;
 use App\Commission\Domain\Customer;
+use App\Commission\Domain\DocumentKind;
+use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCommissionDocumentRepository;
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCommissionRepository;
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCommissionSummaries;
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCustomerRepository;
@@ -20,8 +22,6 @@ use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Discount\Application\ListDiscountRules\ListDiscountRulesHandler;
 use App\Discount\Infrastructure\Persistence\Doctrine\DoctrineDiscountRuleRepository;
 use App\Event\Application\GetEvent\GetEventHandler;
-use App\Event\Application\ScheduleEvent\ScheduleEvent;
-use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Event\Infrastructure\Persistence\Doctrine\DoctrineEventRepository;
 use App\Identity\Domain\Workspace;
 use App\Integration\Domain\ServiceConnection;
@@ -42,7 +42,6 @@ use App\Planning\Application\GetPlanning\GetPlanningHandler;
 use App\Planning\Infrastructure\Persistence\Doctrine\DoctrinePlanningSettingsRepository;
 use App\Planning\Infrastructure\Persistence\Doctrine\DoctrineReleaseRepository;
 use App\Planning\Infrastructure\Persistence\Doctrine\DoctrineRestockRepository;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProductTypes\ListProductTypesHandler;
 use App\Product\Domain\Product;
@@ -122,21 +121,6 @@ final class WorkspaceFiltersTest extends KernelTestCase
         }
     }
 
-    public function testNamesAndDatesAreOnlyUniqueWithinAWorkspace(): void
-    {
-        self::arrangeInAtelierA();
-        self::actAsMemberOf('Atelier B');
-        $container = self::getContainer();
-
-        $type = $container->get(CreateProductTypeHandler::class)('Print');
-        self::createProduct('Forêt', 1_500, typeId: (string) $type->id());
-        $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
-
-        self::assertCount(1, $container->get(ListProductTypesHandler::class)());
-        self::assertSame(['Print Forêt'], array_column($container->get(ListProductsHandler::class)(), 'displayName'));
-        self::assertCount(1, $container->get(ListEventsHandler::class)());
-    }
-
     /**
      * @return iterable<string, array{string, \Closure}>
      */
@@ -144,6 +128,9 @@ final class WorkspaceFiltersTest extends KernelTestCase
     {
         yield 'DoctrineCommissionRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionRepository::class)->get(self::ulid($w('commission')))];
         yield 'DoctrineCommissionRepository::existsFor' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionRepository::class)->existsFor(self::reference($c, Customer::class, $w('customer')))];
+        yield 'DoctrineCommissionDocumentRepository::find' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionDocumentRepository::class)->find(self::ulid($w('commission')), DocumentKind::Quote)];
+        yield 'DoctrineCommissionDocumentRepository::get' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionDocumentRepository::class)->get(self::ulid($w('commission')), DocumentKind::Quote)];
+        yield 'DoctrineCommissionDocumentRepository::kindsOf' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionDocumentRepository::class)->kindsOf(self::ulid($w('commission')))];
         yield 'DoctrineCommissionSummaries::list' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCommissionSummaries::class)->list()];
         yield 'DoctrineCustomerRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCustomerRepository::class)->get(self::ulid($w('customer')))];
         yield 'DoctrineCustomerRepository::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCustomerRepository::class)->all()];

@@ -85,7 +85,7 @@
         "note": "Note",
         "deleteTitle": "Supprimer la commission « {title} » ?",
         "deleteConfirm": "Supprimer la commission",
-        "deleteMessage": "Ses lignes sont effacées.",
+        "deleteMessage": "Ses lignes et ses documents sont effacés.",
         "added": "Commission « {title} » ajoutée.",
         "updated": "Commission « {title} » modifiée.",
         "deleted": "Commission « {title} » supprimée."
@@ -98,5 +98,35 @@
         "keep": "Garder le paiement",
         "marked": "Commission « {title} » marquée payée.",
         "undone": "Paiement de « {title} » annulé."
+    },
+    "documents": {
+        "title": "Documents",
+        "attached": "PDF joint",
+        "missing": "Aucun fichier",
+        "removeMessage": "Le PDF est effacé de MossyTrunk.",
+        "quote": {
+            "name": "Devis",
+            "add": "Joindre un devis",
+            "file": "Fichier PDF du devis",
+            "download": "Télécharger le devis",
+            "replace": "Remplacer le devis",
+            "replaceMessage": "Le fichier choisi prend la place du devis actuel, qui est effacé.",
+            "remove": "Supprimer le devis",
+            "added": "Devis joint.",
+            "replaced": "Devis remplacé.",
+            "removed": "Devis supprimé."
+        },
+        "invoice": {
+            "name": "Facture",
+            "add": "Joindre une facture",
+            "file": "Fichier PDF de la facture",
+            "download": "Télécharger la facture",
+            "replace": "Remplacer la facture",
+            "replaceMessage": "Le fichier choisi prend la place de la facture actuelle, qui est effacée.",
+            "remove": "Supprimer la facture",
+            "added": "Facture jointe.",
+            "replaced": "Facture remplacée.",
+            "removed": "Facture supprimée."
+        }
     }
 }

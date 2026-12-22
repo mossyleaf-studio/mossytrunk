@@ -101,7 +101,7 @@ test('a commission goes from a new customer to paid', async ({ page }) => {
     const payment = page.getByRole('dialog', { name: 'Marquer comme payée' });
     await payment.getByRole('button', { name: 'Marquer comme payée' }).click();
     await closeToast(page, `Commission « ${renamed} » marquée payée.`);
-    await expect(page.getByRole('button', { name: 'Supprimer' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Annuler le paiement' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler le paiement' }).click();
     await closeToast(page, `Paiement de « ${renamed} » annulé.`);
@@ -123,9 +123,51 @@ test('a commission goes from a new customer to paid', async ({ page }) => {
     await page.getByRole('button', { name: 'Annuler le paiement' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler le paiement' }).click();
     await closeToast(page, `Paiement de « ${renamed} » annulé.`);
-    await page.getByRole('button', { name: 'Supprimer' }).click();
+    await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer la commission' }).click();
     await closeToast(page, `Commission « ${renamed} » supprimée.`);
     await expect(page).toHaveURL(/\/commissions$/);
     await expect(row).toHaveCount(0);
+});
+
+test('a quote is attached, downloaded, replaced and removed', async ({ page }) => {
+    const title = unique('Fresque');
+    const pdf = (body) => ({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.7 ${body}`) });
+    await page.goto('/commissions');
+    await page.getByRole('button', { name: 'Nouvelle commission' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouvelle commission' });
+    await form.getByRole('button', { name: 'Nouveau client' }).click();
+    await form.getByLabel('Nom du nouveau client').fill(unique('Noa'));
+    await form.getByRole('button', { name: 'Créer' }).click();
+    await form.getByLabel('Intitulé').fill(title);
+    await form.getByLabel('Désignation').fill('Fresque');
+    await form.getByRole('spinbutton', { name: 'Prix unitaire' }).pressSequentially('45');
+    await form.getByRole('button', { name: 'Ajouter la commission' }).click();
+    await closeToast(page, `Commission « ${title} » ajoutée.`);
+    await page.getByRole('link', { name: title }).click();
+
+    const picker = page.getByLabel('Fichier PDF du devis');
+    await picker.setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a pdf') });
+    await closeToast(page, 'Seul un fichier PDF peut être joint.');
+    await picker.setInputFiles({ ...pdf(''), buffer: Buffer.alloc(5 * 1024 * 1024 + 1, '%PDF-') });
+    await closeToast(page, 'Le fichier est trop volumineux : 5 Mo au maximum.');
+
+    await picker.setInputFiles(pdf('first'));
+    await closeToast(page, 'Devis joint.');
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Télécharger le devis' }).click();
+    expect((await download).suggestedFilename()).toMatch(/^devis-fresque.*\.pdf$/);
+
+    await page.getByRole('button', { name: 'Remplacer le devis' }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remplacer le devis' }).click();
+    await (await chooser).setFiles(pdf('second'));
+    await closeToast(page, 'Devis remplacé.');
+    await expectCleanLayout(page, new URL(page.url()).pathname);
+
+    await page.getByRole('button', { name: 'Supprimer le devis' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le devis' }).click();
+    await closeToast(page, 'Devis supprimé.');
+    await expect(page.getByRole('button', { name: 'Joindre un devis' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Joindre une facture' })).toBeVisible();
 });

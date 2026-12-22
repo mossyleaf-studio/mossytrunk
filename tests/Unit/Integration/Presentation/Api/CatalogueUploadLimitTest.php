@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Integration\Presentation\Api;
 
-use App\Integration\Presentation\Api\ImportCatalogueController;
+use App\Shared\Presentation\Api\UploadLimit;
 use PHPUnit\Framework\TestCase;
 
 final class CatalogueUploadLimitTest extends TestCase
@@ -18,7 +18,7 @@ final class CatalogueUploadLimitTest extends TestCase
         self::assertIsString($upload);
         self::assertIsString($post);
 
-        self::assertGreaterThanOrEqual(ImportCatalogueController::MAX_BYTES, ini_parse_quantity($upload));
+        self::assertGreaterThanOrEqual(UploadLimit::MAX_BYTES, ini_parse_quantity($upload));
         self::assertGreaterThan(ini_parse_quantity($upload), ini_parse_quantity($post));
         self::assertSame('Off', $settings['display_startup_errors'] ?? null);
     }

@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Commission\Application;
+
+use App\Commission\Domain\Commission;
+use App\Commission\Domain\CommissionDocumentRepository;
+
+final readonly class CommissionViews
+{
+    public function __construct(private CommissionDocumentRepository $documents)
+    {
+    }
+
+    public function of(Commission $commission): CommissionView
+    {
+        return CommissionView::of($commission, $this->documents->kindsOf($commission->id()));
+    }
+}
