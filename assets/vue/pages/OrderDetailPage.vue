@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { Ban, Pencil, Plus, Undo2 } from '@lucide/vue';
+import { Ban, Plus, Undo2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import FormModal from '../components/ui/FormModal.vue';
-import IconButton from '../components/ui/IconButton.vue';
 import NoteForm from '../components/orders/NoteForm.vue';
+import OrderNote from '../components/orders/OrderNote.vue';
 import GrantDiscountForm from '../components/orders/GrantDiscountForm.vue';
 import IdentifyLineForm from '../components/orders/IdentifyLineForm.vue';
 import MergeOrderForm from '../components/orders/MergeOrderForm.vue';
@@ -203,13 +203,7 @@ onMounted(reload);
                             @edit-postage="postageOpen = true"
                         />
                     </BaseCard>
-                    <BaseCard v-if="order.note" :title="t('orders.note.title')">
-                        <template #actions>
-                            <IconButton :icon="Pencil" :label="t('orders.note.edit')" @click="noteOpen = true" />
-                        </template>
-                        <p class="order-detail-page__note">{{ order.note }}</p>
-                    </BaseCard>
-                    <BaseButton v-else variant="ghost" class="order-detail-page__comment" @click="noteOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.note.add') }}</BaseButton>
+                    <OrderNote :note="order.note" @edit="noteOpen = true" />
                 </div>
             </div>
         </div>
@@ -242,10 +236,8 @@ onMounted(reload);
 .order-detail-page { display: flex; flex-direction: column; gap: var(--space-4); }
 .order-detail-page__grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-4); align-items: start; }
 .order-detail-page__hint { margin: var(--space-2) 0 0; color: var(--color-muted); font-size: var(--font-size-md); }
-.order-detail-page__note { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-style: italic; }
 .order-detail-page__main, .order-detail-page__side, .order-detail-page__summary { display: flex; flex-direction: column; gap: var(--space-4); }
 .order-detail-page__meta { color: var(--color-muted); font-size: var(--font-size-md); }
-.order-detail-page__comment { align-self: flex-start; }
 
 @media (max-width: 56.25rem) { .order-detail-page__grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 40rem) { .order-detail-page__meta { display: none; } }
