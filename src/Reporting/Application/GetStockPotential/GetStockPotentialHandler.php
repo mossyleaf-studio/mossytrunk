@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Accounting\Application\GetStockPotential;
+namespace App\Reporting\Application\GetStockPotential;
 
 use App\Reporting\Application\ReportedProducts;
 use App\Reporting\Domain\StockPotential;

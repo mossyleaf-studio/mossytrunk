@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Accounting\Presentation\Api;
+namespace App\Reporting\Presentation\Api;
 
-use App\Accounting\Application\GetStockPotential\GetStockPotentialHandler;
+use App\Reporting\Application\GetStockPotential\GetStockPotentialHandler;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;

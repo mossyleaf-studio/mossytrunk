@@ -10,7 +10,7 @@ use App\Event\Domain\ExpenseShares;
 use App\Product\Domain\Product;
 use App\Reporting\Domain\ProductSales;
 use App\Reporting\Domain\SalesFigures;
-use App\Reporting\Domain\UrssafContribution;
+use App\Shared\Domain\UrssafContribution;
 
 final readonly class EventReportView
 {
@@ -48,7 +48,7 @@ final readonly class EventReportView
                 'total' => $result->expenses->amount(),
             ],
             urssaf: [
-                'rate' => UrssafContribution::RATE_BASIS_POINTS / 100,
+                'rate' => UrssafContribution::GOODS_RATE_BASIS_POINTS / 100,
                 'base' => $result->turnover->amount(),
                 'amount' => $result->urssaf->amount(),
             ],

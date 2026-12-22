@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Reporting\Domain;
 
 use App\Shared\Domain\Money;
+use App\Shared\Domain\UrssafContribution;
 
 final readonly class SalesFigures
 {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Reporting\Application\GetSalesTarget;
 
 use App\Reporting\Domain\SalesTarget;
-use App\Reporting\Domain\UrssafContribution;
+use App\Shared\Domain\UrssafContribution;
 
 final readonly class SalesTargetView
 {
@@ -30,7 +30,7 @@ final readonly class SalesTargetView
         return new self(
             $target->expenses->amount(),
             $target->days,
-            UrssafContribution::RATE_BASIS_POINTS / 100,
+            UrssafContribution::GOODS_RATE_BASIS_POINTS / 100,
             $target->costRateBasisPoints / 100,
             $target->usualPerDay?->amount(),
             $target->basedOnEvents,
