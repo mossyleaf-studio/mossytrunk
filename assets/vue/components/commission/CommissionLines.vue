@@ -38,8 +38,8 @@ const remove = (index: number) => { lines.value = lines.value.filter((_, positio
             <FormField class="commission-lines__name" :label="t('commissions.lines.name')" :error="errors[`lines[${index}].name`]">
                 <input v-model="line.name" type="text" maxlength="255">
             </FormField>
-            <FormField :label="t('commissions.lines.quantity')" :error="errors[`lines[${index}].quantity`]" @input="typeQuantity(line, $event)" @focusout="typed = undefined">
-                <BaseNumberField v-model="line.quantity" :min="1" :format-options="{ maximumFractionDigits: 0 }" />
+            <FormField as="group" :label="t('commissions.lines.quantity')" :error="errors[`lines[${index}].quantity`]" @input="typeQuantity(line, $event)" @focusout="typed = undefined">
+                <BaseNumberField v-model="line.quantity" :min="1" :label="t('commissions.lines.quantity')" :format-options="{ maximumFractionDigits: 0 }" />
             </FormField>
             <FormField :label="t('commissions.lines.unitPrice')" :error="errors[`lines[${index}].unitPrice`]" @input="typePrice(line, $event)" @focusout="typed = undefined">
                 <BaseMoneyField v-model="line.unitPrice" />
@@ -56,8 +56,8 @@ const remove = (index: number) => { lines.value = lines.value.filter((_, positio
 <style scoped>
 .commission-lines { display: flex; flex-direction: column; gap: var(--space-3); }
 .commission-lines__row { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 8rem 6.5rem 2rem; align-items: start; gap: var(--space-2); }
-.commission-lines__total { align-self: center; justify-self: end; }
-.commission-lines__remove { align-self: center; }
+.commission-lines__total { align-self: end; justify-self: end; margin-bottom: var(--space-2); }
+.commission-lines__remove { align-self: end; margin-bottom: var(--space-1); }
 .commission-lines__add { align-self: flex-start; }
 .commission-lines__error { margin: 0; color: var(--color-danger); font-size: var(--font-size-sm); }
 
@@ -72,7 +72,9 @@ const remove = (index: number) => { lines.value = lines.value.filter((_, positio
 }
 
 @media (max-width: 40rem) {
-    .commission-lines__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 6rem 2rem; }
+    .commission-lines__row { grid-template-columns: 7rem minmax(0, 1fr) 2rem; }
     .commission-lines__name { grid-column: 1 / -1; }
+    .commission-lines__total { grid-area: 3 / 1 / auto / 3; margin-bottom: 0; }
+    .commission-lines__remove { grid-area: 2 / 3; }
 }
 </style>

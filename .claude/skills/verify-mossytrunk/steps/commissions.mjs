@@ -7,7 +7,7 @@ export default async ({ page, shot, widths }) => {
     };
 
     await page.goto('/commissions');
-    await page.getByText('Camille Roux').waitFor();
+    await page.getByRole('cell', { name: 'Camille Roux' }).first().waitFor();
     await widths('commissions-list');
 
     await page.getByRole('button', { name: 'Ajouter un client' }).click();

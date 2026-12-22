@@ -21,7 +21,6 @@ import { useMutation } from '../composables/useMutation.ts';
 import { useSaved } from '../composables/useSaved.ts';
 import { formatCents } from '../composables/useMoney.ts';
 import { queryText } from '../composables/useQueryState.ts';
-import type { CommissionPayload } from '../types/commission.ts';
 import type { Customer, CustomerPayload } from '../types/customer.ts';
 
 const { t } = useI18n();
@@ -55,8 +54,6 @@ async function onCommissionSaved(title: string) {
     await done(t('commissions.detail.added', { title }));
 }
 
-const submitCommission = (payload: CommissionPayload) => create(payload);
-
 const editing = ref<Customer>();
 const modalOpen = ref(false);
 
@@ -86,19 +83,21 @@ onMounted(reload);
             <BaseButton @click="commissionOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('commissions.newCommission') }}</BaseButton>
         </template>
 
-        <BaseCard :title="t('commissions.commissions')">
-            <ListToolbar v-if="commissions.length" :count="t('commissions.list.count', visible.length)" :total="formatCents(commissionsTotal(visible))">
-                <ChoiceGroup v-model="status" class="commissions-page__filters" :aria-label="t('commissions.list.filterLabel')">
-                    <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
-                </ChoiceGroup>
-            </ListToolbar>
-            <CommissionList :commissions="visible" :filtered="commissions.length > 0" :error="commissionsError ?? undefined" @retry="loadCommissions" @reset="status = 'all'" />
-        </BaseCard>
+        <div class="commissions-page">
+            <BaseCard :title="t('commissions.commissions')">
+                <ListToolbar v-if="commissions.length" :count="t('commissions.list.count', visible.length)" :total="formatCents(commissionsTotal(visible))">
+                    <ChoiceGroup v-model="status" class="commissions-page__filters" :aria-label="t('commissions.list.filterLabel')">
+                        <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
+                    </ChoiceGroup>
+                </ListToolbar>
+                <CommissionList :commissions="visible" :filtered="commissions.length > 0" :error="commissionsError ?? undefined" @retry="loadCommissions" @reset="status = 'all'" />
+            </BaseCard>
 
-        <BaseCard :title="t('commissions.customers')">
-            <CustomerList v-if="customers.length || loadError" :customers="customers" :error="loadError ?? undefined" @edit="open" @remove="onRemove" @retry="load" />
-            <EmptyState v-else>{{ t('commissions.empty') }}</EmptyState>
-        </BaseCard>
+            <BaseCard :title="t('commissions.customers')">
+                <CustomerList v-if="customers.length || loadError" :customers="customers" :error="loadError ?? undefined" @edit="open" @remove="onRemove" @retry="load" />
+                <EmptyState v-else>{{ t('commissions.empty') }}</EmptyState>
+            </BaseCard>
+        </div>
 
         <FormModal v-model:open="modalOpen" :context="editing?.name" :title="editing ? t('commissions.editTitle') : t('commissions.add')">
             <CustomerForm
@@ -111,11 +110,12 @@ onMounted(reload);
             />
         </FormModal>
         <FormModal v-model:open="commissionOpen" :title="t('commissions.newCommission')" variant="large">
-            <CommissionForm v-if="commissionOpen" :customers="customers" :save-customer="addCustomer" :submit="submitCommission" @saved="onCommissionSaved" @cancel="commissionOpen = false" />
+            <CommissionForm v-if="commissionOpen" :customers="customers" :save-customer="addCustomer" :submit="create" @saved="onCommissionSaved" @cancel="commissionOpen = false" />
         </FormModal>
     </AppLayout>
 </template>
 
 <style scoped>
+.commissions-page { display: flex; flex-direction: column; gap: var(--space-5); }
 .commissions-page__filters { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 </style>
