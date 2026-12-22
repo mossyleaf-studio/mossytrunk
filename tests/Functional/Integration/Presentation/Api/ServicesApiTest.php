@@ -223,6 +223,30 @@ final class ServicesApiTest extends WebTestCase
 
         $client->request('POST', '/api/services/sumup/catalogue');
         self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('not a readable SumUp catalogue', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+    }
+
+    /** @return iterable<string, array{int, int, array<string, string>}> */
+    public static function tooLargeCatalogues(): iterable
+    {
+        yield 'above the accepted size' => [5 * 1024 * 1024 + 1, \UPLOAD_ERR_OK, []];
+        yield 'above upload_max_filesize' => [1, \UPLOAD_ERR_INI_SIZE, []];
+        yield 'above post_max_size, the body dropped by PHP' => [0, \UPLOAD_ERR_NO_FILE, ['CONTENT_LENGTH' => '10485760']];
+    }
+
+    /** @param array<string, string> $server */
+    #[DataProvider('tooLargeCatalogues')]
+    public function testATooLargeCatalogueIsRefusedWithTheMaximumSize(int $size, int $error, array $server): void
+    {
+        $client = self::signedInClient();
+        $path = tempnam(sys_get_temp_dir(), 'catalogue');
+        file_put_contents($path, str_repeat('a', $size));
+        $files = \UPLOAD_ERR_NO_FILE === $error ? [] : ['file' => new UploadedFile($path, 'catalogue.csv', 'text/csv', $error, true)];
+
+        $client->request('POST', '/api/services/sumup/catalogue', files: $files, server: $server);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('This file is too large: a SumUp catalogue cannot exceed 5 MB.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
     }
 
     public function testAnItemIsLinkedToSeveralProducts(): void
