@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { widthsOf } from './widths.mjs';
 
 const { chromium, selectors } = createRequire(`${process.cwd()}/`)('@playwright/test');
 selectors.setTestIdAttribute('data-test');
@@ -21,9 +22,9 @@ page.on('pageerror', (e) => log.push(`page error: ${e.message}`));
 page.on('response', (r) => r.status() >= 400 && log.push(`${r.status()} ${r.request().method()} ${r.url()}`));
 
 let count = 0;
-const shot = async (name) => {
+const shot = async (name, { fullPage = false } = {}) => {
     const file = path.join(runDir, `${String(++count).padStart(2, '0')}-${name}.png`);
-    await page.screenshot({ path: file, fullPage: false });
+    await page.screenshot({ path: file, fullPage });
     console.log(`shot ${path.relative('/app', file)} at ${page.url()}`);
 };
 
@@ -51,7 +52,7 @@ try {
     await Promise.all([page.waitForURL(/\/dashboard$/, { waitUntil: 'commit', timeout: 90000 }), page.getByRole('button', { name: 'Sign-in' }).click({ noWaitAfter: true })]);
     await page.getByRole('navigation').first().waitFor({ timeout: 90000 });
     const steps = (await import(process.env.VERIFY_STEPS)).default;
-    await steps({ page, shot, fillDate, choose, app, ports });
+    await steps({ page, shot, widths: widthsOf(page, shot), fillDate, choose, app, ports });
 } catch (error) {
     failure = error;
     await shot('failure').catch(() => {});
