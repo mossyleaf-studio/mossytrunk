@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.js';
 import type { ImportReport } from '../types/serviceImport.ts';
-import type { CatalogueImportReport, DescriptionReport, PublishedCatalogue, PublishedReferences, Service } from '../types/service.ts';
+import type { CatalogueImportReport, PublishedCatalogue, PublishedReferences, Service } from '../types/service.ts';
 
 const CONNECTION_OUTCOMES: Record<string, 'success' | 'error'> = {
     connected: 'success',
@@ -40,27 +40,5 @@ export function cataloguePublishedMessage({ sales, catalogue }: { sales: Pick<Im
         sales.ordersImported > 0 ? t('settings.connected.catalogueSalesImported', sales.ordersImported) : '',
         sales.productsCreated > 0 ? t('settings.connected.catalogueSalesProductsCreated', sales.productsCreated) : '',
         notImported > 0 ? t('settings.connected.catalogueSalesNotImported', notImported) : '',
-        ...catalogue.descriptions.map((report) => descriptionsMessage(report, catalogue.products)),
     ].filter(Boolean).join(' ');
-}
-
-function descriptionsMessage(report: DescriptionReport, total: number) {
-    if (!report.read) {
-        return t('settings.connected.descriptionsUnread', { label: report.label });
-    }
-    const read = t('settings.connected.descriptionsRead', {
-        label: report.label,
-        listings: t('settings.connected.descriptionsListings', report.listings),
-        products: t('settings.connected.descriptionsProducts', report.described),
-        total,
-    });
-    const reasons = ([
-        ['descriptionsNotReached', report.notReached],
-        ['descriptionsWithoutText', report.withoutText],
-        ['descriptionsUnlinked', report.unlinked],
-        ['descriptionsBundles', report.bundles],
-    ] as const).filter(([, count]) => count > 0).map(([key, count]) => t(`settings.connected.${key}`, count));
-    return report.described < total && reasons.length > 0
-        ? `${read} ${t('settings.connected.descriptionsGap', { reasons: reasons.join(', ') })}`
-        : read;
 }

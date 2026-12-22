@@ -71,17 +71,6 @@ final class EtsyGatewayContractTest extends TestCase
      * @param \Closure(): EtsyListingsGateway $gateway
      */
     #[DataProvider('listingsGateways')]
-    public function testTheDescribedListingsOfTheFixtureAreReturned(\Closure $gateway): void
-    {
-        $listings = iterator_to_array($gateway()->describedListings(new EtsyApp('key', 'secret'), 'token', '42'), false);
-
-        self::assertEquals(Json::array(self::read('listings.json'), 'results'), $listings);
-    }
-
-    /**
-     * @param \Closure(): EtsyListingsGateway $gateway
-     */
-    #[DataProvider('listingsGateways')]
     public function testTheInventoryOfAListingIsTheOneOfTheFixture(\Closure $gateway): void
     {
         $inventory = $gateway()->inventory(new EtsyApp('key', 'secret'), 'token', '1500000002');

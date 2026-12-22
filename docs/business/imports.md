@@ -12,7 +12,7 @@ fields is service-specific. Service pages: [sumup-import.md](sumup-import.md), [
 | Unknown items | Option: **create the product** or **ask me** (the item waits to be linked by hand) |
 | External item | A service item (SumUp line name, Etsy listing + variation, website SKU) that could not be matched, remembered with the product/variant it sells once linked (`Integration\Domain\ExternalItem`) |
 
-Model: `src/Integration/Domain/`, `src/Integration/Application/` (ports `SalesConnector`, `AuthorizingConnector`, `CataloguePublishing`, `DescriptionReading`, registry `Connectors`,
+Model: `src/Integration/Domain/`, `src/Integration/Application/` (ports `SalesConnector`, `AuthorizingConnector`, `CataloguePublishing`, registry `Connectors`,
 `ImportSales/ImportSalesHandler`, `ImportSales/ExternalItemResolver`, a coordinator over `ExternalItemMemory`, `ExternalItemLinkLookup`, `ExternalItemMatcher`, `ExternalItemCreator` and `ExternalItemVariantResolver`), connectors in `src/Integration/Infrastructure/Connector/`.
 
 ## Rules

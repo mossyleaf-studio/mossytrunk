@@ -12,12 +12,7 @@ final readonly class EtsyListingsApi implements EtsyListingsGateway
 
     public function activeListings(EtsyApp $app, string $accessToken, string $shopId): iterable
     {
-        return $this->listings($app, $accessToken, $shopId, 'Inventory');
-    }
-
-    public function describedListings(EtsyApp $app, string $accessToken, string $shopId): iterable
-    {
-        return $this->listings($app, $accessToken, $shopId, 'Inventory,Translations');
+        return $this->http->pages($app, $accessToken, \sprintf('/v3/application/shops/%s/listings', rawurlencode($shopId)), ['state' => 'active', 'includes' => 'Inventory']);
     }
 
     public function inventory(EtsyApp $app, string $accessToken, string $listingId): array
@@ -28,13 +23,5 @@ final readonly class EtsyListingsApi implements EtsyListingsGateway
     public function updateInventory(EtsyApp $app, string $accessToken, string $listingId, array $inventory): void
     {
         $this->http->call($app, $accessToken, 'PUT', \sprintf('/v3/application/listings/%s/inventory', rawurlencode($listingId)), ['json' => $inventory]);
-    }
-
-    /**
-     * @return iterable<array<string, mixed>>
-     */
-    private function listings(EtsyApp $app, string $accessToken, string $shopId, string $includes): iterable
-    {
-        return $this->http->pages($app, $accessToken, \sprintf('/v3/application/shops/%s/listings', rawurlencode($shopId)), ['state' => 'active', 'includes' => $includes]);
     }
 }
