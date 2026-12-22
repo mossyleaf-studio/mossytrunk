@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Integration\Infrastructure\Connector;
 
 use App\Integration\Application\Exception\InvalidServicePayload;
+use App\Integration\Application\ExternalLine;
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\StockedCollection;
 use App\Integration\Application\StockedItem;
@@ -39,6 +40,14 @@ final class WebsitePayloadMapperTest extends TestCase
         self::assertNull($sale->cancelledAt);
         $line = $sale->lines[0];
         self::assertSame(['WEB-PRINT-A4', 'Print Forêt', 'WEB-PRINT-A4', 'A4', 2, 1_800], [$line->externalRef, $line->name, $line->sku, $line->variant, $line->quantity, $line->unitPrice->amount()]);
+    }
+
+    public function testALineCarriesTheIdOfItsProductWhenTheSiteKnowsIt(): void
+    {
+        $line = ['sku' => 'WEB-STICKER', 'name' => 'Mousse', 'unitPrice' => 400, 'quantity' => 1];
+        $sale = (new WebsitePayloadMapper())->sale(['id' => '1', 'reference' => 'ML-1', 'placedAt' => '2030-02-04T18:40:00+01:00', 'lines' => [['productId' => ' 01ARZ3NDEKTSV4RRFFQ69G5FAV '] + $line, ['productId' => null] + $line, $line], 'goods' => 1_200, 'shipping' => 0]);
+
+        self::assertSame(['01ARZ3NDEKTSV4RRFFQ69G5FAV', null, null], array_map(static fn (ExternalLine $line): ?string => $line->productId, $sale->lines));
     }
 
     public function testACancelledOrderKeepsTheDayItWasCancelled(): void

@@ -5,21 +5,27 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Application;
 
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
+use App\Integration\Application\ExternalLine;
 use App\Integration\Application\ImportSales\ImportReport;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
+use App\Integration\Application\LinkExternalItem\LinkExternalItemHandler;
 use App\Integration\Application\ListExternalItems\ListExternalItemsHandler;
 use App\Integration\Application\RemoveConnection\RemoveConnectionHandler;
+use App\Integration\Domain\UnknownItems;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\GetOrder\OrderView;
 use App\Order\Application\ListOrders\ListOrdersHandler;
 use App\Order\Application\ListOrders\OrderSummaryView;
 use App\Order\Application\RefundOrder\RefundOrderHandler;
+use App\Order\Application\RequestedLine;
 use App\Order\Domain\Exception\OrderAlreadyRefunded;
 use App\Order\Domain\Exception\OrderRefundedAtSource;
 use App\Order\Domain\ImportedOrders;
 use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
+use App\Product\Application\UpdateProduct\UpdateProduct;
+use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Sales\Application\AddChannelCost\AddChannelCostHandler;
 use App\Sales\Application\CreateChannel\CreateChannelHandler;
 use App\Sales\Domain\ChannelKind;
@@ -28,6 +34,7 @@ use App\Stock\Application\GetProductStock\GetProductStockHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\ExternalSales;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\LocaleSwitcher;
 
@@ -154,6 +161,82 @@ final class ImportWebsiteSalesTest extends KernelTestCase
         self::assertLessThanOrEqual(1, $gateway->calls() - $callsBefore);
         self::assertSame([], self::getContainer()->get(ImportedOrders::class)->awaitingSaleFees('website'), 'a zero fee is a known fee: nothing is read again');
         self::assertCount(2, $this->imported());
+    }
+
+    public function testAProductRenumberedAndRenamedAfterTheSaleIsStillMatchedByItsId(): void
+    {
+        $update = self::getContainer()->get(UpdateProductHandler::class);
+        $update(new UpdateProduct($this->sticker, 'Lichen', 400, [], reference: 'NEW-STICKER'));
+        $update(new UpdateProduct($this->print, 'Clairière', 1_800, ['A4', 'A3'], reference: 'NEW-PRINT'));
+        $this->sell(
+            ExternalSales::listing('WEB-STICKER', 'Mousse', 400, sku: 'WEB-STICKER', productId: $this->sticker),
+            ExternalSales::listing('WEB-PRINT-A3', 'Forêt', 1_800, variation: 'A3', sku: 'WEB-PRINT-A3', productId: $this->print),
+        );
+
+        $report = $this->import();
+
+        self::assertSame([1, 0, 0], [$report->ordersImported, $report->ordersWaitingForItems, $report->productsCreated]);
+        self::assertSame([[null, -1]], $this->stockOf($this->sticker));
+        self::assertSame([['A3', -1]], $this->stockOf($this->print));
+    }
+
+    public function testAVariantMissingFromTheProductNamedByIdWaitsAndCreatesNothing(): void
+    {
+        self::getContainer()->get(RemoveConnectionHandler::class)('website');
+        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'website', ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef'], unknownItems: UnknownItems::CreateProduct);
+        $products = \count(self::getContainer()->get(ListProductsHandler::class)());
+        $this->sell(ExternalSales::listing('WEB-GONE-A2', 'Ancien nom', 1_800, variation: 'A2', sku: 'WEB-GONE-A2', productId: $this->print));
+
+        $report = $this->import();
+
+        self::assertSame([0, 1, 1, 0], [$report->ordersImported, $report->ordersWaitingForItems, $report->itemsToLink, $report->productsCreated]);
+        self::assertCount($products, self::getContainer()->get(ListProductsHandler::class)());
+    }
+
+    #[DataProvider('idsThatNameNoProductOfTheWorkspace')]
+    public function testAnIdThatNamesNoProductOfTheWorkspaceLeavesTheSkuToMatch(?string $productId): void
+    {
+        if ('other' === $productId) {
+            self::actAsMemberOf('Voisin');
+            $productId = self::createProduct('Voisine', 400);
+            self::actAsMemberOf();
+        }
+        $this->sell(ExternalSales::listing('WEB-STICKER', 'Ancien nom', 400, sku: 'WEB-STICKER', productId: $productId));
+
+        $this->import();
+
+        self::assertSame([$this->sticker], array_column($this->order('ML-0000-0001')->lines, 'productId'));
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function idsThatNameNoProductOfTheWorkspace(): iterable
+    {
+        yield 'no id' => [null];
+        yield 'an unknown id' => ['01ARZ3NDEKTSV4RRFFQ69G5FAV'];
+        yield 'not an id' => ['nope'];
+        yield 'the product of another workspace' => ['other'];
+    }
+
+    public function testALinkMadeByTheStudioWinsOverTheId(): void
+    {
+        $this->sell(ExternalSales::listing('WEB-OLD', 'Ancien nom', 1_800, sku: 'WEB-OLD'));
+        $this->import();
+        $item = self::getContainer()->get(ListExternalItemsHandler::class)('website')[0];
+        self::getContainer()->get(LinkExternalItemHandler::class)('website', $item->id, [new RequestedLine($this->print, 'A3', 1)]);
+        $this->sell(ExternalSales::listing('WEB-OLD', 'Ancien nom', 1_800, sku: 'WEB-OLD', productId: $this->sticker));
+
+        $this->import();
+
+        self::assertSame([$this->print], array_column($this->order('ML-0000-0001')->lines, 'productId'));
+    }
+
+    private function sell(ExternalLine ...$lines): void
+    {
+        self::getContainer()->get(FakeWebsiteGateway::class)->willReturn([
+            ExternalSales::website('ML-0000-0001', new \DateTimeImmutable('2030-02-06T10:00:00+01:00'), array_values($lines)),
+        ]);
     }
 
     private function import(): ImportReport
