@@ -33,7 +33,7 @@ Read-only. Checks the four containers, that `/login` redirects to the OIDC mock 
 .claude/skills/verify-mossytrunk/verify run <steps.mjs>
 ```
 
-`run` starts a Playwright container on the project network with headless Chromium (French locale, as the specs). It signs in on the mock as `demo` (`VERIFY_ACCOUNT=autre` or `volume` for the other fixture workspaces), then imports your file, whose default export receives `{ page, shot, fillDate, choose, app }`:
+`run` starts a Playwright container on the project network with headless Chromium (French locale, as the specs). It signs in on the mock as `demo` (`VERIFY_ACCOUNT=autre` or `volume` for the other fixture workspaces), then imports your file, whose default export receives `{ page, shot, widths, fillDate, choose, app }`:
 
 ```js
 export default async ({ page, shot }) => {
@@ -45,6 +45,7 @@ export default async ({ page, shot }) => {
 
 - Write your file anywhere in the worktree (the container sees the repo at `/app`); `steps/` holds the ready-made journeys, one per feature.
 - `shot(name)` saves a viewport screenshot and prints its path. The Symfony debug toolbar is blocked so it cannot cover buttons.
+- `widths(name)` checks the page as it is now (a dialog may be open) at 390, 1280 and 1440 px: a full-page screenshot of each, and one line per kind of element that is cut, spills out of its box, scrolls sideways, ends in « … » or wraps a short text. It only reports: decide which lines your change caused.
 - `fillDate(group, 'YYYY-MM-DDTHH:mm')` types into a date field's segments (`'YYYY-MM-DD'` for a date-only field); `choose(combobox, nameOrRegex)` opens a select and picks an option.
 - `data-test` is the test id attribute (`page.getByTestId('toast')`). Prefer roles and French labels, as `e2e/tests`.
 - A failed step saves `NN-failure.png`, prints the error and exits 1. Browser console errors and HTTP 4xx/5xx are listed at the end (`browser log: clean` means none).
@@ -63,7 +64,8 @@ Every helper is executable and runs from anywhere in the repo:
 | `verify run <steps.mjs>` | sign in and run a steps file in headless Chromium; `VERIFY_ACCOUNT=autre` or `volume` for another workspace |
 | `verify sql '<query>'` | one psql query on the app database, rows as `a\|b` |
 | `verify down` | remove the stack and its database; keeps the evidence |
-| `drive.mjs` | what `verify run` executes: sign-in, `shot`, `fillDate`, `choose`, the browser log |
+| `drive.mjs` | what `verify run` executes: sign-in, `shot`, `widths`, `fillDate`, `choose`, the browser log |
+| `widths.mjs` | the layout check behind `widths(name)` |
 | `steps/<feature>.mjs` | one journey per feature file, the recipe of its "Driving it with verify" section; `steps/tour.mjs` opens every page and dialog |
 
 Only one verify stack runs at a time: the project name and the ports are fixed, so a second `verify up` drives the same stack.
