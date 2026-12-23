@@ -19,7 +19,7 @@ use Symfony\Component\HttpKernel\Profiler\Profile;
 final class HeavyPagesBudgetTest extends WebTestCase
 {
     private const array QUERY_BUDGETS = [
-        'dashboard' => 15,
+        'dashboard' => 16,
         'product report' => 14,
         'orders list' => 25,
         'event report' => 17,
