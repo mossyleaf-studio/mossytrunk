@@ -6,7 +6,8 @@ namespace App\Planning\Application\MossyDew;
 
 interface SyncLock
 {
-    public function acquire(): bool;
-
-    public function release(): void;
+    /**
+     * @param callable(): void $sync
+     */
+    public function run(callable $sync): void;
 }

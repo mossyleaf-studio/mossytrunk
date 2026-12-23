@@ -20,6 +20,7 @@ use App\Planning\Application\ReplanRelease\ReplanRelease;
 use App\Planning\Application\ReplanRelease\ReplanReleaseHandler;
 use App\Planning\Application\TickReleaseStep\TickReleaseStepHandler;
 use App\Planning\Application\UnlinkMossyDew\UnlinkMossyDewHandler;
+use App\Planning\Domain\MossyDewLinkRepository;
 use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\TaskContent;
 use App\Planning\Infrastructure\MossyDew\FakeMossyDew;
@@ -112,6 +113,13 @@ final class MossyDewSyncTest extends KernelTestCase
         self::sync();
 
         self::assertSame([FakeMossyDew::OTHER_PROJECT, false], [self::remoteTasks('mdp_alice')['Croquis · Collection Forêt']->content->projectId, self::remoteTasks('mdp_alice')['Croquis · Collection Forêt']->content->done]);
+
+        $printing = self::remoteTasks('mdp_alice')['Impression · Collection Forêt'];
+        self::mossyDew()->update('mdp_alice', new RemoteTask($printing->id, null, $printing->content->in('mine')));
+        self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($release, new \DateTimeImmutable('2026-11-27'), null, [new PlannedStep('Croquis', 2), new PlannedStep('Impression', 1)]));
+        self::sync();
+
+        self::assertSame('mine', self::remoteTasks('mdp_alice')['Impression · Collection Forêt']->content->projectId);
     }
 
     public function testARemovedStepOrACancelledReleaseDeletesItsOpenTasksOnly(): void
@@ -128,6 +136,22 @@ final class MossyDewSyncTest extends KernelTestCase
 
         self::getContainer()->get(CancelReleaseHandler::class)($release);
         self::sync();
+        self::assertSame(['Croquis · Collection Forêt'], array_keys(self::remoteTasks('mdp_alice')));
+    }
+
+    public function testAStepAddedBackGetsATaskAgain(): void
+    {
+        self::linkMossyDew($this->user, 'mdp_alice');
+        $release = self::releaseOfCollection('Forêt', '2026-11-20', null, [new PlannedStep('Croquis', 2)]);
+        $replan = static function (string $step) use ($release): void {
+            self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($release, new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep($step, 2)]));
+            self::sync();
+        };
+        self::sync();
+
+        $replan('Photos');
+        $replan('Croquis');
+
         self::assertSame(['Croquis · Collection Forêt'], array_keys(self::remoteTasks('mdp_alice')));
     }
 
@@ -154,6 +178,7 @@ final class MossyDewSyncTest extends KernelTestCase
         self::sync();
 
         self::assertSame([], self::mossyDew()->changes('mdp_alice', $sent)->changed);
+        self::assertSame($sent, self::getContainer()->get(MossyDewLinkRepository::class)->ofUser($this->user->id())?->cursor());
     }
 
     public function testASyncReadsWhatWasSavedWhileItWaited(): void

@@ -39,7 +39,11 @@ final class PagePreloadTest extends WebTestCase
         $client = self::signedInClient();
         $client->jsonRequest('POST', '/api/services', ['service' => 'sumup', 'fields' => ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']]);
 
-        self::assertArrayHasKey('/api/services/sumup/items', $this->preloadedOn($client, '/settings'));
+        $preloaded = $this->preloadedOn($client, '/settings');
+
+        self::assertArrayHasKey('/api/services', $preloaded);
+        self::assertArrayHasKey('/api/mossydew', $preloaded);
+        self::assertArrayHasKey('/api/services/sumup/items', $preloaded);
     }
 
     public function testTheEventPagesPreloadThePlanningSettingsOfTheEventFormAndTheEventPreparation(): void

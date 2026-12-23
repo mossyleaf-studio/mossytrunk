@@ -42,6 +42,11 @@ final class FakeMossyDewTest extends TestCase
         self::assertTrue($this->fails(static fn () => $fake->changes('mdp_x', null)));
         $fake->goDown();
         self::assertTrue($this->fails(static fn () => $fake->projects('mdp_x')));
+        self::assertTrue($this->fails(static fn () => $fake->create('mdp_x', 'one', new TaskContent('Croquis', null, null, null, false))));
+        self::assertTrue($this->fails(static fn () => $fake->find('mdp_x', 'T1')));
+        self::assertTrue($this->fails(static fn () => $fake->update('mdp_x', new RemoteTask('T1', null, new TaskContent('Croquis', null, null, null, false)))));
+        self::assertTrue($this->fails(static fn () => $fake->setDone('mdp_x', 'T1', true)));
+        self::assertTrue($this->fails(static fn () => $fake->delete('mdp_x', 'T1')));
 
         $fake->reset();
 

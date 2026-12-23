@@ -16,24 +16,20 @@ final readonly class DbalSyncLock implements SyncLock
     ) {
     }
 
-    public function acquire(): bool
+    public function run(callable $sync): void
     {
         if (true !== $this->connection->fetchOne('SELECT pg_try_advisory_lock(hashtextextended(?, 0))', [$this->key('waiting')])) {
-            return false;
+            return;
         }
+
+        $this->connection->fetchOne('SELECT pg_advisory_lock(hashtextextended(?, 0))', [$this->key('running')]);
+        $this->unlock('waiting');
 
         try {
-            $this->connection->fetchOne('SELECT pg_advisory_lock(hashtextextended(?, 0))', [$this->key('running')]);
+            $sync();
         } finally {
-            $this->unlock('waiting');
+            $this->unlock('running');
         }
-
-        return true;
-    }
-
-    public function release(): void
-    {
-        $this->unlock('running');
     }
 
     private function unlock(string $queue): void

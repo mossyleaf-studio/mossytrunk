@@ -30,6 +30,6 @@ final readonly class DoctrineSyncedTaskRepository implements SyncedTaskRepositor
 
     public function ofLink(MossyDewLink $link): array
     {
-        return $this->scope->findBy(SyncedTask::class, ['link' => $link], ['id' => 'ASC']);
+        return $this->scope->findBy(SyncedTask::class, ['link' => $link]);
     }
 }

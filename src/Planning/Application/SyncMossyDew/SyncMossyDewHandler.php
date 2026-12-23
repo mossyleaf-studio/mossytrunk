@@ -26,20 +26,19 @@ final readonly class SyncMossyDewHandler
 
     public function __invoke(): void
     {
-        if ([] === $this->links->syncing() || !$this->lock->acquire()) {
-            return;
+        if ([] !== $this->links->syncing()) {
+            $this->lock->run($this->syncEveryone(...));
         }
+    }
 
-        try {
-            $this->loaded->forget();
-            $pulled = array_filter($this->links->syncing(), fn (MossyDewLink $link): bool => ($this->attempt)($link, $this->pull));
-            foreach ($pulled as $link) {
-                if (($this->attempt)($link, $this->push)) {
-                    $this->attempt->succeeded($link);
-                }
+    private function syncEveryone(): void
+    {
+        $this->loaded->forget();
+        $pulled = array_filter($this->links->syncing(), fn (MossyDewLink $link): bool => ($this->attempt)($link, $this->pull));
+        foreach ($pulled as $link) {
+            if (($this->attempt)($link, $this->push)) {
+                $this->attempt->succeeded($link);
             }
-        } finally {
-            $this->lock->release();
         }
     }
 }

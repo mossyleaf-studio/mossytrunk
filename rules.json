@@ -318,8 +318,7 @@
     },
     "workspaceReaders": {
         "WorkspaceScope::workspace": "returns the current workspace itself, it reads no data",
-        "DbalPublicationLock::acquire": "takes an advisory lock keyed on the current workspace, it reads no data",
-        "DbalSyncLock::acquire": "takes advisory locks keyed on the current workspace, it reads no data"
+        "DbalPublicationLock::acquire": "takes an advisory lock keyed on the current workspace, it reads no data"
     },
     "layeredRefusals": {
         "ChannelNameTaken": "the handler looks the name up among the channels of the workspace",

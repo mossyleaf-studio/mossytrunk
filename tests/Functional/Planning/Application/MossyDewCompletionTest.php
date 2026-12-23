@@ -78,6 +78,9 @@ final class MossyDewCompletionTest extends KernelTestCase
     {
         self::mossyDew()->delete('mdp_alice', self::remoteTasks('mdp_alice')[self::SKETCH]->id);
         self::sync();
+        $link = self::getContainer()->get(MossyDewLinkRepository::class)->ofUser($this->user->id());
+        self::assertNotNull($link);
+        self::assertTrue(self::getContainer()->get(SyncedTaskRepository::class)->ofLink($link)[0]->isGone());
         self::getContainer()->get(TickReleaseStepHandler::class)($this->release, 'Croquis', true);
         self::sync();
 

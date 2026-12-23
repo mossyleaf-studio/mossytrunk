@@ -24,17 +24,34 @@ final class DbalSyncLockTest extends KernelTestCase
         $elsewhere = self::anotherSession();
         $waiting = \sprintf('mossydew waiting %s', $workspace);
         $running = \sprintf('mossydew running %s', $workspace);
+        $free = [];
+        $sync = static function () use ($elsewhere, $waiting, $running, &$free): void {
+            $free[] = [$elsewhere->fetchOne(self::TRY_LOCK, [$waiting]), $elsewhere->fetchOne(self::TRY_LOCK, [$running])];
+            $elsewhere->executeQuery('SELECT pg_advisory_unlock_all()');
+        };
 
         self::assertTrue($elsewhere->fetchOne(self::TRY_LOCK, [$waiting]));
-        self::assertFalse($lock->acquire());
+        $lock->run($sync);
         $elsewhere->executeQuery('SELECT pg_advisory_unlock_all()');
+        $lock->run($sync);
 
-        self::assertTrue($lock->acquire());
-        self::assertTrue($elsewhere->fetchOne(self::TRY_LOCK, [$waiting]));
-        self::assertFalse($elsewhere->fetchOne(self::TRY_LOCK, [$running]));
-
-        $lock->release();
+        self::assertSame([[true, false]], $free);
         self::assertTrue($elsewhere->fetchOne(self::TRY_LOCK, [$running]));
+        $elsewhere->close();
+    }
+
+    public function testASyncThatFailsFreesItsPlace(): void
+    {
+        $workspace = self::actAsMemberOf()->workspace()->id()->toRfc4122();
+        $elsewhere = self::anotherSession();
+
+        try {
+            self::getContainer()->get(DbalSyncLock::class)->run(static fn () => throw new \RuntimeException('boom'));
+            self::fail('The failure should be passed on.');
+        } catch (\RuntimeException) {
+        }
+
+        self::assertTrue($elsewhere->fetchOne(self::TRY_LOCK, [\sprintf('mossydew running %s', $workspace)]));
         $elsewhere->close();
     }
 

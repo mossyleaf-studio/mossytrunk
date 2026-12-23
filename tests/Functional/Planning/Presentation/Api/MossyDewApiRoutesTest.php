@@ -29,6 +29,10 @@ final class MossyDewApiRoutesTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         $client->jsonRequest('PUT', '/api/mossydew/token', ['token' => ' ']);
         self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('PUT', '/api/mossydew/token', ['token' => str_repeat('a', 201)]);
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('PUT', '/api/mossydew/token', ['token' => str_repeat('a', 200)]);
+        self::assertResponseStatusCodeSame(204);
         $client->jsonRequest('PUT', '/api/mossydew/token', ['token' => 'mdp_secret']);
         self::assertResponseStatusCodeSame(204);
         $client->jsonRequest('POST', '/api/mossydew/projects');
