@@ -1,0 +1,25 @@
+name: Audit
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+jobs:
+  audit:
+    name: Locked dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/dev-stack
+        with:
+          services: node
+
+      - run: make ci-lint LINT=audit-php
+
+      - if: ${{ !cancelled() }}
+        run: make audit-js
