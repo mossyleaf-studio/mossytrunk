@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Commission\Infrastructure;
 
 use App\Commission\Application\Exception\TemplateLinesOutsideTable;
+use App\Commission\Infrastructure\Document\DocxArchive;
 use App\Commission\Infrastructure\Document\PhpWordTemplates;
 use App\Tests\Support\WordTemplateFiles;
 use PhpOffice\PhpWord\Settings;
@@ -50,6 +51,25 @@ final class PhpWordTemplatesTest extends TestCase
         self::assertIsString($body);
         self::assertSame($expected, html_entity_decode(strip_tags(str_replace(['<w:tab/>', '<w:br/>'], ["\t", "\n"], $body)), \ENT_XML1));
         self::assertSame(substr_count($body, '<w:r>'), substr_count($body, '<w:rPr><w:b/></w:rPr>'));
+    }
+
+    public function testThreeColumnsAreSpreadInTheBodyTheHeaderAndTheFooter(): void
+    {
+        $run = static fn (string $style, string $content): string => '<w:r><w:rPr>'.$style.'</w:rPr>'.$content.'</w:r>';
+        $text = static fn (string $value): string => '<w:t xml:space="preserve">'.$value.'</w:t>';
+        $line = static fn (string $address, string $name, string $terms): string => $run("\n<w:b/>", $text($address).'<w:tab/>').$run('<w:i/>', $text($name).'<w:tab/>').$run('<w:u/>', $text($terms));
+        $paragraph = '<w:p>'.$line('${customer.address}', '${customer.name}', '${seller.paymentTerms}').'</w:p>';
+        $part = static fn (string $tag): string => '<w:'.$tag.' xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'.$paragraph.'</w:'.$tag.'>';
+        $template = self::templateWith(['word/document.xml' => $part('document'), 'word/header1.xml' => $part('hdr'), 'word/footer1.xml' => $part('ftr')]);
+
+        $filled = (new PhpWordTemplates())->fill($template, ['customer.address' => "A1\nA2", 'customer.name' => 'N', 'seller.paymentTerms' => "T1\nT2\nT3"], []);
+
+        $expected = '<w:p>'.$line('A1', 'N', 'T1')
+            .$run("\n<w:b/>", '<w:br/>'.$text('A2')).$run('<w:u/>', '<w:tab/><w:tab/>'.$text('T2'))
+            .$run('<w:u/>', '<w:br/><w:tab/><w:tab/>'.$text('T3')).'</w:p>';
+        foreach (['word/document.xml', 'word/header1.xml', 'word/footer1.xml'] as $name) {
+            self::assertStringContainsString($expected, DocxArchive::unpack($filled)[$name], $name);
+        }
     }
 
     public function testAnAddedLineTakesTheStyleOfItsOwnTextOnly(): void

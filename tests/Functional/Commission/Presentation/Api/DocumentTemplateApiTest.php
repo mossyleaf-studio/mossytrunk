@@ -82,7 +82,10 @@ final class DocumentTemplateApiTest extends WebTestCase
 
         $preview = Json::decode((string) $client->getResponse()->getContent());
         self::assertSame(['Brush Script MT'], Json::at($preview, 'missingFonts'));
-        self::assertStringContainsString('Cancels and replaces invoice no. 0011', (string) base64_decode(Json::string($preview, 'pdf'), true));
+        $pdf = (string) base64_decode(Json::string($preview, 'pdf'), true);
+        foreach (['Cancels and replaces invoice no. 0011', "• Print-ready file\n1\n€120.00\n€120.00\n", "\n2\n€15.50\n€31.00\n"] as $text) {
+            self::assertStringContainsString($text, $pdf);
+        }
     }
 
     public function testThereIsNoPreviewWithoutATemplate(): void

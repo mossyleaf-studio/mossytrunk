@@ -8,6 +8,7 @@ use App\Shared\Domain\BusinessTime;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -94,6 +95,17 @@ final class CommissionApiTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame(['lines[0].name', 'lines[0].quantity', 'lines[0].unitPrice'], array_column(Json::array(self::body($client), 'violations'), 'propertyPath'));
+    }
+
+    #[TestWith([2_000, 201])]
+    #[TestWith([2_001, 422])]
+    public function testTheDetailsOfALineHoldAtMost2000Characters(int $length, int $status): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('POST', '/api/commissions', ['customerId' => self::customer($client), 'title' => 'Portrait', 'date' => '2026-03-02', 'lines' => [['name' => 'Portrait', 'details' => str_repeat('é', $length), 'quantity' => 1, 'unitPrice' => 100]]]);
+
+        self::assertResponseStatusCodeSame($status);
     }
 
     #[IgnoreDeprecations]
