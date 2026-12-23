@@ -66,10 +66,9 @@ final readonly class ProductStock
             $product->displayName(),
             $product->category()->id(),
             $product->category()->name(),
-            $product->sellingPrice(),
             $product->isSupply(),
             $product->isArchived(),
-            array_map(static fn (StockItem $item): ReportedStock => new ReportedStock($product->sells($item->variant()), $item->onHand(), $item->remainingValue(), ($item->lots()[0] ?? null)?->receivedAt()), $stockItems),
+            array_map(static fn (StockItem $item): ReportedStock => new ReportedStock($product->sells($item->variant()), $item->onHand(), $item->remainingValue(), ($item->lots()[0] ?? null)?->receivedAt(), $product->prices()->current($item->variant())), $stockItems),
         );
     }
 }

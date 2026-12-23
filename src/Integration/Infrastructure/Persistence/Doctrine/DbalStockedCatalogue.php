@@ -10,6 +10,7 @@ use App\Integration\Application\StockedCollection;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
 use App\Product\Domain\Sku;
+use App\Product\Infrastructure\Persistence\Doctrine\CurrentPrices;
 use App\Shared\Application\WorkspaceContext;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\VariantLabel;
@@ -22,6 +23,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
     public function __construct(
         private Connection $connection,
         private WorkspaceContext $workspace,
+        private CurrentPrices $prices,
     ) {
     }
 
@@ -29,12 +31,17 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
     {
         $stock = $this->stockByProduct();
         $collections = $this->collectionsByProduct();
+        $own = $this->prices->own();
+        $onChannel = null === $channelId ? [] : $this->prices->onChannel($channelId);
         $stocked = [];
-        foreach ($this->productRows($channelId) as $row) {
+        foreach ($this->productRows() as $row) {
             $id = self::key($row['id']);
-            $items = self::items(SqlValue::string($row['reference']), self::labels($row['variants']), self::labels($row['category_variants']), self::labels($row['archived_variants']), $stock[$id] ?? []);
+            $key = SqlValue::string($row['id']);
+            $headline = SqlValue::int($row['selling_price_cents']);
+            $price = static fn (string $format): Money => Money::cents($onChannel[$key][mb_strtolower($format)] ?? $own[$key][mb_strtolower($format)] ?? $own[$key][''] ?? $headline);
+            $items = self::items(SqlValue::string($row['reference']), self::labels($row['variants']), self::labels($row['category_variants']), self::labels($row['archived_variants']), $stock[$id] ?? [], $price);
             if ([] !== $items) {
-                $stocked[] = new StockedProduct($id, SqlValue::string($row['reference']), SqlValue::string($row['name']), new StockedCategory(self::key($row['category_id']), SqlValue::string($row['category_name'])), self::displayName($row), Money::cents(SqlValue::int($row['price_cents'])), $items, collection: $collections[$id] ?? null);
+                $stocked[] = new StockedProduct($id, SqlValue::string($row['reference']), SqlValue::string($row['name']), new StockedCategory(self::key($row['category_id']), SqlValue::string($row['category_name'])), self::displayName($row), self::lowest($items), $items, collection: $collections[$id] ?? null);
             }
         }
 
@@ -44,19 +51,17 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
     /**
      * @return list<array<string, mixed>>
      */
-    private function productRows(?Ulid $channelId): array
+    private function productRows(): array
     {
         return $this->connection->fetchAllAssociative(
             <<<'SQL'
-                SELECT p.id, p.reference, p.name, p.variants, t.id AS category_id, t.name AS category_name, t.prefixes_names, t.variants AS category_variants, t.archived_variants,
-                       COALESCE(cp.price_cents, p.selling_price_cents) AS price_cents
+                SELECT p.id, p.reference, p.name, p.variants, t.id AS category_id, t.name AS category_name, t.prefixes_names, t.variants AS category_variants, t.archived_variants, p.selling_price_cents
                 FROM product p
                 JOIN category t ON t.id = p.category_id
-                LEFT JOIN product_channel_price cp ON cp.product_id = p.id AND cp.channel_id = CAST(:channel AS uuid)
                 WHERE p.workspace_id = :workspace AND p.kind = 'article' AND p.archived_at IS NULL AND t.archived_at IS NULL
                 ORDER BY t.name, p.name, p.id
                 SQL,
-            ['workspace' => $this->workspace->current()->id()->toRfc4122(), 'channel' => $channelId?->toRfc4122()],
+            ['workspace' => $this->workspace->current()->id()->toRfc4122()],
         );
     }
 
@@ -101,22 +106,31 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
      * @param list<string>                               $formats
      * @param list<string>                               $archived
      * @param list<array{variant: ?string, onHand: int}> $stock
+     * @param \Closure(string): Money                    $price
      *
-     * @return list<StockedItem>
+     * @return non-empty-list<StockedItem>|array{}
      */
-    private static function items(string $reference, array $variants, array $formats, array $archived, array $stock): array
+    private static function items(string $reference, array $variants, array $formats, array $archived, array $stock, \Closure $price): array
     {
         $active = array_values(array_filter($variants, static fn (string $label): bool => !array_any($archived, static fn (string $format): bool => VariantLabel::hasFormat($label, $format))));
         $offered = [] === $variants ? [null] : $active;
 
         return array_map(
-            static function (?string $variant) use ($reference, $formats, $stock): StockedItem {
+            static function (?string $variant) use ($reference, $formats, $stock, $price): StockedItem {
                 [$format, $option] = null === $variant ? [null, null] : VariantLabel::split($variant, $formats);
 
-                return new StockedItem($variant, Sku::of($reference, $variant), self::available($stock, $variant), $format, $option);
+                return new StockedItem($variant, Sku::of($reference, $variant), self::available($stock, $variant), $price($format ?? ''), $format, $option);
             },
             $offered,
         );
+    }
+
+    /**
+     * @param non-empty-list<StockedItem> $items
+     */
+    private static function lowest(array $items): Money
+    {
+        return Money::cents(min(array_map(static fn (StockedItem $item): int => $item->price->amount(), $items)));
     }
 
     /**

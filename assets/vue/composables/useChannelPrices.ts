@@ -1,12 +1,15 @@
 import type { SalesChannel } from '../types/channel.ts';
+import type { ProductFormat } from '../types/product.ts';
 import { prorate, toCents } from './cents.ts';
+import { hasFormat } from './variantLabel.ts';
+import { sameVariant } from './useVariantStock.ts';
 
 export const UNCHANGED = '__unchanged__';
 
 export const CHANNEL_PRICE_MODES = { fixed: 'fixed', derived: 'derived', sellingPrice: 'selling_price' };
 export const ADJUSTMENT_UNITS = { cents: 'cents', percent: 'percent' };
 
-type PricedProduct = { sellingPrice: number; channelPrices?: Record<string, number> };
+type PricedProduct = { sellingPrice: number; channelPrices?: Record<string, number>; formats?: ProductFormat[] };
 type Channel = Pick<SalesChannel, 'id' | 'main'>;
 
 export interface ChannelPriceChange {
@@ -18,9 +21,26 @@ export interface ChannelPriceChange {
     unit: string;
 }
 
-export const ownPriceOn = (product: PricedProduct, channel: Channel): number | null => (channel.main ? null : product.channelPrices?.[channel.id] ?? null);
+export const formatOf = (product: PricedProduct, variant?: string | null): ProductFormat | null => (variant ? product.formats?.find((format) => hasFormat(variant, format.name)) ?? null : null);
 
-export const priceOn = (product: PricedProduct, channel?: Channel | null): number => (channel ? ownPriceOn(product, channel) ?? product.sellingPrice : product.sellingPrice);
+const pricedPart = (product: PricedProduct, variant?: string | null) => formatOf(product, variant) ?? { price: product.sellingPrice, channelPrices: product.channelPrices };
+
+export const ownPriceOn = (product: PricedProduct, channel: Channel, variant?: string | null): number | null => (channel.main ? null : pricedPart(product, variant).channelPrices?.[channel.id] ?? null);
+
+export const priceOn = (product: PricedProduct, channel?: Channel | null, variant?: string | null): number => (channel ? ownPriceOn(product, channel, variant) : null) ?? pricedPart(product, variant).price;
+
+export const severalPrices = (product: PricedProduct): boolean => new Set(product.formats?.map((format) => format.price)).size > 1;
+
+export const NO_FORMAT = '__none__';
+
+export function priceFormatsOf(products: PricedProduct[]): string[] {
+    const names = products.flatMap((product) => (product.formats?.length ? product.formats.map((format) => format.name) : [NO_FORMAT]));
+    return names.filter((name, index) => names.findIndex((other) => sameVariant(other, name)) === index);
+}
+
+export const concernedBy = <P extends PricedProduct>(products: P[], format: string): P[] => products.filter((product) => (format === NO_FORMAT
+    ? !product.formats?.length
+    : product.formats?.some((held) => sameVariant(held.name, format))));
 
 export const mainChannelOf = <C extends Channel>(channels: C[]): C | null => channels.find((channel) => channel.main) ?? null;
 export const otherChannelsOf = <C extends Channel>(channels: C[]): C[] => channels.filter((channel) => !channel.main);
@@ -49,10 +69,10 @@ export function channelPriceChangePayload(change: ChannelPriceChange) {
     };
 }
 
-export function previewChannelPrice(product: PricedProduct, change: ChannelPriceChange, source?: Channel | null): number | null {
-    if (change.mode === CHANNEL_PRICE_MODES.sellingPrice) return product.sellingPrice;
+export function previewChannelPrice(product: PricedProduct, change: ChannelPriceChange, source?: Channel | null, format?: string | null): number | null {
+    if (change.mode === CHANNEL_PRICE_MODES.sellingPrice) return priceOn(product, null, format);
     if (change.mode === CHANNEL_PRICE_MODES.fixed) return change.price;
-    const base = priceOn(product, source);
+    const base = priceOn(product, source, format);
     const adjustment = adjustmentOf(change);
     return change.unit === ADJUSTMENT_UNITS.percent
         ? base + prorate(base, toCents(adjustment), 10_000)

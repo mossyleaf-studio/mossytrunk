@@ -44,7 +44,9 @@ test('create a product with variants and a suggested reference, then change its 
     await expect(edit.getByLabel('Référence')).toHaveValue(new RegExp(`^${category.code}-TSH`));
     await expect(edit.getByText('Pas encore acheté')).toBeVisible();
     await edit.getByLabel('Référence').fill(reference);
-    await edit.getByLabel(/^Prix .+ principal$/).fill('25');
+    for (const format of ['Mousse', 'Fougère']) {
+        await edit.getByLabel(new RegExp(`^Prix .+ — ${format} principal$`)).fill('25');
+    }
     await edit.getByRole('button', { name: 'Enregistrer' }).click();
 
     await expect(page.getByTestId('toast').last()).toContainText('mis à jour');

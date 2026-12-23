@@ -36,11 +36,13 @@ final readonly class CreateProductHandler
         $variants = $category->spellSold($command->variants);
 
         $product = match ($command->kind) {
-            ProductKind::Article => Product::create($category->workspace(), $this->references->of($command->reference, $category, $command->name), $command->name, Money::cents($command->sellingPriceCents), $category, $this->clock->now(), $variants),
+            ProductKind::Article => Product::create($category->workspace(), $this->references->of($command->reference, $category, $command->name), $command->name, Money::cents($command->sellingPriceCents ?? min($command->formatPrices ?: [0])), $category, $this->clock->now(), $variants),
             ProductKind::Supply => Product::supply($category->workspace(), $this->references->of($command->reference, $category, $command->name), $command->name, $category, $this->clock->now(), $variants),
         };
 
         $product->assertVariantChosen();
+        $usual = null === $command->sellingPriceCents && ProductKind::Article === $command->kind ? $category->usualPrices() : [];
+        $product->prices()->byFormat()->start([...$usual, ...$command->formatPrices]);
         $this->channelPricing->assign($product, $command->channelPrices);
         $this->products->add($product);
         $this->thresholds->alertBelow([$product], $command->lowStockThreshold);

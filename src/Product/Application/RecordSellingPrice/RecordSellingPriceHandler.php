@@ -20,12 +20,13 @@ final readonly class RecordSellingPriceHandler
     ) {
     }
 
-    public function __invoke(string $productId, int $priceCents, string $sinceDay): void
+    public function __invoke(string $productId, int $priceCents, string $sinceDay, ?string $format = null): void
     {
         $this->products->get(Ulid::fromString($productId))->prices()->record(
             Money::cents($priceCents),
             BusinessTime::at($sinceDay),
             $this->clock->now(),
+            $format,
         );
         $this->transaction->saveChanges();
     }

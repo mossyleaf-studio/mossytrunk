@@ -17,7 +17,8 @@ import { useCheckedRange } from '../../composables/useCheckedRange.ts';
 import { useSort } from '../../composables/useSort.ts';
 import { localDay } from '../../composables/useDate.ts';
 import { variantStock } from '../../composables/useVariantStock.ts';
-import { mainChannelOf } from '../../composables/useChannelPrices.ts';
+import { mainChannelOf, severalPrices } from '../../composables/useChannelPrices.ts';
+import { formatCents } from '../../composables/useMoney.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },
@@ -136,7 +137,10 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                     <button type="button" class="product-list__on-hand" :aria-label="t('products.list.stockHistory', { name: product.displayName })" @click="emit('history', product)">{{ stockOf(product).onHand }}</button>
                 </td>
                 <td class="data-table__cell--number"><MoneyAmount v-if="knownCost(product)" :cents="product.stockUnitCost" /></td>
-                <td v-if="priced" class="data-table__cell--number"><MoneyAmount :cents="product.sellingPrice" /></td>
+                <td v-if="priced" class="data-table__cell--number">
+                    <template v-if="severalPrices(product)">{{ t('products.list.from', { price: formatCents(product.sellingPrice) }) }}</template>
+                    <MoneyAmount v-else :cents="product.sellingPrice" />
+                </td>
                 <td v-if="priced" class="data-table__cell--number"><MoneyAmount v-if="product.sales" :cents="product.sales" /></td>
                 <td class="data-table__cell--actions"><RowActions :name="product.displayName" :items="actionsOf(product)" /></td>
             </tr>

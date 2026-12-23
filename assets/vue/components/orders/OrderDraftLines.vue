@@ -6,6 +6,7 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatCents } from '../../composables/useMoney.ts';
+import { priceOn } from '../../composables/useChannelPrices.ts';
 
 const props = defineProps({
     lines: { type: Array, required: true },
@@ -17,6 +18,7 @@ const { t } = useI18n();
 const productsById = computed(() => new Map(props.products.map((product) => [product.id, product])));
 const productOf = (line) => productsById.value.get(line.productId);
 const nameOf = (line) => productOf(line)?.displayName ?? '?';
+const priceOf = (line) => (productOf(line) ? priceOn(productOf(line), null, line.variant) : 0);
 const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : nameOf(line));
 </script>
 
@@ -26,7 +28,7 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
             <span class="order-draft-lines__label">
                 <span class="order-draft-lines__name">{{ nameOf(line) }}</span>
                 <span class="order-draft-lines__detail">
-                    <template v-if="line.variant">{{ line.variant }} · </template>{{ t('orders.draft.unitPrice', { price: formatCents(productOf(line)?.sellingPrice ?? 0) }) }}
+                    <template v-if="line.variant">{{ line.variant }} · </template>{{ t('orders.draft.unitPrice', { price: formatCents(priceOf(line)) }) }}
                 </span>
             </span>
             <BaseNumberField
@@ -36,7 +38,7 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
                 :label="t('orders.draft.quantityOf', { line: label(line) })"
                 @update:model-value="emit('quantity', line.key, $event ?? 0)"
             />
-            <MoneyAmount class="order-draft-lines__total" :cents="(productOf(line)?.sellingPrice ?? 0) * line.quantity" />
+            <MoneyAmount class="order-draft-lines__total" :cents="priceOf(line) * line.quantity" />
             <IconButton :icon="X" variant="danger" :label="t('orders.draft.remove', { line: label(line) })" @click="emit('remove', line.key)" />
         </li>
     </TransitionGroup>

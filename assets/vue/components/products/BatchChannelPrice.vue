@@ -11,11 +11,12 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { CURRENCY, currencySymbol } from '../../composables/useMoney.ts';
-import { ADJUSTMENT_UNITS, CHANNEL_PRICE_MODES, UNCHANGED, mainChannelOf, previewChannelPrice, priceOn } from '../../composables/useChannelPrices.ts';
+import { ADJUSTMENT_UNITS, CHANNEL_PRICE_MODES, UNCHANGED, NO_FORMAT, concernedBy, mainChannelOf, previewChannelPrice, priceOn } from '../../composables/useChannelPrices.ts';
 
 const props = defineProps({
     channels: { type: Array, required: true },
     products: { type: Array, required: true },
+    format: { type: String, required: true },
     errors: { type: Object, default: () => ({}) },
 });
 const change = defineModel({ type: Object, required: true });
@@ -37,11 +38,12 @@ const derived = computed(() => change.value.mode === CHANNEL_PRICE_MODES.derived
 const adjustmentFormat = computed(() => (change.value.unit === ADJUSTMENT_UNITS.percent
     ? { style: 'unit', unit: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 2 }
     : { style: 'currency', currency: CURRENCY, signDisplay: 'exceptZero' }));
-const previews = computed(() => props.products.slice(0, 3).map((product) => ({
+const variant = computed(() => (props.format === NO_FORMAT ? null : props.format));
+const previews = computed(() => concernedBy(props.products, props.format).slice(0, 3).map((product) => ({
     id: product.id,
     name: product.displayName,
-    before: priceOn(product, target.value),
-    after: previewChannelPrice(product, change.value, channelOf(change.value.source)),
+    before: priceOn(product, target.value, variant.value),
+    after: previewChannelPrice(product, change.value, channelOf(change.value.source), variant.value),
 })));
 
 watch(() => change.value.target, (targetId) => {

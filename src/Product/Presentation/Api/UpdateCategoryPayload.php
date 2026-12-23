@@ -9,8 +9,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class UpdateCategoryPayload
 {
     /**
-     * @param list<string>|null $variants
-     * @param list<string>|null $archivedVariants
+     * @param list<string>|null       $variants
+     * @param list<string>|null       $archivedVariants
+     * @param array<string, int>|null $usualPrices
      */
     public function __construct(
         #[Assert\NotBlank(message: 'category.name.required')]
@@ -26,6 +27,8 @@ final readonly class UpdateCategoryPayload
         public ?bool $prefixesNames = null,
         #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank'), new Assert\Length(max: 100)])]
         public ?array $archivedVariants = null,
+        #[Assert\All([new Assert\Type('int'), new Assert\PositiveOrZero(message: 'sellingPrice.negative')])]
+        public ?array $usualPrices = null,
     ) {
     }
 }

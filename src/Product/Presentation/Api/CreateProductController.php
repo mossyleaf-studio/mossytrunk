@@ -19,13 +19,14 @@ final class CreateProductController extends AbstractController
     {
         $id = $createProduct(new CreateProduct(
             $payload->name,
-            (int) $payload->sellingPrice,
+            $payload->sellingPrice,
             $payload->variants,
             $payload->categoryId,
             $payload->lowStockThreshold,
             $payload->reference,
             $payload->pricesByChannel(),
             $payload->kind(),
+            $payload->formatPrices,
         ));
 
         return $this->json(['id' => (string) $id], Response::HTTP_CREATED);

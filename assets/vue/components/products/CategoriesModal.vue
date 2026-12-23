@@ -41,7 +41,7 @@ const title = computed(() => {
     return t(editing.value === NEW ? 'products.categories.new' : 'products.categories.editTitle');
 });
 
-const submit = (payload) => (editing.value === NEW ? create(payload.name, payload.color, payload.code, payload.variants, payload.prefixesNames) : update(editing.value.id, payload));
+const submit = (payload) => (editing.value === NEW ? create(payload.name, payload.color, payload.code, payload.variants, payload.prefixesNames, payload.usualPrices) : update(editing.value.id, payload));
 
 function onSaved(name) {
     emit('saved', name, editing.value === NEW);

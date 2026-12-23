@@ -169,6 +169,7 @@ product:
     unknown_variant: '« {variant} » n''est pas une variante de « {product} ».'
     variant_moved_onto_itself: 'Choisissez un autre produit que celui d''origine.'
     variant_required: 'Choisissez une variante pour « {name} ».'
+    price_format_required: '« {product} » a un prix par format : indiquez le format.'
 commission:
     empty_title: 'L''intitulé est obligatoire.'
     no_line: 'La commission doit avoir au moins une ligne.'

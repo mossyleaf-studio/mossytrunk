@@ -58,7 +58,7 @@ final class ImportSumUpPricesTest extends KernelTestCase
         $channel = (string) self::getContainer()->get(CreateChannelHandler::class)('Stand', ChannelKind::Market, 'sumup');
         $badge = self::createProduct('Badge', 300, 50);
         self::createProduct('Aimant', 500, 50);
-        self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($badge, 'Badge', 300, [], channelPrices: [$channel => 250]));
+        self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($badge, 'Badge', 300, [], channelPrices: ['' => [$channel => 250]]));
         self::getContainer()->get(FakeSumUpGateway::class)->willReturn([
             ExternalSales::sumUp('TX-CHANNEL', new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(900), [
                 ExternalSales::line('Badge', Money::cents(250), 2),

@@ -122,7 +122,8 @@
             "archive": "Archiver",
             "restore": "Désarchiver",
             "remove": "Supprimer"
-        }
+        },
+        "from": "à partir de {price}"
     },
     "form": {
         "noFormats": "Cette catégorie n'a pas de format. Les formats se gèrent dans « Catégories ».",
@@ -160,7 +161,9 @@
         "followsMain": "suit {channel}",
         "summaryUncategorized": "Sans catégorie",
         "summaryUnique": "produit unique",
-        "summaryVariants": "{count} variante | {count} variantes"
+        "summaryVariants": "{count} variante | {count} variantes",
+        "formatPrice": "Prix de vente — {format}",
+        "formatChannelPrice": "Prix {channel} — {format}"
     },
     "batch": {
         "addFormats": "Formats à ajouter",
@@ -173,7 +176,9 @@
         "priceSince": "Prix à partir du",
         "priceSinceAside": "vide : dès maintenant",
         "priceSinceInfo": "À propos de {field}",
-        "priceSinceDetail": "Une date passée ajoute le prix à l'historique du prix de vente (aussi pour le canal principal) ; il ne devient le prix actuel que si aucun prix plus récent n'existe."
+        "priceSinceDetail": "Une date passée ajoute le prix à l'historique du prix de vente (aussi pour le canal principal) ; il ne devient le prix actuel que si aucun prix plus récent n'existe.",
+        "priceFormat": "Format des prix",
+        "withoutFormat": "Produits sans format"
     },
     "channelPrice": {
         "title": "Prix d'un canal",
@@ -328,7 +333,10 @@
         "archivedHint": "Elles ne sont plus proposées, et leurs produits sont archivés avec elles.",
         "removeConfirm": "Supprimer la catégorie",
         "save": "Enregistrer la catégorie",
-        "editTitle": "Modifier la catégorie"
+        "editTitle": "Modifier la catégorie",
+        "usualPrice": "Prix habituel",
+        "usualFormatPrice": "Prix habituel {format}",
+        "usualPriceHint": "Les prix habituels préremplissent les nouveaux produits. Les changer ne modifie aucun produit existant."
     },
     "colors": {
         "label": "Couleur de la catégorie",

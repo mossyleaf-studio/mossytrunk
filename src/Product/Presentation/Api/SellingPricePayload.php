@@ -15,6 +15,7 @@ final readonly class SellingPricePayload
         #[Assert\NotBlank(message: 'date.required')]
         #[Assert\Date(message: 'date.invalid')]
         public string $since = '',
+        public ?string $format = null,
     ) {
     }
 }

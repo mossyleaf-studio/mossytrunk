@@ -104,7 +104,7 @@ final class SalesChannelUseCasesTest extends KernelTestCase
     public function testProductsGetTheirOwnPriceOnAChannelUntilItIsDeleted(): void
     {
         $etsy = $this->channel('Etsy', 'etsy');
-        $id = (string) self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Forêt', 1_500, channelPrices: [$etsy => 1_800]));
+        $id = (string) self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Forêt', 1_500, channelPrices: ['' => [$etsy => 1_800]]));
         self::createProduct('Mousse', 400);
 
         self::assertSame([$etsy => 1_800], $this->view('Forêt')->channelPrices);
@@ -168,7 +168,7 @@ final class SalesChannelUseCasesTest extends KernelTestCase
     public function testTheCatalogueExportedForAServiceCarriesItsChannelPrices(): void
     {
         $sumup = $this->channel('Stand', 'sumup');
-        self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Forêt', 1_500, channelPrices: [$sumup => 1_200]));
+        self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Forêt', 1_500, channelPrices: ['' => [$sumup => 1_200]]));
 
         $file = self::getContainer()->get(ExportCatalogueHandler::class)('sumup');
 

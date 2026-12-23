@@ -9,6 +9,7 @@ use App\Product\Domain\Category;
 use App\Product\Domain\Product;
 use App\Product\Domain\VariantCombinations;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\VariantLabel;
 
 final readonly class ProductBatchPatch
 {
@@ -18,20 +19,33 @@ final readonly class ProductBatchPatch
         private SellingRepricing $selling,
         private ?ChannelRepricing $repricing,
         private OfferedVariants $offered,
+        private \DateTimeImmutable $now,
     ) {
     }
 
     public function applyTo(Product $product): void
     {
-        if (null !== $this->command->sellingPriceCents) {
-            $this->selling->reprice($product, Money::cents($this->command->sellingPriceCents));
-        }
-        $this->repricing?->applyTo($product);
+        $this->reprice($product);
         if (null !== $this->category) {
             $this->offered->classify($product, $this->category);
         }
         $this->changeVariants($product);
         $product->assertVariantChosen();
+        $product->prices()->byFormat()->align([], $this->now);
+    }
+
+    private function reprice(Product $product): void
+    {
+        $formats = $product->prices()->formats();
+        $format = $this->command->priceFormat ?? '';
+        $concerned = '' === $format ? [] === $formats : null !== VariantLabel::find($formats, $format);
+        if (!$concerned) {
+            return;
+        }
+        if (null !== $this->command->sellingPriceCents) {
+            $this->selling->reprice($product, Money::cents($this->command->sellingPriceCents), $format);
+        }
+        $this->repricing?->applyTo($product, $format);
     }
 
     private function changeVariants(Product $product): void

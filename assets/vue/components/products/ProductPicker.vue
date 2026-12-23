@@ -6,6 +6,7 @@ import FieldError from '../ui/FieldError.vue';
 import VariantChoice from './VariantChoice.vue';
 import { formatCents } from '../../composables/useMoney.ts';
 import { sameVariant } from '../../composables/useVariantStock.ts';
+import { severalPrices } from '../../composables/useChannelPrices.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },
@@ -24,7 +25,8 @@ const error = ref(null);
 
 const offered = computed(() => props.products.filter((product) => !product.archived || product.id === productId.value));
 const product = computed(() => offered.value.find((candidate) => candidate.id === productId.value) ?? null);
-const nameOf = (candidate) => (props.withPrice ? `${candidate.displayName} — ${formatCents(candidate.sellingPrice)}` : candidate.displayName);
+const priceLabel = (candidate) => (severalPrices(candidate) ? t('products.list.from', { price: formatCents(candidate.sellingPrice) }) : formatCents(candidate.sellingPrice));
+const nameOf = (candidate) => (props.withPrice ? `${candidate.displayName} — ${priceLabel(candidate)}` : candidate.displayName);
 const productOptions = computed(() => offered.value.map((candidate) => ({ value: candidate.id, label: nameOf(candidate) })));
 const variants = computed(() => (product.value ? [...product.value.activeVariants, ...props.extraVariants]
     .filter((option, index, all) => all.findIndex((other) => sameVariant(other, option)) === index) : []));

@@ -52,8 +52,8 @@ final class ReportedProductsTest extends KernelTestCase
         $articles = self::getContainer()->get(ReportedProducts::class)->articles();
 
         self::assertSame(
-            [['Aurore', 'Affiche', 1_500, false], ['Brume', 'Affiche', 1_200, true], ['Pin', 'Badge', 400, true], ['Zine Forêt', 'Zine', 900, false]],
-            array_map(static fn (ReportedProduct $product): array => [$product->name, $product->categoryName, $product->sellingPrice->amount(), $product->isArchived], $articles),
+            [['Aurore', 'Affiche', false], ['Brume', 'Affiche', true], ['Pin', 'Badge', true], ['Zine Forêt', 'Zine', false]],
+            array_map(static fn (ReportedProduct $product): array => [$product->name, $product->categoryName, $product->isArchived], $articles),
         );
         self::assertSame($plain->id()->toRfc4122(), $articles[0]->categoryId->toRfc4122());
         self::assertSame([false, false, false, false], array_map(static fn (ReportedProduct $product): bool => $product->isSupply, $articles));
@@ -108,9 +108,29 @@ final class ReportedProductsTest extends KernelTestCase
         self::assertSame([[true, 0, 0]], $values('Vide'));
         self::assertNull($byName['Vide'][0]->firstReceivedAt);
         self::assertSame([[false, 2, 1_000]], $values('Tote'));
+        self::assertSame([1_500, 1_500], array_map(static fn ($stock): int => $stock->sellingPrice->amount(), $byName['Forêt']));
         self::assertSame([[true, 50_000, 50_000]], $values('Grand lot'));
         $several = array_values(array_filter($byName['Forêt'], static fn ($stock): bool => 5 === $stock->onHand));
         self::assertEquals(new \DateTimeImmutable('2026-05-01'), $several[0]->firstReceivedAt);
+    }
+
+    public function testEachStockIsPricedByItsFormat(): void
+    {
+        $category = Category::create($this->workspace, 'Affiche', 'AFF');
+        $category->prefixNames(false);
+        $category->defineVariants(['A5', 'A4']);
+        $print = Product::create($this->workspace, 'AFF-1', 'Forêt', Money::cents(1_500), $category, TestMoment::get(), ['A5 · vert', 'A4 · vert']);
+        $print->prices()->byFormat()->start(['A5' => 900]);
+        $small = StockItem::open($print, 'A5 · vert');
+        $small->receive(2, Money::cents(100), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
+        $large = StockItem::open($print, 'A4 · vert');
+        $large->receive(1, Money::cents(100), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
+        $this->persist($category, $print, $small, $large);
+
+        $stock = self::getContainer()->get(ReportedProducts::class)->articles()[0]->stock;
+
+        self::assertSame(3_300, StockPotential::of(self::getContainer()->get(ReportedProducts::class)->articles()[0])->turnover->amount());
+        self::assertEqualsCanonicalizing([900, 1_500], array_map(static fn ($item): int => $item->sellingPrice->amount(), $stock));
     }
 
     private function persist(object ...$entities): void

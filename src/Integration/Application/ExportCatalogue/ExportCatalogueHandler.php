@@ -30,7 +30,14 @@ final readonly class ExportCatalogueHandler
         $connector = $this->connectors->capable($service, CatalogueExporting::class);
         $channel = $this->channels->linkedTo($service);
         $items = array_map(
-            static fn (Product $product): CatalogueItem => new CatalogueItem($product->displayName(), $product->category()->name(), $product->reference(), $product->prices()->on($channel?->id()), $product->activeVariants()),
+            static function (Product $product) use ($channel): CatalogueItem {
+                $prices = [];
+                foreach ($product->activeVariants() as $variant) {
+                    $prices[$variant] = $product->prices()->on($channel?->id(), formatOrVariant: $variant);
+                }
+
+                return new CatalogueItem($product->displayName(), $product->category()->name(), $product->reference(), $product->prices()->on($channel?->id()), $product->activeVariants(), $prices);
+            },
             array_values(array_filter($this->products->articles(), static fn (Product $product): bool => !$product->isArchived())),
         );
 

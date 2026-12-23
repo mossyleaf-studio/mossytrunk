@@ -13,6 +13,7 @@ final readonly class ReportedStock
         public int $onHand,
         public Money $remainingValue,
         public ?\DateTimeImmutable $firstReceivedAt,
+        public Money $sellingPrice,
     ) {
     }
 }

@@ -52,7 +52,7 @@ final class WebsiteGatewayContractTest extends TestCase
     public function testACatalogueIsTakenWithTheOrdersLeftOut(\Closure $publishing): void
     {
         [$gateway, $leftOutReceived] = $publishing();
-        $product = new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]);
+        $product = new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3, Money::cents(400))]);
 
         $changes = $gateway->replaceCatalogue(new WebsiteAccess('https://shop.example', 'integration-token', 'Website'), [$product], [], ['ML-7K2P-9QXA']);
 
@@ -91,7 +91,7 @@ final class WebsiteGatewayContractTest extends TestCase
     #[DataProvider('gateways')]
     public function testAProductPublishedWithItsCategoryIsCountedAsCreated(\Closure $gateway): void
     {
-        $product = new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]);
+        $product = new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3, Money::cents(400))]);
 
         $changes = $gateway()->replaceCatalogue(new WebsiteAccess('https://shop.example', 'integration-token', 'Website'), [$product], [], []);
 
@@ -118,7 +118,7 @@ final class WebsiteGatewayContractTest extends TestCase
     {
         $changes = $gateway()->replaceCatalogue(
             new WebsiteAccess('https://shop.example', 'integration-token', 'Website'),
-            [new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)])],
+            [new StockedProduct('01JD3V5M8Q0000000000000001', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3, Money::cents(400))])],
             [new UpcomingEvent('01JD3V5M8Q00000000000000E1', 'Japan Expo', 'Villepinte', '2030-07-04', '2030-07-07')],
             [],
         );

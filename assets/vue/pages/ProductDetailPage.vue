@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { Pencil } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import FormModal from '../components/ui/FormModal.vue';
-import IconButton from '../components/ui/IconButton.vue';
 import MoneyAmount from '../components/ui/MoneyAmount.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import StockBadge from '../components/products/StockBadge.vue';
 import ChannelPriceForm from '../components/channels/ChannelPriceForm.vue';
 import PriceHistory from '../components/products/PriceHistory.vue';
+import ProductMarginFacts from '../components/products/ProductMarginFacts.vue';
+import ProductPriceFacts from '../components/products/ProductPriceFacts.vue';
 import ProductDesign from '../components/products/ProductDesign.vue';
 import ProductForm from '../components/products/ProductForm.vue';
 import ProductMovements from '../components/products/ProductMovements.vue';
@@ -20,7 +20,6 @@ import StockHistory from '../components/products/StockHistory.vue';
 import type { SalesChannel } from '../types/channel.ts';
 import type { ProductDetail } from '../types/product.ts';
 import { useDesignBoard, useFormats } from '../composables/useDesigns.ts';
-import { formatRatio } from '../composables/useMoney.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.ts';
@@ -29,7 +28,8 @@ import { useProductDesign } from '../composables/useProductDesign.ts';
 import { useProductPrices } from '../composables/useProductPrices.ts';
 import { useCategories } from '../composables/useCategories.ts';
 import { useSalesChannels } from '../composables/useSalesChannels.ts';
-import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../composables/useChannelPrices.ts';
+import { mainChannelOf, priceOn } from '../composables/useChannelPrices.ts';
+import { sameVariant } from '../composables/useVariantStock.ts';
 import { useStock } from '../composables/useStock.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { useSaved } from '../composables/useSaved.ts';
@@ -59,8 +59,11 @@ const restockOpen = ref(false);
 const pricingChannel = ref<SalesChannel>();
 const channelPriceOpen = ref(false);
 
-function openChannelPrice(channel: SalesChannel) {
+const pricingFormat = ref<string | null>(null);
+
+function openChannelPrice(channel: SalesChannel, format: string | null) {
     pricingChannel.value = channel;
+    pricingFormat.value = format;
     channelPriceOpen.value = true;
 }
 const mainChannel = computed(() => mainChannelOf(channels.value));
@@ -68,7 +71,20 @@ const mainPriceLabel = computed(() => (mainChannel.value ? t('products.detail.ma
 
 const product = computed(() => detail.value?.product ?? null);
 const supply = computed(() => product.value?.kind === 'supply');
-const margin = computed(() => (product.value && !supply.value && product.value.stockUnitCost > 0 ? product.value.sellingPrice - product.value.stockUnitCost : null));
+const priceRows = computed(() => {
+    const shown = product.value;
+    if (!shown || supply.value) return [];
+    return (shown.formats.length ? shown.formats.map((format) => format.name) : [null]).map((format) => {
+        const price = priceOn(shown, null, format);
+        return {
+            format,
+            suffix: format ? ` — ${format}` : '',
+            price,
+            margin: shown.stockUnitCost > 0 ? price - shown.stockUnitCost : null,
+            history: (detail.value?.priceHistory ?? []).filter((change) => sameVariant(change.format ?? '', format ?? '')),
+        };
+    });
+});
 const designs = computed(() => [...(board.value?.collections.flatMap((c) => c.designs) ?? []), ...(board.value?.standalone ?? [])]);
 
 async function load() {
@@ -81,9 +97,9 @@ async function onSaved(name: string) {
     await done(t('products.toast.updated', { name }));
 }
 
-const submitChannelPrice = (price: number | null, custom: boolean) => (pricingChannel.value ? setPrice(props.productId, pricingChannel.value.id, price, custom) : Promise.resolve());
+const submitChannelPrice = (price: number | null, custom: boolean) => (pricingChannel.value ? setPrice(props.productId, pricingChannel.value.id, price, custom, pricingFormat.value) : Promise.resolve());
 
-const saveHistoryPrice = (changeId: string | null | undefined, payload: Record<string, unknown>) => savePrice(props.productId, changeId, payload);
+const saveHistoryPrice = (format: string | null) => (changeId: string | null | undefined, payload: Record<string, unknown>) => savePrice(props.productId, changeId, { ...payload, format });
 const submitDesign = (payload: Record<string, unknown>) => designProduct(props.productId, payload);
 const submitProduct = (payload: Record<string, unknown>) => update(props.productId, payload);
 
@@ -135,15 +151,7 @@ onMounted(reload);
                 <div><dt>{{ t('products.detail.category') }}</dt><dd>{{ product.categoryName }}</dd></div>
                 <div><dt>{{ t('products.detail.variants') }}</dt><dd>{{ product.variants.join(', ') || t('products.single') }}</dd></div>
                 <div v-if="supply"><dt>{{ t('products.form.kind') }}</dt><dd><span :title="t('products.detail.supplyHint')">{{ t('products.detail.supply') }}</span></dd></div>
-                <div v-if="!supply"><dt>{{ mainPriceLabel }}</dt><dd><MoneyAmount :cents="product.sellingPrice" /></dd></div>
-                <div v-for="channel in supply ? [] : otherChannelsOf(channels)" :key="channel.id">
-                    <dt>{{ t('products.form.channelPrice', { channel: channel.name }) }}</dt>
-                    <dd>
-                        <MoneyAmount :cents="priceOn(product, channel)" />
-                        <span v-if="ownPriceOn(product, channel) === null" class="product-page__muted"> · {{ t('products.list.followsSellingPrice', { channel: mainChannel?.name ?? '' }) }}</span>
-                        <IconButton :icon="Pencil" :label="t('products.detail.editChannelPrice', { channel: channel.name })" @click="openChannelPrice(channel)" />
-                    </dd>
-                </div>
+                <ProductPriceFacts :product="product" :channels="channels" :rows="priceRows" :label="mainPriceLabel" @edit="openChannelPrice" />
                 <div>
                     <dt>{{ t('products.detail.stockCost') }}</dt>
                     <dd>
@@ -151,11 +159,7 @@ onMounted(reload);
                         <span v-else class="product-page__muted">{{ t('products.detail.neverBought') }}</span>
                     </dd>
                 </div>
-                <div v-if="!supply">
-                    <dt>{{ t('products.detail.margin') }}</dt>
-                    <dd v-if="margin !== null"><MoneyAmount :cents="margin" /> <span class="product-page__muted">{{ formatRatio(margin, product.sellingPrice) }}</span></dd>
-                    <dd v-else class="product-page__muted">—</dd>
-                </div>
+                <ProductMarginFacts :rows="priceRows" />
                 <div>
                     <dt>{{ t('products.detail.onHand') }}</dt>
                     <dd>
@@ -184,8 +188,8 @@ onMounted(reload);
                     </BaseCard>
                 </div>
                 <aside class="product-page__side">
-                    <BaseCard v-if="!supply" :title="mainPriceLabel">
-                        <PriceHistory :history="detail.priceHistory" :save="saveHistoryPrice" :forget="onPriceForgotten" @saved="onPriceSaved" />
+                    <BaseCard v-for="row in priceRows" :key="row.format ?? ''" :title="`${mainPriceLabel}${row.suffix}`">
+                        <PriceHistory :history="row.history" :save="saveHistoryPrice(row.format)" :forget="onPriceForgotten" @saved="onPriceSaved" />
                     </BaseCard>
                     <BaseCard v-if="!supply" :title="t('products.detail.design')">
                         <ProductDesign
@@ -204,11 +208,12 @@ onMounted(reload);
         <FormModal v-model:open="editOpen" size="lg" :context="productSummary" :title="t('products.page.editTitle')">
             <ProductForm v-if="product" v-model:summary="productSummary" :product="product" :channels="channels" :submit="submitProduct" @saved="onSaved" @cancel="editOpen = false" />
         </FormModal>
-        <FormModal v-model:open="channelPriceOpen" size="sm" :context="product?.displayName" :title="t('channels.prices.editTitle', { channel: pricingChannel?.name ?? '' })">
+        <FormModal v-model:open="channelPriceOpen" size="sm" :context="[product?.displayName, pricingFormat].filter(Boolean).join(' — ')" :title="t('channels.prices.editTitle', { channel: pricingChannel?.name ?? '' })">
             <ChannelPriceForm
                 v-if="channelPriceOpen && product && pricingChannel && mainChannel"
-                :key="pricingChannel.id"
+                :key="`${pricingChannel.id}|${pricingFormat ?? ''}`"
                 :product="product"
+                :format="pricingFormat"
                 :channel="pricingChannel"
                 :main="mainChannel"
                 :submit="submitChannelPrice"
@@ -225,9 +230,9 @@ onMounted(reload);
 <style scoped>
 .product-page { display: flex; flex-direction: column; gap: var(--space-5); }
 .product-page__facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-4) var(--space-5); margin: 0; }
-.product-page__facts dt { color: var(--color-muted); font-size: var(--font-size-sm); }
-.product-page__facts dd { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.product-page__muted { color: var(--color-muted); font-weight: 400; }
+.product-page__facts :deep(dt) { color: var(--color-muted); font-size: var(--font-size-sm); }
+.product-page__facts :deep(dd) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.product-page__facts :deep(.product-page__muted), .product-page__muted { color: var(--color-muted); font-weight: 400; }
 .product-page__grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: var(--space-5); align-items: start; }
 .product-page__main, .product-page__side { display: flex; flex-direction: column; gap: var(--space-5); }
 

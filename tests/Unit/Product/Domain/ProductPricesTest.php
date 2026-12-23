@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Product\Domain;
 
+use App\Product\Domain\Category;
 use App\Product\Domain\Exception\LastPriceKept;
 use App\Product\Domain\Exception\PriceDatedInTheFuture;
 use App\Product\Domain\Product;
@@ -59,6 +60,24 @@ final class ProductPricesTest extends TestCase
         self::assertSame(1_000, $prices->on(null, $this->at('2026-02-01'))->amount());
         self::assertSame(1_700, $prices->on(new Ulid())->amount());
         self::assertSame(1_700, $prices->on(null)->amount());
+    }
+
+    public function testTheLastPriceOfAFormatIsKept(): void
+    {
+        $category = Category::create(TestWorkspace::get(), 'Print', 'PRT');
+        $category->defineVariants(['A4', 'A5']);
+        $print = Product::create(TestWorkspace::get(), 'PRT-1', 'Forêt', Money::cents(500), $category, TestMoment::get(), ['A4', 'A5']);
+
+        $this->expectException(LastPriceKept::class);
+
+        $print->prices()->forget($print->prices()->historyOf('A5')[0]->id());
+    }
+
+    public function testANegativeUsualPriceIsRefused(): void
+    {
+        $this->expectException(NegativeAmount::class);
+
+        Category::create(TestWorkspace::get(), 'Print', 'PRT')->priceUsually(['' => -1]);
     }
 
     public function testRecordingAndAmendingFollowTheLatestChange(): void

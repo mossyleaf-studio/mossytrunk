@@ -35,7 +35,8 @@ export const isOrder: Guard<Order> = (data): data is Order => isFields(data)
 const isProduct: Guard<Product> = (data): data is Product => isFields(data)
     && hasTexts(data, ['id'])
     && hasAmounts(data, ['sellingPrice', 'buyingPrice', 'sales', 'stockUnitCost', 'onHand'])
-    && itemsOf(data, 'stock', ['onHand']);
+    && itemsOf(data, 'stock', ['onHand'])
+    && itemsOf(data, 'formats', ['price']);
 
 export const isProducts = listOf(isProduct);
 

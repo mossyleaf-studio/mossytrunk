@@ -7,7 +7,14 @@ export interface ProductStockItem {
     negative: boolean;
 }
 
+export interface ProductFormat {
+    name: string;
+    price: Cents;
+    channelPrices: Record<string, Cents>;
+}
+
 export interface ProductPriceChange {
+    format: string | null;
     price: Cents;
     sinceDay: string;
 }
@@ -48,6 +55,7 @@ export interface Product {
     priceHistory: ProductPriceChange[];
     kind: string;
     potential: ProductPotential;
+    formats: ProductFormat[];
 }
 
 export interface ProductMovement {
@@ -62,6 +70,7 @@ export interface ProductMovement {
 
 export interface ProductPriceHistoryEntry {
     id: string;
+    format: string | null;
     price: Cents;
     since: string;
     sinceDay: string;
@@ -100,4 +109,5 @@ export interface Category {
     prefixesNames: boolean;
     archivedVariants: string[];
     archived: boolean;
+    usualPrices: Record<string, Cents>;
 }

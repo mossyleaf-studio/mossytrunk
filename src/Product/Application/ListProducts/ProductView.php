@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Product\Application\ListProducts;
 
 use App\Design\Application\CollectionLabel;
+use App\Product\Domain\ChannelPrice;
 use App\Product\Domain\Product;
 use App\Product\Domain\SellingPriceChange;
 use App\Reporting\Domain\ProductSales;
@@ -19,8 +20,9 @@ final readonly class ProductView
      * @param list<string>                                                                $activeVariants
      * @param list<array{variant: ?string, onHand: int, low: bool, negative: bool}>       $stock
      * @param array<string, int>                                                          $channelPrices
-     * @param list<array{price: int, sinceDay: string}>                                   $priceHistory
+     * @param list<array{format: ?string, price: int, sinceDay: string}>                  $priceHistory
      * @param array{units: int, turnover: int, stockCost: int, urssaf: int, revenue: int} $potential
+     * @param list<array{name: string, price: int, channelPrices: array<string, int>}>    $formats
      */
     public function __construct(
         public string $id,
@@ -50,6 +52,7 @@ final readonly class ProductView
         public array $priceHistory,
         public string $kind,
         public array $potential,
+        public array $formats,
     ) {
     }
 
@@ -84,23 +87,29 @@ final readonly class ProductView
             $product->isArchivedItself(),
             $collection?->id,
             $collection?->name,
-            self::channelPricesOf($product),
+            self::channelPricesOf($product, ''),
             array_map(static fn (SellingPriceChange $change): array => [
+                'format' => '' === $change->format() ? null : $change->format(),
                 'price' => $change->price()->amount(),
                 'sinceDay' => BusinessTime::day($change->since()),
             ], $product->prices()->history()),
             $product->kind()->value,
             $stock->potential->toArray(),
+            array_map(static fn (string $format): array => [
+                'name' => $format,
+                'price' => $product->prices()->current($format)->amount(),
+                'channelPrices' => self::channelPricesOf($product, $format),
+            ], $product->prices()->formats()),
         );
     }
 
     /**
      * @return array<string, int>
      */
-    private static function channelPricesOf(Product $product): array
+    private static function channelPricesOf(Product $product, string $format): array
     {
         $prices = [];
-        foreach ($product->prices()->channelPrices() as $price) {
+        foreach (array_filter($product->prices()->channelPrices(), static fn (ChannelPrice $price): bool => $price->isFor($format)) as $price) {
             $prices[(string) $price->channelId()] = $price->price()->amount();
         }
 

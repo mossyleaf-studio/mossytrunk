@@ -22,8 +22,8 @@ export function useCategories() {
         await api.load('/api/categories', categories);
     }
 
-    async function create(name: string, color: string, code: string | null = null, variants: string[] = [], prefixesNames = true) {
-        const category = await api.post('/api/categories', { name, color, code, variants, prefixesNames });
+    async function create(name: string, color: string, code: string | null = null, variants: string[] = [], prefixesNames = true, usualPrices: Record<string, number> = {}) {
+        const category = await api.post('/api/categories', { name, color, code, variants, prefixesNames, usualPrices });
         await load();
         return category;
     }

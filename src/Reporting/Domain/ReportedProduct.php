@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Reporting\Domain;
 
-use App\Shared\Domain\Money;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class ReportedProduct
@@ -17,7 +16,6 @@ final readonly class ReportedProduct
         public string $name,
         public Ulid $categoryId,
         public string $categoryName,
-        public Money $sellingPrice,
         public bool $isSupply,
         public bool $isArchived,
         public array $stock,

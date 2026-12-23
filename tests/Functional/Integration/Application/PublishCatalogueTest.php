@@ -86,7 +86,9 @@ final class PublishCatalogueTest extends KernelTestCase
     public function testThePriceIsTheOneOfTheChannelLinkedToTheService(): void
     {
         $channel = (string) self::getContainer()->get(CreateChannelHandler::class)('Boutique du site', ChannelKind::Online, 'website');
-        self::getContainer()->get(SetChannelPriceHandler::class)($this->print, $channel, 2_000);
+        foreach (['A4' => 2_000, 'A3' => 2_200] as $format => $price) {
+            self::getContainer()->get(SetChannelPriceHandler::class)($this->print, $channel, $price, $format);
+        }
 
         $this->publish();
 

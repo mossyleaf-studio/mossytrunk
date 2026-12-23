@@ -13,6 +13,7 @@ final readonly class ChannelPricePayload
         #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
         public ?int $price = null,
         public bool $custom = false,
+        public ?string $format = null,
     ) {
     }
 

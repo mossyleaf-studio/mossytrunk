@@ -48,13 +48,15 @@ const editOpen = ref(false);
 const batchOpen = ref(false);
 const pricing = ref<Product | null>(null);
 const priceOpen = ref(false);
+const pricingFormat = ref<string | null>(null);
 
 const savePrice = async (price: number | null, custom: boolean) => {
-    if (pricing.value) await salesChannels.setPrice(pricing.value.id, props.channelId, price, custom);
+    if (pricing.value) await salesChannels.setPrice(pricing.value.id, props.channelId, price, custom, pricingFormat.value);
 };
 
-function openPrice(product: Product) {
+function openPrice(product: Product, format: string | null) {
     pricing.value = product;
+    pricingFormat.value = format;
     priceOpen.value = true;
 }
 
@@ -180,11 +182,12 @@ onMounted(reload);
         <FormModal v-model:open="costOpen" :context="channel?.name" :title="editingCost ? t('channels.costs.editTitle') : t('channels.costs.add')">
             <ChannelCostForm v-if="costOpen" :key="editingCost?.id ?? 'new'" :cost="editingCost" :submit="saveCost" @saved="onCostSaved" @cancel="costOpen = false" />
         </FormModal>
-        <FormModal v-model:open="priceOpen" size="sm" :context="pricing?.displayName" :title="t('channels.prices.editTitle', { channel: channel?.name ?? '' })">
+        <FormModal v-model:open="priceOpen" size="sm" :context="[pricing?.displayName, pricingFormat].filter(Boolean).join(' — ')" :title="t('channels.prices.editTitle', { channel: channel?.name ?? '' })">
             <ChannelPriceForm
                 v-if="priceOpen && pricing && channel && main"
-                :key="pricing.id"
+                :key="`${pricing.id}|${pricingFormat ?? ''}`"
                 :product="pricing"
+                :format="pricingFormat"
                 :channel="channel"
                 :main="main"
                 :submit="savePrice"

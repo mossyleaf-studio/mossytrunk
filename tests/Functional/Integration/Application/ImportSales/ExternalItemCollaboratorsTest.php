@@ -136,7 +136,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
     {
         $channel = self::getContainer()->get(CreateChannelHandler::class)('Stand', ChannelKind::Market, 'sumup');
         $badge = self::createProduct('Badge', 300);
-        self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($badge, 'Badge', 300, [], channelPrices: [(string) $channel => 250]));
+        self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($badge, 'Badge', 300, [], channelPrices: ['' => [(string) $channel => 250]]));
 
         $item = (new ExternalItemVariantResolver(new MockClock()))->listed($this->context(channelId: $channel), $this->product($badge), null, null);
 
@@ -146,7 +146,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
     public function testTheCreatorCreatesTheMissingProductAndVariantButNeverDuplicatesAKnownProduct(): void
     {
         self::createProduct('Badge', 300);
-        $creator = new ExternalItemCreator(new ExternalItemVariantResolver(new MockClock()), new OfferedVariants());
+        $creator = new ExternalItemCreator(new ExternalItemVariantResolver(new MockClock()), new OfferedVariants(), new MockClock());
         $context = $this->context();
 
         $created = $creator->create($context, 'Aimant', null, $this->line('Aimant', 500));

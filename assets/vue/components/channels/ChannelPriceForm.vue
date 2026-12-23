@@ -18,15 +18,16 @@ const props = defineProps<{
     product: Product;
     channel: SalesChannel;
     main: SalesChannel;
+    format?: string | null;
     submit: (price: number | null, custom: boolean) => Promise<unknown>;
 }>();
 const emit = defineEmits<{ saved: [name: string]; cancel: [] }>();
 const { t } = useI18n();
 
-const follow = ref(!props.channel.main && ownPriceOn(props.product, props.channel) === null);
-const price = ref<number | null>(priceOn(props.product, props.channel));
+const follow = ref(!props.channel.main && ownPriceOn(props.product, props.channel, props.format) === null);
+const price = ref<number | null>(priceOn(props.product, props.channel, props.format));
 const { saving, errors, run } = useFormSubmit();
-const shownPrice = computed(() => (follow.value ? props.product.sellingPrice : price.value));
+const shownPrice = computed(() => (follow.value ? priceOn(props.product, null, props.format) : price.value));
 
 async function onSubmit() {
     await run(async () => {

@@ -12,7 +12,7 @@ final class StockPotentialTest extends TestCase
 {
     public function testTheStockLeftIsWorthItsSellingPriceLessUrssafAndWhatItCost(): void
     {
-        $print = Reported::product([Reported::stock(4, 1_200), Reported::stock(-2, 0)], price: 1_500);
+        $print = Reported::product([Reported::stock(4, 1_200, price: 1_500), Reported::stock(-2, 0, price: 1_500)]);
 
         $potential = StockPotential::of($print);
 
@@ -22,7 +22,7 @@ final class StockPotentialTest extends TestCase
     public function testSuppliesAndForgottenVariantsAreNotForSale(): void
     {
         $sleeve = Reported::product([Reported::stock(50, 500)], supply: true);
-        $tote = Reported::product([Reported::stock(2, 1_000, offered: false)], price: 1_500);
+        $tote = Reported::product([Reported::stock(2, 1_000, offered: false, price: 1_500)]);
 
         self::assertSame(0, StockPotential::of($sleeve)->units);
         self::assertSame(0, StockPotential::of($tote)->units);

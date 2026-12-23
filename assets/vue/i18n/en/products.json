@@ -122,7 +122,8 @@
             "archive": "Archive",
             "restore": "Restore",
             "remove": "Delete"
-        }
+        },
+        "from": "from {price}"
     },
     "form": {
         "noFormats": "This category has no format. Formats are managed in “Categories”.",
@@ -160,7 +161,9 @@
         "followsMain": "follows {channel}",
         "summaryUncategorized": "No category",
         "summaryUnique": "single product",
-        "summaryVariants": "{count} variant | {count} variants"
+        "summaryVariants": "{count} variant | {count} variants",
+        "formatPrice": "Selling price — {format}",
+        "formatChannelPrice": "{channel} price — {format}"
     },
     "batch": {
         "addFormats": "Formats to add",
@@ -173,7 +176,9 @@
         "priceSince": "Price starting on",
         "priceSinceAside": "empty: from now",
         "priceSinceInfo": "About {field}",
-        "priceSinceDetail": "A past day adds the price to the selling price history (also for the main channel); it becomes the current price only if no later price exists."
+        "priceSinceDetail": "A past day adds the price to the selling price history (also for the main channel); it becomes the current price only if no later price exists.",
+        "priceFormat": "Format of the prices",
+        "withoutFormat": "Products without formats"
     },
     "channelPrice": {
         "title": "Channel price",
@@ -328,7 +333,10 @@
         "archivedHint": "They are no longer offered, and their products are archived with them.",
         "removeConfirm": "Delete the category",
         "save": "Save the category",
-        "editTitle": "Edit the category"
+        "editTitle": "Edit the category",
+        "usualPrice": "Usual price",
+        "usualFormatPrice": "Usual price {format}",
+        "usualPriceHint": "Usual prices prefill new products. Changing them changes no existing product."
     },
     "colors": {
         "label": "Category color",

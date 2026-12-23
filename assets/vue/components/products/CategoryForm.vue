@@ -7,9 +7,11 @@ import FormActions from '../ui/FormActions.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
 import FormError from '../ui/FormError.vue';
 import FormField from '../ui/FormField.vue';
+import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import CategoryColorPicker from './CategoryColorPicker.vue';
 import CategoryVariantsEditor from './CategoryVariantsEditor.vue';
+import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useCategories } from '../../composables/useCategories.ts';
@@ -31,6 +33,7 @@ const form = reactive({
     variants: [...(props.category?.variants ?? [])],
     archivedVariants: [...(props.category?.archivedVariants ?? [])],
     prefixesNames: props.category?.prefixesNames ?? true,
+    usualPrices: { ...props.category?.usualPrices },
 });
 const { saving, errors, run } = useFormSubmit();
 const dirty = defineModel('dirty', { type: Boolean, default: false });
@@ -57,7 +60,13 @@ const exampleName = computed(() => (form.prefixesNames
 const moreSummary = computed(() => [form.code, t('products.categories.displayedAs', { name: exampleName.value })].filter(Boolean).join(', '));
 const renamesEverywhere = computed(() => props.category !== null && savedVariants.value.length > 0);
 
+const pricedFormats = computed(() => (form.variants.length ? form.variants : ['']));
+
 async function renameSaved(from, to) {
+    if (form.usualPrices[from] !== undefined) {
+        const { [from]: price, ...others } = form.usualPrices;
+        form.usualPrices = { ...others, [to]: price };
+    }
     if (!savedVariants.value.includes(from)) return;
     await renameVariant(props.category.id, from, to);
     savedVariants.value = savedVariants.value.map((variant) => (variant === from ? to : variant));
@@ -67,7 +76,8 @@ async function renameSaved(from, to) {
 
 async function onSubmit() {
     await run(async () => {
-        await props.submit({ ...form });
+        const usualPrices = Object.fromEntries(pricedFormats.value.map((format) => [format, form.usualPrices[format] ?? null]).filter(([, price]) => price !== null));
+        await props.submit({ ...form, usualPrices });
         emit('saved', form.name.trim());
     });
     if (errors.value.code) {
@@ -91,6 +101,17 @@ async function onSubmit() {
                 <FormField as="group" :label="t('products.categories.variants.label')" :error="errors.variants" :hint="renamesEverywhere ? t('products.categories.variants.hint') : null">
                     <CategoryVariantsEditor v-model="form.variants" v-model:archived="form.archivedVariants" :rename="renameSaved" />
                 </FormField>
+                <FormRow tracks="1 1 1">
+                    <FormField
+                        v-for="format in pricedFormats"
+                        :key="format"
+                        :label="format ? t('products.categories.usualFormatPrice', { format }) : t('products.categories.usualPrice')"
+                        :error="errors[`usualPrices[${format}]`]"
+                    >
+                        <BaseMoneyField :model-value="form.usualPrices[format] ?? null" @update:model-value="(price) => (form.usualPrices[format] = price)" />
+                    </FormField>
+                </FormRow>
+                <p class="category-form__hint">{{ t('products.categories.usualPriceHint') }}</p>
             </FormSection>
 
             <FormDisclosure v-model:open="moreOpen" :title="t('products.categories.more')" :summary="moreSummary">
@@ -113,5 +134,6 @@ async function onSubmit() {
 <style scoped>
 .category-form { display: flex; flex-direction: column; gap: var(--space-5); }
 .category-form__code { text-transform: uppercase; }
+.category-form__hint { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 .category-form__switch { display: flex; align-items: center; gap: var(--space-2); min-height: 2.375rem; font-size: var(--font-size-md); cursor: pointer; }
 </style>

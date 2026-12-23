@@ -35,7 +35,7 @@ final readonly class BatchUpdateProductsHandler
         $selling = SellingRepricing::since($command->priceSinceDay, $now);
         $repricing = null === $command->channelPrice ? null : ChannelRepricing::of($command->channelPrice, $this->channels, $selling, $now);
 
-        $patch = new ProductBatchPatch($command, $category, $selling, $repricing, $this->offered);
+        $patch = new ProductBatchPatch($command, $category, $selling, $repricing, $this->offered, $now);
         $products = $this->products->getMany(array_map(Ulid::fromString(...), array_values(array_unique($command->productIds))));
         $former = [];
         foreach ($products as $product) {

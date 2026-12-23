@@ -33,11 +33,11 @@ final readonly class ChannelRepricing
         return new self($change, $channel($change->channelId), $channel($change->sourceChannelId), $adjustment, $selling, $now);
     }
 
-    public function applyTo(Product $product): void
+    public function applyTo(Product $product, string $format): void
     {
         if (ChannelPriceMode::SellingPrice === $this->change->mode) {
             if (null !== $this->target) {
-                $product->prices()->followCurrentOn($this->target->id());
+                $product->prices()->followCurrentOn($this->target->id(), $format);
             }
 
             return;
@@ -45,12 +45,12 @@ final readonly class ChannelRepricing
 
         $price = ChannelPriceMode::Fixed === $this->change->mode
             ? Money::cents($this->change->priceCents ?? 0)
-            : $this->adjustment->applyTo($product->prices()->on($this->source?->id()));
+            : $this->adjustment->applyTo($product->prices()->on($this->source?->id(), formatOrVariant: $format));
 
         if (null === $this->target || $this->target->isMain()) {
-            $this->selling->reprice($product, $price);
+            $this->selling->reprice($product, $price, $format);
         } else {
-            $product->prices()->setOn($this->target->id(), $price, $this->now);
+            $product->prices()->setOn($this->target->id(), $price, $this->now, $format);
         }
     }
 }

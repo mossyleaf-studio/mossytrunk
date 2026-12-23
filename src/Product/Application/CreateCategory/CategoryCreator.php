@@ -22,9 +22,10 @@ final readonly class CategoryCreator
     }
 
     /**
-     * @param list<string> $variants
+     * @param list<string>       $variants
+     * @param array<string, int> $usualPrices
      */
-    public function create(string $name, ?string $color = null, ?string $code = null, array $variants = [], bool $prefixesNames = true): Category
+    public function create(string $name, ?string $color = null, ?string $code = null, array $variants = [], bool $prefixesNames = true, array $usualPrices = []): Category
     {
         $this->availability->assertNameFree($name);
 
@@ -35,6 +36,7 @@ final readonly class CategoryCreator
             $color ?? Category::paletteColor(\count($this->categories->all())),
         );
         $category->defineVariants($variants);
+        $category->priceUsually($usualPrices);
         $category->prefixNames($prefixesNames);
         $this->categories->add($category);
 

@@ -16,7 +16,7 @@ final class SetChannelPriceController extends AbstractController
 {
     public function __invoke(string $id, string $channelId, #[MapRequestPayload] ChannelPricePayload $payload, SetChannelPriceHandler $setChannelPrice): Response
     {
-        $setChannelPrice($id, $channelId, $payload->price);
+        $setChannelPrice($id, $channelId, $payload->price, $payload->format);
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }

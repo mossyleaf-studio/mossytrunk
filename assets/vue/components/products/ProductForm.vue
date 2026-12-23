@@ -22,6 +22,8 @@ import { useReferenceSuggestion } from '../../composables/useReferenceSuggestion
 import { useSuggestion } from '../../composables/useSuggestion.ts';
 import { formatCents } from '../../composables/useMoney.ts';
 import { mainChannelOf, otherChannelsOf } from '../../composables/useChannelPrices.ts';
+import { hasFormat } from '../../composables/variantLabel.ts';
+import { sameVariant } from '../../composables/useVariantStock.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
@@ -34,16 +36,17 @@ const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
 
 const KINDS = ['article', 'supply'];
-const emptyForm = () => ({ kind: props.kind, categoryId: '', name: '', reference: '', sellingPrice: null, variants: [], lowStockThreshold: 10, channelPrices: {} });
+const emptyForm = () => ({ kind: props.kind, categoryId: '', name: '', reference: '', sellingPrice: undefined, formatPrices: {}, variants: [], lowStockThreshold: 10, channelPrices: {} });
 const fromProduct = (product) => ({
     kind: product.kind,
     categoryId: product.categoryId ?? '',
     name: product.name,
     reference: product.reference,
     sellingPrice: product.sellingPrice,
+    formatPrices: {},
     variants: [...product.variants],
     lowStockThreshold: product.lowStockThreshold,
-    channelPrices: { ...product.channelPrices },
+    channelPrices: Object.fromEntries([['', { ...product.channelPrices }], ...product.formats.map((format) => [format.name, { ...format.channelPrices }])]),
 });
 const combinations = useCombinations();
 const { formats, options, choices, combined } = combinations;
@@ -65,6 +68,27 @@ const category = computed(() => categories.value.find((candidate) => candidate.i
 const displayName = computed(() => [category.value?.prefixesNames ? category.value.name : null, form.name.trim()].filter(Boolean).join(' '));
 const otherChannels = computed(() => otherChannelsOf(props.channels));
 const mainChannel = computed(() => mainChannelOf(props.channels));
+const pricedFormats = computed(() => (supply.value ? [] : formats.value.filter((format) => form.variants.some((variant) => hasFormat(variant, format)))));
+const usualPrice = (format) => Object.entries(category.value?.usualPrices ?? {}).find(([name]) => sameVariant(name, format))?.[1];
+const heldPrice = (format) => props.product?.formats.find((held) => sameVariant(held.name, format))?.price;
+const sellingPrice = computed(() => (form.sellingPrice === undefined ? usualPrice('') ?? null : form.sellingPrice));
+const formatPrice = (format) => (form.formatPrices[format] === undefined ? heldPrice(format) ?? usualPrice(format) ?? sellingPrice.value ?? props.product?.sellingPrice ?? null : form.formatPrices[format]);
+const priceRows = computed(() => (pricedFormats.value.length ? pricedFormats.value : [null]).map((format, row) => ({
+    format,
+    key: format ?? '',
+    price: format === null ? sellingPrice.value : formatPrice(format),
+    first: row * otherChannels.value.length,
+})));
+const channelPriceOf = (key, channelId) => form.channelPrices[key]?.[channelId] ?? null;
+const setChannelPrice = (key, channelId, price) => { form.channelPrices[key] = { ...form.channelPrices[key], [channelId]: price }; };
+const setPrice = (format, price) => {
+    if (format === null) form.sellingPrice = price;
+    else form.formatPrices[format] = price;
+};
+const labelOf = (format, channel) => {
+    if (format === null) return channel ? t('products.form.channelPrice', { channel: channel.name }) : t('products.form.sellingPrice');
+    return channel ? t('products.form.formatChannelPrice', { channel: channel.name, format }) : t('products.form.formatPrice', { format });
+};
 const moreOpen = ref(false);
 const summary = defineModel('summary', { type: String, default: '' });
 watch(() => [displayName.value, category.value, form.variants.length], () => {
@@ -97,10 +121,11 @@ function onSubmit() {
             name: form.name,
             reference: form.reference.trim() === '' && !isEditing.value ? null : form.reference,
             kind: form.kind,
-            sellingPrice: supply.value ? null : form.sellingPrice,
+            sellingPrice: supply.value || pricedFormats.value.length ? null : sellingPrice.value,
+            formatPrices: Object.fromEntries(pricedFormats.value.map((format) => [format, formatPrice(format)]).filter(([, price]) => price !== null)),
             variants: form.variants,
             lowStockThreshold: form.lowStockThreshold ?? 0,
-            channelPrices: supply.value ? [] : otherChannels.value.map((channel) => ({ channelId: channel.id, price: form.channelPrices[channel.id] ?? null })),
+            channelPrices: supply.value ? [] : priceRows.value.flatMap(({ format, key }) => otherChannels.value.map((channel) => ({ channelId: channel.id, format, price: channelPriceOf(key, channel.id) }))),
         });
         emit('saved', displayName.value);
         await loadCategories();
@@ -143,30 +168,6 @@ watch(category, (loaded) => {
                         <input v-model="form.name" type="text" required :placeholder="t('products.form.namePlaceholder')">
                     </FormField>
                 </FormRow>
-                <FormRow v-if="!supply" tracks="1 1 1">
-                    <FormField
-                        :label="mainChannel ? t('products.form.channelPrice', { channel: mainChannel.name }) : t('products.form.sellingPrice')"
-                        :aside="mainChannel ? t('products.form.main') : null"
-                        aside-below
-                        :error="errors.sellingPrice"
-                    >
-                        <BaseMoneyField v-model="form.sellingPrice" />
-                    </FormField>
-                    <FormField
-                        v-for="(channel, index) in otherChannels"
-                        :key="channel.id"
-                        :label="t('products.form.channelPrice', { channel: channel.name })"
-                        :aside="(form.channelPrices[channel.id] ?? null) === null ? t('products.form.followsMain', { channel: mainChannel?.name ?? '' }) : null"
-                        aside-below
-                        :error="errors[`channelPrices[${index}].price`]"
-                    >
-                        <BaseMoneyField
-                            :model-value="form.channelPrices[channel.id] ?? null"
-                            :placeholder="formatCents(form.sellingPrice)"
-                            @update:model-value="(price) => (form.channelPrices[channel.id] = price)"
-                        />
-                    </FormField>
-                </FormRow>
                 <FormField as="group" :label="t('products.form.formats')" :error="errors.variants">
                     <VariantPicker v-model="formats" :options="variantsOf(form.categoryId)" required :empty="t(form.categoryId ? 'products.form.noFormats' : 'products.variantPicker.chooseCategoryFirst')" />
                 </FormField>
@@ -176,6 +177,32 @@ watch(category, (loaded) => {
                 <FormField v-if="combined" as="group" :label="t('products.form.combinations')">
                     <VariantPicker v-model="form.variants" :options="choices" />
                 </FormField>
+                <template v-if="!supply">
+                    <FormRow v-for="row in priceRows" :key="row.key" tracks="1 1 1">
+                        <FormField
+                            :label="labelOf(row.format, mainChannel)"
+                            :aside="mainChannel ? t('products.form.main') : null"
+                            aside-below
+                            :error="row.format === null ? errors.sellingPrice : errors[`formatPrices[${row.format}]`] ?? errors.sellingPrice"
+                        >
+                            <BaseMoneyField :model-value="row.price" @update:model-value="(price) => setPrice(row.format, price)" />
+                        </FormField>
+                        <FormField
+                            v-for="(channel, index) in otherChannels"
+                            :key="channel.id"
+                            :label="labelOf(row.format, channel)"
+                            :aside="channelPriceOf(row.key, channel.id) === null ? t('products.form.followsMain', { channel: mainChannel?.name ?? '' }) : null"
+                            aside-below
+                            :error="errors[`channelPrices[${row.first + index}].price`]"
+                        >
+                            <BaseMoneyField
+                                :model-value="channelPriceOf(row.key, channel.id)"
+                                :placeholder="formatCents(row.price)"
+                                @update:model-value="(price) => setChannelPrice(row.key, channel.id, price)"
+                            />
+                        </FormField>
+                    </FormRow>
+                </template>
             </FormSection>
 
             <FormDisclosure v-model:open="moreOpen" :title="t('products.form.more')" :summary="moreSummary">

@@ -40,7 +40,7 @@ final readonly class StockCheckView
             'consumed' => $line->consumed(),
             'consumedCost' => $line->consumedCost()->amount(),
             'dismissed' => $line->isDismissed(),
-            'missedSales' => ($products[(string) $line->productId()] ?? null)?->sellingPrice()->multiply($line->flagged())->amount() ?? 0,
+            'missedSales' => ($products[(string) $line->productId()] ?? null)?->prices()->current($line->variant())->multiply($line->flagged())->amount() ?? 0,
         ], $check->lines());
 
         return new self(

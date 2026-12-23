@@ -35,6 +35,7 @@ final readonly class RenameCategoryVariantHandler
         $productIds = array_map(static fn (Product $product): Ulid => $product->id(), $products);
         foreach ($products as $product) {
             $product->renameVariant($current, $to);
+            $product->prices()->byFormat()->rename($current, $to);
         }
         $this->designs->variantRenamed($category, $current, $to);
         $this->discountTargets->variantRenamed($category, $productIds, $current, $to);

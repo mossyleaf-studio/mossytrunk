@@ -1,12 +1,13 @@
 import { t } from '../i18n/index.js';
-import type { Product } from '../types/product.ts';
+import type { Product, ProductFormat } from '../types/product.ts';
 import type { DiscountTarget, RuleAction } from './discountTargets.ts';
 import { prorate } from './cents.ts';
 import { formatCents, formatPercent, formatSignedCents } from './useMoney.ts';
 import { formatDate, localDay } from './useDate.ts';
 import { hasFormat } from './variantLabel.ts';
+import { sameVariant } from './useVariantStock.ts';
 
-type PricedProduct = Pick<Product, 'id' | 'categoryId' | 'collectionId' | 'variants'> & { sellingPrice: number; priceHistory?: { price: number; sinceDay: string }[] };
+type PricedProduct = Pick<Product, 'id' | 'categoryId' | 'collectionId' | 'variants'> & { sellingPrice: number; priceHistory?: { price: number; sinceDay: string; format?: string | null }[]; formats?: ProductFormat[] };
 type PricedTarget = { kind: string; id: string } & Partial<Pick<DiscountTarget, 'variant' | 'collectionId'>>;
 type PricedCondition = { quantity: number | string | null; targets: PricedTarget[] };
 
@@ -22,9 +23,9 @@ export function pricingDay(startsOn?: string | null, endsOn?: string | null, tod
     return null;
 }
 
-export function priceAt(product: PricedProduct, day: string | null): number {
-    const history = product.priceHistory ?? [];
-    if (!day || history.length === 0) return product.sellingPrice;
+export function priceAt(product: PricedProduct, day: string | null, format: ProductFormat | null = null): number {
+    const history = (product.priceHistory ?? []).filter((change) => (format ? sameVariant(change.format ?? '', format.name) : !change.format));
+    if (!day || history.length === 0) return format?.price ?? product.sellingPrice;
     let price = history[0].price;
     for (const change of history) {
         if (change.sinceDay > day) break;
@@ -33,9 +34,17 @@ export function priceAt(product: PricedProduct, day: string | null): number {
     return price;
 }
 
+const formatsSold = (product: PricedProduct, variant?: string | null): (ProductFormat | null)[] => {
+    const formats = product.formats ?? [];
+    const named = formats.filter((format) => !variant || hasFormat(variant, format.name));
+    if (formats.length === 0) return [null];
+    return named.length ? named : formats;
+};
+
 const matching = (products: PricedProduct[], condition: PricedCondition, day: string | null) => products
-    .filter((product) => chosen(condition).some((target) => targets(product, target) && offers(product, target.variant)))
-    .map((product) => priceAt(product, day));
+    .flatMap((product) => chosen(condition)
+        .filter((target) => targets(product, target) && offers(product, target.variant))
+        .flatMap((target) => formatsSold(product, target.variant).map((format) => priceAt(product, day, format))));
 
 export function regularPrice(products: PricedProduct[], conditions: PricedCondition[], day: string | null = null): { min: number; max: number } | null {
     let min = 0;
