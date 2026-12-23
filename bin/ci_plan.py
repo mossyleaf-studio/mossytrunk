@@ -49,16 +49,14 @@ def plan(checks, changed, extra, after=()):
     def runs(check):
         return everything or check not in reads or any(matches(path, reads[check]) for path in changed)
 
-    def job(check, name, stack, run):
-        return {"id": check, "name": name, "stack": stack, "run": " && ".join([run] + ["make " + target for target in after if check == "crap"])}
-
-    wanted = [check for check in checks if runs(check)]
-    own = [job(check, check, "full", "make ci-build ci-warmup && make " + check) for check in wanted if check not in LINT and check not in TEST]
-    return {
-        "lint": [job(check, *LINT[check]) for check in wanted if check in LINT],
-        "test": [job(check, *TEST[check]) for check in wanted if check in TEST] + own,
-        "e2e": runs("e2e"),
-    }
+    jobs = {"lint": {}, "test": {}}
+    for check in filter(runs, checks):
+        stage = "lint" if check in LINT else "test"
+        name, stack, run = {**LINT, **TEST}.get(check, (check, "full", "make ci-build ci-warmup && make " + check))
+        if check == "crap":
+            run = " && ".join([run] + ["make " + target for target in after])
+        jobs[stage][name] = {"id": check, "stack": stack, "run": run}
+    return {"lint": list(jobs["lint"]), "test": list(jobs["test"]), "e2e": runs("e2e"), "jobs": {**jobs["lint"], **jobs["test"]}}
 
 
 def make_variable(name):
