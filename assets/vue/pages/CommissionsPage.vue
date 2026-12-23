@@ -58,7 +58,7 @@ onMounted(reload);
             <BaseButton @click="commissionOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('commissions.newCommission') }}</BaseButton>
         </template>
 
-        <BaseCard :title="t('commissions.commissions')">
+        <BaseCard>
             <ListToolbar v-if="commissions.length" :count="t('commissions.list.count', visible.length)" :total="formatCents(commissionsTotal(visible))">
                 <ChoiceGroup v-model="status" class="commissions-page__filters" :aria-label="t('commissions.list.filterLabel')">
                     <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>

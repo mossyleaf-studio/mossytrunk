@@ -35,7 +35,6 @@
     "created": "Customer “{name}” added.",
     "updated": "Customer “{name}” updated.",
     "removed": "Customer “{name}” deleted.",
-    "commissions": "Commissions",
     "newCommission": "New commission",
     "list": {
         "date": "Date",
