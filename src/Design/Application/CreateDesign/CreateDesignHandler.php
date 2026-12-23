@@ -31,7 +31,7 @@ final readonly class CreateDesignHandler
 
         $design = Design::start($this->workspace->current(), $command->name, $this->clock->now(), $collection, $command->notes);
         foreach ($command->variants as $variant) {
-            $design->addVariant($variant);
+            $design->declareVariants($design->variants()->with($variant));
         }
         foreach ($command->formatIds as $formatId) {
             $design->decline($this->formats->get(Ulid::fromString($formatId)), $this->clock->now());

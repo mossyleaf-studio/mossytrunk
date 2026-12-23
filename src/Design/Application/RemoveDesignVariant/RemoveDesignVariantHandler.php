@@ -22,7 +22,7 @@ final readonly class RemoveDesignVariantHandler
     {
         $design = $this->designs->get(Ulid::fromString($designId));
         $removed = $design->variants()->known($variant, $design->name());
-        $design->removeVariant($removed);
+        $design->declareVariants($design->variants()->without($removed));
         ($this->withdraw)($design->productIds(), $removed);
         $this->transaction->saveChanges();
     }

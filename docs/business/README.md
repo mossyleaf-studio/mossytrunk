@@ -39,7 +39,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Utilisateur | `Identity\Domain\User` | Person signing in with their mossyleaf account |
 | Produit | `Product\Domain\Product` | Real item sold; unique reference |
 | Catégorie | `Product\Domain\Category` | Print, Sticker…; product shown as « {category} {nom} » |
-| Variante | `Product::$variants` (strings) | Colour, size, design…; none = *produit unique* |
+| Variante | `Design::variants()`, `Product::variants()` | Colour or drawing (green, red), declared by the design or typed on a product without design; none = *produit unique* |
 | Article vendable | `Shared\Domain\SellableItem` | Validated (product ULID, variant) tuple + prices at sale time |
 | Marché / salon (événement) | `Event\Domain\Event` | Convention/market with an inclusive day period and a location |
 | Dépense | `Event\Domain\Expense` | Money spent for an event |

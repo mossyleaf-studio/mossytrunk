@@ -199,24 +199,9 @@ class Design
         $this->current = false;
     }
 
-    public function addVariant(string $label): void
+    public function declareVariants(DesignVariants $variants): void
     {
-        $this->variants = $this->variants->with($label);
-    }
-
-    public function renameVariant(string $from, string $to): void
-    {
-        $this->variants = $this->variants->renamed($this->variants->known($from, $this->name), $to);
-    }
-
-    public function archiveVariant(string $label, bool $archived): void
-    {
-        $this->variants = $this->variants->archiving($this->variants->known($label, $this->name), $archived);
-    }
-
-    public function removeVariant(string $label): void
-    {
-        $this->variants = $this->variants->without($this->variants->known($label, $this->name));
+        $this->variants = $variants;
     }
 
     public function variants(): DesignVariants

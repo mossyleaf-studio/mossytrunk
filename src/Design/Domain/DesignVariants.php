@@ -93,9 +93,10 @@ final readonly class DesignVariants
 
     public function archiving(string $label, bool $archived): self
     {
+        $current = $this->find($label);
         $others = self::except($this->archived, $label);
 
-        return new self($this->labels, $archived ? [...$others, $label] : $others);
+        return new self($this->labels, $archived && null !== $current ? [...$others, $current] : $others);
     }
 
     public function without(string $label): self

@@ -67,6 +67,28 @@ final class DesignApiTest extends WebTestCase
         self::assertSame('Clairière', Json::at(self::body($client), 0, 'name'));
     }
 
+    public function testAFormatAndARenditionAreAdjusted(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client, 'Carte postale');
+        $client->jsonRequest('POST', '/api/formats', ['name' => 'Carte', 'categoryId' => $category, 'sellingPrice' => 250]);
+        $formatId = Json::string(self::body($client), 'id');
+
+        $client->jsonRequest('PUT', "/api/formats/$formatId", ['name' => 'Carte double', 'categoryId' => $category, 'sellingPrice' => 400, 'adaptations' => ['Pli']]);
+        self::assertResponseIsSuccessful();
+        $client->jsonRequest('GET', '/api/formats');
+        self::assertSame(['Carte double', 400, ['Pli']], [Json::at(self::body($client), 0, 'name'), Json::at(self::body($client), 0, 'sellingPrice'), Json::at(self::body($client), 0, 'adaptations')]);
+
+        $client->jsonRequest('POST', '/api/designs', ['name' => 'Clairière']);
+        $designId = Json::string(self::body($client), 'id');
+        $client->jsonRequest('POST', "/api/designs/$designId/renditions", ['formatId' => $formatId]);
+        $renditionId = Json::string(self::body($client), 'id');
+        $client->jsonRequest('PUT', "/api/designs/$designId/renditions/$renditionId", ['productName' => 'Sous-bois', 'sellingPrice' => 500]);
+        self::assertResponseIsSuccessful();
+        $client->jsonRequest('GET', "/api/designs/$designId");
+        self::assertSame(['Sous-bois', 500], [Json::at(self::body($client), 'renditions', 0, 'productName'), Json::at(self::body($client), 'renditions', 0, 'sellingPrice')]);
+    }
+
     public function testFormatNeedsANameAndACategory(): void
     {
         $client = self::signedInClient();

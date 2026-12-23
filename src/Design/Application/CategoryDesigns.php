@@ -30,7 +30,7 @@ final readonly class CategoryDesigns
         $productIds = [];
         foreach ($this->designs->usingCategory($category) as $design) {
             if (null !== $design->variants()->find($from)) {
-                $design->renameVariant($from, $to);
+                $design->declareVariants($design->variants()->renamed($from, $to));
                 $productIds = [...$productIds, ...$design->productIds()];
             }
         }

@@ -50,7 +50,9 @@ final class DesignVariantRemovalTest extends KernelTestCase
 
     public function testAVariantNeverSoldNorStockedIsRemovedFromTheProducts(): void
     {
+        self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
         $design = $this->validated('Renard', ['Vert', 'Rouge'], [$this->print, $this->sticker]);
+        self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 12:00'), [new RequestedLine($this->product('Print Renard')->id, 'Vert', 1)]));
 
         self::getContainer()->get(RemoveDesignVariantHandler::class)($design, 'rouge');
         $this->clear();

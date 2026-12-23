@@ -22,7 +22,7 @@ final readonly class ArchiveDesignVariantHandler
     {
         $design = $this->designs->get(Ulid::fromString($designId));
         $current = $design->variants()->known($variant, $design->name());
-        $design->archiveVariant($current, $archived);
+        $design->declareVariants($design->variants()->archiving($current, $archived));
         foreach ($this->products->findByIds($design->productIds()) as $product) {
             $product->archiveVariant($current, $archived);
         }

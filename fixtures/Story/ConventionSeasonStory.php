@@ -329,8 +329,7 @@ final class ConventionSeasonStory extends Story
         $lichenPrint = $lichen->decline($square, new \DateTimeImmutable());
         $lichen->tick($lichenPrint->id(), 'Recadrage carré', true);
         $lichen->decline($glossy, new \DateTimeImmutable());
-        $lichen->addVariant('Vert');
-        $lichen->addVariant('Ocre');
+        $lichen->declareVariants($lichen->variants()->with('Vert')->with('Ocre'));
         $cepe = $this->persisted(Design::start($this->workspace, 'Cèpe', new \DateTimeImmutable(), $undergrowth));
         $cepeSticker = $cepe->decline($glossy, new \DateTimeImmutable());
         $cepe->tick($cepeSticker->id(), 'Détourage', true);

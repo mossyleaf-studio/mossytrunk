@@ -135,19 +135,13 @@ describe('RenditionCard product line', () => {
         expect(nameInput().value).toBe('Aurore');
     });
 
-    it('leaves the variants of a produced rendition to its product', async () => {
+    it('cannot be edited once it is a product, which owns its variants', async () => {
         await mountCard(undefined, true);
-
         current.value = rendition({ productId: 'p1' });
         await nextTick();
 
-        expect(host.querySelector('.rendition__line').textContent).not.toContain('Vert');
-    });
-
-    it('cannot be edited once it is a product', async () => {
-        await mountCard(undefined, true);
-
         expect(editButton()).toBeNull();
         expect(host.querySelector('.rendition__line').textContent).toContain('Aurore');
+        expect(host.querySelector('.rendition__line').textContent).not.toContain('Vert');
     });
 });

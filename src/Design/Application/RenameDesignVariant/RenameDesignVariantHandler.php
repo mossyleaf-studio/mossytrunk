@@ -23,7 +23,7 @@ final readonly class RenameDesignVariantHandler
     {
         $design = $this->designs->get(Ulid::fromString($designId));
         $current = $design->variants()->known($from, $design->name());
-        $design->renameVariant($current, $to);
+        $design->declareVariants($design->variants()->renamed($current, $to));
         ($this->rename)($design->productIds(), $current, VariantLabel::clean($to));
         $this->transaction->saveChanges();
     }

@@ -22,7 +22,7 @@ final readonly class AddDesignVariantHandler
     public function __invoke(string $designId, string $variant): void
     {
         $design = $this->designs->get(Ulid::fromString($designId));
-        $design->addVariant($variant);
+        $design->declareVariants($design->variants()->with($variant));
         ($this->offer)($design->productIds(), VariantLabel::clean($variant));
         $this->transaction->saveChanges();
     }

@@ -1180,7 +1180,6 @@
             "pattern": "public function (?!__construct)\\w+\\([^)]*\\bstring \\$(?:reference|label)\\b",
             "reason": "a reference or a cost label crosses the Domain as a Reference or a CostLabel, which trim and refuse the empty and the too long: a raw string here is a lookup or free text that is not a reference",
             "allow": [
-                "src/Design/Domain/Design.php",
                 "src/Design/Domain/DesignVariants.php",
                 "src/Discount/Domain/DiscountConditions.php",
                 "src/Event/Domain/Event.php",
@@ -1198,7 +1197,6 @@
                 "src/Sales/Domain/SalesChannel.php"
             ],
             "allowReasons": {
-                "src/Design/Domain/Design.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
                 "src/Design/Domain/DesignVariants.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
                 "src/Discount/Domain/DiscountConditions.php": "a question about a variant label, nothing is stored",
                 "src/Event/Domain/Event.php": "an expense or donation label is free text of the organiser, trimmed and kept by Expense and Donation",
