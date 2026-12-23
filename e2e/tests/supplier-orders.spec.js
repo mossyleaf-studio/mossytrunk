@@ -214,7 +214,7 @@ test('a category billed as one group is split between its lines, saved, and come
     await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
     await expect(form.getByText('Ajoutez les produits de la facture.')).toBeVisible();
 
-    await form.getByRole('button', { name: 'Tout un category' }).click();
+    await form.getByRole('button', { name: 'Toute une catégorie' }).click();
     await choose(page, form.getByRole('combobox', { name: 'Catégorie' }), category.name);
     await expect(form.getByLabel('Prix', { exact: true })).toHaveCount(0);
     await form.getByRole('spinbutton', { name: 'Quantité par article' }).fill('5');
@@ -276,7 +276,7 @@ test('an order whose group does not add up is not sent', async ({ page, request 
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).locator('form').first();
     await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
-    await form.getByRole('button', { name: 'Tout un category' }).click();
+    await form.getByRole('button', { name: 'Toute une catégorie' }).click();
     await choose(page, form.getByRole('combobox', { name: 'Catégorie' }), category.name);
     await form.getByRole('button', { name: 'Ajouter 2 lignes' }).click();
     await moneyOf(form, 'Prix du groupe').fill('100');

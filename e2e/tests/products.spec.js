@@ -18,7 +18,7 @@ test('create a product with variants and a suggested reference, then change its 
     await page.getByRole('button', { name: 'Nouveau produit' }).click();
     const dialog = page.getByRole('dialog', { name: 'Nouveau produit' });
     const form = dialog.locator('form');
-    await expect(dialog).toHaveAccessibleDescription('Sans category · produit unique');
+    await expect(dialog).toHaveAccessibleDescription('Sans catégorie · produit unique');
     await choose(page, form.getByRole('combobox', { name: 'Catégorie' }), category.name);
     await form.getByLabel('Nom').fill(name);
     await form.getByRole('button', { name: 'Référence et stock' }).click();
@@ -106,8 +106,8 @@ test('create a category inline with its colour and display products as "Category
     await page.goto('/products');
     await page.getByRole('button', { name: 'Nouveau produit' }).click();
     const form = page.getByRole('dialog', { name: 'Nouveau produit' }).locator('form');
-    await form.getByRole('button', { name: 'Nouveau category de produit' }).click();
-    await form.getByLabel('Nom du nouveau category').fill(categoryName);
+    await form.getByRole('button', { name: 'Nouvelle catégorie' }).click();
+    await form.getByLabel('Nom de la nouvelle catégorie').fill(categoryName);
     await form.getByRole('option', { name: 'Framboise' }).click();
     await form.getByRole('button', { name: 'Créer', exact: true }).click();
     await expect(form.getByRole('combobox', { name: 'Catégorie' })).toHaveText(categoryName);
@@ -396,18 +396,18 @@ test('create a category with a colour and a suggested code, then rename it, chan
     await page.goto('/products');
     await page.getByRole('button', { name: 'Catégories' }).click();
     const categories = page.getByRole('dialog', { name: 'Catégories' });
-    await categories.getByRole('button', { name: 'Ajouter un category' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Nouveau category de produit' });
+    await categories.getByRole('button', { name: 'Ajouter une catégorie' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nouvelle catégorie' });
     await dialog.getByRole('textbox', { name: /^Nom/ }).fill(name);
     await dialog.getByRole('button', { name: 'Code et affichage' }).click();
     await expect(dialog.getByRole('textbox', { name: /^Code/ })).toHaveValue(/^CAR\d*$/);
     await dialog.getByRole('option', { name: 'Sarcelle' }).click();
-    await dialog.getByRole('button', { name: 'Créer le category' }).click();
+    await dialog.getByRole('button', { name: 'Créer la catégorie' }).click();
     await expect(page.getByTestId('toast')).toContainText(`Catégorie « ${name} » créée.`);
     await expect(categories.getByRole('row').filter({ hasText: name })).toBeVisible();
 
-    await categories.getByRole('button', { name: `Modifier le category ${name}` }).click();
-    const edit = page.getByRole('dialog', { name: 'Modifier le category' });
+    await categories.getByRole('button', { name: `Modifier la catégorie ${name}` }).click();
+    const edit = page.getByRole('dialog', { name: 'Modifier la catégorie' });
     await expect(edit.getByRole('option', { name: 'Sarcelle' })).toHaveAttribute('aria-selected', 'true');
     await edit.getByRole('textbox', { name: /^Nom/ }).fill(renamed);
     await edit.getByRole('button', { name: 'Code et affichage' }).click();
@@ -427,8 +427,8 @@ test('create a category with a colour and a suggested code, then rename it, chan
     expect(saved.color).toBe('#123abc');
     expect(saved.code).toBe(code);
 
-    await categories.getByRole('button', { name: 'Ajouter un category' }).click();
-    await expect(page.getByRole('dialog', { name: 'Nouveau category de produit' }).getByRole('option', { name: 'Personnalisée #123ABC' })).toBeVisible();
+    await categories.getByRole('button', { name: 'Ajouter une catégorie' }).click();
+    await expect(page.getByRole('dialog', { name: 'Nouvelle catégorie' }).getByRole('option', { name: 'Personnalisée #123ABC' })).toBeVisible();
 });
 
 test('delete the selected products', async ({ page, request }) => {

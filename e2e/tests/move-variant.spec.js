@@ -57,5 +57,5 @@ test('a product moved into a product without variants is offered no variant', as
     await dialog.getByRole('radiogroup', { name: 'Destination' }).getByRole('radio', { name: /^Produit existant/ }).click();
     await choose(page, dialog.getByRole('combobox', { name: 'Produit', exact: true }), target.name);
     await expect(dialog.getByRole('group', { name: 'Dans la variante' })).toHaveCount(0);
-    await expect(dialog.getByText("Ce category n'a pas de variante")).toBeVisible();
+    await expect(dialog.getByText("Cette catégorie n'a pas de variante")).toBeVisible();
 });

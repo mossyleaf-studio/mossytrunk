@@ -10,8 +10,8 @@ test('a category owns its variants: rename one everywhere, then filter products 
     await page.goto('/products');
     await page.getByRole('button', { name: 'Catégories' }).click();
     const categories = page.getByRole('dialog', { name: 'Catégories' });
-    await categories.getByRole('button', { name: 'Ajouter un category' }).click();
-    const creation = page.getByRole('dialog', { name: 'Nouveau category de produit' });
+    await categories.getByRole('button', { name: 'Ajouter une catégorie' }).click();
+    const creation = page.getByRole('dialog', { name: 'Nouvelle catégorie' });
     await creation.getByRole('textbox', { name: /^Nom/ }).fill(print);
     for (const variant of ['A5', 'A4', 'A3']) {
         await creation.getByLabel('Nouvelle variante').fill(variant);
@@ -22,19 +22,19 @@ test('a category owns its variants: rename one everywhere, then filter products 
     await creation.getByRole('textbox', { name: /^Code/ }).fill(uniqueCategoryCode());
     await expect(creation.getByRole('switch', { name: 'Préfixer le nom des produits' })).toBeChecked();
     await expect(creation.getByText(`Ses produits s'affichent « ${print} Forêt ».`)).toBeVisible();
-    await creation.getByRole('button', { name: 'Créer le category' }).click();
+    await creation.getByRole('button', { name: 'Créer la catégorie' }).click();
     await expect(page.getByTestId('toast')).toContainText(`Catégorie « ${print} » créée.`);
     await expect(categories.getByRole('row').filter({ hasText: print })).toContainText('A5 · A4 · A3');
 
-    await categories.getByRole('button', { name: `Modifier le category ${print}` }).click();
-    const edit = page.getByRole('dialog', { name: 'Modifier le category' });
+    await categories.getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
+    const edit = page.getByRole('dialog', { name: 'Modifier la catégorie' });
     await edit.getByRole('button', { name: 'Renommer A4', exact: true }).click();
     await edit.getByRole('textbox', { name: 'Nouveau nom de A4' }).fill('A4+');
     await edit.getByRole('textbox', { name: 'Nouveau nom de A4' }).press('Tab');
     await expect(page.getByTestId('toast').last()).toContainText('Variante « A4 » renommée « A4+ »');
     await expect(edit.getByRole('button', { name: 'Renommer A4+' })).toBeVisible();
     await expect(edit.getByRole('button', { name: 'Renommer A4', exact: true })).toHaveCount(0);
-    await edit.getByRole('button', { name: 'Tous les categories' }).click();
+    await edit.getByRole('button', { name: 'Toutes les catégories' }).click();
     await expect(categories.getByRole('row').filter({ hasText: print })).toContainText('A5 · A4+ · A3');
     await page.keyboard.press('Escape');
 
@@ -91,12 +91,12 @@ test('a category shows its actions on its row, and archiving moves it to the arc
     await page.getByRole('button', { name: 'Catégories' }).click();
     const categories = page.getByRole('dialog', { name: 'Catégories' });
     const row = categories.getByRole('row').filter({ hasText: print });
-    await expect(row.getByRole('button', { name: `Modifier le category ${print}` })).toBeVisible();
-    await expect(row.getByRole('button', { name: `Supprimer le category ${print}` })).toBeVisible();
+    await expect(row.getByRole('button', { name: `Modifier la catégorie ${print}` })).toBeVisible();
+    await expect(row.getByRole('button', { name: `Supprimer la catégorie ${print}` })).toBeVisible();
 
-    await row.getByRole('button', { name: `Archiver le category ${print}` }).click();
+    await row.getByRole('button', { name: `Archiver la catégorie ${print}` }).click();
     await expect(page.getByTestId('toast').last()).toContainText(print);
-    await expect(categories.getByRole('row').filter({ hasText: print }).getByRole('button', { name: `Désarchiver le category ${print}` })).toBeVisible();
+    await expect(categories.getByRole('row').filter({ hasText: print }).getByRole('button', { name: `Désarchiver la catégorie ${print}` })).toBeVisible();
 });
 
 test('on a phone, a category shows its variants and its actions without any sideways scroll', async ({ page, request }) => {
@@ -112,7 +112,7 @@ test('on a phone, a category shows its variants and its actions without any side
     const categories = page.getByRole('dialog', { name: 'Catégories' });
     await expect(categories.getByRole('row').filter({ hasText: name })).toContainText(variants.join(' · '));
 
-    for (const action of [`Modifier le category ${name}`, `Archiver le category ${name}`, `Supprimer le category ${name}`, `Désarchiver le category ${archived.name}`]) {
+    for (const action of [`Modifier la catégorie ${name}`, `Archiver la catégorie ${name}`, `Supprimer la catégorie ${name}`, `Désarchiver la catégorie ${archived.name}`]) {
         const button = categories.getByRole('button', { name: action });
         await button.scrollIntoViewIfNeeded();
         await expect(button).toBeInViewport({ ratio: 1 });
@@ -129,8 +129,8 @@ test('a variant still used by a product cannot be dropped from its category', as
 
     await page.goto('/products');
     await page.getByRole('button', { name: 'Catégories' }).click();
-    await page.getByRole('dialog', { name: 'Catégories' }).getByRole('button', { name: `Modifier le category ${print}` }).click();
-    const edit = page.getByRole('dialog', { name: 'Modifier le category' });
+    await page.getByRole('dialog', { name: 'Catégories' }).getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
+    const edit = page.getByRole('dialog', { name: 'Modifier la catégorie' });
     await edit.getByRole('button', { name: 'Retirer A3' }).click();
     await edit.getByRole('button', { name: 'Enregistrer' }).click();
 
