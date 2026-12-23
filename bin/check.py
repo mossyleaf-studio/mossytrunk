@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 PHP = ["docker", "compose", "exec", "-T", "php"]
+PHP_ALONE = ["docker", "compose", "run", "-T", "--rm", "--no-deps", "php"]
 NODE = ["docker", "compose", "run", "-T", "--rm", "--no-deps", "node", "npx"]
 CONFIG = "var/check/phpunit.xml"
 PROCESSES = "4"
@@ -70,8 +71,11 @@ def run(step):
     started = time.monotonic()
     result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     passed = result.returncode == 0
+    log = Path("var/check", name + ".log")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(result.stdout)
     report = "%-10s %s %3ds" % (name, "ok    " if passed else "FAILED", time.monotonic() - started)
-    print(report if passed else "%s  %s\n%s" % (report, shlex.join(command)[:300], "\n".join(result.stdout.splitlines()[-80:])), flush=True)
+    print(report if passed else "%s  %s  (whole output: %s)\n%s" % (report, shlex.join(command)[:300], log, "\n".join(result.stdout.splitlines()[-80:])), flush=True)
     return passed
 
 
@@ -83,6 +87,7 @@ def together(steps):
 def main():
     parser = argparse.ArgumentParser(description="Checks only what changed: its style, its types and its tests.")
     parser.add_argument("--base", default="origin/main", help="compare with this commit (the last one checked, after a fix)")
+    parser.add_argument("--style", action="store_true", help="fix the style of what changed, and nothing else")
     parser.add_argument("tests", nargs="*", help="more PHPUnit files or folders to run")
     options = parser.parse_args()
     changed = changed_files(".", options.base)
@@ -94,7 +99,7 @@ def main():
 
     formatters = []
     if php:
-        formatters.append(("cs-fix", PHP + ["vendor/bin/php-cs-fixer", "fix", "--config=.php-cs-fixer.dist.php", "--path-mode=intersection", "--", *php]))
+        formatters.append(("cs-fix", (PHP_ALONE if options.style else PHP) + ["vendor/bin/php-cs-fixer", "fix", "--config=.php-cs-fixer.dist.php", "--path-mode=intersection", "--", *php]))
     if js:
         formatters.append(("eslint", NODE + ["eslint", "--fix", "--max-warnings", "0", *js]))
     quick = [("rules", ["python3", "bin/rules.py"])]
@@ -102,6 +107,8 @@ def main():
         quick.append(("deptrac", PHP + ["vendor/bin/deptrac", "analyse", "--no-progress"]))
     passed = together(formatters)
     follow_file_limits(".")
+    if options.style:
+        return 0 if passed else 1
     if not (passed and together(quick)):
         print("make check: FAILED, the types and the tests did not run")
         return 1
@@ -115,7 +122,6 @@ def main():
     if tests:
         if any(not path.startswith("tests/Unit") for path in tests) and not run(("databases", ["make", "db-test-copies"])):
             return 1
-        Path(CONFIG).parent.mkdir(parents=True, exist_ok=True)
         Path(CONFIG).write_text(phpunit_config(Path("phpunit.dist.xml").read_text(), tests))
         steps.append(("phpunit", PHP + [
             "vendor/bin/paratest", "--processes=" + PROCESSES, "--configuration=" + CONFIG, "--exclude-group=timing",
