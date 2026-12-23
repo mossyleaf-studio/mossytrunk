@@ -17,7 +17,7 @@ const { t } = useI18n();
 defineProps({
     title: { type: String, required: true },
     consequence: { type: String, default: undefined },
-    message: { type: String, required: true },
+    message: { type: String, default: '' },
     confirmLabel: { type: String, default: undefined },
     cancelLabel: { type: String, default: undefined },
     destructive: { type: Boolean, default: false },

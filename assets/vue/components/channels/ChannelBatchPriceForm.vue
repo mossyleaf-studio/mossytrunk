@@ -37,7 +37,7 @@ useFormDirty(dirty, () => change);
         <fieldset class="form-lock" :disabled="saving">
             <FormError v-if="errors.form">{{ errors.form }}</FormError>
             <p class="channel-batch-price-form__intro">{{ t('channels.prices.batchIntro', products.length) }}</p>
-            <BatchChannelPrice v-model="change" :channels="channels" :products="products" :errors="errors" />
+            <BatchChannelPrice :model-value="change" :channels="channels" :products="products" :errors="errors" />
             <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
                 <BaseButton type="submit" :loading="saving">{{ t('channels.prices.apply', products.length) }}</BaseButton>

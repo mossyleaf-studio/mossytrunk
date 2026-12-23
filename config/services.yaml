@@ -77,6 +77,8 @@ when@test:
         App\Shared\Infrastructure\Persistence\Doctrine\RefuseWritesOutsideTransaction:
             autoconfigure: false
             tags: ['doctrine.middleware']
+        App\Tests\Support\RefuseEmptyMigrations:
+            autoconfigure: true
         App\Tests\Support\WorkspaceFilters\NeutralisedFilters:
             autoconfigure: false
             tags: ['doctrine.middleware']
