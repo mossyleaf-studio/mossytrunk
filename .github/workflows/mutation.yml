@@ -1,0 +1,46 @@
+name: Mutation limits
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/Shared/Domain/**
+      - src/Stock/Domain/**
+      - src/Order/Domain/**
+      - src/Discount/Domain/**
+      - src/Purchasing/Domain/**
+      - tests/Unit/**
+      - tests/Support/**
+      - tests/Fixtures/**
+      - infection.json5.dist
+      - rules.json
+  workflow_dispatch:
+
+concurrency:
+  group: mutation-limits-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  limits:
+    name: Folder limits
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/dev-stack
+        with:
+          services: database oidc
+
+      - run: make ci-deps ci-up
+
+      - run: make mutation
+
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: infection
+          path: var/infection/infection.log
+          if-no-files-found: ignore
