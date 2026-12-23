@@ -10,10 +10,8 @@ use App\Design\Domain\Rendition;
 final readonly class DesignView
 {
     /**
-     * @param array{id: string, name: string}|null                                                                                                                                                                                                                                                    $collection
-     * @param list<array{id: string, format: array{id: string, name: string, categoryId: string, categoryName: string, prefixesNames: bool}, productName: string, displayName: string, sellingPrice: int, adaptations: list<string>, doneAdaptations: list<string>, ready: bool, productId: ?string}> $renditions
-     * @param list<string>                                                                                                                                                                                                                                                                            $variants
-     * @param list<string>                                                                                                                                                                                                                                                                            $archivedVariants
+     * @param array{id: string, name: string}|null                                                                                                                                                                                                                                                                            $collection
+     * @param list<array{id: string, format: array{id: string, name: string, categoryId: string, categoryName: string, prefixesNames: bool}, productName: string, displayName: string, sellingPrice: int, variants: list<string>, adaptations: list<string>, doneAdaptations: list<string>, ready: bool, productId: ?string}> $renditions
      */
     public function __construct(
         public string $id,
@@ -27,8 +25,6 @@ final readonly class DesignView
         public int $adaptationsDone,
         public int $adaptationsTotal,
         public array $renditions,
-        public array $variants,
-        public array $archivedVariants,
     ) {
     }
 
@@ -59,13 +55,12 @@ final readonly class DesignView
                 'productName' => $rendition->productName(),
                 'displayName' => $rendition->displayName(),
                 'sellingPrice' => $rendition->sellingPrice()->amount(),
+                'variants' => $rendition->variants(),
                 'adaptations' => $rendition->adaptations(),
                 'doneAdaptations' => $rendition->doneAdaptations(),
                 'ready' => [] === $rendition->pendingAdaptations(),
                 'productId' => null === $rendition->productId() ? null : (string) $rendition->productId(),
             ], $renditions),
-            $design->variants()->labels(),
-            $design->variants()->archivedLabels(),
         );
     }
 }

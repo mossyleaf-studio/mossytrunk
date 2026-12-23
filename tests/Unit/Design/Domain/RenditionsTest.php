@@ -9,6 +9,8 @@ use App\Design\Domain\Format;
 use App\Design\Domain\Rendition;
 use App\Design\Domain\Renditions;
 use App\Product\Domain\Category;
+use App\Product\Domain\Exception\DuplicateVariant;
+use App\Shared\Domain\Exception\EmptyVariant;
 use App\Shared\Domain\Money;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
@@ -37,5 +39,33 @@ final class RenditionsTest extends TestCase
 
         self::assertFalse($renditions->isComplete());
         self::assertFalse($renditions->hasProducts());
+    }
+
+    public function testRenamingAVariantRefusesAnEmptyLabelAndAnExistingOne(): void
+    {
+        $rendition = new Rendition($this->design, $this->print, TestMoment::get());
+        $rendition->adjust('Print Forêt', Money::cents(1_200), ['Blue', 'Red']);
+
+        $rendition->renameVariant('Blue', 'blue');
+        $rendition->renameVariant('Red', ' Navy ');
+        self::assertSame(['blue', 'Navy'], $rendition->variants());
+        $this->expectException(DuplicateVariant::class);
+        $rendition->renameVariant('Navy', ' BLUE ');
+    }
+
+    public function testAdjustingCleansVariantsAndRefusesDuplicatesAndEmptyOnes(): void
+    {
+        $rendition = new Rendition($this->design, $this->print, TestMoment::get());
+        $rendition->adjust('Print Forêt', Money::cents(1_200), [' Blue ', 'Red']);
+        self::assertSame(['Blue', 'Red'], $rendition->variants());
+
+        try {
+            $rendition->adjust('Print Forêt', Money::cents(1_200), ['Blue', 'blue']);
+            self::fail('a duplicate label was accepted');
+        } catch (DuplicateVariant) {
+            self::assertSame(['Blue', 'Red'], $rendition->variants());
+        }
+        $this->expectException(EmptyVariant::class);
+        $rendition->adjust('Print Forêt', Money::cents(1_200), ['Blue', ' ']);
     }
 }

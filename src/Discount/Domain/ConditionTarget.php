@@ -52,7 +52,7 @@ abstract class ConditionTarget
     /**
      * @param list<Ulid> $productIds
      */
-    abstract public function concerns(?Ulid $categoryId, array $productIds): bool;
+    abstract public function concerns(Ulid $categoryId, array $productIds): bool;
 
     abstract public function kind(): string;
 

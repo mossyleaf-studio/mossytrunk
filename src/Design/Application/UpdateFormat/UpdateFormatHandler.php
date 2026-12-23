@@ -28,7 +28,7 @@ final readonly class UpdateFormatHandler
         $format = $this->formats->get(Ulid::fromString($command->formatId));
         $this->availability->assertNameFree($command->name, $format);
 
-        $format->describe($command->name, $category, Money::cents($command->sellingPriceCents), $command->adaptations);
+        $format->describe($command->name, $category, Money::cents($command->sellingPriceCents), $category->offerVariants($command->variants), $command->adaptations);
         $this->transaction->saveChanges();
 
         return $format;

@@ -18,15 +18,11 @@ export default async ({ page, shot, fillDate, choose }) => {
         await shelf.waitFor();
         return shelf;
     };
-    const startDesign = async (shelf, name, format, variants = []) => {
+    const startDesign = async (shelf, name, format) => {
         await shelf.getByRole('button', { name: 'Ajouter un design' }).click();
         const form = page.getByRole('dialog', { name: 'Nouveau design' }).locator('form');
         await form.getByLabel('Nom du design').fill(name);
         await form.getByRole('button', { name: format, exact: true }).click();
-        for (const variant of variants) {
-            await form.getByRole('textbox', { name: 'Nouvelle variante' }).fill(variant);
-            await form.getByRole('textbox', { name: 'Nouvelle variante' }).press('Enter');
-        }
         await form.getByLabel('Notes').fill(`Verifie ${name}`);
         await shot(`new-design-${name}-filled`);
         await form.getByRole('button', { name: 'Commencer le design' }).click();
@@ -78,7 +74,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await said('Sortie de « Verify collection » planifiée.');
     await shot('collection-release-saved');
 
-    await startDesign(shelf, 'Verify Alpha', 'Sticker brillant', ['Vert', 'Rouge']);
+    await startDesign(shelf, 'Verify Alpha', 'Sticker brillant');
     await page.getByText('Sortie de la collection Verify collection').waitFor();
     const designDay = inDays(50);
     await page.getByRole('button', { name: 'Planifier ce design à part' }).click();
@@ -108,21 +104,6 @@ export default async ({ page, shot, fillDate, choose }) => {
     await said('2 produits créés');
     await page.getByRole('link', { name: 'Voir le produit' }).first().waitFor();
     await shot('design-validated');
-
-    const variants = page.getByRole('region', { name: 'Variantes' });
-    await variants.getByRole('textbox', { name: 'Nouvelle variante' }).fill('Bleu');
-    await variants.getByRole('textbox', { name: 'Nouvelle variante' }).press('Enter');
-    await said('Variante « Bleu » ajoutée.');
-    await variants.getByRole('button', { name: 'Renommer Vert' }).click();
-    await variants.getByRole('textbox', { name: 'Nouveau nom de Vert' }).fill('Sapin');
-    await variants.getByRole('textbox', { name: 'Nouveau nom de Vert' }).press('Enter');
-    await said('Variante renommée en « Sapin ».');
-    await variants.getByRole('button', { name: 'Archiver Rouge' }).click();
-    await said('Variante « Rouge » archivée.');
-    await shot('variants-renamed-archived');
-    await variants.getByRole('button', { name: 'Retirer Bleu' }).click();
-    await said('Variante « Bleu » retirée.');
-    await shot('variant-removed');
 
     shelf = await openShelf();
     await startDesign(shelf, 'Verify Beta', 'Sticker mat');

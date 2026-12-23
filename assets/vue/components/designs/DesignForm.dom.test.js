@@ -14,37 +14,7 @@ async function settle() {
     for (let turn = 0; turn < 4; turn += 1) await nextTick();
 }
 
-function mount(props) {
-    host = document.createElement('div');
-    document.body.append(host);
-    const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
-    createApp({ render: () => h(TooltipProvider, null, () => h(DesignForm, { collections: [], createCollection: async () => ({}), ...props })) }).use(i18n).mount(host);
-    return settle();
-}
-
-const variantInput = () => host.querySelector('input[aria-label="products.variantsInput.inputLabel"]');
-
 describe('DesignForm', () => {
-    it('declares the variants typed for a new design', async () => {
-        const submit = vi.fn(async () => ({ id: 'd1' }));
-        await mount({ submit });
-
-        variantInput().value = 'Vert';
-        variantInput().dispatchEvent(new Event('input', { bubbles: true }));
-        variantInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-        await settle();
-        host.querySelector('form').dispatchEvent(new Event('submit'));
-        await settle();
-
-        expect(submit).toHaveBeenCalledWith(expect.objectContaining({ variants: ['Vert'] }));
-    });
-
-    it('leaves the variants of an existing design to its page', async () => {
-        await mount({ submit: async () => ({}), design: { id: 'd1', name: 'Lichen', collection: null, notes: null } });
-
-        expect(variantInput()).toBeNull();
-    });
-
     it('creates a collection on the spot, picks it and keeps what was typed', async () => {
         host = document.createElement('div');
         document.body.append(host);

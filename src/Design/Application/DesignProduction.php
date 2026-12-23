@@ -19,9 +19,8 @@ final readonly class DesignProduction
     public function produce(Design $design): int
     {
         $renditions = $design->validate($this->clock->now());
-        $variants = $design->variants()->activeLabels();
         foreach ($renditions as $rendition) {
-            $product = $this->newProducts->create($rendition->productName(), $rendition->sellingPrice(), $rendition->format()->category(), $variants);
+            $product = $this->newProducts->create($rendition->productName(), $rendition->sellingPrice(), $rendition->format()->category(), $rendition->variants());
             $design->produced($rendition->id(), $product->id());
         }
 

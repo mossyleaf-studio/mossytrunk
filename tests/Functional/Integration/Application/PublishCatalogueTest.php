@@ -215,7 +215,7 @@ final class PublishCatalogueTest extends KernelTestCase
 
     private function format(?string $categoryId = null): string
     {
-        return (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $categoryId ?? $this->stickerCategory(), 400))->id();
+        return (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $categoryId ?? $this->stickerCategory(), 400, [], []))->id();
     }
 
     /**

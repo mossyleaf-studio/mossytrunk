@@ -157,9 +157,7 @@
         "followsMain": "follows {channel}",
         "summaryUncategorized": "No category",
         "summaryUnique": "single product",
-        "summaryVariants": "{count} variant | {count} variants",
-        "designVariantsHint": "Variants come from the design: tick the ones this product has.",
-        "noDesignVariants": "The design of this product has no variant: unique product."
+        "summaryVariants": "{count} variant | {count} variants"
     },
     "batch": {
         "intro": "{count} product · anything left empty stays as is | {count} products · anything left empty stays as is",
@@ -354,6 +352,7 @@
     "variantPicker": {
         "label": "Variants",
         "empty": "This category has no variants: single product. Variants are managed in “Categories”.",
+        "chooseCategoryFirst": "Choose a category first.",
         "archived": "{variant} (archived)"
     },
     "picker": {

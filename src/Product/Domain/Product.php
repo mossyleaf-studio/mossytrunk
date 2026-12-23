@@ -47,8 +47,9 @@ class Product implements Referenced
     #[ORM\Embedded(class: Money::class, columnPrefix: 'buying_price_')]
     private Money $buyingPrice;
 
-    #[ORM\Embedded(class: ProductVariants::class, columnPrefix: false)]
-    private ProductVariants $variants;
+    /** @var list<string> */
+    #[ORM\Column(type: 'json')]
+    private array $variants = [];
 
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
@@ -84,7 +85,6 @@ class Product implements Referenced
         $this->sellingPrice = Money::zero();
         $this->prices()->first($sellingPrice, $now);
         $this->buyingPrice = Money::zero();
-        $this->variants = ProductVariants::of([]);
         $this->replaceVariants($variants);
     }
 
@@ -115,6 +115,11 @@ class Product implements Referenced
     public function isSupply(): bool
     {
         return ProductKind::Supply === $this->kind;
+    }
+
+    private function variantSet(): ProductVariants
+    {
+        return ProductVariants::of($this->variants);
     }
 
     public function prices(): ProductPrices
@@ -171,32 +176,32 @@ class Product implements Referenced
         return null !== $this->archivedAt;
     }
 
+    public function assertVariantChosen(): void
+    {
+        $this->variantSet()->assertChosenAmong($this->category, $this->displayName());
+    }
+
     /**
      * @return list<string>
      */
     public function activeVariants(): array
     {
-        return $this->variants->activeIn($this->category);
-    }
-
-    public function archiveVariant(string $label, bool $archived): void
-    {
-        $this->variants = $this->variants->archiving($label, $archived);
+        return $this->variantSet()->activeIn($this->category);
     }
 
     public function addVariant(string $variant): void
     {
-        $this->variants = $this->variants->with($variant);
+        $this->variants = $this->variantSet()->with($variant)->labels();
     }
 
     public function removeVariant(string $variant): void
     {
-        $this->variants = $this->variants->without($variant);
+        $this->variants = $this->variantSet()->without($variant)->labels();
     }
 
     public function renameVariant(string $from, string $to): void
     {
-        $this->variants = $this->variants->renamed($from, $to);
+        $this->variants = $this->variantSet()->renamed($from, $to)->labels();
     }
 
     /**
@@ -204,29 +209,29 @@ class Product implements Referenced
      */
     public function replaceVariants(array $variants): void
     {
-        $this->variants = $this->variants->replacedBy($variants);
+        $this->variants = $this->variantSet()->replacedBy($variants)->labels();
     }
 
     public function sellable(?string $variant): SellableItem
     {
-        $variant = $this->variants->chosen($variant, $this->displayName());
+        $variant = $this->variantSet()->chosen($variant, $this->displayName());
 
         return new SellableItem($this->id, $variant, $this->displayName(), $this->sellingPrice, $this->buyingPrice, $this->category->id());
     }
 
     public function hasVariants(): bool
     {
-        return $this->variants->any();
+        return $this->variantSet()->any();
     }
 
     public function sells(?string $variant): bool
     {
-        return $this->variants->offers($variant);
+        return $this->variantSet()->offers($variant);
     }
 
     public function variantNamed(string $variant): ?string
     {
-        return $this->variants->named($variant);
+        return $this->variantSet()->named($variant);
     }
 
     public function id(): Ulid
@@ -274,7 +279,7 @@ class Product implements Referenced
      */
     public function variants(): array
     {
-        return $this->variants->labels();
+        return $this->variants;
     }
 
     public function workspace(): Workspace

@@ -7,6 +7,7 @@ namespace App\Design\Application\UpdateFormat;
 final readonly class UpdateFormat
 {
     /**
+     * @param list<string> $variants
      * @param list<string> $adaptations
      */
     public function __construct(
@@ -14,6 +15,7 @@ final readonly class UpdateFormat
         public string $name,
         public ?string $categoryId,
         public int $sellingPriceCents,
+        public array $variants = [],
         public array $adaptations = [],
     ) {
     }

@@ -7,6 +7,7 @@ namespace App\Design\Domain;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\NothingToValidate;
 use App\Identity\Domain\Workspace;
+use App\Product\Domain\Category;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -50,9 +51,6 @@ class Design
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\Embedded(class: DesignVariants::class, columnPrefix: false)]
-    private DesignVariants $variants;
-
     /** @var Collection<int, Rendition> */
     #[ORM\OneToMany(targetEntity: Rendition::class, mappedBy: 'design', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
@@ -64,7 +62,6 @@ class Design
         $this->workspace = $workspace;
         $this->createdAt = $now;
         $this->renditions = new ArrayCollection();
-        $this->variants = DesignVariants::none();
         $this->describe($name, $collection, $notes);
     }
 
@@ -101,7 +98,6 @@ class Design
 
         $rendition = new Rendition($this, $format, $now);
         $this->renditionSet()->add($rendition);
-        $this->renditionSet()->nameApart($format);
         $this->markInProgress();
 
         return $rendition;
@@ -115,9 +111,8 @@ class Design
         $this->renditionSet()->assertNotDeclinedOn($format);
 
         $rendition = new Rendition($this, $format, $at);
-        $rendition->adopt($productId, $productName, $sellingPrice);
+        $rendition->adopt($productId, $productName, $sellingPrice, $variants);
         $this->renditionSet()->add($rendition);
-        $this->variants = $this->variants->joinedBy($variants);
         if ($this->renditionSet()->isComplete()) {
             $this->markValidated($at);
         }
@@ -133,9 +128,12 @@ class Design
         }
     }
 
-    public function adjust(Ulid $renditionId, string $productName, Money $sellingPrice): void
+    /**
+     * @param list<string> $variants
+     */
+    public function adjust(Ulid $renditionId, string $productName, Money $sellingPrice, array $variants): void
     {
-        $this->rendition($renditionId)->adjust($productName, $sellingPrice);
+        $this->rendition($renditionId)->adjust($productName, $sellingPrice, $variants);
     }
 
     public function tick(Ulid $renditionId, string $adaptation, bool $done): void
@@ -199,22 +197,14 @@ class Design
         $this->current = false;
     }
 
-    public function declareVariants(DesignVariants $variants): void
+    public function renameVariant(Category $category, string $from, string $to): void
     {
-        $this->variants = $variants;
+        $this->renditionSet()->renameVariant($category, $from, $to);
     }
 
-    public function variants(): DesignVariants
+    public function usesVariant(Category $category, string $variant): bool
     {
-        return $this->variants;
-    }
-
-    /**
-     * @return list<Ulid>
-     */
-    public function productIds(): array
-    {
-        return $this->renditionSet()->productIds();
+        return $this->renditionSet()->usesVariant($category, $variant);
     }
 
     public function rendition(Ulid $renditionId): Rendition

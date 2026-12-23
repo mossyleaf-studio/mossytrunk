@@ -33,7 +33,6 @@ final readonly class CreateProductHandler
     {
         $category = $this->categories->of($command->categoryId);
 
-        $category->unarchiveVariants($command->variants);
         $variants = array_map($category->offerVariant(...), $command->variants);
 
         $product = match ($command->kind) {
@@ -41,6 +40,7 @@ final readonly class CreateProductHandler
             ProductKind::Supply => Product::supply($category->workspace(), $this->references->of($command->reference, $category, $command->name), $command->name, $category, $this->clock->now(), $variants),
         };
 
+        $product->assertVariantChosen();
         $this->channelPricing->assign($product, $command->channelPrices);
         $this->products->add($product);
         $this->thresholds->alertBelow([$product], $command->lowStockThreshold);

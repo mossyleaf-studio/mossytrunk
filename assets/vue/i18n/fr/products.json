@@ -157,9 +157,7 @@
         "followsMain": "suit {channel}",
         "summaryUncategorized": "Sans catégorie",
         "summaryUnique": "produit unique",
-        "summaryVariants": "{count} variante | {count} variantes",
-        "designVariantsHint": "Les variantes viennent du design : cochez celles de ce produit.",
-        "noDesignVariants": "Le design de ce produit n'a pas de variante : produit unique."
+        "summaryVariants": "{count} variante | {count} variantes"
     },
     "batch": {
         "intro": "{count} produit · ce qui reste vide ne change pas | {count} produits · ce qui reste vide ne change pas",
@@ -354,6 +352,7 @@
     "variantPicker": {
         "label": "Variantes",
         "empty": "Cette catégorie n'a pas de variante : produit unique. Les variantes se gèrent dans « Catégories ».",
+        "chooseCategoryFirst": "Choisissez d'abord une catégorie.",
         "archived": "{variant} (archivée)"
     },
     "picker": {
