@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Commission\Presentation\Api;
 use App\Commission\Application\Exception\ConversionFailed;
 use App\Commission\Application\Exception\ConverterUnavailable;
 use App\Commission\Infrastructure\Document\FakePdfConverter;
+use App\Shared\Domain\BusinessTime;
 use App\Tests\Support\GeneratesCommissionDocuments;
 use App\Tests\Support\Json;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -40,7 +41,7 @@ final class CommissionPdfApiTest extends WebTestCase
         self::assertStringNotContainsString('${', $invoice);
         self::assertSame('business' === $kind, str_contains($invoice, '€40'));
         self::assertSame('business' === $kind, str_contains($invoice, 'FR12345678901'));
-        self::assertSame([['number' => 41, 'issuedOn' => date('Y-m-d'), 'replaces' => null]], Json::array(self::commissionView($client, $id), 'invoices'));
+        self::assertSame([['number' => 41, 'issuedOn' => BusinessTime::day(new \DateTimeImmutable()), 'replaces' => null]], Json::array(self::commissionView($client, $id), 'invoices'));
     }
 
     #[TestWith(['business', "Contact : Alex Martin\nalex@example.test\n06 12 34 56 78"])]
