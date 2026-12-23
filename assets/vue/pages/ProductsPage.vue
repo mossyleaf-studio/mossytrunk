@@ -15,7 +15,7 @@ import ProductForm from '../components/products/ProductForm.vue';
 import ProductList from '../components/products/ProductList.vue';
 import ProductCaption from '../components/products/ProductCaption.vue';
 import { sumPotential } from '../composables/useStockPotential.ts';
-import ProductTypesModal from '../components/products/ProductTypesModal.vue';
+import CategoriesModal from '../components/products/CategoriesModal.vue';
 import RestockForm from '../components/products/RestockForm.vue';
 import StockHistory from '../components/products/StockHistory.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
@@ -25,7 +25,7 @@ import { KINDS, useProductFilters } from '../composables/useProductFilters.ts';
 import { useProductBatch } from '../composables/useProductBatch.ts';
 import { useProductCrud } from '../composables/useProductCrud.ts';
 import { useProducts } from '../composables/useProducts.ts';
-import { useProductTypes } from '../composables/useProductTypes.ts';
+import { useCategories } from '../composables/useCategories.ts';
 import { useSalesChannels } from '../composables/useSalesChannels.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import type { Product } from '../types/product.ts';
@@ -34,14 +34,14 @@ import { useStock } from '../composables/useStock.ts';
 import { useModalTarget } from '../composables/useModalTarget.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { useSaved } from '../composables/useSaved.ts';
-import { typeColors } from '../composables/useTypeColor.ts';
+import { categoryColors } from '../composables/useCategoryColor.ts';
 
 const { products, activeProducts, loadError, load } = useProducts();
 const { create, update, remove, archive, restore } = useProductCrud();
 const { batchUpdate, removeSelected, moveVariant } = useProductBatch();
-const { types, activeTypes, load: loadTypes } = useProductTypes();
-const colors = computed(() => typeColors(types.value));
-const filters = useProductFilters(products, types, activeTypes, colors);
+const { categories, activeCategories, load: loadCategories } = useCategories();
+const colors = computed(() => categoryColors(categories.value));
+const filters = useProductFilters(products, categories, activeCategories, colors);
 const productTags = computed(() => filters.tags.value.map((tag) => ({ ...tag, filter: t(`products.filters.${tag.kind}`) })));
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
@@ -53,7 +53,7 @@ const reloadList = () => Promise.all([load(), loadChannels()]);
 
 const modalOpen = ref(false);
 const productSummary = ref('');
-const typesOpen = ref(false);
+const categoriesOpen = ref(false);
 const batchOpen = ref(false);
 const { target: moving, open: moveOpen } = useModalTarget<Product>();
 const editing = ref<Product>();
@@ -127,8 +127,8 @@ async function onRestore(product: Product) {
     await run(() => restore(product.id), t('products.toast.restored', { name: product.displayName }));
 }
 
-async function onTypeSaved(name: string, created: boolean) {
-    await done(t(created ? 'products.toast.typeCreated' : 'products.toast.typeUpdated', { name }));
+async function onCategorySaved(name: string, created: boolean) {
+    await done(t(created ? 'products.toast.categoryCreated' : 'products.toast.categoryUpdated', { name }));
 }
 
 async function onBatchSaved(count: number) {
@@ -142,13 +142,13 @@ const exportItems = computed(() => services.services.value
     .filter((service) => service.exportsCatalogue)
     .map((service) => ({ label: t('products.page.exportFor', { service: service.label }), href: `/api/services/${service.key}/catalogue.csv`, download: true })));
 
-onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels()]));
+onMounted(() => Promise.all([load(), loadCategories(), services.load(), loadChannels()]));
 </script>
 
 <template>
     <AppLayout :title="t('products.page.title')">
         <template #actions>
-            <BaseButton variant="secondary" @click="typesOpen = true"><Tags size="1rem" aria-hidden="true" /> {{ t('products.page.types') }}</BaseButton>
+            <BaseButton variant="secondary" @click="categoriesOpen = true"><Tags size="1rem" aria-hidden="true" /> {{ t('products.page.categories') }}</BaseButton>
             <PageMenu :items="exportItems" />
             <BaseButton @click="openCreate">{{ t(creatingSupply ? 'products.page.newSupply' : 'products.page.new') }}</BaseButton>
         </template>
@@ -156,13 +156,13 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
         <BaseCard>
             <ProductFilters
                 v-model:kind="filters.kind.value"
-                v-model:type-ids="filters.typeIds.value"
+                v-model:category-ids="filters.categoryIds.value"
                 v-model:collection-ids="filters.collectionIds.value"
                 v-model:variants="filters.variants.value"
                 v-model:archived="filters.archived.value"
                 v-model:search="filters.search.value"
                 :archived-count="filters.archivedCount.value"
-                :type-options="filters.typeOptions.value"
+                :category-options="filters.categoryOptions.value"
                 :collection-options="filters.collectionOptions.value"
                 :variant-options="filters.variantOptions.value"
                 :count="t('products.list.count', filters.filtered.value.length)"
@@ -184,7 +184,7 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
                 :priced="filters.kind.value === KINDS.article"
                 :filtered="filters.filtering.value"
                 :all-selected="filters.allVisibleSelected.value"
-                :type-colors="colors"
+                :category-colors="colors"
                 :error="listError ?? undefined"
                 :selected-id="modalOpen ? editing?.id : undefined"
                 @retry="reloadList"
@@ -224,7 +224,7 @@ onMounted(() => Promise.all([load(), loadTypes(), services.load(), loadChannels(
         <BaseModal v-model:open="historyOpen" size="lg" :context="viewingStock?.displayName" :title="t('products.page.stockTitle')">
             <StockHistory v-if="viewingStock" :product="viewingStock" />
         </BaseModal>
-        <ProductTypesModal v-model:open="typesOpen" @saved="onTypeSaved" @renamed="load" @changed="load" />
+        <CategoriesModal v-model:open="categoriesOpen" @saved="onCategorySaved" @renamed="load" @changed="load" />
         <FormModal v-model:open="batchOpen" size="lg" :context="t('products.batch.intro', filters.selectedIds.value.length)" :title="t('products.page.batchTitle')" :focus-field="false">
             <ProductBatchForm :count="filters.selectedIds.value.length" :products="selectedProducts" :channels="channels" :submit="submitBatch" @saved="onBatchSaved" @cancel="batchOpen = false" />
         </FormModal>

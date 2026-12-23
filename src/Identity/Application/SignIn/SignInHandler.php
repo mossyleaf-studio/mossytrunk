@@ -12,6 +12,7 @@ use App\Identity\Domain\UserRepository;
 use App\Identity\Domain\Workspace;
 use App\Shared\Application\AtomicChange;
 use App\Shared\Application\Transaction;
+use Mossyleaf\SignIn\Application\SignIn;
 use Psr\Clock\ClockInterface;
 
 final readonly class SignInHandler

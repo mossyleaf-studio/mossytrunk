@@ -10,7 +10,7 @@ use Psr\Clock\ClockInterface;
 
 final readonly class ReferenceExample
 {
-    private const string TYPE_CODE = 'PRI';
+    private const string CATEGORY_CODE = 'PRI';
     private const string NAME_CODE = 'FOR';
 
     public function __construct(private ClockInterface $clock)
@@ -19,6 +19,6 @@ final readonly class ReferenceExample
 
     public function of(ReferenceTemplate $template, int $number): string
     {
-        return $template->render(ReferenceSubject::named($this->clock->now(), self::TYPE_CODE, self::NAME_CODE), $number);
+        return $template->render(ReferenceSubject::named($this->clock->now(), self::CATEGORY_CODE, self::NAME_CODE), $number);
     }
 }

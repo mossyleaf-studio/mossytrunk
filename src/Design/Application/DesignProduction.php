@@ -18,12 +18,12 @@ final readonly class DesignProduction
 
     public function produce(Design $design): int
     {
-        $declinations = $design->validate($this->clock->now());
-        foreach ($declinations as $declination) {
-            $product = $this->newProducts->create($declination->productName(), $declination->sellingPrice(), $declination->gabarit()->type(), $declination->variants());
-            $design->produced($declination->id(), $product->id());
+        $renditions = $design->validate($this->clock->now());
+        foreach ($renditions as $rendition) {
+            $product = $this->newProducts->create($rendition->productName(), $rendition->sellingPrice(), $rendition->format()->category(), $rendition->variants());
+            $design->produced($rendition->id(), $product->id());
         }
 
-        return \count($declinations);
+        return \count($renditions);
     }
 }

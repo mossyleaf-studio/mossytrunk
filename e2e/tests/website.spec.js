@@ -1,12 +1,12 @@
 import { test, expect } from './support/test.js';
-import { addService, createType, forgetService, restock } from './support/api.js';
+import { addService, createCategory, forgetService, restock } from './support/api.js';
 import { serviceAction } from './support/serviceMenu.js';
 
 async function createShopProducts(request) {
-    const type = await createType(request, 'Papeterie du site', { prefixesNames: false });
+    const category = await createCategory(request, 'Papeterie du site', { prefixesNames: false });
     const ids = [];
     for (const product of [{ name: 'Sticker Mousse du site', reference: 'WEB-STICKER', variants: [] }, { name: 'Print Forêt du site', reference: 'WEB-PRINT', variants: ['A4', 'A3'] }]) {
-        const response = await request.post('/api/products', { data: { ...product, sellingPrice: 400, typeId: type.id } });
+        const response = await request.post('/api/products', { data: { ...product, sellingPrice: 400, categoryId: category.id } });
         expect(response.status()).toBe(201);
         ids.push((await response.json()).id);
     }

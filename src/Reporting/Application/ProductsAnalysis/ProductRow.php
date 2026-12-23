@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Reporting\Application\ProductsAnalysis;
 
 use App\Reporting\Application\SoldFigures;
+use App\Reporting\Domain\Analysis\CategoryBenchmark;
 use App\Reporting\Domain\Analysis\MarginClass;
 use App\Reporting\Domain\Analysis\Reason;
 use App\Reporting\Domain\Analysis\StockLevel;
-use App\Reporting\Domain\Analysis\TypeBenchmark;
 use App\Shared\Domain\Money;
 
 final class ProductRow
@@ -16,9 +16,9 @@ final class ProductRow
     /**
      * @param array{class: MarginClass, cumulative: Money} $rank
      *
-     * @return array{id: string, name: string, typeId: string, typeName: string, units: int, fullPriceUnits: int, discountedUnits: int, gross: int, discountedGross: int, discount: int, revenue: int, cost: int, margin: int, unknownCost: bool, unitMargin: int|null, availableSince: string, exposure: int, ordersSinceArrival: int, per100Orders: float|null, class: string, quadrant: string|null, cumulativeMargin: int, onHand: int, coverOrders: int|null, stock: string|null, byEvent: list<int|null>, offEvent: int, reason: string|null, verdict: string|null}
+     * @return array{id: string, name: string, categoryId: string, categoryName: string, units: int, fullPriceUnits: int, discountedUnits: int, gross: int, discountedGross: int, discount: int, revenue: int, cost: int, margin: int, unknownCost: bool, unitMargin: int|null, availableSince: string, exposure: int, ordersSinceArrival: int, per100Orders: float|null, class: string, quadrant: string|null, cumulativeMargin: int, onHand: int, coverOrders: int|null, stock: string|null, byEvent: list<int|null>, offEvent: int, reason: string|null, verdict: string|null}
      */
-    public static function of(AnalysedProduct $analysed, array $rank, TypeBenchmark $benchmark, Analysis $analysis): array
+    public static function of(AnalysedProduct $analysed, array $rank, CategoryBenchmark $benchmark, Analysis $analysis): array
     {
         $product = $analysed->product;
         $exposure = $analysed->exposure;
@@ -30,10 +30,10 @@ final class ProductRow
         return [
             'id' => (string) $product->id,
             'name' => $product->name,
-            'typeId' => $analysed->typeKey(),
-            'typeName' => $product->typeName,
+            'categoryId' => $analysed->categoryKey(),
+            'categoryName' => $product->categoryName,
             ...SoldFigures::of($analysed->sold),
-            'unitMargin' => TypeBenchmark::unitMargin($analysed->margin(), $exposure->units)?->amount(),
+            'unitMargin' => CategoryBenchmark::unitMargin($analysed->margin(), $exposure->units)?->amount(),
             'availableSince' => $exposure->arrival,
             'exposure' => $exposure->orders,
             'ordersSinceArrival' => $exposure->sinceArrival,

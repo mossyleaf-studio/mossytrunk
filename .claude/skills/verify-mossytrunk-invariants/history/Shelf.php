@@ -25,7 +25,7 @@ use App\Order\Domain\OrderMerge;
 use App\Order\Domain\OrderRepository;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
-use App\Product\Domain\ProductType;
+use App\Product\Domain\Category;
 use App\Purchasing\Domain\PurchasedItem;
 use App\Purchasing\Domain\Supplier;
 use App\Purchasing\Domain\SupplierOrder;
@@ -85,12 +85,12 @@ final class Shelf
     public function __construct(callable $stub)
     {
         $workspace = Workspace::create('Atelier', new \DateTimeImmutable('2026-06-01 10:00'));
-        $type = ProductType::create($workspace, 'Divers', 'DIV');
+        $category = Category::create($workspace, 'Divers', 'DIV');
         $this->products = [
-            'sticker' => Product::create($workspace, 'STK', 'Sticker', Money::cents(400), $type, new \DateTimeImmutable('2026-06-01 10:00')),
-            'shirt' => Product::create($workspace, 'TSH', 'T-shirt', Money::cents(2_000), $type, new \DateTimeImmutable('2026-06-01 10:00'), ['S', 'M']),
-            'print' => Product::create($workspace, 'PRT', 'Print', Money::cents(1_000), $type, new \DateTimeImmutable('2026-06-01 10:00')),
-            'sleeve' => Product::supply($workspace, 'SLV', 'Pochette', $type, new \DateTimeImmutable('2026-06-01 10:00')),
+            'sticker' => Product::create($workspace, 'STK', 'Sticker', Money::cents(400), $category, new \DateTimeImmutable('2026-06-01 10:00')),
+            'shirt' => Product::create($workspace, 'TSH', 'T-shirt', Money::cents(2_000), $category, new \DateTimeImmutable('2026-06-01 10:00'), ['S', 'M']),
+            'print' => Product::create($workspace, 'PRT', 'Print', Money::cents(1_000), $category, new \DateTimeImmutable('2026-06-01 10:00')),
+            'sleeve' => Product::supply($workspace, 'SLV', 'Pochette', $category, new \DateTimeImmutable('2026-06-01 10:00')),
         ];
         $this->channel = SalesChannel::main($workspace, 'Marchés', new \DateTimeImmutable('2026-06-01 10:00'));
         $this->channel->offerSupplies([$this->products['sleeve']]);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Design\Domain;
 
-use App\Product\Domain\ProductType;
+use App\Product\Domain\Category;
 use Symfony\Component\Uid\Ulid;
 
 interface DesignRepository
@@ -32,9 +32,9 @@ interface DesignRepository
     /**
      * @return list<Design>
      */
-    public function usingType(ProductType $type): array;
+    public function usingCategory(Category $category): array;
 
-    public function countDeclinedOn(Gabarit $gabarit): int;
+    public function countDeclinedOn(Format $format): int;
 
     /**
      * @param list<Ulid> $collectionIds

@@ -15,12 +15,12 @@ enum ReferenceToken: string
     case Minute = 'minute';
     case Number = 'number';
     case Random = 'random';
-    case Type = 'type';
+    case Category = 'category';
     case Name = 'name';
 
     private const string RANDOM_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
     private const int LARGEST_NUMBER_DIGITS = 10;
-    private const int TYPE_CODE_LENGTH = 8;
+    private const int CATEGORY_CODE_LENGTH = 8;
     private const int NAME_CODE_LENGTH = 3;
 
     public function defaultSize(): ?int
@@ -59,7 +59,7 @@ enum ReferenceToken: string
             self::Month, self::Day, self::Hour, self::Minute => 2,
             self::Year, self::Random => $size,
             self::Number => max($size, self::LARGEST_NUMBER_DIGITS),
-            self::Type => self::TYPE_CODE_LENGTH,
+            self::Category => self::CATEGORY_CODE_LENGTH,
             self::Name => self::NAME_CODE_LENGTH,
         };
     }
@@ -70,7 +70,7 @@ enum ReferenceToken: string
             self::Year => substr($subject->moment->format('Y'), -$size),
             self::Number => str_pad((string) $number, $size, '0', \STR_PAD_LEFT),
             self::Random => self::random($size),
-            self::Type => $subject->typeCode,
+            self::Category => $subject->categoryCode,
             self::Name => $subject->nameCode,
             self::Date, self::Month, self::Day, self::Time, self::Hour, self::Minute => $subject->moment->format($this->momentFormat()),
         };

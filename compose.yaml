@@ -19,7 +19,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/${POSTGRES_DB:-app}?serverVersion=18&charset=utf8
       CADDY_SERVER_EXTRA_DIRECTIVES: 'header /build/* Cache-Control "no-cache"'
     volumes:
-      - ./:/app
+      - ${APP_SOURCE:-./}:/app
     ports:
       - "${HTTP_PORT:-8080}:80"
 
@@ -30,7 +30,7 @@ services:
     environment:
       DEV_SERVER_PORT: ${DEV_SERVER_PORT:-8081}
     volumes:
-      - ./:/app
+      - ${APP_SOURCE:-./}:/app
     ports:
       - "${DEV_SERVER_PORT:-8081}:8081"
 
@@ -44,7 +44,7 @@ services:
       E2E_LANES: ${E2E_LANES:-1}
       SOAK_BATCHES: ${SOAK_BATCHES:-}
     volumes:
-      - ./:/app
+      - ${APP_SOURCE:-./}:/app
     depends_on:
       - php-e2e
       - oidc
@@ -75,7 +75,7 @@ services:
       OIDC_LOGOUT_URL: http://oidc:8080/mossyleaf/endsession
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/app_e2e?serverVersion=18&charset=utf8
     volumes:
-      - ./:/app
+      - ${APP_SOURCE:-./}:/app
       - e2e_cache:/app/var/cache
 
   oidc:
@@ -99,6 +99,7 @@ services:
 
   database:
     image: postgres:18-alpine
+    command: [postgres, -c, "fsync=${POSTGRES_FSYNC:-on}"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
@@ -118,5 +119,6 @@ networks:
     internal: true
 
 volumes:
+  app_source:
   database_data:
   e2e_cache:

@@ -44,11 +44,11 @@ final class ReferenceTemplateTest extends TestCase
         self::assertMatchesRegularExpression('/^[0-9A-HJKMNP-TV-Z]{10}$/', ReferenceTemplate::of(ReferenceKind::Order, '{random:10}')->render($subject, 1));
     }
 
-    public function testProductTagsUseTheTypeCodeAndTheNameAbbreviation(): void
+    public function testProductTagsUseTheCategoryCodeAndTheNameAbbreviation(): void
     {
         $subject = ReferenceSubject::named(new \DateTimeImmutable('2026-10-01'), 'PRI', 'FOR');
 
-        self::assertSame('PRI-FOR/2026', ReferenceTemplate::of(ReferenceKind::Product, '{type}-{name}/{year}')->render($subject, 1));
+        self::assertSame('PRI-FOR/2026', ReferenceTemplate::of(ReferenceKind::Product, '{category}-{name}/{year}')->render($subject, 1));
     }
 
     public function testNumbersAndRandomCharactersMakeATemplateVary(): void
@@ -56,7 +56,7 @@ final class ReferenceTemplateTest extends TestCase
         self::assertTrue(ReferenceTemplate::of(ReferenceKind::Order, 'C{number}')->numbers());
         self::assertTrue(ReferenceTemplate::of(ReferenceKind::Order, 'C{random}')->varies());
         self::assertFalse(ReferenceTemplate::of(ReferenceKind::Order, 'C{random}')->numbers());
-        self::assertFalse(ReferenceTemplate::of(ReferenceKind::Product, '{type}-{name}')->varies());
+        self::assertFalse(ReferenceTemplate::of(ReferenceKind::Product, '{category}-{name}')->varies());
     }
 
     public function testTheTemplateIsTrimmed(): void
@@ -71,7 +71,7 @@ final class ReferenceTemplateTest extends TestCase
     {
         yield 'empty' => [ReferenceKind::Order, '  ', new EmptyReferenceTemplate()];
         yield 'unknown tag' => [ReferenceKind::Order, 'CMD-{week}', new UnknownReferenceToken('week')];
-        yield 'product tag on an order' => [ReferenceKind::Order, '{type}-{number}', new UnknownReferenceToken('type')];
+        yield 'product tag on an order' => [ReferenceKind::Order, '{category}-{number}', new UnknownReferenceToken('category')];
         yield 'time of a supplier order' => [ReferenceKind::SupplierOrder, 'CMF-{time}', new UnknownReferenceToken('time')];
         yield 'size too big' => [ReferenceKind::Order, '{random:20}', new InvalidReferenceTokenSize('random', 2, 12)];
         yield 'size not a number' => [ReferenceKind::Order, '{number:x}', new InvalidReferenceTokenSize('number', 1, 10)];

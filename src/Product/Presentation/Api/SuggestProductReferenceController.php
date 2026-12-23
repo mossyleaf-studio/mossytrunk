@@ -14,8 +14,8 @@ use Symfony\Component\Uid\Ulid;
 #[Route('/api/products/reference-suggestion', name: 'api_products_reference_suggestion', methods: ['GET'], format: 'json')]
 final class SuggestProductReferenceController extends AbstractController
 {
-    public function __invoke(SuggestProductReferenceHandler $suggest, #[MapQueryParameter] string $name = '', #[MapQueryParameter] string $typeId = ''): JsonResponse
+    public function __invoke(SuggestProductReferenceHandler $suggest, #[MapQueryParameter] string $name = '', #[MapQueryParameter] string $categoryId = ''): JsonResponse
     {
-        return $this->json(['reference' => $suggest(Ulid::isValid($typeId) ? Ulid::fromString($typeId) : null, $name)]);
+        return $this->json(['reference' => $suggest(Ulid::isValid($categoryId) ? Ulid::fromString($categoryId) : null, $name)]);
     }
 }

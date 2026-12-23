@@ -21,14 +21,18 @@ E2E_RESET = $(DC) --profile e2e restart php-e2e && \
 		lane=$$((lane + 1)); \
 	done
 E2E_SEED =
-E2E_LANES ?= 4
+E2E_LANES ?= $(if $(CI),4,6)
 RULES_BEFORE = rules-test
 PHPUNIT_PROCESSES ?= $(if $(CI),4,6)
 MUTATION_BASE ?= origin/main
+QA_PROJECT = $(notdir $(CURDIR))-qa
+QA_ENV = env COMPOSE_PROJECT_NAME=$(QA_PROJECT) APP_SOURCE=app_source POSTGRES_FSYNC=off HTTP_PORT=0 POSTGRES_PORT=0 OIDC_PORT=0
+QA_BEFORE = qa-source
+QA_AFTER = $(QA_ENV) bin/qa-source down
 
 include common.mk
 
-.PHONY: lint-js rules-test db-test-copies test-timing mutation mutation-changed soak smoke-prod
+.PHONY: qa-source lint-js rules-test db-test-copies test-timing mutation mutation-changed soak smoke-prod
 
 crap: PHPUNIT = php -d pcov.enabled=1 vendor/bin/paratest --processes=$(PHPUNIT_PROCESSES) --passthru-php='-d pcov.enabled=1'
 test: db-test-copies
@@ -38,6 +42,9 @@ db-test-copies: db-test ## One copy of the test database per parallel PHPUnit pr
 		$(EXEC) database psql -U $(POSTGRES_USER) -d postgres -q -c "DROP DATABASE IF EXISTS app_test$$process" -c "CREATE DATABASE app_test$$process TEMPLATE app_test" || exit 1; \
 		process=$$((process + 1)); \
 	done
+
+qa-source: ## Copy the checkout into the volume the gate runs on (its own compose project, away from the slow bind mount) and start that stack
+	$(QA_ENV) bin/qa-source up
 
 test-timing: db-test ## Wall-clock budgets of the heavy pages (#[Group('timing')]), without coverage
 	$(PHP) php bin/phpunit --group timing

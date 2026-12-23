@@ -1,26 +1,26 @@
 import { test, expect } from './support/test.js';
 import { unique, uniqueDay } from './support/unique.js';
-import { createType } from './support/api.js';
+import { createCategory } from './support/api.js';
 import { SIZES } from './support/layout.js';
 
-const SEARCH = 'Rechercher un design, une collection, un gabarit';
+const SEARCH = 'Rechercher un design, une collection, un format';
 
-test('create a gabarit, decline a design on it, tick its adaptations and validate it into a product', async ({ page, request }) => {
-    const gabarit = unique('Carte');
+test('create a format, decline a design on it, tick its adaptations and validate it into a product', async ({ page, request }) => {
+    const format = unique('Carte');
     const design = unique('Clairière');
-    const type = await createType(request, unique('Carte'));
-    const response = await request.post('/api/gabarits', { data: { name: gabarit, typeId: type.id, sellingPrice: 250, adaptations: ['Marges 5 mm', 'Texte au dos'] } });
+    const category = await createCategory(request, unique('Carte'));
+    const response = await request.post('/api/formats', { data: { name: format, categoryId: category.id, sellingPrice: 250, adaptations: ['Marges 5 mm', 'Texte au dos'] } });
     expect(response.status()).toBe(201);
 
     await page.goto('/designs');
     await page.getByRole('button', { name: 'Nouveau design' }).click();
     const form = page.getByRole('dialog', { name: 'Nouveau design' }).locator('form');
     await form.getByLabel('Nom du design').fill(design);
-    await form.getByRole('button', { name: gabarit }).click();
+    await form.getByRole('button', { name: format }).click();
     await form.getByRole('button', { name: 'Commencer le design' }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: design })).toBeVisible();
-    const card = page.getByRole('article', { name: gabarit });
+    const card = page.getByRole('article', { name: format });
     await expect(card).toContainText('2 à adapter');
     await card.getByRole('checkbox').first().click();
     await expect(card).toContainText('1 à adapter');
@@ -58,26 +58,26 @@ test('create a collection from a new design, keep what was typed, and find the c
     await expect(page.getByRole('navigation', { name: 'Collections' }).getByRole('button', { name: new RegExp(collection) })).toBeVisible();
 });
 
-test('a gabarit needs a type', async ({ page }) => {
+test('a format needs a category', async ({ page }) => {
     await page.goto('/designs');
-    await page.getByRole('button', { name: 'Gabarits' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Gabarits' });
-    await dialog.getByLabel('Nom du gabarit').fill(unique('Carte'));
+    await page.getByRole('button', { name: 'Formats' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Formats' });
+    await dialog.getByLabel('Nom du format').fill(unique('Carte'));
     await dialog.getByLabel('Prix de vente').fill('2');
-    await dialog.getByRole('button', { name: 'Ajouter le gabarit' }).click();
+    await dialog.getByRole('button', { name: 'Ajouter le format' }).click();
 
-    await expect(dialog.getByRole('group', { name: 'Type', exact: true }).getByRole('alert')).toBeVisible();
+    await expect(dialog.getByRole('group', { name: 'Catégorie', exact: true }).getByRole('alert')).toBeVisible();
     await expect(page.getByTestId('toast')).toHaveCount(0);
 });
 
-test('one Escape closes the gabarits modal while a pencil has keyboard focus', async ({ page, request }) => {
-    const type = await createType(request, unique('Carte'));
-    const gabarit = unique('Carte');
-    await request.post('/api/gabarits', { data: { name: gabarit, typeId: type.id, sellingPrice: 250, adaptations: [] } });
+test('one Escape closes the formats modal while a pencil has keyboard focus', async ({ page, request }) => {
+    const category = await createCategory(request, unique('Carte'));
+    const format = unique('Carte');
+    await request.post('/api/formats', { data: { name: format, categoryId: category.id, sellingPrice: 250, adaptations: [] } });
 
     await page.goto('/designs');
-    await page.getByRole('button', { name: 'Gabarits' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Gabarits' });
+    await page.getByRole('button', { name: 'Formats' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Formats' });
     await dialog.getByRole('button', { name: /Modifier/ }).first().focus();
     await page.keyboard.press('Escape');
 
@@ -127,17 +127,17 @@ test('a release step keeps its checkbox and label on one row, its dates and pill
 
 async function arrangeDesignsInEveryState(request) {
     const collection = unique('Sous-bois');
-    const gabarit = unique('Carte');
-    const type = await createType(request, unique('Carte'));
+    const format = unique('Carte');
+    const category = await createCategory(request, unique('Carte'));
     const adaptations = ['Marges 5 mm', 'Texte au dos'];
-    const { id: gabaritId } = await (await request.post('/api/gabarits', { data: { name: gabarit, typeId: type.id, sellingPrice: 250, adaptations } })).json();
+    const { id: formatId } = await (await request.post('/api/formats', { data: { name: format, categoryId: category.id, sellingPrice: 250, adaptations } })).json();
     const { id: collectionId } = await (await request.post('/api/design-collections', { data: { name: collection, description: 'Palette de mousses' } })).json();
     const make = async (label, { declined = true, ticks = 0, aside = false, validate = false } = {}) => {
         const name = unique(label);
-        const { id } = await (await request.post('/api/designs', { data: { name, collectionId, notes: '', gabaritIds: declined ? [gabaritId] : [] } })).json();
-        const { declinations } = await (await request.get(`/api/designs/${id}`)).json();
+        const { id } = await (await request.post('/api/designs', { data: { name, collectionId, notes: '', formatIds: declined ? [formatId] : [] } })).json();
+        const { renditions } = await (await request.get(`/api/designs/${id}`)).json();
         for (const adaptation of adaptations.slice(0, ticks)) {
-            await request.put(`/api/designs/${id}/declinations/${declinations[0].id}/adaptations`, { data: { adaptation, done: true } });
+            await request.put(`/api/designs/${id}/renditions/${renditions[0].id}/adaptations`, { data: { adaptation, done: true } });
         }
         if (validate) expect((await request.post(`/api/designs/${id}/validation`)).ok()).toBe(true);
         if (aside) expect((await request.put(`/api/designs/${id}/current`, { data: { current: false } })).ok()).toBe(true);
@@ -150,11 +150,11 @@ async function arrangeDesignsInEveryState(request) {
         left: await make('Reste', { ticks: 1 }),
         done: await make('Fini', { ticks: 2 }),
     };
-    return { collection, collectionId, gabarit, designs };
+    return { collection, collectionId, format, designs };
 }
 
 test('the list says each design once with its progress and state, the ones on the bench first', async ({ page, request }) => {
-    const { collection, gabarit, designs } = await arrangeDesignsInEveryState(request);
+    const { collection, format, designs } = await arrangeDesignsInEveryState(request);
 
     await page.goto(`/designs?status=all&q=${encodeURIComponent(collection)}`);
     const rows = page.getByRole('table').locator('tbody tr');
@@ -167,7 +167,7 @@ test('the list says each design once with its progress and state, the ones on th
     await expect(row(designs.bare)).toContainText('Pas encore décliné');
     await expect(row(designs.bare)).toContainText("Sur l'établi");
     await expect(row(designs.bare).getByRole('cell').nth(1)).toHaveText('');
-    await expect(row(designs.left)).toContainText(gabarit);
+    await expect(row(designs.left)).toContainText(format);
     await expect(row(designs.left)).toContainText('1 adaptation à faire');
     await expect(row(designs.left)).toContainText("Sur l'établi");
     await expect(row(designs.done)).toContainText('Prêt à valider');
@@ -210,16 +210,16 @@ test('the list holds in a phone width with no page scroll and every design reach
     await page.goto(`/designs?status=all&q=${encodeURIComponent(collection)}`);
     await expect(page.getByRole('link', { name: designs.left.name })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    const gabaritsCell = page.getByRole('row').filter({ hasText: designs.left.name }).getByRole('cell').nth(1);
-    expect((await gabaritsCell.boundingBox()).width).toBeGreaterThanOrEqual(150);
+    const formatsCell = page.getByRole('row').filter({ hasText: designs.left.name }).getByRole('cell').nth(1);
+    expect((await formatsCell.boundingBox()).width).toBeGreaterThanOrEqual(150);
     await page.setViewportSize({ width: 1280, height: 800 });
-    expect((await gabaritsCell.boundingBox()).width).toBeGreaterThanOrEqual(150);
+    expect((await formatsCell.boundingBox()).width).toBeGreaterThanOrEqual(150);
     await page.setViewportSize(SIZES.phone);
     await page.getByRole('link', { name: designs.left.name }).click();
     await expect(page.getByRole('heading', { level: 1, name: designs.left.name })).toBeVisible();
 });
 
-test('the design page puts the declinations first, with the release beside them and below them on a phone', async ({ page, request }) => {
+test('the design page puts the renditions first, with the release beside them and below them on a phone', async ({ page, request }) => {
     const { collection, collectionId, designs } = await arrangeDesignsInEveryState(request);
     const steps = ['Finaliser', 'Imprimer', 'Contrôler', 'Annoncer'].map((label) => ({ label, days: 2 }));
     expect((await request.post(`/api/designs/${designs.left.id}/release`, { data: { day: uniqueDay(), steps } })).status()).toBe(201);
@@ -260,7 +260,7 @@ test('a design without release or with an inherited one offers its own plan, a v
     await expect(page.getByRole('checkbox').first()).toBeDisabled();
 });
 
-test('a declination shows the product it becomes and opens its form from there', async ({ page, request }) => {
+test('a rendition shows the product it becomes and opens its form from there', async ({ page, request }) => {
     const { designs } = await arrangeDesignsInEveryState(request);
 
     await page.goto(`/designs/${designs.left.id}`);

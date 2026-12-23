@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Shared\Presentation\Web;
 
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -17,11 +17,11 @@ final class PagePreloadTest extends WebTestCase
     public function testAPageCarriesTheApiResponsesItLoadsOnMount(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Zine </script>', 'sellingPrice' => 1_000, 'typeId' => ProductTypesApi::create($client)]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Zine </script>', 'sellingPrice' => 1_000, 'categoryId' => CategoriesApi::create($client)]);
 
         $preloaded = $this->preloadedOn($client, '/products');
 
-        self::assertSame(['/api/products', '/api/product-types', '/api/services', '/api/sales-channels'], array_keys($preloaded));
+        self::assertSame(['/api/products', '/api/categories', '/api/services', '/api/sales-channels'], array_keys($preloaded));
         self::assertSame('Zine </script>', Json::string($preloaded, '/api/products', 0, 'name'));
     }
 
@@ -68,7 +68,7 @@ final class PagePreloadTest extends WebTestCase
     public function testTheProductReportPagePreloadsTheBestSellersAndTheAnalysisOnly(): void
     {
         $client = self::signedInClient();
-        $product = Json::string(Json::decode($this->post($client, '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'typeId' => ProductTypesApi::create($client)])), 'id');
+        $product = Json::string(Json::decode($this->post($client, '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'categoryId' => CategoriesApi::create($client)])), 'id');
 
         $preloaded = $this->preloadedOn($client, "/reports/products?period=2026&product=$product");
 
@@ -81,7 +81,7 @@ final class PagePreloadTest extends WebTestCase
         $client = self::signedInClient();
 
         self::assertSame(['/api/products', '/api/sales-channels', '/api/discount-rules'], array_keys($this->preloadedOn($client, '/orders/01M3SZ3G7ZEJ76R9Z0S55P53TQ')));
-        self::assertSame(['/api/product-types', '/api/events/01M3SZ3G7ZEJ76R9Z0S55P53TQ/stock-checks', '/api/planning-settings'], array_keys($this->preloadedOn($client, '/events/01M3SZ3G7ZEJ76R9Z0S55P53TQ')));
+        self::assertSame(['/api/categories', '/api/events/01M3SZ3G7ZEJ76R9Z0S55P53TQ/stock-checks', '/api/planning-settings'], array_keys($this->preloadedOn($client, '/events/01M3SZ3G7ZEJ76R9Z0S55P53TQ')));
     }
 
     /**

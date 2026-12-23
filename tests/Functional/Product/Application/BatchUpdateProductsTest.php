@@ -6,7 +6,7 @@ namespace App\Tests\Functional\Product\Application;
 
 use App\Product\Application\BatchUpdateProducts\BatchUpdateProducts;
 use App\Product\Application\BatchUpdateProducts\BatchUpdateProductsHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\GetProduct\GetProductHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
@@ -32,9 +32,9 @@ final class BatchUpdateProductsTest extends KernelTestCase
 
     public function testRepriceAllStickers(): void
     {
-        $sticker = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
-        $mousse = $this->product('Mousse', 400, typeId: $sticker);
-        $fougere = $this->product('Fougère', 450, typeId: $sticker);
+        $sticker = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();
+        $mousse = $this->product('Mousse', 400, categoryId: $sticker);
+        $fougere = $this->product('Fougère', 450, categoryId: $sticker);
         $this->product('Forêt', 1_500);
 
         $updated = $this->batch(new BatchUpdateProducts([$mousse, $fougere], sellingPriceCents: 500));
@@ -106,23 +106,23 @@ final class BatchUpdateProductsTest extends KernelTestCase
         self::assertSame([12, 10], [$this->onHand('Mousse'), $this->onHand('Forêt')]);
     }
 
-    public function testAUniqueProductMovedToATypeWithVariantsKeepsItsStock(): void
+    public function testAUniqueProductMovedToACategoryWithVariantsKeepsItsStock(): void
     {
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print', variants: ['A5', 'A4'])->id();
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print', variants: ['A5', 'A4'])->id();
         $zine = $this->product('Zine', 1_000);
         $this->restock($zine, null, 138);
 
-        $this->batch(new BatchUpdateProducts([$zine], changeType: true, typeId: $print, addVariants: ['A4']));
+        $this->batch(new BatchUpdateProducts([$zine], changeCategory: true, categoryId: $print, addVariants: ['A4']));
 
         self::assertSame(138, $this->onHand('Zine'));
     }
 
-    public function testChangeType(): void
+    public function testChangeCategory(): void
     {
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print')->id();
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print')->id();
         $foret = $this->product('Forêt', 1_500);
 
-        $this->batch(new BatchUpdateProducts([$foret], changeType: true, typeId: $print));
+        $this->batch(new BatchUpdateProducts([$foret], changeCategory: true, categoryId: $print));
 
         $product = self::getContainer()->get(ListProductsHandler::class)()[0];
         self::assertSame('Print Forêt', $product->displayName);
@@ -132,23 +132,23 @@ final class BatchUpdateProductsTest extends KernelTestCase
     /**
      * @param list<string> $variants
      */
-    private function product(string $name, int $price, array $variants = [], ?string $typeId = null): string
+    private function product(string $name, int $price, array $variants = [], ?string $categoryId = null): string
     {
-        return (string) self::createProduct($name, $price, 0, $variants, $typeId);
+        return (string) self::createProduct($name, $price, 0, $variants, $categoryId);
     }
 
-    public function testMovingProductsToATypeWithVariantsNeedsAVariant(): void
+    public function testMovingProductsToACategoryWithVariantsNeedsAVariant(): void
     {
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print', variants: ['A5', 'A4'])->id();
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print', variants: ['A5', 'A4'])->id();
         $zine = $this->product('Zine', 1_000);
 
         try {
-            $this->batch(new BatchUpdateProducts([$zine], changeType: true, typeId: $print));
+            $this->batch(new BatchUpdateProducts([$zine], changeCategory: true, categoryId: $print));
             self::fail('a product of a type with variants needs one of them');
         } catch (VariantChoiceMissing) {
         }
 
-        $this->batch(new BatchUpdateProducts([$zine], changeType: true, typeId: $print, addVariants: ['A5']));
+        $this->batch(new BatchUpdateProducts([$zine], changeCategory: true, categoryId: $print, addVariants: ['A5']));
         self::assertSame(['A5'], self::getContainer()->get(ListProductsHandler::class)()[0]->variants);
     }
 

@@ -11,8 +11,8 @@ The interface is in French; code, commits and documentation are in English.
 
 | Area | What it does |
 |---|---|
-| **Designs** | Illustrations and series declined onto gabarits (print 15×15, glossy sticker…), validated into products |
-| **Catalogue** | Products, product types and variants, buying price taken from the last purchase |
+| **Designs** | Illustrations and series declined onto formats (print 15×15, glossy sticker…), validated into products |
+| **Catalogue** | Products, categories and variants, buying price taken from the last purchase |
 | **Events** | Conventions and markets with their period, location and expenses |
 | **Orders** | Order entry during or after an event, automatic bundle discounts, cost of goods and margin |
 | **Stock** | FIFO lots per sellable item, low-stock alerts, inventory after an event that flags probable missing orders |

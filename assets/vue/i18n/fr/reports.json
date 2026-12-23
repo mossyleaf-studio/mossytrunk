@@ -60,7 +60,7 @@
         "rules": {
             "restock": "Il se vend bien (ou il est de classe A) et son stock est épuisé ou court.",
             "discontinue": "Il n'a rien vendu, ou il se vend peu et il est de classe C.",
-            "reprice": "Il se vend bien mais sa marge par unité est sous la limite de son type : cheval de trait.",
+            "reprice": "Il se vend bien mais sa marge par unité est sous la limite de sa catégorie : cheval de trait.",
             "watch": "Il se vend peu et il est de classe B.",
             "keep": "Rien à faire : il se vend bien et rapporte bien par unité, ou il se vend peu mais il est de classe A, et son stock suffit.",
             "too_early": "Pas assez de commandes depuis son arrivée, ou moins de la moitié de celles de la période : trop tôt pour juger."

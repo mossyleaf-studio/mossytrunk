@@ -11,7 +11,7 @@ import RadioCard from '../ui/RadioCard.vue';
 import ProductPicker from './ProductPicker.vue';
 import VariantChoice from './VariantChoice.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { useProductTypes } from '../../composables/useProductTypes.ts';
+import { useCategories } from '../../composables/useCategories.ts';
 import { sameVariant } from '../../composables/useVariantStock.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
@@ -22,7 +22,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['moved', 'cancel']);
 const { t } = useI18n();
-const { variantsOf } = useProductTypes();
+const { variantsOf } = useCategories();
 
 const lastWord = (name) => name.trim().split(/\s+/).at(-1) ?? '';
 const withoutLastWord = (name) => name.trim().split(/\s+/).slice(0, -1).join(' ');
@@ -42,8 +42,8 @@ const modes = ['new', 'existing'];
 const target = computed(() => props.products.find((product) => product.id === form.targetProductId) ?? null);
 const targetName = computed(() => (form.mode === 'new' ? form.newProductName.trim() : target.value?.displayName ?? ''));
 
-const targetTypeId = computed(() => (form.mode === 'new' ? props.product.typeId : target.value?.typeId) ?? null);
-const targetVariants = computed(() => [...new Set([...variantsOf(targetTypeId.value), ...(form.mode === 'existing' ? target.value?.variants ?? [] : [])])]);
+const targetCategoryId = computed(() => (form.mode === 'new' ? props.product.categoryId : target.value?.categoryId) ?? null);
+const targetVariants = computed(() => [...new Set([...variantsOf(targetCategoryId.value), ...(form.mode === 'existing' ? target.value?.variants ?? [] : [])])]);
 const targetChosen = computed(() => form.mode === 'new' || target.value !== null);
 
 const suggestedVariant = computed(() => {
@@ -97,7 +97,7 @@ useFormDirty(dirty, () => form);
                 <FormField v-if="form.mode === 'new'" :label="t('products.move.newProductName')" :error="errors.newProductName">
                     <input v-model="form.newProductName" type="text">
                 </FormField>
-                <FormField v-if="form.mode === 'new'" as="group" :label="t('products.move.targetVariant')" :error="errors.targetVariant" :hint="targetVariants.length === 0 ? t('products.move.noTypeVariants') : null">
+                <FormField v-if="form.mode === 'new'" as="group" :label="t('products.move.targetVariant')" :error="errors.targetVariant" :hint="targetVariants.length === 0 ? t('products.move.noCategoryVariants') : null">
                     <VariantChoice v-if="targetVariants.length" v-model="form.targetVariant" :options="targetVariants" :none="t('products.move.noVariant')" />
                 </FormField>
                 <FormField
@@ -105,7 +105,7 @@ useFormDirty(dirty, () => form);
                     as="group"
                     :label="t('products.picker.product')"
                     :error="errors.targetProductId ?? errors.targetVariant"
-                    :hint="targetChosen && targetVariants.length === 0 ? t('products.move.noTypeVariants') : null"
+                    :hint="targetChosen && targetVariants.length === 0 ? t('products.move.noCategoryVariants') : null"
                 >
                     <ProductPicker
                         v-model="form.targetProductId"

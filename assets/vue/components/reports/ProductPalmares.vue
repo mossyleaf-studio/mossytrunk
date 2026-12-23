@@ -27,7 +27,7 @@ const byRank = computed(() => [...props.products].sort((a, b) => b[sort.value] -
 const rankOf = computed(() => new Map(byRank.value.map((product, index) => [product.id, index + 1])));
 const ranked = computed(() => {
     const needle = normalize(search.value.trim());
-    return needle === '' ? byRank.value : byRank.value.filter((product) => normalize(`${product.name} ${product.typeName}`).includes(needle));
+    return needle === '' ? byRank.value : byRank.value.filter((product) => normalize(`${product.name} ${product.categoryName}`).includes(needle));
 });
 const shown = computed(() => (showAll.value || search.value.trim() !== '' ? ranked.value : ranked.value.slice(0, FIRST)));
 const lengthOf = (product) => (sort.value === 'revenue' ? product.gross : Math.max(0, product[sort.value]));

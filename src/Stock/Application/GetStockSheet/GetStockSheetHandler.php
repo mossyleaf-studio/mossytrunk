@@ -45,7 +45,7 @@ final readonly class GetStockSheetHandler
                     (string) $product->id(),
                     $variant,
                     $product->sellable($variant)->label(),
-                    $product->type()->name(),
+                    $product->category()->name(),
                     $onHand[$key] ?? 0,
                     $sold[$key] ?? 0,
                     $product->isSupply(),

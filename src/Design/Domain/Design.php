@@ -7,7 +7,7 @@ namespace App\Design\Domain;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\NothingToValidate;
 use App\Identity\Domain\Workspace;
-use App\Product\Domain\ProductType;
+use App\Product\Domain\Category;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -51,17 +51,17 @@ class Design
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
-    /** @var Collection<int, Declination> */
-    #[ORM\OneToMany(targetEntity: Declination::class, mappedBy: 'design', cascade: ['persist'], orphanRemoval: true)]
+    /** @var Collection<int, Rendition> */
+    #[ORM\OneToMany(targetEntity: Rendition::class, mappedBy: 'design', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
-    private Collection $declinations;
+    private Collection $renditions;
 
     private function __construct(Workspace $workspace, string $name, ?DesignCollection $collection, ?string $notes, \DateTimeImmutable $now)
     {
         $this->id = new Ulid();
         $this->workspace = $workspace;
         $this->createdAt = $now;
-        $this->declinations = new ArrayCollection();
+        $this->renditions = new ArrayCollection();
         $this->describe($name, $collection, $notes);
     }
 
@@ -92,38 +92,38 @@ class Design
         $this->current = $current && !$this->isValidated();
     }
 
-    public function decline(Gabarit $gabarit, \DateTimeImmutable $now): Declination
+    public function decline(Format $format, \DateTimeImmutable $now): Rendition
     {
-        $this->declinationSet()->assertNotDeclinedOn($gabarit);
+        $this->renditionSet()->assertNotDeclinedOn($format);
 
-        $declination = new Declination($this, $gabarit, $now);
-        $this->declinationSet()->add($declination);
+        $rendition = new Rendition($this, $format, $now);
+        $this->renditionSet()->add($rendition);
         $this->markInProgress();
 
-        return $declination;
+        return $rendition;
     }
 
     /**
      * @param list<string> $variants
      */
-    public function adopt(Gabarit $gabarit, Ulid $productId, string $productName, Money $sellingPrice, array $variants, \DateTimeImmutable $at): Declination
+    public function adopt(Format $format, Ulid $productId, string $productName, Money $sellingPrice, array $variants, \DateTimeImmutable $at): Rendition
     {
-        $this->declinationSet()->assertNotDeclinedOn($gabarit);
+        $this->renditionSet()->assertNotDeclinedOn($format);
 
-        $declination = new Declination($this, $gabarit, $at);
-        $declination->adopt($productId, $productName, $sellingPrice, $variants);
-        $this->declinationSet()->add($declination);
-        if ($this->declinationSet()->isComplete()) {
+        $rendition = new Rendition($this, $format, $at);
+        $rendition->adopt($productId, $productName, $sellingPrice, $variants);
+        $this->renditionSet()->add($rendition);
+        if ($this->renditionSet()->isComplete()) {
             $this->markValidated($at);
         }
 
-        return $declination;
+        return $rendition;
     }
 
-    public function withdraw(Ulid $declinationId, \DateTimeImmutable $now): void
+    public function withdraw(Ulid $renditionId, \DateTimeImmutable $now): void
     {
-        $this->declinationSet()->remove($declinationId);
-        if (!$this->isValidated() && $this->declinationSet()->isComplete()) {
+        $this->renditionSet()->remove($renditionId);
+        if (!$this->isValidated() && $this->renditionSet()->isComplete()) {
             $this->markValidated($now);
         }
     }
@@ -131,29 +131,29 @@ class Design
     /**
      * @param list<string> $variants
      */
-    public function adjust(Ulid $declinationId, string $productName, Money $sellingPrice, array $variants): void
+    public function adjust(Ulid $renditionId, string $productName, Money $sellingPrice, array $variants): void
     {
-        $this->declination($declinationId)->adjust($productName, $sellingPrice, $variants);
+        $this->rendition($renditionId)->adjust($productName, $sellingPrice, $variants);
     }
 
-    public function tick(Ulid $declinationId, string $adaptation, bool $done): void
+    public function tick(Ulid $renditionId, string $adaptation, bool $done): void
     {
-        $this->declination($declinationId)->tick($adaptation, $done);
+        $this->rendition($renditionId)->tick($adaptation, $done);
     }
 
     /**
-     * @return list<Declination>
+     * @return list<Rendition>
      */
     public function validate(\DateTimeImmutable $validatedAt): array
     {
-        $pending = $this->pendingDeclinations();
+        $pending = $this->pendingRenditions();
         if ([] === $pending) {
             throw new NothingToValidate($this->name);
         }
 
-        $this->declinationSet()->assertDistinctNames();
-        foreach ($pending as $declination) {
-            $declination->assertAdapted();
+        $this->renditionSet()->assertDistinctNames();
+        foreach ($pending as $rendition) {
+            $rendition->assertAdapted();
         }
 
         $this->markValidated($validatedAt);
@@ -161,27 +161,27 @@ class Design
         return $pending;
     }
 
-    public function produced(Ulid $declinationId, Ulid $productId): void
+    public function produced(Ulid $renditionId, Ulid $productId): void
     {
-        $this->declination($declinationId)->linkProduct($productId);
+        $this->rendition($renditionId)->linkProduct($productId);
     }
 
     /**
-     * @return list<Declination>
+     * @return list<Rendition>
      */
-    public function pendingDeclinations(): array
+    public function pendingRenditions(): array
     {
-        return $this->declinationSet()->pending();
+        return $this->renditionSet()->pending();
     }
 
     public function isReadyToValidate(): bool
     {
-        return $this->declinationSet()->isReadyToValidate();
+        return $this->renditionSet()->isReadyToValidate();
     }
 
     public function hasProducts(): bool
     {
-        return $this->declinationSet()->hasProducts();
+        return $this->renditionSet()->hasProducts();
     }
 
     private function markInProgress(): void
@@ -197,19 +197,19 @@ class Design
         $this->current = false;
     }
 
-    public function renameVariant(ProductType $type, string $from, string $to): void
+    public function renameVariant(Category $category, string $from, string $to): void
     {
-        $this->declinationSet()->renameVariant($type, $from, $to);
+        $this->renditionSet()->renameVariant($category, $from, $to);
     }
 
-    public function usesVariant(ProductType $type, string $variant): bool
+    public function usesVariant(Category $category, string $variant): bool
     {
-        return $this->declinationSet()->usesVariant($type, $variant);
+        return $this->renditionSet()->usesVariant($category, $variant);
     }
 
-    public function declination(Ulid $declinationId): Declination
+    public function rendition(Ulid $renditionId): Rendition
     {
-        return $this->declinationSet()->declination($declinationId);
+        return $this->renditionSet()->rendition($renditionId);
     }
 
     public function isValidated(): bool
@@ -253,16 +253,16 @@ class Design
     }
 
     /**
-     * @return list<Declination>
+     * @return list<Rendition>
      */
-    public function declinations(): array
+    public function renditions(): array
     {
-        return $this->declinationSet()->all();
+        return $this->renditionSet()->all();
     }
 
-    private function declinationSet(): Declinations
+    private function renditionSet(): Renditions
     {
-        return Declinations::of($this->declinations);
+        return Renditions::of($this->renditions);
     }
 
     public function workspace(): Workspace

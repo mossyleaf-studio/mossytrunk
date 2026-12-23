@@ -12,7 +12,7 @@ use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\ExternalSales;
@@ -28,9 +28,9 @@ final class ExportOrdersCsvTest extends KernelTestCase
     {
         self::getContainer()->get(LocaleSwitcher::class)->setLocale('fr');
         self::actAsMemberOf();
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        $sticker = self::createProduct('Mousse', 400, 60, typeId: (string) $types('Sticker')->id(), reference: 'WEB-STICKER');
-        $print = self::createProduct('Forêt', 1_800, 300, ['A4', 'A3'], (string) $types('Print')->id(), reference: 'WEB-PRINT');
+        $categories = self::getContainer()->get(CreateCategoryHandler::class);
+        $sticker = self::createProduct('Mousse', 400, 60, categoryId: (string) $categories('Sticker')->id(), reference: 'WEB-STICKER');
+        $print = self::createProduct('Forêt', 1_800, 300, ['A4', 'A3'], (string) $categories('Print')->id(), reference: 'WEB-PRINT');
         self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon; "Mousse"', 'Lille', new \DateTimeImmutable('2030-02-04'), new \DateTimeImmutable('2030-02-05')));
         ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'website', ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']);
         self::getContainer()->get(ImportSalesHandler::class)('website');

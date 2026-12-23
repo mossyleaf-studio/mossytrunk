@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Product\Presentation\Api;
 
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -16,9 +16,9 @@ final class ProductApiTest extends WebTestCase
     public function testCreateAndListProducts(): void
     {
         $client = self::signedInClient();
-        $tshirt = ProductTypesApi::create($client, 'T-shirt', ['M', 'L'], prefixesNames: true);
+        $tshirt = CategoriesApi::create($client, 'T-shirt', ['M', 'L'], prefixesNames: true);
 
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 2_000, 'variants' => ['S', 'm'], 'typeId' => $tshirt]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 2_000, 'variants' => ['S', 'm'], 'categoryId' => $tshirt]);
         self::assertResponseStatusCodeSame(201);
 
         $client->jsonRequest('GET', '/api/products');
@@ -26,19 +26,19 @@ final class ProductApiTest extends WebTestCase
         $products = Json::decode((string) $client->getResponse()->getContent());
         self::assertSame('Mousse', Json::at($products, 0, 'name'));
         self::assertSame('T-shirt Mousse', Json::at($products, 0, 'displayName'));
-        self::assertSame([$tshirt, 'T-shirt'], [Json::at($products, 0, 'typeId'), Json::at($products, 0, 'typeName')]);
+        self::assertSame([$tshirt, 'T-shirt'], [Json::at($products, 0, 'categoryId'), Json::at($products, 0, 'categoryName')]);
         self::assertSame(0, Json::at($products, 0, 'buyingPrice'));
         self::assertSame(['S', 'M'], Json::at($products, 0, 'variants'));
 
-        $client->jsonRequest('GET', '/api/product-types');
+        $client->jsonRequest('GET', '/api/categories');
         self::assertSame(['M', 'L', 'S'], Json::at(Json::decode((string) $client->getResponse()->getContent()), 0, 'variants'));
     }
 
     public function testASupplyIsCreatedWithoutPrice(): void
     {
         $client = self::signedInClient();
-        $type = ProductTypesApi::create($client);
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Pochette', 'sellingPrice' => 500, 'typeId' => $type, 'kind' => 'supply']);
+        $category = CategoriesApi::create($client);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Pochette', 'sellingPrice' => 500, 'categoryId' => $category, 'kind' => 'supply']);
         self::assertResponseStatusCodeSame(201);
         $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
 
@@ -46,37 +46,37 @@ final class ProductApiTest extends WebTestCase
         $product = Json::decode((string) $client->getResponse()->getContent());
         self::assertSame(['supply', 0], [Json::at($product, 'product', 'kind'), Json::at($product, 'product', 'sellingPrice')]);
 
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Pochette', 'typeId' => $type, 'kind' => 'gift']);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Pochette', 'categoryId' => $category, 'kind' => 'gift']);
         self::assertResponseStatusCodeSame(422);
     }
 
     public function testReferenceIsSuggestedThenChosen(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/product-types', ['name' => 'Print']);
+        $client->jsonRequest('POST', '/api/categories', ['name' => 'Print']);
         $print = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'typeId' => $print]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'categoryId' => $print]);
 
-        $client->jsonRequest('GET', '/api/products/reference-suggestion?'.http_build_query(['name' => 'Fougère', 'typeId' => $print]));
+        $client->jsonRequest('GET', '/api/products/reference-suggestion?'.http_build_query(['name' => 'Fougère', 'categoryId' => $print]));
         self::assertSame('PRI-FOU', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'reference'));
-        $client->jsonRequest('GET', '/api/products/reference-suggestion?'.http_build_query(['name' => 'Forêt', 'typeId' => $print]));
+        $client->jsonRequest('GET', '/api/products/reference-suggestion?'.http_build_query(['name' => 'Forêt', 'categoryId' => $print]));
         self::assertSame('PRI-FOR-2', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'reference'));
 
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Fougère', 'sellingPrice' => 1_500, 'typeId' => $print, 'reference' => 'PRI-FOUGERE']);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Fougère', 'sellingPrice' => 1_500, 'categoryId' => $print, 'reference' => 'PRI-FOUGERE']);
         self::assertResponseStatusCodeSame(201);
         $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
 
-        $client->jsonRequest('PUT', "/api/products/$id", ['name' => 'Fougère', 'sellingPrice' => 1_500, 'typeId' => $print, 'reference' => 'PRI-FOR']);
+        $client->jsonRequest('PUT', "/api/products/$id", ['name' => 'Fougère', 'sellingPrice' => 1_500, 'categoryId' => $print, 'reference' => 'PRI-FOR']);
         self::assertResponseStatusCodeSame(422);
     }
 
     public function testDeleteSelectedProducts(): void
     {
         $client = self::signedInClient();
-        $typeId = ProductTypesApi::create($client);
+        $categoryId = CategoriesApi::create($client);
         $ids = [];
         foreach (['Sticker', 'Pin', 'Badge'] as $name) {
-            $client->jsonRequest('POST', '/api/products', ['name' => $name, 'sellingPrice' => 400, 'typeId' => $typeId]);
+            $client->jsonRequest('POST', '/api/products', ['name' => $name, 'sellingPrice' => 400, 'categoryId' => $categoryId]);
             $ids[] = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
         }
 
@@ -95,7 +95,7 @@ final class ProductApiTest extends WebTestCase
     public function testMoveAProductIntoANewOneAsAVariant(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Mug Lichen', 'sellingPrice' => 1_200, 'typeId' => ProductTypesApi::create($client)]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Mug Lichen', 'sellingPrice' => 1_200, 'categoryId' => CategoriesApi::create($client)]);
         $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
 
         $client->jsonRequest('POST', "/api/products/{$id}/move-variant", ['targetVariant' => 'Lichen']);
@@ -108,7 +108,7 @@ final class ProductApiTest extends WebTestCase
         self::assertSame([['Mug', ['Lichen']]], array_map(static fn (mixed $product): array => [Json::at($product, 'name'), Json::at($product, 'variants')], $products));
     }
 
-    public function testInvalidPayloadReturnsViolationsAndATypeIsRequired(): void
+    public function testInvalidPayloadReturnsViolationsAndACategoryIsRequired(): void
     {
         $client = self::signedInClient();
 
@@ -116,43 +116,43 @@ final class ProductApiTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         $body = Json::decode((string) $client->getResponse()->getContent());
-        self::assertEqualsCanonicalizing(['name', 'sellingPrice', 'typeId'], array_column(Json::array($body, 'violations'), 'propertyPath'));
+        self::assertEqualsCanonicalizing(['name', 'sellingPrice', 'categoryId'], array_column(Json::array($body, 'violations'), 'propertyPath'));
     }
 
     public function testBusinessRuleViolationReturnsDetail(): void
     {
         $client = self::signedInClient();
-        $typeId = ProductTypesApi::create($client);
-        $client->jsonRequest('POST', '/api/products', ['name' => 'T-shirt', 'sellingPrice' => 2_000, 'typeId' => $typeId]);
+        $categoryId = CategoriesApi::create($client);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'T-shirt', 'sellingPrice' => 2_000, 'categoryId' => $categoryId]);
         $client->jsonRequest('GET', '/api/products');
         $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id');
 
-        $client->jsonRequest('PUT', "/api/products/$id", ['name' => 'T-shirt', 'sellingPrice' => 2_000, 'typeId' => $typeId, 'variants' => ['S', 'S ']]);
+        $client->jsonRequest('PUT', "/api/products/$id", ['name' => 'T-shirt', 'sellingPrice' => 2_000, 'categoryId' => $categoryId, 'variants' => ['S', 'S ']]);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame('The variant “S” already exists for this product.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
 
-        $client->jsonRequest('PUT', "/api/products/$id", ['name' => 'T-shirt', 'sellingPrice' => 2_000, 'typeId' => $typeId, 'variants' => ['S', 'S ']], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+        $client->jsonRequest('PUT', "/api/products/$id", ['name' => 'T-shirt', 'sellingPrice' => 2_000, 'categoryId' => $categoryId, 'variants' => ['S', 'S ']], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame('La variante « S » existe déjà pour ce produit.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
     }
 
-    public function testChangingTheTypeInBatchNeedsAType(): void
+    public function testChangingTheCategoryInBatchNeedsACategory(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
         $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
 
-        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'changeType' => true]);
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'changeCategory' => true]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame([['typeId', 'Choose a type.']], array_map(
+        self::assertSame([['categoryId', 'Choose a category.']], array_map(
             static fn (mixed $violation): array => [Json::at($violation, 'propertyPath'), Json::at($violation, 'title')],
             Json::array(Json::decode((string) $client->getResponse()->getContent()), 'violations'),
         ));
 
-        $sticker = ProductTypesApi::create($client, 'Sticker', prefixesNames: true);
-        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'changeType' => true, 'typeId' => $sticker]);
+        $sticker = CategoriesApi::create($client, 'Sticker', prefixesNames: true);
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'changeCategory' => true, 'categoryId' => $sticker]);
         self::assertResponseIsSuccessful();
         $client->jsonRequest('GET', '/api/products');
         self::assertSame('Sticker Mousse', Json::at(Json::decode((string) $client->getResponse()->getContent()), 0, 'displayName'));
@@ -161,7 +161,7 @@ final class ProductApiTest extends WebTestCase
     public function testTheLowStockAlertIsSetInBatch(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
         $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
 
         $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'lowStockThreshold' => -1]);
@@ -181,7 +181,7 @@ final class ProductApiTest extends WebTestCase
     public function testTheListShowsTheStockOfEachVariant(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'typeId' => ProductTypesApi::create($client, 'Print', ['A4', 'A3']), 'variants' => ['A4', 'A3'], 'lowStockThreshold' => 2]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'categoryId' => CategoriesApi::create($client, 'Print', ['A4', 'A3']), 'variants' => ['A4', 'A3'], 'lowStockThreshold' => 2]);
         $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
         $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $id, 'variant' => 'A4', 'quantity' => 5, 'totalPaid' => 1_000]);
 

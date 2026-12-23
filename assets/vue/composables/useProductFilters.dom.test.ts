@@ -8,9 +8,9 @@ type Item = ReturnType<typeof product>;
 
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
-const product = (id: string, typeId: string, collectionId: string | null) => ({
+const product = (id: string, categoryId: string, collectionId: string | null) => ({
     id,
-    typeId,
+    categoryId,
     collectionId,
     collectionName: collectionId ? `Collection ${collectionId}` : null,
     kind: 'article',
@@ -28,13 +28,13 @@ const catalogue = [
     product('c', 't2', 'c1'),
     product('d', 't2', null),
 ];
-const types = ref([
+const categories = ref([
     { id: 't1', name: 'Carte', variants: [] },
     { id: 't2', name: 'Sticker', variants: [] },
 ]);
 
 const open = (search = '') => window.history.replaceState(null, '', `/products${search}`);
-const build = (products: Item[] = catalogue) => useProductFilters(ref(products), types, types, ref(new Map()));
+const build = (products: Item[] = catalogue) => useProductFilters(ref(products), categories, categories, ref(new Map()));
 const ids = (filters: Filters) => filters.filtered.value.map((item) => item.id);
 
 describe('useProductFilters collection filter', () => {
@@ -64,10 +64,10 @@ describe('useProductFilters collection filter', () => {
         expect(ids(filters)).toEqual(['b', 'd']);
     });
 
-    it('combines with the type', () => {
+    it('combines with the category', () => {
         const filters = build();
         filters.collectionIds.value = ['c1'];
-        filters.typeIds.value = ['t2'];
+        filters.categoryIds.value = ['t2'];
 
         expect(ids(filters)).toEqual(['c']);
     });
@@ -103,13 +103,13 @@ describe('useProductFilters tags', () => {
 
     function tagged() {
         const filters = build();
-        filters.typeIds.value = ['t1', 't2'];
+        filters.categoryIds.value = ['t1', 't2'];
         filters.collectionIds.value = ['c1', NO_COLLECTION];
         return filters;
     }
 
-    it('has one tag per picked type and collection', () => {
-        expect(tagged().tags.value.map((tag: { kind: string; value: string }) => [tag.kind, tag.value])).toEqual([['type', 't1'], ['type', 't2'], ['collection', 'c1'], ['collection', NO_COLLECTION]]);
+    it('has one tag per picked category and collection', () => {
+        expect(tagged().tags.value.map((tag: { kind: string; value: string }) => [tag.kind, tag.value])).toEqual([['category', 't1'], ['category', 't2'], ['collection', 'c1'], ['collection', NO_COLLECTION]]);
     });
 
     it('removes a collection tag only', () => {
@@ -117,14 +117,14 @@ describe('useProductFilters tags', () => {
         filters.removeTag({ kind: 'collection', value: 'c1' });
 
         expect(filters.collectionIds.value).toEqual([NO_COLLECTION]);
-        expect(filters.typeIds.value).toEqual(['t1', 't2']);
+        expect(filters.categoryIds.value).toEqual(['t1', 't2']);
     });
 
-    it('removes a type tag only', () => {
+    it('removes a category tag only', () => {
         const filters = tagged();
-        filters.removeTag({ kind: 'type', value: 't1' });
+        filters.removeTag({ kind: 'category', value: 't1' });
 
-        expect(filters.typeIds.value).toEqual(['t2']);
+        expect(filters.categoryIds.value).toEqual(['t2']);
         expect(filters.collectionIds.value).toEqual(['c1', NO_COLLECTION]);
     });
 
@@ -141,6 +141,6 @@ describe('useProductFilters tags', () => {
         const filters = tagged();
         filters.clearTags();
 
-        expect([filters.typeIds.value, filters.collectionIds.value, filters.variants.value]).toEqual([[], [], []]);
+        expect([filters.categoryIds.value, filters.collectionIds.value, filters.variants.value]).toEqual([[], [], []]);
     });
 });

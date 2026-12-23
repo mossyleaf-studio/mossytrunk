@@ -34,7 +34,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
             $id = self::key($row['id']);
             $items = self::items(SqlValue::string($row['reference']), self::labels($row['variants']), self::labels($row['archived_variants']), $stock[$id] ?? []);
             if ([] !== $items) {
-                $stocked[] = new StockedProduct($id, SqlValue::string($row['reference']), SqlValue::string($row['name']), new StockedCategory(self::key($row['type_id']), SqlValue::string($row['type_name'])), self::displayName($row), Money::cents(SqlValue::int($row['price_cents'])), $items, collection: $collections[$id] ?? null);
+                $stocked[] = new StockedProduct($id, SqlValue::string($row['reference']), SqlValue::string($row['name']), new StockedCategory(self::key($row['category_id']), SqlValue::string($row['category_name'])), self::displayName($row), Money::cents(SqlValue::int($row['price_cents'])), $items, collection: $collections[$id] ?? null);
             }
         }
 
@@ -48,10 +48,10 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
     {
         return $this->connection->fetchAllAssociative(
             <<<'SQL'
-                SELECT p.id, p.reference, p.name, p.variants, t.id AS type_id, t.name AS type_name, t.prefixes_names, t.archived_variants,
+                SELECT p.id, p.reference, p.name, p.variants, t.id AS category_id, t.name AS category_name, t.prefixes_names, t.archived_variants,
                        COALESCE(cp.price_cents, p.selling_price_cents) AS price_cents
                 FROM product p
-                JOIN product_type t ON t.id = p.type_id
+                JOIN category t ON t.id = p.category_id
                 LEFT JOIN product_channel_price cp ON cp.product_id = p.id AND cp.channel_id = CAST(:channel AS uuid)
                 WHERE p.workspace_id = :workspace AND p.kind = 'article' AND p.archived_at IS NULL AND t.archived_at IS NULL
                 ORDER BY t.name, p.name, p.id
@@ -83,7 +83,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
             <<<'SQL'
                 SELECT x.product_id, c.id, c.name
                 FROM design d
-                JOIN design_declination x ON x.design_id = d.id
+                JOIN design_rendition x ON x.design_id = d.id
                 JOIN design_collection c ON c.id = d.collection_id
                 WHERE d.workspace_id = :workspace AND c.workspace_id = :workspace AND x.product_id IS NOT NULL
                 SQL,
@@ -131,7 +131,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
     {
         $name = SqlValue::string($row['name']);
 
-        return SqlValue::bool($row['prefixes_names']) ? \sprintf('%s %s', SqlValue::string($row['type_name']), $name) : $name;
+        return SqlValue::bool($row['prefixes_names']) ? \sprintf('%s %s', SqlValue::string($row['category_name']), $name) : $name;
     }
 
     /**

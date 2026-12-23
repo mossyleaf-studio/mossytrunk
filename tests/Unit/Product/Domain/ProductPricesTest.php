@@ -12,8 +12,8 @@ use App\Product\Domain\SellingPriceChange;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Money;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
@@ -78,7 +78,7 @@ final class ProductPricesTest extends TestCase
         $prices->record(Money::cents(1_400), $this->at('2026-03-01 10:00:00'), $this->at(self::NOW));
 
         $reloaded = new ProductPrices(
-            Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestProductType::get(), TestMoment::get()),
+            Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestCategory::get(), TestMoment::get()),
             new ArrayCollection(array_reverse($prices->history())),
             new ArrayCollection(),
             Money::cents(1_400),
@@ -93,7 +93,7 @@ final class ProductPricesTest extends TestCase
     public function testEveryChangeOfTheLatestPriceIsHandedToTheOwner(): void
     {
         $kept = [];
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_000), TestProductType::get(), TestMoment::get());
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_000), TestCategory::get(), TestMoment::get());
         $prices = new ProductPrices($product, new ArrayCollection(), new ArrayCollection(), Money::cents(1_000), static function (Money $price) use (&$kept): void {
             $kept[] = $price->amount();
         });
@@ -151,7 +151,7 @@ final class ProductPricesTest extends TestCase
      */
     private function prices(Money $current, array $history = []): ProductPrices
     {
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestProductType::get(), TestMoment::get());
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestCategory::get(), TestMoment::get());
         $changes = new ArrayCollection(array_map(
             fn (array $row): SellingPriceChange => new SellingPriceChange($product, Money::cents($row[0]), $this->at($row[1])),
             $history,

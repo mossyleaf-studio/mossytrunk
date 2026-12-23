@@ -10,7 +10,7 @@ let host;
 
 afterEach(() => host.remove());
 
-const product = (id, name, figures) => ({ id, name, typeName: 'Carte', units: 0, fullPriceUnits: 0, discountedUnits: 0, gross: 0, discount: 0, revenue: 0, margin: 0, unknownCost: false, onHand: 0, ...figures });
+const product = (id, name, figures) => ({ id, name, categoryName: 'Carte', units: 0, fullPriceUnits: 0, discountedUnits: 0, gross: 0, discount: 0, revenue: 0, margin: 0, unknownCost: false, onHand: 0, ...figures });
 
 const products = [
     product('a', 'Aube', { units: 2, fullPriceUnits: 2, gross: 2000, revenue: 2000, margin: 100 }),

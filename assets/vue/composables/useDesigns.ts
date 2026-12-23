@@ -1,23 +1,23 @@
 import { computed, ref, type Ref } from 'vue';
-import type { Design, DesignBoard, Gabarit, Validation } from '../types/design.ts';
+import type { Design, DesignBoard, Format, Validation } from '../types/design.ts';
 import { useApi } from './useApi.ts';
 
 type Payload = Record<string, unknown>;
 
-export function useGabarits() {
+export function useFormats() {
     const api = useApi();
-    const gabarits = ref<Gabarit[]>([]);
+    const formats = ref<Format[]>([]);
     const loadError = ref<Error | null>(null);
 
     async function load() {
-        await api.load('/api/gabarits', gabarits, loadError);
+        await api.load('/api/formats', formats, loadError);
     }
 
-    const save = (id: string | null, payload: Payload) => (id ? api.put(`/api/gabarits/${id}`, payload) : api.post('/api/gabarits', payload));
+    const save = (id: string | null, payload: Payload) => (id ? api.put(`/api/formats/${id}`, payload) : api.post('/api/formats', payload));
 
-    const remove = (id: string) => api.del(`/api/gabarits/${id}`);
+    const remove = (id: string) => api.del(`/api/formats/${id}`);
 
-    return { gabarits, loadError, load, save, remove };
+    return { formats, loadError, load, save, remove };
 }
 
 export function useDesignBoard() {
@@ -58,17 +58,17 @@ export function useDesign(designId: string) {
         update: (payload: Payload) => api.put(base, payload),
         remove: () => api.del(base),
         workOn: (current: boolean) => api.put(`${base}/current`, { current }),
-        decline: (gabaritId: string) => api.post(`${base}/declinations`, { gabaritId }),
-        adjust: (declinationId: string, payload: Payload) => api.put(`${base}/declinations/${declinationId}`, payload),
-        withdraw: (declinationId: string) => api.del(`${base}/declinations/${declinationId}`),
-        tick: (declinationId: string, adaptation: string, done: boolean) => api.put(`${base}/declinations/${declinationId}/adaptations`, { adaptation, done }),
+        decline: (formatId: string) => api.post(`${base}/renditions`, { formatId }),
+        adjust: (renditionId: string, payload: Payload) => api.put(`${base}/renditions/${renditionId}`, payload),
+        withdraw: (renditionId: string) => api.del(`${base}/renditions/${renditionId}`),
+        tick: (renditionId: string, adaptation: string, done: boolean) => api.put(`${base}/renditions/${renditionId}/adaptations`, { adaptation, done }),
         validate: () => api.post<Validation>(`${base}/validation`),
     };
 }
 
 export function useDesignProgress(design: Ref<Design | null>) {
-    const pending = computed(() => design.value?.declinations.filter((declination) => !declination.productId) ?? []);
-    const hasProducts = computed(() => (design.value?.declinations.length ?? 0) > pending.value.length);
+    const pending = computed(() => design.value?.renditions.filter((rendition) => !rendition.productId) ?? []);
+    const hasProducts = computed(() => (design.value?.renditions.length ?? 0) > pending.value.length);
     const ready = computed(() => design.value?.readyToValidate ?? false);
 
     return { pending, hasProducts, ready };

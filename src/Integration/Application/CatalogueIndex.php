@@ -17,7 +17,7 @@ final class CatalogueIndex
     private array $byDisplayName = [];
 
     /** @var array<string, Product> */
-    private array $byTypeAndName = [];
+    private array $byCategoryAndName = [];
 
     /** @var array<string, Product|null> */
     private array $byOwnName = [];
@@ -31,7 +31,7 @@ final class CatalogueIndex
 
     public function find(string $name, ?string $category): ?Product
     {
-        return $this->named($name, $category) ?? $this->namedWithoutType($name);
+        return $this->named($name, $category) ?? $this->namedWithoutCategory($name);
     }
 
     public function named(string $displayName, ?string $category = null): ?Product
@@ -42,10 +42,10 @@ final class CatalogueIndex
             return $product;
         }
 
-        return $this->byTypeAndName[self::typedKey(trim($category), self::withoutPrefix(trim($displayName), trim($category)))] ?? null;
+        return $this->byCategoryAndName[self::typedKey(trim($category), self::withoutPrefix(trim($displayName), trim($category)))] ?? null;
     }
 
-    public function namedWithoutType(string $name): ?Product
+    public function namedWithoutCategory(string $name): ?Product
     {
         $this->load();
 
@@ -91,13 +91,13 @@ final class CatalogueIndex
     {
         $this->load();
         $this->byDisplayName[mb_strtolower($product->displayName())] = $product;
-        $this->byTypeAndName[self::typedKey($product->type()->name(), $product->name())] ??= $product;
+        $this->byCategoryAndName[self::typedKey($product->category()->name(), $product->name())] ??= $product;
         $this->byOwnName = self::withOwnName($this->byOwnName, $product);
     }
 
-    public static function withoutPrefix(string $name, string $typeName): string
+    public static function withoutPrefix(string $name, string $categoryName): string
     {
-        $prefix = $typeName.' ';
+        $prefix = $categoryName.' ';
         if (0 === mb_stripos($name, $prefix) && '' !== trim(mb_substr($name, mb_strlen($prefix)))) {
             return trim(mb_substr($name, mb_strlen($prefix)));
         }
@@ -113,7 +113,7 @@ final class CatalogueIndex
         $this->loaded = true;
         foreach ($this->products->articles() as $product) {
             $this->byDisplayName[mb_strtolower($product->displayName())] ??= $product;
-            $this->byTypeAndName[self::typedKey($product->type()->name(), $product->name())] ??= $product;
+            $this->byCategoryAndName[self::typedKey($product->category()->name(), $product->name())] ??= $product;
             $this->byOwnName = self::withOwnName($this->byOwnName, $product);
         }
     }
@@ -131,8 +131,8 @@ final class CatalogueIndex
         return $index;
     }
 
-    private static function typedKey(string $typeName, string $name): string
+    private static function typedKey(string $categoryName, string $name): string
     {
-        return mb_strtolower(trim($typeName))."\n".mb_strtolower(trim($name));
+        return mb_strtolower(trim($categoryName))."\n".mb_strtolower(trim($name));
     }
 }

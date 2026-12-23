@@ -12,8 +12,8 @@ use App\Stock\Domain\LotOrigin;
 use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockLot;
 use App\Tests\Support\Costs;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
@@ -24,7 +24,7 @@ final class StockLotTest extends TestCase
 
     protected function setUp(): void
     {
-        $sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()), 90);
+        $sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get()), 90);
         $this->item = StockItem::open($sticker, null);
     }
 

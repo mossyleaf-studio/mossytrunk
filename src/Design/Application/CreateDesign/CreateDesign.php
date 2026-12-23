@@ -7,13 +7,13 @@ namespace App\Design\Application\CreateDesign;
 final readonly class CreateDesign
 {
     /**
-     * @param list<string> $gabaritIds
+     * @param list<string> $formatIds
      */
     public function __construct(
         public string $name,
         public ?string $collectionId = null,
         public ?string $notes = null,
-        public array $gabaritIds = [],
+        public array $formatIds = [],
     ) {
     }
 }

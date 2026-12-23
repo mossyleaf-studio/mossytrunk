@@ -24,8 +24,8 @@ use App\Shared\Domain\Money;
 use App\Shared\Domain\OrderCharge;
 use App\Shared\Domain\SellableItem;
 use App\Tests\Support\MovingChannel;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
@@ -118,7 +118,7 @@ final class OrderChannelChargesTest extends TestCase
 
     public function sticker(): Product
     {
-        return Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        return Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
     }
 
     public function basket(): Basket
@@ -131,7 +131,7 @@ final class OrderChannelChargesTest extends TestCase
      */
     private function priced(int $cents, array $rates, ?Ulid $channel = null): Order
     {
-        $item = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents($cents), TestProductType::get(), TestMoment::get());
+        $item = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents($cents), TestCategory::get(), TestMoment::get());
 
         return Order::placeOn('CMD-1', $channel ?? new Ulid(), TestWorkspace::get(), new \DateTimeImmutable('2026-07-10 15:00'), new Basket([new OrderedItem($item->sellable(null), 1)]), $rates);
     }

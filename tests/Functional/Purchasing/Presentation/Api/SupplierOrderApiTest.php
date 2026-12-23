@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Purchasing\Presentation\Api;
 
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -18,7 +18,7 @@ final class SupplierOrderApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $supplierId = self::created($client, '/api/suppliers', ['name' => 'Imprimerie du Lac', 'contact' => 'lac@example.test']);
-        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
 
         $orderId = self::created($client, '/api/supplier-orders', ['supplierId' => $supplierId, 'orderedOn' => '2026-09-01', 'lines' => [['productId' => $productId, 'quantity' => 100, 'totalPrice' => 2_000]]]);
 
@@ -51,7 +51,7 @@ final class SupplierOrderApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $supplierId = self::created($client, '/api/suppliers', ['name' => 'Imprimerie du Lac']);
-        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
         $order = ['supplierId' => $supplierId, 'orderedOn' => '2026-09-01', 'lines' => [['productId' => $productId, 'quantity' => 10, 'totalPrice' => 200]]];
 
         $orderId = self::created($client, '/api/supplier-orders', [...$order, 'supplierReference' => ' CMD-4521 ']);
@@ -68,7 +68,7 @@ final class SupplierOrderApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $supplierId = self::created($client, '/api/suppliers', ['name' => 'Imprimerie du Lac']);
-        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
         $order = static fn (string $group): array => ['supplierId' => $supplierId, 'orderedOn' => '2026-09-01', 'lines' => [['productId' => $productId, 'quantity' => 10, 'totalPrice' => 200, 'group' => $group]]];
 
         $orderId = self::created($client, '/api/supplier-orders', $order(' Faune '));

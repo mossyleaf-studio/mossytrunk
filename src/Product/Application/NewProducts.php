@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Product\Application;
 
+use App\Product\Domain\Category;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
-use App\Product\Domain\ProductType;
 use App\Shared\Application\WorkspaceContext;
 use App\Shared\Domain\Money;
 use Psr\Clock\ClockInterface;
@@ -25,9 +25,9 @@ final readonly class NewProducts
     /**
      * @param list<string> $variants
      */
-    public function create(string $name, Money $sellingPrice, ProductType $type, array $variants = []): Product
+    public function create(string $name, Money $sellingPrice, Category $category, array $variants = []): Product
     {
-        $product = Product::create($this->workspace->current(), $this->references->generate($type, $name), $name, $sellingPrice, $type, $this->clock->now(), $this->offered->offer($type, $variants));
+        $product = Product::create($this->workspace->current(), $this->references->generate($category, $name), $name, $sellingPrice, $category, $this->clock->now(), $this->offered->offer($category, $variants));
         $this->products->add($product);
 
         return $product;

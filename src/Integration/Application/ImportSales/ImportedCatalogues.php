@@ -5,20 +5,20 @@ declare(strict_types=1);
 namespace App\Integration\Application\ImportSales;
 
 use App\Integration\Application\CatalogueIndex;
-use App\Product\Application\CreateProductType\MiscellaneousType;
-use App\Product\Application\CreateProductType\ProductTypeCreator;
+use App\Product\Application\CreateCategory\CategoryCreator;
+use App\Product\Application\CreateCategory\MiscellaneousCategory;
 use App\Product\Application\NewProducts;
+use App\Product\Domain\CategoryRepository;
 use App\Product\Domain\ProductRepository;
-use App\Product\Domain\ProductTypeRepository;
 
 final readonly class ImportedCatalogues
 {
     public function __construct(
         private ProductRepository $products,
         private NewProducts $newProducts,
-        private ProductTypeRepository $types,
-        private ProductTypeCreator $typeCreator,
-        private MiscellaneousType $miscellaneous,
+        private CategoryRepository $categories,
+        private CategoryCreator $categoryCreator,
+        private MiscellaneousCategory $miscellaneous,
     ) {
     }
 
@@ -26,6 +26,6 @@ final readonly class ImportedCatalogues
     {
         $index = new CatalogueIndex($this->products);
 
-        return new ImportedCatalogue($index, new CatalogueGrowth($index, $this->newProducts, $this->types, $this->typeCreator, $this->miscellaneous));
+        return new ImportedCatalogue($index, new CatalogueGrowth($index, $this->newProducts, $this->categories, $this->categoryCreator, $this->miscellaneous));
     }
 }

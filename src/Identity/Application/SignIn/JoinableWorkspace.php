@@ -9,6 +9,7 @@ use App\Identity\Domain\Exception\WorkspaceNameTaken;
 use App\Identity\Domain\Workspace;
 use App\Identity\Domain\WorkspaceRepository;
 use App\Shared\Application\AtomicChange;
+use Mossyleaf\SignIn\Application\SignIn;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class JoinableWorkspace

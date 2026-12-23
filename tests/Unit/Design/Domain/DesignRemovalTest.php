@@ -8,8 +8,8 @@ use App\Design\Domain\Design;
 use App\Design\Domain\DesignRemoval;
 use App\Design\Domain\DesignRepository;
 use App\Design\Domain\Exception\DesignHasProducts;
-use App\Design\Domain\Gabarit;
-use App\Product\Domain\ProductType;
+use App\Design\Domain\Format;
+use App\Product\Domain\Category;
 use App\Shared\Domain\Money;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
@@ -21,7 +21,7 @@ final class DesignRemovalTest extends TestCase
     public function testADesignWithProductsIsKept(): void
     {
         $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $design->adopt($this->gabarit(), new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], new \DateTimeImmutable('2026-01-01'));
+        $design->adopt($this->format(), new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], new \DateTimeImmutable('2026-01-01'));
         $designs = $this->createMock(DesignRepository::class);
         $designs->expects(self::never())->method('remove');
 
@@ -39,10 +39,10 @@ final class DesignRemovalTest extends TestCase
         (new DesignRemoval($designs))->remove($design);
     }
 
-    private function gabarit(): Gabarit
+    private function format(): Format
     {
-        $sticker = ProductType::create(TestWorkspace::get(), 'Sticker', 'STI');
+        $sticker = Category::create(TestWorkspace::get(), 'Sticker', 'STI');
 
-        return Gabarit::create(TestWorkspace::get(), 'Sticker brillant', $sticker, Money::cents(400), $sticker->offerVariants(['5 cm']), ['Détourage']);
+        return Format::create(TestWorkspace::get(), 'Sticker brillant', $sticker, Money::cents(400), $sticker->offerVariants(['5 cm']), ['Détourage']);
     }
 }

@@ -21,9 +21,9 @@ final class DiscountRules
         return new ConditionDefinition($quantity, [self::productTarget($productId, $variant)]);
     }
 
-    public static function type(string $typeId, int $quantity, ?string $variant = null): ConditionDefinition
+    public static function category(string $categoryId, int $quantity, ?string $variant = null): ConditionDefinition
     {
-        return new ConditionDefinition($quantity, [self::typeTarget($typeId, $variant)]);
+        return new ConditionDefinition($quantity, [self::categoryTarget($categoryId, $variant)]);
     }
 
     public static function anyOf(int $quantity, TargetDefinition ...$targets): ConditionDefinition
@@ -36,9 +36,9 @@ final class DiscountRules
         return new TargetDefinition(TargetDefinition::PRODUCT, $productId, $variant);
     }
 
-    public static function typeTarget(string $typeId, ?string $variant = null, ?string $collectionId = null): TargetDefinition
+    public static function categoryTarget(string $categoryId, ?string $variant = null, ?string $collectionId = null): TargetDefinition
     {
-        return new TargetDefinition(TargetDefinition::TYPE, $typeId, $variant, $collectionId);
+        return new TargetDefinition(TargetDefinition::CATEGORY, $categoryId, $variant, $collectionId);
     }
 
     /**

@@ -18,11 +18,11 @@ export default async ({ page, shot, fillDate, choose }) => {
         await shelf.waitFor();
         return shelf;
     };
-    const startDesign = async (shelf, name, gabarit) => {
+    const startDesign = async (shelf, name, format) => {
         await shelf.getByRole('button', { name: 'Ajouter un design' }).click();
         const form = page.getByRole('dialog', { name: 'Nouveau design' }).locator('form');
         await form.getByLabel('Nom du design').fill(name);
-        await form.getByRole('button', { name: gabarit, exact: true }).click();
+        await form.getByRole('button', { name: format, exact: true }).click();
         await form.getByLabel('Notes').fill(`Verifie ${name}`);
         await shot(`new-design-${name}-filled`);
         await form.getByRole('button', { name: 'Commencer le design' }).click();
@@ -31,8 +31,8 @@ export default async ({ page, shot, fillDate, choose }) => {
         await said(`Design « ${name} » commencé.`);
         await shot(`new-design-${name}-saved`);
     };
-    const tick = async (declination, adaptations) => {
-        const card = page.getByRole('article', { name: declination });
+    const tick = async (rendition, adaptations) => {
+        const card = page.getByRole('article', { name: rendition });
         for (const adaptation of adaptations) {
             await card.getByRole('checkbox', { name: adaptation }).click();
         }
@@ -42,18 +42,18 @@ export default async ({ page, shot, fillDate, choose }) => {
     await openDesigns();
     await shot('designs-page');
 
-    await page.getByRole('button', { name: 'Gabarits', exact: true }).click();
-    const gabarits = page.getByRole('dialog', { name: 'Gabarits' });
-    await gabarits.getByLabel('Nom du gabarit').fill('Verify carte');
-    await choose(gabarits.getByRole('combobox', { name: 'Type' }), 'Sticker');
-    await gabarits.getByLabel('Prix de vente').fill('3');
-    await gabarits.getByRole('textbox', { name: 'Nouvelle adaptation' }).fill('Marges 5 mm');
-    await gabarits.getByRole('textbox', { name: 'Nouvelle adaptation' }).press('Enter');
-    await shot('gabarit-filled');
-    await gabarits.getByRole('button', { name: 'Ajouter le gabarit' }).click();
-    await said('Gabarit « Verify carte » enregistré.');
-    await shot('gabarit-saved');
-    await gabarits.getByRole('button', { name: 'Fermer', exact: true }).click();
+    await page.getByRole('button', { name: 'Formats', exact: true }).click();
+    const formats = page.getByRole('dialog', { name: 'Formats' });
+    await formats.getByLabel('Nom du format').fill('Verify carte');
+    await choose(formats.getByRole('combobox', { name: 'Catégorie' }), 'Sticker');
+    await formats.getByLabel('Prix de vente').fill('3');
+    await formats.getByRole('textbox', { name: 'Nouvelle adaptation' }).fill('Marges 5 mm');
+    await formats.getByRole('textbox', { name: 'Nouvelle adaptation' }).press('Enter');
+    await shot('format-filled');
+    await formats.getByRole('button', { name: 'Ajouter le format' }).click();
+    await said('Format « Verify carte » enregistré.');
+    await shot('format-saved');
+    await formats.getByRole('button', { name: 'Fermer', exact: true }).click();
 
     await page.getByRole('button', { name: 'Nouvelle collection' }).click();
     const collection = page.getByRole('dialog', { name: 'Nouvelle collection' });
@@ -91,10 +91,10 @@ export default async ({ page, shot, fillDate, choose }) => {
     const carte = page.getByRole('article', { name: 'Verify carte' });
     await carte.getByRole('button', { name: /Modifier le produit/ }).click();
     await carte.getByLabel('Nom du produit').fill('Verify Alpha carte');
-    await shot('declination-filled');
+    await shot('rendition-filled');
     await carte.getByRole('button', { name: 'Enregistrer la déclinaison' }).click();
     await said('Déclinaison « Verify carte » enregistrée.');
-    await shot('declination-saved');
+    await shot('rendition-saved');
 
     await tick('Sticker brillant', ['Détourage', 'Contour de découpe']);
     await tick('Verify carte', ['Marges 5 mm']);

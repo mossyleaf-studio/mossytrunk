@@ -23,9 +23,9 @@ final readonly class TargetSpec
         return new self(TargetKind::Product, $id, $variant, null, $name, null);
     }
 
-    public static function type(Ulid $id, string $name, ?string $variant = null, ?Ulid $collectionId = null, ?string $collectionName = null): self
+    public static function category(Ulid $id, string $name, ?string $variant = null, ?Ulid $collectionId = null, ?string $collectionName = null): self
     {
-        return new self(TargetKind::Type, $id, $variant, $collectionId, $name, $collectionName);
+        return new self(TargetKind::Category, $id, $variant, $collectionId, $name, $collectionName);
     }
 
     public function label(): string

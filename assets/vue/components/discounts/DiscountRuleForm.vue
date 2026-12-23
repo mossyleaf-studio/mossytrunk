@@ -27,7 +27,7 @@ import { useFormDirty } from '../../composables/useFormDirty.ts';
 const props = defineProps({
     rule: { type: Object, default: null },
     products: { type: Array, required: true },
-    types: { type: Array, required: true },
+    categories: { type: Array, required: true },
     submit: { type: Function, required: true },
 });
 const emit = defineEmits(['saved', 'cancel']);
@@ -45,7 +45,7 @@ const isEditing = computed(() => props.rule !== null);
 
 const valueLabel = computed(() => t(form.manual && form.actionKind === 'fixedPrice' ? 'discounts.form.orderPrice' : ACTIONS.find((option) => option.value === form.actionKind).valueLabel));
 
-const summary = computed(() => describeRule({ manual: form.manual, conditions: form.conditions, action: action.value }, props.types, props.products));
+const summary = computed(() => describeRule({ manual: form.manual, conditions: form.conditions, action: action.value }, props.categories, props.products));
 
 const conditionsEl = ref(null);
 async function addCondition() {
@@ -96,7 +96,7 @@ useFormDirty(dirty, () => form);
                         <ConditionEditor
                             v-model="form.conditions[index]"
                             :products="products"
-                            :types="types"
+                            :categories="categories"
                             :index="index"
                             :errors="errors"
                             :error="conditionError(errors, index)"
