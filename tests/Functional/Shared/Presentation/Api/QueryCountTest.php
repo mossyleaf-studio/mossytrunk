@@ -90,9 +90,8 @@ final class QueryCountTest extends WebTestCase
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
         self::assertResponseStatusCodeSame(201);
         $collection = $this->post($client, '/api/design-collections', ['name' => 'Forêt de mousse']);
-        $format = $this->post($client, '/api/formats', ['name' => 'Affiche', 'categoryId' => $category, 'sellingPrice' => 1_500, 'variants' => ['A4']]);
-        $collect = static function (string $product) use ($client, $format, $collection): void {
-            $client->jsonRequest('POST', "/api/products/$product/design", ['formatId' => $format, 'collectionId' => $collection]);
+        $collect = static function (string $product) use ($client, $collection): void {
+            $client->jsonRequest('POST', "/api/products/$product/design", ['collectionId' => $collection]);
             self::assertResponseStatusCodeSame(201);
         };
         array_map($collect, $this->newPrints($client, $category, 1));

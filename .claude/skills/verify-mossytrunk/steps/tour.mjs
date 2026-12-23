@@ -185,7 +185,6 @@ export default async ({ page, shot }) => {
 
     await step('designs', async () => {
         await visit('designs', '/designs', 'Créations');
-        await dialog('designs-formats', button('Formats'), /Formats/);
         await dialog('designs-new-collection', button('Nouvelle collection'), 'Nouvelle collection');
         await dialog('designs-new-design', button('Nouveau design'), 'Nouveau design');
         await page.getByRole('link', { name: /Voir|Ouvrir/ }).first().waitFor({ timeout: 2000 }).catch(() => {});
@@ -193,7 +192,7 @@ export default async ({ page, shot }) => {
     await step('design-detail', async () => {
         await page.goto('/designs');
         await page.locator('a[href^="/designs/"]').first().click();
-        await page.getByText(/Décliner sur|Décliné sur tous/).first().waitFor();
+        await page.getByText(/Décliner sur|Décliné dans toutes/).first().waitFor();
         await shot('design-detail');
         await dialog('design-edit', button('Modifier'), 'Modifier le design');
     });

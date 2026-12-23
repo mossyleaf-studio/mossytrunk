@@ -8,10 +8,7 @@ use App\Design\Application\AdjustRendition\AdjustRendition;
 use App\Design\Application\AdjustRendition\AdjustRenditionHandler;
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\CreateDesign\CreateDesignHandler;
-use App\Design\Application\CreateFormat\CreateFormat;
-use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\GetDesign\GetDesignHandler;
-use App\Design\Application\ListFormats\ListFormatsHandler;
 use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Discount\Application\ListDiscountRules\ListDiscountRulesHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
@@ -72,8 +69,7 @@ final class CategoryVariantsTest extends KernelTestCase
     {
         $forest = self::createProduct('Forêt', 1_500, 300, ['A4', 'A3'], $this->print);
         $shirt = self::createProduct('T-shirt', 2_000, 800, ['A4'], (string) self::getContainer()->get(CreateCategoryHandler::class)('T-shirt', variants: ['A4'])->id());
-        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Tirage', $this->print, 1_500, ['A4', 'A3']))->id();
-        $design = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Rivière', null, null, [$format]));
+        $design = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Rivière', null, null, [$this->print]));
         self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice(
             'A4',
             2_500,
@@ -95,10 +91,8 @@ final class CategoryVariantsTest extends KernelTestCase
         $products = array_column(self::getContainer()->get(ListProductsHandler::class)(), 'variants', 'name');
         self::assertSame(['Grand', 'A3'], $products['Forêt']);
         self::assertSame(['A4'], $products['T-shirt']);
-        self::assertSame(['Grand', 'A3'], self::getContainer()->get(ListFormatsHandler::class)()[0]->variants);
         $rendition = self::getContainer()->get(GetDesignHandler::class)($design)->renditions[0];
-        self::assertSame(['Grand', 'A3'], $rendition['variants']);
-        self::assertSame(['id' => $format, 'name' => 'Tirage', 'categoryId' => $this->print, 'categoryName' => 'Print', 'prefixesNames' => true], $rendition['format']);
+        self::assertSame(['Grand', 'A3'], array_column($rendition['formats'], 'name'));
         self::assertSame(['Print · Grand', 'Print Forêt · Grand'], DiscountRules::names(self::getContainer()->get(ListDiscountRulesHandler::class)()[0]));
         self::assertSame(['Grand' => 4, 'A3' => 0], self::stock($forest));
         self::assertSame(['A4' => 2], self::stock($shirt));
@@ -184,10 +178,9 @@ final class CategoryVariantsTest extends KernelTestCase
     public function testAVariantStillUsedCannotBeDropped(): void
     {
         $card = (string) self::getContainer()->get(CreateCategoryHandler::class)('Carte', variants: ['A6', 'A5', 'Carré', 'Rond', 'A4'])->id();
-        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Carte postale', $card, 250, ['A6']))->id();
-        $design = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Rivière', null, null, [$format]));
+        $design = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Rivière', null, null, [$card]));
         $rendition = self::getContainer()->get(GetDesignHandler::class)($design)->renditions[0]['id'];
-        self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($design, $rendition, 'Rivière', 250, ['A5']));
+        self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($design, $rendition, 'Rivière', ['A6' => 250, 'A5' => 250]));
         self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('Cartes carrées', 1_000, DiscountRules::category($card, 2, 'Carré')));
         self::createProduct('Forêt', 250, 50, ['A4'], $card);
         $update = self::getContainer()->get(UpdateCategoryHandler::class);

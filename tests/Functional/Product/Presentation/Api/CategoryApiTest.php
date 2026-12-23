@@ -92,7 +92,7 @@ final class CategoryApiTest extends WebTestCase
         $client->jsonRequest('PUT', "/api/categories/$print", ['name' => 'Print', 'color' => '#5b7f3a', 'variants' => ['A3']]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('The variant “A4” is still used by products, formats or discounts: remove it from them first.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+        self::assertSame('The variant “A4” is still used by products, designs or discounts: remove it from them first.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
         self::assertSame(['A4', 'A3'], Json::at(self::categories($client), 0, 'variants'));
     }
 

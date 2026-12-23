@@ -41,6 +41,11 @@ final class VariantLabel
         return $format.self::SEPARATOR;
     }
 
+    public static function optionSuffix(string $option): string
+    {
+        return self::SEPARATOR.$option;
+    }
+
     public static function isCombination(string $label): bool
     {
         return str_contains($label, self::SEPARATOR);
@@ -108,6 +113,14 @@ final class VariantLabel
     }
 
     /**
+     * @param list<string> $formats
+     */
+    public static function hasOption(string $label, string $option, array $formats): bool
+    {
+        return self::same(self::split($label, $formats)[1], $option);
+    }
+
+    /**
      * @param list<string> $labels
      */
     public static function held(array $labels, string $part): ?string
@@ -152,14 +165,18 @@ final class VariantLabel
      *
      * @return list<string>
      */
-    public static function renamed(array $labels, string $from, string $to): array
+    public static function renamed(array $labels, string $from, string $to, VariantSide $side): array
     {
-        return array_map(static function (string $label) use ($from, $to): string {
+        return array_map(static function (string $label) use ($from, $to, $side): string {
             if (self::same($label, $from)) {
                 return $to;
             }
+            [$format, $option] = self::split($label, []);
+            if (null === $format || null === $option || !self::same(VariantSide::Format === $side ? $format : $option, $from)) {
+                return $label;
+            }
 
-            return self::hasFormat($label, $from) ? self::formatPrefix($to).self::split($label, [])[1] : $label;
+            return VariantSide::Format === $side ? self::formatPrefix($to).$option : self::formatPrefix($format).$to;
         }, $labels);
     }
 }

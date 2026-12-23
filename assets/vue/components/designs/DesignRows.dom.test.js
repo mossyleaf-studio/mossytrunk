@@ -10,13 +10,12 @@ const design = (overrides = {}) => ({
     name: 'Lichen',
     status: 'in_progress',
     current: true,
+    readyToValidate: false,
     validatedAt: '2026-05-01T10:00:00+00:00',
-    adaptationsDone: 0,
-    adaptationsTotal: 0,
     renditions: [],
     ...overrides,
 });
-const declined = (done, total) => ({ adaptationsDone: done, adaptationsTotal: total, renditions: [{ id: 'x', format: { name: 'Affiche' } }, { id: 'y', format: { name: 'Sticker' } }] });
+const declined = { readyToValidate: true, renditions: [{ id: 'x', category: { name: 'Affiche' } }, { id: 'y', category: { name: 'Sticker' } }] };
 
 let host;
 let opened;
@@ -36,37 +35,34 @@ const bodyRows = () => [...host.querySelectorAll('tbody tr')];
 afterEach(() => host.remove());
 
 describe('DesignRows', () => {
-    it('says a design without rendition is not declined yet, once, with no format and no bar', async () => {
+    it('says a design without rendition is not declined yet', async () => {
         await mountRows({ designs: [design()] });
 
-        expect(cells(bodyRows()[0])).toEqual(['Lichen', '', 'designs.notDeclined', 'designs.onBench']);
-        expect(host.querySelector('[role="progressbar"]')).toBeNull();
+        expect(cells(bodyRows()[0])).toEqual(['Lichen', '', 'designs.notDeclined']);
     });
 
-    it('shows the adaptations left with a bar and the formats', async () => {
-        await mountRows({ designs: [design(declined(1, 5))] });
+    it('lists the categories and says a declined design is ready', async () => {
+        await mountRows({ designs: [design(declined)] });
 
-        const [, formats, progress, state] = cells(bodyRows()[0]);
-        expect([formats, progress, state]).toEqual(['Affiche, Sticker', 'designs.workbench.remaining', 'designs.onBench']);
-        expect(host.querySelector('[role="progressbar"]')).not.toBeNull();
+        expect(cells(bodyRows()[0])).toEqual(['Lichen', 'Affiche, Sticker', 'designs.rows.ready']);
     });
 
-    it('is ready when every adaptation is done', async () => {
-        await mountRows({ designs: [design(declined(5, 5))] });
+    it('says on the bench while two products would share a name', async () => {
+        await mountRows({ designs: [design({ ...declined, readyToValidate: false })] });
 
-        expect(cells(bodyRows()[0]).slice(2)).toEqual(['designs.workbench.ready', 'designs.rows.ready']);
+        expect(cells(bodyRows()[0])[2]).toBe('designs.onBench');
     });
 
-    it('says set aside whatever the progress', async () => {
-        await mountRows({ designs: [design({ ...declined(5, 5), current: false })] });
+    it('says set aside even when ready', async () => {
+        await mountRows({ designs: [design({ ...declined, current: false })] });
 
-        expect(cells(bodyRows()[0]).slice(2)).toEqual(['designs.workbench.ready', 'designs.setAside']);
+        expect(cells(bodyRows()[0])[2]).toBe('designs.setAside');
     });
 
-    it('says when a validated design was released and shows no progress for it', async () => {
-        await mountRows({ designs: [design({ ...declined(5, 5), status: 'validated' })] });
+    it('says when a validated design was released', async () => {
+        await mountRows({ designs: [design({ ...declined, status: 'validated' })] });
 
-        expect(cells(bodyRows()[0]).slice(2)).toEqual(['', 'designs.validatedOn']);
+        expect(cells(bodyRows()[0])[2]).toBe('designs.validatedOn');
     });
 
     it('lists the collections as bands of one table and opens one from its name', async () => {

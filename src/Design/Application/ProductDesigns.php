@@ -21,6 +21,23 @@ final readonly class ProductDesigns
         }
         $collection = $design->collection();
 
-        return new ProductDesign((string) $design->id(), $design->name(), null === $collection ? null : CollectionLabel::of($collection));
+        return new ProductDesign((string) $design->id(), $design->name(), null === $collection ? null : CollectionLabel::of($collection), $design->variants()->activeLabels());
+    }
+
+    /**
+     * @param list<Ulid> $productIds
+     *
+     * @return array<string, list<string>>
+     */
+    public function variantsOf(array $productIds): array
+    {
+        $variants = [];
+        foreach ($this->designs->declinedInto($productIds) as $design) {
+            foreach ($design->productIds() as $productId) {
+                $variants[(string) $productId] = $design->variants()->activeLabels();
+            }
+        }
+
+        return $variants;
     }
 }

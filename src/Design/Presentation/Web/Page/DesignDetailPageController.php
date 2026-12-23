@@ -20,6 +20,6 @@ final readonly class DesignDetailPageController
 
     public function __invoke(string $id): Response
     {
-        return $this->page->render('DesignDetailPage', 'design', ['designId' => $id], preload: ["/api/designs/$id", '/api/formats', '/api/designs', '/api/categories', "/api/designs/$id/release"]);
+        return $this->page->render('DesignDetailPage', 'design', ['designId' => $id], preload: ["/api/designs/$id", '/api/designs', '/api/categories', "/api/designs/$id/release"]);
     }
 }

@@ -15,7 +15,7 @@ export const DESIGN_SCOPES = { all: '', standalone: 'none' };
 export const isValidated = (design: Design) => design.status === 'validated';
 const onBench = (design: Design) => design.current && !isValidated(design);
 const benchFirst = (a: Design, b: Design) => Number(onBench(b)) - Number(onBench(a));
-const words = (design: Design, collection: DesignCollection | null) => normalize([design.name, collection?.name ?? '', ...design.renditions.map((rendition) => rendition.format.name)].join(' '));
+const words = (design: Design, collection: DesignCollection | null) => normalize([design.name, collection?.name ?? '', ...design.renditions.map((rendition) => rendition.category.name)].join(' '));
 
 export function useDesignFilters(board: Ref<DesignBoard | null>) {
     const search = queryText('q');

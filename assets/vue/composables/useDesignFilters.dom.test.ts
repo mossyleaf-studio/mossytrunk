@@ -14,8 +14,8 @@ const design = (id: string, overrides: Partial<Design> = {}): Design => ({
     readyToValidate: false,
     collection: null,
     validatedAt: null,
-    adaptationsDone: 0,
-    adaptationsTotal: 0,
+    variants: [],
+    archivedVariants: [],
     renditions: [],
     ...overrides,
 });

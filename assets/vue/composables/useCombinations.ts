@@ -30,10 +30,11 @@ export function useCombinations() {
     });
     const combined = computed(() => formats.value.length > 0 && options.value.length > 0);
 
-    function reset(held: string[], known: string[]) {
+    function reset(held: string[], known: string[], declared: string[] = []) {
         const rank = (format: string) => known.findIndex((other) => sameVariant(other, format));
         formats.value = partsOf(held, known, 0).sort((a, b) => rank(a) - rank(b));
-        options.value = partsOf(held, known, 1);
+        const heldOptions = partsOf(held, known, 1);
+        options.value = formats.value.length > 0 ? [...heldOptions, ...declared.filter((option) => !within(heldOptions, option))] : heldOptions;
         extras.value = formats.value.length > 0 && options.value.length > 0 ? [...held] : [];
         unticked.value = [];
         unticked.value = choices.value.filter((choice) => !within(held, choice));

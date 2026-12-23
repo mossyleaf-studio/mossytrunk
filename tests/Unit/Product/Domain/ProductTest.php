@@ -16,6 +16,7 @@ use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\ReferenceTooLong;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\Reference;
+use App\Shared\Domain\VariantSide;
 use App\Tests\Support\Costs;
 use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestCategory;
@@ -237,5 +238,20 @@ final class ProductTest extends TestCase
 
         $product->restore();
         self::assertFalse($product->isArchived());
+    }
+
+    public function testAnArchivedVariantStaysOnTheProductButIsNoLongerOffered(): void
+    {
+        $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        $print->defineVariants(['15x15']);
+        $product = Product::create(TestWorkspace::get(), 'PRI-REN', 'Renard', Money::cents(500), $print, TestMoment::get(), ['15x15 · vert', '15x15 · rouge']);
+
+        $product->archiveVariant('Rouge', true);
+        self::assertSame([['15x15 · vert', '15x15 · rouge'], ['15x15 · vert']], [$product->variants(), $product->activeVariants()]);
+        $product->renameVariant('rouge', 'brique', VariantSide::Option);
+        self::assertSame(['15x15 · vert'], $product->activeVariants());
+
+        $product->archiveVariant('BRIQUE', false);
+        self::assertSame(['15x15 · vert', '15x15 · brique'], $product->activeVariants());
     }
 }

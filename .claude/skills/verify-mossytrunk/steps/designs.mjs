@@ -18,11 +18,16 @@ export default async ({ page, shot, fillDate, choose }) => {
         await shelf.waitFor();
         return shelf;
     };
-    const startDesign = async (shelf, name, format) => {
+    const addVariant = async (scope, variant) => {
+        await scope.getByRole('textbox', { name: 'Nouvelle variante' }).fill(variant);
+        await scope.getByRole('textbox', { name: 'Nouvelle variante' }).press('Enter');
+    };
+    const startDesign = async (shelf, name, category, variants = []) => {
         await shelf.getByRole('button', { name: 'Ajouter un design' }).click();
         const form = page.getByRole('dialog', { name: 'Nouveau design' }).locator('form');
         await form.getByLabel('Nom du design').fill(name);
-        await form.getByRole('button', { name: format, exact: true }).click();
+        await form.getByRole('button', { name: category, exact: true }).click();
+        for (const variant of variants) await addVariant(form, variant);
         await form.getByLabel('Notes').fill(`Verifie ${name}`);
         await shot(`new-design-${name}-filled`);
         await form.getByRole('button', { name: 'Commencer le design' }).click();
@@ -31,29 +36,9 @@ export default async ({ page, shot, fillDate, choose }) => {
         await said(`Design « ${name} » commencé.`);
         await shot(`new-design-${name}-saved`);
     };
-    const tick = async (rendition, adaptations) => {
-        const card = page.getByRole('article', { name: rendition });
-        for (const adaptation of adaptations) {
-            await card.getByRole('checkbox', { name: adaptation }).click();
-        }
-        await card.getByText('Prête').waitFor();
-    };
 
     await openDesigns();
     await shot('designs-page');
-
-    await page.getByRole('button', { name: 'Formats', exact: true }).click();
-    const formats = page.getByRole('dialog', { name: 'Formats' });
-    await formats.getByLabel('Nom du format').fill('Verify carte');
-    await choose(formats.getByRole('combobox', { name: 'Catégorie' }), 'Sticker');
-    await formats.getByLabel('Prix de vente').fill('3');
-    await formats.getByRole('textbox', { name: 'Nouvelle adaptation' }).fill('Marges 5 mm');
-    await formats.getByRole('textbox', { name: 'Nouvelle adaptation' }).press('Enter');
-    await shot('format-filled');
-    await formats.getByRole('button', { name: 'Ajouter le format' }).click();
-    await said('Format « Verify carte » enregistré.');
-    await shot('format-saved');
-    await formats.getByRole('button', { name: 'Fermer', exact: true }).click();
 
     await page.getByRole('button', { name: 'Nouvelle collection' }).click();
     const collection = page.getByRole('dialog', { name: 'Nouvelle collection' });
@@ -74,7 +59,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await said('Sortie de « Verify collection » planifiée.');
     await shot('collection-release-saved');
 
-    await startDesign(shelf, 'Verify Alpha', 'Sticker brillant');
+    await startDesign(shelf, 'Verify Alpha', 'Print', ['vert']);
     await page.getByText('Sortie de la collection Verify collection').waitFor();
     const designDay = inDays(50);
     await page.getByRole('button', { name: 'Planifier ce design à part' }).click();
@@ -86,29 +71,37 @@ export default async ({ page, shot, fillDate, choose }) => {
     await shot('design-release-saved');
     console.log(`proof: release days expected ${collectionDay} (collection) and ${designDay} (design)`);
 
-    await page.getByRole('button', { name: 'Verify carte', exact: true }).click();
-    await said('Décliné en « Verify carte ».');
-    const carte = page.getByRole('article', { name: 'Verify carte' });
-    await carte.getByRole('button', { name: /Modifier le produit/ }).click();
-    await carte.getByLabel('Nom du produit').fill('Verify Alpha carte');
+    await page.getByRole('button', { name: 'Sticker', exact: true }).click();
+    await said('Décliné en « Sticker ».');
+    const sticker = page.getByRole('article', { name: 'Sticker' });
+    await sticker.getByRole('button', { name: /Modifier le produit/ }).click();
+    await sticker.getByLabel('Nom du produit').fill('Verify Alpha sticker');
     await shot('rendition-filled');
-    await carte.getByRole('button', { name: 'Enregistrer la déclinaison' }).click();
-    await said('Déclinaison « Verify carte » enregistrée.');
+    await sticker.getByRole('button', { name: 'Enregistrer la déclinaison' }).click();
+    await said('Déclinaison « Sticker » enregistrée.');
     await shot('rendition-saved');
 
-    await tick('Sticker brillant', ['Détourage', 'Contour de découpe']);
-    await tick('Verify carte', ['Marges 5 mm']);
-    await shot('adaptations-ticked');
+    await addVariant(page, 'rouge');
+    await said('Variante « rouge » ajoutée.');
+    await shot('variant-added');
     await page.getByRole('button', { name: "Sortir de l'atelier" }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: /^Créer \d+ produits?$/ }).click();
     await said('2 produits créés');
     await page.getByRole('link', { name: 'Voir le produit' }).first().waitFor();
     await shot('design-validated');
 
+    await addVariant(page, 'bleu');
+    await said('Variante « bleu » ajoutée.');
+    await page.getByRole('button', { name: 'Archiver bleu' }).click();
+    await said('Variante « bleu » archivée.');
+    await shot('variant-archived');
+    await page.getByRole('button', { name: 'Retirer bleu' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer bleu' }).click();
+    await said('Variante « bleu » retirée.');
+    await shot('variant-removed');
+
     shelf = await openShelf();
-    await startDesign(shelf, 'Verify Beta', 'Sticker mat');
-    await tick('Sticker mat', ['Détourage', 'Contour de découpe', 'Contraste renforcé']);
-    await shot('beta-ticked');
+    await startDesign(shelf, 'Verify Beta', 'Sticker');
 
     shelf = await openShelf();
     await shot('collection-ready');

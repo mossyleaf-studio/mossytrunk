@@ -1,25 +1,12 @@
 import type { Cents } from '../composables/cents.ts';
 
-export interface Format {
-    id: string;
-    name: string;
-    categoryId: string;
-    categoryName: string;
-    sellingPrice: Cents;
-    variants: string[];
-    adaptations: string[];
-}
-
 export interface Rendition {
     id: string;
-    format: { id: string; name: string; categoryId: string; categoryName: string; prefixesNames: boolean };
+    category: { id: string; name: string; prefixesNames: boolean };
     productName: string;
     displayName: string;
     sellingPrice: Cents;
-    variants: string[];
-    adaptations: string[];
-    doneAdaptations: string[];
-    ready: boolean;
+    formats: Array<{ name: string; price: Cents }>;
     productId: string | null;
 }
 
@@ -32,8 +19,8 @@ export interface Design {
     readyToValidate: boolean;
     collection: { id: string; name: string } | null;
     validatedAt: string | null;
-    adaptationsDone: number;
-    adaptationsTotal: number;
+    variants: string[];
+    archivedVariants: string[];
     renditions: Rendition[];
 }
 

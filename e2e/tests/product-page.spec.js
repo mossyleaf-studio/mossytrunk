@@ -1,6 +1,5 @@
 import { test, expect } from './support/test.js';
 import { fillDate } from './support/date.js';
-import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
 import { createProduct, createCategory, restock } from './support/api.js';
 
@@ -52,28 +51,19 @@ test('fix an imported selling price and date it, then record the price it had be
 });
 
 test('an existing product gets its design, then a new rendition becomes a new product', async ({ page, request }) => {
-    const glossy = unique('Brillant');
-    const card = unique('Carte');
-    const glossyCategory = await createCategory(request, unique('Brillant'));
-    const cardCategory = await createCategory(request, unique('Carte'));
-    for (const [name, categoryId, adaptations] of [[glossy, glossyCategory.id, []], [card, cardCategory.id, ['Marges 5 mm']]]) {
-        expect((await request.post('/api/formats', { data: { name, categoryId, sellingPrice: 300, adaptations } })).status()).toBe(201);
-    }
+    const card = await createCategory(request, unique('Carte'), { usualPrices: { '': 300 } });
     const product = await createProduct(request, { name: unique('Héron'), sellingPrice: 450 });
 
     await page.goto(`/products/${product.id}`);
     const design = page.getByRole('region', { name: 'Design' });
     await design.getByRole('button', { name: 'Créer son design' }).click();
-    await choose(page, design.getByRole('combobox', { name: 'Format' }), `${glossy} (${glossyCategory.name})`);
     await design.getByRole('button', { name: 'Créer le design' }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: product.name })).toBeVisible();
-    await expect(page.getByRole('article', { name: glossy }).getByRole('link', { name: 'Voir le produit' })).toBeVisible();
+    await expect(page.getByRole('article', { name: product.category.name }).getByRole('link', { name: 'Voir le produit' })).toBeVisible();
 
-    await page.getByRole('button', { name: card }).click();
-    const rendition = page.getByRole('article', { name: card });
-    await rendition.getByRole('checkbox').click();
-    await expect(rendition).toContainText('Prête');
+    await page.getByRole('button', { name: card.name }).click();
+    const rendition = page.getByRole('article', { name: card.name });
     await page.getByRole('button', { name: 'Créer les nouveaux produits' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Créer 1 produit' }).click();
 

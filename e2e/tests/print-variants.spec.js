@@ -6,46 +6,32 @@ import { unique } from './support/unique.js';
 import { createEvent, createCategory } from './support/api.js';
 
 test('a design drops A4 from its Print rendition, and a discount on A3 prints only applies to A3 lines', async ({ page, request }) => {
-    const printCategory = await createCategory(request, unique('Print'), { variants: ['A5', 'A4', 'A3'] });
-    const format = unique('Tirage');
+    const printCategory = await createCategory(request, unique('Print'), { variants: ['A5', 'A4', 'A3'], usualPrices: { A5: 2000, A4: 2000, A3: 2000 } });
     const design = unique('Clairière');
     const rule = unique('10 % sur les prints A3');
     const event = await createEvent(request);
 
     await page.goto('/designs');
-    await page.getByRole('button', { name: 'Formats' }).click();
-    const formats = page.getByRole('dialog', { name: 'Formats' });
-    await formats.getByLabel('Nom du format').fill(format);
-    await choose(page, formats.getByRole('combobox', { name: 'Catégorie', exact: true }), printCategory.name);
-    await formats.getByLabel('Prix de vente').fill('20');
-    const offered = formats.getByRole('group', { name: 'Variantes proposées' });
-    for (const variant of ['A5', 'A4', 'A3']) {
-        await offered.getByRole('button', { name: variant, exact: true }).click();
-    }
-    await formats.getByRole('button', { name: 'Ajouter le format' }).click();
-    await expect(formats.getByRole('listitem').filter({ hasText: format })).toContainText('A5, A4, A3');
-    await formats.getByRole('button', { name: 'Fermer' }).click();
-
     await page.getByRole('button', { name: 'Nouveau design' }).click();
     const designForm = page.getByRole('dialog', { name: 'Nouveau design' }).locator('form');
     await designForm.getByLabel('Nom du design').fill(design);
-    await designForm.getByRole('button', { name: format }).click();
+    await designForm.getByRole('button', { name: printCategory.name }).click();
     await designForm.getByRole('button', { name: 'Commencer le design' }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: design })).toBeVisible();
-    const card = page.getByRole('article', { name: format });
+    const card = page.getByRole('article', { name: printCategory.name });
     await card.getByRole('button', { name: /Modifier le produit/ }).click();
     const a4 = card.getByRole('button', { name: 'A4', exact: true });
     await expect(a4).toHaveAttribute('aria-pressed', 'true');
     await a4.click();
     await expect(a4).toHaveAttribute('aria-pressed', 'false');
     await card.getByRole('button', { name: 'Enregistrer la déclinaison' }).click();
-    await expect(page.getByTestId('toast').last()).toContainText(`Déclinaison « ${format} » enregistrée.`);
+    await expect(page.getByTestId('toast').last()).toContainText(`Déclinaison « ${printCategory.name} » enregistrée.`);
 
     await page.getByRole('button', { name: "Sortir de l'atelier" }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Créer 1 produit' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('1 produit créé');
-    await expect(card).toContainText('A5 / A3');
+    await expect(card).toContainText('A5, A3');
 
     const product = (await (await request.get('/api/products')).json()).find((candidate) => candidate.name === design);
     expect(product.categoryId).toBe(printCategory.id);

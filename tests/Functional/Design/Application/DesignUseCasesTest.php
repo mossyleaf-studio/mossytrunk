@@ -10,42 +10,42 @@ use App\Design\Application\AttachProductToDesign\AttachProductToDesignHandler;
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\CreateDesign\CreateDesignHandler;
-use App\Design\Application\CreateFormat\CreateFormat;
-use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\DeclineDesign\DeclineDesignHandler;
-use App\Design\Application\DeleteFormat\DeleteFormatHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Design\Application\DesignView;
 use App\Design\Application\GetDesign\GetDesignHandler;
 use App\Design\Application\ListDesigns\ListDesignsHandler;
-use App\Design\Application\TickAdaptation\TickAdaptationHandler;
-use App\Design\Application\UpdateFormat\UpdateFormat;
-use App\Design\Application\UpdateFormat\UpdateFormatHandler;
 use App\Design\Application\ValidateCollection\ValidateCollectionHandler;
 use App\Design\Application\ValidateDesign\ValidateDesignHandler;
 use App\Design\Application\WithdrawRendition\WithdrawRenditionHandler;
 use App\Design\Application\WorkOnCollection\WorkOnCollectionHandler;
 use App\Design\Application\WorkOnDesign\WorkOnDesignHandler;
 use App\Design\Domain\DesignCollectionRepository;
-use App\Design\Domain\Exception\AdaptationsPending;
-use App\Design\Domain\Exception\FormatInUse;
 use App\Design\Domain\Exception\ProductAlreadyDesigned;
-use App\Design\Domain\FormatRepository;
 use App\Identity\Domain\User;
 use App\Product\Application\CreateCategory\CreateCategoryHandler;
+use App\Product\Application\DeleteCategory\DeleteCategoryHandler;
 use App\Product\Application\GetProduct\GetProductHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
+use App\Product\Application\Variants\RenameCategoryVariantHandler;
 use App\Product\Domain\CategoryRepository;
+use App\Product\Domain\Exception\CategoryStillUsed;
+use App\Product\Domain\Exception\VariantChoiceMissing;
 use App\Tests\Support\ActsAsUser;
+use App\Tests\Support\CreatesCategories;
 use App\Tests\Support\CreatesProducts;
+use App\Tests\Support\DomainExceptions;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
 
 final class DesignUseCasesTest extends KernelTestCase
 {
     use ActsAsUser;
+    use CreatesCategories;
     use CreatesProducts;
+
     private User $member;
     private string $print;
     private string $sticker;
@@ -53,47 +53,37 @@ final class DesignUseCasesTest extends KernelTestCase
     protected function setUp(): void
     {
         $this->member = self::actAsMemberOf();
-        $categories = self::getContainer()->get(CreateCategoryHandler::class);
-        $createFormat = self::getContainer()->get(CreateFormatHandler::class);
-        $this->print = (string) $createFormat(new CreateFormat('Tirage 15×15', (string) $categories('Print')->id(), 1_200, [], ['Recadrage carré']))->id();
-        $this->sticker = (string) $createFormat(new CreateFormat('Sticker brillant', (string) $categories('Sticker')->id(), 400, ['5 cm', '8 cm']))->id();
+        $this->print = self::createCategory('Print', ['15x15' => 500, '8x8' => 300]);
+        $this->sticker = self::createCategory('Sticker', ['' => 400]);
     }
 
-    public function testValidatingADesignCreatesOneProductPerRendition(): void
+    public function testAGreenAndRedDesignBecomesOneProductWithFourCombinationsAtTheFormatPrices(): void
     {
-        $designId = $this->design('Forêt');
-        $design = $this->view($designId);
-        $print = $design->renditions[0];
-        self::getContainer()->get(TickAdaptationHandler::class)($designId, $print['id'], 'Recadrage carré', true);
-        self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($designId, $design->renditions[1]['id'], 'Forêt', 450, ['8 cm']));
+        $designId = $this->design('Forêt', [$this->print], ['Vert', 'Rouge']);
+
+        self::assertSame(1, self::getContainer()->get(ValidateDesignHandler::class)($designId));
+        $this->clear();
+
+        $product = $this->product('Print Forêt');
+        self::assertSame(['15x15 · Vert', '15x15 · Rouge', '8x8 · Vert', '8x8 · Rouge'], $product->variants);
+        self::assertSame([['15x15', 500], ['8x8', 300]], array_map(static fn (array $format): array => [$format['name'], $format['price']], $product->formats));
+        self::assertSame([300, 'PRI-FOR'], [$product->sellingPrice, $product->reference]);
+        self::assertSame(['Vert', 'Rouge'], $product->designVariants);
+        self::assertSame('validated', $this->view($designId)->status);
+    }
+
+    public function testADesignWithoutVariantsBecomesOneProductPerCategoryInItsFormats(): void
+    {
+        $designId = $this->design('Forêt', [$this->print, $this->sticker]);
+        self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($designId, $this->view($designId)->renditions[0]['id'], 'Forêt', ['8x8' => 350]));
 
         self::assertSame(2, self::getContainer()->get(ValidateDesignHandler::class)($designId));
         $this->clear();
 
-        $design = $this->view($designId);
-        self::assertSame('validated', $design->status);
-        self::assertNotNull($design->renditions[0]['productId']);
-        $products = self::getContainer()->get(ListProductsHandler::class)();
-        $sticker = array_values(array_filter($products, static fn (ProductView $product): bool => 'Sticker Forêt' === $product->displayName))[0];
-        self::assertSame(450, $sticker->sellingPrice);
-        self::assertSame(['8 cm'], $sticker->variants);
-        self::assertSame('STI-FOR', $sticker->reference);
-        self::assertContains('Print Forêt', array_map(static fn (ProductView $product): string => $product->displayName, $products));
-    }
-
-    public function testADesignWithPendingAdaptationsIsNotValidated(): void
-    {
-        $designId = $this->design('Forêt');
-
-        try {
-            self::getContainer()->get(ValidateDesignHandler::class)($designId);
-            self::fail('Validation should have been refused.');
-        } catch (AdaptationsPending) {
-        }
-        $this->clear();
-
-        self::assertSame('in_progress', $this->view($designId)->status);
-        self::assertSame([], self::getContainer()->get(ListProductsHandler::class)());
+        $print = $this->product('Print Forêt');
+        self::assertSame([['8x8'], 350], [$print->variants, $print->sellingPrice]);
+        $sticker = $this->product('Sticker Forêt');
+        self::assertSame([[], 400, 'STI-FOR'], [$sticker->variants, $sticker->sellingPrice, $sticker->reference]);
     }
 
     public function testACollectionValidatesItsDesignsTogether(): void
@@ -114,7 +104,7 @@ final class DesignUseCasesTest extends KernelTestCase
     public function testDesignsAndCollectionsCanBeMarkedAsWorkInProgress(): void
     {
         $collectionId = (string) self::getContainer()->get(CreateCollectionHandler::class)('Sous-bois', null);
-        $designId = $this->design('Forêt');
+        $designId = $this->design('Forêt', [$this->print]);
 
         self::getContainer()->get(WorkOnDesignHandler::class)($designId, false);
         self::getContainer()->get(WorkOnCollectionHandler::class)($collectionId, false);
@@ -127,30 +117,28 @@ final class DesignUseCasesTest extends KernelTestCase
 
     public function testAnExistingProductGetsItsDesignThenANewRendition(): void
     {
-        $productId = self::createProduct('Héron', 400, 60, ['5 cm']);
+        $productId = self::createProduct('Héron', 400, 60, ['Or'], $this->sticker);
         $designProduct = self::getContainer()->get(DesignProductHandler::class);
 
-        $designId = (string) $designProduct($productId, $this->sticker);
+        $designId = (string) $designProduct($productId);
         $this->clear();
 
         self::assertSame(['id' => $designId, 'name' => 'Héron'], self::getContainer()->get(GetProductHandler::class)($productId)->design);
-        self::assertSame('validated', $this->view($designId)->status);
+        self::assertSame(['validated', ['Or']], [$this->view($designId)->status, $this->view($designId)->variants]);
 
         self::getContainer()->get(DeclineDesignHandler::class)($designId, $this->print);
-        $print = $this->view($designId)->renditions[1];
-        self::getContainer()->get(TickAdaptationHandler::class)($designId, $print['id'], 'Recadrage carré', true);
         self::assertSame(1, self::getContainer()->get(ValidateDesignHandler::class)($designId));
         $this->clear();
 
-        self::assertContains('Print Héron', array_map(static fn (ProductView $product): string => $product->displayName, self::getContainer()->get(ListProductsHandler::class)()));
+        self::assertSame(['15x15 · Or', '8x8 · Or'], $this->product('Print Héron')->variants);
         $this->expectException(ProductAlreadyDesigned::class);
-        $designProduct($productId, $this->print);
+        $designProduct($productId);
     }
 
     public function testWithdrawingTheLastPendingRenditionValidatesTheDesign(): void
     {
-        $productId = self::createProduct('Héron', 400, 60, ['5 cm']);
-        $designId = (string) self::getContainer()->get(DesignProductHandler::class)($productId, $this->sticker);
+        $productId = self::createProduct('Héron', 400, 60, [], $this->sticker);
+        $designId = (string) self::getContainer()->get(DesignProductHandler::class)($productId);
         $renditionId = (string) self::getContainer()->get(DeclineDesignHandler::class)($designId, $this->print);
 
         self::getContainer()->get(WithdrawRenditionHandler::class)($designId, $renditionId);
@@ -162,30 +150,31 @@ final class DesignUseCasesTest extends KernelTestCase
         self::assertNotNull($design->validatedAt);
     }
 
-    public function testAnExistingProductJoinsAnExistingDesign(): void
+    public function testAProductJoinsADesignWhichGainsItsVariants(): void
     {
-        $productId = self::createProduct('Héron', 1_200, 300);
-        $designId = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Mousse', null, null, [$this->sticker]));
+        $designId = $this->design('Mousse', [$this->sticker], ['Vert']);
+        self::getContainer()->get(ValidateDesignHandler::class)($designId);
+        $loose = self::createProduct('Héron', 500, 0, ['15x15 · vert', '15x15 · Ocre'], $this->print);
         $attach = self::getContainer()->get(AttachProductToDesignHandler::class);
 
-        self::assertSame($designId, (string) $attach($productId, $designId, $this->print));
+        self::assertSame($designId, (string) $attach($loose, $designId));
         $this->clear();
 
-        self::assertSame(['id' => $designId, 'name' => 'Mousse'], self::getContainer()->get(GetProductHandler::class)($productId)->design);
-        self::assertCount(2, $this->view($designId)->renditions);
-        $this->expectException(ProductAlreadyDesigned::class);
-        $attach($productId, $designId, $this->sticker);
+        self::assertSame(['Vert', 'Ocre'], $this->view($designId)->variants);
+        self::assertSame(['Vert', 'Ocre'], $this->product('Sticker Mousse')->variants);
+        self::assertSame(['id' => $designId, 'name' => 'Mousse'], self::getContainer()->get(GetProductHandler::class)($loose)->design);
+        self::assertSame([['name' => '15x15', 'price' => 500]], $this->view($designId)->renditions[1]['formats']);
     }
 
     public function testTheProductListShowsTheCollectionOfEachProductDesign(): void
     {
         $collectionId = (string) self::getContainer()->get(CreateCollectionHandler::class)('Sous-bois', null);
-        $heron = self::createProduct('Héron', 400, 60, ['5 cm']);
-        $aigrette = self::createProduct('Aigrette', 400, 60, ['5 cm']);
-        $loutre = self::createProduct('Loutre', 400, 60, ['5 cm']);
-        self::getContainer()->get(DesignProductHandler::class)($heron, $this->sticker, $collectionId);
-        self::getContainer()->get(DesignProductHandler::class)($aigrette, $this->sticker, $collectionId);
-        self::getContainer()->get(DesignProductHandler::class)($loutre, $this->sticker);
+        $heron = self::createProduct('Héron', 400, 60, [], $this->sticker);
+        $aigrette = self::createProduct('Aigrette', 400, 60, [], $this->sticker);
+        $loutre = self::createProduct('Loutre', 400, 60, [], $this->sticker);
+        self::getContainer()->get(DesignProductHandler::class)($heron, $collectionId);
+        self::getContainer()->get(DesignProductHandler::class)($aigrette, $collectionId);
+        self::getContainer()->get(DesignProductHandler::class)($loutre);
         $this->clear();
 
         $collections = [];
@@ -198,47 +187,60 @@ final class DesignUseCasesTest extends KernelTestCase
         self::assertSame([null, null], $collections['Loutre']);
     }
 
-    public function testTheVariantsOfFormatsAndRenditionsAreOfferedOnTheirCategory(): void
-    {
-        $format = self::getContainer()->get(FormatRepository::class)->get(Ulid::fromString($this->sticker));
-        $category = $format->category();
-        $designId = $this->design('Forêt');
-        $rendition = $this->view($designId)->renditions[1]['id'];
-
-        self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($designId, $rendition, 'Forêt', 450, ['8 CM', '12 cm']));
-        $this->clear();
-        self::assertSame(['5 cm', '8 cm', '12 cm'], self::getContainer()->get(CategoryRepository::class)->get($category->id())->variants());
-
-        self::getContainer()->get(UpdateFormatHandler::class)(new UpdateFormat($this->sticker, 'Sticker brillant', (string) $category->id(), 400, ['5 cm', '20 cm']));
-        $this->clear();
-        self::assertSame(['5 cm', '8 cm', '12 cm', '20 cm'], self::getContainer()->get(CategoryRepository::class)->get($category->id())->variants());
-    }
-
     public function testTheCollectionsOfProductsAreOnlyThoseOfTheWorkspace(): void
     {
         self::actAsMemberOf('Autre atelier');
         $category = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();
         $elsewhere = (string) Ulid::fromString(self::createProduct('Ailleurs', 400, categoryId: $category, reference: 'ELSEWHERE-STICKER'));
-        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $category, 400, [], []))->id();
-        self::getContainer()->get(DesignProductHandler::class)($elsewhere, $format, (string) self::getContainer()->get(CreateCollectionHandler::class)('Ailleurs', null));
+        self::getContainer()->get(DesignProductHandler::class)($elsewhere, (string) self::getContainer()->get(CreateCollectionHandler::class)('Ailleurs', null));
         self::assertArrayHasKey($elsewhere, self::getContainer()->get(DesignCollectionRepository::class)->byProduct());
         self::actAs($this->member);
 
         self::assertArrayNotHasKey($elsewhere, self::getContainer()->get(DesignCollectionRepository::class)->byProduct());
     }
 
-    public function testAFormatADesignIsDeclinedOnCannotBeDeleted(): void
+    public function testRenamingAFormatRenamesItOnRenditionsAndACategoryADesignUsesStays(): void
     {
-        $this->design('Forêt');
+        $designId = $this->design('Forêt', [$this->print]);
 
-        $this->expectExceptionObject(new FormatInUse('Tirage 15×15', 1));
+        self::getContainer()->get(RenameCategoryVariantHandler::class)($this->print, '8x8', 'Carré');
+        $this->clear();
 
-        self::getContainer()->get(DeleteFormatHandler::class)($this->print);
+        self::assertSame(['15x15', 'Carré'], array_column($this->view($designId)->renditions[0]['formats'], 'name'));
+        $this->expectExceptionObject(new CategoryStillUsed('Print', 0, 1));
+        self::getContainer()->get(DeleteCategoryHandler::class)($this->print);
     }
 
-    private function design(string $name): string
+    public function testARenditionWithoutAFormatOfItsCategoryIsNeitherSavedNorValidated(): void
     {
-        return (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign($name, null, null, [$this->print, $this->sticker]));
+        $designId = $this->design('Forêt', [$this->print]);
+        $renditionId = $this->view($designId)->renditions[0]['id'];
+
+        DomainExceptions::assertThrown(new VariantChoiceMissing('Print Forêt', 'Print'), static fn () => self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($designId, $renditionId, 'Forêt', ['A0' => 100])));
+
+        $loose = $this->design('Mousse', [$this->sticker]);
+        self::getContainer()->get(CategoryRepository::class)->get(Ulid::fromString($this->sticker))->defineVariants(['mat']);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->clear();
+
+        DomainExceptions::assertThrown(new VariantChoiceMissing('Sticker Mousse', 'Sticker'), static fn () => self::getContainer()->get(ValidateDesignHandler::class)($loose));
+    }
+
+    /**
+     * @param list<string> $categoryIds
+     * @param list<string> $variants
+     */
+    private function design(string $name, array $categoryIds, array $variants = []): string
+    {
+        $designId = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign($name, null, null, $categoryIds, $variants));
+        $this->clear();
+
+        return $designId;
+    }
+
+    private function product(string $displayName): ProductView
+    {
+        return array_column(self::getContainer()->get(ListProductsHandler::class)(), null, 'displayName')[$displayName];
     }
 
     private function view(string $designId): DesignView

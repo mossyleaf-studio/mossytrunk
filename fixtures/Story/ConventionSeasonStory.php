@@ -13,7 +13,7 @@ use App\Commission\Domain\Customer;
 use App\Commission\Domain\CustomerKind;
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignCollection;
-use App\Design\Domain\Format;
+use App\Design\Domain\DesignVariants;
 use App\Discount\Application\DiscountTargets;
 use App\Discount\Domain\BasketLine;
 use App\Discount\Domain\ConditionSpec;
@@ -100,6 +100,9 @@ final class ConventionSeasonStory extends Story
         };
         $sticker = $category('Sticker', 'STI');
         $print = $category('Print', 'PRI');
+        $print->defineVariants(['A5', 'A4', 'A3']);
+        $print->priceUsually(['A5' => 1_200, 'A4' => 1_500, 'A3' => 2_000]);
+        $sticker->priceUsually(['' => 400]);
 
         $stickers = [
             $this->product('STI-MOUSSE', 'Mousse', 400, 60, category: $sticker),
@@ -324,19 +327,13 @@ final class ConventionSeasonStory extends Story
 
     private function designs(Category $sticker, Category $print, Product $moss, Event $upcoming): void
     {
-        $square = $this->format('Tirage 15×15', $print, 1_200, [], ['Recadrage carré', 'Fond perdu 3 mm', 'Profil couleur CMJN']);
-        $glossy = $this->format('Sticker brillant', $sticker, 400, [], ['Détourage', 'Contour de découpe']);
-        $this->format('Sticker mat', $sticker, 450, [], ['Détourage', 'Contour de découpe', 'Contraste renforcé']);
-
         $undergrowth = $this->persisted(DesignCollection::start($this->workspace, 'Sous-bois', 'Collection d\'automne : champignons, lichens, fougères.'));
         $lichen = $this->persisted(Design::start($this->workspace, 'Lichen', new \DateTimeImmutable(), $undergrowth, 'Palette vert-de-gris, texture papier.'));
-        $lichenPrint = $lichen->decline($square, new \DateTimeImmutable());
-        $lichen->tick($lichenPrint->id(), 'Recadrage carré', true);
-        $lichen->decline($glossy, new \DateTimeImmutable());
+        $lichen->declareVariants(DesignVariants::none()->with('Jour')->with('Nuit'));
+        $lichen->decline($print, new \DateTimeImmutable());
+        $lichen->decline($sticker, new \DateTimeImmutable());
         $cepe = $this->persisted(Design::start($this->workspace, 'Cèpe', new \DateTimeImmutable(), $undergrowth));
-        $cepeSticker = $cepe->decline($glossy, new \DateTimeImmutable());
-        $cepe->tick($cepeSticker->id(), 'Détourage', true);
-        $cepe->tick($cepeSticker->id(), 'Contour de découpe', true);
+        $cepe->decline($sticker, new \DateTimeImmutable());
 
         $steps = [
             new PlannedStep('Finaliser les fichiers', 0.5, perDesign: true),
@@ -350,16 +347,7 @@ final class ConventionSeasonStory extends Story
         $this->persisted(Release::ofCollection($this->workspace, $undergrowth->id(), null, $upcoming->id(), [$steps[0]->withDone(true), ...\array_slice($steps, 1)]));
 
         $this->persisted(Design::start($this->workspace, 'Héron', new \DateTimeImmutable(), null, 'Idée de la brocante de Lyon.'))->workOn(false);
-        $this->persisted(Design::start($this->workspace, $moss->name(), new \DateTimeImmutable(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $glossy->category()->offerVariants($moss->variants()), new \DateTimeImmutable('-30 days'));
-    }
-
-    /**
-     * @param list<string> $variants
-     * @param list<string> $adaptations
-     */
-    private function format(string $name, Category $category, int $selling, array $variants, array $adaptations): Format
-    {
-        return $this->persisted(Format::create($this->workspace, $name, $category, Money::cents($selling), $category->offerVariants($variants), $adaptations));
+        $this->persisted(Design::start($this->workspace, $moss->name(), new \DateTimeImmutable(), $undergrowth))->adopt($sticker, $moss->id(), $moss->name(), ['' => $moss->sellingPrice()->amount()], new \DateTimeImmutable('-30 days'));
     }
 
     /**

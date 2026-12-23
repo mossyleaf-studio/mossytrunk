@@ -64,6 +64,13 @@ final readonly class VariantCombinations
         return (new self([], $this->formats))->with(array_values(array_filter($others, static fn (string $other): bool => !VariantLabel::same($other, $part))));
     }
 
+    public function removingOption(string $option): self
+    {
+        $kept = array_values(array_filter($this->labels, fn (string $label): bool => !VariantLabel::hasOption($label, $option, $this->formats)));
+
+        return [] !== $kept ? new self($kept, $this->formats) : (new self([], $this->formats))->with($this->parts(0));
+    }
+
     /**
      * @param list<string> $labels
      */

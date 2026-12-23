@@ -163,7 +163,9 @@
         "summaryUnique": "produit unique",
         "summaryVariants": "{count} variante | {count} variantes",
         "formatPrice": "Prix de vente — {format}",
-        "formatChannelPrice": "Prix {channel} — {format}"
+        "formatChannelPrice": "Prix {channel} — {format}",
+        "designVariantsHint": "Les variantes viennent du design.",
+        "noDesignVariants": "Le design n'a pas de variante : elles se déclarent sur sa page."
     },
     "batch": {
         "addFormats": "Formats à ajouter",
@@ -268,17 +270,12 @@
         "removeConfirm": "Supprimer le prix"
     },
     "design": {
-        "openHint": "Ouvrir le design pour le décliner sur un autre format",
-        "intro": "Pas encore de design : créez-le pour décliner ce produit sur d'autres supports.",
+        "openHint": "Ouvrir le design pour le décliner dans une autre catégorie",
+        "intro": "Pas encore de design : créez-le pour décliner ce produit dans d'autres catégories.",
         "create": "Créer son design",
         "attach": "Rattacher à un design",
-        "noFormat": "Créez d'abord un format depuis la page {link}.",
-        "designsPage": "Créations",
         "design": "Design",
         "chooseDesign": "Choisir un design",
-        "format": "Format de ce produit",
-        "formatLabel": "Format",
-        "chooseFormat": "Choisir un format",
         "createSubmit": "Créer le design",
         "attachSubmit": "Rattacher"
     },
@@ -312,6 +309,7 @@
             "newLabel": "Nouveau nom de {variant}",
             "confirmRename": "Valider le nouveau nom de {variant}",
             "remove": "Retirer {variant}",
+            "removeMessage": "La variante « {variant} » sera retirée de tous les produits de ce design.",
             "duplicate": "La variante « {variant} » existe déjà.",
             "newVariant": "Nouvelle variante",
             "placeholder": "Ajouter une variante puis Entrée",

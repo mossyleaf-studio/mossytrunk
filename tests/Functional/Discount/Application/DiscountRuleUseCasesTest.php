@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Discount\Application;
 
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
-use App\Design\Application\CreateFormat\CreateFormat;
-use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\DeleteCollection\DeleteCollectionHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Design\Application\UpdateCollection\UpdateCollectionHandler;
@@ -191,13 +189,12 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
     public function testADiscountOnACategoryOfOneCollectionOnlyAppliesToItsProductsOfThatCollection(): void
     {
         $stickers = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();
-        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $stickers, 400, [], []))->id();
         $eeveeCollection = (string) self::getContainer()->get(CreateCollectionHandler::class)('Eevee', null);
         $eevee = self::createProduct('Évoli', 400, categoryId: $stickers);
         $sylveon = self::createProduct('Nymphali', 400, categoryId: $stickers);
         $mossy = self::createProduct('Mossy', 500, categoryId: $stickers);
-        self::getContainer()->get(DesignProductHandler::class)($eevee, $format, $eeveeCollection);
-        self::getContainer()->get(DesignProductHandler::class)($sylveon, $format, $eeveeCollection);
+        self::getContainer()->get(DesignProductHandler::class)($eevee, $eeveeCollection);
+        self::getContainer()->get(DesignProductHandler::class)($sylveon, $eeveeCollection);
         $rule = (string) self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition(
             '1 sticker Eevee : −1 €',
             [DiscountRules::anyOf(1, DiscountRules::categoryTarget($stickers, collectionId: $eeveeCollection))],

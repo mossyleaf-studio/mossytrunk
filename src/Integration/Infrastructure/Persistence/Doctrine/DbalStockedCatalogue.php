@@ -39,7 +39,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
             $key = SqlValue::string($row['id']);
             $headline = SqlValue::int($row['selling_price_cents']);
             $price = static fn (string $format): Money => Money::cents($onChannel[$key][mb_strtolower($format)] ?? $own[$key][mb_strtolower($format)] ?? $own[$key][''] ?? $headline);
-            $items = self::items(SqlValue::string($row['reference']), self::labels($row['variants']), self::labels($row['category_variants']), self::labels($row['archived_variants']), $stock[$id] ?? [], $price);
+            $items = self::items(SqlValue::string($row['reference']), self::labels($row['variants']), self::labels($row['category_variants']), self::labels($row['archived_variants']), self::labels($row['hidden_variants']), $stock[$id] ?? [], $price);
             if ([] !== $items) {
                 $stocked[] = new StockedProduct($id, SqlValue::string($row['reference']), SqlValue::string($row['name']), new StockedCategory(self::key($row['category_id']), SqlValue::string($row['category_name'])), self::displayName($row), self::lowest($items), $items, collection: $collections[$id] ?? null);
             }
@@ -55,7 +55,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
     {
         return $this->connection->fetchAllAssociative(
             <<<'SQL'
-                SELECT p.id, p.reference, p.name, p.variants, t.id AS category_id, t.name AS category_name, t.prefixes_names, t.variants AS category_variants, t.archived_variants, p.selling_price_cents
+                SELECT p.id, p.reference, p.name, p.variants, t.id AS category_id, t.name AS category_name, t.prefixes_names, t.variants AS category_variants, t.archived_variants, p.archived_variants AS hidden_variants, p.selling_price_cents
                 FROM product p
                 JOIN category t ON t.id = p.category_id
                 WHERE p.workspace_id = :workspace AND p.kind = 'article' AND p.archived_at IS NULL AND t.archived_at IS NULL
@@ -105,14 +105,16 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
      * @param list<string>                               $variants
      * @param list<string>                               $formats
      * @param list<string>                               $archived
+     * @param list<string>                               $hidden
      * @param list<array{variant: ?string, onHand: int}> $stock
      * @param \Closure(string): Money                    $price
      *
      * @return non-empty-list<StockedItem>|array{}
      */
-    private static function items(string $reference, array $variants, array $formats, array $archived, array $stock, \Closure $price): array
+    private static function items(string $reference, array $variants, array $formats, array $archived, array $hidden, array $stock, \Closure $price): array
     {
-        $active = array_values(array_filter($variants, static fn (string $label): bool => !array_any($archived, static fn (string $format): bool => VariantLabel::hasFormat($label, $format))));
+        $active = array_values(array_filter($variants, static fn (string $label): bool => !array_any($archived, static fn (string $format): bool => VariantLabel::hasFormat($label, $format))
+            && !array_any($hidden, static fn (string $option): bool => VariantLabel::hasOption($label, $option, $formats))));
         $offered = [] === $variants ? [null] : $active;
 
         return array_map(

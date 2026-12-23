@@ -12,6 +12,7 @@ use App\Product\Domain\Exception\VariantChoiceMissing;
 use App\Product\Domain\Exception\VariantRequired;
 use App\Product\Domain\ProductVariants;
 use App\Shared\Domain\Exception\EmptyVariant;
+use App\Shared\Domain\VariantSide;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
@@ -38,25 +39,25 @@ final class ProductVariantsTest extends TestCase
         $variants = ProductVariants::of(['A4', 'A3', 'A2']);
 
         self::assertSame(['A4', 'A2'], $variants->without(' a3 ')->labels());
-        self::assertSame(['A4 portrait', 'A3', 'A2'], $variants->renamed('a4', 'A4 portrait')->labels());
+        self::assertSame(['A4 portrait', 'A3', 'A2'], $variants->renamed('a4', 'A4 portrait', VariantSide::Option)->labels());
     }
 
     public function testRenamingRefusesAnEmptyLabelAndAnExistingOne(): void
     {
         $variants = ProductVariants::of(['Blue', 'Red']);
 
-        self::assertSame(['blue', 'Red'], $variants->renamed('Blue', 'blue')->labels());
-        self::assertSame(['Blue', 'Red'], $variants->renamed('Blue', 'Blue')->labels());
-        self::assertSame(['Blue', 'Red'], $variants->renamed('Green', 'blue')->labels());
-        self::assertSame(['Navy', 'Red'], $variants->renamed('Blue', ' Navy ')->labels());
+        self::assertSame(['blue', 'Red'], $variants->renamed('Blue', 'blue', VariantSide::Option)->labels());
+        self::assertSame(['Blue', 'Red'], $variants->renamed('Blue', 'Blue', VariantSide::Option)->labels());
+        self::assertSame(['Blue', 'Red'], $variants->renamed('Green', 'blue', VariantSide::Option)->labels());
+        self::assertSame(['Navy', 'Red'], $variants->renamed('Blue', ' Navy ', VariantSide::Option)->labels());
         try {
-            $variants->renamed('Red', ' blue ');
+            $variants->renamed('Red', ' blue ', VariantSide::Option);
             self::fail('a duplicate label was accepted');
         } catch (DuplicateVariant $refused) {
             self::assertSame((new DuplicateVariant('blue'))->getMessage(), $refused->getMessage());
         }
         $this->expectException(EmptyVariant::class);
-        $variants->renamed('Red', '  ');
+        $variants->renamed('Red', '  ', VariantSide::Option);
     }
 
     public function testReplacingStartsOverAndRefusesDuplicates(): void

@@ -56,6 +56,7 @@ export interface Product {
     kind: string;
     potential: ProductPotential;
     formats: ProductFormat[];
+    designVariants: string[] | null;
 }
 
 export interface ProductMovement {

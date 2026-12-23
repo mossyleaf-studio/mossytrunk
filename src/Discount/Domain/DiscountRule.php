@@ -14,6 +14,7 @@ use App\Discount\Domain\Exception\OnlyEligibleProduct;
 use App\Identity\Domain\Workspace;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\DiscountAction;
+use App\Shared\Domain\VariantSide;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -129,9 +130,9 @@ class DiscountRule
     /**
      * @param list<Ulid> $productIds
      */
-    public function renameVariant(Ulid $categoryId, array $productIds, string $from, string $to): void
+    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to, VariantSide $side): void
     {
-        $this->upkeep()->renameVariant($categoryId, $productIds, $from, $to);
+        $this->upkeep()->renameVariant($categoryId, $productIds, $from, $to, $side);
     }
 
     /**
@@ -183,11 +184,6 @@ class DiscountRule
         }
 
         return AppliedDiscount::granted($this->name, $this->id, $this->action);
-    }
-
-    public function isManual(): bool
-    {
-        return $this->trigger->isManual();
     }
 
     public function trigger(): DiscountTrigger

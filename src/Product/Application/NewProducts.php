@@ -22,11 +22,13 @@ final readonly class NewProducts
     }
 
     /**
-     * @param list<string> $variants
+     * @param list<string>       $variants
+     * @param array<string, int> $formatPrices
      */
-    public function create(string $name, Money $sellingPrice, Category $category, array $variants = []): Product
+    public function create(string $name, Money $sellingPrice, Category $category, array $variants = [], array $formatPrices = []): Product
     {
         $product = Product::create($this->workspace->current(), $this->references->generate($category, $name), $name, $sellingPrice, $category, $this->clock->now(), $category->spellSold($variants));
+        $product->prices()->byFormat()->start($formatPrices);
         $this->products->add($product);
 
         return $product;

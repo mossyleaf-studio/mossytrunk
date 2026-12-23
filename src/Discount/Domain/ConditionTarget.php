@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Discount\Domain;
 
 use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\VariantSide;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -52,7 +53,7 @@ abstract class ConditionTarget
     /**
      * @param list<Ulid> $productIds
      */
-    abstract public function concerns(Ulid $categoryId, array $productIds): bool;
+    abstract public function concerns(?Ulid $categoryId, array $productIds): bool;
 
     abstract public function kind(): string;
 
@@ -86,10 +87,10 @@ abstract class ConditionTarget
         return true === $this->collectionId?->equals($collectionId);
     }
 
-    public function renameVariant(string $from, string $to): void
+    public function renameVariant(string $from, string $to, VariantSide $side): void
     {
         if (null !== $this->variant) {
-            $this->variant = VariantLabel::renamed([$this->variant], $from, $to)[0];
+            $this->variant = VariantLabel::renamed([$this->variant], $from, $to, $side)[0];
         }
     }
 

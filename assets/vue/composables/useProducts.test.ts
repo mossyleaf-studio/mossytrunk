@@ -9,13 +9,13 @@ const { useReferenceSuggestion } = await import('./useReferenceSuggestion.ts');
 
 describe('designProduct', () => {
     it('creates a design when no design is attached', () => {
-        useProductDesign().designProduct('p1', { formatId: 'g1', designId: null });
-        expect(api.post).toHaveBeenLastCalledWith('/api/products/p1/design', { formatId: 'g1' });
+        useProductDesign().designProduct('p1', { designId: null });
+        expect(api.post).toHaveBeenLastCalledWith('/api/products/p1/design', {});
     });
 
     it('attaches even when no design is chosen yet, so the API refuses it', () => {
-        useProductDesign().designProduct('p1', { formatId: 'g1', designId: '' });
-        expect(api.post).toHaveBeenLastCalledWith('/api/products/p1/attach-design', { designId: '', formatId: 'g1' });
+        useProductDesign().designProduct('p1', { designId: '' });
+        expect(api.post).toHaveBeenLastCalledWith('/api/products/p1/attach-design', { designId: '' });
     });
 });
 

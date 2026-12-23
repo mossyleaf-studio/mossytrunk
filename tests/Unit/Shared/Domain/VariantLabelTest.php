@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Shared\Domain;
 
 use App\Shared\Domain\Exception\VariantSeparatorRefused;
 use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\VariantSide;
 use PHPUnit\Framework\TestCase;
 
 final class VariantLabelTest extends TestCase
@@ -79,6 +80,17 @@ final class VariantLabelTest extends TestCase
         self::assertTrue(VariantLabel::contains('15x15 · vert', 'Vert', []));
         self::assertSame('15x15', VariantLabel::held(['15x15 · vert'], '15X15'));
         self::assertNull(VariantLabel::held(['15x15 · vert'], 'vert'));
-        self::assertSame(['Carré · vert', 'Carré', '8x8 · 15x15'], VariantLabel::renamed(['15x15 · vert', '15x15', '8x8 · 15x15'], '15X15', 'Carré'));
+        self::assertSame(['Carré · vert', 'Carré', '8x8 · 15x15'], VariantLabel::renamed(['15x15 · vert', '15x15', '8x8 · 15x15'], '15X15', 'Carré', VariantSide::Format));
+    }
+
+    public function testRenamingOneSideLeavesTheOtherAlone(): void
+    {
+        self::assertSame(['petit · mat', 'satin · brillant'], VariantLabel::renamed(['petit · mat', 'mat · brillant'], 'mat', 'satin', VariantSide::Format));
+        self::assertSame(['petit · satin', 'mat · brillant'], VariantLabel::renamed(['petit · mat', 'mat · brillant'], 'mat', 'satin', VariantSide::Option));
+    }
+
+    public function testRenamingAPartRenamesItInCombinations(): void
+    {
+        self::assertSame(['brique', '15x15 · brique', '8x8 · vert'], VariantLabel::renamed(['Rouge', '15x15 · rouge', '8x8 · vert'], 'rouge', 'brique', VariantSide::Option));
     }
 }

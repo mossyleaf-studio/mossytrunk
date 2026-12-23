@@ -304,11 +304,11 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "                ORDER BY o.placed_at DESC\n")))
         self.assertEqual([], self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "                ORDER BY o.placed_at DESC, o.id\n"))
         self.assertEqual([], self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "JSON_AGG(reference ORDER BY id)\n"))
-        finder = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineFormatRepository.php"
-        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, orderBy: ['name' => 'ASC']);\n")))
-        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, ['type' => $type], ['name' => 'ASC']);\n")))
-        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);\n"))
-        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, ['type' => $type], ['name' => 'ASC', 'id' => 'ASC']);\n"))
+        finder = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignCollectionRepository.php"
+        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(DesignCollection::class, orderBy: ['name' => 'ASC']);\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(DesignCollection::class, ['type' => $type], ['name' => 'ASC']);\n")))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(DesignCollection::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);\n"))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(DesignCollection::class, ['type' => $type], ['name' => 'ASC', 'id' => 'ASC']);\n"))
         self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Restock::class, ['supplierOrderId' => $id]);\n"))
         self.assertEqual([], self.restricted_in_repo("src/Planning/Application/RestockView.php", "BusinessTime::day($restock->orderBy($days)),\n"))
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
@@ -345,7 +345,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo("src/Sales/Domain/SalesChannel.php", public)))
         self.assertEqual(1, len(self.restricted_in_repo("src/Event/Domain/EventScheduler.php", "    public function ensureFree(DateRange $period): void\n")))
         self.assertEqual([], self.restricted_in_repo("src/Sales/Domain/SalesChannel.php", private))
-        self.assertEqual([], self.restricted_in_repo("src/Design/Domain/Rendition.php", "    public function assertAdapted(): void\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Design/Domain/Rendition.php", "    public function assertFormatChosen(): void\n"))
         self.assertEqual([], self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", public))
 
     def test_a_stored_shape_in_the_domain_is_a_value_object_or_a_doctrine_type(self):
@@ -1048,13 +1048,10 @@ class LocalRulesTest(unittest.TestCase):
         entry = self.configured("singleWriter", file="src/Product/Domain/Product.php")
         config = {"singleWriter": [entry]}
         path = entry["file"]
-        guarded = "function addVariant() { $this->variants = $this->variantSet()->with($v)->labels(); }\n"
+        writers = "".join("function %s() { $this->variants = $this->variants->with($v); }\n" % name for name in entry["writers"])
         sneaky = "function classify() { $this->variants[] = $v; }\n"
-        forgetful = "function removeVariant() { $this->variants = array_values($this->variants); }\n"
-        others = "".join("function %s() { $this->variants = $this->variantSet()->labels(); }\n" % name for name in entry["writers"] if name != "addVariant")
-        self.assertEqual([], self.repo("single-writer", [(path, guarded + others)], config))
-        self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + others + sneaky)], config)))
-        self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + others.replace("function removeVariant() { $this->variants = $this->variantSet()->labels(); }", forgetful.strip()))], config)))
+        self.assertEqual([], self.repo("single-writer", [(path, writers)], config))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, writers + sneaky)], config)))
 
     def test_the_units_on_hand_change_only_in_the_stock_item_moves(self):
         entry = self.configured("singleWriter", file="src/Stock/Domain/StockItem.php")

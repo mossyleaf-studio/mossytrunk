@@ -8,7 +8,6 @@ use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\NothingToValidate;
 use App\Identity\Domain\Workspace;
 use App\Product\Domain\Category;
-use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -51,6 +50,9 @@ class Design
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
+    #[ORM\Embedded(class: DesignVariants::class, columnPrefix: false)]
+    private DesignVariants $variants;
+
     /** @var Collection<int, Rendition> */
     #[ORM\OneToMany(targetEntity: Rendition::class, mappedBy: 'design', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
@@ -62,6 +64,7 @@ class Design
         $this->workspace = $workspace;
         $this->createdAt = $now;
         $this->renditions = new ArrayCollection();
+        $this->variants = DesignVariants::none();
         $this->describe($name, $collection, $notes);
     }
 
@@ -92,11 +95,12 @@ class Design
         $this->current = $current && !$this->isValidated();
     }
 
-    public function decline(Format $format, \DateTimeImmutable $now): Rendition
+    public function decline(Category $category, \DateTimeImmutable $now): Rendition
     {
-        $this->renditionSet()->assertNotDeclinedOn($format);
+        $this->renditionSet()->assertNotDeclinedOn($category);
 
-        $rendition = new Rendition($this, $format, $now);
+        $rendition = new Rendition($this, $category, $now);
+        $rendition->assertNoFormatAmong($this->variants->labels());
         $this->renditionSet()->add($rendition);
         $this->markInProgress();
 
@@ -104,14 +108,15 @@ class Design
     }
 
     /**
-     * @param list<string> $variants
+     * @param array<string, int> $prices
      */
-    public function adopt(Format $format, Ulid $productId, string $productName, Money $sellingPrice, array $variants, \DateTimeImmutable $at): Rendition
+    public function adopt(Category $category, Ulid $productId, string $productName, array $prices, \DateTimeImmutable $at): Rendition
     {
-        $this->renditionSet()->assertNotDeclinedOn($format);
+        $this->renditionSet()->assertNotDeclinedOn($category);
 
-        $rendition = new Rendition($this, $format, $at);
-        $rendition->adopt($productId, $productName, $sellingPrice, $variants);
+        $rendition = new Rendition($this, $category, $at);
+        $rendition->assertNoFormatAmong($this->variants->labels());
+        $rendition->adopt($productId, $productName, $prices);
         $this->renditionSet()->add($rendition);
         if ($this->renditionSet()->isComplete()) {
             $this->markValidated($at);
@@ -129,16 +134,11 @@ class Design
     }
 
     /**
-     * @param list<string> $variants
+     * @param array<string, int> $prices
      */
-    public function adjust(Ulid $renditionId, string $productName, Money $sellingPrice, array $variants): void
+    public function adjust(Ulid $renditionId, string $productName, array $prices): void
     {
-        $this->rendition($renditionId)->adjust($productName, $sellingPrice, $variants);
-    }
-
-    public function tick(Ulid $renditionId, string $adaptation, bool $done): void
-    {
-        $this->rendition($renditionId)->tick($adaptation, $done);
+        $this->rendition($renditionId)->adjust($productName, $prices);
     }
 
     /**
@@ -153,7 +153,7 @@ class Design
 
         $this->renditionSet()->assertDistinctNames();
         foreach ($pending as $rendition) {
-            $rendition->assertAdapted();
+            $rendition->assertFormatChosen();
         }
 
         $this->markValidated($validatedAt);
@@ -195,6 +195,25 @@ class Design
         $this->status = DesignStatus::Validated;
         $this->validatedAt = $at;
         $this->current = false;
+    }
+
+    public function declareVariants(DesignVariants $variants): void
+    {
+        $this->renditionSet()->assertNoFormatAmong(array_diff($variants->labels(), $this->variants->labels()));
+        $this->variants = $variants;
+    }
+
+    public function variants(): DesignVariants
+    {
+        return $this->variants;
+    }
+
+    /**
+     * @return list<Ulid>
+     */
+    public function productIds(): array
+    {
+        return $this->renditionSet()->productIds();
     }
 
     public function renameVariant(Category $category, string $from, string $to): void

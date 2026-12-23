@@ -45,9 +45,7 @@ final class MissingMoneyApiTest extends WebTestCase
 
         yield 'create product' => ['POST', '/api/products', ['name' => 'Sticker', 'categoryId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
         yield 'update product' => ['PUT', '/api/products/{ulid}', ['name' => 'Sticker', 'categoryId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
-        yield 'create format' => ['POST', '/api/formats', ['name' => 'Print', 'categoryId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
-        yield 'update format' => ['PUT', '/api/formats/{ulid}', ['name' => 'Print', 'categoryId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
-        yield 'adjust rendition' => ['PUT', '/api/designs/{ulid}/renditions/{ulid}', ['productName' => 'Print'], 'sellingPrice', self::SELLING_PRICE];
+        yield 'adjust rendition' => ['PUT', '/api/designs/{ulid}/renditions/{ulid}', ['productName' => 'Print'], 'formatPrices', self::SELLING_PRICE];
         yield 'restock' => ['POST', '/api/stock/restock', ['productId' => $ulid, 'quantity' => 1], 'totalPaid', self::PRICE_PAID];
         yield 'place supplier order' => ['POST', '/api/supplier-orders', self::supplierOrder(['quantity' => 1]), 'lines[0].totalPrice', self::PRICE_PAID];
         yield 'revise supplier order' => ['PUT', '/api/supplier-orders/{ulid}', self::supplierOrder(['quantity' => 1]), 'lines[0].totalPrice', self::PRICE_PAID];

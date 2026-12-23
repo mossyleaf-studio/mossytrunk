@@ -6,7 +6,6 @@
     "validatedOn": "Sorti de l'atelier le {date}",
     "page": {
         "title": "Créations",
-        "formats": "Formats",
         "newCollection": "Nouvelle collection",
         "editCollection": "Modifier la collection",
         "newDesign": "Nouveau design",
@@ -19,11 +18,9 @@
         "collectionCreated": "Collection « {name} » créée.",
         "collectionUpdated": "Collection « {name} » mise à jour.",
         "collectionValidated": "Collection « {name} » sortie de l'atelier : {count} produit créé. | Collection « {name} » sortie de l'atelier : {count} produits créés.",
-        "formatSaved": "Format « {name} » enregistré.",
         "removeCollection": "Supprimer la collection {name}",
         "removeCollectionMessage": "Les designs eux-mêmes ne sont pas supprimés.",
         "collectionRemoved": "Collection « {name} » supprimée.",
-        "formatRemoved": "Format « {name} » supprimé.",
         "removeCollectionConsequence": "{count} design passe dans « Sans collection » | {count} designs passent dans « Sans collection »",
         "removeCollectionConfirm": "Supprimer la collection",
         "validateTitle": "Sortir {name} de l'atelier ?",
@@ -40,9 +37,8 @@
         "validateMessage": "{products} : ces déclinaisons ne pourront plus changer.",
         "collection": "Collection {name}",
         "declineOn": "Décliner sur",
-        "noFormats": "Créez d'abord des formats depuis la page Créations.",
-        "allDeclined": "Décliné sur tous les formats.",
-        "noRenditions": "Choisissez les formats sur lesquels décliner ce design.",
+        "allDeclined": "Décliné dans toutes les catégories.",
+        "noRenditions": "Choisissez les catégories dans lesquelles décliner ce design.",
         "declined": "Décliné en « {name} ».",
         "withdrawn": "Déclinaison « {name} » retirée.",
         "adjusted": "Déclinaison « {name} » enregistrée.",
@@ -57,7 +53,8 @@
         "createTitle": "Créer les nouveaux produits de {name} ?",
         "validateConsequence": "{count} produit créé | {count} produits créés",
         "createConfirm": "Créer {count} produit | Créer {count} produits",
-        "renditions": "Déclinaisons"
+        "renditions": "Déclinaisons",
+        "noCategories": "Créez d'abord des catégories depuis la page Produits."
     },
     "collectionForm": {
         "name": "Nom",
@@ -67,20 +64,17 @@
     },
     "rendition": {
         "seeProduct": "Voir le produit",
-        "ready": "Prête",
-        "toAdapt": "{count} à adapter",
         "withdraw": "Retirer la déclinaison {name}",
-        "withdrawMessage": "Les adaptations cochées pour ce format seront perdues.",
+        "withdrawMessage": "Ses formats et ses prix seront perdus.",
         "withdrawProducedMessage": "« {product} » reste au catalogue, mais n'est plus rattaché à ce design.",
-        "checklist": "Adaptations {name}",
-        "noAdaptations": "Aucune adaptation demandée par ce format.",
-        "variants": "Variantes",
         "productName": "Nom du produit",
         "sellingPrice": "Prix de vente",
         "save": "Enregistrer la déclinaison",
         "withdrawConfirm": "Retirer la déclinaison",
         "becomes": "Deviendra",
-        "edit": "Modifier le produit {name}"
+        "edit": "Modifier le produit {name}",
+        "formats": "Formats",
+        "formatPrice": "Prix {format}"
     },
     "form": {
         "name": "Nom du design",
@@ -90,45 +84,20 @@
         "newCollectionName": "Nom de la nouvelle collection",
         "newCollectionPlaceholder": "Ex. Sous-bois",
         "declineOn": "Décliner sur",
-        "formats": "Formats",
         "notes": "Notes",
         "notesPlaceholder": "Idée, palette, références…",
         "start": "Commencer le design",
-        "save": "Enregistrer le design"
+        "save": "Enregistrer le design",
+        "categories": "Catégories",
+        "variants": "Variantes",
+        "variantsHint": "Couleurs ou dessins dans lesquels il existe, ex. Vert, Rouge."
     },
     "rows": {
         "empty": "Aucun design.",
         "name": "Nom",
-        "formats": "Formats",
         "status": "État",
         "ready": "Prêt",
-        "progress": "Avancement"
-    },
-    "formats": {
-        "empty": "Aucun format. Un format décrit un support (tirage 15×15, sticker brillant…) et ce qu'il faut adapter pour y poser un design.",
-        "toAdapt": "À adapter : {adaptations}",
-        "edit": "Modifier {name}",
-        "editTitle": "Modifier le format",
-        "newTitle": "Nouveau format",
-        "name": "Nom du format",
-        "namePlaceholder": "Tirage 15×15, Sticker mat…",
-        "category": "Catégorie",
-        "sellingPrice": "Prix de vente",
-        "variants": "Variantes proposées",
-        "adaptations": "Adaptations à faire",
-        "adaptationsHint": "À cocher sur chaque déclinaison.",
-        "newAdaptation": "Nouvelle adaptation",
-        "adaptationPlaceholder": "Fond perdu 3 mm, puis Entrée",
-        "adaptationItem": "l'adaptation",
-        "add": "Ajouter le format",
-        "remove": "Supprimer le format {name}",
-        "removeMessage": "Possible seulement si aucun design n'est décliné sur ce format.",
-        "removeConfirm": "Supprimer le format"
-    },
-    "workbench": {
-        "progress": "Adaptations de {name}",
-        "remaining": "{count} adaptation à faire | {count} adaptations à faire",
-        "ready": "Prêt à valider"
+        "categories": "Catégories"
     },
     "filters": {
         "status": "Statut des designs",
@@ -138,8 +107,8 @@
             "all": "Tous"
         },
         "count": "{count} motif | {count} motifs",
-        "search": "Rechercher un design, une collection, un format",
-        "placeholder": "Design, collection, format…"
+        "search": "Rechercher un design, une collection, une catégorie",
+        "placeholder": "Design, collection, catégorie…"
     },
     "index": {
         "label": "Collections",
@@ -156,5 +125,14 @@
             "validated": "Aucun design sorti de l'atelier ici.",
             "all": "Aucun design ici."
         }
+    },
+    "variants": {
+        "title": "Variantes",
+        "hint": "Sur tous les produits de ce design. Décochez sur un produit les combinaisons qu'il ne fait pas.",
+        "added": "Variante « {variant} » ajoutée.",
+        "renamed": "Variante renommée « {variant} ».",
+        "archived": "Variante « {variant} » archivée.",
+        "restored": "Variante « {variant} » rétablie.",
+        "removed": "Variante « {variant} » retirée."
     }
 }
