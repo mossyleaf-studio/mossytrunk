@@ -15,7 +15,7 @@ final readonly class ProductPayload
     /**
      * @param list<string>                   $variants
      * @param list<ChannelPriceEntryPayload> $channelPrices
-     * @param array<string, int>             $formatPrices
+     * @param array<string, ?int>            $formatPrices
      */
     public function __construct(
         #[Assert\NotBlank(message: 'name.required')]
@@ -48,6 +48,9 @@ final readonly class ProductPayload
         if (ProductKind::Supply !== ProductKind::tryFrom($this->kind) && null === $this->sellingPrice && [] === $this->formatPrices) {
             $context->buildViolation('sellingPrice.required')->atPath('sellingPrice')->addViolation();
         }
+        foreach (ProductKind::Supply === ProductKind::tryFrom($this->kind) ? [] : array_keys($this->formatPrices, null, true) as $format) {
+            $context->buildViolation('sellingPrice.required')->atPath(\sprintf('formatPrices[%s]', $format))->addViolation();
+        }
     }
 
     /**
@@ -61,6 +64,14 @@ final readonly class ProductPayload
     public function kind(): ProductKind
     {
         return ProductKind::from($this->kind);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function formatPrices(): array
+    {
+        return array_filter($this->formatPrices, is_int(...));
     }
 
     /**

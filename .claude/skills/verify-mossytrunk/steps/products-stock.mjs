@@ -38,6 +38,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await form.getByRole('textbox', { name: 'Nom', exact: true }).fill('Lierre');
     await form.getByLabel(mainPrice).fill('15');
     await form.getByRole('button', { name: 'A4', exact: true }).click();
+    await form.getByRole('spinbutton', { name: /^Prix .+ — A4 principal$/ }).fill('15');
     await form.getByRole('button', { name: 'Référence et stock' }).click();
     await form.getByLabel('Référence').fill('VERIFY-LIERRE');
     await form.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('3');

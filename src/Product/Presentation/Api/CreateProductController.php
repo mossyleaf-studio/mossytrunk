@@ -26,7 +26,7 @@ final class CreateProductController extends AbstractController
             $payload->reference,
             $payload->pricesByChannel(),
             $payload->kind(),
-            $payload->formatPrices,
+            $payload->formatPrices(),
         ));
 
         return $this->json(['id' => (string) $id], Response::HTTP_CREATED);

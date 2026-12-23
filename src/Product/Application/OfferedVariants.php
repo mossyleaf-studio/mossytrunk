@@ -10,11 +10,15 @@ use App\Shared\Domain\VariantLabel;
 
 final readonly class OfferedVariants
 {
+    public function __construct(private CategoryFormats $formats)
+    {
+    }
+
     public function add(Product $product, string $variant): string
     {
         $label = VariantLabel::clean($variant);
         $category = $product->category();
-        $added = VariantLabel::isCombination($label) ? $this->imported($label, $category) : $category->offerVariant($label);
+        $added = VariantLabel::isCombination($label) ? $this->imported($label, $category) : $this->offer($category, $label);
         $held = $product->variantNamed($added);
         if (null !== $held) {
             return $held;
@@ -28,15 +32,18 @@ final readonly class OfferedVariants
     {
         $category = $target->category();
         $isFormat = null !== VariantLabel::find($from->variants(), $variant);
-        $target->addVariant($isFormat ? $category->offerVariant($variant) : VariantLabel::sold($variant, $category->variants()));
+        $target->addVariant($isFormat ? $this->offer($category, $variant) : VariantLabel::sold($variant, $category->variants()));
     }
 
     public function classify(Product $product, Category $category): void
     {
-        foreach (VariantLabel::formatsOf($product->variants(), $product->category()->variants()) as $format) {
-            $category->offerVariant($format);
-        }
+        $this->formats->gaining($category, fn (): array => $category->offerVariants(VariantLabel::formatsOf($product->variants(), $product->category()->variants())));
         $product->classify($category);
+    }
+
+    private function offer(Category $category, string $variant): string
+    {
+        return $this->formats->gaining($category, fn (): string => $category->offerVariant($variant));
     }
 
     private function imported(string $label, Category $category): string

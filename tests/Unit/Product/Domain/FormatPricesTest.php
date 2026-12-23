@@ -78,6 +78,20 @@ final class FormatPricesTest extends TestCase
         self::assertCount(1, $print->prices()->history());
     }
 
+    public function testMovingToACategoryWithoutItsFormatsKeepsTheCheapestOnesPrices(): void
+    {
+        $print = $this->print();
+        $etsy = new Ulid();
+        $print->prices()->setOn($etsy, Money::cents(350), TestMoment::get(), '8x8');
+
+        $print->replaceVariants([]);
+        $print->classify(Category::create(TestWorkspace::get(), 'Carte', 'CAR'));
+        $print->prices()->byFormat()->align([], TestMoment::get());
+
+        self::assertSame([300], $this->amounts($print, ''));
+        self::assertSame(350, $print->prices()->on($etsy)->amount());
+    }
+
     public function testAFirstFormatInheritsTheHistoryAndAFurtherOneTakesItsUsualPrice(): void
     {
         $category = $this->category();

@@ -26,7 +26,12 @@ final class FormatPriceApiTest extends WebTestCase
 
         $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'categoryId' => $category, 'variants' => ['A4', 'A3'], 'formatPrices' => ['A3' => 1_200], 'channelPrices' => [['channelId' => $channel, 'format' => 'A3', 'price' => 1_300]]]);
         self::assertResponseStatusCodeSame(201);
-        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Lune', 'categoryId' => $category, 'variants' => ['A4', 'A3'], 'formatPrices' => ['A4' => 500, 'A3' => null]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('formatPrices[A3]', (string) $client->getResponse()->getContent());
+        self::assertMatchesRegularExpression('/The selling price is required|Le prix de vente est obligatoire/', (string) json_encode(Json::decode((string) $client->getResponse()->getContent()), \JSON_UNESCAPED_UNICODE));
+        $client->jsonRequest('GET', '/api/products');
+        $id = Json::string(Json::array(Json::decode((string) $client->getResponse()->getContent()), 0), 'id');
         $client->jsonRequest('POST', "/api/products/$id/prices", ['price' => 400, 'since' => '2020-01-01', 'format' => 'A4']);
         self::assertResponseStatusCodeSame(204);
         $client->jsonRequest('PUT', "/api/products/$id/channel-prices/$channel", ['price' => 550, 'format' => 'A4']);

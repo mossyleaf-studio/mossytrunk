@@ -42,7 +42,7 @@ final readonly class CreateProductHandler
 
         $product->assertVariantChosen();
         $usual = null === $command->sellingPriceCents && ProductKind::Article === $command->kind ? $category->usualPrices() : [];
-        $product->prices()->byFormat()->start([...$usual, ...$command->formatPrices]);
+        $product->prices()->byFormat()->start($command->formatPrices + $usual);
         $this->channelPricing->assign($product, $command->channelPrices);
         $this->products->add($product);
         $this->thresholds->alertBelow([$product], $command->lowStockThreshold);

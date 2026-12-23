@@ -23,6 +23,7 @@ use App\Product\Application\MoveVariant\MoveVariantHandler;
 use App\Product\Application\PriceCategory\PriceCategoryHandler;
 use App\Product\Application\RecordSellingPrice\RecordSellingPriceHandler;
 use App\Product\Application\SetChannelPrice\SetChannelPriceHandler;
+use App\Product\Application\UpdateCategory\UpdateCategoryHandler;
 use App\Product\Application\Variants\RenameCategoryVariantHandler;
 use App\Sales\Application\CreateChannel\CreateChannelHandler;
 use App\Sales\Domain\ChannelKind;
@@ -121,6 +122,66 @@ final class FormatPriceUseCasesTest extends KernelTestCase
         self::getContainer()->get(RenameCategoryVariantHandler::class)($this->category, '8x8', '9x9');
 
         self::assertSame(['15x15' => 500, '9x9' => 300], $this->pricesOf('Print Forêt'));
+    }
+
+    public function testFormatsNamedByNumbersKeepTheirOwnPrices(): void
+    {
+        $category = self::getContainer()->get(CreateCategoryHandler::class)('Chaussettes', variants: ['38', '40']);
+        self::getContainer()->get(PriceCategoryHandler::class)((string) $category->id(), self::bySize(450, 650));
+
+        self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Usuelles', null, ['38', '40'], (string) $category->id()));
+        self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Saisies', null, ['38', '40'], (string) $category->id(), formatPrices: self::bySize(500, 700)));
+
+        self::assertSame(self::bySize(450, 650), $this->pricesOf('Chaussettes Usuelles'));
+        self::assertSame(self::bySize(500, 700), $this->pricesOf('Chaussettes Saisies'));
+    }
+
+    public function testAVariantBecomingAFormatOfItsCategoryKeepsItsPricesAndChannelPrices(): void
+    {
+        $channel = (string) self::getContainer()->get(CreateChannelHandler::class)('Stand', ChannelKind::Market, null);
+        $category = (string) self::getContainer()->get(CreateCategoryHandler::class)('Tee')->id();
+        $tee = (string) self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Forêt', 2_000, ['S', 'M'], $category));
+        self::getContainer()->get(SetChannelPriceHandler::class)($tee, $channel, 2_500, '');
+
+        self::getContainer()->get(UpdateCategoryHandler::class)($category, 'Tee', '#5b7f3a', variants: ['S', 'M']);
+        self::getContainer()->get(RecordSellingPriceHandler::class)($tee, 1_500, '2020-01-01', 'S');
+
+        self::assertSame([
+            ['name' => 'S', 'price' => 2_000, 'channelPrices' => [$channel => 2_500]],
+            ['name' => 'M', 'price' => 2_000, 'channelPrices' => [$channel => 2_500]],
+        ], $this->view('Tee Forêt')->formats);
+    }
+
+    public function testAnImportKeepsALabelThatIsNoFormatAtTheSalesPrice(): void
+    {
+        self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
+        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']);
+        self::getContainer()->get(FakeSumUpGateway::class)->willReturn([ExternalSales::sumUp('TX-2', new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(1_300), [
+            ExternalSales::line('Lune', Money::cents(500), variant: '15x15', category: 'Print'),
+            ExternalSales::line('Lune', Money::cents(800), variant: 'A9 · vert', category: 'Print'),
+        ])]);
+
+        self::getContainer()->get(ImportSalesHandler::class)('sumup');
+
+        $order = self::getContainer()->get(GetOrderHandler::class)(self::getContainer()->get(ListOrdersHandler::class)()[0]->id);
+        self::assertSame([500, 800], array_column($order->lines, 'unitPrice'));
+        self::assertSame(['15x15' => 500], $this->pricesOf('Print Lune'));
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private static function bySize(int $small, int $large): array
+    {
+        return array_combine(self::sizes(), [$small, $large]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function sizes(): array
+    {
+        return ['38', '40'];
     }
 
     private function view(string $displayName): ProductView

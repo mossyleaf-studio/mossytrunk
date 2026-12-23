@@ -102,7 +102,7 @@ final readonly class FormatPrices
         if (!$this->history->exists(static fn (int $key, SellingPriceChange $change): bool => $change->isFor(''))) {
             $headline = $this->prices->headline();
             $history = $this->dated->all();
-            $kept = array_find($history, fn (SellingPriceChange $change): bool => $this->prices->current($change->format())->equals($headline)) ?? $history[0] ?? null;
+            $kept = array_find($history, fn (SellingPriceChange $change): bool => true === $this->dated->latest($change->format())?->price()->equals($headline)) ?? $history[0] ?? null;
             if (null !== $kept) {
                 $this->rename($kept->format(), '');
             }

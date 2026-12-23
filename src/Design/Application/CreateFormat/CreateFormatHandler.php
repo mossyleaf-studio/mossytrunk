@@ -8,6 +8,7 @@ use App\Design\Application\FormatAvailability;
 use App\Design\Domain\Format;
 use App\Design\Domain\FormatRepository;
 use App\Product\Application\CategoryChoice;
+use App\Product\Application\CategoryFormats;
 use App\Shared\Application\Transaction;
 use App\Shared\Application\WorkspaceContext;
 use App\Shared\Domain\Money;
@@ -18,6 +19,7 @@ final readonly class CreateFormatHandler
         private FormatRepository $formats,
         private FormatAvailability $availability,
         private CategoryChoice $categories,
+        private CategoryFormats $categoryFormats,
         private WorkspaceContext $workspace,
         private Transaction $transaction,
     ) {
@@ -28,7 +30,9 @@ final readonly class CreateFormatHandler
         $category = $this->categories->of($command->categoryId);
         $this->availability->assertNameFree($command->name);
 
-        $format = Format::create($this->workspace->current(), $command->name, $category, Money::cents($command->sellingPriceCents), $category->offerVariants($command->variants), $command->adaptations);
+        $variants = $this->categoryFormats->gaining($category, static fn (): array => $category->offerVariants($command->variants));
+
+        $format = Format::create($this->workspace->current(), $command->name, $category, Money::cents($command->sellingPriceCents), $variants, $command->adaptations);
         $this->formats->add($format);
         $this->transaction->saveChanges();
 

@@ -46,7 +46,7 @@ const fromProduct = (product) => ({
     formatPrices: {},
     variants: [...product.variants],
     lowStockThreshold: product.lowStockThreshold,
-    channelPrices: Object.fromEntries([['', { ...product.channelPrices }], ...product.formats.map((format) => [format.name, { ...format.channelPrices }])]),
+    channelPrices: Object.fromEntries((product.formats.length ? product.formats : [{ name: '', channelPrices: product.channelPrices }]).map((format) => [format.name, { ...format.channelPrices }])),
 });
 const combinations = useCombinations();
 const { formats, options, choices, combined } = combinations;
@@ -79,8 +79,15 @@ const priceRows = computed(() => (pricedFormats.value.length ? pricedFormats.val
     price: format === null ? sellingPrice.value : formatPrice(format),
     first: row * otherChannels.value.length,
 })));
-const channelPriceOf = (key, channelId) => form.channelPrices[key]?.[channelId] ?? null;
-const setChannelPrice = (key, channelId, price) => { form.channelPrices[key] = { ...form.channelPrices[key], [channelId]: price }; };
+const carriedKey = (key) => {
+    const held = props.product?.formats;
+    if (!held) return key;
+    if (!held.length) return '';
+    return key === '' ? [...held].sort((a, b) => a.price - b.price)[0].name : key;
+};
+const channelPricesOf = (key) => form.channelPrices[key] ?? form.channelPrices[carriedKey(key)];
+const channelPriceOf = (key, channelId) => channelPricesOf(key)?.[channelId] ?? null;
+const setChannelPrice = (key, channelId, price) => { form.channelPrices[key] = { ...channelPricesOf(key), [channelId]: price }; };
 const setPrice = (format, price) => {
     if (format === null) form.sellingPrice = price;
     else form.formatPrices[format] = price;
@@ -122,7 +129,7 @@ function onSubmit() {
             reference: form.reference.trim() === '' && !isEditing.value ? null : form.reference,
             kind: form.kind,
             sellingPrice: supply.value || pricedFormats.value.length ? null : sellingPrice.value,
-            formatPrices: Object.fromEntries(pricedFormats.value.map((format) => [format, formatPrice(format)]).filter(([, price]) => price !== null)),
+            formatPrices: Object.fromEntries(pricedFormats.value.map((format) => [format, formatPrice(format)])),
             variants: form.variants,
             lowStockThreshold: form.lowStockThreshold ?? 0,
             channelPrices: supply.value ? [] : priceRows.value.flatMap(({ format, key }) => otherChannels.value.map((channel) => ({ channelId: channel.id, format, price: channelPriceOf(key, channel.id) }))),

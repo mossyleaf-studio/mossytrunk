@@ -542,8 +542,7 @@
                 "src/Product/Application/*",
                 "src/Design/Application/UpdateFormat/UpdateFormatHandler.php",
                 "src/Design/Application/CreateFormat/CreateFormatHandler.php",
-                "src/Design/Application/DesignProduct/DesignProductHandler.php",
-                "src/Design/Application/AttachProductToDesign/AttachProductToDesignHandler.php",
+                "src/Design/Application/DeclinedFormats.php",
                 "src/Design/Application/AdjustRendition/AdjustRenditionHandler.php",
                 "fixtures/*",
                 "tests/*"
@@ -552,8 +551,7 @@
             "allowReasons": {
                 "src/Design/Application/UpdateFormat/UpdateFormatHandler.php": "the format's variants are offered to its type before describe(), as #100 moved it out of Design",
                 "src/Design/Application/CreateFormat/CreateFormatHandler.php": "the format's variants are offered to its type before it is created",
-                "src/Design/Application/DesignProduct/DesignProductHandler.php": "the product's variants are offered to the format's type before the design adopts them",
-                "src/Design/Application/AttachProductToDesign/AttachProductToDesignHandler.php": "the product's variants are offered to the format's type before the design adopts them",
+                "src/Design/Application/DeclinedFormats.php": "the product's variants are offered to the format's type before the design adopts them",
                 "src/Design/Application/AdjustRendition/AdjustRenditionHandler.php": "the rendition's variants are offered to the format's type before they are set",
                 "fixtures/*": "mock data builds products and formats outside any use case"
             }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Product\Application\UpdateCategory;
 
 use App\Product\Application\CategoryAvailability;
+use App\Product\Application\CategoryFormats;
 use App\Product\Application\Variants\VariantUsage;
 use App\Product\Domain\Category;
 use App\Product\Domain\CategoryCode;
@@ -19,6 +20,7 @@ final readonly class UpdateCategoryHandler
         private CategoryRepository $categories,
         private CategoryAvailability $availability,
         private VariantUsage $usage,
+        private CategoryFormats $formats,
         private Transaction $transaction,
     ) {
     }
@@ -60,7 +62,7 @@ final readonly class UpdateCategoryHandler
                 $this->usage->assertUnused($category, $variant);
             }
         }
-        $category->defineVariants($variants);
+        $this->formats->gaining($category, static fn () => $category->defineVariants($variants));
     }
 
     private function recode(Category $category, string $code): void
