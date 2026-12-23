@@ -17,12 +17,13 @@ import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },
+    variant: { type: String, default: undefined },
     submit: { type: Function, required: true },
 });
 const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
 
-const form = reactive({ variant: props.product.variants[0] ?? '', quantity: 1, totalPaid: null });
+const form = reactive({ variant: props.variant ?? props.product.variants[0] ?? '', quantity: 1, totalPaid: null });
 const { saving, errors, run } = useFormSubmit();
 
 const variantOptions = computed(() => props.product.variants.map((variant) => ({ value: variant, label: variant })));

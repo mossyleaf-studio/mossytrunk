@@ -13,6 +13,7 @@ import ContributionRatesForm from '../components/settings/ContributionRatesForm.
 import SettingsSections from '../components/settings/SettingsSections.vue';
 import DocumentSettingsForm from '../components/settings/DocumentSettingsForm.vue';
 import DocumentTemplates from '../components/settings/DocumentTemplates.vue';
+import DisplaySettings from '../components/settings/DisplaySettings.vue';
 import FormModal from '../components/ui/FormModal.vue';
 import type { ReferenceFormat } from '../types/referenceFormat.ts';
 import { firstError } from '../composables/loadErrors.ts';
@@ -117,6 +118,11 @@ onMounted(reload);
                     <BaseCard :title="t('settings.appearance.title')">
                         <p class="settings-page__intro">{{ t('settings.appearance.intro') }}</p>
                         <AppearanceSettings />
+                    </BaseCard>
+                </div>
+                <div id="display" class="settings-page__section" tabindex="-1">
+                    <BaseCard :title="t('settings.display.title')">
+                        <DisplaySettings />
                     </BaseCard>
                 </div>
             </div>

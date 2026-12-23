@@ -42,6 +42,9 @@ class User
     #[ORM\Column(length: 7, nullable: true)]
     private ?string $themeAccent = null;
 
+    #[ORM\Column(options: ['default' => false])]
+    private bool $newProductPage = false;
+
     private function __construct(Ulid $id, Email $email, Workspace $workspace, \DateTimeImmutable $now)
     {
         $this->id = $id;
@@ -105,6 +108,16 @@ class User
         }
 
         return Theme::of($this->themeBackground, $this->themeAccent);
+    }
+
+    public function turnNewProductPage(bool $on): void
+    {
+        $this->newProductPage = $on;
+    }
+
+    public function usesNewProductPage(): bool
+    {
+        return $this->newProductPage;
     }
 
     public function id(): Ulid

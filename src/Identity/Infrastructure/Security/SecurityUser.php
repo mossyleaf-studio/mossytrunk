@@ -19,12 +19,13 @@ final class SecurityUser implements UserInterface
         public readonly string $workspaceName,
         public readonly ?Language $language,
         public readonly ?Theme $theme,
+        public readonly bool $newProductPage,
     ) {
     }
 
     public static function fromUser(User $user): self
     {
-        return new self($user->id(), $user->email(), $user->workspace()->id(), $user->workspace()->name(), $user->language(), $user->theme());
+        return new self($user->id(), $user->email(), $user->workspace()->id(), $user->workspace()->name(), $user->language(), $user->theme(), $user->usesNewProductPage());
     }
 
     public function getUserIdentifier(): string
@@ -46,10 +47,11 @@ final class SecurityUser implements UserInterface
             'workspaceName' => $this->workspaceName,
             'language' => $this->language?->value,
             'theme' => null === $this->theme ? null : [$this->theme->background, $this->theme->accent],
+            'newProductPage' => $this->newProductPage,
         ];
     }
 
-    /** @param array{id: string, email: ?string, workspaceId: string, workspaceName: string, language?: ?string, theme?: ?array{string, string}} $data */
+    /** @param array{id: string, email: ?string, workspaceId: string, workspaceName: string, language?: ?string, theme?: ?array{string, string}, newProductPage?: bool} $data */
     public function __unserialize(array $data): void
     {
         $this->id = Ulid::fromString($data['id']);
@@ -58,5 +60,6 @@ final class SecurityUser implements UserInterface
         $this->workspaceName = $data['workspaceName'];
         $this->language = Language::tryFrom($data['language'] ?? '');
         $this->theme = isset($data['theme']) ? Theme::of(...$data['theme']) : null;
+        $this->newProductPage = $data['newProductPage'] ?? false;
     }
 }

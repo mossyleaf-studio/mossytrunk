@@ -13,6 +13,7 @@ const props = defineProps({
     size: { type: String, default: 'md' },
     context: { type: String, default: undefined },
     focusField: { type: Boolean, default: true },
+    stacked: { type: Boolean, default: false },
     dirty: { type: Boolean, default: false },
 });
 const open = defineModel('open', { type: Boolean, required: true });
@@ -58,7 +59,7 @@ function keepWhenDirty(event) {
 <template>
     <DialogRoot :open="open" @update:open="requestOpen">
         <DialogPortal>
-            <DialogOverlay :class="['modal', `modal--${props.variant}`, `modal--${props.size}`]">
+            <DialogOverlay :class="['modal', `modal--${props.variant}`, `modal--${props.size}`, { 'modal--stacked': props.stacked }]">
                 <DialogContent
                     class="modal__panel"
                     v-bind="context ? {} : { 'aria-describedby': undefined }"

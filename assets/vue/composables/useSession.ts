@@ -8,6 +8,7 @@ export interface Session {
     workspace: string;
     language: string | null;
     theme: Theme | null;
+    newProductPage: boolean;
     logoutToken: string;
     accountsUrl: string;
 }
@@ -22,4 +23,9 @@ export function useSession(): Session | null {
     if (cached?.text !== text) cached = { text, value: JSON.parse(text ?? 'null') };
 
     return cached.value;
+}
+
+export function updateSession(patch: Partial<Session>): void {
+    const element = document.getElementById('app-session');
+    if (element) element.textContent = JSON.stringify({ ...useSession(), ...patch });
 }
