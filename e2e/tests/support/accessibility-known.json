@@ -26,6 +26,9 @@
     "/commissions": [
         "color-contrast"
     ],
+    "/customers": [
+        "color-contrast"
+    ],
     "/discounts": [
         "color-contrast"
     ],
