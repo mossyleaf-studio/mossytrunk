@@ -28,6 +28,7 @@ final readonly class CommissionView
         public int $total,
         public array $documents,
         public array $invoices,
+        public bool $quoteGenerated,
     ) {
     }
 
@@ -35,7 +36,7 @@ final readonly class CommissionView
      * @param list<DocumentKind>       $documents
      * @param list<CommissionDocument> $invoices
      */
-    public static function of(Commission $commission, array $documents, array $invoices): self
+    public static function of(Commission $commission, array $documents, array $invoices, bool $quoteGenerated): self
     {
         $customer = $commission->customer();
 
@@ -60,6 +61,7 @@ final readonly class CommissionView
                 'issuedOn' => $invoice->issuedOn()?->format('Y-m-d'),
                 'replaces' => $invoice->replacesNumber(),
             ], $invoices),
+            $quoteGenerated,
         );
     }
 }

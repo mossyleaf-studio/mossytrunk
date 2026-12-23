@@ -19,6 +19,7 @@ use App\Commission\Domain\CustomerKind;
 use App\Commission\Domain\DocumentKind;
 use App\Commission\Domain\DocumentRequirements;
 use App\Commission\Domain\DocumentSettings;
+use App\Commission\Domain\Exception\GeneratedDocumentNotReplaceable;
 use App\Commission\Domain\Exception\InvalidFirstInvoiceNumber;
 use App\Commission\Domain\Exception\InvalidPaymentDays;
 use App\Commission\Domain\Exception\InvoicedCommissionNotDeletable;
@@ -26,7 +27,6 @@ use App\Commission\Domain\Exception\InvoiceNumberingStarted;
 use App\Commission\Domain\Exception\IssueDayAfterNextInvoice;
 use App\Commission\Domain\Exception\IssueDayBeforeLastInvoice;
 use App\Commission\Domain\Exception\IssueDayInTheFuture;
-use App\Commission\Domain\Exception\IssuedInvoiceImmutable;
 use App\Commission\Domain\Exception\MissingDocumentDetail;
 use App\Commission\Domain\Exception\PaidInvoiceNotReplaceable;
 use App\Commission\Domain\IssuedNumber;
@@ -61,13 +61,15 @@ final class DocumentRulesTest extends TestCase
         $settings->define(new SellerDetails(), 5);
     }
 
-    public function testAnIssuedInvoiceIsNeverReplaced(): void
+    #[TestWith([DocumentKind::Quote])]
+    #[TestWith([DocumentKind::Invoice])]
+    public function testAGeneratedDocumentIsNeverReplacedByAFile(DocumentKind $kind): void
     {
-        $invoice = CommissionDocument::generate(self::commission(), DocumentKind::Invoice, '%PDF-1.7', new IssuedNumber(1, new \DateTimeImmutable()));
+        $document = CommissionDocument::generate(self::commission(), $kind, '%PDF-1.7', new IssuedNumber(1, new \DateTimeImmutable()));
 
-        $this->expectException(IssuedInvoiceImmutable::class);
+        $this->expectException(GeneratedDocumentNotReplaceable::class);
 
-        $invoice->replace('%PDF-1.7 other');
+        $document->replace('%PDF-1.7 other');
     }
 
     public function testACommissionWithAnIssuedInvoiceIsNotDeleted(): void

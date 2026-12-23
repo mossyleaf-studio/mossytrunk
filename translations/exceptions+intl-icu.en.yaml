@@ -189,7 +189,7 @@ commission:
     issue_day_in_the_future: 'The invoice date cannot be in the future.'
     issue_day_before_last_invoice: 'The last invoice is dated {date, date, short}: this one cannot be dated earlier.'
     issue_day_after_next_invoice: 'The next invoice is dated {date, date, short}: this one cannot be dated later.'
-    issued_invoice_immutable: 'An issued invoice cannot be changed.'
+    generated_document_not_replaceable: '{kind, select, quote {This quote was generated here: no file can take its place.} other {An invoice has been issued here: no file can be attached in its place or beside it.}}'
     invoiced_not_deletable: 'This commission has an issued invoice: it cannot be deleted.'
     paid_invoice_not_replaceable: 'This commission is paid: its invoice cannot be replaced. A paid invoice is corrected by a credit note.'
     no_template: '{kind, select, quote {No quote template yet: add one under Settings › Quotes and invoices.} other {No invoice template yet: add one under Settings › Quotes and invoices.}}'

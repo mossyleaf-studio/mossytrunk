@@ -41,6 +41,6 @@ final readonly class GenerateDocumentHandler
             return;
         }
 
-        $quote->regenerate($pdf, $issued);
+        $quote->reissue($pdf, $issued);
     }
 }
