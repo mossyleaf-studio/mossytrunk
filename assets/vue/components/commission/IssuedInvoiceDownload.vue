@@ -10,5 +10,5 @@ const { invoiceUrl } = useCommissionDocuments();
 </script>
 
 <template>
-    <BaseButton variant="secondary" :href="invoiceUrl(commissionId, number)" download data-turbo="false">{{ t('commissions.documents.issued.download', { number: invoiceNumber(number) }) }}</BaseButton>
+    <BaseButton variant="secondary" :href="invoiceUrl(commissionId, number)" :aria-label="t('commissions.documents.issued.download', { number: invoiceNumber(number) })" download data-turbo="false">{{ t('commissions.documents.issued.downloadShort') }}</BaseButton>
 </template>

@@ -20,5 +20,7 @@ export function useCommissionDocuments() {
 
     const generate = (id: string, kind: DocumentKind, issuedOn?: string) => api.post(`${url(id, kind)}/generate`, { issuedOn });
 
-    return { url, invoiceUrl, attach, detach, generate };
+    const regenerateInvoice = (id: string, issuedOn: string) => api.post(`${url(id, 'invoice')}/regenerate`, { issuedOn });
+
+    return { regenerateInvoice, url, invoiceUrl, attach, detach, generate };
 }

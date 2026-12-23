@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Commission\Application\GenerateDocument;
 
 use App\Commission\Domain\Commission;
+use App\Commission\Domain\CommissionDocument;
 use App\Commission\Domain\CommissionDocumentRepository;
 use App\Commission\Domain\DocumentKind;
 use App\Commission\Domain\DocumentSettings;
+use App\Commission\Domain\Exception\IssueDayAfterNextInvoice;
 use App\Commission\Domain\Exception\IssueDayBeforeLastInvoice;
 use App\Commission\Domain\Exception\IssueDayInTheFuture;
 use App\Commission\Domain\Exception\PaidInvoiceNotReplaceable;
@@ -27,17 +29,30 @@ final readonly class DocumentIssuer
     {
         $replaces = DocumentKind::Invoice === $kind ? $this->replacedBy($commission) : null;
 
-        return new IssuedNumber($settings->takeNumber($kind), $this->dayOf($kind, $day), $replaces);
+        return new IssuedNumber($settings->takeNumber($kind), $this->dayFrom(DocumentKind::Invoice === $kind ? $this->documents->lastInvoiceDay() : null, $day), $replaces);
     }
 
-    private function dayOf(DocumentKind $kind, ?\DateTimeImmutable $chosen): \DateTimeImmutable
+    public function reissue(CommissionDocument $invoice, ?\DateTimeImmutable $day): IssuedNumber
+    {
+        $number = $invoice->number();
+        $issuedOn = $invoice->issuedOn();
+        \assert(null !== $number && null !== $issuedOn);
+        $day = $this->dayFrom($this->documents->lastInvoiceDay($number), $day ?? BusinessTime::midnightOfDate($issuedOn));
+        $next = $this->documents->nextInvoiceDay($number);
+        if (null !== $next && $day > $next) {
+            throw new IssueDayAfterNextInvoice($next);
+        }
+
+        return new IssuedNumber($number, $day, $invoice->replacesNumber());
+    }
+
+    private function dayFrom(?\DateTimeImmutable $last, ?\DateTimeImmutable $chosen): \DateTimeImmutable
     {
         $today = BusinessTime::midnightOf($this->clock->now());
         $day = $chosen ?? $today;
         if ($day > $today) {
             throw new IssueDayInTheFuture();
         }
-        $last = DocumentKind::Invoice === $kind ? $this->documents->lastInvoiceDay() : null;
         if (null !== $last && $day < $last) {
             throw new IssueDayBeforeLastInvoice($last);
         }

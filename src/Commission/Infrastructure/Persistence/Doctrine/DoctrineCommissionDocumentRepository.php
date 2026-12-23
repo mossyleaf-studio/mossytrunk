@@ -74,21 +74,36 @@ final readonly class DoctrineCommissionDocumentRepository implements CommissionD
         return $invoices;
     }
 
-    public function lastInvoiceDay(): ?\DateTimeImmutable
+    public function lastInvoiceDay(?int $before = null): ?\DateTimeImmutable
     {
-        $day = $this->ofWorkspace()
-            ->select('MAX(d.issuedOn)')
-            ->andWhere('d.kind = :kind')
-            ->setParameter('kind', DocumentKind::Invoice->value)
-            ->getQuery()
-            ->getSingleScalarResult();
+        $invoices = $this->invoices()->select('MAX(d.issuedOn)');
+        if (null !== $before) {
+            $invoices->andWhere('d.number < :before')->setParameter('before', $before);
+        }
 
-        return \is_string($day) ? BusinessTime::at($day) : null;
+        return self::day($invoices);
+    }
+
+    public function nextInvoiceDay(int $after): ?\DateTimeImmutable
+    {
+        return self::day($this->invoices()->select('MIN(d.issuedOn)')->andWhere('d.number > :after')->setParameter('after', $after));
     }
 
     public function remove(CommissionDocument $document): void
     {
         $this->entityManager->remove($document);
+    }
+
+    private function invoices(): QueryBuilder
+    {
+        return $this->ofWorkspace()->andWhere('d.kind = :kind')->setParameter('kind', DocumentKind::Invoice->value);
+    }
+
+    private static function day(QueryBuilder $query): ?\DateTimeImmutable
+    {
+        $day = $query->getQuery()->getSingleScalarResult();
+
+        return \is_string($day) ? BusinessTime::at($day) : null;
     }
 
     private function ofCommission(Ulid $commissionId): QueryBuilder

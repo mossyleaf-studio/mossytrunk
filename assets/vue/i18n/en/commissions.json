@@ -143,6 +143,11 @@
             "replaces": "replaces no. {number}",
             "download": "Download invoice no. {number}",
             "replace": "Replace the issued invoice",
+            "downloadShort": "Download",
+            "regenerate": "Regenerate",
+            "regenerateTitle": "Regenerate invoice no. {number}",
+            "regenerateMessage": "The invoice keeps its number and takes the current data: commission, customer, your details and template. The current PDF is erased. Use it only if the invoice has not been sent to the customer.",
+            "regenerated": "Invoice no. {number} regenerated.",
             "replaceMessage": "A new invoice, with a new number, cancels and replaces the previous one. Both stay available."
         }
     }
