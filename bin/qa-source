@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+in_volume() {
+    docker compose run --rm -T --no-deps --entrypoint sh php -c "$1"
+}
+
+copy_source() {
+    git ls-files -co --exclude-standard -z | perl -0ne 'chomp; print "$_\0" if -e || -l' \
+        | COPYFILE_DISABLE=1 tar --no-xattrs --null -cf - -T - \
+        | in_volume 'find . -mindepth 1 -maxdepth 1 ! -name vendor ! -name node_modules ! -name var ! -name public ! -name .deps ! -name ".*.cache" -exec rm -rf {} + && tar xf -'
+}
+
+copy_dependencies() {
+    deps=$(cat vendor/composer/*.php vendor/composer/installed.json node_modules/.package-lock.json | git hash-object --stdin)
+    [ "$(in_volume 'cat .deps 2>/dev/null || true')" = "$deps" ] && return
+    COPYFILE_DISABLE=1 tar --no-xattrs --exclude=node_modules/.cache --exclude=node_modules/.vitest-cache --exclude=node_modules/.vite -cf - vendor node_modules \
+        | in_volume "rm -rf .deps vendor node_modules && tar xf -"
+    in_volume "echo $deps > .deps"
+}
+
+case "$1" in
+    up)
+        copy_dependencies
+        copy_source
+        docker compose up -d --wait php database oidc
+        docker compose exec -T php php bin/console cache:warmup
+        ;;
+    down)
+        rm -rf e2e/playwright-report e2e/test-results
+        for report in playwright-report test-results; do
+            docker compose --profile e2e cp "php-e2e:/app/e2e/$report" e2e/ >/dev/null 2>&1 || true
+        done
+        if [ -d .git ]; then docker compose --profile e2e stop; else docker compose --profile e2e down -v; fi
+        ;;
+esac

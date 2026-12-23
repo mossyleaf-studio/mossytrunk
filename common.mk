@@ -18,6 +18,9 @@ CI_SERVICES ?= php database oidc
 CHECKS ?= cs phpstan deptrac audit crap test-js
 CHECKS_AFTER ?=
 RULES_BEFORE ?=
+QA_BEFORE ?=
+QA_AFTER ?= :
+QA_ENV ?=
 PHPUNIT = php bin/phpunit
 PHPUNIT_ARGS ?=
 CRAP_MAX ?= 10
@@ -131,8 +134,8 @@ e2e-run: ## Playwright against already built assets (E2E_ASSETS_DIR, default bui
 	done
 	$(DC) --profile e2e run $(NO_TTY) --rm -e E2E_LANES=$(E2E_LANES) playwright sh -c "npm ci --no-audit --no-fund && ./node_modules/.bin/playwright test $(PLAYWRIGHT_ARGS)"
 
-qa: ## Full local gate: the checks and e2e at the same time (their databases differ)
-	$(MAKE) -j6 $(OUTPUT_SYNC) ci-checks e2e
+qa: $(QA_BEFORE) ## Full local gate: the checks and e2e at the same time (their databases differ)
+	$(QA_ENV) $(MAKE) -j6 $(OUTPUT_SYNC) ci-checks e2e; status=$$?; $(QA_AFTER); exit $$status
 
 ci: ci-build ## Full suite from a fresh checkout (GitHub Actions runs each check and e2e shard in a job of its own: bin/ci_plan.py)
 	$(MAKE) -j4 $(OUTPUT_SYNC) ci-checks

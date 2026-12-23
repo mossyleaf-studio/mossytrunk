@@ -34,7 +34,7 @@ make test            # PHPUnit (migrates test DB first); make test-unit / test-f
 make deptrac         # onion layer rules
 make cs / make cs-fix # PHP-CS-Fixer (@Symfony + declare(strict_types=1) in every file)
 make phpstan         # PHPStan level 10 (phpstan.dist.neon, Symfony/Doctrine/PHPUnit extensions) — keep it at 0 errors
-make e2e             # builds assets into public/build-e2e (ASSETS_DIR, so the dev watcher's public/build is untouched), then make e2e-run: boots php-e2e (APP_ENV=test, APP_DEBUG=0 with its cache cleared, fake SumUp/Etsy/Website gateways), prepares one database per lane and runs Playwright with `E2E_LANES` workers (default 4, max 4), each test starting from the same database
+make e2e             # builds assets into public/build-e2e (ASSETS_DIR, so the dev watcher's public/build is untouched), then make e2e-run: boots php-e2e (APP_ENV=test, APP_DEBUG=0 with its cache cleared, fake SumUp/Etsy/Website gateways), prepares one database per lane and runs Playwright with `E2E_LANES` workers (default 6, 4 in CI, max 6), each test starting from the same database
 docker compose exec php php bin/console …
 ```
 
