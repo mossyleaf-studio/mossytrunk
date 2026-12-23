@@ -56,6 +56,10 @@ function restoreTrigger(event) {
     trigger.focus();
 }
 
+function closeFromDateSegment(event) {
+    if (event.defaultPrevented && event.target.closest('[data-reka-date-field-segment]')) requestOpen(false);
+}
+
 function keepWhenDirty(event) {
     if (props.dirty) event.preventDefault();
 }
@@ -70,6 +74,7 @@ function keepWhenDirty(event) {
                     v-bind="context ? {} : { 'aria-describedby': undefined }"
                     @open-auto-focus="focusFirstField"
                     @close-auto-focus="restoreTrigger"
+                    @escape-key-down="closeFromDateSegment"
                     @interact-outside="keepWhenDirty"
                 >
                     <header class="modal__header">

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import common from '../../i18n/fr/common.json';
 import ui from '../../i18n/fr/ui.json';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import BaseDatePicker from './BaseDatePicker.vue';
 import BaseMoneyField from './BaseMoneyField.vue';
 import BaseNumberField from './BaseNumberField.vue';
 import FormModal from './FormModal.vue';
@@ -47,7 +48,7 @@ const type = (input, text) => {
 };
 
 const pressEscape = async (input) => {
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     await settle();
     await settle();
 };
@@ -76,5 +77,27 @@ describe.each([
 
         expect(question()).toBeNull();
         expect(open.value).toBe(false);
+    });
+});
+
+describe('FormModal with a focused date segment', () => {
+    it('closes at once when nothing changed', async () => {
+        const { open, input } = await mount(BaseDatePicker, '2026-12-24');
+
+        await pressEscape(input);
+
+        expect(question()).toBeNull();
+        expect(open.value).toBe(false);
+    });
+
+    it('asks before dropping a changed date', async () => {
+        const { open, form, input } = await mount(BaseDatePicker, '2026-12-24');
+        form.value = '2026-12-25';
+        await settle();
+
+        await pressEscape(input);
+
+        expect(question()?.textContent).toContain('Abandonner la saisie ?');
+        expect(open.value).toBe(true);
     });
 });
