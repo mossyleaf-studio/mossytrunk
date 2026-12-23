@@ -143,6 +143,11 @@
             "replaces": "remplace la n° {number}",
             "download": "Télécharger la facture n° {number}",
             "replace": "Remplacer la facture émise",
+            "downloadShort": "Télécharger",
+            "regenerate": "Régénérer",
+            "regenerateTitle": "Régénérer la facture n° {number}",
+            "regenerateMessage": "La facture garde son numéro et reprend les données actuelles : commission, client, vos coordonnées et modèle. Le PDF actuel est effacé. À n’utiliser que si la facture n’a pas été envoyée au client.",
+            "regenerated": "Facture n° {number} régénérée.",
             "replaceMessage": "Une nouvelle facture, avec un nouveau numéro, annule et remplace la précédente. Les deux restent disponibles."
         }
     }

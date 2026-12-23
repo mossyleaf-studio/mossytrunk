@@ -139,6 +139,8 @@ export default async ({ page, shot, widths }) => {
     await dated('Générer la facture', 'Date de la facture', 'invoice-date');
     await toast(/Facture générée\./);
     await widths('commission-generated');
+    await dated('Régénérer la facture n° 0001', 'Date de la facture', 'invoice-regenerate-date');
+    await toast(/Facture n° 0001 régénérée\./);
     await page.getByRole('button', { name: 'Annuler le paiement' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler le paiement' }).click();
     await toast(/Paiement de .* annulé\./);

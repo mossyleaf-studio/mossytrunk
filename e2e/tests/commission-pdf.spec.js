@@ -44,6 +44,14 @@ test('a commission gets its invoice from the template, then a replacement', asyn
     await expect(row.getByRole('button', { name: 'Remplacer la facture émise' })).toBeVisible();
     await expect(row.getByRole('link', { name: 'Télécharger la facture n° 0007' })).toBeVisible();
 
+    await row.getByRole('button', { name: 'Régénérer la facture n° 0007' }).click();
+    const regeneration = page.getByRole('dialog', { name: 'Régénérer la facture n° 0007' });
+    await expect(regeneration.getByRole('group', { name: 'Date de la facture' }).first()).toContainText('13');
+    await fillDate(regeneration.getByRole('group', { name: 'Date de la facture' }).first(), '2026-03-14');
+    await regeneration.getByRole('button', { name: 'Régénérer la facture n° 0007' }).click();
+    await closeToast(page, 'Facture n° 0007 régénérée.');
+    await expect(row.getByText('14 mars 2026')).toBeVisible();
+
     await page.getByRole('button', { name: 'Générer le devis' }).click();
     const quote = page.getByRole('dialog', { name: 'Générer le devis' });
     await fillDate(quote.getByRole('group', { name: 'Date du devis' }).first(), '2026-03-12');

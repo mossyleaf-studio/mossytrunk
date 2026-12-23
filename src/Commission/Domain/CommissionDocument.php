@@ -66,11 +66,7 @@ class CommissionDocument
         if ($this->isIssuedInvoice()) {
             throw new IssuedInvoiceImmutable();
         }
-        if (!str_starts_with($content, '%PDF-')) {
-            throw new DocumentNotPdf();
-        }
-
-        $this->content = $content;
+        $this->store($content);
         $this->number = null;
         $this->issuedOn = null;
     }
@@ -79,6 +75,21 @@ class CommissionDocument
     {
         $this->replace($content);
         $this->record($issued);
+    }
+
+    public function reissue(string $content, IssuedNumber $issued): void
+    {
+        $this->store($content);
+        $this->record($issued);
+    }
+
+    private function store(string $content): void
+    {
+        if (!str_starts_with($content, '%PDF-')) {
+            throw new DocumentNotPdf();
+        }
+
+        $this->content = $content;
     }
 
     private function isIssuedInvoice(): bool

@@ -12,10 +12,10 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const { t } = useI18n();
 
-const props = defineProps<{ label: string; action: string; message?: string; submit: (issuedOn: string) => Promise<unknown> }>();
+const props = defineProps<{ label: string; action: string; message?: string; day?: string; submit: (issuedOn: string) => Promise<unknown> }>();
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 
-const form = reactive({ issuedOn: localDay() });
+const form = reactive({ issuedOn: props.day ?? localDay() });
 const { saving, errors, run } = useFormSubmit();
 useFormDirty(ref(false), () => form);
 
