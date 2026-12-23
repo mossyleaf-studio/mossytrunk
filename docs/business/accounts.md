@@ -9,8 +9,8 @@ signs in; each user belongs to exactly **one** workspace, and several users can 
 | `User` | `email` (unique, lowercase), `accountId` (the mossyleaf account's OIDC `sub`, unique, empty until the first sign-in for users from before mossyleaf accounts), `workspace`, `language` (`fr`/`en`, empty until chosen), `themeBackground` + `themeAccent` (hex colours, empty until chosen) |
 
 Model: `src/Identity/Domain/`. Use cases: `src/Identity/Application/`. Sign-in: `config/packages/security.yaml`,
-`src/Identity/Infrastructure/Security/`, `src/Identity/Presentation/Web/Security/`, and `sign-in/` for the code shared with
-the other mossyleaf apps.
+`src/Identity/Infrastructure/Security/`, `src/Identity/Presentation/Web/Security/`, and the package
+`mossyleaf-studio/sign-in-bundle` for the code shared with the other mossyleaf apps.
 
 ## Rules
 

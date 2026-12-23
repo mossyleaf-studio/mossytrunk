@@ -177,6 +177,10 @@ export default [
         },
     },
     {
+        files: ['assets/**/*.dom.test.{js,ts}'],
+        rules: { 'vue/one-component-per-file': 'off' },
+    },
+    {
         files: ['assets/vue/**/*.{js,ts,vue}'],
         rules: { 'no-restricted-properties': ['error', ...moneyRoundingGuard] },
     },

@@ -102,10 +102,10 @@ rules: $(RULES_BEFORE) ## House rules (rules.json holds the exceptions, RULES_BE
 	python3 bin/rules.py
 
 cs: ## Coding standard check
-	$(EXEC) -e PHP_CS_FIXER_IGNORE_ENV=1 php vendor/bin/php-cs-fixer fix --dry-run --diff
+	$(EXEC) php vendor/bin/php-cs-fixer fix --dry-run --diff
 
 cs-fix: ## Apply the coding standard
-	$(EXEC) -e PHP_CS_FIXER_IGNORE_ENV=1 php vendor/bin/php-cs-fixer fix
+	$(EXEC) php vendor/bin/php-cs-fixer fix
 
 phpstan: ## Static analysis (level in phpstan.dist.neon)
 	$(PHP) vendor/bin/phpstan analyse --no-progress --memory-limit=1G
@@ -116,7 +116,7 @@ audit-php:
 	$(PHP) composer audit
 
 audit-js:
-	$(RUN) --no-deps node npm audit --omit=dev --audit-level=high
+	$(RUN) --no-deps node npm audit --omit=dev --audit-level=low
 
 e2e: assets-e2e ## Playwright against a dedicated APP_ENV=test container
 	$(MAKE) e2e-run

@@ -13,9 +13,6 @@ services:
     App\:
         resource: '../src/'
 
-    Mossyleaf\SignIn\:
-        resource: '../sign-in/'
-
     _instanceof:
         App\Integration\Application\SalesConnector:
             tags: ['app.sales_connector']
@@ -77,6 +74,8 @@ when@test:
         App\Shared\Infrastructure\Persistence\Doctrine\RefuseWritesOutsideTransaction:
             autoconfigure: false
             tags: ['doctrine.middleware']
+        App\Tests\Support\RefuseEmptyMigrations:
+            autoconfigure: true
         App\Tests\Support\WorkspaceFilters\NeutralisedFilters:
             autoconfigure: false
             tags: ['doctrine.middleware']

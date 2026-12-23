@@ -168,10 +168,10 @@ class LocalRulesTest(unittest.TestCase):
 
     def test_every_source_file_sits_in_a_context_layer(self):
         self.assertEqual([], self.scan("layout", "src/Kernel.php", "<?php\n"))
-        for path in ("src/Order/Domain/Order.php", "sign-in/Infrastructure/AccountsClient.php"):
-            self.assertEqual([], self.scan("layout", path, "<?php\n"), path)
-        for path in ("src/Order/Order.php", "src/Domain/Order/Order.php", "src/Shop/Domain/Order.php", "sign-in/AccountsClient.php"):
-            self.assertEqual(1, len(self.scan("layout", path, "<?php\n")), path)
+        self.assertEqual([], self.scan("layout", "src/Order/Domain/Order.php", "<?php\n"))
+        self.assertEqual(1, len(self.scan("layout", "src/Order/Order.php", "<?php\n")))
+        self.assertEqual(1, len(self.scan("layout", "src/Domain/Order/Order.php", "<?php\n")))
+        self.assertEqual(1, len(self.scan("layout", "src/Shop/Domain/Order.php", "<?php\n")))
 
     def test_only_handlers_save(self):
         line = "        $this->transaction->saveChanges();\n"
@@ -541,10 +541,10 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, "true === $payload->current;\n"))
         self.assertEqual([], self.restricted_in_repo("src/Product/Application/Foo/FooHandler.php", "(int) $price;\n"))
 
-    def test_a_file_reading_the_email_claim_reads_whether_it_is_verified(self):
-        path = "sign-in/Infrastructure/AccountsClient.php"
-        self.assertEqual(1, len(self.restricted_in_repo(path, "self::text($claims, 'email');\n")))
-        self.assertEqual([], self.restricted_in_repo(path, "self::text($claims, 'email');\n$claims['email_verified'];\n"))
+    def test_a_file_reading_the_email_of_a_sign_in_reads_whether_it_is_verified(self):
+        for path in ("src/Identity/Application/SignIn/SignInHandler.php", "src/Identity/Infrastructure/Security/Accounts/AccountsAuthenticator.php"):
+            self.assertEqual(1, len(self.restricted_in_repo(path, "$this->users->findByEmail($signIn->command->email);\n")), path)
+            self.assertEqual([], self.restricted_in_repo(path, "$this->users->findByEmail($command->email);\n$command->emailVerified;\n"), path)
         self.assertEqual([], self.restricted_in_repo("src/Identity/Infrastructure/Security/SecurityUser.php", "'email' => $this->email,\n"))
 
     def test_a_repository_method_that_finds_then_persists_needs_a_unique_index(self):
@@ -1480,11 +1480,12 @@ class DeployEnvRuleTest(unittest.TestCase):
         self.assertEqual([], self.problems(config_files=files, dist="NEW_VAR=\n", required="NEW_VAR"))
         self.assertEqual([], self.problems({"envOutsideDeploy": {"NEW_VAR": "dev only"}}, config_files=files))
 
-    def test_an_autowired_env_in_src_is_read_too(self):
-        for path in ("src/A/B.php", "sign-in/Infrastructure/B.php"):
-            source = {path: "<?php\n#[Autowire(env: 'NEW_VAR')]\n"}
-            self.assertEqual([(path, 2)], [problem[:2] for problem in self.problems(sources=source)])
-            self.assertEqual([], self.problems(sources=source, dist="NEW_VAR=x\n", required="NEW_VAR"))
+    def test_an_env_read_by_src_or_by_the_sign_in_bundle_is_read_too(self):
+        source = {"src/A/B.php": "<?php\n#[Autowire(env: 'NEW_VAR')]\n"}
+        self.assertEqual([("src/A/B.php", 2)], [problem[:2] for problem in self.problems(sources=source)])
+        self.assertEqual([], self.problems(sources=source, dist="NEW_VAR=x\n", required="NEW_VAR"))
+        bundle = {"composer.json": '{"require": {\n"mossyleaf-studio/sign-in-bundle": "^1.0"}}\n'}
+        self.assertEqual([("composer.json", 2)] * 6, [problem[:2] for problem in self.problems(config_files=bundle)])
 
     def test_optional_reads_are_skipped_and_resolve_is_unwrapped(self):
         for expression in ("default::X", "bool:default::X", "default:param:X"):

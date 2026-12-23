@@ -4,6 +4,9 @@
          colors="true"
          failOnDeprecation="true"
          failOnNotice="true"
+         failOnPhpunitDeprecation="true"
+         failOnPhpunitNotice="true"
+         failOnRisky="true"
          failOnWarning="true"
          bootstrap="tests/bootstrap.php"
          cacheDirectory=".phpunit.cache"
@@ -31,7 +34,6 @@
     >
         <include>
             <directory>src</directory>
-            <directory>sign-in</directory>
         </include>
 
         <deprecationTrigger>
