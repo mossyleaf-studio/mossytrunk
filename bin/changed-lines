@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+base=$(git merge-base "$1" HEAD) || {
+    echo "The base commit \"$1\" cannot be read: nothing was compared." >&2
+    exit 1
+}
+
+untracked=$(git ls-files --others --exclude-standard -- 'src/*.php')
+[ -z "$untracked" ] || {
+    printf 'Run git add on these files first, their lines cannot be compared:\n%s\n' "$untracked" >&2
+    exit 1
+}
+
+git diff --unified=0 --find-renames --diff-filter=AMR --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ \
+    "$base" -- 'src/*.php' ':!*/Exception/*'

@@ -425,6 +425,12 @@
         "src/Integration/Application/ImportSales/ExternalItemMemory.php": {"max": 6, "reason": "the memory of one import run: lookup, remember, relink counters over the same item map"},
         "src/Reporting/Application/SalesLedger.php": {"max": 6, "reason": "the SQL read port of recorded sales: totals by event and month, first and last sale"}
     },
+    "mutationTimeouts": {
+        "src/Discount/Domain/DiscountCalculator.php": {
+            "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever"
+        }
+    },
+    "mutationChangedMsi": 80,
     "mutationMsi": {
         "src/Discount/Domain": 95,
         "src/Order/Domain": 99,
