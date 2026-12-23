@@ -148,7 +148,7 @@ useFormDirty(dirty, () => form);
                         />
                     </FormField>
                 </FormRow>
-                <FormField as="group" :label="t('products.form.variants')" :error="errors.variants" :hint="designVariants ? t('products.form.designVariantsHint') : null">
+                <FormField as="group" :label="t('products.form.variants')" :error="errors.variants" :hint="designVariants?.length ? t('products.form.designVariantsHint') : null">
                     <VariantPicker v-if="designVariants" v-model="form.variants" :options="designVariants" :empty="t('products.form.noDesignVariants')" />
                     <VariantsInput v-else v-model="form.variants" />
                 </FormField>
