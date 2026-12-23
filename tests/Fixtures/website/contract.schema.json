@@ -86,9 +86,11 @@
             "properties": {
                 "name": { "type": ["string", "null"] },
                 "sku": { "type": "string" },
-                "stock": { "type": "integer" }
+                "stock": { "type": "integer" },
+                "format": { "type": ["string", "null"] },
+                "option": { "type": ["string", "null"] }
             },
-            "required": ["name", "sku", "stock"]
+            "required": ["name", "sku", "stock", "format", "option"]
         },
         "catalogueChanges": {
             "type": "object",

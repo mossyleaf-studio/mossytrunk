@@ -126,18 +126,18 @@ final class ProductUseCasesTest extends KernelTestCase
         self::assertSame(['S', 'M'], $product->variants);
     }
 
-    public function testRetypingOffersTheVariantsToTheNewCategoryOnly(): void
+    public function testATypedVariantIsNotAddedToTheCategory(): void
     {
         $create = self::getContainer()->get(CreateCategoryHandler::class);
         $print = $create('Print', variants: ['A4', 'A3']);
         $shirt = $create('T-shirt', variants: ['L']);
         $id = self::createProduct('Forêt', 1_500, categoryId: (string) $print->id(), variants: ['A4']);
 
-        self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($id, 'Forêt', 1_500, ['S', 'M'], (string) $shirt->id()));
+        self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($id, 'Forêt', 1_500, ['L', 'M'], (string) $shirt->id()));
         self::getContainer()->get('doctrine')->getManager()->clear();
 
         $categories = self::getContainer()->get(CategoryRepository::class);
         self::assertSame(['A4', 'A3'], $categories->get($print->id())->variants());
-        self::assertSame(['L', 'S', 'M'], $categories->get($shirt->id())->variants());
+        self::assertSame(['L'], $categories->get($shirt->id())->variants());
     }
 }

@@ -146,7 +146,7 @@ planning:
     unknown_step: 'Unknown step “{step}”.'
 product:
     category_still_used: 'The category “{category}” is still used by {products, plural, =0 {no product} one {# product} other {# products}} and {formats, plural, =0 {no format} one {# format} other {# formats}}: change their category, or archive it instead.'
-    variant_choice_missing: '“{product}” needs at least one variant of the category “{category}”.'
+    variant_choice_missing: '“{product}” needs at least one format of the category “{category}”.'
     unknown_category_variant: '“{variant}” is not a variant of the category “{category}”.'
     duplicate_category_variant: 'The variant “{variant}” already exists for this category.'
     variant_in_use: 'The variant “{variant}” is still used by products, formats or discounts: remove it from them first.'
@@ -154,6 +154,7 @@ product:
     empty_name: 'The product name is required.'
     empty_category_name: 'The category name is required.'
     empty_variant: 'A variant cannot be empty.'
+    variant_separator: '“{variant}”: “ · ” separates the format from the variant, do not use it in a name.'
     invalid_category_code: 'Invalid category code “{code}”: use 1 to 8 letters or digits.'
     invalid_category_color: 'Invalid color “{color}”: use a hexadecimal code such as #5b7f3a.'
     last_price_kept: 'The product must keep at least one price.'

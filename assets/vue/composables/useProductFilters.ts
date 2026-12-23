@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue';
 import { queryFlag, queryList, queryText } from './useQueryState.ts';
 import { toggleIds } from './useCheckedRange.ts';
 import { normalize } from './useSearch.ts';
+import { holds, partsOf } from './variantLabel.ts';
 import { t } from '../i18n/index.js';
 import type { Product, Category } from '../types/product.ts';
 
@@ -62,11 +63,12 @@ export function useProductFilters<P extends FilterableProduct>(allProducts: Read
         return options.map((option) => ({ ...option, count: products.value.filter((product) => collectionKey(product) === option.value).length }));
     });
     const variantOptions = computed((): FilterOption[] => {
-        const names = categories.value.filter((category) => categoryIds.value.includes(category.id)).flatMap((category) => category.variants);
-        return [...new Set(names)].map((name) => ({
+        const chosen = categories.value.filter((category) => categoryIds.value.includes(category.id));
+        const typed = chosen.flatMap((category) => partsOf(products.value.filter((product) => product.categoryId === category.id).flatMap((product) => product.variants), category.variants, 1));
+        return [...new Set([...chosen.flatMap((category) => category.variants), ...typed])].map((name) => ({
             value: name,
             label: name,
-            count: products.value.filter((product) => product.variants.includes(name)).length,
+            count: products.value.filter((product) => product.variants.some((label) => holds(label, name))).length,
         }));
     });
 
@@ -80,7 +82,7 @@ export function useProductFilters<P extends FilterableProduct>(allProducts: Read
         selectedIds.value = [];
     });
 
-    const hasSelectedVariant = (product: FilterableProduct) => variants.value.length === 0 || product.variants.some((variant) => variants.value.includes(variant));
+    const hasSelectedVariant = (product: FilterableProduct) => variants.value.length === 0 || product.variants.some((label) => variants.value.some((part) => holds(label, part)));
 
     const filtered = computed(() => {
         const needle = normalize(search.value.trim());

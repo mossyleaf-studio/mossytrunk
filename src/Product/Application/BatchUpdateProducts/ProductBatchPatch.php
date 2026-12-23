@@ -7,6 +7,7 @@ namespace App\Product\Application\BatchUpdateProducts;
 use App\Product\Application\OfferedVariants;
 use App\Product\Domain\Category;
 use App\Product\Domain\Product;
+use App\Product\Domain\VariantCombinations;
 use App\Shared\Domain\Money;
 
 final readonly class ProductBatchPatch
@@ -35,13 +36,15 @@ final readonly class ProductBatchPatch
 
     private function changeVariants(Product $product): void
     {
+        $combinations = VariantCombinations::of($product->variants(), $product->category()->variants());
         foreach ($this->command->removeVariants as $variant) {
-            $product->removeVariant(trim($variant));
+            $combinations = $combinations->removing(trim($variant));
         }
         foreach ($this->command->addVariants as $variant) {
-            if (null === $product->variantNamed(trim($variant))) {
-                $this->offered->add($product, $variant);
-            }
+            $combinations = $combinations->adding($variant);
+        }
+        if ($combinations->labels() !== $product->variants()) {
+            $product->replaceVariants($combinations->labels());
         }
     }
 }

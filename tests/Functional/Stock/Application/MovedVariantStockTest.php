@@ -43,6 +43,7 @@ final class MovedVariantStockTest extends KernelTestCase
     public function testAUniqueProductGivenVariantsKeepsItsStockOnTheFirstOne(): void
     {
         $this->restock($this->sticker, null, 10, 1_000);
+        $this->clear();
 
         self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($this->sticker, 'Sticker', 400, ['M', 'S'], lowStockThreshold: 5));
         $this->clear();

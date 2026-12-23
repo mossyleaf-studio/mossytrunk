@@ -146,7 +146,7 @@ planning:
     unknown_step: 'Étape inconnue « {step} ».'
 product:
     category_still_used: 'La catégorie « {category} » est encore utilisée par {products, plural, =0 {aucun produit} one {# produit} other {# produits}} et {formats, plural, =0 {aucun format} one {# format} other {# formats}} : changez leur catégorie, ou archivez-la plutôt.'
-    variant_choice_missing: '« {product} » doit avoir au moins une variante de la catégorie « {category} ».'
+    variant_choice_missing: '« {product} » doit avoir au moins un format de la catégorie « {category} ».'
     unknown_category_variant: '« {variant} » n''est pas une variante de la catégorie « {category} ».'
     duplicate_category_variant: 'La variante « {variant} » existe déjà pour cette catégorie.'
     variant_in_use: 'La variante « {variant} » est encore utilisée par des produits, formats ou remises : retirez-la d''abord de ceux-ci.'
@@ -154,6 +154,7 @@ product:
     empty_name: 'Le nom du produit est obligatoire.'
     empty_category_name: 'Le nom de la catégorie est obligatoire.'
     empty_variant: 'Une variante ne peut pas être vide.'
+    variant_separator: '« {variant} » : « · » sépare le format de la variante, ne l''utilisez pas dans un nom.'
     invalid_category_code: 'Code de catégorie invalide « {code} » : utilisez 1 à 8 lettres ou chiffres.'
     invalid_category_color: 'Couleur invalide « {color} » : utilisez un code hexadécimal comme #5b7f3a.'
     last_price_kept: 'Le produit doit garder au moins un prix.'

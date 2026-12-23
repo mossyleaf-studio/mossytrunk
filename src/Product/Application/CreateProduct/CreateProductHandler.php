@@ -33,7 +33,7 @@ final readonly class CreateProductHandler
     {
         $category = $this->categories->of($command->categoryId);
 
-        $variants = array_map($category->offerVariant(...), $command->variants);
+        $variants = $category->spellSold($command->variants);
 
         $product = match ($command->kind) {
             ProductKind::Article => Product::create($category->workspace(), $this->references->of($command->reference, $category, $command->name), $command->name, Money::cents($command->sellingPriceCents), $category, $this->clock->now(), $variants),

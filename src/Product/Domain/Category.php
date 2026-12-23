@@ -8,6 +8,7 @@ use App\Identity\Domain\Workspace;
 use App\Product\Domain\Exception\EmptyCategoryName;
 use App\Product\Domain\Exception\InvalidCategoryColor;
 use App\Product\Domain\Exception\UnknownCategoryVariant;
+use App\Shared\Domain\VariantLabel;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -90,6 +91,16 @@ class Category
         }
 
         return array_values(array_unique($offered));
+    }
+
+    /**
+     * @param list<string> $variants
+     *
+     * @return list<string>
+     */
+    public function spellSold(array $variants): array
+    {
+        return array_map(fn (string $label): string => VariantLabel::sold($label, $this->variants), $variants);
     }
 
     /**

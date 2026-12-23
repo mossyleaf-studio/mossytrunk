@@ -19,7 +19,7 @@ final class OfferedVariantsTest extends TestCase
         $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
         $print->defineVariants(['A4']);
         $offered = new OfferedVariants();
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), $offered->offer($print, ['a4']));
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), $print->spellSold(['a4']));
 
         $offered->add($product, ' A3 ');
 
@@ -27,13 +27,41 @@ final class OfferedVariantsTest extends TestCase
         self::assertSame(['A4', 'A3'], $print->variants());
     }
 
-    public function testAClassifiedProductOffersItsVariantsToItsNewCategory(): void
+    public function testAnImportedCombinationStaysOffTheCategory(): void
+    {
+        $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        $print->defineVariants(['A4']);
+        $offered = new OfferedVariants();
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get());
+
+        self::assertSame('A4 · vert', $offered->add($product, 'a4 · vert'));
+        self::assertSame('Z9 - vert', $offered->add($product, 'Z9 · vert'));
+        self::assertSame(['A4'], $print->variants());
+    }
+
+    public function testAMovedFormatIsOfferedToTheTargetCategoryButNotATypedVariant(): void
+    {
+        $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        $print->defineVariants(['A4']);
+        $poster = Category::create(TestWorkspace::get(), 'Affiche', 'AFF');
+        $offered = new OfferedVariants();
+        $product = Product::create(TestWorkspace::get(), 'AFF-FOR', 'Forêt', Money::cents(1_500), $poster, TestMoment::get());
+
+        $offered->carry($print, $product, 'A4');
+        $offered->carry($print, $product, 'vert');
+
+        self::assertSame(['A4', 'vert'], $product->variants());
+        self::assertSame(['A4'], $poster->variants());
+    }
+
+    public function testAClassifiedProductOffersItsFormatsToItsNewCategory(): void
     {
         $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
         $poster = Category::create(TestWorkspace::get(), 'Affiche', 'AFF');
         $poster->defineVariants(['A3']);
+        $print->defineVariants(['A4', 'A3']);
         $offered = new OfferedVariants();
-        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), $offered->offer($print, ['A4', 'A3']));
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), ['A4 · vert', 'A3', 'bleu']);
 
         $offered->classify($product, $poster);
 

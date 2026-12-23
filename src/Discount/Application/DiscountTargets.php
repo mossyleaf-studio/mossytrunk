@@ -21,7 +21,7 @@ final class DiscountTargets
         return TargetSpec::product(
             $product->id(),
             $product->displayName(),
-            null === $variant ? null : ($product->variantNamed($variant) ?? throw new UnknownVariant($product->displayName(), $variant)),
+            null === $variant ? null : (VariantLabel::held($product->variants(), $variant) ?? throw new UnknownVariant($product->displayName(), $variant)),
         );
     }
 
@@ -30,10 +30,17 @@ final class DiscountTargets
         return TargetSpec::category(
             $category->id(),
             $category->name(),
-            null === $variant ? null : (VariantLabel::find($category->variants(), $variant) ?? throw new UnknownCategoryVariant($category->name(), $variant)),
+            null === $variant ? null : self::categoryVariant($category, $variant),
             $collection?->id(),
             $collection?->name(),
         );
+    }
+
+    private static function categoryVariant(Category $category, string $variant): string
+    {
+        return VariantLabel::isCombination($variant)
+            ? VariantLabel::sold($variant, $category->variants())
+            : VariantLabel::find($category->variants(), $variant) ?? throw new UnknownCategoryVariant($category->name(), $variant);
     }
 
     public static function on(int $quantity, Product|Category $target, ?string $variant = null): ConditionSpec

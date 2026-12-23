@@ -148,14 +148,14 @@ final class WebsitePayloadMapperTest extends TestCase
     public function testTheCatalogueBodyCarriesEachProductWithItsIdItsPriceInCentsAndItsStockPerSku(): void
     {
         $body = (new WebsitePayloadMapper())->catalogue([
-            new StockedProduct('01JD3V5M8Q0000000000000001', 'PRT-002', 'Forêt', new StockedCategory('01JD3V5M8Q00000000000000T1', 'Print'), 'Print Forêt', Money::cents(1_500), [new StockedItem('A4', 'PRT-002-A4', 12), new StockedItem('A3', 'PRT-002-A3', 0)]),
+            new StockedProduct('01JD3V5M8Q0000000000000001', 'PRT-002', 'Forêt', new StockedCategory('01JD3V5M8Q00000000000000T1', 'Print'), 'Print Forêt', Money::cents(1_500), [new StockedItem('A4', 'PRT-002-A4', 12, 'A4'), new StockedItem('A3', 'PRT-002-A3', 0)]),
             new StockedProduct('01JD3V5M8Q0000000000000002', 'STK-001', 'Mousse', new StockedCategory('01JD3V5M8Q00000000000000T2', 'Sticker'), 'Sticker Mousse', Money::cents(400), [new StockedItem(null, 'STK-001', 3)]),
         ], [new UpcomingEvent('01JD3V5M8Q00000000000000E1', 'Japan Expo', 'Villepinte', '2030-07-04', '2030-07-07')], []);
 
         self::assertSame(
             '{"products":['
-            .'{"id":"01JD3V5M8Q0000000000000001","reference":"PRT-002","name":"Forêt","category":{"id":"01JD3V5M8Q00000000000000T1","name":"Print"},"displayName":"Print Forêt","price":1500,"variants":[{"name":"A4","sku":"PRT-002-A4","stock":12},{"name":"A3","sku":"PRT-002-A3","stock":0}],"collection":null},'
-            .'{"id":"01JD3V5M8Q0000000000000002","reference":"STK-001","name":"Mousse","category":{"id":"01JD3V5M8Q00000000000000T2","name":"Sticker"},"displayName":"Sticker Mousse","price":400,"variants":[{"name":null,"sku":"STK-001","stock":3}],"collection":null}'
+            .'{"id":"01JD3V5M8Q0000000000000001","reference":"PRT-002","name":"Forêt","category":{"id":"01JD3V5M8Q00000000000000T1","name":"Print"},"displayName":"Print Forêt","price":1500,"variants":[{"name":"A4","sku":"PRT-002-A4","stock":12,"format":"A4","option":null},{"name":"A3","sku":"PRT-002-A3","stock":0,"format":null,"option":null}],"collection":null},'
+            .'{"id":"01JD3V5M8Q0000000000000002","reference":"STK-001","name":"Mousse","category":{"id":"01JD3V5M8Q00000000000000T2","name":"Sticker"},"displayName":"Sticker Mousse","price":400,"variants":[{"name":null,"sku":"STK-001","stock":3,"format":null,"option":null}],"collection":null}'
             .'],"events":[{"id":"01JD3V5M8Q00000000000000E1","name":"Japan Expo","place":"Villepinte","startsOn":"2030-07-04","endsOn":"2030-07-07"}],"leftOut":[]}',
             json_encode($body, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE),
         );

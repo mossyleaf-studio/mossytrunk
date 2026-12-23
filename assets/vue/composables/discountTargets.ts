@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.js';
 import type { Product } from '../types/product';
 import { describeAction } from './useRulePrice.ts';
+import { isCombination, partsOf } from './variantLabel.ts';
 
 export interface DiscountTarget {
     kind: 'category' | 'product';
@@ -67,14 +68,21 @@ export function targetColor(target: DiscountTarget, categories: TargetCategory[]
 export function precisionOf(target: DiscountTarget, categories: TargetCategory[], products: Product[]) {
     const chosen = target.variant ? [target.variant] : [];
     if (target.kind === 'product') {
-        const variants = [...(productOf(target, products)?.activeVariants ?? []), ...chosen];
+        const active = productOf(target, products)?.activeVariants ?? [];
+        const formats = partsOf(active.filter(isCombination), [], 0);
+        const variants = [...formats, ...active, ...chosen];
         return { collections: [] as [string, string][], variants: [...new Set(variants)] };
     }
     const category = categoryOf(target, categories);
     const collections = [...new Map(products
         .filter((product) => product.categoryId === target.id && product.collectionId)
         .map((product): [string, string] => [product.collectionId as string, product.collectionName as string])).entries()];
-    const variants = (category?.variants ?? []).filter((variant) => variant === target.variant || !category?.archivedVariants.includes(variant));
+    const combinations = products
+        .filter((product) => product.categoryId === target.id)
+        .flatMap((product) => product.activeVariants)
+        .filter(isCombination);
+    const offered = (category?.variants ?? []).filter((variant) => variant === target.variant || !category?.archivedVariants.includes(variant));
+    const variants = [...new Set([...offered, ...combinations, ...(isCombination(target.variant) ? chosen : [])])];
     return { collections, variants };
 }
 

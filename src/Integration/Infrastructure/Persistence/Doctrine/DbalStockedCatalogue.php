@@ -32,7 +32,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
         $stocked = [];
         foreach ($this->productRows($channelId) as $row) {
             $id = self::key($row['id']);
-            $items = self::items(SqlValue::string($row['reference']), self::labels($row['variants']), self::labels($row['archived_variants']), $stock[$id] ?? []);
+            $items = self::items(SqlValue::string($row['reference']), self::labels($row['variants']), self::labels($row['category_variants']), self::labels($row['archived_variants']), $stock[$id] ?? []);
             if ([] !== $items) {
                 $stocked[] = new StockedProduct($id, SqlValue::string($row['reference']), SqlValue::string($row['name']), new StockedCategory(self::key($row['category_id']), SqlValue::string($row['category_name'])), self::displayName($row), Money::cents(SqlValue::int($row['price_cents'])), $items, collection: $collections[$id] ?? null);
             }
@@ -48,7 +48,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
     {
         return $this->connection->fetchAllAssociative(
             <<<'SQL'
-                SELECT p.id, p.reference, p.name, p.variants, t.id AS category_id, t.name AS category_name, t.prefixes_names, t.archived_variants,
+                SELECT p.id, p.reference, p.name, p.variants, t.id AS category_id, t.name AS category_name, t.prefixes_names, t.variants AS category_variants, t.archived_variants,
                        COALESCE(cp.price_cents, p.selling_price_cents) AS price_cents
                 FROM product p
                 JOIN category t ON t.id = p.category_id
@@ -98,18 +98,23 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
 
     /**
      * @param list<string>                               $variants
+     * @param list<string>                               $formats
      * @param list<string>                               $archived
      * @param list<array{variant: ?string, onHand: int}> $stock
      *
      * @return list<StockedItem>
      */
-    private static function items(string $reference, array $variants, array $archived, array $stock): array
+    private static function items(string $reference, array $variants, array $formats, array $archived, array $stock): array
     {
-        $active = array_values(array_filter($variants, static fn (string $label): bool => null === VariantLabel::find($archived, $label)));
+        $active = array_values(array_filter($variants, static fn (string $label): bool => !array_any($archived, static fn (string $format): bool => VariantLabel::hasFormat($label, $format))));
         $offered = [] === $variants ? [null] : $active;
 
         return array_map(
-            static fn (?string $variant): StockedItem => new StockedItem($variant, Sku::of($reference, $variant), self::available($stock, $variant)),
+            static function (?string $variant) use ($reference, $formats, $stock): StockedItem {
+                [$format, $option] = null === $variant ? [null, null] : VariantLabel::split($variant, $formats);
+
+                return new StockedItem($variant, Sku::of($reference, $variant), self::available($stock, $variant), $format, $option);
+            },
             $offered,
         );
     }
