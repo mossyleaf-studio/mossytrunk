@@ -1,0 +1,43 @@
+name: Main
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: main
+  cancel-in-progress: true
+
+jobs:
+  # A PR's caches are its own: main writes the dev image layers and the dependencies every PR reads (ci-build fills
+  # vendor and node_modules before the cache step saves them).
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/dev-stack
+        with:
+          save-cache: 'true'
+
+      - run: make ci-build
+
+      - if: always()
+        run: docker compose down --volumes
+
+  # Builds without pushing, so a tag's build reads a warm cache (a tag run cannot read another tag's).
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/prod-image
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
