@@ -54,6 +54,11 @@ final class PagePreloadTest extends WebTestCase
         self::assertSame(3, Json::int($this->preloadedOn($client, '/settings'), '/api/planning-settings', 'readyDaysBefore'));
     }
 
+    public function testTheCustomersPagePreloadsTheCustomersOnly(): void
+    {
+        self::assertSame(['/api/customers'], array_keys($this->preloadedOn(self::signedInClient(), '/customers')));
+    }
+
     public function testTheDesignPagesPreloadWhatTheyReadOnMount(): void
     {
         $client = self::signedInClient();

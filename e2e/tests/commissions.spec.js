@@ -7,7 +7,7 @@ import { unique } from './support/unique.js';
 test('a private person and a business are created, edited and deleted', async ({ page }) => {
     const person = unique('Camille');
     const company = unique('Maison');
-    await page.goto('/commissions');
+    await page.goto('/customers');
 
     await page.getByRole('button', { name: 'Ajouter un client' }).click();
     const create = page.getByRole('dialog', { name: 'Ajouter un client' });
@@ -116,12 +116,13 @@ test('a commission goes from a new customer to paid', async ({ page }) => {
     await expect(page.getByText('31 déc. 2025')).toBeVisible();
     await expectCleanLayout(page, new URL(page.url()).pathname);
 
-    await page.goto('/commissions');
-    await expect(row).toContainText('Payée');
+    await page.goto('/customers');
     await page.getByRole('button', { name: `Supprimer ${customer}` }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le client' }).click();
     await closeToast(page, 'Ce client a des commissions : il ne peut pas être supprimé.');
 
+    await page.goto('/commissions');
+    await expect(row).toContainText('Payée');
     await row.getByRole('link', { name: title }).click();
     await page.getByRole('button', { name: 'Annuler le paiement' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler le paiement' }).click();

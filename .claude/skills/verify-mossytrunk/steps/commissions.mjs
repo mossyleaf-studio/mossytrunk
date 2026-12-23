@@ -9,6 +9,9 @@ export default async ({ page, shot, widths }) => {
     await page.goto('/commissions');
     await page.getByRole('cell', { name: 'Camille Roux' }).first().waitFor();
     await widths('commissions-list');
+    await page.goto('/customers');
+    await page.getByRole('cell', { name: 'Camille Roux' }).first().waitFor();
+    await widths('customers-list');
 
     await page.getByRole('button', { name: 'Ajouter un client' }).click();
     const dialog = page.getByRole('dialog', { name: 'Ajouter un client' });
@@ -29,6 +32,7 @@ export default async ({ page, shot, widths }) => {
     await edit.getByRole('button', { name: 'Enregistrer le client' }).click();
     await toast(/Client « Verify Atelier » modifié\./);
 
+    await page.goto('/commissions');
     await page.getByRole('button', { name: 'Nouvelle commission' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle commission' });
     await form.getByRole('combobox', { name: 'Client' }).click();
@@ -81,7 +85,7 @@ export default async ({ page, shot, widths }) => {
     await widths('commission-paid');
     const commissionUrl = page.url();
 
-    await page.goto('/commissions');
+    await page.goto('/customers');
     await page.getByRole('button', { name: 'Supprimer Verify Atelier' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le client' }).click();
     await toast(/Ce client a des commissions/);
@@ -93,6 +97,8 @@ export default async ({ page, shot, widths }) => {
     await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer la commission' }).click();
     await toast(/Commission « Verify fresque.* » supprimée\./);
+
+    await page.goto('/customers');
 
     await page.getByRole('button', { name: 'Supprimer Verify Atelier' }).click();
     await shot('customer-delete-confirm');
@@ -119,7 +125,7 @@ export default async ({ page, shot, widths }) => {
     await toast(/Coordonnées enregistrées\./);
     await widths('settings-documents');
 
-    await page.goto('/commissions');
+    await page.goto('/customers');
     await page.getByRole('button', { name: 'Modifier Camille Roux' }).click();
     const camille = page.getByRole('dialog', { name: 'Modifier le client' });
     await camille.getByLabel('Rue').fill('3 place Haute');
@@ -127,6 +133,7 @@ export default async ({ page, shot, widths }) => {
     await camille.getByLabel('Ville').fill('Lille');
     await camille.getByRole('button', { name: 'Enregistrer le client' }).click();
     await toast(/Client « Camille Roux » modifié\./);
+    await page.goto('/commissions');
     await page.getByRole('link', { name: 'Portrait de famille' }).click();
     const dated = async (name, label, shotName) => {
         await page.getByRole('button', { name }).click();

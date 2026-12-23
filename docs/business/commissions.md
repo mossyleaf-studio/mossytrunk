@@ -4,6 +4,8 @@ Custom work ordered by a customer. MossyTrunk records the customers, with the le
 
 ## Customers
 
+They are listed, added, edited and deleted on `/customers`; the commission form can also create one.
+
 | # | Rule | Where | Tests |
 |---|---|---|---|
 | CM1 | A customer is a private person or a business, and belongs to one workspace. Two customers may carry the same name | `Customer`, `CustomerKind` | `WorkspaceFiltersTest` |

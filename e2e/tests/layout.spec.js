@@ -4,7 +4,7 @@ import { createEvent, createProduct, createCategory, placeOrder } from './suppor
 import { unique } from './support/unique.js';
 import { expectAccessible } from './support/accessibility.js';
 
-const PAGES = ['/dashboard', '/events', '/planning', '/products', '/designs', '/orders', '/supplier-orders', '/channels', '/commissions', '/discounts', '/reports/products', '/accounting', '/settings'];
+const PAGES = ['/dashboard', '/events', '/planning', '/products', '/designs', '/orders', '/supplier-orders', '/channels', '/commissions', '/customers', '/discounts', '/reports/products', '/accounting', '/settings'];
 
 for (const path of PAGES) {
     test(`nothing is cut off and nothing serious for axe on ${path}`, async ({ page }) => {
