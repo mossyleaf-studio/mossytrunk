@@ -289,7 +289,7 @@
         "select": "Category",
         "newName": "New category name",
         "nameRequired": "The category name is required.",
-        "choose": "Choose a category…",
+        "choose": "Choose…",
         "prefixesNames": "Prefix product names",
         "prefixedExample": "Its products are shown as “{category} Forest”.",
         "plainExample": "Its products are shown as “Forest”, without the category.",

@@ -185,7 +185,7 @@ export default async ({ page, shot }) => {
 
     await step('designs', async () => {
         await visit('designs', '/designs', 'Créations');
-        await dialog('designs-formats', button('Formats'), /abarit/);
+        await dialog('designs-formats', button('Formats'), /Formats/);
         await dialog('designs-new-collection', button('Nouvelle collection'), 'Nouvelle collection');
         await dialog('designs-new-design', button('Nouveau design'), 'Nouveau design');
         await page.getByRole('link', { name: /Voir|Ouvrir/ }).first().waitFor({ timeout: 2000 }).catch(() => {});

@@ -13,7 +13,7 @@ export default async ({ page, shot, fillDate }) => {
         return page.getByRole('dialog', { name: 'Nouvelle remise' }).locator('form');
     };
     const pickCategory = async (form, name) => {
-        await form.getByRole('combobox', { name: /^Types et produits de la condition 1/ }).fill(name);
+        await form.getByRole('combobox', { name: /^Catégories et produits de la condition 1/ }).fill(name);
         await page.getByRole('option', { name, exact: true }).click();
         await page.keyboard.press('Escape');
     };
