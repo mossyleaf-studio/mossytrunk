@@ -6,6 +6,7 @@ namespace App\Stock\Application;
 
 use App\Product\Domain\Product;
 use App\Shared\Domain\ItemKey;
+use App\Shared\Domain\VariantLabel;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockRepository;
@@ -47,6 +48,8 @@ final readonly class VariantStock
             }
             if ($this->switchedBetweenUniqueAndVariants($product, $item->variant())) {
                 $this->stock->for($product, $product->variants()[0] ?? null)->absorb($item);
+            } elseif (null !== $part = $this->partStillSold($product, $item->variant())) {
+                $this->stock->for($product, $part)->absorb($item);
             }
             $this->stock->remove($item);
         }
@@ -69,6 +72,16 @@ final readonly class VariantStock
 
         $this->stock->for($target, $targetVariant)->absorb($from);
         $this->stock->remove($from);
+    }
+
+    private function partStillSold(Product $product, ?string $variant): ?string
+    {
+        if (null === $variant || !VariantLabel::isCombination($variant)) {
+            return null;
+        }
+        [$format, $option] = VariantLabel::split($variant, []);
+
+        return $product->variantNamed((string) $format) ?? $product->variantNamed((string) $option);
     }
 
     private function switchedBetweenUniqueAndVariants(Product $product, ?string $variant): bool

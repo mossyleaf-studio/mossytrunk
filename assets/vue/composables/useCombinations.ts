@@ -19,7 +19,7 @@ export function useCombinations() {
         ...candidates.value,
         ...extras.value.filter((label) => {
             const [format, option] = split(label, formats.value);
-            return !within(candidates.value, label) && (format === null ? within(options.value, option ?? '') : within(formats.value, format));
+            return !within(candidates.value, label) && (format === null || within(formats.value, format)) && (option === null || within(options.value, option));
         }),
     ]);
     const labels = computed({
@@ -34,7 +34,7 @@ export function useCombinations() {
         const rank = (format: string) => known.findIndex((other) => sameVariant(other, format));
         formats.value = partsOf(held, known, 0).sort((a, b) => rank(a) - rank(b));
         options.value = partsOf(held, known, 1);
-        extras.value = [...held];
+        extras.value = formats.value.length > 0 && options.value.length > 0 ? [...held] : [];
         unticked.value = [];
         unticked.value = choices.value.filter((choice) => !within(held, choice));
     }

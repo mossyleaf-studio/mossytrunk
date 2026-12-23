@@ -26,6 +26,29 @@ describe('useCombinations', () => {
         expect([...labels.value].sort()).toEqual(['15x15 · rouge', '8x8 · vert', 'A4']);
     });
 
+    it('replaces the bare formats of a product by their combinations when a first variant is typed', () => {
+        const { options, labels, reset } = useCombinations();
+        reset(['A5', 'A4'], ['A5', 'A4', 'A3']);
+
+        options.value = ['vert'];
+
+        expect(labels.value).toEqual(['A5 · vert', 'A4 · vert']);
+    });
+
+    it('drops the combinations of a variant that is removed or replaced', () => {
+        const { options, labels, reset } = useCombinations();
+        reset(['A5 · vert', 'A5 · rouge', 'A4 · vert', 'A4 · rouge'], ['A5', 'A4']);
+
+        options.value = ['vert'];
+        expect(labels.value).toEqual(['A5 · vert', 'A4 · vert']);
+
+        options.value = ['bleu'];
+        expect(labels.value).toEqual(['A5 · bleu', 'A4 · bleu']);
+
+        options.value = [];
+        expect(labels.value).toEqual(['A5', 'A4']);
+    });
+
     it('matches a part as well as a full label', () => {
         expect(holds('15x15 · Vert', 'vert')).toBe(true);
         expect(holds('15x15 · vert', '15x15 · vert')).toBe(true);

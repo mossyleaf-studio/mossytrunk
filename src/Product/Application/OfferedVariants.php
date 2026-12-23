@@ -12,12 +12,13 @@ final readonly class OfferedVariants
 {
     public function add(Product $product, string $variant): string
     {
+        $label = VariantLabel::clean($variant);
         $category = $product->category();
-        $added = match (true) {
-            !VariantLabel::isCombination($variant) => $category->offerVariant($variant),
-            null !== VariantLabel::find($category->variants(), VariantLabel::split($variant, [])[0] ?? '') => VariantLabel::sold($variant, $category->variants()),
-            default => VariantLabel::plain($variant),
-        };
+        $added = VariantLabel::isCombination($label) ? $this->imported($label, $category) : $category->offerVariant($label);
+        $held = $product->variantNamed($added);
+        if (null !== $held) {
+            return $held;
+        }
         $product->addVariant($added);
 
         return $added;
@@ -36,5 +37,13 @@ final readonly class OfferedVariants
             $category->offerVariant($format);
         }
         $product->classify($category);
+    }
+
+    private function imported(string $label, Category $category): string
+    {
+        [$format, $option] = VariantLabel::split($label, []);
+        $known = VariantLabel::find($category->variants(), (string) $format);
+
+        return null === $known ? VariantLabel::plain($label) : VariantLabel::compose($known, VariantLabel::plain((string) $option));
     }
 }

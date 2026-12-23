@@ -39,6 +39,27 @@ final class OfferedVariantsTest extends TestCase
         self::assertSame(['A4'], $print->variants());
     }
 
+    public function testAnImportedLabelWithSeveralSeparatorsIsKeptAsOneVariant(): void
+    {
+        $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        $print->defineVariants(['Mat']);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get());
+
+        self::assertSame('Mat · Rouge - 10cm', new OfferedVariants()->add($product, 'mat · Rouge · 10cm'));
+    }
+
+    public function testAnImportedLabelAlreadyKeptIsFoundAgain(): void
+    {
+        $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        $offered = new OfferedVariants();
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get());
+
+        $offered->add($product, 'Mat · Rouge');
+
+        self::assertSame('Mat - Rouge', $offered->add($product, 'Mat · Rouge'));
+        self::assertSame(['Mat - Rouge'], $product->variants());
+    }
+
     public function testAMovedFormatIsOfferedToTheTargetCategoryButNotATypedVariant(): void
     {
         $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
