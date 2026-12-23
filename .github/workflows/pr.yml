@@ -195,7 +195,7 @@ jobs:
 
       - run: make ci-deps ci-up
 
-      - run: make $(make -s print-MUTATION)
+      - run: make "$(make -s print-MUTATION)"
         env:
           MUTATION_BASE: HEAD^1
 
