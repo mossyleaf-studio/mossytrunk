@@ -83,7 +83,7 @@ const tip = (column, units) => (units === null
                             @click="emit('select', product)"
                         >
                             {{ product.name }}
-                            <span class="event-heat__type">{{ product.typeName }}</span>
+                            <span class="event-heat__category">{{ product.categoryName }}</span>
                         </button>
                     </th>
                     <td v-for="column in columns" :key="column.key" class="data-table__cell--number">
@@ -144,7 +144,7 @@ const tip = (column, units) => (units === null
 }
 
 .event-heat__product:hover { color: var(--color-accent-strong); }
-.event-heat__type { color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 400; }
+.event-heat__category { color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 400; }
 
 .event-heat__total { color: var(--color-ink); font-weight: 600; }
 

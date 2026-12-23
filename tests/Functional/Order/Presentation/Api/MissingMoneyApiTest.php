@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Order\Presentation\Api;
 
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -43,11 +43,11 @@ final class MissingMoneyApiTest extends WebTestCase
     {
         $ulid = (string) new Ulid();
 
-        yield 'create product' => ['POST', '/api/products', ['name' => 'Sticker', 'typeId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
-        yield 'update product' => ['PUT', '/api/products/{ulid}', ['name' => 'Sticker', 'typeId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
-        yield 'create gabarit' => ['POST', '/api/gabarits', ['name' => 'Print', 'typeId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
-        yield 'update gabarit' => ['PUT', '/api/gabarits/{ulid}', ['name' => 'Print', 'typeId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
-        yield 'adjust declination' => ['PUT', '/api/designs/{ulid}/declinations/{ulid}', ['productName' => 'Print'], 'sellingPrice', self::SELLING_PRICE];
+        yield 'create product' => ['POST', '/api/products', ['name' => 'Sticker', 'categoryId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
+        yield 'update product' => ['PUT', '/api/products/{ulid}', ['name' => 'Sticker', 'categoryId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
+        yield 'create format' => ['POST', '/api/formats', ['name' => 'Print', 'categoryId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
+        yield 'update format' => ['PUT', '/api/formats/{ulid}', ['name' => 'Print', 'categoryId' => $ulid], 'sellingPrice', self::SELLING_PRICE];
+        yield 'adjust rendition' => ['PUT', '/api/designs/{ulid}/renditions/{ulid}', ['productName' => 'Print'], 'sellingPrice', self::SELLING_PRICE];
         yield 'restock' => ['POST', '/api/stock/restock', ['productId' => $ulid, 'quantity' => 1], 'totalPaid', self::PRICE_PAID];
         yield 'place supplier order' => ['POST', '/api/supplier-orders', self::supplierOrder(['quantity' => 1]), 'lines[0].totalPrice', self::PRICE_PAID];
         yield 'revise supplier order' => ['PUT', '/api/supplier-orders/{ulid}', self::supplierOrder(['quantity' => 1]), 'lines[0].totalPrice', self::PRICE_PAID];
@@ -72,7 +72,7 @@ final class MissingMoneyApiTest extends WebTestCase
     {
         $client = self::signedInClient();
 
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Sleeve', 'typeId' => ProductTypesApi::create($client), 'kind' => 'supply']);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Sleeve', 'categoryId' => CategoriesApi::create($client), 'kind' => 'supply']);
 
         self::assertResponseStatusCodeSame(201);
     }

@@ -12,7 +12,7 @@ use App\Order\Domain\ImportedReceipt;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\PaymentMethod;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Domain\ProductRepository;
 use App\Reporting\Application\ProductSalesLedger;
 use App\Reporting\Application\SalesCalendar;
@@ -48,7 +48,7 @@ final class SalesLedgerTest extends KernelTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $products = self::getContainer()->get(ProductRepository::class);
         $this->print = Ulid::fromString(self::createProduct('Forêt', 1_500, 300, ['A4', 'A3']));
-        $this->sticker = Ulid::fromString(self::createProduct('Mousse', 400, 0, [], (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id()));
+        $this->sticker = Ulid::fromString(self::createProduct('Mousse', 400, 0, [], (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id()));
         $this->event = Event::schedule($user->workspace(), 'Salon', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-04-30'), new \DateTimeImmutable('2026-05-01')));
         $print = $products->get($this->print);
         $sticker = $products->get($this->sticker);

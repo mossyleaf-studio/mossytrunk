@@ -13,8 +13,8 @@ use App\Product\Domain\Product;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\CoveredUnits;
 use App\Shared\Domain\Money;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
@@ -26,8 +26,8 @@ final class DiscountSharesTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
-        $this->tshirt = Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get());
+        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
+        $this->tshirt = Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestCategory::get(), TestMoment::get());
     }
 
     public function testADiscountSharedByAllDoesNotStopTheNextOnesFromBeingShared(): void

@@ -14,7 +14,7 @@ import { useFormDirty } from '../../composables/useFormDirty.ts';
 const props = defineProps({
     design: { type: Object, default: null },
     collections: { type: Array, required: true },
-    gabarits: { type: Array, default: () => [] },
+    formats: { type: Array, default: () => [] },
     collectionId: { type: String, default: '' },
     submit: { type: Function, required: true },
     createCollection: { type: Function, required: true },
@@ -23,15 +23,15 @@ const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
 
 const form = reactive(props.design
-    ? { name: props.design.name, collectionId: props.design.collection?.id ?? '', notes: props.design.notes ?? '', gabaritIds: [] }
-    : { name: '', collectionId: props.collectionId, notes: '', gabaritIds: [] });
+    ? { name: props.design.name, collectionId: props.design.collection?.id ?? '', notes: props.design.notes ?? '', formatIds: [] }
+    : { name: '', collectionId: props.collectionId, notes: '', formatIds: [] });
 const { saving, errors, run } = useFormSubmit('name');
 
 const collectionOptions = computed(() => [{ value: '', label: t('designs.noCollection') }, ...props.collections.map((c) => ({ value: c.id, label: c.name }))]);
 
 function onSubmit() {
     return run(async () => {
-        const result = await props.submit({ name: form.name, collectionId: form.collectionId || null, notes: form.notes || null, gabaritIds: form.gabaritIds });
+        const result = await props.submit({ name: form.name, collectionId: form.collectionId || null, notes: form.notes || null, formatIds: form.formatIds });
         emit('saved', { name: form.name, id: result?.id ?? props.design?.id });
     });
 }
@@ -60,9 +60,9 @@ useFormDirty(dirty, () => form);
                         :name-placeholder="t('designs.form.newCollectionPlaceholder')"
                     />
                 </FormField>
-                <FormField v-if="!design && gabarits.length" as="group" :label="t('designs.form.declineOn')" optional>
-                    <ToggleGroupRoot v-model="form.gabaritIds" type="multiple" class="design-form__gabarits" :aria-label="t('designs.form.gabarits')">
-                        <ToggleGroupItem v-for="gabarit in gabarits" :key="gabarit.id" :value="gabarit.id" class="chip chip--accent">{{ gabarit.name }}</ToggleGroupItem>
+                <FormField v-if="!design && formats.length" as="group" :label="t('designs.form.declineOn')" optional>
+                    <ToggleGroupRoot v-model="form.formatIds" type="multiple" class="design-form__formats" :aria-label="t('designs.form.formats')">
+                        <ToggleGroupItem v-for="format in formats" :key="format.id" :value="format.id" class="chip chip--accent">{{ format.name }}</ToggleGroupItem>
                     </ToggleGroupRoot>
                 </FormField>
                 <FormField :label="t('designs.form.notes')" :error="errors.notes" optional>
@@ -79,5 +79,5 @@ useFormDirty(dirty, () => form);
 
 <style scoped>
 .design-form { display: flex; flex-direction: column; gap: var(--space-5); }
-.design-form__gabarits { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-top: 0.125rem; }
+.design-form__formats { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-top: 0.125rem; }
 </style>

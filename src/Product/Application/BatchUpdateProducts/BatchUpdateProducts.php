@@ -14,8 +14,8 @@ final readonly class BatchUpdateProducts
     public function __construct(
         public array $productIds,
         public ?int $sellingPriceCents = null,
-        public bool $changeType = false,
-        public ?string $typeId = null,
+        public bool $changeCategory = false,
+        public ?string $categoryId = null,
         public array $addVariants = [],
         public array $removeVariants = [],
         public ?int $lowStockThreshold = null,

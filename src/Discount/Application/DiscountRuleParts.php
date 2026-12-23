@@ -9,8 +9,8 @@ use App\Discount\Domain\ConditionSpec;
 use App\Discount\Domain\DiscountTrigger;
 use App\Discount\Domain\TargetSpec;
 use App\Discount\Domain\ValidityPeriod;
+use App\Product\Domain\CategoryRepository;
 use App\Product\Domain\ProductRepository;
-use App\Product\Domain\ProductTypeRepository;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\DiscountActionKind;
@@ -20,7 +20,7 @@ final readonly class DiscountRuleParts
 {
     public function __construct(
         private ProductRepository $products,
-        private ProductTypeRepository $types,
+        private CategoryRepository $categories,
         private DesignCollectionRepository $collections,
     ) {
     }
@@ -56,12 +56,12 @@ final readonly class DiscountRuleParts
     private function target(TargetDefinition $target, bool $manual): TargetSpec
     {
         $variant = $manual || null === $target->variant || '' === trim($target->variant) ? null : $target->variant;
-        if (TargetDefinition::TYPE !== $target->kind) {
+        if (TargetDefinition::CATEGORY !== $target->kind) {
             return DiscountTargets::product($this->products->get(Ulid::fromString($target->targetId)), $variant);
         }
 
-        return DiscountTargets::type(
-            $this->types->get(Ulid::fromString($target->targetId)),
+        return DiscountTargets::category(
+            $this->categories->get(Ulid::fromString($target->targetId)),
             $variant,
             null !== $target->collectionId && '' !== $target->collectionId ? $this->collections->get(Ulid::fromString($target->collectionId)) : null,
         );

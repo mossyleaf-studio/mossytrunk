@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Discount\Application;
 
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
-use App\Design\Application\CreateGabarit\CreateGabarit;
-use App\Design\Application\CreateGabarit\CreateGabaritHandler;
+use App\Design\Application\CreateFormat\CreateFormat;
+use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\DeleteCollection\DeleteCollectionHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Design\Application\UpdateCollection\UpdateCollectionHandler;
@@ -26,11 +26,11 @@ use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\PreviewOrder\PreviewOrderHandler;
 use App\Order\Application\RequestedLine;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\CreateProduct\CreateProductHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\UpdateCategory\UpdateCategoryHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
-use App\Product\Application\UpdateProductType\UpdateProductTypeHandler;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
@@ -147,10 +147,10 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
 
     public function testADiscountOnA3PrintsOnlyAppliesToA3Lines(): void
     {
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print', variants: ['A4', 'A3'])->id();
-        $foret = self::createProduct('Forêt', 1_500, variants: ['A4', 'A3'], typeId: $print);
-        $lac = self::createProduct('Lac', 1_500, variants: ['A3'], typeId: $print);
-        $rule = (string) self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('−3 € sur les prints A3', [DiscountRules::type($print, 1, 'a3')], 'amountOff', 300));
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print', variants: ['A4', 'A3'])->id();
+        $foret = self::createProduct('Forêt', 1_500, variants: ['A4', 'A3'], categoryId: $print);
+        $lac = self::createProduct('Lac', 1_500, variants: ['A3'], categoryId: $print);
+        $rule = (string) self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('−3 € sur les prints A3', [DiscountRules::category($print, 1, 'a3')], 'amountOff', 300));
         self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
 
         $order = (string) self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(
@@ -164,13 +164,13 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
         self::assertSame(['Print · A3'], DiscountRules::names(self::getContainer()->get(ListDiscountRulesHandler::class)()[0]));
     }
 
-    public function testThreeProductsChosenAmongSeveralProductsAndTypesAreDiscounted(): void
+    public function testThreeProductsChosenAmongSeveralProductsAndCategoriesAreDiscounted(): void
     {
-        $prints = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print', variants: ['8x8', '15x15'])->id();
-        $zines = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Zine')->id();
-        $mossy = self::createProduct('Mossy', 600, variants: ['15x15'], typeId: $prints);
-        $eevee = self::createProduct('Évoli', 400, variants: ['8x8'], typeId: $prints);
-        $zine = self::createProduct('Sous-bois', 1_000, typeId: $zines);
+        $prints = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print', variants: ['8x8', '15x15'])->id();
+        $zines = (string) self::getContainer()->get(CreateCategoryHandler::class)('Zine')->id();
+        $mossy = self::createProduct('Mossy', 600, variants: ['15x15'], categoryId: $prints);
+        $eevee = self::createProduct('Évoli', 400, variants: ['8x8'], categoryId: $prints);
+        $zine = self::createProduct('Sous-bois', 1_000, categoryId: $zines);
         $rule = (string) self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition(
             '3 prints Mossy ou Évoli : −2 €',
             [DiscountRules::anyOf(3, DiscountRules::productTarget($mossy), DiscountRules::productTarget($eevee, '8x8'))],
@@ -188,19 +188,19 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
         self::assertSame(['Print Mossy / Print Évoli · 8x8'], DiscountRules::names(self::getContainer()->get(ListDiscountRulesHandler::class)()[0]));
     }
 
-    public function testADiscountOnATypeOfOneCollectionOnlyAppliesToItsProductsOfThatCollection(): void
+    public function testADiscountOnACategoryOfOneCollectionOnlyAppliesToItsProductsOfThatCollection(): void
     {
-        $stickers = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
-        $gabarit = (string) self::getContainer()->get(CreateGabaritHandler::class)(new CreateGabarit('Sticker 5 cm', $stickers, 400, [], []))->id();
+        $stickers = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();
+        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $stickers, 400, [], []))->id();
         $eeveeCollection = (string) self::getContainer()->get(CreateCollectionHandler::class)('Eevee', null);
-        $eevee = self::createProduct('Évoli', 400, typeId: $stickers);
-        $sylveon = self::createProduct('Nymphali', 400, typeId: $stickers);
-        $mossy = self::createProduct('Mossy', 500, typeId: $stickers);
-        self::getContainer()->get(DesignProductHandler::class)($eevee, $gabarit, $eeveeCollection);
-        self::getContainer()->get(DesignProductHandler::class)($sylveon, $gabarit, $eeveeCollection);
+        $eevee = self::createProduct('Évoli', 400, categoryId: $stickers);
+        $sylveon = self::createProduct('Nymphali', 400, categoryId: $stickers);
+        $mossy = self::createProduct('Mossy', 500, categoryId: $stickers);
+        self::getContainer()->get(DesignProductHandler::class)($eevee, $format, $eeveeCollection);
+        self::getContainer()->get(DesignProductHandler::class)($sylveon, $format, $eeveeCollection);
         $rule = (string) self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition(
             '1 sticker Eevee : −1 €',
-            [DiscountRules::anyOf(1, DiscountRules::typeTarget($stickers, collectionId: $eeveeCollection))],
+            [DiscountRules::anyOf(1, DiscountRules::categoryTarget($stickers, collectionId: $eeveeCollection))],
             'amountOff',
             100,
         ));
@@ -217,18 +217,18 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
 
     public function testListedTargetsShowTheNamesTheyHaveNow(): void
     {
-        $stickers = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
+        $stickers = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();
         $collection = (string) self::getContainer()->get(CreateCollectionHandler::class)('Eevee', null);
         $mug = self::createProduct('Mug', 500);
         self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition(
             'Lot',
-            [DiscountRules::product($mug, 1), DiscountRules::anyOf(1, DiscountRules::typeTarget($stickers, collectionId: $collection))],
+            [DiscountRules::product($mug, 1), DiscountRules::anyOf(1, DiscountRules::categoryTarget($stickers, collectionId: $collection))],
             'amountOff',
             100,
         ));
 
         self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($mug, 'Tasse', 500, []));
-        self::getContainer()->get(UpdateProductTypeHandler::class)($stickers, 'Autocollant', '#2f7f7a');
+        self::getContainer()->get(UpdateCategoryHandler::class)($stickers, 'Autocollant', '#2f7f7a');
         self::getContainer()->get(UpdateCollectionHandler::class)($collection, 'Pikachu', null);
         self::getContainer()->get('doctrine')->getManager()->clear();
 
@@ -239,9 +239,9 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
 
     public function testAManualRuleIsSavedWithNoConditionEvenOnAnUnknownVariant(): void
     {
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print', variants: ['A4'])->id();
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print', variants: ['A4'])->id();
 
-        self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('Cadeau', [DiscountRules::type($print, 1, 'A3')], 'percentOff', 1_000, manual: true));
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('Cadeau', [DiscountRules::category($print, 1, 'A3')], 'percentOff', 1_000, manual: true));
         self::getContainer()->get('doctrine')->getManager()->clear();
 
         $rule = self::getContainer()->get(ListDiscountRulesHandler::class)()[0];

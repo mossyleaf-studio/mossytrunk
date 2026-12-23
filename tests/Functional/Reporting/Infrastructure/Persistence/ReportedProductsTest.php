@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Reporting\Infrastructure\Persistence;
 
 use App\Identity\Domain\Workspace;
+use App\Product\Domain\Category;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
-use App\Product\Domain\ProductType;
 use App\Reporting\Application\ReportedProducts;
 use App\Reporting\Domain\ReportedProduct;
 use App\Reporting\Domain\StockPotential;
@@ -35,39 +35,39 @@ final class ReportedProductsTest extends KernelTestCase
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
     }
 
-    public function testArticlesAreDescribedAndOrderedByTypeThenName(): void
+    public function testArticlesAreDescribedAndOrderedByCategoryThenName(): void
     {
-        $prefixed = ProductType::create($this->workspace, 'Zine', 'ZIN');
+        $prefixed = Category::create($this->workspace, 'Zine', 'ZIN');
         $prefixed->prefixNames(true);
-        $plain = ProductType::create($this->workspace, 'Affiche', 'AFF');
+        $plain = Category::create($this->workspace, 'Affiche', 'AFF');
         $plain->prefixNames(false);
-        $archivedType = ProductType::create($this->workspace, 'Badge', 'BAD');
-        $archivedType->prefixNames(false);
-        $archivedType->archive(new \DateTimeImmutable('2026-01-01'));
+        $archivedCategory = Category::create($this->workspace, 'Badge', 'BAD');
+        $archivedCategory->prefixNames(false);
+        $archivedCategory->archive(new \DateTimeImmutable('2026-01-01'));
         $archivedItself = Product::create($this->workspace, 'AFF-2', 'Brume', Money::cents(1_200), $plain, TestMoment::get());
         $archivedItself->archive(new \DateTimeImmutable('2026-01-01'));
         $supply = Product::supply($this->workspace, 'POC', 'Pochette', $plain, TestMoment::get());
-        $this->persist($prefixed, $plain, $archivedType, $archivedItself, $supply, Product::create($this->workspace, 'ZIN-1', 'Forêt', Money::cents(900), $prefixed, TestMoment::get()), Product::create($this->workspace, 'AFF-1', 'Aurore', Money::cents(1_500), $plain, TestMoment::get()), Product::create($this->workspace, 'BAD-1', 'Pin', Money::cents(400), $archivedType, TestMoment::get()));
+        $this->persist($prefixed, $plain, $archivedCategory, $archivedItself, $supply, Product::create($this->workspace, 'ZIN-1', 'Forêt', Money::cents(900), $prefixed, TestMoment::get()), Product::create($this->workspace, 'AFF-1', 'Aurore', Money::cents(1_500), $plain, TestMoment::get()), Product::create($this->workspace, 'BAD-1', 'Pin', Money::cents(400), $archivedCategory, TestMoment::get()));
 
         $articles = self::getContainer()->get(ReportedProducts::class)->articles();
 
         self::assertSame(
             [['Aurore', 'Affiche', 1_500, false], ['Brume', 'Affiche', 1_200, true], ['Pin', 'Badge', 400, true], ['Zine Forêt', 'Zine', 900, false]],
-            array_map(static fn (ReportedProduct $product): array => [$product->name, $product->typeName, $product->sellingPrice->amount(), $product->isArchived], $articles),
+            array_map(static fn (ReportedProduct $product): array => [$product->name, $product->categoryName, $product->sellingPrice->amount(), $product->isArchived], $articles),
         );
-        self::assertSame($plain->id()->toRfc4122(), $articles[0]->typeId->toRfc4122());
+        self::assertSame($plain->id()->toRfc4122(), $articles[0]->categoryId->toRfc4122());
         self::assertSame([false, false, false, false], array_map(static fn (ReportedProduct $product): bool => $product->isSupply, $articles));
     }
 
     public function testStockLeftMatchesWhatTheEntitiesGive(): void
     {
-        $type = ProductType::create($this->workspace, 'Affiche', 'AFF');
-        $type->prefixNames(false);
-        $print = Product::create($this->workspace, 'AFF-1', 'Forêt', Money::cents(1_500), $type, TestMoment::get(), ['A5', 'A4']);
-        $sticker = Product::create($this->workspace, 'AFF-2', 'Mousse', Money::cents(300), $type, TestMoment::get());
-        $tote = Product::create($this->workspace, 'AFF-3', 'Tote', Money::cents(1_500), $type, TestMoment::get(), ['Noir']);
-        $empty = Product::create($this->workspace, 'AFF-4', 'Vide', Money::cents(500), $type, TestMoment::get());
-        $large = Product::create($this->workspace, 'AFF-5', 'Grand lot', Money::cents(100), $type, TestMoment::get());
+        $category = Category::create($this->workspace, 'Affiche', 'AFF');
+        $category->prefixNames(false);
+        $print = Product::create($this->workspace, 'AFF-1', 'Forêt', Money::cents(1_500), $category, TestMoment::get(), ['A5', 'A4']);
+        $sticker = Product::create($this->workspace, 'AFF-2', 'Mousse', Money::cents(300), $category, TestMoment::get());
+        $tote = Product::create($this->workspace, 'AFF-3', 'Tote', Money::cents(1_500), $category, TestMoment::get(), ['Noir']);
+        $empty = Product::create($this->workspace, 'AFF-4', 'Vide', Money::cents(500), $category, TestMoment::get());
+        $large = Product::create($this->workspace, 'AFF-5', 'Grand lot', Money::cents(100), $category, TestMoment::get());
 
         $partly = StockItem::open($print, 'A5');
         $partly->receive(3, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
@@ -86,7 +86,7 @@ final class ReportedProductsTest extends KernelTestCase
         $big = StockItem::open($large, null);
         $big->receive(100_000, Money::cents(100_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
         $big->withdraw(50_000, Money::cents(1));
-        $this->persist($type, $print, $sticker, $tote, $empty, $large, $partly, $several, $negative, $noLot, $forgotten, $big);
+        $this->persist($category, $print, $sticker, $tote, $empty, $large, $partly, $several, $negative, $noLot, $forgotten, $big);
 
         $articles = self::getContainer()->get(ReportedProducts::class)->articles();
 

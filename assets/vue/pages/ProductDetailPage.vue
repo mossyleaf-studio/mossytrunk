@@ -19,7 +19,7 @@ import RestockForm from '../components/products/RestockForm.vue';
 import StockHistory from '../components/products/StockHistory.vue';
 import type { SalesChannel } from '../types/channel.ts';
 import type { ProductDetail } from '../types/product.ts';
-import { useDesignBoard, useGabarits } from '../composables/useDesigns.ts';
+import { useDesignBoard, useFormats } from '../composables/useDesigns.ts';
 import { formatRatio } from '../composables/useMoney.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
@@ -27,7 +27,7 @@ import { listUrl } from '../composables/useQueryState.ts';
 import { useProductCrud } from '../composables/useProductCrud.ts';
 import { useProductDesign } from '../composables/useProductDesign.ts';
 import { useProductPrices } from '../composables/useProductPrices.ts';
-import { useProductTypes } from '../composables/useProductTypes.ts';
+import { useCategories } from '../composables/useCategories.ts';
 import { useSalesChannels } from '../composables/useSalesChannels.ts';
 import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../composables/useChannelPrices.ts';
 import { useStock } from '../composables/useStock.ts';
@@ -40,9 +40,9 @@ const { loadOne, update } = useProductCrud();
 const { designProduct } = useProductDesign();
 const { savePrice, forgetPrice } = useProductPrices();
 const { restock } = useStock();
-const { gabarits, loadError: gabaritsError, load: loadGabarits } = useGabarits();
+const { formats, loadError: formatsError, load: loadFormats } = useFormats();
 const { board, loadError: boardError, load: loadBoard } = useDesignBoard();
-const { load: loadTypes } = useProductTypes();
+const { load: loadCategories } = useCategories();
 const { channels, loadError: channelsError, load: loadChannels, setPrice } = useSalesChannels();
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
@@ -51,7 +51,7 @@ const { t } = useI18n();
 
 const detail = ref<ProductDetail | null>(null);
 const detailError = ref<Error | null>(null);
-const failure = firstError(detailError, gabaritsError, boardError, channelsError);
+const failure = firstError(detailError, formatsError, boardError, channelsError);
 const version = ref(0);
 const editOpen = ref(false);
 const productSummary = ref('');
@@ -111,10 +111,10 @@ function onDesigned(designId: string) {
 }
 
 async function loadDesignChoices() {
-    if (product.value && !supply.value && !detail.value?.design) await Promise.all([loadGabarits(), loadBoard()]);
+    if (product.value && !supply.value && !detail.value?.design) await Promise.all([loadFormats(), loadBoard()]);
 }
 
-const reload = () => Promise.all([load().then(loadDesignChoices), loadTypes(), loadChannels()]);
+const reload = () => Promise.all([load().then(loadDesignChoices), loadCategories(), loadChannels()]);
 
 onMounted(reload);
 </script>
@@ -132,7 +132,7 @@ onMounted(reload);
         <div v-if="product && detail" class="product-page">
             <dl class="product-page__facts">
                 <div><dt>{{ t('products.detail.reference') }}</dt><dd>{{ product.reference }}</dd></div>
-                <div><dt>{{ t('products.detail.type') }}</dt><dd>{{ product.typeName }}</dd></div>
+                <div><dt>{{ t('products.detail.category') }}</dt><dd>{{ product.categoryName }}</dd></div>
                 <div><dt>{{ t('products.detail.variants') }}</dt><dd>{{ product.variants.join(', ') || t('products.single') }}</dd></div>
                 <div v-if="supply"><dt>{{ t('products.form.kind') }}</dt><dd><span :title="t('products.detail.supplyHint')">{{ t('products.detail.supply') }}</span></dd></div>
                 <div v-if="!supply"><dt>{{ mainPriceLabel }}</dt><dd><MoneyAmount :cents="product.sellingPrice" /></dd></div>
@@ -191,7 +191,7 @@ onMounted(reload);
                         <ProductDesign
                             :product="product"
                             :design="detail.design ?? undefined"
-                            :gabarits="gabarits"
+                            :formats="formats"
                             :designs="designs"
                             :submit="submitDesign"
                             @designed="onDesigned"

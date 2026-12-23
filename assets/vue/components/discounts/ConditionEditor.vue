@@ -9,7 +9,7 @@ import { targetError } from '../../composables/useDiscountRuleForm.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },
-    types: { type: Array, required: true },
+    categories: { type: Array, required: true },
     index: { type: Number, required: true },
     errors: { type: Object, required: true },
     error: { type: String, default: undefined },
@@ -33,7 +33,7 @@ const targetMessage = computed(() => targetErrors.value.find(Boolean));
         <TargetSearch
             v-model="condition.targets"
             :products="products"
-            :types="types"
+            :categories="categories"
             :label="t('discounts.form.conditionTargets', { number: index + 1 })"
             :invalid-at="(position) => Boolean(targetErrors[position])"
         />

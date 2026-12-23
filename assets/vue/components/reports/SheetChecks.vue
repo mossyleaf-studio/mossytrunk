@@ -7,7 +7,7 @@ import { POPULAR_QUADRANTS, formatRate } from '../../composables/useProductAnaly
 const props = defineProps({
     product: { type: Object, required: true },
     analysis: { type: Object, required: true },
-    type: { type: Object, default: null },
+    category: { type: Object, default: null },
 });
 const { t } = useI18n();
 
@@ -36,18 +36,18 @@ const time = () => ({
 const pace = () => ({
     key: 'pace',
     figure: props.product.per100Orders === null ? t('reports-sheet.why.pace.none') : t('reports-sheet.why.pace.figure', { units: props.product.units, exposure: props.product.exposure, pace: formatRate(props.product.per100Orders) }),
-    limit: (props.type?.popularFrom ?? null) === null
+    limit: (props.category?.popularFrom ?? null) === null
         ? t('reports-sheet.why.pace.noLimit')
-        : t('reports-sheet.why.pace.limit', { limit: formatRate(props.type.popularFrom), percent: props.analysis.rules.popularPercent, type: props.type.name, average: formatRate(props.type.averagePace) }),
+        : t('reports-sheet.why.pace.limit', { limit: formatRate(props.category.popularFrom), percent: props.analysis.rules.popularPercent, category: props.category.name, average: formatRate(props.category.averagePace) }),
     outcome: quadrantOutcome(POPULAR_QUADRANTS, 'pace.popular', 'pace.unpopular'),
 });
 
 const margin = () => ({
     key: 'margin',
     figure: props.product.unitMargin === null ? t('reports-sheet.why.margin.none') : t('reports-sheet.why.margin.figure', { margin: formatCents(props.product.unitMargin) }),
-    limit: (props.type?.unitMarginFrom ?? null) === null
+    limit: (props.category?.unitMarginFrom ?? null) === null
         ? t('reports-sheet.why.margin.noLimit')
-        : t('reports-sheet.why.margin.limit', { limit: formatCents(props.type.unitMarginFrom), percent: props.analysis.rules.profitablePercent, average: formatCents(props.type.averageUnitMargin) }),
+        : t('reports-sheet.why.margin.limit', { limit: formatCents(props.category.unitMarginFrom), percent: props.analysis.rules.profitablePercent, average: formatCents(props.category.averageUnitMargin) }),
     outcome: quadrantOutcome(PROFITABLE, 'margin.profitable', 'margin.unprofitable'),
 });
 

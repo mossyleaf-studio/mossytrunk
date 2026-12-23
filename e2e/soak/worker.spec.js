@@ -1,11 +1,11 @@
 import { test, expect } from '../tests/support/test.js';
 import { signIn } from '../tests/support/account.js';
-import { createEvent, createProduct, createType, placeOrder } from '../tests/support/api.js';
+import { createEvent, createProduct, createCategory, placeOrder } from '../tests/support/api.js';
 
 const BATCHES = Number(process.env.SOAK_BATCHES || 25);
 const ROUNDS_PER_BATCH = 5;
 const MEMORY_BOUND = 1024 * 1024;
-const REFERENCE_URLS = ['/api/products', '/api/product-types', '/api/events', '/api/orders', '/api/discount-rules', '/api/supplier-orders', '/api/sales-channels'];
+const REFERENCE_URLS = ['/api/products', '/api/categories', '/api/events', '/api/orders', '/api/discount-rules', '/api/supplier-orders', '/api/sales-channels'];
 const READ_URLS = [...REFERENCE_URLS, '/api/dashboard', '/api/planning'];
 const PAGES = ['/dashboard', '/products', '/orders', '/events'];
 const COUNTED = ['get', 'post'];
@@ -34,11 +34,11 @@ async function references(context) {
 }
 
 async function writeThenRead(account, others) {
-    const type = await createType(account.context);
-    const product = await createProduct(account.context, { type, buyingPrice: 100 });
+    const category = await createCategory(account.context);
+    const product = await createProduct(account.context, { category, buyingPrice: 100 });
     const event = await createEvent(account.context);
     await placeOrder(account.context, `${event.startDate}T10:00`, [{ product }]);
-    const refused = await account.context.post('/api/products', { data: { name: '', sellingPrice: 400, variants: [], typeId: type.id } });
+    const refused = await account.context.post('/api/products', { data: { name: '', sellingPrice: 400, variants: [], categoryId: category.id } });
     expect(refused.status(), `${account.name} refused product`).toBe(422);
     account.productIds.add(product.id);
 
@@ -65,8 +65,8 @@ test('a never-restarted worker neither leaks nor keeps per-request state', async
     ];
 
     for (const account of accounts) {
-        const type = await createType(account.context);
-        const product = await createProduct(account.context, { type, buyingPrice: 100 });
+        const category = await createCategory(account.context);
+        const product = await createProduct(account.context, { category, buyingPrice: 100 });
         const event = await createEvent(account.context);
         await placeOrder(account.context, `${event.startDate}T10:00`, [{ product }]);
     }

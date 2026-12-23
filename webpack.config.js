@@ -74,4 +74,8 @@ Encore
 
 ;
 
+if (process.env.ASSETS_DIR) {
+    Encore.enableBuildCache({ config: [import.meta.filename] });
+}
+
 export default await Encore.getWebpackConfig();

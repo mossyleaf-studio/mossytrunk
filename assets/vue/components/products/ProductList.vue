@@ -12,7 +12,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import SortableHeader from '../ui/SortableHeader.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import StockBadge from './StockBadge.vue';
-import TypeMark from '../ui/TypeMark.vue';
+import CategoryMark from '../ui/CategoryMark.vue';
 import { useCheckedRange } from '../../composables/useCheckedRange.ts';
 import { useSort } from '../../composables/useSort.ts';
 import { localDay } from '../../composables/useDate.ts';
@@ -23,7 +23,7 @@ const props = defineProps({
     products: { type: Array, required: true },
     selectedId: { type: String, default: null },
     allSelected: { type: Boolean, default: false },
-    typeColors: { type: Map, required: true },
+    categoryColors: { type: Map, required: true },
     stockVariants: { type: Array, default: () => [] },
     channels: { type: Array, default: () => [] },
     priced: { type: Boolean, default: true },
@@ -43,7 +43,7 @@ const sellingPriceHeader = computed(() => mainChannelOf(props.channels)?.name ??
 const salesYear = computed(() => props.products[0]?.salesYear ?? Number(localDay().slice(0, 4)));
 
 const columns = computed(() => ({
-    type: (product) => `${product.typeName} ${product.displayName}`,
+    category: (product) => `${product.categoryName} ${product.displayName}`,
     name: (product) => product.displayName,
     collection: (product) => product.collectionName ?? '',
     stock: (product) => stockOf(product).onHand,
@@ -52,7 +52,7 @@ const columns = computed(() => ({
     sales: (product) => product.sales,
 }));
 
-const { sorted, sortBy, ariaSort } = useSort(toRef(props, 'products'), columns, 'type', 'ascending');
+const { sorted, sortBy, ariaSort } = useSort(toRef(props, 'products'), columns, 'category', 'ascending');
 
 const actionsOf = (product) => [
     { label: t('products.list.menu.restock'), icon: PackagePlus, run: () => emit('restock', product) },
@@ -91,7 +91,7 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                     <BaseCheckbox :model-value="allSelected" :aria-label="t('products.list.selectAll')" @update:model-value="emit('toggle-all')" />
                 </th>
                 <SortableHeader :sort="ariaSort('name')" @sort="sortBy('name')">{{ t('products.list.name') }}</SortableHeader>
-                <SortableHeader :sort="ariaSort('type')" @sort="sortBy('type')">{{ t('products.list.type') }}</SortableHeader>
+                <SortableHeader :sort="ariaSort('category')" @sort="sortBy('category')">{{ t('products.list.category') }}</SortableHeader>
                 <SortableHeader :sort="ariaSort('collection')" @sort="sortBy('collection')">{{ t('products.list.collection') }}</SortableHeader>
                 <th>{{ t('products.list.variants') }}</th>
                 <SortableHeader :sort="ariaSort('stock')" numeric @sort="sortBy('stock')">{{ t('products.list.stock') }}</SortableHeader>
@@ -120,11 +120,11 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                     <a class="data-table__name" :href="`/products/${product.id}`" :title="product.displayName">{{ product.displayName }}</a>
                     <span class="data-table__code">{{ product.reference }}</span>
                 </td>
-                <td class="data-table__cell--truncate product-list__type-cell" :title="product.typeName">
-                    <span class="product-list__type">
-                        <TypeMark :color="typeColors.get(product.typeName)" />
-                        <span class="product-list__type-name">{{ product.typeName }}</span>
-                        <StatusBadge v-if="product.archived && !product.archivedItself" :icon="Archive">{{ t('products.list.typeArchived') }}</StatusBadge>
+                <td class="data-table__cell--truncate product-list__category-cell" :title="product.categoryName">
+                    <span class="product-list__category">
+                        <CategoryMark :color="categoryColors.get(product.categoryName)" />
+                        <span class="product-list__category-name">{{ product.categoryName }}</span>
+                        <StatusBadge v-if="product.archived && !product.archivedItself" :icon="Archive">{{ t('products.list.categoryArchived') }}</StatusBadge>
                     </span>
                 </td>
                 <td :title="product.collectionName"><span class="product-list__collection">{{ product.collectionName }}</span></td>
@@ -157,9 +157,9 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
 .product-list.data-table :deep(td) { padding-inline: var(--space-2); }
 .product-list.data-table :deep(:is(th, td):first-child) { padding-inline-start: var(--space-4); }
 .product-list.data-table :deep(:is(th, td):last-child) { padding-inline-end: var(--space-4); }
-.product-list__type-cell { --column-max: 6rem; }
-.product-list__type { display: flex; align-items: center; gap: var(--space-2); }
-.product-list__type-name { overflow: hidden; text-overflow: ellipsis; }
+.product-list__category-cell { --column-max: 6rem; }
+.product-list__category { display: flex; align-items: center; gap: var(--space-2); }
+.product-list__category-name { overflow: hidden; text-overflow: ellipsis; }
 .product-list__collection { display: block; width: max-content; max-width: 7.5rem; font-size: var(--font-size-sm); line-height: 1.3; overflow-wrap: anywhere; }
 .product-list__stock { white-space: nowrap; }
 .product-list__on-hand {

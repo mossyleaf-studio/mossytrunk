@@ -6,7 +6,7 @@
     "validatedOn": "Sorti de l'atelier le {date}",
     "page": {
         "title": "Créations",
-        "gabarits": "Gabarits",
+        "formats": "Formats",
         "newCollection": "Nouvelle collection",
         "editCollection": "Modifier la collection",
         "newDesign": "Nouveau design",
@@ -19,11 +19,11 @@
         "collectionCreated": "Collection « {name} » créée.",
         "collectionUpdated": "Collection « {name} » mise à jour.",
         "collectionValidated": "Collection « {name} » sortie de l'atelier : {count} produit créé. | Collection « {name} » sortie de l'atelier : {count} produits créés.",
-        "gabaritSaved": "Gabarit « {name} » enregistré.",
+        "formatSaved": "Format « {name} » enregistré.",
         "removeCollection": "Supprimer la collection {name}",
         "removeCollectionMessage": "Les designs eux-mêmes ne sont pas supprimés.",
         "collectionRemoved": "Collection « {name} » supprimée.",
-        "gabaritRemoved": "Gabarit « {name} » supprimé.",
+        "formatRemoved": "Format « {name} » supprimé.",
         "removeCollectionConsequence": "{count} design passe dans « Sans collection » | {count} designs passent dans « Sans collection »",
         "removeCollectionConfirm": "Supprimer la collection",
         "validateTitle": "Sortir {name} de l'atelier ?",
@@ -40,9 +40,9 @@
         "validateMessage": "{products} : ces déclinaisons ne pourront plus changer.",
         "collection": "Collection {name}",
         "declineOn": "Décliner sur",
-        "noGabarits": "Créez d'abord des gabarits depuis la page Créations.",
-        "allDeclined": "Décliné sur tous les gabarits.",
-        "noDeclinations": "Choisissez les gabarits sur lesquels décliner ce design.",
+        "noFormats": "Créez d'abord des formats depuis la page Créations.",
+        "allDeclined": "Décliné sur tous les formats.",
+        "noRenditions": "Choisissez les formats sur lesquels décliner ce design.",
         "declined": "Décliné en « {name} ».",
         "withdrawn": "Déclinaison « {name} » retirée.",
         "adjusted": "Déclinaison « {name} » enregistrée.",
@@ -57,7 +57,7 @@
         "createTitle": "Créer les nouveaux produits de {name} ?",
         "validateConsequence": "{count} produit créé | {count} produits créés",
         "createConfirm": "Créer {count} produit | Créer {count} produits",
-        "declinations": "Déclinaisons"
+        "renditions": "Déclinaisons"
     },
     "collectionForm": {
         "name": "Nom",
@@ -65,15 +65,15 @@
         "create": "Créer la collection",
         "save": "Enregistrer la collection"
     },
-    "declination": {
+    "rendition": {
         "seeProduct": "Voir le produit",
         "ready": "Prête",
         "toAdapt": "{count} à adapter",
         "withdraw": "Retirer la déclinaison {name}",
-        "withdrawMessage": "Les adaptations cochées pour ce gabarit seront perdues.",
+        "withdrawMessage": "Les adaptations cochées pour ce format seront perdues.",
         "withdrawProducedMessage": "« {product} » reste au catalogue, mais n'est plus rattaché à ce design.",
         "checklist": "Adaptations {name}",
-        "noAdaptations": "Aucune adaptation demandée par ce gabarit.",
+        "noAdaptations": "Aucune adaptation demandée par ce format.",
         "variants": "Variantes",
         "productName": "Nom du produit",
         "sellingPrice": "Prix de vente",
@@ -90,7 +90,7 @@
         "newCollectionName": "Nom de la nouvelle collection",
         "newCollectionPlaceholder": "Ex. Sous-bois",
         "declineOn": "Décliner sur",
-        "gabarits": "Gabarits",
+        "formats": "Formats",
         "notes": "Notes",
         "notesPlaceholder": "Idée, palette, références…",
         "start": "Commencer le design",
@@ -99,20 +99,20 @@
     "rows": {
         "empty": "Aucun design.",
         "name": "Nom",
-        "gabarits": "Gabarits",
+        "formats": "Formats",
         "status": "État",
         "ready": "Prêt",
         "progress": "Avancement"
     },
-    "gabarits": {
-        "empty": "Aucun gabarit. Un gabarit décrit un support (tirage 15×15, sticker brillant…) et ce qu'il faut adapter pour y poser un design.",
+    "formats": {
+        "empty": "Aucun format. Un format décrit un support (tirage 15×15, sticker brillant…) et ce qu'il faut adapter pour y poser un design.",
         "toAdapt": "À adapter : {adaptations}",
         "edit": "Modifier {name}",
-        "editTitle": "Modifier le gabarit",
-        "newTitle": "Nouveau gabarit",
-        "name": "Nom du gabarit",
+        "editTitle": "Modifier le format",
+        "newTitle": "Nouveau format",
+        "name": "Nom du format",
         "namePlaceholder": "Tirage 15×15, Sticker mat…",
-        "type": "Type",
+        "category": "Catégorie",
         "sellingPrice": "Prix de vente",
         "variants": "Variantes proposées",
         "adaptations": "Adaptations à faire",
@@ -120,10 +120,10 @@
         "newAdaptation": "Nouvelle adaptation",
         "adaptationPlaceholder": "Fond perdu 3 mm, puis Entrée",
         "adaptationItem": "l'adaptation",
-        "add": "Ajouter le gabarit",
-        "remove": "Supprimer le gabarit {name}",
-        "removeMessage": "Possible seulement si aucun design n'est décliné sur ce gabarit.",
-        "removeConfirm": "Supprimer le gabarit"
+        "add": "Ajouter le format",
+        "remove": "Supprimer le format {name}",
+        "removeMessage": "Possible seulement si aucun design n'est décliné sur ce format.",
+        "removeConfirm": "Supprimer le format"
     },
     "workbench": {
         "progress": "Adaptations de {name}",
@@ -138,8 +138,8 @@
             "all": "Tous"
         },
         "count": "{count} motif | {count} motifs",
-        "search": "Rechercher un design, une collection, un gabarit",
-        "placeholder": "Design, collection, gabarit…"
+        "search": "Rechercher un design, une collection, un format",
+        "placeholder": "Design, collection, format…"
     },
     "index": {
         "label": "Collections",

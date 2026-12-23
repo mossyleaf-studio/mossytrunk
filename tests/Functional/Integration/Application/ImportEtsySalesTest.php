@@ -22,7 +22,7 @@ use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\ListOrders\ListOrdersHandler;
 use App\Order\Application\RefundOrder\RefundOrderHandler;
 use App\Order\Application\RequestedLine;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\MoveVariant\MoveVariant;
 use App\Product\Application\MoveVariant\MoveVariantHandler;
 use App\Stock\Application\GetProductStock\GetProductStockHandler;
@@ -48,8 +48,8 @@ final class ImportEtsySalesTest extends KernelTestCase
     {
         self::getContainer()->get(LocaleSwitcher::class)->setLocale('en');
         self::actAsMemberOf();
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        $this->sticker = self::createProduct('Mousse', 400, 60, typeId: (string) $types('Sticker')->id());
+        $types = self::getContainer()->get(CreateCategoryHandler::class);
+        $this->sticker = self::createProduct('Mousse', 400, 60, categoryId: (string) $types('Sticker')->id());
         $this->print = self::createProduct('Forêt', 1_800, 300, ['A4', 'A3'], (string) $types('Print')->id());
         ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'etsy', ['keystring' => 'keystring123', 'shared_secret' => 'shared-secret']);
     }

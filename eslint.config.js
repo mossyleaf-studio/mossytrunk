@@ -14,7 +14,7 @@ const loadFailureGuard = {
 };
 
 const unreportedLoad = {
-    'assets/vue/composables/useProductTypes.ts': 'types are shared by every page for colours and pickers, never the data a page is about: a failed load toasts',
+    'assets/vue/composables/useCategories.ts': 'types are shared by every page for colours and pickers, never the data a page is about: a failed load toasts',
     'assets/vue/composables/useServices.ts': 'connected services only decorate pages (badges, import buttons): a failed load toasts',
     'assets/vue/composables/useImport.ts': 'the items of one service are listed inside the connected services settings: a failed load toasts',
 };
@@ -26,13 +26,13 @@ const membersGuard = {
 
 const wideComposables = {
     'assets/vue/composables/useDesignFilters.ts': 'filters, sort and URL state of the designs list, split with the page that reads them',
-    'assets/vue/composables/useDesigns.ts': 'one design: reads, edits and the declinations it carries, split with its page',
+    'assets/vue/composables/useDesigns.ts': 'one design: reads, edits and the renditions it carries, split with its page',
     'assets/vue/composables/useEvents.ts': 'one event: reads, expenses and stock checks, split with its page',
     'assets/vue/composables/useOrderDraft.ts': 'the order being typed: lines, charges, customer and totals, split with the order form',
     'assets/vue/composables/useOrders.ts': 'one order: reads and every write on it, split with the order page',
     'assets/vue/composables/usePlanning.ts': 'planning reads and its releases and restocks writes, split with the planning page',
     'assets/vue/composables/useProductFilters.ts': 'every filter, sort and URL state of the products list, split with the list',
-    'assets/vue/composables/useProductTypes.ts': 'product types, gabarits and collections together, split with the settings pages',
+    'assets/vue/composables/useCategories.ts': 'categories, formats and collections together, split with the settings pages',
     'assets/vue/composables/useSalesChannels.ts': 'channels, their costs and their writes, split with the channel pages',
     'assets/vue/composables/useServices.ts': 'connected services CRUD and the catalogue calls of each connector, split with the connectors',
 };

@@ -56,15 +56,15 @@ final readonly class GetProductsReportHandler
     }
 
     /**
-     * @return array{id: string, name: string, typeId: string, typeName: string, units: int, fullPriceUnits: int, discountedUnits: int, gross: int, discountedGross: int, discount: int, revenue: int, cost: int, margin: int, unknownCost: bool, onHand: int}
+     * @return array{id: string, name: string, categoryId: string, categoryName: string, units: int, fullPriceUnits: int, discountedUnits: int, gross: int, discountedGross: int, discount: int, revenue: int, cost: int, margin: int, unknownCost: bool, onHand: int}
      */
     private static function row(ReportedProduct $product, ProductSales $sold): array
     {
         return [
             'id' => (string) $product->id,
             'name' => $product->name,
-            'typeId' => (string) $product->typeId,
-            'typeName' => $product->typeName,
+            'categoryId' => (string) $product->categoryId,
+            'categoryName' => $product->categoryName,
             ...SoldFigures::of($sold),
             'onHand' => array_sum(array_map(static fn (ReportedStock $stock): int => $stock->onHand, $product->stock)),
         ];

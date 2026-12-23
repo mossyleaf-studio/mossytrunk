@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Product\Domain;
 
+use App\Product\Domain\Category;
 use App\Product\Domain\Exception\SupplyIsNotSold;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductKind;
-use App\Product\Domain\ProductType;
 use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\Money;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
@@ -43,11 +43,11 @@ final class SupplyTest extends TestCase
 
     public function testAProductIsAnArticleByDefault(): void
     {
-        self::assertFalse(Product::create(TestWorkspace::get(), 'P-1', 'Forêt', Money::cents(1_500), TestProductType::get(), TestMoment::get())->isSupply());
+        self::assertFalse(Product::create(TestWorkspace::get(), 'P-1', 'Forêt', Money::cents(1_500), TestCategory::get(), TestMoment::get())->isSupply());
     }
 
     private function sleeve(): Product
     {
-        return Product::supply(TestWorkspace::get(), 'F-1', 'Pochette', ProductType::create(TestWorkspace::get(), 'Emballage', 'EMB'), TestMoment::get(), ['Petite', 'Grande']);
+        return Product::supply(TestWorkspace::get(), 'F-1', 'Pochette', Category::create(TestWorkspace::get(), 'Emballage', 'EMB'), TestMoment::get(), ['Petite', 'Grande']);
     }
 }

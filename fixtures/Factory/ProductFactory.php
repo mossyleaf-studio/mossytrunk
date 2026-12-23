@@ -23,7 +23,7 @@ final class ProductFactory extends PersistentObjectFactory
     {
         return [
             'workspace' => WorkspaceFactory::new(),
-            'type' => ProductTypeFactory::new(),
+            'category' => CategoryFactory::new(),
             'reference' => strtoupper(self::faker()->unique()->bothify('PRD-####')),
             'name' => ucfirst(self::faker()->word().' '.self::faker()->word()),
             'sellingPrice' => Money::cents(100 * self::faker()->numberBetween(4, 25)),
@@ -36,7 +36,7 @@ final class ProductFactory extends PersistentObjectFactory
     {
         return $this->instantiateWith(Instantiator::namedConstructor('create')->disableHydration())
             ->afterInstantiate(static function (Product $product): void {
-                $product->type()->offerVariants($product->variants());
+                $product->category()->offerVariants($product->variants());
             });
     }
 }

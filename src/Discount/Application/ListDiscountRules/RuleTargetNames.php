@@ -11,14 +11,14 @@ use App\Discount\Domain\DiscountCondition;
 use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\TargetKind;
 use App\Discount\Domain\TargetNames;
+use App\Product\Domain\CategoryRepository;
 use App\Product\Domain\ProductRepository;
-use App\Product\Domain\ProductTypeRepository;
 
 final readonly class RuleTargetNames
 {
     public function __construct(
         private ProductRepository $products,
-        private ProductTypeRepository $types,
+        private CategoryRepository $categories,
         private DesignCollectionRepository $collections,
     ) {
     }
@@ -37,12 +37,12 @@ final readonly class RuleTargetNames
             static fn (ConditionTarget $target) => $target->subjectId(),
             array_filter($targets, static fn (ConditionTarget $target): bool => TargetKind::Product->value === $target->kind()),
         );
-        $usesTypes = array_any($targets, static fn (ConditionTarget $target): bool => TargetKind::Type->value === $target->kind());
+        $usesCategories = array_any($targets, static fn (ConditionTarget $target): bool => TargetKind::Category->value === $target->kind());
         $usesCollections = array_any($targets, static fn (ConditionTarget $target): bool => null !== $target->collectionId());
 
         return DiscountTargets::names(
             ...array_values($this->products->findByIds(array_values($productIds))),
-            ...($usesTypes ? $this->types->all() : []),
+            ...($usesCategories ? $this->categories->all() : []),
             ...($usesCollections ? $this->collections->all() : []),
         );
     }

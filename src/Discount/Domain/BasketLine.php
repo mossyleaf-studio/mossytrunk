@@ -14,7 +14,7 @@ final readonly class BasketLine
         public Ulid $productId,
         public Money $unitPrice,
         public int $quantity,
-        public Ulid $typeId,
+        public Ulid $categoryId,
         public ?string $variant = null,
         public ?Ulid $collectionId = null,
     ) {
@@ -22,6 +22,6 @@ final readonly class BasketLine
 
     public static function of(SellableItem $item, int $quantity, ?Ulid $collectionId = null): ?self
     {
-        return null === $item->productId || null === $item->typeId ? null : new self($item->productId, $item->sellingPrice, $quantity, $item->typeId, $item->variant, $collectionId);
+        return null === $item->productId || null === $item->categoryId ? null : new self($item->productId, $item->sellingPrice, $quantity, $item->categoryId, $item->variant, $collectionId);
     }
 }

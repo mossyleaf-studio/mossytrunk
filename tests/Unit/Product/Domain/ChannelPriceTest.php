@@ -8,8 +8,8 @@ use App\Product\Domain\Product;
 use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
@@ -59,6 +59,6 @@ final class ChannelPriceTest extends TestCase
      */
     private function product(array $variants = []): Product
     {
-        return Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestProductType::get(), TestMoment::get(), $variants);
+        return Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestCategory::get(), TestMoment::get(), $variants);
     }
 }

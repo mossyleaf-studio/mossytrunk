@@ -12,7 +12,7 @@ import SupplierManager from '../components/purchasing/SupplierManager.vue';
 import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderList from '../components/purchasing/SupplierOrderList.vue';
 import { useProducts } from '../composables/useProducts.ts';
-import { useProductTypes } from '../composables/useProductTypes.ts';
+import { useCategories } from '../composables/useCategories.ts';
 import { useSupplierOrders } from '../composables/useSupplierOrders.ts';
 import type { SupplierOrderPayload } from '../types/supplierOrder.ts';
 import { useSuppliers } from '../composables/useSuppliers.ts';
@@ -28,7 +28,7 @@ const { suppliers, loadError: suppliersError, load: loadSuppliers, save: saveSup
 const listError = firstError(loadError, suppliersError);
 const reloadList = () => Promise.all([load(), loadSuppliers()]);
 const { products, load: loadProducts } = useProducts();
-const { load: loadTypes } = useProductTypes();
+const { load: loadCategories } = useCategories();
 
 const done = useSaved({ reload: () => load() });
 
@@ -73,7 +73,7 @@ async function onSupplierSaved(name: string) {
 }
 
 onMounted(async () => {
-    await Promise.all([load(), loadSuppliers(), loadProducts(), loadTypes()]);
+    await Promise.all([load(), loadSuppliers(), loadProducts(), loadCategories()]);
     if (status.value === 'ordered' && awaiting.value.length === 0 && orders.value.length > 0) {
         status.value = 'all';
     }

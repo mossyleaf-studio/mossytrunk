@@ -23,8 +23,8 @@ use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\SellableItem;
 use App\Stock\Domain\LotRevision;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
@@ -38,8 +38,8 @@ final class OrderRecostTest extends TestCase
     protected function setUp(): void
     {
         $this->channel = SalesChannel::open(TestWorkspace::get(), 'Boutique', TestMoment::get(), ChannelKind::Direct);
-        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
-        $this->sleeve = Product::supply(TestWorkspace::get(), 'SLV', 'Pochette', TestProductType::get(), TestMoment::get(), ['S', 'M']);
+        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
+        $this->sleeve = Product::supply(TestWorkspace::get(), 'SLV', 'Pochette', TestCategory::get(), TestMoment::get(), ['S', 'M']);
         $this->channel->offerSupplies([$this->sleeve]);
         $this->revision = new LotRevision(Money::cents(2_000), 100, Money::cents(1_000), 30);
     }
@@ -70,8 +70,8 @@ final class OrderRecostTest extends TestCase
 
     public function testAnotherVariantAndAnotherProductKeepTheirCostEvenWhenItMatchesTheLot(): void
     {
-        $tshirt = Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['S', 'M']);
-        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(500), TestProductType::get(), TestMoment::get());
+        $tshirt = Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestCategory::get(), TestMoment::get(), ['S', 'M']);
+        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(500), TestCategory::get(), TestMoment::get());
         $order = Order::placeOn('CMD-1', $this->channel->id(), $this->channel->workspace(), new \DateTimeImmutable('2026-07-10'), new Basket([
             (new OrderedItem($tshirt->sellable('S'), 2))->costing(Money::cents(40)),
             (new OrderedItem($tshirt->sellable('M'), 2))->costing(Money::cents(40)),

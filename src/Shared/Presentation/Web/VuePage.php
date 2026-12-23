@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Presentation\Web;
 
-use App\Shared\Presentation\ApiPreload;
+use Mossyleaf\SignIn\Presentation\ApiPreload;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;

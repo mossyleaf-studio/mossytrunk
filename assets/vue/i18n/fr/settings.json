@@ -104,7 +104,7 @@
             "minute": "Minute",
             "number": "Numéro croissant",
             "random": "Code aléatoire",
-            "type": "Code du type",
+            "category": "Code de la catégorie",
             "name": "Début du nom"
         },
         "columns": {

@@ -64,8 +64,8 @@ final readonly class ProductStock
         return new ReportedProduct(
             $product->id(),
             $product->displayName(),
-            $product->type()->id(),
-            $product->type()->name(),
+            $product->category()->id(),
+            $product->category()->name(),
             $product->sellingPrice(),
             $product->isSupply(),
             $product->isArchived(),

@@ -6,8 +6,8 @@ namespace App\Design\Infrastructure\Persistence\Doctrine;
 
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignRepository;
-use App\Design\Domain\Gabarit;
-use App\Product\Domain\ProductType;
+use App\Design\Domain\Format;
+use App\Product\Domain\Category;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Infrastructure\Persistence\Doctrine\SqlValue;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
@@ -54,7 +54,7 @@ final readonly class DoctrineDesignRepository implements DesignRepository
     public function findByProduct(Ulid $productId): ?Design
     {
         $design = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('d')->from(Design::class, 'd'), 'd')
-            ->join('d.declinations', 'x')
+            ->join('d.renditions', 'x')
             ->andWhere('x.productId = :product')
             ->setParameter('product', $productId, UlidType::NAME)
             ->setMaxResults(1)
@@ -73,29 +73,29 @@ final readonly class DoctrineDesignRepository implements DesignRepository
             ->getResult();
     }
 
-    public function usingType(ProductType $type): array
+    public function usingCategory(Category $category): array
     {
-        $usingType = $this->entityManager->createQueryBuilder()
+        $usingCategory = $this->entityManager->createQueryBuilder()
             ->select('d2.id')
             ->from(Design::class, 'd2')
-            ->join('d2.declinations', 'x2')
-            ->join('x2.gabarit', 'g2')
-            ->where('g2.type = :type')
+            ->join('d2.renditions', 'x2')
+            ->join('x2.format', 'g2')
+            ->where('g2.category = :category')
             ->getDQL();
 
         return $this->designs()
-            ->andWhere('d.id IN ('.$usingType.')')
-            ->setParameter('type', $type->id(), UlidType::NAME)
+            ->andWhere('d.id IN ('.$usingCategory.')')
+            ->setParameter('category', $category->id(), UlidType::NAME)
             ->getQuery()
             ->getResult();
     }
 
-    public function countDeclinedOn(Gabarit $gabarit): int
+    public function countDeclinedOn(Format $format): int
     {
         return (int) $this->scope->restrict($this->entityManager->createQueryBuilder()->select('COUNT(DISTINCT d.id)')->from(Design::class, 'd'), 'd')
-            ->join('d.declinations', 'x')
-            ->andWhere('x.gabarit = :gabarit')
-            ->setParameter('gabarit', $gabarit->id(), UlidType::NAME)
+            ->join('d.renditions', 'x')
+            ->andWhere('x.format = :format')
+            ->setParameter('format', $format->id(), UlidType::NAME)
             ->getQuery()
             ->getSingleScalarResult();
     }
@@ -133,9 +133,9 @@ final readonly class DoctrineDesignRepository implements DesignRepository
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('d', 'c', 'x', 'g', 't')->from(Design::class, 'd'), 'd')
             ->leftJoin('d.collection', 'c')
-            ->leftJoin('d.declinations', 'x')
-            ->leftJoin('x.gabarit', 'g')
-            ->leftJoin('g.type', 't')
+            ->leftJoin('d.renditions', 'x')
+            ->leftJoin('x.format', 'g')
+            ->leftJoin('g.category', 't')
             ->orderBy('d.createdAt', 'DESC')
             ->addOrderBy('d.id', 'ASC');
     }

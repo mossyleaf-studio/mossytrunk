@@ -8,7 +8,7 @@ vi.mock('../i18n/index.js', () => ({ t: (key: string, value: unknown) => `${key}
 
 describe('createImporter', () => {
     it('mentions the sales skipped for incomplete data in the summary', async () => {
-        const report = { label: 'SumUp', ordersImported: 2, ordersAlreadyImported: 0, productsCreated: 0, typesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 2, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
+        const report = { label: 'SumUp', ordersImported: 2, ordersAlreadyImported: 0, productsCreated: 0, categoriesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 2, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
         const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
         const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn(), put: vi.fn() };
 
@@ -18,7 +18,7 @@ describe('createImporter', () => {
     });
 
     it('mentions the links dropped in the summary', async () => {
-        const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, typesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, linksDropped: 1, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
+        const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, categoriesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, linksDropped: 1, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
         const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
         const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn(), put: vi.fn() };
 
@@ -28,7 +28,7 @@ describe('createImporter', () => {
     });
 
     it('keeps the import report and warns when only the reload of the items fails', async () => {
-        const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, typesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
+        const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, categoriesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
         const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
         const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn().mockRejectedValue(new Error('Offline')), put: vi.fn() };
         const importer = createImporter({ key: 'sumup' }, api, toast);

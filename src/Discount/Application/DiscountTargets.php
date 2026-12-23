@@ -8,10 +8,10 @@ use App\Design\Domain\DesignCollection;
 use App\Discount\Domain\ConditionSpec;
 use App\Discount\Domain\TargetNames;
 use App\Discount\Domain\TargetSpec;
-use App\Product\Domain\Exception\UnknownTypeVariant;
+use App\Product\Domain\Category;
+use App\Product\Domain\Exception\UnknownCategoryVariant;
 use App\Product\Domain\Exception\UnknownVariant;
 use App\Product\Domain\Product;
-use App\Product\Domain\ProductType;
 use App\Shared\Domain\VariantLabel;
 
 final class DiscountTargets
@@ -25,23 +25,23 @@ final class DiscountTargets
         );
     }
 
-    public static function type(ProductType $type, ?string $variant = null, ?DesignCollection $collection = null): TargetSpec
+    public static function category(Category $category, ?string $variant = null, ?DesignCollection $collection = null): TargetSpec
     {
-        return TargetSpec::type(
-            $type->id(),
-            $type->name(),
-            null === $variant ? null : (VariantLabel::find($type->variants(), $variant) ?? throw new UnknownTypeVariant($type->name(), $variant)),
+        return TargetSpec::category(
+            $category->id(),
+            $category->name(),
+            null === $variant ? null : (VariantLabel::find($category->variants(), $variant) ?? throw new UnknownCategoryVariant($category->name(), $variant)),
             $collection?->id(),
             $collection?->name(),
         );
     }
 
-    public static function on(int $quantity, Product|ProductType $target, ?string $variant = null): ConditionSpec
+    public static function on(int $quantity, Product|Category $target, ?string $variant = null): ConditionSpec
     {
-        return new ConditionSpec($quantity, [$target instanceof Product ? self::product($target, $variant) : self::type($target, $variant)]);
+        return new ConditionSpec($quantity, [$target instanceof Product ? self::product($target, $variant) : self::category($target, $variant)]);
     }
 
-    public static function names(Product|ProductType|DesignCollection ...$subjects): TargetNames
+    public static function names(Product|Category|DesignCollection ...$subjects): TargetNames
     {
         $names = [];
         foreach ($subjects as $subject) {

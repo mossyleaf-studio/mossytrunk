@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Sales\Presentation\Api;
 
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Ulid;
@@ -25,10 +25,10 @@ final class SalesChannelApiTest extends WebTestCase
         self::assertSame(['id' => $etsy, 'name' => 'Etsy', 'service' => 'etsy', 'serviceLabel' => 'Etsy', 'kind' => 'online', 'main' => false, 'supplies' => [], 'costs' => []], Json::at($channels, 1));
         self::assertSame(['Marchés', 'market', true], [Json::at($channels, 0, 'name'), Json::at($channels, 0, 'kind'), Json::at($channels, 0, 'main')]);
 
-        $type = ProductTypesApi::create($client);
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'typeId' => $type, 'channelPrices' => [['channelId' => $etsy, 'price' => 1_800]]]);
+        $category = CategoriesApi::create($client);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'categoryId' => $category, 'channelPrices' => [['channelId' => $etsy, 'price' => 1_800]]]);
         $foret = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 400, 'typeId' => $type]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 400, 'categoryId' => $category]);
         $mousse = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
 
         $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$mousse], 'channelPrice' => ['channelId' => $etsy, 'mode' => 'fixed']]);
@@ -44,7 +44,7 @@ final class SalesChannelApiTest extends WebTestCase
         }
         self::assertSame([$foret => [$etsy => 1_800], $mousse => [$etsy => 450]], $prices);
 
-        $client->jsonRequest('PUT', "/api/products/$foret", ['name' => 'Forêt', 'sellingPrice' => 1_500, 'typeId' => $type, 'channelPrices' => [['channelId' => $etsy, 'price' => null]]]);
+        $client->jsonRequest('PUT', "/api/products/$foret", ['name' => 'Forêt', 'sellingPrice' => 1_500, 'categoryId' => $category, 'channelPrices' => [['channelId' => $etsy, 'price' => null]]]);
         self::assertResponseIsSuccessful();
         $client->request('DELETE', "/api/sales-channels/$etsy");
         self::assertResponseStatusCodeSame(204);
@@ -73,7 +73,7 @@ final class SalesChannelApiTest extends WebTestCase
         $client->jsonRequest('GET', '/api/sales-channels');
         $main = Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id');
 
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'typeId' => ProductTypesApi::create($client)]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'categoryId' => CategoriesApi::create($client)]);
         $foret = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
 
         $client->jsonRequest('PUT', "/api/products/$foret/channel-prices/$etsy", ['price' => -1]);
@@ -108,7 +108,7 @@ final class SalesChannelApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
 
         $client->jsonRequest('POST', '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 2_000, 'typeId' => ProductTypesApi::create($client)]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 2_000, 'categoryId' => CategoriesApi::create($client)]);
         $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
         $client->jsonRequest('POST', '/api/orders', ['placedAt' => '2026-07-10T15:30', 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]);
         $order = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');

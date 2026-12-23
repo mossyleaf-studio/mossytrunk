@@ -17,7 +17,7 @@ const props = defineProps({
 const emit = defineEmits(['close']);
 const { t } = useI18n();
 
-const type = computed(() => props.analysis?.types.find((candidate) => candidate.id === props.product.typeId) ?? null);
+const category = computed(() => props.analysis?.categories.find((candidate) => candidate.id === props.product.categoryId) ?? null);
 const reason = computed(() => (props.analysis ? reasonSentence(props.product, props.analysis, t) : null));
 const past = computed(() => props.analysis !== null && !props.analysis.period.current);
 </script>
@@ -26,7 +26,7 @@ const past = computed(() => props.analysis !== null && !props.analysis.period.cu
     <article class="product-sheet" aria-labelledby="product-sheet-title">
         <header class="product-sheet__header">
             <div class="product-sheet__identity">
-                <p class="eyebrow">{{ product.typeName }}</p>
+                <p class="eyebrow">{{ product.categoryName }}</p>
                 <h2 id="product-sheet-title" class="product-sheet__name" tabindex="-1">{{ product.name }}</h2>
                 <a :href="`/products/${product.id}`" class="product-sheet__link">{{ t('reports-sheet.openProduct') }}</a>
             </div>
@@ -40,7 +40,7 @@ const past = computed(() => props.analysis !== null && !props.analysis.period.cu
         <Notice v-else-if="past" tone="success">{{ t('reports-sheet.past') }}</Notice>
         <Notice v-else-if="analysis === null" tone="success">{{ t('reports-sheet.archived') }}</Notice>
 
-        <SheetChecks v-if="analysis" :product="product" :analysis="analysis" :type="type" />
+        <SheetChecks v-if="analysis" :product="product" :analysis="analysis" :category="category" />
         <SheetReceipt :product="product" />
         <SheetEvents v-if="analysis" :product="product" :analysis="analysis" />
     </article>

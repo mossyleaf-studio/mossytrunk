@@ -12,8 +12,8 @@ use App\Purchasing\Domain\SupplierOrder;
 use App\Purchasing\Domain\SupplierOrderRemoval;
 use App\Purchasing\Domain\SupplierOrderRepository;
 use App\Shared\Domain\Money;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
@@ -42,7 +42,7 @@ final class SupplierOrderRemovalTest extends TestCase
 
     private function order(): SupplierOrder
     {
-        $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
 
         return SupplierOrder::place('CMF-1', Supplier::create(TestWorkspace::get(), 'Imprimerie du Lac', 'contact@lac.test'), new \DateTimeImmutable('2026-09-01'), [
             new PurchasedItem($sticker->sellable(null), 10, Money::cents(2_000)),

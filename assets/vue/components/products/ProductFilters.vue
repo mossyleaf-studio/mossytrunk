@@ -7,14 +7,14 @@ import ListToolbar from '../ui/ListToolbar.vue';
 import MultiSelectFilter from '../ui/MultiSelectFilter.vue';
 
 defineProps({
-    typeOptions: { type: Array, required: true },
+    categoryOptions: { type: Array, required: true },
     collectionOptions: { type: Array, default: () => [] },
     variantOptions: { type: Array, default: () => [] },
     archivedCount: { type: Number, default: 0 },
     count: { type: String, default: null },
     resultLabel: { type: String, default: '' },
 });
-const typeIds = defineModel('typeIds', { type: Array, default: () => [] });
+const categoryIds = defineModel('categoryIds', { type: Array, default: () => [] });
 const collectionIds = defineModel('collectionIds', { type: Array, default: () => [] });
 const variants = defineModel('variants', { type: Array, default: () => [] });
 const search = defineModel('search', { type: String, required: true });
@@ -32,11 +32,11 @@ const { t } = useI18n();
             </ChoiceGroup>
             <input v-model="search" class="control control--compact" type="search" :placeholder="t('products.filters.searchPlaceholder')" :aria-label="t('products.filters.searchLabel')">
             <MultiSelectFilter
-                v-if="typeOptions.length > 0"
-                v-model="typeIds"
-                :label="t('products.filters.type')"
-                :all-label="t('products.filters.allTypes')"
-                :options="typeOptions"
+                v-if="categoryOptions.length > 0"
+                v-model="categoryIds"
+                :label="t('products.filters.category')"
+                :all-label="t('products.filters.allCategories')"
+                :options="categoryOptions"
                 :result-label="resultLabel"
             />
             <MultiSelectFilter
@@ -48,7 +48,7 @@ const { t } = useI18n();
                 :result-label="resultLabel"
             />
             <MultiSelectFilter
-                v-if="typeIds.length > 0 && variantOptions.length > 0"
+                v-if="categoryIds.length > 0 && variantOptions.length > 0"
                 v-model="variants"
                 :label="t('products.filters.variant')"
                 :all-label="t('products.filters.allVariants')"

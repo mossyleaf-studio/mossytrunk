@@ -6,8 +6,8 @@ namespace App\Design\Domain\Exception;
 
 final class AlreadyDeclined extends InvalidDesign
 {
-    public function __construct(string $gabarit)
+    public function __construct(string $format)
     {
-        parent::__construct('design.already_adapted', ['template' => $gabarit]);
+        parent::__construct('design.already_declined', ['format' => $format]);
     }
 }

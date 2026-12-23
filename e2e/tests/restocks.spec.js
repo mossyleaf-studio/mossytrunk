@@ -49,8 +49,10 @@ test('prepare a restock for an event, move its order-by day, tick it ordered, th
     await dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' }).fill('11');
     await dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' }).press('Tab');
     await expect(dialog.getByText('jours · du fournisseur')).toHaveCount(0);
+    await page.evaluate(() => new Promise(requestAnimationFrame));
     await dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' }).fill('10');
     await dialog.getByRole('spinbutton', { name: 'Délai de commande en jours' }).press('Tab');
+    await expect(dialog.getByText('jours · du fournisseur')).toBeVisible();
     await dialog.getByRole('textbox', { name: 'Note' }).fill('stickers holo');
     await expect(dialog.getByRole('radio', { name: 'Une date' })).toHaveCount(0);
     await choose(page, dialog.getByRole('combobox', { name: 'Événement' }), event.name);

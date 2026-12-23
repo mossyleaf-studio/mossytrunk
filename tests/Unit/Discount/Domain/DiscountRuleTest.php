@@ -21,37 +21,37 @@ use App\Discount\Domain\Exception\DuplicateConditionTarget;
 use App\Discount\Domain\Exception\EmptyDiscountName;
 use App\Discount\Domain\Exception\NoDiscountCondition;
 use App\Discount\Domain\Exception\NotAManualDiscount;
+use App\Discount\Domain\Exception\OnlyEligibleCategory;
 use App\Discount\Domain\Exception\OnlyEligibleCollection;
 use App\Discount\Domain\Exception\OnlyEligibleProduct;
-use App\Discount\Domain\Exception\OnlyEligibleType;
 use App\Discount\Domain\Exception\ValidityEndsBeforeStart;
 use App\Discount\Domain\ValidityPeriod;
-use App\Product\Domain\Exception\UnknownTypeVariant;
+use App\Product\Domain\Category;
+use App\Product\Domain\Exception\UnknownCategoryVariant;
 use App\Product\Domain\Exception\UnknownVariant;
 use App\Product\Domain\Product;
-use App\Product\Domain\ProductType;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Money;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
 final class DiscountRuleTest extends TestCase
 {
-    private ProductType $print;
+    private Category $print;
     private Product $sticker;
     private Product $holo;
 
-    /** @var list<Product|ProductType|DesignCollection> */
+    /** @var list<Product|Category|DesignCollection> */
     private array $subjects = [];
 
     protected function setUp(): void
     {
-        $this->print = $this->known(ProductType::create(TestWorkspace::get(), 'Print', 'PRI'));
-        $this->sticker = $this->known(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()));
-        $this->holo = $this->known(Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(600), TestProductType::get(), TestMoment::get()));
+        $this->print = $this->known(Category::create(TestWorkspace::get(), 'Print', 'PRI'));
+        $this->sticker = $this->known(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get()));
+        $this->holo = $this->known(Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(600), TestCategory::get(), TestMoment::get()));
     }
 
     public function testConditionsDescribeTheirTarget(): void
@@ -59,7 +59,7 @@ final class DiscountRuleTest extends TestCase
         $rule = $this->rule([DiscountTargets::on(2, $this->print), DiscountTargets::on(1, $this->sticker)]);
 
         self::assertSame(
-            [['type', 'Print', 2], ['product', 'Sticker', 1]],
+            [['category', 'Print', 2], ['product', 'Sticker', 1]],
             array_map(fn (DiscountCondition $c): array => [$c->targets()[0]->kind(), $this->nameOf($c), $c->quantity()], $rule->conditions()),
         );
     }
@@ -69,7 +69,7 @@ final class DiscountRuleTest extends TestCase
         $rule = DiscountRule::create(TestWorkspace::get(), 'Cadeau', [DiscountTargets::on(1, $this->sticker)], DiscountAction::percentOff(10_000), null, DiscountTrigger::Manual);
 
         $rule->withdrawProduct($this->sticker->id(), $this->sticker->displayName());
-        $rule->withdrawType($this->print->id(), $this->print->name());
+        $rule->withdrawCategory($this->print->id(), $this->print->name());
         $rule->replaceProduct($this->sticker->id(), $this->sticker->displayName(), null, $this->holo->id(), null, $this->holo->variants());
         $eevee = DesignCollection::start(TestWorkspace::get(), 'Eevee');
         $rule->withdrawCollection($eevee->id(), $eevee->name());
@@ -221,7 +221,7 @@ final class DiscountRuleTest extends TestCase
 
     public function testAReplacedProductIsRetargetedOrMergedWithTheTarget(): void
     {
-        $other = $this->known(Product::create(TestWorkspace::get(), 'OTH', 'Autre', Money::cents(400), TestProductType::get(), TestMoment::get()));
+        $other = $this->known(Product::create(TestWorkspace::get(), 'OTH', 'Autre', Money::cents(400), TestCategory::get(), TestMoment::get()));
         $retargeted = $this->rule([DiscountTargets::on(2, $this->sticker)]);
         $merged = $this->rule([DiscountTargets::on(2, $this->sticker), DiscountTargets::on(1, $this->holo)]);
 
@@ -242,14 +242,14 @@ final class DiscountRuleTest extends TestCase
         $both->withdrawProduct($this->sticker->id(), $this->sticker->displayName());
     }
 
-    public function testConditionsCanTargetAVariantOfATypeOrOfAProduct(): void
+    public function testConditionsCanTargetAVariantOfACategoryOrOfAProduct(): void
     {
         $forest = $this->print('Forêt', ['A4', 'A3']);
 
         $rule = $this->rule([DiscountTargets::on(1, $this->print, 'a3'), DiscountTargets::on(2, $forest, ' a4 '), DiscountTargets::on(1, $this->print)]);
 
         self::assertSame(
-            [['type', 'Print · A3', 'A3', 1], ['product', 'Print Forêt · A4', 'A4', 2], ['type', 'Print', null, 1]],
+            [['category', 'Print · A3', 'A3', 1], ['product', 'Print Forêt · A4', 'A4', 2], ['category', 'Print', null, 1]],
             array_map(fn (DiscountCondition $c): array => [$c->targets()[0]->kind(), $this->nameOf($c), $c->targets()[0]->variant(), $c->quantity()], $rule->conditions()),
         );
     }
@@ -266,11 +266,11 @@ final class DiscountRuleTest extends TestCase
         );
     }
 
-    public function testAConditionVariantMustBeOneOfTheType(): void
+    public function testAConditionVariantMustBeOneOfTheCategory(): void
     {
         $this->print('Forêt', ['A3']);
 
-        DomainExceptions::assertThrown(new UnknownTypeVariant('Print', 'A5'), fn () => $this->rule([DiscountTargets::on(1, $this->print, 'A5')]));
+        DomainExceptions::assertThrown(new UnknownCategoryVariant('Print', 'A5'), fn () => $this->rule([DiscountTargets::on(1, $this->print, 'A5')]));
     }
 
     public function testAConditionVariantMustBeOneOfTheProduct(): void
@@ -290,7 +290,7 @@ final class DiscountRuleTest extends TestCase
         DomainExceptions::assertThrown(new DuplicateConditionTarget('Print Forêt · A3'), fn () => $this->rule([DiscountTargets::on(1, $forest, 'A3'), DiscountTargets::on(2, $forest, 'a3')]));
         DomainExceptions::assertThrown(new DuplicateConditionTarget('Print · A3'), fn () => $this->rule([DiscountTargets::on(1, $this->print, 'A3'), DiscountTargets::on(2, $this->print, 'a3')]));
         DomainExceptions::assertThrown(new DuplicateConditionTarget('Sticker'), fn () => $this->rule([new ConditionSpec(1, [DiscountTargets::product($this->sticker), DiscountTargets::product($this->sticker)])]));
-        DomainExceptions::assertThrown(new DuplicateConditionTarget('Sticker'), fn () => $this->rule([DiscountTargets::on(1, $this->holo), new ConditionSpec(1, [DiscountTargets::type($this->print), DiscountTargets::product($this->sticker)]), DiscountTargets::on(1, $this->sticker)]));
+        DomainExceptions::assertThrown(new DuplicateConditionTarget('Sticker'), fn () => $this->rule([DiscountTargets::on(1, $this->holo), new ConditionSpec(1, [DiscountTargets::category($this->print), DiscountTargets::product($this->sticker)]), DiscountTargets::on(1, $this->sticker)]));
     }
 
     public function testConditionsOnAMovedVariantFollowItAndOthersFollowWhenTheTargetHasTheirVariant(): void
@@ -324,10 +324,10 @@ final class DiscountRuleTest extends TestCase
         DomainExceptions::assertThrown(new OnlyEligibleProduct('Remise', 'Print Vieux'), static fn () => $rule->replaceProduct($old->id(), $old->displayName(), 'A4', $forest->id(), $forest->variantNamed('A5'), $forest->variants()));
     }
 
-    public function testRenamingAVariantRenamesTheConditionsOfItsTypeOnly(): void
+    public function testRenamingAVariantRenamesTheConditionsOfItsCategoryOnly(): void
     {
         $forest = $this->print('Forêt', ['A3']);
-        $shirts = $this->known(ProductType::create(TestWorkspace::get(), 'T-shirt', 'TSH'));
+        $shirts = $this->known(Category::create(TestWorkspace::get(), 'T-shirt', 'TSH'));
         $shirt = $this->known(Product::create(TestWorkspace::get(), 'TSH-MOU', 'Mousse', Money::cents(2_000), $shirts, TestMoment::get(), $shirts->offerVariants(['A3'])));
         $rule = $this->rule([DiscountTargets::on(1, $this->print, 'A3'), DiscountTargets::on(1, $forest, 'A3'), DiscountTargets::on(1, $shirts, 'A3'), DiscountTargets::on(1, $shirt, 'A3')]);
 
@@ -336,17 +336,17 @@ final class DiscountRuleTest extends TestCase
         self::assertSame(['Grand', 'Grand', 'A3', 'A3'], array_map(static fn (DiscountCondition $c): ?string => $c->targets()[0]->variant(), $rule->conditions()));
     }
 
-    public function testARuleUsesAVariantThroughATypeOrAProductCondition(): void
+    public function testARuleUsesAVariantThroughACategoryOrAProductCondition(): void
     {
         $forest = $this->print('Forêt', ['A4', 'A3']);
-        $shirts = $this->known(ProductType::create(TestWorkspace::get(), 'T-shirt', 'TSH'));
+        $shirts = $this->known(Category::create(TestWorkspace::get(), 'T-shirt', 'TSH'));
         $shirts->defineVariants(['A5']);
-        $onType = $this->rule([DiscountTargets::on(1, $this->print, 'A3')]);
+        $onCategory = $this->rule([DiscountTargets::on(1, $this->print, 'A3')]);
         $onProduct = $this->rule([DiscountTargets::on(1, $forest, 'A4'), DiscountTargets::on(1, $shirts, 'A5')]);
         $withoutVariant = $this->rule([DiscountTargets::on(1, $this->print), DiscountTargets::on(1, $forest)]);
 
-        self::assertTrue($onType->usesVariant($this->print->id(), [], 'a3'));
-        self::assertFalse($onType->usesVariant($this->print->id(), [$forest->id()], 'A4'));
+        self::assertTrue($onCategory->usesVariant($this->print->id(), [], 'a3'));
+        self::assertFalse($onCategory->usesVariant($this->print->id(), [$forest->id()], 'A4'));
         self::assertTrue($onProduct->usesVariant($this->print->id(), [$forest->id()], 'A4'));
         self::assertFalse($onProduct->usesVariant($this->print->id(), [$forest->id()], 'A5'));
         self::assertTrue($onProduct->usesVariant($shirts->id(), [], 'A5'));
@@ -377,49 +377,49 @@ final class DiscountRuleTest extends TestCase
         return array_map(fn (DiscountCondition $c): array => [$this->nameOf($c), $c->quantity()], $rule->conditions());
     }
 
-    public function testATypeCanBeWithdrawnUnlessItIsTheOnlyCondition(): void
+    public function testACategoryCanBeWithdrawnUnlessItIsTheOnlyCondition(): void
     {
         $both = $this->rule([DiscountTargets::on(1, $this->sticker), DiscountTargets::on(2, $this->print)]);
-        $both->withdrawType($this->print->id(), $this->print->name());
+        $both->withdrawCategory($this->print->id(), $this->print->name());
         self::assertSame([['Sticker', 1]], $this->targets($both));
 
-        $this->expectException(OnlyEligibleType::class);
-        $this->rule([DiscountTargets::on(2, $this->print)])->withdrawType($this->print->id(), $this->print->name());
+        $this->expectException(OnlyEligibleCategory::class);
+        $this->rule([DiscountTargets::on(2, $this->print)])->withdrawCategory($this->print->id(), $this->print->name());
     }
 
-    public function testATypeCanBeNarrowedToACollectionNextToThePlainType(): void
+    public function testACategoryCanBeNarrowedToACollectionNextToThePlainCategory(): void
     {
         $eevee = $this->known(DesignCollection::start(TestWorkspace::get(), 'Eevee'));
-        $rule = $this->rule([new ConditionSpec(1, [DiscountTargets::type($this->print, collection: $eevee)]), DiscountTargets::on(1, $this->print)]);
+        $rule = $this->rule([new ConditionSpec(1, [DiscountTargets::category($this->print, collection: $eevee)]), DiscountTargets::on(1, $this->print)]);
 
         self::assertSame([['Print · Eevee', 1], ['Print', 1]], $this->targets($rule));
         self::assertSame(1, $rule->conditions()[0]->specificity());
 
         $this->expectException(DuplicateConditionTarget::class);
-        $this->rule([new ConditionSpec(1, [DiscountTargets::type($this->print, collection: $eevee), DiscountTargets::type($this->print, collection: $eevee)])]);
+        $this->rule([new ConditionSpec(1, [DiscountTargets::category($this->print, collection: $eevee), DiscountTargets::category($this->print, collection: $eevee)])]);
     }
 
     public function testACollectionCanBeWithdrawnUnlessItIsTheOnlyCondition(): void
     {
         $eevee = $this->known(DesignCollection::start(TestWorkspace::get(), 'Eevee'));
-        $both = $this->rule([new ConditionSpec(1, [DiscountTargets::type($this->print, collection: $eevee), DiscountTargets::product($this->sticker)]), DiscountTargets::on(1, $this->print)]);
+        $both = $this->rule([new ConditionSpec(1, [DiscountTargets::category($this->print, collection: $eevee), DiscountTargets::product($this->sticker)]), DiscountTargets::on(1, $this->print)]);
         $both->withdrawCollection($eevee->id(), $eevee->name());
         self::assertSame([['Sticker', 1], ['Print', 1]], $this->targets($both));
 
         $this->expectException(OnlyEligibleCollection::class);
-        $this->rule([new ConditionSpec(1, [DiscountTargets::type($this->print, collection: $eevee)])])->withdrawCollection($eevee->id(), $eevee->name());
+        $this->rule([new ConditionSpec(1, [DiscountTargets::category($this->print, collection: $eevee)])])->withdrawCollection($eevee->id(), $eevee->name());
     }
 
-    public function testAConditionCanBeMetByAnyProductOrTypeOfItsGroup(): void
+    public function testAConditionCanBeMetByAnyProductOrCategoryOfItsGroup(): void
     {
         $forest = $this->print('Forêt', ['A4']);
-        $rule = $this->rule([new ConditionSpec(3, [DiscountTargets::product($forest, 'A4'), DiscountTargets::product($this->sticker), DiscountTargets::type($this->print)])]);
+        $rule = $this->rule([new ConditionSpec(3, [DiscountTargets::product($forest, 'A4'), DiscountTargets::product($this->sticker), DiscountTargets::category($this->print)])]);
         $condition = $rule->conditions()[0];
 
         self::assertSame(['Print Forêt · A4 / Sticker / Print', 3, 0], [$this->nameOf($condition), $condition->quantity(), $condition->specificity()]);
-        self::assertTrue($condition->matches($this->sticker->id(), $this->sticker->type()->id(), null));
+        self::assertTrue($condition->matches($this->sticker->id(), $this->sticker->category()->id(), null));
         self::assertTrue($condition->matches($forest->id(), $this->print->id(), 'A4'));
-        self::assertFalse($condition->matches($this->holo->id(), $this->holo->type()->id(), null));
+        self::assertFalse($condition->matches($this->holo->id(), $this->holo->category()->id(), null));
     }
 
     public function testAConditionNeedsATarget(): void
@@ -438,19 +438,19 @@ final class DiscountRuleTest extends TestCase
         $rule->withdrawProduct($this->sticker->id(), $this->sticker->displayName());
     }
 
-    public function testWithdrawingATypeShrinksItsGroup(): void
+    public function testWithdrawingACategoryShrinksItsGroup(): void
     {
-        $rule = $this->rule([new ConditionSpec(2, [DiscountTargets::type($this->print), DiscountTargets::product($this->sticker)])]);
+        $rule = $this->rule([new ConditionSpec(2, [DiscountTargets::category($this->print), DiscountTargets::product($this->sticker)])]);
 
-        $rule->withdrawType($this->print->id(), $this->print->name());
+        $rule->withdrawCategory($this->print->id(), $this->print->name());
 
         self::assertSame([['Sticker', 2]], $this->targets($rule));
     }
 
     public function testAReplacedProductOfAGroupIsRetargetedOrDroppedWhenItsTargetIsAlreadyThere(): void
     {
-        $other = $this->known(Product::create(TestWorkspace::get(), 'OTH', 'Autre', Money::cents(400), TestProductType::get(), TestMoment::get()));
-        $retargeted = $this->rule([new ConditionSpec(2, [DiscountTargets::product($this->sticker), DiscountTargets::type($this->print)])]);
+        $other = $this->known(Product::create(TestWorkspace::get(), 'OTH', 'Autre', Money::cents(400), TestCategory::get(), TestMoment::get()));
+        $retargeted = $this->rule([new ConditionSpec(2, [DiscountTargets::product($this->sticker), DiscountTargets::category($this->print)])]);
         $alreadyThere = $this->rule([new ConditionSpec(2, [DiscountTargets::product($this->sticker), DiscountTargets::product($this->holo)])]);
 
         $retargeted->replaceProduct($this->sticker->id(), $this->sticker->displayName(), null, $other->id(), null, $other->variants());
@@ -466,13 +466,13 @@ final class DiscountRuleTest extends TestCase
     }
 
     /**
-     * @template T of Product|ProductType|DesignCollection
+     * @template T of Product|Category|DesignCollection
      *
      * @param T $subject
      *
      * @return T
      */
-    private function known(Product|ProductType|DesignCollection $subject): Product|ProductType|DesignCollection
+    private function known(Product|Category|DesignCollection $subject): Product|Category|DesignCollection
     {
         $this->subjects[] = $subject;
 

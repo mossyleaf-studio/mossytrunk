@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Application;
 
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
-use App\Design\Application\CreateGabarit\CreateGabarit;
-use App\Design\Application\CreateGabarit\CreateGabaritHandler;
+use App\Design\Application\CreateFormat\CreateFormat;
+use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
@@ -23,9 +23,9 @@ use App\Integration\Application\UpcomingEvent;
 use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Product\Application\ArchiveProduct\ArchiveProductHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\SetChannelPrice\SetChannelPriceHandler;
 use App\Product\Domain\ProductKind;
 use App\Product\Domain\ProductRepository;
@@ -51,18 +51,18 @@ final class PublishCatalogueTest extends KernelTestCase
 
     private string $sticker;
     private string $print;
-    private string $stickerType;
-    private string $printType;
+    private string $stickerCategory;
+    private string $printCategory;
 
     protected function setUp(): void
     {
         self::getContainer()->get(LocaleSwitcher::class)->setLocale('en');
         self::actAsMemberOf();
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        $this->stickerType = (string) $types('Sticker')->id();
-        $this->printType = (string) $types('Print', variants: ['A4', 'A3'])->id();
-        $this->sticker = self::createProduct('Mousse', 400, typeId: $this->stickerType, reference: 'WEB-STICKER');
-        $this->print = self::createProduct('Forêt', 1_800, variants: ['A4', 'A3'], typeId: $this->printType, reference: 'WEB-PRINT');
+        $categories = self::getContainer()->get(CreateCategoryHandler::class);
+        $this->stickerCategory = (string) $categories('Sticker')->id();
+        $this->printCategory = (string) $categories('Print', variants: ['A4', 'A3'])->id();
+        $this->sticker = self::createProduct('Mousse', 400, categoryId: $this->stickerCategory, reference: 'WEB-STICKER');
+        $this->print = self::createProduct('Forêt', 1_800, variants: ['A4', 'A3'], categoryId: $this->printCategory, reference: 'WEB-PRINT');
         ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'website', ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']);
     }
 
@@ -76,8 +76,8 @@ final class PublishCatalogueTest extends KernelTestCase
         self::assertSame(['Website', 2, 2, 0, 0], [$published->label, $published->products, $published->created, $published->updated, $published->retired]);
         self::assertSame(
             [
-                [$this->print, 'WEB-PRINT', 'Forêt', [$this->printType, 'Print'], 'Print Forêt', 1_800, [['A4', 'WEB-PRINT-A4', 0], ['A3', 'WEB-PRINT-A3', 4]]],
-                [$this->sticker, 'WEB-STICKER', 'Mousse', [$this->stickerType, 'Sticker'], 'Sticker Mousse', 400, [[null, 'WEB-STICKER', 12]]],
+                [$this->print, 'WEB-PRINT', 'Forêt', [$this->printCategory, 'Print'], 'Print Forêt', 1_800, [['A4', 'WEB-PRINT-A4', 0], ['A3', 'WEB-PRINT-A3', 4]]],
+                [$this->sticker, 'WEB-STICKER', 'Mousse', [$this->stickerCategory, 'Sticker'], 'Sticker Mousse', 400, [[null, 'WEB-STICKER', 12]]],
             ],
             $this->sent(),
         );
@@ -109,8 +109,8 @@ final class PublishCatalogueTest extends KernelTestCase
     {
         self::getContainer()->get(ArchiveProductHandler::class)($this->sticker);
         self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, kind: ProductKind::Supply));
-        $card = self::createProduct('Carte', 300, variants: ['Mat'], typeId: (string) self::getContainer()->get(CreateProductTypeHandler::class)('Carte', variants: ['Mat'])->id(), reference: 'WEB-CARD');
-        self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($card))->type()->archiveVariants(['Mat']);
+        $card = self::createProduct('Carte', 300, variants: ['Mat'], categoryId: (string) self::getContainer()->get(CreateCategoryHandler::class)('Carte', variants: ['Mat'])->id(), reference: 'WEB-CARD');
+        self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($card))->category()->archiveVariants(['Mat']);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         $published = $this->publish();
@@ -142,10 +142,10 @@ final class PublishCatalogueTest extends KernelTestCase
     public function testAProductWhoseDesignIsInACollectionIsSentWithItAndTheOthersWithNone(): void
     {
         $collection = (string) self::getContainer()->get(CreateCollectionHandler::class)('Forêt de mousse', null);
-        $gabarit = $this->gabarit();
-        self::getContainer()->get(DesignProductHandler::class)($this->sticker, $gabarit, $collection);
-        $loose = self::createProduct('Lichen', 400, typeId: $this->stickerType(), reference: 'WEB-LICHEN');
-        self::getContainer()->get(DesignProductHandler::class)($loose, $gabarit);
+        $format = $this->format();
+        self::getContainer()->get(DesignProductHandler::class)($this->sticker, $format, $collection);
+        $loose = self::createProduct('Lichen', 400, categoryId: $this->stickerCategory(), reference: 'WEB-LICHEN');
+        self::getContainer()->get(DesignProductHandler::class)($loose, $format);
 
         $this->publish();
 
@@ -208,14 +208,14 @@ final class PublishCatalogueTest extends KernelTestCase
         return self::getContainer()->get(PublishCatalogueHandler::class)('website', []);
     }
 
-    private function stickerType(): string
+    private function stickerCategory(): string
     {
-        return (string) self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($this->sticker))->type()->id();
+        return (string) self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($this->sticker))->category()->id();
     }
 
-    private function gabarit(?string $typeId = null): string
+    private function format(?string $categoryId = null): string
     {
-        return (string) self::getContainer()->get(CreateGabaritHandler::class)(new CreateGabarit('Sticker 5 cm', $typeId ?? $this->stickerType(), 400, [], []))->id();
+        return (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $categoryId ?? $this->stickerCategory(), 400, [], []))->id();
     }
 
     /**

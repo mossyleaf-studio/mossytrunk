@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Infrastructure\Persistence;
 
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
-use App\Design\Application\CreateGabarit\CreateGabarit;
-use App\Design\Application\CreateGabarit\CreateGabaritHandler;
+use App\Design\Application\CreateFormat\CreateFormat;
+use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Design\Domain\DesignCollectionRepository;
 use App\Identity\Domain\User;
 use App\Integration\Application\StockedCatalogue;
 use App\Product\Application\ArchiveProduct\ArchiveProductHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\SetChannelPrice\SetChannelPriceHandler;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductKind;
@@ -44,17 +44,17 @@ final class DbalStockedCatalogueTest extends KernelTestCase
     protected function setUp(): void
     {
         $this->member = self::actAsMemberOf();
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        $printType = (string) $types('Print', variants: ['A4', 'A3', 'A2'])->id();
-        $stickerType = (string) $types('Sticker')->id();
-        $plainType = (string) $types('Carte', prefixesNames: false)->id();
-        $archivedType = (string) $types('Ancien')->id();
+        $categories = self::getContainer()->get(CreateCategoryHandler::class);
+        $printCategory = (string) $categories('Print', variants: ['A4', 'A3', 'A2'])->id();
+        $stickerCategory = (string) $categories('Sticker')->id();
+        $plainCategory = (string) $categories('Carte', prefixesNames: false)->id();
+        $archivedCategory = (string) $categories('Ancien')->id();
 
-        $print = self::createProduct('Forêt', 1_800, variants: ['A4', 'A3', 'A2'], typeId: $printType, reference: 'P-PRINT');
-        $sticker = self::createProduct('Mousse', 400, typeId: $stickerType, reference: 'P-STICKER');
-        $plain = self::createProduct('Lichen', 250, typeId: $plainType, reference: 'P-PLAIN');
-        $gone = self::createProduct('Fanée', 100, typeId: $stickerType, reference: 'P-GONE');
-        $oldTypeProduct = self::createProduct('Vieille', 100, typeId: $archivedType, reference: 'P-OLD');
+        $print = self::createProduct('Forêt', 1_800, variants: ['A4', 'A3', 'A2'], categoryId: $printCategory, reference: 'P-PRINT');
+        $sticker = self::createProduct('Mousse', 400, categoryId: $stickerCategory, reference: 'P-STICKER');
+        $plain = self::createProduct('Lichen', 250, categoryId: $plainCategory, reference: 'P-PLAIN');
+        $gone = self::createProduct('Fanée', 100, categoryId: $stickerCategory, reference: 'P-GONE');
+        $oldCategoryProduct = self::createProduct('Vieille', 100, categoryId: $archivedCategory, reference: 'P-OLD');
         self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, kind: ProductKind::Supply));
 
         $this->channel = self::getContainer()->get(CreateChannelHandler::class)('Boutique', ChannelKind::Online, 'website');
@@ -66,12 +66,12 @@ final class DbalStockedCatalogueTest extends KernelTestCase
         self::restock($sticker, null, 12);
 
         $products = self::getContainer()->get(ProductRepository::class);
-        $products->get(Ulid::fromString($print))->type()->archiveVariants(['A2']);
-        $products->get(Ulid::fromString($oldTypeProduct))->type()->archive(new \DateTimeImmutable());
+        $products->get(Ulid::fromString($print))->category()->archiveVariants(['A2']);
+        $products->get(Ulid::fromString($oldCategoryProduct))->category()->archive(new \DateTimeImmutable());
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
-        $gabarit = (string) self::getContainer()->get(CreateGabaritHandler::class)(new CreateGabarit('Sticker 5 cm', $stickerType, 400, [], []))->id();
-        self::getContainer()->get(DesignProductHandler::class)($sticker, $gabarit, (string) self::getContainer()->get(CreateCollectionHandler::class)('Forêt de mousse', null));
+        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $stickerCategory, 400, [], []))->id();
+        self::getContainer()->get(DesignProductHandler::class)($sticker, $format, (string) self::getContainer()->get(CreateCollectionHandler::class)('Forêt de mousse', null));
     }
 
     public function testTheMainChannelSeesTheSameCatalogueAsTheEntities(): void
@@ -90,21 +90,21 @@ final class DbalStockedCatalogueTest extends KernelTestCase
     public function testAnotherWorkspaceSeesOnlyItsOwnCatalogue(): void
     {
         self::actAsMemberOf('Autre atelier');
-        $type = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
-        self::createProduct('Ailleurs', 400, typeId: $type, reference: 'P-ELSEWHERE');
+        $category = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();
+        self::createProduct('Ailleurs', 400, categoryId: $category, reference: 'P-ELSEWHERE');
 
         self::assertSame(['P-ELSEWHERE'], array_column($this->fromSql(null), 1));
         self::actAs($this->member);
         self::assertNotContains('P-ELSEWHERE', array_column($this->fromSql(null), 1));
     }
 
-    public function testTwoTypesWithCloseNamesAreSentWithTheirOwnIds(): void
+    public function testTwoCategoriesWithCloseNamesAreSentWithTheirOwnIds(): void
     {
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        $one = (string) $types('Badge')->id();
-        $many = (string) $types('Badges')->id();
-        self::createProduct('Seul', 100, typeId: $one, reference: 'P-ONE');
-        self::createProduct('Lot', 100, typeId: $many, reference: 'P-MANY');
+        $categories = self::getContainer()->get(CreateCategoryHandler::class);
+        $one = (string) $categories('Badge')->id();
+        $many = (string) $categories('Badges')->id();
+        self::createProduct('Seul', 100, categoryId: $one, reference: 'P-ONE');
+        self::createProduct('Lot', 100, categoryId: $many, reference: 'P-MANY');
 
         $categories = array_column($this->fromSql(null), 3, 1);
 
@@ -148,7 +148,7 @@ final class DbalStockedCatalogueTest extends KernelTestCase
             $items = $product->isArchived() ? [] : self::itemsOf($product, $stock[(string) $product->id()] ?? []);
             $collection = $collections[(string) $product->id()] ?? null;
             if ([] !== $items) {
-                $expected[] = [(string) $product->id(), $product->reference(), $product->name(), [(string) $product->type()->id(), $product->type()->name()], $product->displayName(), $product->prices()->on($channel)->amount(), $items, null === $collection ? null : [(string) $collection->id(), $collection->name()]];
+                $expected[] = [(string) $product->id(), $product->reference(), $product->name(), [(string) $product->category()->id(), $product->category()->name()], $product->displayName(), $product->prices()->on($channel)->amount(), $items, null === $collection ? null : [(string) $collection->id(), $collection->name()]];
             }
         }
 

@@ -8,11 +8,11 @@ use App\Reference\Domain\ReferenceSubject;
 
 final class ProductReferenceSubject
 {
-    private const string UNTYPED_CODE = 'PRD';
+    private const string UNCATEGORIZED_CODE = 'PRD';
     private const string NAMELESS_CODE = 'X';
 
-    public static function of(?ProductType $type, string $name, \DateTimeImmutable $createdAt): ReferenceSubject
+    public static function of(?Category $category, string $name, \DateTimeImmutable $createdAt): ReferenceSubject
     {
-        return ReferenceSubject::named($createdAt, $type?->code() ?? self::UNTYPED_CODE, Abbreviation::of($name, self::NAMELESS_CODE));
+        return ReferenceSubject::named($createdAt, $category?->code() ?? self::UNCATEGORIZED_CODE, Abbreviation::of($name, self::NAMELESS_CODE));
     }
 }

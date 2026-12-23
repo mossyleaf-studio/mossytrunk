@@ -13,7 +13,7 @@ The yearly overview of the business: result, months, events, best sellers and wh
 - `summary`: "{n} commandes sur {m} événements".
 - `by-month`: bar chart "Résultat par mois" with a hover tooltip (CA, Résultat).
 - `by-event`: "Marchés & salons de l'année", bars "du meilleur au moins bon", each a link to the event; empty: "Aucun événement en {année}."
-- `best-sellers`: "Meilleures ventes": two lists side by side, "Produits" and "Types", each with units sold and amount; empty "Aucune vente en {année}."
+- `best-sellers`: "Meilleures ventes": two lists side by side, "Produits" and "Catégories", each with units sold and amount; empty "Aucune vente en {année}."
 - `monthly-detail`: table "Détail par mois" (Commandes, CA, Coût d'achat, Frais de vente, Dépenses, URSSAF, Résultat; footer row "Total") with "Afficher les N mois" / "Masquer les mois sans activité" (only when some months had no activity); note on how expenses are counted.
 - `year-comparison`: "Comparaison des années", only when more than one year has data.
 
@@ -30,7 +30,7 @@ Preconditions:
 - Stack healthy (`verify doctor` ok), fixtures just loaded (`verify reset`), signed in as `demo`.
 - The to-do card, its links, the year select and the months toggle each depend on the data and the date: `steps/dashboard.mjs` prints `skip:` for the ones this data does not offer (see Gotchas).
 
-- **Read the page.** Open `/dashboard`. `await page.goto('/dashboard')`. Heading "Carnet de bord", receipt "Résultat {année}" (`page.getByRole('region', { name: /^Résultat \d{4}$/ })`) with its lines, "{n} commandes sur {m} événements", "Résultat par mois", "Marchés & salons de l'année", "Meilleures ventes" with "Produits" and "Types", "Détail par mois".
+- **Read the page.** Open `/dashboard`. `await page.goto('/dashboard')`. Heading "Carnet de bord", receipt "Résultat {année}" (`page.getByRole('region', { name: /^Résultat \d{4}$/ })`) with its lines, "{n} commandes sur {m} événements", "Résultat par mois", "Marchés & salons de l'année", "Meilleures ventes" with "Produits" and "Catégories", "Détail par mois".
 - **Warning links.** Click "Voir les articles sans coût d'achat", "Voir les fournitures sans coût d'achat", "Voir les articles à réapprovisionner", then "Voir les fournitures à réapprovisionner". `await page.getByRole('link', { name: "Voir les articles sans coût d'achat" }).click()`. The URL is `/products?purchase-price=missing` (then `…&kind=supply`, `/products?stock=low`, `…&kind=supply`) under heading "Produits", and the list holds exactly the rows the count announced.
 - **Year.** Open "Année" and pick the oldest year, then the first. `await page.getByRole('combobox', { name: 'Année' }).click()` then `await page.getByRole('option', { name: '<year>' }).click()`; `await choose(year, '<current year>')` to return. The receipt title and every block follow the year.
 - **Chart tooltip.** Hover the first month of "Résultat par mois". `await page.getByRole('figure', { name: 'Résultat par mois' }).getByRole('listitem').first().hover()`. A tooltip shows the month, "CA {montant}" and "Résultat {montant}".

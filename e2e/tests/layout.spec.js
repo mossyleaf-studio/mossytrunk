@@ -1,6 +1,6 @@
 import { test, expect } from './support/test.js';
 import { expectCleanLayout, SIZES } from './support/layout.js';
-import { createEvent, createProduct, createType, placeOrder } from './support/api.js';
+import { createEvent, createProduct, createCategory, placeOrder } from './support/api.js';
 import { unique } from './support/unique.js';
 import { expectAccessible } from './support/accessibility.js';
 
@@ -21,8 +21,8 @@ const LONG_LISTS = ['/products', '/orders', '/supplier-orders'];
 
 for (const [size, viewport] of Object.entries({ desktop: SIZES.desktop, phone: SIZES.phone })) {
     test(`long lists scroll with the page and not inside it at ${size} size`, async ({ page, request }) => {
-        const type = await createType(request);
-        const products = await Promise.all(Array.from({ length: 25 }, () => createProduct(request, { name: unique('Badge'), type })));
+        const category = await createCategory(request);
+        const products = await Promise.all(Array.from({ length: 25 }, () => createProduct(request, { name: unique('Badge'), category })));
         const event = await createEvent(request);
         for (const [index, product] of products.entries()) {
             await placeOrder(request, `${event.startDate}T10:${String(index).padStart(2, '0')}`, [{ product }]);

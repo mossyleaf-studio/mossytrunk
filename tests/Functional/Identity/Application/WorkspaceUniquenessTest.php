@@ -6,9 +6,9 @@ namespace App\Tests\Functional\Identity\Application;
 
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
+use App\Product\Application\ListCategories\ListCategoriesHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
-use App\Product\Application\ListProductTypes\ListProductTypesHandler;
 use App\Reporting\Application\ListEvents\ListEventsHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -27,11 +27,11 @@ final class WorkspaceUniquenessTest extends KernelTestCase
         self::actAsMemberOf('Atelier B');
         $container = self::getContainer();
 
-        $type = $container->get(CreateProductTypeHandler::class)('Print');
-        self::createProduct('Forêt', 1_500, typeId: (string) $type->id());
+        $category = $container->get(CreateCategoryHandler::class)('Print');
+        self::createProduct('Forêt', 1_500, categoryId: (string) $category->id());
         $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
 
-        self::assertCount(1, $container->get(ListProductTypesHandler::class)());
+        self::assertCount(1, $container->get(ListCategoriesHandler::class)());
         self::assertSame(['Print Forêt'], array_column($container->get(ListProductsHandler::class)(), 'displayName'));
         self::assertCount(1, $container->get(ListEventsHandler::class)());
     }

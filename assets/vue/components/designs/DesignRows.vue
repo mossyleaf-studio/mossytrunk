@@ -21,9 +21,9 @@ const emit = defineEmits(['reset', 'open']);
 const { t } = useI18n();
 const sections = computed(() => props.groups ?? [{ key: '', name: null, designs: props.designs }]);
 const isEmpty = computed(() => sections.value.every((section) => section.designs.length === 0));
-const gabaritsOf = (design) => design.declinations.map((declination) => declination.gabarit.name).join(', ');
+const formatsOf = (design) => design.renditions.map((rendition) => rendition.format.name).join(', ');
 const remaining = (design) => design.adaptationsTotal - design.adaptationsDone;
-const isDeclined = (design) => design.declinations.length > 0;
+const isDeclined = (design) => design.renditions.length > 0;
 const isReady = (design) => isDeclined(design) && remaining(design) === 0;
 const percent = (design) => (design.adaptationsTotal === 0 ? 100 : (design.adaptationsDone / design.adaptationsTotal) * 100);
 const progressOf = (design) => {
@@ -42,7 +42,7 @@ const progressOf = (design) => {
         <template #head>
             <tr>
                 <th class="design-rows__col-name">{{ t('designs.rows.name') }}</th>
-                <th class="design-rows__col-gabarits">{{ t('designs.rows.gabarits') }}</th>
+                <th class="design-rows__col-formats">{{ t('designs.rows.formats') }}</th>
                 <th class="design-rows__col-progress">{{ t('designs.rows.progress') }}</th>
                 <th class="design-rows__col-status">{{ t('designs.rows.status') }}</th>
             </tr>
@@ -53,7 +53,7 @@ const progressOf = (design) => {
             </tr>
             <tr v-for="design in section.designs" :key="design.id">
                 <td class="data-table__cell--truncate"><a :href="`/designs/${design.id}`" class="design-rows__name" :title="design.name">{{ design.name }}</a></td>
-                <td class="data-table__cell--truncate design-rows__gabarits" :title="gabaritsOf(design)">{{ gabaritsOf(design) }}</td>
+                <td class="data-table__cell--truncate design-rows__formats" :title="formatsOf(design)">{{ formatsOf(design) }}</td>
                 <td class="data-table__cell--truncate design-rows__progress" :title="progressOf(design)">
                     <ProgressBar v-if="isDeclined(design) && !isValidated(design)" :percent="percent(design)" :label="t('designs.workbench.progress', { name: design.name })" class="design-rows__bar" />
                     {{ progressOf(design) }}
@@ -71,11 +71,11 @@ const progressOf = (design) => {
 
 <style scoped>
 .design-rows__col-name { width: 12rem; }
-.design-rows__col-gabarits { width: 10rem; }
+.design-rows__col-formats { width: 10rem; }
 .design-rows__col-progress { width: 11rem; }
 .design-rows__col-status { width: 14rem; }
 .design-rows__name { font-weight: 600; }
-.design-rows__gabarits { color: var(--color-muted); font-size: var(--font-size-md); }
+.design-rows__formats { color: var(--color-muted); font-size: var(--font-size-md); }
 .design-rows__progress { color: var(--color-muted); font-size: var(--font-size-md); }
 .design-rows__bar { --progress-height: 0.25rem; display: block; width: auto; }
 

@@ -4,7 +4,7 @@ import { Check, ChevronDown, Minus } from '@lucide/vue';
 import { ListboxContent, ListboxItem, ListboxRoot, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
-import TypeMark from './TypeMark.vue';
+import CategoryMark from './CategoryMark.vue';
 
 const props = defineProps({
     label: { type: String, required: true },
@@ -49,7 +49,7 @@ const clear = () => { model.value = []; };
                     <ListboxContent class="multi-select__options">
                         <ListboxItem v-for="option in options" :key="option.value" :value="option.value" class="multi-select__option" :title="option.label">
                             <span class="multi-select__box"><Check class="multi-select__tick" size="0.75rem" :stroke-width="3" aria-hidden="true" /></span>
-                            <TypeMark v-if="option.color" :color="option.color" />
+                            <CategoryMark v-if="option.color" :color="option.color" />
                             <span class="multi-select__text">{{ option.label }}</span>
                             <span class="multi-select__count">{{ option.count }}</span>
                         </ListboxItem>

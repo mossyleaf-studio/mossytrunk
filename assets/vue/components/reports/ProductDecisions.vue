@@ -64,7 +64,7 @@ const current = computed(() => props.analysis.period.current);
 const filtered = computed(() => {
     const needle = normalize(search.value.trim());
     return props.analysis.products.filter((product) => (!current.value || verdict.value === ALL || product.verdict === verdict.value)
-        && (needle === '' || normalize(`${product.name} ${product.typeName}`).includes(needle)));
+        && (needle === '' || normalize(`${product.name} ${product.categoryName}`).includes(needle)));
 });
 const sortState = computed({
     get: () => (Object.hasOwn(columns, sort.value) ? sort.value : 'margin'),
@@ -81,7 +81,7 @@ const slots = (product) => [
     ...(props.analysis.offEventOrders > 0 ? [{ name: t('reports-decisions.strip.offEvent'), units: product.offEvent }] : []),
 ];
 
-const judgedTypes = computed(() => props.analysis.types.filter((type) => type.popularFrom !== null));
+const judgedCategories = computed(() => props.analysis.categories.filter((category) => category.popularFrom !== null));
 </script>
 
 <template>
@@ -94,9 +94,9 @@ const judgedTypes = computed(() => props.analysis.types.filter((type) => type.po
                 <p class="product-decisions__explain">{{ t('reports.analysis.how.pace') }}</p>
                 <p class="product-decisions__explain">{{ t('reports.analysis.how.unitMargin') }}</p>
                 <p class="product-decisions__explain">{{ t('reports-decisions.how.limits', { popular: analysis.rules.popularPercent, profitable: analysis.rules.profitablePercent }) }}</p>
-                <ul v-if="judgedTypes.length > 0" class="product-decisions__explain product-decisions__list">
-                    <li v-for="type in judgedTypes" :key="type.id">
-                        {{ t('reports-decisions.how.type', { type: type.name, average: orDash(type.averagePace, formatRate), limit: formatRate(type.popularFrom), marginAverage: orDash(type.averageUnitMargin, formatCents), marginLimit: orDash(type.unitMarginFrom, formatCents) }) }}
+                <ul v-if="judgedCategories.length > 0" class="product-decisions__explain product-decisions__list">
+                    <li v-for="category in judgedCategories" :key="category.id">
+                        {{ t('reports-decisions.how.category', { category: category.name, average: orDash(category.averagePace, formatRate), limit: formatRate(category.popularFrom), marginAverage: orDash(category.averageUnitMargin, formatCents), marginLimit: orDash(category.unitMarginFrom, formatCents) }) }}
                     </li>
                 </ul>
                 <p class="product-decisions__explain">{{ t('reports.analysis.how.classes', { a: analysis.rules.classAPercent, b: analysis.rules.classBPercent }) }}</p>
@@ -160,7 +160,7 @@ const judgedTypes = computed(() => props.analysis.types.filter((type) => type.po
                                 @click="emit('select', product)"
                             >
                                 {{ product.name }}
-                                <span class="product-decisions__type">{{ product.typeName }}</span>
+                                <span class="product-decisions__category">{{ product.categoryName }}</span>
                             </button>
                         </td>
                         <td v-if="current"><VerdictBadge :verdict="product.verdict" :reason="reasonSentence(product, analysis, t)" /></td>
@@ -223,7 +223,7 @@ const judgedTypes = computed(() => props.analysis.types.filter((type) => type.po
 }
 
 .product-decisions__product:hover { color: var(--color-accent-strong); }
-.product-decisions__type { color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 400; }
+.product-decisions__category { color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 400; }
 .product-decisions__row--selected { background: var(--color-accent-soft); }
 .product-decisions__quadrant { color: var(--color-muted); white-space: nowrap; }
 .product-decisions__unknown { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; min-height: 1.5rem; margin-right: var(--space-1); color: var(--color-warning); vertical-align: middle; cursor: help; }

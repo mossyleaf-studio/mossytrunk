@@ -6,8 +6,8 @@ namespace App\Discount\Application;
 
 use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountRuleRepository;
+use App\Product\Domain\Category;
 use App\Product\Domain\Product;
-use App\Product\Domain\ProductType;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class DiscountTargetUpkeep
@@ -33,10 +33,10 @@ final readonly class DiscountTargetUpkeep
         }
     }
 
-    public function typeRemoved(ProductType $type): void
+    public function categoryRemoved(Category $category): void
     {
-        foreach ($this->rules->targeting([$type->id()]) as $rule) {
-            $rule->withdrawType($type->id(), $type->name());
+        foreach ($this->rules->targeting([$category->id()]) as $rule) {
+            $rule->withdrawCategory($category->id(), $category->name());
         }
     }
 
@@ -50,19 +50,19 @@ final readonly class DiscountTargetUpkeep
     /**
      * @param list<Ulid> $productIds
      */
-    public function variantRenamed(ProductType $type, array $productIds, string $from, string $to): void
+    public function variantRenamed(Category $category, array $productIds, string $from, string $to): void
     {
-        foreach ($this->targetingTypeOrProducts($type, $productIds) as $rule) {
-            $rule->renameVariant($type->id(), $productIds, $from, $to);
+        foreach ($this->targetingCategoryOrProducts($category, $productIds) as $rule) {
+            $rule->renameVariant($category->id(), $productIds, $from, $to);
         }
     }
 
     /**
      * @param list<Ulid> $productIds
      */
-    public function usesVariant(ProductType $type, array $productIds, string $variant): bool
+    public function usesVariant(Category $category, array $productIds, string $variant): bool
     {
-        return array_any($this->targetingTypeOrProducts($type, $productIds), static fn (DiscountRule $rule): bool => $rule->usesVariant($type->id(), $productIds, $variant));
+        return array_any($this->targetingCategoryOrProducts($category, $productIds), static fn (DiscountRule $rule): bool => $rule->usesVariant($category->id(), $productIds, $variant));
     }
 
     /**
@@ -70,8 +70,8 @@ final readonly class DiscountTargetUpkeep
      *
      * @return list<DiscountRule>
      */
-    private function targetingTypeOrProducts(ProductType $type, array $productIds): array
+    private function targetingCategoryOrProducts(Category $category, array $productIds): array
     {
-        return $this->rules->targeting([$type->id(), ...$productIds]);
+        return $this->rules->targeting([$category->id(), ...$productIds]);
     }
 }

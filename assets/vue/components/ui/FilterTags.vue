@@ -2,7 +2,7 @@
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import IconButton from './IconButton.vue';
-import TypeMark from './TypeMark.vue';
+import CategoryMark from './CategoryMark.vue';
 
 defineProps({
     tags: { type: Array, required: true },
@@ -17,7 +17,7 @@ const text = (tag) => t('ui.filter.tag', { filter: tag.filter, value: tag.label 
     <div v-if="tags.length > 0" class="filter-tags">
         <ul class="filter-tags__list" :aria-label="t('ui.filter.tags')">
             <li v-for="tag in tags" :key="`${tag.filter}:${tag.value}`" class="filter-tags__tag" :title="text(tag)">
-                <TypeMark v-if="tag.color" :color="tag.color" />
+                <CategoryMark v-if="tag.color" :color="tag.color" />
                 <span class="filter-tags__text">{{ text(tag) }}</span>
                 <IconButton class="filter-tags__remove" :icon="X" :label="t('ui.filter.remove', { label: text(tag) })" @click="emit('remove', tag)" />
             </li>

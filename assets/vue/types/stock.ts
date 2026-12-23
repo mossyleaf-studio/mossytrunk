@@ -4,7 +4,7 @@ export interface StockSheetLine {
     productId: string;
     variant: string | null;
     label: string;
-    typeName: string | null;
+    categoryName: string | null;
     onHand: number;
     soldAtEvent: number;
     supply: boolean;

@@ -8,7 +8,7 @@ use App\Design\Application\UndesignedProducts;
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignCollectionRepository;
 use App\Design\Domain\DesignRepository;
-use App\Design\Domain\GabaritRepository;
+use App\Design\Domain\FormatRepository;
 use App\Shared\Application\Transaction;
 use App\Shared\Application\WorkspaceContext;
 use Psr\Clock\ClockInterface;
@@ -18,7 +18,7 @@ final readonly class DesignProductHandler
 {
     public function __construct(
         private UndesignedProducts $products,
-        private GabaritRepository $gabarits,
+        private FormatRepository $formats,
         private DesignRepository $designs,
         private DesignCollectionRepository $collections,
         private WorkspaceContext $workspace,
@@ -27,13 +27,13 @@ final readonly class DesignProductHandler
     ) {
     }
 
-    public function __invoke(string $productId, string $gabaritId, ?string $collectionId = null): Ulid
+    public function __invoke(string $productId, string $formatId, ?string $collectionId = null): Ulid
     {
         $product = $this->products->get($productId);
-        $gabarit = $this->gabarits->get(Ulid::fromString($gabaritId));
+        $format = $this->formats->get(Ulid::fromString($formatId));
         $collection = null === $collectionId ? null : $this->collections->get(Ulid::fromString($collectionId));
         $design = Design::start($this->workspace->current(), $product->name(), $this->clock->now(), $collection);
-        $design->adopt($gabarit, $product->id(), $product->name(), $product->sellingPrice(), $gabarit->type()->offerVariants($product->variants()), $this->clock->now());
+        $design->adopt($format, $product->id(), $product->name(), $product->sellingPrice(), $format->category()->offerVariants($product->variants()), $this->clock->now());
         $this->designs->add($design);
         $this->transaction->saveChanges();
 

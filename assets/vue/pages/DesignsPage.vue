@@ -15,22 +15,22 @@ import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
 import type { DesignCollection } from '../types/design.ts';
 import { DESIGN_STATUSES, useDesignFilters } from '../composables/useDesignFilters.ts';
-import { useDesignBoard, useGabarits } from '../composables/useDesigns.ts';
+import { useDesignBoard, useFormats } from '../composables/useDesigns.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { releaseOf, usePlanning, useReleaseActions } from '../composables/usePlanning.ts';
-import { useProductTypes } from '../composables/useProductTypes.ts';
+import { useCategories } from '../composables/useCategories.ts';
 import { useMutation } from '../composables/useMutation.ts';
 
 const { board, loadError: boardError, load, createDesign, saveCollection, removeCollection, workOnCollection, validateCollection } = useDesignBoard();
-const { gabarits, loadError: gabaritsError, load: loadGabarits, save: saveGabarit, remove: removeGabarit } = useGabarits();
-const { load: loadTypes } = useProductTypes();
+const { formats, loadError: formatsError, load: loadFormats, save: saveFormat, remove: removeFormat } = useFormats();
+const { load: loadCategories } = useCategories();
 const { planning, loadError: planningError, load: loadPlanning } = usePlanning();
-const failure = firstError(boardError, gabaritsError, planningError);
+const failure = firstError(boardError, formatsError, planningError);
 const releases = useReleaseActions({ reload: loadPlanning });
 const { run } = useMutation({ reload: () => load() });
 const { t } = useI18n();
 const modals = ref<InstanceType<typeof DesignsModals> | null>(null);
-const modalActions = { createDesign, saveCollection, saveGabarit, removeGabarit, load, loadGabarits, loadTypes };
+const modalActions = { createDesign, saveCollection, saveFormat, removeFormat, load, loadFormats, loadCategories };
 const filters = useDesignFilters(board);
 const collections = computed(() => board.value?.collections ?? []);
 const { selected, allDesigns } = filters;
@@ -52,14 +52,14 @@ async function onBenchToggled(collection: DesignCollection, current: boolean) {
 async function onValidateCollection(collection: DesignCollection) {
     await run(() => validateCollection(collection.id), ({ productsCreated }) => t('designs.page.collectionValidated', { name: collection.name, count: productsCreated }, productsCreated));
 }
-const reload = () => Promise.all([load(), loadGabarits(), loadTypes(), loadPlanning()]);
+const reload = () => Promise.all([load(), loadFormats(), loadCategories(), loadPlanning()]);
 onMounted(reload);
 </script>
 
 <template>
     <AppLayout :title="t('designs.page.title')" :failure="failure" @retry="reload">
         <template #actions>
-            <BaseButton variant="secondary" @click="modals?.openGabarits()">{{ t('designs.page.gabarits') }}</BaseButton>
+            <BaseButton variant="secondary" @click="modals?.openFormats()">{{ t('designs.page.formats') }}</BaseButton>
             <BaseButton variant="secondary" @click="modals?.openCollection()">{{ t('designs.page.newCollection') }}</BaseButton>
             <BaseButton @click="modals?.newDesign()">{{ t('designs.page.newDesign') }}</BaseButton>
         </template>
@@ -143,7 +143,7 @@ onMounted(reload);
         <DesignsModals
             ref="modals"
             :collections="collections"
-            :gabarits="gabarits"
+            :formats="formats"
             :collection="selected?.collection ?? undefined"
             :release="collectionRelease ?? undefined"
             :actions="modalActions"

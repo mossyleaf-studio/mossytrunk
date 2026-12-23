@@ -17,7 +17,7 @@ final readonly class ImportReport
         public int $ordersImported,
         public int $ordersAlreadyImported,
         public int $productsCreated,
-        public int $typesCreated,
+        public int $categoriesCreated,
         public int $ordersWithoutEvent,
         public array $datesWithoutEvent,
         public int $ordersWaitingForItems,

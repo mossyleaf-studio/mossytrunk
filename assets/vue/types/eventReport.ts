@@ -17,8 +17,8 @@ export interface RecapProduct extends RecapFigures {
     variants: RecapVariant[];
 }
 
-export interface RecapType extends RecapFigures {
-    type: string | null;
+export interface RecapCategory extends RecapFigures {
+    category: string | null;
     products: RecapProduct[];
 }
 
@@ -29,7 +29,7 @@ export interface EventReport {
         discounts: Cents;
         turnover: Cents;
         costOfGoods: Cents;
-        groups: RecapType[];
+        groups: RecapCategory[];
     };
     expenses: {
         items: { label: string; amount: Cents; sharedBy: number }[];

@@ -9,13 +9,13 @@ use App\Reporting\Application\CatalogueAlertCounts;
 final readonly class DashboardView
 {
     /**
-     * @param list<int>                                                                            $years
-     * @param list<array<string, int>>                                                             $months
-     * @param array<string, int>                                                                   $total
-     * @param list<array<string, int>>                                                             $byYear
-     * @param list<array{id: string, name: string, startDate: string, turnover: int, result: int}> $events
-     * @param list<array{id: string, name: string, typeName: ?string, quantity: int, sales: int}>  $products
-     * @param list<array{name: ?string, quantity: int, sales: int}>                                $types
+     * @param list<int>                                                                               $years
+     * @param list<array<string, int>>                                                                $months
+     * @param array<string, int>                                                                      $total
+     * @param list<array<string, int>>                                                                $byYear
+     * @param list<array{id: string, name: string, startDate: string, turnover: int, result: int}>    $events
+     * @param list<array{id: string, name: string, categoryName: ?string, quantity: int, sales: int}> $products
+     * @param list<array{name: ?string, quantity: int, sales: int}>                                   $categories
      */
     public function __construct(
         public int $year,
@@ -25,7 +25,7 @@ final readonly class DashboardView
         public array $byYear,
         public array $events,
         public array $products,
-        public array $types,
+        public array $categories,
         public CatalogueAlertCounts $alerts,
     ) {
     }

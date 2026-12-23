@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Infrastructure\Persistence;
 
 use App\Integration\Application\ArticleNames;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Domain\ProductKind;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -19,12 +19,12 @@ final class DbalArticleNamesTest extends KernelTestCase
     use ActsAsUser;
     use CreatesProducts;
 
-    public function testNamesOnlyTheRequestedArticlesWithTheirTypePrefix(): void
+    public function testNamesOnlyTheRequestedArticlesWithTheirCategoryPrefix(): void
     {
         self::actAsMemberOf();
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        $sticker = self::createProduct('Mousse', 400, typeId: (string) $types('Sticker')->id());
-        $plain = self::createProduct('Lichen', 250, typeId: (string) $types('Carte', prefixesNames: false)->id());
+        $categories = self::getContainer()->get(CreateCategoryHandler::class);
+        $sticker = self::createProduct('Mousse', 400, categoryId: (string) $categories('Sticker')->id());
+        $plain = self::createProduct('Lichen', 250, categoryId: (string) $categories('Carte', prefixesNames: false)->id());
         $other = self::createProduct('Fougère', 300);
         $supply = self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, kind: ProductKind::Supply));
 

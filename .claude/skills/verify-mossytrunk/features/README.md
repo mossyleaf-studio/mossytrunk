@@ -44,9 +44,9 @@ Each feature file starts with an H1 and one paragraph on what the user sees. The
 - [discounts.md](discounts.md): discount rules list, new rule, conditions, actions, period, manual rules, start or stop, edit, delete. Journey: `steps/discounts.mjs`.
 - [channels.md](channels.md): sales channels list, add channel, channel detail, costs per order, supplies, prices, batch prices, main channel. Journey: `steps/channels.mjs`.
 - [commissions.md](commissions.md): customers of custom work, new customer, private person or business, SIRET, edit, delete. Journey: `steps/commissions.mjs`.
-- [designs.md](designs.md): Créations, workbench, collections, templates (gabarits), new design, declinations, release plan, release collection, design detail. Journey: `steps/designs.mjs`.
+- [designs.md](designs.md): Créations, workbench, collections, formats, new design, renditions, release plan, release collection, design detail. Journey: `steps/designs.mjs`.
 - [planning.md](planning.md): Planning page, overview timeline, to-do list, restock preparation, release steps, event preparation. Journey: `steps/planning.mjs`.
-- [products-stock.md](products-stock.md): product list, filters, stock value, new product, supplies, product types and variants, restock, stock history, edit, archive, delete, move variant, batch edit, export, product detail, movements, price history, channel prices, design link. Journey: `steps/products-stock.mjs`.
+- [products-stock.md](products-stock.md): product list, filters, stock value, new product, supplies, categories and variants, restock, stock history, edit, archive, delete, move variant, batch edit, export, product detail, movements, price history, channel prices, design link. Journey: `steps/products-stock.mjs`.
 - [supplier-orders.md](supplier-orders.md): supplier orders list, suppliers, new supplier order, draft, detail, unpack parcel, edit, merge, delete. Journey: `steps/supplier-orders.mjs`.
 - [product-report.md](product-report.md): Bilan produits, period, Palmarès, Décisions, Concentration, Matrice, Stock, Événements, product sheet. Journey: `steps/product-report.mjs`.
 - [accounting.md](accounting.md): Comptabilité, URSSAF periodicity, declaration ledger, declare, orders CSV export. Journey: `steps/accounting.mjs`.

@@ -9,14 +9,14 @@ use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
+use App\Product\Domain\CategoryRepository;
 use App\Product\Domain\Exception\ReferenceAlreadyUsed;
-use App\Product\Domain\ProductTypeRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -68,12 +68,12 @@ final class ProductUseCasesTest extends KernelTestCase
         self::assertSame(0, $products['Zine']->unitsSold);
     }
 
-    public function testReferenceIsGeneratedFromTypeAndNameAndMadeUnique(): void
+    public function testReferenceIsGeneratedFromCategoryAndNameAndMadeUnique(): void
     {
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print')->id();
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print')->id();
         $create = self::getContainer()->get(CreateProductHandler::class);
-        self::createProduct('Forêt', 1_500, typeId: $print);
-        self::createProduct('Forêt', 1_500, typeId: $print);
+        self::createProduct('Forêt', 1_500, categoryId: $print);
+        self::createProduct('Forêt', 1_500, categoryId: $print);
         self::createProduct('Clairière', 12_000);
 
         $references = array_column(self::getContainer()->get(ListProductsHandler::class)(), 'reference', 'displayName');
@@ -126,18 +126,18 @@ final class ProductUseCasesTest extends KernelTestCase
         self::assertSame(['S', 'M'], $product->variants);
     }
 
-    public function testRetypingOffersTheVariantsToTheNewTypeOnly(): void
+    public function testRetypingOffersTheVariantsToTheNewCategoryOnly(): void
     {
-        $create = self::getContainer()->get(CreateProductTypeHandler::class);
+        $create = self::getContainer()->get(CreateCategoryHandler::class);
         $print = $create('Print', variants: ['A4', 'A3']);
         $shirt = $create('T-shirt', variants: ['L']);
-        $id = self::createProduct('Forêt', 1_500, typeId: (string) $print->id(), variants: ['A4']);
+        $id = self::createProduct('Forêt', 1_500, categoryId: (string) $print->id(), variants: ['A4']);
 
         self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($id, 'Forêt', 1_500, ['S', 'M'], (string) $shirt->id()));
         self::getContainer()->get('doctrine')->getManager()->clear();
 
-        $types = self::getContainer()->get(ProductTypeRepository::class);
-        self::assertSame(['A4', 'A3'], $types->get($print->id())->variants());
-        self::assertSame(['L', 'S', 'M'], $types->get($shirt->id())->variants());
+        $categories = self::getContainer()->get(CategoryRepository::class);
+        self::assertSame(['A4', 'A3'], $categories->get($print->id())->variants());
+        self::assertSame(['L', 'S', 'M'], $categories->get($shirt->id())->variants());
     }
 }
