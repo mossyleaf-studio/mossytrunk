@@ -13,10 +13,10 @@ copy_source() {
 }
 
 copy_dependencies() {
-    deps=$(cat vendor/composer/installed.json node_modules/.package-lock.json | git hash-object --stdin)
+    deps=$(cat vendor/composer/*.php vendor/composer/installed.json node_modules/.package-lock.json | git hash-object --stdin)
     [ "$(in_volume 'cat .deps 2>/dev/null || true')" = "$deps" ] && return
-    COPYFILE_DISABLE=1 tar --no-xattrs --exclude=node_modules/.cache --exclude=node_modules/.vitest-cache --exclude=node_modules/.vite -cf - vendor node_modules public/bundles \
-        | in_volume "rm -rf .deps vendor node_modules public/bundles && tar xf -"
+    COPYFILE_DISABLE=1 tar --no-xattrs --exclude=node_modules/.cache --exclude=node_modules/.vitest-cache --exclude=node_modules/.vite -cf - vendor node_modules \
+        | in_volume "rm -rf .deps vendor node_modules && tar xf -"
     in_volume "echo $deps > .deps"
 }
 
