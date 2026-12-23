@@ -16,11 +16,12 @@ final readonly class CreateCategoryHandler
     }
 
     /**
-     * @param list<string> $variants
+     * @param list<string>       $variants
+     * @param array<string, int> $usualPrices
      */
-    public function __invoke(string $name, ?string $color = null, ?string $code = null, array $variants = [], bool $prefixesNames = true): Category
+    public function __invoke(string $name, ?string $color = null, ?string $code = null, array $variants = [], bool $prefixesNames = true, array $usualPrices = []): Category
     {
-        $category = $this->creator->create($name, $color, $code, $variants, $prefixesNames);
+        $category = $this->creator->create($name, $color, $code, $variants, $prefixesNames, $usualPrices);
         $this->transaction->saveChanges();
 
         return $category;

@@ -37,7 +37,7 @@ final class ArrivalTest extends TestCase
         $stock = [Reported::stock(receivedAt: '2026-07-01')];
 
         self::assertNull(Arrival::of(Reported::product(), null));
-        self::assertNull(Arrival::of(Reported::product([new ReportedStock(true, 0, Money::zero(), null)]), null));
+        self::assertNull(Arrival::of(Reported::product([new ReportedStock(true, 0, Money::zero(), null, Money::zero())]), null));
         self::assertNull(Arrival::of(Reported::product($stock, supply: true), '2026-07-09'));
         self::assertNull(Arrival::of(Reported::product($stock, archived: true), '2026-07-09'));
     }

@@ -1,6 +1,7 @@
 <script setup>
 import { Pencil } from '@lucide/vue';
 import { VisuallyHidden } from 'reka-ui';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
@@ -16,12 +17,15 @@ const props = defineProps({
 const emit = defineEmits(['edit']);
 const { t } = useI18n();
 
-const follows = (product) => !props.channel.main && ownPriceOn(product, props.channel) === null;
+const priceRows = computed(() => props.products.flatMap((product) => (product.formats.length ? product.formats.map((format) => format.name) : [null])
+    .map((format) => ({ id: `${product.id}|${format ?? ''}`, product, format }))));
+const follows = ({ product, format }) => !props.channel.main && ownPriceOn(product, props.channel, format) === null;
+const nameOf = ({ product, format }) => (format ? `${product.displayName} — ${format}` : product.displayName);
 </script>
 
 <template>
     <EmptyState v-if="products.length === 0">{{ t('channels.prices.empty') }}</EmptyState>
-    <DataTable v-else :items="products" remember-page>
+    <DataTable v-else :items="priceRows" remember-page>
         <template #head>
             <tr>
                 <th scope="col">{{ t('channels.prices.product') }}</th>
@@ -31,17 +35,17 @@ const follows = (product) => !props.channel.main && ownPriceOn(product, props.ch
             </tr>
         </template>
         <template #default="{ rows: page }">
-            <tr v-for="product in page" :key="product.id">
+            <tr v-for="row in page" :key="row.id">
                 <td>
-                    <a class="channel-prices__product" :href="`/products/${product.id}`">{{ product.displayName }}</a>
-                    <span class="channel-prices__reference">{{ product.reference }}</span>
+                    <a class="channel-prices__product" :href="`/products/${row.product.id}`">{{ nameOf(row) }}</a>
+                    <span class="channel-prices__reference">{{ row.product.reference }}</span>
                 </td>
-                <td v-if="!channel.main" class="data-table__cell--number"><MoneyAmount :cents="product.sellingPrice" /></td>
-                <td :class="['data-table__cell--number', { 'channel-prices__follows': follows(product) }]" :title="follows(product) ? t('channels.prices.follows', { main: main.name }) : null">
-                    <MoneyAmount :cents="priceOn(product, channel)" />
+                <td v-if="!channel.main" class="data-table__cell--number"><MoneyAmount :cents="priceOn(row.product, null, row.format)" /></td>
+                <td :class="['data-table__cell--number', { 'channel-prices__follows': follows(row) }]" :title="follows(row) ? t('channels.prices.follows', { main: main.name }) : null">
+                    <MoneyAmount :cents="priceOn(row.product, channel, row.format)" />
                 </td>
                 <td class="data-table__cell--actions">
-                    <IconButton :icon="Pencil" :label="t('channels.prices.edit', { name: product.displayName })" @click="emit('edit', product)" />
+                    <IconButton :icon="Pencil" :label="t('channels.prices.edit', { name: nameOf(row) })" @click="emit('edit', row.product, row.format)" />
                 </td>
             </tr>
         </template>

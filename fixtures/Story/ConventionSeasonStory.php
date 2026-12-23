@@ -266,7 +266,9 @@ final class ConventionSeasonStory extends Story
         $shop->addCost('Commission Etsy', ChannelCostKind::Percent, 650);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->prices()->setOn($shop->id(), PriceAdjustment::byCents(100)->applyTo($product->sellingPrice()), new \DateTimeImmutable());
+            foreach ($product->prices()->formats() ?: [null] as $format) {
+                $product->prices()->setOn($shop->id(), PriceAdjustment::byCents(100)->applyTo($product->prices()->current($format)), new \DateTimeImmutable(), $format);
+            }
         }
         foreach ([[-40, $stickers[0], 3, 0, 350], [-25, $forest, 1, 150, 490], [-6, $stickers[3], 2, 0, 350]] as [$daysAgo, $product, $quantity, $discount, $shipping]) {
             $variant = $product->hasVariants() ? 'A4' : null;
@@ -290,7 +292,9 @@ final class ConventionSeasonStory extends Story
         $shop->addCost('Frais de paiement SumUp', ChannelCostKind::Percent, 250);
         $shop->offerSupplies([$this->sleeve, $this->envelope]);
         foreach ([...$stickers, $forest] as $product) {
-            $product->prices()->setOn($shop->id(), PriceAdjustment::byCents(50)->applyTo($product->sellingPrice()), new \DateTimeImmutable());
+            foreach ($product->prices()->formats() ?: [null] as $format) {
+                $product->prices()->setOn($shop->id(), PriceAdjustment::byCents(50)->applyTo($product->prices()->current($format)), new \DateTimeImmutable(), $format);
+            }
         }
         $sales = [
             [-30, null, 'ML-4F7W-2KHD', $stickers[1], 4, 0, 250],

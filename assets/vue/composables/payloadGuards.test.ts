@@ -17,6 +17,7 @@ const order = {
 const product = {
     id: 'p1',
     sellingPrice: 500,
+    formats: [],
     buyingPrice: 200,
     sales: 0,
     stockUnitCost: 200,

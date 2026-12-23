@@ -38,7 +38,7 @@ final readonly class SumUpCatalogueCsv
 
         return [
             [$item->name, '', '', '', '', '', '', '', $item->category],
-            ...array_map(static fn (string $variant): array => ['', $variant, self::price($item->price), '', self::NO_INVENTORY, '', Sku::of($item->reference, $variant), '', ''], $item->variants),
+            ...array_map(static fn (string $variant): array => ['', $variant, self::price($item->priceOf($variant)), '', self::NO_INVENTORY, '', Sku::of($item->reference, $variant), '', ''], $item->variants),
         ];
     }
 

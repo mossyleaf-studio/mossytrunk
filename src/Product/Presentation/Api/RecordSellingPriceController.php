@@ -16,7 +16,7 @@ final class RecordSellingPriceController extends AbstractController
 {
     public function __invoke(string $id, #[MapRequestPayload] SellingPricePayload $payload, RecordSellingPriceHandler $prices): Response
     {
-        $prices($id, (int) $payload->price, $payload->since);
+        $prices($id, (int) $payload->price, $payload->since, $payload->format);
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }

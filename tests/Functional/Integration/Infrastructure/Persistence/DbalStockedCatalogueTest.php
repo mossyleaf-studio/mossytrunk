@@ -58,7 +58,9 @@ final class DbalStockedCatalogueTest extends KernelTestCase
         self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, kind: ProductKind::Supply));
 
         $this->channel = self::getContainer()->get(CreateChannelHandler::class)('Boutique', ChannelKind::Online, 'website');
-        self::getContainer()->get(SetChannelPriceHandler::class)($print, (string) $this->channel, 2_000);
+        foreach (['A4' => 2_000, 'A3' => 2_100] as $format => $price) {
+            self::getContainer()->get(SetChannelPriceHandler::class)($print, (string) $this->channel, $price, $format);
+        }
         self::getContainer()->get(ArchiveProductHandler::class)($gone);
 
         self::restock($print, 'A3', 4);
@@ -117,7 +119,7 @@ final class DbalStockedCatalogueTest extends KernelTestCase
     }
 
     /**
-     * @return list<array{string, string, string, array{string, string}, string, int, list<array{?string, string, int}>, ?array{string, string}}>
+     * @return list<array{string, string, string, array{string, string}, string, int, list<array{?string, string, int, int}>, ?array{string, string}}>
      */
     private function fromSql(?Ulid $channel): array
     {
@@ -129,7 +131,7 @@ final class DbalStockedCatalogueTest extends KernelTestCase
                 [$product->category->id, $product->category->name],
                 $product->displayName,
                 $product->price->amount(),
-                array_map(static fn ($item): array => [$item->variant, $item->sku, $item->available], $product->items),
+                array_map(static fn ($item): array => [$item->variant, $item->sku, $item->available, $item->price->amount()], $product->items),
                 null === $product->collection ? null : [$product->collection->id, $product->collection->name],
             ],
             self::getContainer()->get(StockedCatalogue::class)->pricedOn($channel),
@@ -137,7 +139,7 @@ final class DbalStockedCatalogueTest extends KernelTestCase
     }
 
     /**
-     * @return list<array{string, string, string, array{string, string}, string, int, list<array{?string, string, int}>, ?array{string, string}}>
+     * @return list<array{string, string, string, array{string, string}, string, int, list<array{?string, string, int, int}>, ?array{string, string}}>
      */
     private function expected(?Ulid $channel): array
     {
@@ -145,10 +147,10 @@ final class DbalStockedCatalogueTest extends KernelTestCase
         $collections = self::getContainer()->get(DesignCollectionRepository::class)->byProduct();
         $expected = [];
         foreach (self::getContainer()->get(ProductRepository::class)->articles() as $product) {
-            $items = $product->isArchived() ? [] : self::itemsOf($product, $stock[(string) $product->id()] ?? []);
+            $items = $product->isArchived() ? [] : self::itemsOf($product, $stock[(string) $product->id()] ?? [], $channel);
             $collection = $collections[(string) $product->id()] ?? null;
             if ([] !== $items) {
-                $expected[] = [(string) $product->id(), $product->reference(), $product->name(), [(string) $product->category()->id(), $product->category()->name()], $product->displayName(), $product->prices()->on($channel)->amount(), $items, null === $collection ? null : [(string) $collection->id(), $collection->name()]];
+                $expected[] = [(string) $product->id(), $product->reference(), $product->name(), [(string) $product->category()->id(), $product->category()->name()], $product->displayName(), min(array_column($items, 3)), $items, null === $collection ? null : [(string) $collection->id(), $collection->name()]];
             }
         }
 
@@ -158,12 +160,12 @@ final class DbalStockedCatalogueTest extends KernelTestCase
     /**
      * @param list<StockItem> $stock
      *
-     * @return list<array{?string, string, int}>
+     * @return list<array{?string, string, int, int}>
      */
-    private static function itemsOf(Product $product, array $stock): array
+    private static function itemsOf(Product $product, array $stock, ?Ulid $channel): array
     {
         return array_map(
-            static fn (?string $variant): array => [$variant, Sku::of($product->reference(), $variant), max(0, array_find($stock, static fn (StockItem $item): bool => VariantLabel::same($item->variant(), $variant))?->onHand() ?? 0)],
+            static fn (?string $variant): array => [$variant, Sku::of($product->reference(), $variant), max(0, array_find($stock, static fn (StockItem $item): bool => VariantLabel::same($item->variant(), $variant))?->onHand() ?? 0), $product->prices()->on($channel, formatOrVariant: $variant)->amount()],
             $product->hasVariants() ? $product->activeVariants() : [null],
         );
     }

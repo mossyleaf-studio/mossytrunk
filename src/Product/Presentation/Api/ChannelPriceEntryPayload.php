@@ -14,6 +14,7 @@ final readonly class ChannelPriceEntryPayload
         public string $channelId = '',
         #[Assert\PositiveOrZero(message: 'channelPrice.negative')]
         public ?int $price = null,
+        public ?string $format = null,
     ) {
     }
 }

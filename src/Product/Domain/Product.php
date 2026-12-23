@@ -83,9 +83,9 @@ class Product implements Referenced
         $this->rename($name);
         $this->category = $category;
         $this->sellingPrice = Money::zero();
-        $this->prices()->first($sellingPrice, $now);
         $this->buyingPrice = Money::zero();
         $this->replaceVariants($variants);
+        $this->prices()->first($sellingPrice, $now);
     }
 
     /**
@@ -216,7 +216,7 @@ class Product implements Referenced
     {
         $variant = $this->variantSet()->chosen($variant, $this->displayName());
 
-        return new SellableItem($this->id, $variant, $this->displayName(), $this->sellingPrice, $this->buyingPrice, $this->category->id());
+        return new SellableItem($this->id, $variant, $this->displayName(), $this->prices()->current($variant), $this->buyingPrice, $this->category->id());
     }
 
     public function hasVariants(): bool

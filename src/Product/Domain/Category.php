@@ -8,6 +8,7 @@ use App\Identity\Domain\Workspace;
 use App\Product\Domain\Exception\EmptyCategoryName;
 use App\Product\Domain\Exception\InvalidCategoryColor;
 use App\Product\Domain\Exception\UnknownCategoryVariant;
+use App\Shared\Domain\Money;
 use App\Shared\Domain\VariantLabel;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -49,6 +50,10 @@ class Category
     /** @var list<string> */
     #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
     private array $archivedVariants = [];
+
+    /** @var array<string, int> */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    private array $usualPrices = [];
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $archivedAt = null;
@@ -111,6 +116,28 @@ class Category
         $defined = $this->variantSet()->defining($variants);
         $this->variants = $defined->labels();
         $this->archivedVariants = $defined->archivedLabels();
+        $this->usualPrices = UsualPrices::of($this->usualPrices)->keeping($defined->labels())->all();
+    }
+
+    /**
+     * @param array<string, int> $prices cents by format, '' without formats
+     */
+    public function priceUsually(array $prices): void
+    {
+        $this->usualPrices = UsualPrices::of($prices)->keeping($this->variants)->all();
+    }
+
+    public function usualPrice(string $format): ?Money
+    {
+        return UsualPrices::of($this->usualPrices)->on($format);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function usualPrices(): array
+    {
+        return $this->usualPrices;
     }
 
     /**
@@ -150,6 +177,7 @@ class Category
         $renamed = $variants->renaming($current, $to);
         $this->variants = $renamed->labels();
         $this->archivedVariants = $renamed->archivedLabels();
+        $this->usualPrices = UsualPrices::of($this->usualPrices)->renamed($current, VariantLabel::clean($to))->all();
 
         return $current;
     }

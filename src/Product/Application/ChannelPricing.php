@@ -17,16 +17,18 @@ final readonly class ChannelPricing
     }
 
     /**
-     * @param array<string, ?int> $pricesByChannel
+     * @param array<string, array<string, ?int>> $pricesByFormat cents by channel, by format ('' without formats)
      */
-    public function assign(Product $product, array $pricesByChannel): void
+    public function assign(Product $product, array $pricesByFormat): void
     {
-        foreach ($pricesByChannel as $channelId => $cents) {
-            $channel = $this->channels->get(Ulid::fromString($channelId));
-            if (null === $cents) {
-                $product->prices()->followCurrentOn($channel->id());
-            } else {
-                $product->prices()->setOn($channel->isMain() ? null : $channel->id(), Money::cents($cents), $this->clock->now());
+        foreach ($pricesByFormat as $format => $pricesByChannel) {
+            foreach ($pricesByChannel as $channelId => $cents) {
+                $channel = $this->channels->get(Ulid::fromString($channelId));
+                if (null === $cents) {
+                    $product->prices()->followCurrentOn($channel->id(), (string) $format);
+                } else {
+                    $product->prices()->setOn($channel->isMain() ? null : $channel->id(), Money::cents($cents), $this->clock->now(), (string) $format);
+                }
             }
         }
     }

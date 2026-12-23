@@ -44,6 +44,7 @@ final readonly class GetProductHandler
             $this->movements->of($product, $stockItems),
             array_reverse(array_map(static fn (SellingPriceChange $change): array => [
                 'id' => (string) $change->id(),
+                'format' => '' === $change->format() ? null : $change->format(),
                 'price' => $change->price()->amount(),
                 'since' => $change->since()->format(\DateTimeInterface::ATOM),
                 'sinceDay' => BusinessTime::day($change->since()),

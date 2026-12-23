@@ -5,7 +5,7 @@ export default async ({ page, shot, fillDate, choose }) => {
         await page.getByRole('menuitem', { name: action, exact: true }).click();
     };
     const mainPrice = /^Prix .+ principal$/;
-    const mainPriceRegion = /^Prix .+ \(canal principal\)$/;
+    const mainPriceRegion = /^Prix .+ \(canal principal\) — A4$/;
     const dayAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
     const said = async (text) => {
@@ -38,6 +38,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await form.getByRole('textbox', { name: 'Nom', exact: true }).fill('Lierre');
     await form.getByLabel(mainPrice).fill('15');
     await form.getByRole('button', { name: 'A4', exact: true }).click();
+    await form.getByRole('spinbutton', { name: /^Prix .+ — A4 principal$/ }).fill('15');
     await form.getByRole('button', { name: 'Référence et stock' }).click();
     await form.getByLabel('Référence').fill('VERIFY-LIERRE');
     await form.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('3');
@@ -63,7 +64,9 @@ export default async ({ page, shot, fillDate, choose }) => {
     await search('Lierre');
     await rowAction('Print Lierre', 'Modifier');
     let dialog = page.getByRole('dialog', { name: 'Modifier le produit' });
-    await dialog.getByLabel(mainPrice).fill('18');
+    for (const format of ['A5', 'A4']) {
+        await dialog.getByLabel(new RegExp(`^Prix .+ — ${format} principal$`)).fill('18');
+    }
     await shot('edit-lierre-filled');
     await dialog.getByRole('button', { name: 'Enregistrer' }).click();
     await said('Produit « Print Lierre » mis à jour.');
@@ -95,6 +98,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await dialog.getByRole('button', { name: 'Annuler' }).click();
     await dialog.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Modifier les produits' }).click();
+    await choose(dialog.getByRole('combobox', { name: 'Format des prix' }), 'A4');
     await dialog.getByLabel(mainPrice).fill('6');
     await dialog.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('4');
     await shot('batch-filled');

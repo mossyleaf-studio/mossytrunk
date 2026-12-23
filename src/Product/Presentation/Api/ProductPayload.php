@@ -15,6 +15,7 @@ final readonly class ProductPayload
     /**
      * @param list<string>                   $variants
      * @param list<ChannelPriceEntryPayload> $channelPrices
+     * @param array<string, ?int>            $formatPrices
      */
     public function __construct(
         #[Assert\NotBlank(message: 'name.required')]
@@ -36,14 +37,19 @@ final readonly class ProductPayload
         public array $channelPrices = [],
         #[Assert\Choice(callback: [self::class, 'kinds'], message: 'product.kind.invalid')]
         public string $kind = 'article',
+        #[Assert\All([new Assert\Type('int'), new Assert\PositiveOrZero(message: 'sellingPrice.negative')])]
+        public array $formatPrices = [],
     ) {
     }
 
     #[Assert\Callback]
     public function requireASellingPriceForAnArticle(ExecutionContextInterface $context): void
     {
-        if (ProductKind::Supply !== ProductKind::tryFrom($this->kind) && null === $this->sellingPrice) {
+        if (ProductKind::Supply !== ProductKind::tryFrom($this->kind) && null === $this->sellingPrice && [] === $this->formatPrices) {
             $context->buildViolation('sellingPrice.required')->atPath('sellingPrice')->addViolation();
+        }
+        foreach (ProductKind::Supply === ProductKind::tryFrom($this->kind) ? [] : array_keys($this->formatPrices, null, true) as $format) {
+            $context->buildViolation('sellingPrice.required')->atPath(\sprintf('formatPrices[%s]', $format))->addViolation();
         }
     }
 
@@ -61,13 +67,21 @@ final readonly class ProductPayload
     }
 
     /**
-     * @return array<string, ?int>
+     * @return array<string, int>
+     */
+    public function formatPrices(): array
+    {
+        return array_filter($this->formatPrices, is_int(...));
+    }
+
+    /**
+     * @return array<string, array<string, ?int>>
      */
     public function pricesByChannel(): array
     {
         $prices = [];
         foreach ($this->channelPrices as $entry) {
-            $prices[$entry->channelId] = $entry->price;
+            $prices[$entry->format ?? ''][$entry->channelId] = $entry->price;
         }
 
         return $prices;

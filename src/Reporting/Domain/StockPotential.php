@@ -30,7 +30,7 @@ final readonly class StockPotential
         $potential = self::none();
         foreach ($product->stock as $stock) {
             if ($stock->offered && $stock->onHand > 0) {
-                $potential = $potential->add(new self($stock->onHand, $product->sellingPrice->multiply($stock->onHand), $stock->remainingValue));
+                $potential = $potential->add(new self($stock->onHand, $stock->sellingPrice->multiply($stock->onHand), $stock->remainingValue));
             }
         }
 

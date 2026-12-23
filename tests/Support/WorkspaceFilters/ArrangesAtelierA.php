@@ -54,6 +54,7 @@ use App\Planning\Domain\PlannedStep;
 use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
+use App\Product\Application\SetChannelPrice\SetChannelPriceHandler;
 use App\Product\Domain\ProductKind;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
 use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
@@ -101,6 +102,7 @@ trait ArrangesAtelierA
         $container->get(AddOrderSuppliesHandler::class)(new AddOrderSupplies([$order], [new RequestedLine($sleeve, null, 3)]));
         $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 16:00'), [new RequestedLine($product, null, 2)]));
         $channel = (string) $container->get(CreateChannelHandler::class)('Boutique', ChannelKind::Online, 'etsy');
+        $container->get(SetChannelPriceHandler::class)($product, $channel, 1_800);
         $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2031-06-01 10:00'), [new RequestedLine($free, null, 1)], channelId: $channel));
         $collection = (string) $container->get(CreateCollectionHandler::class)('Automne', null);
         $design = (string) $container->get(CreateDesignHandler::class)(new CreateDesign('Feuilles', $collection));

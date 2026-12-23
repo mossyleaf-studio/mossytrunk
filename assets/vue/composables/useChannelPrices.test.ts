@@ -1,6 +1,7 @@
+import { toCents, type Cents } from './cents.ts';
 import { describe, expect, it } from 'vitest';
 import fixture from '../../../tests/Fixtures/channel-price.json';
-import { channelPriceChangePayload, previewChannelPrice } from './useChannelPrices.ts';
+import { NO_FORMAT, channelPriceChangePayload, concernedBy, ownPriceOn, previewChannelPrice, priceFormatsOf, priceOn, severalPrices } from './useChannelPrices.ts';
 
 const derived = (unit: string, adjustment: number) => ({ target: 'c1', mode: 'derived', price: null, source: null, adjustment, unit });
 
@@ -20,5 +21,34 @@ describe('other channel price modes', () => {
 
     it('follows the selling price', () => {
         expect(previewChannelPrice({ sellingPrice: 900 }, { ...derived('cents', 0), mode: 'selling_price' }, null)).toBe(900);
+    });
+});
+
+describe('prices per format', () => {
+    const print = {
+        sellingPrice: 300,
+        channelPrices: {} as Record<string, number>,
+        formats: [
+            { name: '15x15', price: toCents(5), channelPrices: { etsy: toCents(7) } as Record<string, Cents> },
+            { name: '8x8', price: toCents(3), channelPrices: {} as Record<string, Cents> },
+        ],
+    };
+    const etsy = { id: 'etsy', main: false };
+    const zine = { sellingPrice: 900, channelPrices: { etsy: 950 } as Record<string, number>, formats: [] };
+
+    it('prices a variant by its format, on the channel or on its own', () => {
+        expect(priceOn(print, etsy, '15x15 · vert')).toBe(700);
+        expect(priceOn(print, etsy, '8x8 · vert')).toBe(300);
+        expect(priceOn(print, null, '15x15')).toBe(500);
+        expect(ownPriceOn(print, etsy, '8x8')).toBeNull();
+        expect(priceOn(zine, etsy, null)).toBe(950);
+        expect(severalPrices(print)).toBe(true);
+        expect(severalPrices(zine)).toBe(false);
+    });
+
+    it('lists the formats to price and the products each concerns', () => {
+        expect(priceFormatsOf([print, zine])).toEqual(['15x15', '8x8', NO_FORMAT]);
+        expect(concernedBy([print, zine], '8X8')).toEqual([print]);
+        expect(concernedBy([print, zine], NO_FORMAT)).toEqual([zine]);
     });
 });

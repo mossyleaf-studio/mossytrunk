@@ -23,12 +23,12 @@ final readonly class SellingRepricing
         return new self($today ? null : BusinessTime::at($day), $now);
     }
 
-    public function reprice(Product $product, Money $price): void
+    public function reprice(Product $product, Money $price, string $format): void
     {
         if (null === $this->since) {
-            $product->prices()->reprice($price, $this->now);
+            $product->prices()->reprice($price, $this->now, $format);
         } else {
-            $product->prices()->record($price, $this->since, $this->now);
+            $product->prices()->record($price, $this->since, $this->now, $format);
         }
     }
 }

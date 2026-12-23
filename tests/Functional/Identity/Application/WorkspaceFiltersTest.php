@@ -49,6 +49,7 @@ use App\Product\Application\ListCategories\ListCategoriesHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Domain\Category;
 use App\Product\Domain\Product;
+use App\Product\Infrastructure\Persistence\Doctrine\CurrentPrices;
 use App\Product\Infrastructure\Persistence\Doctrine\DoctrineCategoryRepository;
 use App\Product\Infrastructure\Persistence\Doctrine\DoctrineProductRepository;
 use App\Purchasing\Infrastructure\Persistence\Doctrine\DoctrineSupplierOrderRepository;
@@ -200,6 +201,8 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineProductSalesLedger::ofEvent' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->ofEvent(self::ulid($w('event')))];
         yield 'DoctrineProductSalesLedger::within' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->within(DateRange::year(2030))];
         yield 'DoctrineProductSalesLedger::ofProduct' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->ofProduct(self::ulid($w('product')))];
+        yield 'CurrentPrices::own' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(CurrentPrices::class)->own()];
+        yield 'CurrentPrices::onChannel' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(CurrentPrices::class)->onChannel(self::ulid($w('channel')))];
         yield 'DoctrineReportedProducts::articles' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineReportedProducts::class)->articles()];
         yield 'DoctrineSalesCalendar::days' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineSalesCalendar::class)->days(DateRange::year(2030))];
         yield 'DoctrineSalesCalendar::unitsByEvent' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineSalesCalendar::class)->unitsByEvent(DateRange::year(2030))];

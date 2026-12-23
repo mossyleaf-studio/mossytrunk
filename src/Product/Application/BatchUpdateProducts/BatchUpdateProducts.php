@@ -21,6 +21,7 @@ final readonly class BatchUpdateProducts
         public ?int $lowStockThreshold = null,
         public ?ChannelPriceChange $channelPrice = null,
         public ?string $priceSinceDay = null,
+        public ?string $priceFormat = null,
     ) {
     }
 }

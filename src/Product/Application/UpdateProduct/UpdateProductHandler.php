@@ -39,13 +39,16 @@ final readonly class UpdateProductHandler
             $product->changeReference(Reference::of($command->reference));
         }
         $product->rename($command->name);
-        $product->prices()->reprice(Money::cents($command->sellingPriceCents), $this->clock->now());
-        $this->channelPricing->assign($product, $command->channelPrices);
         $category = $this->categories->of($command->categoryId);
         $this->variants->replace($product, $category, $command->variants);
         $this->thresholds->alertBelow([$product], $command->lowStockThreshold);
         $product->classify($category);
         $product->assertVariantChosen();
+        $product->prices()->byFormat()->align($command->formatPrices, $this->clock->now());
+        if ([] === $product->prices()->formats()) {
+            $product->prices()->reprice(Money::cents($command->sellingPriceCents), $this->clock->now());
+        }
+        $this->channelPricing->assign($product, $command->channelPrices);
 
         $this->transaction->saveChanges();
     }

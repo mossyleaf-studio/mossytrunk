@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Product\Application;
 
+use App\Product\Application\CategoryFormats;
 use App\Product\Application\OfferedVariants;
 use App\Product\Domain\Category;
 use App\Product\Domain\Product;
+use App\Product\Domain\ProductRepository;
 use App\Shared\Domain\Money;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 
 final class OfferedVariantsTest extends TestCase
 {
@@ -18,7 +21,7 @@ final class OfferedVariantsTest extends TestCase
     {
         $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
         $print->defineVariants(['A4']);
-        $offered = new OfferedVariants();
+        $offered = $this->offered();
         $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), $print->spellSold(['a4']));
 
         $offered->add($product, ' A3 ');
@@ -31,7 +34,7 @@ final class OfferedVariantsTest extends TestCase
     {
         $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
         $print->defineVariants(['A4']);
-        $offered = new OfferedVariants();
+        $offered = $this->offered();
         $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get());
 
         self::assertSame('A4 · vert', $offered->add($product, 'a4 · vert'));
@@ -45,13 +48,13 @@ final class OfferedVariantsTest extends TestCase
         $print->defineVariants(['Mat']);
         $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get());
 
-        self::assertSame('Mat · Rouge - 10cm', new OfferedVariants()->add($product, 'mat · Rouge · 10cm'));
+        self::assertSame('Mat · Rouge - 10cm', $this->offered()->add($product, 'mat · Rouge · 10cm'));
     }
 
     public function testAnImportedLabelAlreadyKeptIsFoundAgain(): void
     {
         $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
-        $offered = new OfferedVariants();
+        $offered = $this->offered();
         $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get());
 
         $offered->add($product, 'Mat · Rouge');
@@ -65,7 +68,7 @@ final class OfferedVariantsTest extends TestCase
         $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
         $print->defineVariants(['A4']);
         $poster = Category::create(TestWorkspace::get(), 'Affiche', 'AFF');
-        $offered = new OfferedVariants();
+        $offered = $this->offered();
         $product = Product::create(TestWorkspace::get(), 'AFF-FOR', 'Forêt', Money::cents(1_500), $poster, TestMoment::get());
 
         $offered->carry($print, $product, 'A4');
@@ -81,7 +84,7 @@ final class OfferedVariantsTest extends TestCase
         $poster = Category::create(TestWorkspace::get(), 'Affiche', 'AFF');
         $poster->defineVariants(['A3']);
         $print->defineVariants(['A4', 'A3']);
-        $offered = new OfferedVariants();
+        $offered = $this->offered();
         $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), ['A4 · vert', 'A3', 'bleu']);
 
         $offered->classify($product, $poster);
@@ -89,5 +92,10 @@ final class OfferedVariantsTest extends TestCase
         self::assertSame($poster, $product->category());
         self::assertSame(['A3', 'A4'], $poster->variants());
         self::assertSame(['A4', 'A3'], $print->variants(), 'the former type keeps its variants');
+    }
+
+    private function offered(): OfferedVariants
+    {
+        return new OfferedVariants(new CategoryFormats(self::createStub(ProductRepository::class), new MockClock()));
     }
 }

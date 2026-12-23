@@ -26,6 +26,7 @@ final class UpdateProductController extends AbstractController
             $payload->lowStockThreshold,
             $payload->reference,
             $payload->pricesByChannel(),
+            $payload->formatPrices(),
         ));
 
         return new Response(status: Response::HTTP_NO_CONTENT);

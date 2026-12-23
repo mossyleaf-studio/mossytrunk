@@ -45,6 +45,7 @@ test('a category owns its variants: rename one everywhere, then filter products 
     await form.getByLabel(/^Prix .+ principal$/).fill('15');
     await form.getByRole('button', { name: 'A5', exact: true }).click();
     await form.getByRole('button', { name: 'A3', exact: true }).click();
+    await form.getByRole('spinbutton', { name: /^Prix .+ — A3 principal$/ }).fill('15');
     await form.getByRole('button', { name: 'Ajouter le produit' }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Produit « ${print} Forêt » ajouté.`);
 
@@ -149,6 +150,7 @@ test('typed variants are sold in every combination with the formats, and one can
     await form.getByLabel('Nom').fill('Forêt');
     await form.getByLabel(/^Prix .+ principal$/).fill('15');
     await form.getByRole('group', { name: 'Formats', exact: true }).getByRole('button', { name: '8x8' }).click();
+    await form.getByRole('spinbutton', { name: /^Prix .+ — 8x8 principal$/ }).fill('15');
     for (const variant of ['vert', 'rouge']) {
         await form.getByRole('textbox', { name: 'Nouvelle variante' }).fill(variant);
         await form.getByRole('textbox', { name: 'Nouvelle variante' }).press('Enter');

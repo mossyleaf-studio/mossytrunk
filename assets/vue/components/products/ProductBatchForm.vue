@@ -15,9 +15,10 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import BatchChannelPrice from './BatchChannelPrice.vue';
+import PriceFormatSelect from './PriceFormatSelect.vue';
 import VariantPicker from './VariantPicker.vue';
 import VariantsInput from './VariantsInput.vue';
-import { UNCHANGED, channelPriceChangePayload, emptyChannelPriceChange, mainChannelOf } from '../../composables/useChannelPrices.ts';
+import { NO_FORMAT, UNCHANGED, channelPriceChangePayload, emptyChannelPriceChange, mainChannelOf } from '../../composables/useChannelPrices.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { holds, partsOf } from '../../composables/variantLabel.ts';
@@ -38,7 +39,7 @@ const categoryOptions = computed(() => [
     ...activeCategories.value.map((category) => ({ value: category.id, label: category.name })),
 ]);
 
-const form = reactive({ sellingPrice: null, categoryId: UNCHANGED, addFormats: [], addVariants: [], removeVariants: [], lowStockThreshold: null, channelPrice: emptyChannelPriceChange(), priceSince: null });
+const form = reactive({ sellingPrice: null, categoryId: UNCHANGED, addFormats: [], addVariants: [], removeVariants: [], lowStockThreshold: null, channelPrice: emptyChannelPriceChange(), priceSince: null, priceFormat: NO_FORMAT });
 const { saving, errors, run } = useFormSubmit();
 
 const mainChannel = computed(() => mainChannelOf(props.channels));
@@ -67,6 +68,7 @@ function onSubmit() {
             lowStockThreshold: Number.isFinite(form.lowStockThreshold) ? form.lowStockThreshold : null,
             channelPrice: channelPriceChangePayload(form.channelPrice),
             priceSince: form.priceSince,
+            priceFormat: form.priceFormat === NO_FORMAT ? null : form.priceFormat,
         });
         emit('saved', result.updated);
     });
@@ -82,6 +84,7 @@ useFormDirty(dirty, () => form);
             <FormErrors :errors="errors" />
 
             <FormSection>
+                <PriceFormatSelect v-if="priced" v-model="form.priceFormat" :products="products" :error="errors.priceFormat" />
                 <FormRow v-if="priced">
                     <FormField
                         :label="mainChannel ? t('products.form.channelPrice', { channel: mainChannel.name }) : t('products.form.sellingPrice')"
@@ -126,7 +129,7 @@ useFormDirty(dirty, () => form);
                 </FormField>
             </FormSection>
 
-            <BatchChannelPrice v-if="channelPriceable && form.channelPrice.target !== UNCHANGED" v-model="form.channelPrice" :channels="channels" :products="products" :errors="errors" />
+            <BatchChannelPrice v-if="channelPriceable && form.channelPrice.target !== UNCHANGED" v-model="form.channelPrice" :channels="channels" :products="products" :format="form.priceFormat" :errors="errors" />
 
             <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>

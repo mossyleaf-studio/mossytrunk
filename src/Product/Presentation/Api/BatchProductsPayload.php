@@ -34,6 +34,7 @@ final readonly class BatchProductsPayload
         public ?BatchChannelPricePayload $channelPrice = null,
         #[Assert\Date(message: 'date.invalid')]
         public ?string $priceSince = null,
+        public ?string $priceFormat = null,
     ) {
     }
 
@@ -47,6 +48,6 @@ final readonly class BatchProductsPayload
 
     public function toCommand(): BatchUpdateProducts
     {
-        return new BatchUpdateProducts($this->productIds, $this->sellingPrice, $this->changeCategory, $this->categoryId, $this->addVariants, $this->removeVariants, $this->lowStockThreshold, $this->channelPrice?->toChange(), null === $this->priceSince || '' === $this->priceSince ? null : $this->priceSince);
+        return new BatchUpdateProducts($this->productIds, $this->sellingPrice, $this->changeCategory, $this->categoryId, $this->addVariants, $this->removeVariants, $this->lowStockThreshold, $this->channelPrice?->toChange(), null === $this->priceSince || '' === $this->priceSince ? null : $this->priceSince, $this->priceFormat);
     }
 }

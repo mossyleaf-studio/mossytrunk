@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Reporting\Infrastructure\Persistence\Doctrine;
 
 use App\Product\Domain\ProductKind;
+use App\Product\Infrastructure\Persistence\Doctrine\CurrentPrices;
 use App\Reporting\Application\ReportedProducts;
 use App\Reporting\Domain\ReportedProduct;
 use App\Reporting\Domain\ReportedStock;
@@ -20,6 +21,7 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
     public function __construct(
         private Connection $connection,
         private WorkspaceContext $workspace,
+        private CurrentPrices $prices,
     ) {
     }
 
@@ -28,7 +30,9 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
         $parameters = ['workspace' => $this->workspace->current()->id()->toRfc4122(), 'article' => ProductKind::Article->value];
         $stocks = $this->stocks($parameters);
 
-        return array_map(static fn (array $row): ReportedProduct => self::product($row, $stocks), $this->products($parameters));
+        $prices = $this->prices->own();
+
+        return array_map(static fn (array $row): ReportedProduct => self::product($row, $stocks, $prices[SqlValue::string($row['id'])] ?? []), $this->products($parameters));
     }
 
     /**
@@ -40,7 +44,7 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
     {
         return $this->connection->fetchAllAssociative(
             <<<'SQL'
-                SELECT p.id, p.variants, p.selling_price_cents, t.id AS category_id, t.name AS category_name,
+                SELECT p.id, p.variants, p.selling_price_cents, t.id AS category_id, t.name AS category_name, t.variants AS category_variants,
                     CASE WHEN t.prefixes_names THEN t.name || ' ' || p.name ELSE p.name END AS name,
                     p.archived_at IS NOT NULL OR t.archived_at IS NOT NULL AS archived
                 FROM product p
@@ -83,22 +87,28 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
     /**
      * @param array<string, mixed>                      $row
      * @param array<string, list<array<string, mixed>>> $stocks
+     * @param array<string, int>                        $prices
      */
-    private static function product(array $row, array $stocks): ReportedProduct
+    private static function product(array $row, array $stocks, array $prices): ReportedProduct
     {
         $id = SqlValue::string($row['id']);
-        $decoded = json_decode(SqlValue::string($row['variants']), true);
-        $variants = array_values(array_filter(\is_array($decoded) ? $decoded : [], \is_string(...)));
+        $variants = self::labels($row['variants']);
+        $formats = self::labels($row['category_variants']);
+        $headline = SqlValue::int($row['selling_price_cents']);
 
         return new ReportedProduct(
             Ulid::fromString($id),
             SqlValue::string($row['name']),
             Ulid::fromString(SqlValue::string($row['category_id'])),
             SqlValue::string($row['category_name']),
-            Money::cents(SqlValue::int($row['selling_price_cents'])),
             false,
             SqlValue::bool($row['archived']),
-            array_map(static fn (array $stock): ReportedStock => self::stock($stock, $variants), $stocks[$id] ?? []),
+            array_map(static function (array $stock) use ($variants, $formats, $prices, $headline): ReportedStock {
+                $variant = SqlValue::nullableString($stock['variant']);
+                $format = null === $variant ? '' : VariantLabel::split($variant, $formats)[0] ?? '';
+
+                return self::stock($stock, $variants, Money::cents($prices[mb_strtolower($format)] ?? $prices[''] ?? $headline));
+            }, $stocks[$id] ?? []),
         );
     }
 
@@ -106,7 +116,7 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
      * @param array<string, mixed> $row
      * @param list<string>         $variants
      */
-    private static function stock(array $row, array $variants): ReportedStock
+    private static function stock(array $row, array $variants, Money $price): ReportedStock
     {
         $firstReceivedAt = SqlValue::nullableString($row['first_received_at']);
 
@@ -115,6 +125,17 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
             SqlValue::int($row['on_hand']),
             Money::cents(SqlValue::int($row['remaining_value'])),
             null === $firstReceivedAt ? null : new \DateTimeImmutable($firstReceivedAt),
+            $price,
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function labels(mixed $json): array
+    {
+        $decoded = json_decode(SqlValue::string($json), true);
+
+        return array_values(array_filter(\is_array($decoded) ? $decoded : [], \is_string(...)));
     }
 }

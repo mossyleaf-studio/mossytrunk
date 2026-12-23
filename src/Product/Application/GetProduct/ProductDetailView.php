@@ -10,9 +10,9 @@ use App\Reporting\Application\ProductMovement;
 final readonly class ProductDetailView
 {
     /**
-     * @param list<ProductMovement>                                                $movements
-     * @param list<array{id: string, price: int, since: string, sinceDay: string}> $priceHistory
-     * @param array{id: string, name: string}|null                                 $design
+     * @param list<ProductMovement>                                                                 $movements
+     * @param list<array{id: string, format: ?string, price: int, since: string, sinceDay: string}> $priceHistory
+     * @param array{id: string, name: string}|null                                                  $design
      */
     public function __construct(
         public ProductView $product,

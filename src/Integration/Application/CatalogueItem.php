@@ -9,7 +9,8 @@ use App\Shared\Domain\Money;
 final readonly class CatalogueItem
 {
     /**
-     * @param list<string> $variants
+     * @param list<string>         $variants
+     * @param array<string, Money> $variantPrices
      */
     public function __construct(
         public string $name,
@@ -17,6 +18,12 @@ final readonly class CatalogueItem
         public string $reference,
         public Money $price,
         public array $variants,
+        public array $variantPrices = [],
     ) {
+    }
+
+    public function priceOf(string $variant): Money
+    {
+        return $this->variantPrices[$variant] ?? $this->price;
     }
 }
