@@ -80,11 +80,15 @@ def main():
         formatters.append(("cs-fix", PHP + ["vendor/bin/php-cs-fixer", "fix", "--config=.php-cs-fixer.dist.php", "--path-mode=intersection", "--", *php]))
     if js:
         formatters.append(("eslint", NODE + ["eslint", "--fix", "--max-warnings", "0", *js]))
-    passed = together(formatters)
-
-    steps = [("rules", ["python3", "bin/rules.py"])]
+    quick = [("rules", ["python3", "bin/rules.py"])]
     if analysed:
-        steps.append(("deptrac", PHP + ["vendor/bin/deptrac", "analyse", "--no-progress"]))
+        quick.append(("deptrac", PHP + ["vendor/bin/deptrac", "analyse", "--no-progress"]))
+    if not (together(formatters) and together(quick)):
+        print("make check: FAILED, the types and the tests did not run")
+        return 1
+
+    steps = []
+    if analysed:
         steps.append(("phpstan", PHP + ["vendor/bin/phpstan", "analyse", "--no-progress", "--memory-limit=1G", *analysed]))
     if js:
         steps.append(("typecheck", NODE + ["vue-tsc", "--noEmit"]))
@@ -97,8 +101,7 @@ def main():
         steps.append(("phpunit", PHP + [
             "vendor/bin/paratest", "--processes=" + PROCESSES, "--configuration=" + CONFIG, "--exclude-group=timing",
         ]))
-    passed = together(steps) and passed
-
+    passed = together(steps)
     print("make check: " + ("ok" if passed else "FAILED"))
     return 0 if passed else 1
 
