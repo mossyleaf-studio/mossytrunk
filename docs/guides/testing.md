@@ -41,3 +41,5 @@ catalogue with variants, supplies (sleeves on every market order, envelopes and 
 - **See each new or changed test fail**: break the behaviour it names, run it, restore. A locator or pattern that can never match, or a check loosened until it passes, proves nothing.
 - **Test the code, not its fake**: the assertion must go through a class the application uses in production.
 - **Run the Playwright specs of every screen you changed**, also those you did not edit.
+
+Probe.
