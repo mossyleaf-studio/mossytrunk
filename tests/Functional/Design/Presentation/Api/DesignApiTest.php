@@ -91,6 +91,28 @@ final class DesignApiTest extends WebTestCase
         self::assertSame(['A4', 'A3'], Json::at(self::body($client), 0, 'variants'));
     }
 
+    public function testAFormatIsUpdatedAndItsRenditionAdjusted(): void
+    {
+        $client = self::signedInClient();
+        $print = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
+        $formatId = self::format($client, 'Tirage');
+        $client->jsonRequest('PUT', "/api/formats/$formatId", ['name' => 'Tirage mat', 'categoryId' => $print, 'sellingPrice' => 1_500, 'variants' => ['A4']]);
+        self::assertResponseIsSuccessful();
+        $client->jsonRequest('POST', '/api/designs', ['name' => 'Clairière']);
+        $designId = Json::string(self::body($client), 'id');
+        $client->jsonRequest('POST', "/api/designs/$designId/renditions", ['formatId' => $formatId]);
+        $renditionId = Json::string(self::body($client), 'id');
+
+        $client->jsonRequest('PUT', "/api/designs/$designId/renditions/$renditionId", ['productName' => 'Clairière mate', 'sellingPrice' => 1_200, 'variants' => ['A3']]);
+        self::assertResponseStatusCodeSame(204);
+
+        $client->jsonRequest('GET', "/api/designs/$designId");
+        $rendition = Json::at(self::body($client), 'renditions', 0);
+        self::assertIsArray($rendition);
+        self::assertSame('Tirage mat', Json::at($rendition, 'format', 'name'));
+        self::assertSame(['Clairière mate', 1_200, ['A3']], [$rendition['productName'], $rendition['sellingPrice'], $rendition['variants']]);
+    }
+
     public function testDeletingACollectionKeepsItsDesignsWithoutCollection(): void
     {
         $client = self::signedInClient();
