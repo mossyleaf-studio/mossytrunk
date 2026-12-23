@@ -57,7 +57,7 @@ const categoriesOf = (design) => design.renditions.map((rendition) => rendition.
 
 <style scoped>
 .design-rows__col-name { width: 12rem; }
-.design-rows__col-categories { width: 16rem; }
+.design-rows__col-categories { width: 10rem; }
 .design-rows__col-status { width: 14rem; }
 .design-rows__name { font-weight: 600; }
 .design-rows__categories { color: var(--color-muted); font-size: var(--font-size-md); }
