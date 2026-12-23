@@ -195,7 +195,6 @@ commission:
     paid_invoice_not_replaceable: 'Cette commission est payée : sa facture ne peut pas être remplacée. Une facture payée se corrige par un avoir.'
     no_template: '{kind, select, quote {Aucun modèle de devis : ajoutez-en un dans Paramètres › Devis et factures.} other {Aucun modèle de facture : ajoutez-en un dans Paramètres › Devis et factures.}}'
     unknown_placeholder: 'L’emplacement « {name} » n’existe pas.'
-    missing_placeholder: 'Il manque au modèle l’emplacement « {name} ».'
     template_not_word: 'Ce fichier n’est pas un document Word (.docx).'
     template_macros: 'Un document Word avec des macros est refusé.'
     template_too_large: 'Ce document est trop volumineux une fois décompressé.'
