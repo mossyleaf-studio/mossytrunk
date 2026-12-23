@@ -76,6 +76,12 @@ const designed = (designId: string) => emit('designed', designId);
 .product-concepts__grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-5); align-items: start; }
 .product-concepts__column { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
 .product-concepts__figures { color: var(--color-muted); font-size: var(--font-size-md); }
+.product-concepts :deep(.data-table th),
+.product-concepts :deep(.data-table td) { padding-inline: var(--space-1); white-space: normal; }
+.product-concepts :deep(.data-table tr > :first-child) { padding-left: 0; }
+.product-concepts :deep(.data-table tr > :last-child) { padding-right: 0; }
+.product-concepts :deep(.data-table .data-table__cell--number),
+.product-concepts :deep(.data-table .product-movements__date) { white-space: nowrap; }
 
 @media (max-width: 60rem) {
     .product-concepts__grid { grid-template-columns: minmax(0, 1fr); }

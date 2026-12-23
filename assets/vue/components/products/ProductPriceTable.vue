@@ -82,10 +82,7 @@ const forward = (channel: SalesChannel, format: string | null) => emit('edit', c
 </template>
 
 <style scoped>
-.product-prices :deep(th),
-.product-prices :deep(td) { padding: var(--space-2) var(--space-1); }
-.product-prices :deep(tr > :first-child) { padding-left: 0; }
-.product-prices :deep(tr > :last-child) { padding-right: 0; }
+.product-prices :deep(td) { padding-block: var(--space-2); }
 .product-prices__main { display: block; font-weight: 400; }
 .product-prices__format { display: block; }
 </style>

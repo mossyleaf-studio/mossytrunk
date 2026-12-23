@@ -65,9 +65,6 @@ function openChannelPrice(channel: SalesChannel, format: string | null) {
     pricingFormat.value = format;
     channelPriceOpen.value = true;
 }
-const mainChannel = computed(() => mainChannelOf(channels.value));
-
-const product = computed(() => detail.value?.product ?? null);
 function openStock(variant: string | null) {
     stockVariant.value = variant;
     stockOpen.value = true;
@@ -78,6 +75,9 @@ function openRestock(variant: string | null = null) {
     restockOpen.value = true;
 }
 
+const mainChannel = computed(() => mainChannelOf(channels.value));
+
+const product = computed(() => detail.value?.product ?? null);
 const supply = computed(() => product.value?.kind === 'supply');
 const priceRows = computed(() => {
     const shown = product.value;
@@ -202,7 +202,7 @@ onMounted(reload);
                 @cancel="channelPriceOpen = false"
             />
         </FormModal>
-        <FormModal v-model:open="restockOpen" :context="product?.displayName" :title="t('products.page.restockTitle')">
+        <FormModal v-model:open="restockOpen" stacked :context="product?.displayName" :title="t('products.page.restockTitle')">
             <RestockForm v-if="product" :product="product" :variant="restockVariant" :submit="restock" @saved="onRestocked" @cancel="restockOpen = false" />
         </FormModal>
     </AppLayout>

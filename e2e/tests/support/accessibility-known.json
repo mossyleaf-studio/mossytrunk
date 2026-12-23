@@ -46,6 +46,12 @@
     "product detail": [
         "color-contrast"
     ],
+    "product detail by concept": [
+        "color-contrast"
+    ],
+    "product stock pop-in": [
+        "color-contrast"
+    ],
     "event detail": [
         "color-contrast"
     ],

@@ -173,7 +173,7 @@ export default async ({ page, shot, widths, fillDate, choose }) => {
     await page.getByRole('link', { name: 'Print Lierre' }).first().click();
     const sold = page.getByRole('region', { name: 'Ce qui est vendu', exact: true });
     await sold.waitFor();
-    await page.getByRole('region', { name: 'Prix', exact: true }).getByRole('button', { name: /^Modifier le prix .+ — A4 / }).first().waitFor();
+    await page.getByRole('region', { name: 'Prix', exact: true }).getByRole('button', { name: /Modifier le prix .+ — A4$/ }).first().waitFor();
     await shot('concepts-page');
     await widths('concepts-page');
     await sold.getByRole('button', { name: 'Détail du stock — A4' }).click();

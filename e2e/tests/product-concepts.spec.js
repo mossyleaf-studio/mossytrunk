@@ -72,11 +72,11 @@ test('a product in formats shows each one with its stock, its lots and its price
     await stock.getByRole('button', { name: 'Fermer' }).click();
 
     const prices = card(page, 'Prix');
-    await prices.getByRole('button', { name: /^Modifier le prix .+ — A5 \(9,00/ }).click();
+    await prices.getByRole('button', { name: /^9,00.*Modifier le prix .+ — A5$/ }).click();
     const edit = page.getByRole('dialog', { name: /^Prix sur / });
     await edit.getByLabel('Prix', { exact: true }).fill('12');
     await edit.getByRole('button', { name: /^Enregistrer/ }).click();
-    await expect(prices.getByRole('button', { name: /^Modifier le prix .+ — A5 \(12,00/ })).toBeVisible();
+    await expect(prices.getByRole('button', { name: /^12,00.*Modifier le prix .+ — A5$/ })).toBeVisible();
 
     await prices.getByRole('button', { name: 'Historique des prix — A5' }).click();
     const history = page.getByRole('dialog', { name: 'Historique des prix' });
