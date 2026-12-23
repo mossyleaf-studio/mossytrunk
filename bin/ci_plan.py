@@ -5,7 +5,7 @@ import os
 import subprocess
 import sys
 
-APP = ["src/*", "sign-in/*", "fixtures/*", "config/*", "migrations/*", "public/*.php", "bin/console", "composer.json", "composer.lock", "symfony.lock"]
+APP = ["src/*", "fixtures/*", "config/*", "migrations/*", "public/*.php", "bin/console", "composer.json", "composer.lock", "symfony.lock"]
 PHP = APP + ["tests/*.php"]
 JS = ["assets/*", "package.json", "package-lock.json", ".npmrc", "tsconfig.json", "vite.config.*", "webpack.config.*", "composer.lock"]
 PHP_LINT = PHP + ["phpstan.dist.neon", "deptrac.yaml", ".php-cs-fixer.dist.php"]
