@@ -14,6 +14,6 @@ final class GetStockPotentialController extends AbstractController
 {
     public function __invoke(GetStockPotentialHandler $getStockPotential): JsonResponse
     {
-        return $this->json($getStockPotential()->toArray());
+        return $this->json($getStockPotential());
     }
 }

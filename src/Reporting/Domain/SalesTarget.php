@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Reporting\Domain;
 
+use App\Shared\Domain\ContributionRates;
 use App\Shared\Domain\Money;
-use App\Shared\Domain\UrssafContribution;
 
 final readonly class SalesTarget
 {
@@ -23,20 +23,21 @@ final readonly class SalesTarget
         public int $daysLeft,
         public ?Money $remaining,
         public ?Money $remainingPerDay,
+        public ContributionRates $rates,
     ) {
     }
 
     /**
      * @param list<array{figures: SalesFigures, days: int}> $pastEvents
      */
-    public static function of(Money $expenses, int $days, array $pastEvents, ?Money $sold = null, ?int $daysLeft = null): self
+    public static function of(Money $expenses, int $days, array $pastEvents, ContributionRates $rates, ?Money $sold = null, ?int $daysLeft = null): self
     {
         $sold ??= Money::zero();
         $daysLeft ??= $days;
         $selling = array_values(array_filter($pastEvents, static fn (array $past): bool => $past['figures']->turnover->isPositive()));
         $costRate = (int) round(self::median(array_map(self::costRate(...), $selling)));
         $usualPerDay = [] === $selling ? null : Money::cents((int) round(self::median(array_map(static fn (array $past): float => $past['figures']->turnover->amount() / max(1, $past['days']), $selling))));
-        $margin = self::WHOLE - UrssafContribution::GOODS_RATE_BASIS_POINTS - $costRate;
+        $margin = self::WHOLE - $rates->sales - $costRate;
         $total = $margin > 0 ? Money::cents((int) ceil($expenses->amount() * self::WHOLE / $margin)) : null;
         $remaining = null === $total ? null : Money::cents(max(0, $total->amount() - $sold->amount()));
 
@@ -52,6 +53,7 @@ final readonly class SalesTarget
             $daysLeft,
             $remaining,
             self::perDay($remaining, $daysLeft),
+            $rates,
         );
     }
 

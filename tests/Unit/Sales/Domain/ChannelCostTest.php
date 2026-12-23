@@ -19,6 +19,7 @@ use App\Sales\Domain\Exception\RateAboveHundredPercent;
 use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\ChannelRate;
+use App\Shared\Domain\ContributionRates;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\Exception\CostLabelTooLong;
 use App\Shared\Domain\Money;
@@ -72,7 +73,7 @@ final class ChannelCostTest extends TestCase
         $order = $this->order($etsy, 1);
         $order->stamp(Money::cents(200));
 
-        $result = SalesFigures::of(RecordedSales::totals([$order]), ExpenseShares::among([$event = $this->event ?? self::fail('no event')])->totalOf($event));
+        $result = SalesFigures::of(RecordedSales::totals([$order]), ExpenseShares::among([$event = $this->event ?? self::fail('no event')])->totalOf($event), ContributionRates::standard());
 
         self::assertSame([318, 1_500 - 318 - 192], [$result->channelCosts->amount(), $result->result->amount()]);
     }

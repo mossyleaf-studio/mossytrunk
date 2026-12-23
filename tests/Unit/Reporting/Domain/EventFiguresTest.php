@@ -14,9 +14,9 @@ use App\Product\Domain\Product;
 use App\Reporting\Domain\SalesFigures;
 use App\Reporting\Domain\SalesTotals;
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\ContributionRates;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\Money;
-use App\Shared\Domain\UrssafContribution;
 use App\Tests\Support\Costs;
 use App\Tests\Support\RecordedSales;
 use App\Tests\Support\TestCategory;
@@ -26,14 +26,9 @@ use PHPUnit\Framework\TestCase;
 
 final class EventFiguresTest extends TestCase
 {
-    public function testUrssafRateIs12Point8Percent(): void
-    {
-        self::assertSame(1_280, UrssafContribution::on(Money::cents(10_000))->amount());
-    }
-
     public function testDonationsAddToTheResultButNotToTheTurnoverNorUrssaf(): void
     {
-        $figures = SalesFigures::of(SalesTotals::zero(), Money::cents(1_000), null, Money::cents(2_500));
+        $figures = SalesFigures::of(SalesTotals::zero(), Money::cents(1_000), ContributionRates::standard(), null, Money::cents(2_500));
 
         self::assertSame([0, 0, 2_500, 1_500], [$figures->turnover->amount(), $figures->urssaf->amount(), $figures->donations->amount(), $figures->result->amount()]);
     }
@@ -55,7 +50,7 @@ final class EventFiguresTest extends TestCase
             Order::place('CMD-1', TestWorkspace::get(), $ref, $at, new Basket([new OrderedItem($tshirt->sellable('M'), 2), new OrderedItem($print->sellable(null), 1)]), null, []),
             Order::place('CMD-1', TestWorkspace::get(), $ref, $at, new Basket([new OrderedItem($tshirt->sellable('S'), 1)]), null, []),
         ];
-        $result = SalesFigures::of(RecordedSales::totals($orders), ExpenseShares::among([$event])->totalOf($event));
+        $result = SalesFigures::of(RecordedSales::totals($orders), ExpenseShares::among([$event])->totalOf($event), ContributionRates::standard());
 
         self::assertSame(3, $result->orderCount);
         self::assertSame(10_700, $result->grossSales->amount());
@@ -72,7 +67,7 @@ final class EventFiguresTest extends TestCase
         $event = Event::schedule(TestWorkspace::get(), 'Marché', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-12-05'), new \DateTimeImmutable('2026-12-05')));
         $event->addExpense('Stand', Money::cents(4_000), TestMoment::get());
 
-        $result = SalesFigures::of(SalesTotals::zero(), ExpenseShares::among([$event])->totalOf($event));
+        $result = SalesFigures::of(SalesTotals::zero(), ExpenseShares::among([$event])->totalOf($event), ContributionRates::standard());
 
         self::assertTrue($result->urssaf->isZero());
         self::assertSame(-4_000, $result->result->amount());

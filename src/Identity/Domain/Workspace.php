@@ -6,6 +6,7 @@ namespace App\Identity\Domain;
 
 use App\Identity\Domain\Exception\EmptyWorkspaceName;
 use App\Shared\Domain\DeclarationPeriodicity;
+use App\Shared\Domain\YearlyContributionRates;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -24,6 +25,9 @@ class Workspace
     #[ORM\Column(length: 16, enumType: DeclarationPeriodicity::class, options: ['default' => 'monthly'])]
     private DeclarationPeriodicity $declarationPeriodicity = DeclarationPeriodicity::Monthly;
 
+    #[ORM\Column(type: 'yearly_contribution_rates', options: ['default' => '[]'])]
+    private YearlyContributionRates $contributionRates;
+
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
@@ -35,6 +39,7 @@ class Workspace
         $this->id = $id;
         $this->createdAt = $now;
         $this->invited = $invited;
+        $this->contributionRates = YearlyContributionRates::none();
         $this->rename($name);
     }
 
@@ -66,6 +71,16 @@ class Workspace
     public function declarationPeriodicity(): DeclarationPeriodicity
     {
         return $this->declarationPeriodicity;
+    }
+
+    public function contributeAt(YearlyContributionRates $rates): void
+    {
+        $this->contributionRates = $rates;
+    }
+
+    public function contributionRates(): YearlyContributionRates
+    {
+        return $this->contributionRates;
     }
 
     public function isInvited(): bool

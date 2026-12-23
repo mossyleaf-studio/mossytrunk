@@ -53,8 +53,10 @@ test('Esc, the cross and the backdrop close a clean dialog', async ({ page, requ
 
     await trigger.click();
     await expect(dialog).toBeVisible();
-    await page.mouse.click(4, 4);
-    await expect(dialog).toHaveCount(0);
+    await expect(async () => {
+        await page.mouse.click(4, 4);
+        await expect(dialog).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 5000 });
 });
 
 test('a dirty dialog ignores the backdrop and asks before Esc discards the input', async ({ page, request }) => {

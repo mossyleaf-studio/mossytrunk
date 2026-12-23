@@ -248,5 +248,16 @@
                 "uploaded": "Invoice template saved."
             }
         }
+    },
+    "contributions": {
+        "title": "Contributions",
+        "intro": "The rate of your social contributions, year by year. The dashboard, event and accounting estimates use it: changing one year leaves the others as they are. A new year takes the rates of the one before.",
+        "sales": "Sales (Urssaf)",
+        "commissions": "Commissions (artiste-auteur)",
+        "salesOf": "Rate on sales in {year}",
+        "commissionsOf": "Rate on commissions in {year}",
+        "required": "Enter every rate, 0 if you pay no contributions.",
+        "save": "Save",
+        "saved": "Contribution rates saved."
     }
 }

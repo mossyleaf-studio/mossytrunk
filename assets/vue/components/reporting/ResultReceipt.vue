@@ -9,7 +9,7 @@ import { formatRatio } from '../../composables/useMoney.ts';
 const props = defineProps({
     title: { type: String, required: true },
     turnover: { type: Number, required: true },
-    lines: { type: Array, required: true },
+    groups: { type: Array, required: true },
     result: { type: Number, required: true },
     resultTest: { type: String, default: null },
 });
@@ -17,7 +17,7 @@ const props = defineProps({
 const { t } = useI18n();
 const slots = useSlots();
 const hasDetail = (key) => Boolean(slots[`detail-${key}`]);
-const expandable = computed(() => props.lines.some((line) => hasDetail(line.key)));
+const expandable = computed(() => props.groups.some((group) => group.lines.some((line) => hasDetail(line.key))));
 </script>
 
 <template>
@@ -30,18 +30,27 @@ const expandable = computed(() => props.lines.some((line) => hasDetail(line.key)
         </div>
 
         <div class="receipt__ledger">
-            <template v-for="line in lines" :key="line.key">
-                <component :is="hasDetail(line.key) ? CollapsibleRoot : 'div'" class="receipt__entry" v-bind="hasDetail(line.key) ? { defaultOpen: line.open ?? false } : {}">
-                    <component :is="hasDetail(line.key) ? CollapsibleTrigger : 'div'" :class="['receipt__line', { 'receipt__line--toggle': hasDetail(line.key) }]">
-                        <ChevronRight v-if="hasDetail(line.key)" class="receipt__chevron" size="1rem" aria-hidden="true" />
-                        <span v-else class="receipt__chevron" aria-hidden="true" />
-                        <span class="receipt__label">{{ line.label }}<span v-if="line.hint" class="receipt__hint">{{ line.hint }}</span></span>
-                        <span class="receipt__sign">{{ line.sign ?? '' }}</span>
-                        <MoneyAmount :cents="line.amount" class="receipt__amount" />
+            <component :is="group.title ? 'section' : 'div'" v-for="group in groups" :key="group.key" class="receipt__group" :aria-label="group.title">
+                <h3 v-if="group.title" class="receipt__group-title">{{ group.title }}</h3>
+                <template v-for="line in group.lines" :key="line.key">
+                    <component :is="hasDetail(line.key) ? CollapsibleRoot : 'div'" class="receipt__entry" v-bind="hasDetail(line.key) ? { defaultOpen: line.open ?? false } : {}">
+                        <component :is="hasDetail(line.key) ? CollapsibleTrigger : 'div'" :class="['receipt__line', { 'receipt__line--toggle': hasDetail(line.key) }]">
+                            <ChevronRight v-if="hasDetail(line.key)" class="receipt__chevron" size="1rem" aria-hidden="true" />
+                            <span v-else class="receipt__chevron" aria-hidden="true" />
+                            <span class="receipt__label">{{ line.label }}<span v-if="line.hint" class="receipt__hint">{{ line.hint }}</span></span>
+                            <span class="receipt__sign">{{ line.sign ?? '' }}</span>
+                            <MoneyAmount :cents="line.amount" class="receipt__amount" />
+                        </component>
+                        <CollapsibleContent v-if="hasDetail(line.key)" class="receipt__detail"><slot :name="`detail-${line.key}`" /></CollapsibleContent>
                     </component>
-                    <CollapsibleContent v-if="hasDetail(line.key)" class="receipt__detail"><slot :name="`detail-${line.key}`" /></CollapsibleContent>
-                </component>
-            </template>
+                </template>
+                <div v-if="group.title" class="receipt__line receipt__line--subtotal">
+                    <span class="receipt__chevron" aria-hidden="true" />
+                    <span class="receipt__label">{{ t('reporting.receipt.subtotal') }}</span>
+                    <span class="receipt__sign">=</span>
+                    <MoneyAmount :cents="group.result" signed class="receipt__amount" />
+                </div>
+            </component>
             <div class="receipt__line receipt__line--result">
                 <span class="receipt__chevron" aria-hidden="true" />
                 <span class="receipt__label">{{ t('reporting.receipt.result') }}</span>
@@ -109,6 +118,10 @@ const expandable = computed(() => props.lines.some((line) => hasDetail(line.key)
 .receipt__amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .receipt__detail { padding: var(--space-2) 0 var(--space-4) var(--space-5); border-bottom: 0.0625rem dashed var(--color-border-strong); }
+
+.receipt__group + .receipt__group { margin-top: var(--space-5); }
+.receipt__group-title { margin: 0; font-size: var(--font-size-lg); }
+.receipt__line--subtotal { border-bottom: none; font-weight: 600; }
 
 .receipt__line--result {
     margin-top: 0.1875rem;

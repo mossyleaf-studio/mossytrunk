@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Reporting\Domain;
 
+use App\Reporting\Domain\CommissionTotals;
 use App\Reporting\Domain\EventAmounts;
 use App\Reporting\Domain\MonthlyResults;
 use App\Reporting\Domain\SalesTotals;
+use App\Shared\Domain\ContributionRates;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\YearlyContributionRates;
 use PHPUnit\Framework\TestCase;
 
 final class MonthlyResultsTest extends TestCase
@@ -21,7 +24,7 @@ final class MonthlyResultsTest extends TestCase
             '2026-04' => self::sales(1, 2_000, 400),
             '2026-05' => self::sales(1, 1_000, 200),
             '2025-12' => self::sales(1, 1_000, 200),
-        ], [$event, $december], []);
+        ], [$event, $december], [], YearlyContributionRates::none());
 
         $april = $results->month(2026, 4);
         self::assertSame(1, $april->sales->orderCount);
@@ -43,17 +46,29 @@ final class MonthlyResultsTest extends TestCase
 
     public function testACommissionAddsItsAmountLessTheArtistAuthorContributionsToTheMonthItWasPaidIn(): void
     {
-        $results = MonthlyResults::of(['2026-12' => self::sales(1, 1_000, 200)], [], ['2026-12' => Money::cents(70_000), '2025-03' => Money::cents(10_000)]);
+        $results = MonthlyResults::of(['2026-12' => self::sales(1, 1_000, 200)], [], ['2026-12' => new CommissionTotals(2, Money::cents(70_000)), '2025-03' => new CommissionTotals(1, Money::cents(10_000))], YearlyContributionRates::none());
 
         $december = $results->month(2026, 12)->toArray();
         self::assertSame(1_000, $december['turnover']);
         self::assertSame(128, $december['urssaf']);
+        self::assertSame(2, $december['commissionCount']);
         self::assertSame(70_000, $december['commissions']);
         self::assertSame(8_519, $december['commissionContributions']);
         self::assertSame(1_000 - 200 - 128 + 70_000 - 8_519, $december['result']);
         self::assertSame($december, $results->year(2026)->toArray());
         self::assertSame(10_000 - 1_217, $results->year(2025)->toArray()['result']);
         self::assertSame([2026, 2025], $results->years());
+    }
+
+    public function testEachYearHasItsOwnContributionRates(): void
+    {
+        $rates = YearlyContributionRates::none()->with(2025, ContributionRates::of(1_000, 2_000))->with(2026, ContributionRates::of(3_000, 4_000));
+
+        $results = MonthlyResults::of(['2025-12' => self::sales(1, 1_000, 0), '2026-01' => self::sales(1, 1_000, 0)], [], ['2025-12' => new CommissionTotals(1, Money::cents(1_000)), '2026-01' => new CommissionTotals(1, Money::cents(1_000)), '2026-02' => new CommissionTotals(2, Money::zero())], $rates);
+
+        self::assertSame([100, 200], [$results->year(2025)->sales->urssaf->amount(), $results->year(2025)->commissionContributions->amount()]);
+        self::assertSame(3, $results->year(2026)->commissions->count);
+        self::assertSame([300, 400], [$results->year(2026)->sales->urssaf->amount(), $results->year(2026)->commissionContributions->amount()]);
     }
 
     private static function sales(int $orders, int $gross, int $cost): SalesTotals

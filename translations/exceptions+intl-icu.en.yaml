@@ -237,6 +237,7 @@ sales:
     service_already_linked: '{service} is already linked to the channel “{channel}”.'
     unknown_service: 'Unknown service “{service}”.'
 shared:
+    contribution_rate_out_of_range: 'A contribution rate must be between 0 and 100%.'
     cost_label_too_long: 'The cost name cannot exceed {max} characters.'
     date_range_ends_before_start: 'The end date must be on or after the start date.'
     empty_reference: 'The reference is required.'
