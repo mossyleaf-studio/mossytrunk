@@ -30,7 +30,7 @@ final class YearlyContributionRatesTest extends TestCase
 
         self::assertSame([1_280, 1_230, 1_230, 1_300, 1_300], array_map(static fn (int $year): int => $rates->of($year)->sales, [2024, 2025, 2026, 2027, 2030]));
         self::assertSame(1_250, $rates->of(2027)->commissions);
-        self::assertSame([2025, 2027], $rates->years());
+        self::assertEqualsCanonicalizing([2025, 2027], $rates->years());
     }
 
     public function testChangingAYearLeavesTheOthers(): void

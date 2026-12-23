@@ -49,6 +49,18 @@ final class ContributionRatesApiTest extends WebTestCase
         self::assertSame(12.3, Json::at(self::get($client, "/api/events/$event/target"), 'urssafRate'));
     }
 
+    public function testAYearWithOnlyACommissionOrSavedRatesIsListed(): void
+    {
+        $client = self::signedInClient();
+        $year = (int) new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'))->format('Y');
+        $commission = self::post($client, '/api/commissions', ['customerId' => self::post($client, '/api/customers', ['kind' => 'private', 'name' => 'Camille Roux']), 'title' => 'Portrait', 'date' => '2023-03-02', 'lines' => [['name' => 'Portrait', 'quantity' => 1, 'unitPrice' => 10_000]]]);
+        $client->jsonRequest('POST', "/api/commissions/$commission/payment", ['paidOn' => '2023-04-01']);
+        self::assertSame(range($year, 2023), array_column(self::years($client), 'year'));
+
+        $client->jsonRequest('PUT', self::URL, ['years' => [['year' => 2021, 'sales' => 1_230, 'commissions' => 0]]]);
+        self::assertSame(range($year, 2021), array_column(self::years($client), 'year'));
+    }
+
     public function testAnOrderFarFromTodayDoesNotStretchTheListOfYears(): void
     {
         $client = self::signedInClient();
@@ -70,6 +82,9 @@ final class ContributionRatesApiTest extends WebTestCase
             $client->jsonRequest('PUT', self::URL, ['years' => [$year]]);
             self::assertResponseStatusCodeSame(422);
         }
+
+        $client->jsonRequest('PUT', self::URL, ['years' => []]);
+        self::assertResponseStatusCodeSame(422);
     }
 
     /**

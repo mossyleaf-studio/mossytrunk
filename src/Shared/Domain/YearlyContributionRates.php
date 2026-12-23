@@ -21,10 +21,7 @@ final readonly class YearlyContributionRates
 
     public function with(int $year, ContributionRates $rates): self
     {
-        $byYear = [$year => $rates] + $this->byYear;
-        ksort($byYear);
-
-        return new self($byYear);
+        return new self([$year => $rates] + $this->byYear);
     }
 
     public function of(int $year): ContributionRates

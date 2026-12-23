@@ -15,15 +15,10 @@ final class YearlyContributionRatesType extends JsonbType
 
     public function convertToDatabaseValue(mixed $value, AbstractPlatform $platform): ?string
     {
-        if (!$value instanceof YearlyContributionRates) {
-            return null;
-        }
-
-        return parent::convertToDatabaseValue(array_map(static function (int $year) use ($value): array {
-            $rates = $value->of($year);
-
-            return ['year' => $year, 'sales' => $rates->sales, 'commissions' => $rates->commissions];
-        }, $value->years()), $platform);
+        return parent::convertToDatabaseValue(
+            $value instanceof YearlyContributionRates ? array_map(static fn (int $year): array => ['year' => $year, 'sales' => $value->of($year)->sales, 'commissions' => $value->of($year)->commissions], $value->years()) : null,
+            $platform,
+        );
     }
 
     public function convertToPHPValue(mixed $value, AbstractPlatform $platform): YearlyContributionRates
