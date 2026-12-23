@@ -43,7 +43,7 @@ db-test-copies: db-test ## One copy of the test database per parallel PHPUnit pr
 		process=$$((process + 1)); \
 	done
 
-check: ## Only what the branch changed: style, types, related tests, mutants (BASE=<commit> after a fix, TESTS=<paths> to add tests)
+check: ## Only what the branch changed: style, types, related tests (BASE=<commit> after a fix, TESTS=<paths> to add tests)
 	python3 bin/check.py --base $(or $(BASE),origin/main) $(TESTS)
 
 qa-source: ## Copy the checkout into the volume the gate runs on (its own compose project, away from the slow bind mount) and start that stack
