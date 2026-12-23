@@ -5,11 +5,18 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Planning\Application;
 
 use App\Identity\Domain\User;
+use App\Planning\Application\ChooseMossyDewProject\ChooseMossyDewProjectHandler;
 use App\Planning\Application\LinkMossyDew\LinkMossyDewHandler;
+use App\Planning\Application\MossyDew\RemoteTask;
+use App\Planning\Application\ReplanRelease\ReplanRelease;
+use App\Planning\Application\ReplanRelease\ReplanReleaseHandler;
 use App\Planning\Application\TickReleaseStep\TickReleaseStepHandler;
+use App\Planning\Domain\MossyDewLinkRepository;
 use App\Planning\Domain\PlannedStep;
+use App\Planning\Domain\SyncedTaskRepository;
 use App\Planning\Infrastructure\MossyDew\FakeMossyDew;
 use App\Tests\Support\SyncsMossyDew;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
@@ -79,6 +86,45 @@ final class MossyDewCompletionTest extends KernelTestCase
         self::assertNull(self::linkOf($this->user)->error);
     }
 
+    public function testATaskFoundMissingWhenSentIsRememberedAsDeleted(): void
+    {
+        self::mossyDew()->delete('mdp_alice', self::remoteTasks('mdp_alice')[self::SKETCH]->id);
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE mossydew_link SET changes_cursor = '999'");
+        self::getContainer()->get(TickReleaseStepHandler::class)($this->release, 'Croquis', true);
+
+        self::sync();
+
+        $link = self::getContainer()->get(MossyDewLinkRepository::class)->ofUser($this->user->id());
+        self::assertNotNull($link);
+        self::assertNull($link->failure());
+        self::assertTrue(self::getContainer()->get(SyncedTaskRepository::class)->ofLink($link)[0]->isGone());
+        self::assertSame([], self::remoteTasks('mdp_alice'));
+    }
+
+    public function testEditingTheTaskDoesNotUntickAStepTickedMeanwhile(): void
+    {
+        self::getContainer()->get(TickReleaseStepHandler::class)($this->release, 'Croquis', true);
+        $task = self::remoteTasks('mdp_alice')[self::SKETCH];
+        self::mossyDew()->update('mdp_alice', new RemoteTask($task->id, 'Mat', $task->content));
+
+        self::sync();
+
+        self::assertSame(['Croquis' => true], self::stepsDone());
+        self::assertTrue(self::remoteTasks('mdp_alice')[self::SKETCH]->content->done);
+    }
+
+    public function testACompletionThatCannotBeReadIsNotOverwritten(): void
+    {
+        self::mossyDew()->setDone('mdp_alice', self::remoteTasks('mdp_alice')[self::SKETCH]->id, true);
+        self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($this->release, new \DateTimeImmutable('2026-11-27'), null, [new PlannedStep('Croquis', 2)]));
+        self::mossyDew()->loseChanges();
+
+        self::sync();
+
+        self::assertTrue(self::remoteTasks('mdp_alice')[self::SKETCH]->content->done);
+        self::assertSame('rejected', self::linkOf($this->user)->error);
+    }
+
     public function testWhileMossyDewIsDownTheChangeIsKeptAndSentByTheNextSync(): void
     {
         self::mossyDew()->goDown();
@@ -114,10 +160,11 @@ final class MossyDewCompletionTest extends KernelTestCase
 
         self::getContainer()->get(LinkMossyDewHandler::class)($this->user->id(), ' mdp_alice ');
         self::assertNull(self::linkOf($this->user)->projectId);
-        self::linkMossyDew($this->user, 'mdp_alice');
+        self::getContainer()->get(ChooseMossyDewProjectHandler::class)($this->user->id(), FakeMossyDew::PROJECT);
         self::sync();
 
         self::assertCount(1, self::remoteTasks('mdp_alice'));
+        self::assertTrue(self::remoteTasks('mdp_alice')[self::SKETCH]->content->done);
         self::assertSame(['Croquis' => true], self::stepsDone());
     }
 }

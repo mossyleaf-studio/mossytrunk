@@ -35,6 +35,30 @@
             "unavailable": "Complete the access details for {label} first."
         }
     },
+    "mossydew": {
+        "title": "MossyDew",
+        "intro": "See your planning steps as tasks in your MossyDew. The link is yours: the other people of the workshop do not see it.",
+        "token": "Access token",
+        "tokenHint": "In MossyDew, Settings › API access, add a token and paste it here.",
+        "connect": "Link MossyDew",
+        "linked": "MossyDew linked.",
+        "project": "Project",
+        "projectHint": "The steps left to do become its tasks.",
+        "projectChosen": "MossyDew project saved.",
+        "syncedAt": "Last synced: {date}",
+        "neverSynced": "Not synced yet.",
+        "failed": "Error",
+        "errors": {
+            "unreachable": "MossyDew cannot be reached: the sync will resume with the next change.",
+            "refused": "MossyDew refuses the token: disconnect, then link with a new token of the same name.",
+            "rejected": "MossyDew rejected a request: check that the project still exists.",
+            "failed": "The sync failed: it will be tried again with the next change."
+        },
+        "disconnect": "Disconnect",
+        "disconnectTitle": "Disconnect MossyDew?",
+        "disconnectMessage": "The tasks stay in MossyDew. To find them again when you link again, give the new token the same name.",
+        "disconnected": "MossyDew disconnected."
+    },
     "planning": {
         "title": "Planning",
         "intro": "Your release steps and the margin you keep before each event.",

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\MossyDew;
 
-use App\Identity\Domain\Language;
 use App\Identity\Domain\UserRepository;
 use App\Planning\Application\PlanningCalendar;
 use App\Planning\Application\ReleaseViews;
@@ -29,14 +28,14 @@ final readonly class DesiredTasks
      */
     public function __invoke(MossyDewLink $link): array
     {
-        $locale = ($this->users->get($link->userId())->language() ?? Language::DEFAULT)->value;
+        $language = $this->users->get($link->userId())->language();
         $desired = [];
         foreach ($this->views->of($this->releases->all(), $this->calendar->today()) as $release) {
             foreach ($release->steps as $step) {
                 $task = new DesiredTask(
                     Ulid::fromString($release->id),
                     $step['label'],
-                    new TaskContent(($this->title)($step['label'], $release->owner, $locale), $step['start'], $step['end'], $link->projectId(), $step['done']),
+                    new TaskContent(($this->title)($step['label'], $release->owner, $language), $step['start'], $step['end'], $link->projectId(), $step['done']),
                     $release->past,
                 );
                 $desired[$task->key()] = $task;

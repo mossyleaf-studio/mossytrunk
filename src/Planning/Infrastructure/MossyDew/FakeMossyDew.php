@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Planning\Infrastructure\MossyDew;
 
 use App\Planning\Application\MossyDew\Exception\MossyDewRefused;
+use App\Planning\Application\MossyDew\Exception\MossyDewRejected;
 use App\Planning\Application\MossyDew\Exception\MossyDewUnreachable;
 use App\Planning\Application\MossyDew\MossyDewAccount;
 use App\Planning\Application\MossyDew\MossyDewTasks;
@@ -31,6 +32,7 @@ final class FakeMossyDew implements MossyDewAccount, MossyDewTasks, ResetInterfa
     private int $ids = 0;
 
     private bool $down = false;
+    private bool $changesLost = false;
 
     public function reset(): void
     {
@@ -39,11 +41,17 @@ final class FakeMossyDew implements MossyDewAccount, MossyDewTasks, ResetInterfa
         $this->revision = 0;
         $this->ids = 0;
         $this->down = false;
+        $this->changesLost = false;
     }
 
     public function goDown(bool $down = true): void
     {
         $this->down = $down;
+    }
+
+    public function loseChanges(): void
+    {
+        $this->changesLost = true;
     }
 
     /**
@@ -66,14 +74,17 @@ final class FakeMossyDew implements MossyDewAccount, MossyDewTasks, ResetInterfa
     public function changes(string $token, ?string $since): RemoteChanges
     {
         $this->reach($token);
-        $after = (int) $since;
+        if ($this->changesLost) {
+            throw new MossyDewRejected();
+        }
+
         $changed = [];
         foreach ($this->tasks[$token] ?? [] as $id => $stored) {
-            if ($stored['revision'] > $after) {
+            if ($stored['revision'] > $since) {
                 $changed[$id] = $stored['task'];
             }
         }
-        $deleted = array_keys(array_filter($this->deleted[$token] ?? [], static fn (int $revision): bool => null !== $since && $revision > $after));
+        $deleted = array_keys(array_filter($this->deleted[$token] ?? [], static fn (int $revision): bool => $revision > $since));
 
         return new RemoteChanges($changed, $deleted, (string) $this->revision);
     }

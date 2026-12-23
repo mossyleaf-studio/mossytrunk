@@ -85,6 +85,7 @@ final class MossyDewApiTest extends TestCase
         yield 'forbidden' => [403, '', SyncFailure::Refused];
         yield 'unknown project' => [422, '', SyncFailure::Rejected];
         yield 'missing endpoint' => [404, '', SyncFailure::Rejected];
+        yield 'multiple choices' => [300, '', SyncFailure::Rejected];
         yield 'redirect' => [302, '', SyncFailure::Rejected];
         yield 'server error' => [500, '', SyncFailure::Unreachable];
         yield 'not JSON' => [200, '<html>', SyncFailure::Unreachable];

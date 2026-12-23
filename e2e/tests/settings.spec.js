@@ -1,6 +1,7 @@
 import { test, expect } from './support/test.js';
 import { forgetService } from './support/api.js';
 import { serviceAction } from './support/serviceMenu.js';
+import { choose } from './support/select.js';
 
 test('add SumUp from the settings: its API key is never shown again', async ({ page, request }) => {
     await forgetService(request, 'sumup');
@@ -41,6 +42,26 @@ test('add SumUp from the settings: its API key is never shown again', async ({ p
     await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer le service' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('SumUp retiré.');
     await expect(page.getByRole('button', { name: 'Plus : SumUp', exact: true })).toHaveCount(0);
+});
+
+test('link MossyDew to a project: the planning is synced there, and the token is never shown again', async ({ page }) => {
+    await page.goto('/settings');
+    const card = page.getByRole('region', { name: 'MossyDew' });
+    await card.getByLabel('Jeton d’accès').fill('mdp_e2e_settings');
+    await card.getByRole('button', { name: 'Relier MossyDew' }).click();
+    await expect(page.getByTestId('toast').last()).toContainText('MossyDew relié.');
+
+    await choose(page, card.getByRole('combobox', { name: 'Projet' }), 'Atelier');
+    await expect(page.getByTestId('toast').last()).toContainText('Projet MossyDew enregistré.');
+
+    await page.reload();
+    await expect(card).toContainText('Dernière synchronisation');
+    await expect(card.getByRole('combobox', { name: 'Projet' })).toContainText('Atelier');
+    await expect(card.getByLabel('Jeton d’accès')).toHaveCount(0);
+
+    await card.getByRole('button', { name: 'Déconnecter' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Déconnecter' }).click();
+    await expect(card.getByLabel('Jeton d’accès')).toHaveValue('');
 });
 
 test('the section list moves to a section and puts focus on it', async ({ page }) => {

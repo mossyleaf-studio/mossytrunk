@@ -8,6 +8,7 @@ use App\Planning\Application\MossyDew\RemoteTask;
 use App\Planning\Infrastructure\MossyDew\FakeMossyDew;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -22,6 +23,10 @@ final class MossyDewApiRoutesTest extends WebTestCase
 
         $client->jsonRequest('POST', '/api/mossydew/projects');
         self::assertSame([], self::body($client));
+        $client->jsonRequest('DELETE', '/api/mossydew');
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('PUT', '/api/mossydew/project', ['projectId' => FakeMossyDew::PROJECT]);
+        self::assertResponseStatusCodeSame(404);
         $client->jsonRequest('PUT', '/api/mossydew/token', ['token' => ' ']);
         self::assertResponseStatusCodeSame(422);
         $client->jsonRequest('PUT', '/api/mossydew/token', ['token' => 'mdp_secret']);
@@ -45,7 +50,9 @@ final class MossyDewApiRoutesTest extends WebTestCase
         self::assertFalse(Json::at(self::body($client), 'linked'));
     }
 
-    public function testOpeningThePlanningSyncsWhatFailedBefore(): void
+    #[TestWith(['/planning'])]
+    #[TestWith(['/api/planning'])]
+    public function testOpeningThePlanningSyncsWhatFailedBefore(string $page): void
     {
         $client = self::signedInClient();
         $client->disableReboot();
@@ -61,9 +68,11 @@ final class MossyDewApiRoutesTest extends WebTestCase
 
         $client->jsonRequest('GET', '/api/mossydew');
         self::assertSame('unreachable', Json::at(self::body($client), 'error'));
+        $client->jsonRequest('POST', '/api/design-collections', ['name' => '']);
+        self::assertResponseStatusCodeSame(422);
         self::assertSame([], $fake->tasksOf('mdp_secret'));
 
-        $client->jsonRequest('GET', '/api/planning');
+        $client->request('GET', $page);
 
         self::assertSame(['Croquis · Collection Forêt'], array_map(static fn (RemoteTask $task): string => $task->content->title, $fake->tasksOf('mdp_secret')));
     }

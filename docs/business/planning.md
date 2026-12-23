@@ -45,6 +45,29 @@ Model: `src/Planning/Domain/`; the margin override lives on `src/Event/Domain/Ev
 | R17 | A **waiting** step keeps its place in the chain (the next steps wait for it to end) and needs ticking like any step; once started (`waiting` state) it leaves « cette semaine » for its own `waiting` group (« En attente »), out of the dashboard; before it starts it is filed like any step, since starting it is an action (placing the order) | `ScheduledStep::stateOn()`, `StepState::Waiting`, `GetPlanningHandler` | `ReleaseScheduleTest`, `PlanningSettingsTest`, `PlanningUseCasesTest`, `PlanningApiTest`, `planning.spec.js` |
 | R18 | On the workspace **rest day** nothing is done: a work step neither starts, ends nor counts its days on it (a half-day step due on a Monday moves to the Sunday), while a waiting step goes on through it; no rest day (`null`) chains every day. Restocks' order-by days ignore it | `PlanningSettings::define()`, `BackwardHalfDays`, `PlanningCalendar`, `UnknownRestDay` | `ReleaseScheduleTest`, `PlanningSettingsTest`, `PlanningUseCasesTest`, `PlanningApiTest` |
 
+## MossyDew
+
+Each user may link their **own** MossyDew account: the planning's steps appear there as tasks of a project they choose, and stay up to date both ways. MossyTrunk owns the title and the dates; MossyDew owns the notes, the quadrant, the subtasks and the project a task was moved to.
+
+| Concept | Fields |
+|---|---|
+| `MossyDewLink` | One per **user** (not per workspace): the access token (encrypted like a workspace secret, bound to the workspace and the user), the chosen project, the changes cursor, the last sync and its failure |
+| `SyncedTask` | Per link, release and step label: the MossyDew task, what it shows (title, planned day, deadline, project, done) and whether it was deleted there |
+
+| # | Rule | Where | Tests |
+|---|---|---|---|
+| R19 | The link belongs to the user: each user of a workspace has their own token and project, or none; linking one changes nothing for the others. The API never returns the token. Disconnecting stops the sync and leaves the tasks in MossyDew | `LinkMossyDewHandler`, `UnlinkMossyDewHandler`, `MossyDewLinkView`, `SecretTokenVault` | `MossyDewSyncTest`, `MossyDewApiRoutesTest` |
+| R20 | Each step left to do (waiting steps included, R17; restocks are not synced) of a release that is not past (R8) is one task in the chosen project: title « {étape} · Collection {nom} » or « {étape} · Design {nom} » (these two words read the same in both languages; the title is written in the linked user's language), cut at 200 characters, planned day = the step's start, deadline = its end | `DesiredTasks`, `TaskTitle` | `MossyDewSyncTest`, `TaskTitleTest` |
+| R21 | Moving a release, an event, a margin or the rest day moves the tasks; a title or date changed in MossyDew is put back; notes and a project chosen there are kept. A task follows its step even once the release is past: only no new task is created then | `TaskPush`, `SyncedTask::matches()` | `MossyDewSyncTest`, `SyncedTaskTest` |
+| R22 | A step removed (or renamed: a step is known by its label) and a release cancelled or deleted with its owner delete their **open** tasks; done ones stay | `TaskPush` | `MossyDewSyncTest` |
+| R23 | Completing the task ticks the step and reopening it unticks it; a step ticked or unticked in MossyTrunk completes or reopens the task of **every** linked user | `TaskPull`, `TaskPush`, `RemoteCompletion` | `MossyDewCompletionTest` |
+| R24 | A task deleted in MossyDew is not recreated and its step is left as it is | `TaskPull`, `SyncedTask::vanish()` | `MossyDewCompletionTest` |
+| R25 | Choosing another project moves the tasks still open; done ones stay where they are until reopened | `TaskPush` | `MossyDewSyncTest` |
+| R26 | No scheduled task: a sync runs **after** the answer when the planning is opened and after each saved change, apart from it (no request transaction, no workspace lock across a call to MossyDew), for every linked user of the workspace with a project. One user's failure does not stop the others; what failed (MossyDew unreachable included) is sent by the next sync. One sync runs and at most one waits per workspace, and the task's external id makes a repeated creation answer the existing task | `SyncMossyDewAfterSave`, `SyncMossyDewHandler`, `SyncAttempt`, `DbalSyncLock`, `DesiredTask::externalId()` | `MossyDewApiRoutesTest`, `MossyDewCompletionTest`, `DbalSyncLockTest` |
+| R27 | Linking again with a token of the **same name** in MossyDew finds the same tasks (a done one ticks its step); another name, another account, creates new ones | `LinkMossyDewHandler`, `MossyDewApi` | `MossyDewCompletionTest` |
+
+The client is the port `Planning\Application\MossyDew` (`MossyDewAccount`, `MossyDewTasks`): HTTP adapter `MossyDewApi` (base URL `https://mossydew.mossyleaf.studio`, `config/packages/framework.yaml`), `FakeMossyDew` in tests and e2e.
+
 Releases, restocks and the settings are scoped to the workspace (see [accounts.md](accounts.md)).
 
 ## Use cases & API
@@ -62,10 +85,16 @@ Releases, restocks and the settings are scoped to the workspace (see [accounts.m
 | `ReviseRestock` / `CancelRestock` | `PUT` (same body) / `DELETE /api/restocks/{id}` |
 | `TickRestock` | `PUT /api/restocks/{id}/ordered` `{ordered}` |
 | `OrderRestock` | `PUT /api/restocks/{id}/supplier-order` `{supplierOrderId}` |
+| `GetMossyDewLink` | `GET /api/mossydew` → `{linked, projectId, syncedAt, error}` (the signed-in user's) |
+| `LinkMossyDew` / `UnlinkMossyDew` | `PUT /api/mossydew/token` `{token}` / `DELETE /api/mossydew` |
+| `ListMossyDewProjects` | `POST /api/mossydew/projects` (a POST so it holds no transaction while it calls MossyDew; writes nothing) → `[{id, name, color}]` |
+| `ChooseMossyDewProject` | `PUT /api/mossydew/project` `{projectId}` |
+| `SyncMossyDew` | no endpoint: run by `SyncMossyDewAfterSave` (R26) |
 
 ## UI
 
 - **Paramètres › « Planning »**: the sentence on the left, « Prêt … jours avant l'événement » and the one save button « Enregistrer » on the right, then « Jour de repos » (a weekday or « Aucun ») and the default steps (label, days by half days, « Par design », « Attente », move up/down, remove, add).
+- **Paramètres › « MossyDew »**: the signed-in user's link. Not linked: the token field (« Jeton d'accès ») and « Relier MossyDew ». Linked: the project (« Projet »), the last sync, the failure when there is one, and « Déconnecter ».
 - **Collection shelf** (`/designs`): « Planifier la sortie » when the collection has no release; otherwise its timeline (release day and event, each step with dates, a state badge and a checkbox) with « Modifier » and « Annuler la sortie ». The release form picks a date or an event and starts from the settings' steps (or the current steps), with the same step editor; a per-design step reads « · 1,5 jour au total (0,5 par design) » on the timeline.
 - **Design** (`/designs/{id}`): in the side column beside the renditions, its own release shown like on the shelf; when inherited, « Sortie de la collection X » (linking to the collection), its timeline read-only, with « Planifier ce design à part ».
 - **Event page** (`/events/{id}`), « Préparation » (never on a past event, R15): the ready-by day (« Prêt le 10 déc. · 3 jours avant »), the releases targeting the event (owner link, steps with dates and ticks), its restocks (order-by day, « Commandé », « Passer la commande », delete, and edit while the event is upcoming); a margin of 0 reads « le jour même » and « Préparer un réassort » with the event preset. The event form has an optional « Prêt … jours avant » (empty = workspace default).

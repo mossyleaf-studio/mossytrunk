@@ -51,6 +51,13 @@ final class SyncedTaskTest extends TestCase
         self::assertTrue($task->matches(new TaskContent('Renommée', null, null, 'p2', false)));
     }
 
+    public function testATaskIsKnownByItsReleaseAndStep(): void
+    {
+        $release = new Ulid();
+
+        self::assertSame($release.':Croquis', SyncedTask::of(MossyDewLink::of(TestWorkspace::get(), new Ulid(), 'sealed'), $release, 'Croquis', 't1', new TaskContent('Croquis', null, null, null, false))->key());
+    }
+
     public function testATaskDeletedThereIsRemembered(): void
     {
         $task = $this->task();

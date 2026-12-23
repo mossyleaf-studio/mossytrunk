@@ -24,6 +24,7 @@ use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\TaskContent;
 use App\Planning\Infrastructure\MossyDew\FakeMossyDew;
 use App\Tests\Support\SyncsMossyDew;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
@@ -141,6 +142,29 @@ final class MossyDewSyncTest extends KernelTestCase
         self::sync();
 
         self::assertSame(['2026-11-03'], array_values(array_map(static fn (RemoteTask $task): ?string => $task->content->plannedOn, self::remoteTasks('mdp_alice'))));
+    }
+
+    public function testATaskThatDidNotChangeIsNotSentAgain(): void
+    {
+        self::linkMossyDew($this->user, 'mdp_alice');
+        self::releaseOfCollection('Forêt', '2026-11-20', null, [new PlannedStep('Croquis', 2)]);
+        self::sync();
+        $sent = self::mossyDew()->changes('mdp_alice', null)->cursor;
+
+        self::sync();
+
+        self::assertSame([], self::mossyDew()->changes('mdp_alice', $sent)->changed);
+    }
+
+    public function testASyncReadsWhatWasSavedWhileItWaited(): void
+    {
+        self::linkMossyDew($this->user, 'mdp_alice');
+        self::releaseOfCollection('Forêt', '2026-11-20', null, [new PlannedStep('Croquis', 2)]);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE mossydew_link SET project_id = ?', [FakeMossyDew::OTHER_PROJECT]);
+
+        self::sync();
+
+        self::assertSame(FakeMossyDew::OTHER_PROJECT, self::remoteTasks('mdp_alice')['Croquis · Collection Forêt']->content->projectId);
     }
 
     public function testDisconnectingStopsTheSyncAndLeavesTheTasks(): void
