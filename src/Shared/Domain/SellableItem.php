@@ -14,7 +14,7 @@ final readonly class SellableItem
         public string $productName,
         public Money $sellingPrice,
         public Money $buyingPrice,
-        public ?Ulid $typeId,
+        public ?Ulid $categoryId,
         public bool $outsideCatalogue = false,
     ) {
     }
@@ -41,7 +41,7 @@ final readonly class SellableItem
 
     public function at(Money $sellingPrice): self
     {
-        return new self($this->productId, $this->variant, $this->productName, $sellingPrice, $this->buyingPrice, $this->typeId, $this->outsideCatalogue);
+        return new self($this->productId, $this->variant, $this->productName, $sellingPrice, $this->buyingPrice, $this->categoryId, $this->outsideCatalogue);
     }
 
     public function label(): string

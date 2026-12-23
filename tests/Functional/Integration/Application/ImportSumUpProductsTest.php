@@ -8,9 +8,9 @@ use App\Integration\Application\ExternalSale;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\ListOrders\ListOrdersHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
+use App\Product\Application\ListCategories\ListCategoriesHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
-use App\Product\Application\ListProductTypes\ListProductTypesHandler;
 use App\Shared\Domain\Money;
 use App\Tests\Support\ExternalSales;
 use App\Tests\Support\ImportsSumUpSales;
@@ -48,7 +48,7 @@ final class ImportSumUpProductsTest extends KernelTestCase
         self::assertSame(1, $report->itemsToLink);
     }
 
-    public function testCategoryBecomesTheProductTypeAndItsProductsAreMatchedByTheNextImport(): void
+    public function testCategoryBecomesTheProductCategoryAndItsProductsAreMatchedByTheNextImport(): void
     {
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
         $gateway = self::getContainer()->get(FakeSumUpGateway::class);
@@ -60,7 +60,7 @@ final class ImportSumUpProductsTest extends KernelTestCase
 
         $report = $this->import();
 
-        self::assertSame(1, $report->typesCreated);
+        self::assertSame(1, $report->categoriesCreated);
         $products = self::getContainer()->get(ListProductsHandler::class)();
         self::assertSame(['Print Forêt', 'Print Rivière'], array_column($products, 'displayName'));
         self::assertSame(['Forêt', 'Rivière'], array_column($products, 'name'));
@@ -118,10 +118,10 @@ final class ImportSumUpProductsTest extends KernelTestCase
         self::assertSame([[], []], array_column(self::getContainer()->get(ListProductsHandler::class)(), 'variants'));
     }
 
-    public function testAProductOfATypePrefixingNamesIsMatchedByItsOwnNameAndSoleVariant(): void
+    public function testAProductOfACategoryPrefixingNamesIsMatchedByItsOwnNameAndSoleVariant(): void
     {
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
-        $sticker = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker', variants: ['mat'])->id();
+        $sticker = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker', variants: ['mat'])->id();
         self::createProduct('Black kitties Vase Sticker', 300, 0, ['mat'], $sticker);
         self::getContainer()->get(FakeSumUpGateway::class)->willReturn([
             ExternalSales::sumUp('TX-BK', new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(300), [ExternalSales::line('Black kitties Vase Sticker', Money::cents(300), 1)]),
@@ -134,12 +134,12 @@ final class ImportSumUpProductsTest extends KernelTestCase
         self::assertSame('Sticker Black kitties Vase Sticker — mat', self::getContainer()->get(GetOrderHandler::class)($order->id)->lines[0]['label']);
     }
 
-    public function testAnOwnNameSharedByProductsOfSeveralTypesIsNotGuessed(): void
+    public function testAnOwnNameSharedByProductsOfSeveralCategoriesIsNotGuessed(): void
     {
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        self::createProduct('Mousse', 300, typeId: (string) $types('Sticker')->id());
-        self::createProduct('Mousse', 1_500, typeId: (string) $types('Print')->id());
+        $types = self::getContainer()->get(CreateCategoryHandler::class);
+        self::createProduct('Mousse', 300, categoryId: (string) $types('Sticker')->id());
+        self::createProduct('Mousse', 1_500, categoryId: (string) $types('Print')->id());
         self::getContainer()->get(FakeSumUpGateway::class)->willReturn([
             ExternalSales::sumUp('TX-MO', new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(300), [ExternalSales::line('Mousse', Money::cents(300), 1)]),
         ]);
@@ -150,23 +150,23 @@ final class ImportSumUpProductsTest extends KernelTestCase
     public function testTypedProductsAreMatchedByDisplayName(): void
     {
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
-        $sticker = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
-        self::createProduct('Mousse', 400, 60, typeId: $sticker);
+        $sticker = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();
+        self::createProduct('Mousse', 400, 60, categoryId: $sticker);
 
         $report = $this->import();
 
         self::assertSame(2, $report->productsCreated, '"Sticker Mousse" is the existing typed product');
     }
 
-    public function testProductsWithoutCategoryJoinTheMiscellaneousTypeCreatedOnce(): void
+    public function testProductsWithoutCategoryJoinTheMiscellaneousCategoryCreatedOnce(): void
     {
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
         self::createProduct('Badge', 300);
 
         $this->import();
 
-        $types = array_map(static fn ($type): array => [$type->name, $type->code, $type->prefixesNames], self::getContainer()->get(ListProductTypesHandler::class)());
+        $types = array_map(static fn ($type): array => [$type->name, $type->code, $type->prefixesNames], self::getContainer()->get(ListCategoriesHandler::class)());
         self::assertSame([['Miscellaneous', 'MIS', false], ['Print', 'PRI', true]], $types);
-        self::assertSame(['Badge' => 'Miscellaneous', 'Sticker Mousse' => 'Miscellaneous', 'Tote bag' => 'Miscellaneous', 'A4 (Fougère)' => 'Print'], array_column(self::getContainer()->get(ListProductsHandler::class)(), 'typeName', 'name'));
+        self::assertSame(['Badge' => 'Miscellaneous', 'Sticker Mousse' => 'Miscellaneous', 'Tote bag' => 'Miscellaneous', 'A4 (Fougère)' => 'Print'], array_column(self::getContainer()->get(ListProductsHandler::class)(), 'categoryName', 'name'));
     }
 }

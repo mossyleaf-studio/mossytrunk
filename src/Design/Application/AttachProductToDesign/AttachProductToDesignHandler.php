@@ -6,7 +6,7 @@ namespace App\Design\Application\AttachProductToDesign;
 
 use App\Design\Application\UndesignedProducts;
 use App\Design\Domain\DesignRepository;
-use App\Design\Domain\GabaritRepository;
+use App\Design\Domain\FormatRepository;
 use App\Shared\Application\Transaction;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
@@ -15,19 +15,19 @@ final readonly class AttachProductToDesignHandler
 {
     public function __construct(
         private UndesignedProducts $products,
-        private GabaritRepository $gabarits,
+        private FormatRepository $formats,
         private DesignRepository $designs,
         private ClockInterface $clock,
         private Transaction $transaction,
     ) {
     }
 
-    public function __invoke(string $productId, string $designId, string $gabaritId): Ulid
+    public function __invoke(string $productId, string $designId, string $formatId): Ulid
     {
         $product = $this->products->get($productId);
         $design = $this->designs->get(Ulid::fromString($designId));
-        $gabarit = $this->gabarits->get(Ulid::fromString($gabaritId));
-        $design->adopt($gabarit, $product->id(), $product->name(), $product->sellingPrice(), $gabarit->type()->offerVariants($product->variants()), $this->clock->now());
+        $format = $this->formats->get(Ulid::fromString($formatId));
+        $design->adopt($format, $product->id(), $product->name(), $product->sellingPrice(), $format->category()->offerVariants($product->variants()), $this->clock->now());
         $this->transaction->saveChanges();
 
         return $design->id();

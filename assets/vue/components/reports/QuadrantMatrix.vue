@@ -17,8 +17,8 @@ const emit = defineEmits(['select']);
 const { t } = useI18n();
 const apartId = useId();
 
-const panels = computed(() => props.analysis.types
-    .map((type) => ({ type, products: props.analysis.products.filter((product) => product.typeId === type.id && product.quadrant !== null) }))
+const panels = computed(() => props.analysis.categories
+    .map((category) => ({ category, products: props.analysis.products.filter((product) => product.categoryId === category.id && product.quadrant !== null) }))
     .filter(({ products }) => products.length > 0));
 const apart = computed(() => props.analysis.products.filter((product) => product.quadrant === null));
 </script>
@@ -39,9 +39,9 @@ const apart = computed(() => props.analysis.products.filter((product) => product
             </FormDisclosure>
             <div v-if="panels.length > 0" class="quadrant-matrix__panels">
                 <QuadrantPanel
-                    v-for="{ type, products } in panels"
-                    :key="type.id"
-                    :type="type"
+                    v-for="{ category, products } in panels"
+                    :key="category.id"
+                    :category="category"
                     :rules="analysis.rules"
                     :products="products"
                     :selected-id="selectedId"
@@ -64,7 +64,7 @@ const apart = computed(() => props.analysis.products.filter((product) => product
                             @click="emit('select', product)"
                         >
                             {{ product.name }}
-                            <span :id="`${apartId}-${product.id}`" class="quadrant-matrix__meta">{{ product.typeName }} · {{ t('reports-matrix.apart.units', product.units) }}</span>
+                            <span :id="`${apartId}-${product.id}`" class="quadrant-matrix__meta">{{ product.categoryName }} · {{ t('reports-matrix.apart.units', product.units) }}</span>
                         </button>
                         <VerdictBadge v-if="product.verdict !== null" :verdict="product.verdict" />
                     </li>

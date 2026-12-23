@@ -13,10 +13,10 @@ const design = (overrides = {}) => ({
     validatedAt: '2026-05-01T10:00:00+00:00',
     adaptationsDone: 0,
     adaptationsTotal: 0,
-    declinations: [],
+    renditions: [],
     ...overrides,
 });
-const declined = (done, total) => ({ adaptationsDone: done, adaptationsTotal: total, declinations: [{ id: 'x', gabarit: { name: 'Affiche' } }, { id: 'y', gabarit: { name: 'Sticker' } }] });
+const declined = (done, total) => ({ adaptationsDone: done, adaptationsTotal: total, renditions: [{ id: 'x', format: { name: 'Affiche' } }, { id: 'y', format: { name: 'Sticker' } }] });
 
 let host;
 let opened;
@@ -36,18 +36,18 @@ const bodyRows = () => [...host.querySelectorAll('tbody tr')];
 afterEach(() => host.remove());
 
 describe('DesignRows', () => {
-    it('says a design without declination is not declined yet, once, with no gabarit and no bar', async () => {
+    it('says a design without rendition is not declined yet, once, with no format and no bar', async () => {
         await mountRows({ designs: [design()] });
 
         expect(cells(bodyRows()[0])).toEqual(['Lichen', '', 'designs.notDeclined', 'designs.onBench']);
         expect(host.querySelector('[role="progressbar"]')).toBeNull();
     });
 
-    it('shows the adaptations left with a bar and the gabarits', async () => {
+    it('shows the adaptations left with a bar and the formats', async () => {
         await mountRows({ designs: [design(declined(1, 5))] });
 
-        const [, gabarits, progress, state] = cells(bodyRows()[0]);
-        expect([gabarits, progress, state]).toEqual(['Affiche, Sticker', 'designs.workbench.remaining', 'designs.onBench']);
+        const [, formats, progress, state] = cells(bodyRows()[0]);
+        expect([formats, progress, state]).toEqual(['Affiche, Sticker', 'designs.workbench.remaining', 'designs.onBench']);
         expect(host.querySelector('[role="progressbar"]')).not.toBeNull();
     });
 

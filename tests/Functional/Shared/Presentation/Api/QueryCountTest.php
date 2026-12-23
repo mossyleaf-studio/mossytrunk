@@ -6,8 +6,8 @@ namespace App\Tests\Functional\Shared\Presentation\Api;
 
 use App\Integration\Application\StockedProduct;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -23,15 +23,15 @@ final class QueryCountTest extends WebTestCase
     public function testListsAndReportsDoNotQueryOncePerOrderOrProduct(): void
     {
         $client = self::signedInClient();
-        $type = ProductTypesApi::create($client);
+        $category = CategoriesApi::create($client);
         $client->jsonRequest('POST', '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
         $event = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
         $urls = ['/api/dashboard', '/api/events', "/api/events/$event/report", '/api/products', '/api/orders', '/api/reports/products?period=2026', '/api/reports/products/analysis?period=2026', '/api/accounting/stock-potential'];
 
-        $this->sellNewProducts($client, $type, 1);
+        $this->sellNewProducts($client, $category, 1);
         $before = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
 
-        $this->sellNewProducts($client, $type, 4);
+        $this->sellNewProducts($client, $category, 4);
         $after = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
 
         self::assertSame(array_combine($urls, $before), array_combine($urls, $after));
@@ -40,7 +40,7 @@ final class QueryCountTest extends WebTestCase
     public function testProductPageDoesNotQueryOncePerStockCheck(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
         $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
         $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'quantity' => 10, 'totalPaid' => 1_000]);
 
@@ -56,7 +56,7 @@ final class QueryCountTest extends WebTestCase
     public function testProductPageAndOrdersCsvDoNotQueryOncePerEvent(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
         $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
         $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'quantity' => 10, 'totalPaid' => 1_000]);
         $urls = ["/api/products/$product", '/api/accounting/orders.csv?from=2026-07-01&to=2026-07-31'];
@@ -73,11 +73,11 @@ final class QueryCountTest extends WebTestCase
     public function testBatchUpdateDoesNotQueryOncePerProduct(): void
     {
         $client = self::signedInClient();
-        $type = ProductTypesApi::create($client, 'Print', ['A4']);
+        $category = CategoriesApi::create($client, 'Print', ['A4']);
 
-        $few = $this->newPrints($client, $type, 2);
+        $few = $this->newPrints($client, $category, 2);
         $queriesForFew = $this->readsOfBatch($client, $few);
-        $many = $this->newPrints($client, $type, 6);
+        $many = $this->newPrints($client, $category, 6);
         $queriesForMany = $this->readsOfBatch($client, $many);
 
         self::assertSame($queriesForFew, $queriesForMany);
@@ -86,20 +86,20 @@ final class QueryCountTest extends WebTestCase
     public function testPublishingTheCatalogueDoesNotQueryOncePerProduct(): void
     {
         $client = self::signedInClient();
-        $type = ProductTypesApi::create($client, 'Print', ['A4']);
+        $category = CategoriesApi::create($client, 'Print', ['A4']);
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
         self::assertResponseStatusCodeSame(201);
         $collection = $this->post($client, '/api/design-collections', ['name' => 'Forêt de mousse']);
-        $gabarit = $this->post($client, '/api/gabarits', ['name' => 'Affiche', 'typeId' => $type, 'sellingPrice' => 1_500, 'variants' => ['A4']]);
-        $collect = static function (string $product) use ($client, $gabarit, $collection): void {
-            $client->jsonRequest('POST', "/api/products/$product/design", ['gabaritId' => $gabarit, 'collectionId' => $collection]);
+        $format = $this->post($client, '/api/formats', ['name' => 'Affiche', 'categoryId' => $category, 'sellingPrice' => 1_500, 'variants' => ['A4']]);
+        $collect = static function (string $product) use ($client, $format, $collection): void {
+            $client->jsonRequest('POST', "/api/products/$product/design", ['formatId' => $format, 'collectionId' => $collection]);
             self::assertResponseStatusCodeSame(201);
         };
-        array_map($collect, $this->newPrints($client, $type, 1));
+        array_map($collect, $this->newPrints($client, $category, 1));
         $this->queriesOfPublication($client);
 
         $few = $this->queriesOfPublication($client);
-        array_map($collect, $this->newPrints($client, $type, 3));
+        array_map($collect, $this->newPrints($client, $category, 3));
         $many = $this->queriesOfPublication($client);
 
         self::assertGreaterThan(0, $few);
@@ -126,10 +126,10 @@ final class QueryCountTest extends WebTestCase
     /**
      * @return list<string>
      */
-    private function newPrints(KernelBrowser $client, string $type, int $count): array
+    private function newPrints(KernelBrowser $client, string $category, int $count): array
     {
-        return array_map(function (int $i) use ($client, $type): string {
-            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'variants' => ['A4'], 'typeId' => $type]);
+        return array_map(function (int $i) use ($client, $category): string {
+            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'variants' => ['A4'], 'categoryId' => $category]);
             $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
             $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'variant' => 'A4', 'quantity' => 5, 'totalPaid' => 500 + $i]);
 
@@ -164,9 +164,9 @@ final class QueryCountTest extends WebTestCase
     public function testRestockingDoesNotQueryOncePerOrderOfTheProduct(): void
     {
         $client = self::signedInClient();
-        $type = ProductTypesApi::create($client);
-        $few = $this->post($client, '/api/products', ['name' => 'Few', 'sellingPrice' => 400, 'typeId' => $type]);
-        $many = $this->post($client, '/api/products', ['name' => 'Many', 'sellingPrice' => 400, 'typeId' => $type]);
+        $category = CategoriesApi::create($client);
+        $few = $this->post($client, '/api/products', ['name' => 'Few', 'sellingPrice' => 400, 'categoryId' => $category]);
+        $many = $this->post($client, '/api/products', ['name' => 'Many', 'sellingPrice' => 400, 'categoryId' => $category]);
         $this->post($client, '/api/events', ['name' => 'Salon', 'location' => 'Lille', 'startDate' => '2026-07-01', 'endDate' => '2026-07-01']);
         $this->sellCosted($client, $few, 1);
         $this->sellCosted($client, $many, 4);
@@ -212,15 +212,15 @@ final class QueryCountTest extends WebTestCase
     public function testDiscountRulesDoNotQueryOncePerRule(): void
     {
         $client = self::signedInClient();
-        $type = ProductTypesApi::create($client, 'Print', ['A4']);
+        $category = CategoriesApi::create($client, 'Print', ['A4']);
         $collection = $this->post($client, '/api/design-collections', ['name' => 'Eevee']);
-        $products = array_map(fn (int $i): string => $this->post($client, '/api/products', ['name' => "Print $i", 'sellingPrice' => 1_500, 'variants' => ['A4'], 'typeId' => $type]), [1, 2, 3, 4]);
+        $products = array_map(fn (int $i): string => $this->post($client, '/api/products', ['name' => "Print $i", 'sellingPrice' => 1_500, 'variants' => ['A4'], 'categoryId' => $category]), [1, 2, 3, 4]);
 
-        $this->post($client, '/api/discount-rules', $this->rule('Lot 0', [['kind' => 'product', 'id' => $products[0]], ['kind' => 'type', 'id' => $type, 'collectionId' => $collection]]));
+        $this->post($client, '/api/discount-rules', $this->rule('Lot 0', [['kind' => 'product', 'id' => $products[0]], ['kind' => 'category', 'id' => $category, 'collectionId' => $collection]]));
         $before = $this->queriesOf($client, '/api/discount-rules');
 
         foreach ([1, 2, 3] as $i) {
-            $this->post($client, '/api/discount-rules', $this->rule("Lot $i", [['kind' => 'product', 'id' => $products[$i]], ['kind' => 'type', 'id' => $type, 'variant' => 'A4']]));
+            $this->post($client, '/api/discount-rules', $this->rule("Lot $i", [['kind' => 'product', 'id' => $products[$i]], ['kind' => 'category', 'id' => $category, 'variant' => 'A4']]));
         }
         $after = $this->queriesOf($client, '/api/discount-rules');
 
@@ -290,12 +290,12 @@ final class QueryCountTest extends WebTestCase
     public function testTheSettingsPageDoesNotQueryOncePerArticle(): void
     {
         $client = self::signedInClient();
-        $type = ProductTypesApi::create($client, 'Print', ['A4']);
+        $category = CategoriesApi::create($client, 'Print', ['A4']);
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
         self::assertResponseStatusCodeSame(201);
         $client->jsonRequest('POST', '/api/services/website/import');
         self::assertResponseIsSuccessful();
-        $first = $this->newPrints($client, $type, 1)[0];
+        $first = $this->newPrints($client, $category, 1)[0];
         $client->jsonRequest('GET', '/api/services/website/items');
         $item = Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id');
         $client->jsonRequest('PUT', "/api/services/website/items/$item", ['lines' => [['productId' => $first, 'variant' => 'A4', 'quantity' => 1]]]);
@@ -303,7 +303,7 @@ final class QueryCountTest extends WebTestCase
         $this->queriesOf($client, '/settings');
         $before = [$this->queriesOf($client, '/settings'), $this->managedEntitiesOf($client, '/api/services/website/items')];
 
-        $this->newPrints($client, $type, 4);
+        $this->newPrints($client, $category, 4);
         $after = [$this->queriesOf($client, '/settings'), $this->managedEntitiesOf($client, '/api/services/website/items')];
 
         self::assertSame($before, $after);
@@ -312,12 +312,12 @@ final class QueryCountTest extends WebTestCase
     public function testReceivingASupplierOrderDoesNotQueryOncePerLine(): void
     {
         $client = self::signedInClient();
-        $type = ProductTypesApi::create($client, 'Print', ['A4']);
+        $category = CategoriesApi::create($client, 'Print', ['A4']);
         $supplier = $this->post($client, '/api/suppliers', ['name' => 'Imprimerie']);
         $this->post($client, '/api/events', ['name' => 'Salon', 'location' => 'Lille', 'startDate' => '2026-07-10', 'endDate' => '2026-07-10']);
 
-        $few = $this->productAndStockReadsOfReception($client, $supplier, $this->soldUncostedPrints($client, $type, 1));
-        $many = $this->productAndStockReadsOfReception($client, $supplier, $this->soldUncostedPrints($client, $type, 4));
+        $few = $this->productAndStockReadsOfReception($client, $supplier, $this->soldUncostedPrints($client, $category, 1));
+        $many = $this->productAndStockReadsOfReception($client, $supplier, $this->soldUncostedPrints($client, $category, 4));
 
         self::assertSame($few, $many);
     }
@@ -325,10 +325,10 @@ final class QueryCountTest extends WebTestCase
     /**
      * @return list<string>
      */
-    private function soldUncostedPrints(KernelBrowser $client, string $type, int $count): array
+    private function soldUncostedPrints(KernelBrowser $client, string $category, int $count): array
     {
-        return array_map(function (int $i) use ($client, $type): string {
-            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'variants' => ['A4'], 'typeId' => $type]);
+        return array_map(function (int $i) use ($client, $category): string {
+            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'variants' => ['A4'], 'categoryId' => $category]);
             $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
             $client->jsonRequest('POST', '/api/orders', ['placedAt' => \sprintf('2026-07-10T1%d:00', $i), 'lines' => [['productId' => $product, 'variant' => 'A4', 'quantity' => 1]]]);
             self::assertResponseStatusCodeSame(201);
@@ -401,10 +401,10 @@ final class QueryCountTest extends WebTestCase
         }
     }
 
-    private function sellNewProducts(KernelBrowser $client, string $type, int $count): void
+    private function sellNewProducts(KernelBrowser $client, string $category, int $count): void
     {
         for ($i = 0; $i < $count; ++$i) {
-            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'typeId' => $type]);
+            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'categoryId' => $category]);
             $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
             $client->jsonRequest('PUT', "/api/products/$product/channel-prices/".$this->mainChannel($client), ['price' => 1_600]);
             $client->jsonRequest('POST', '/api/orders', ['placedAt' => \sprintf('2026-07-10T1%d:00', $i), 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]);

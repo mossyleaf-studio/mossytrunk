@@ -35,7 +35,7 @@ final readonly class DoctrineCatalogueAlerts implements CatalogueAlerts
                     CROSS JOIN LATERAL jsonb_array_elements_text(
                         CASE WHEN jsonb_array_length(p.variants::jsonb) = 0 THEN '[null]'::jsonb ELSE p.variants::jsonb END
                     ) AS slot(variant)
-                    JOIN product_type t ON t.id = p.type_id
+                    JOIN category t ON t.id = p.category_id
                     LEFT JOIN product_stock_setting s ON s.product_id = p.id
                     LEFT JOIN stock_item i ON i.product_id = p.id AND i.variant IS NOT DISTINCT FROM slot.variant
                     WHERE p.workspace_id = :workspace AND p.archived_at IS NULL AND t.archived_at IS NULL

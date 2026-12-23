@@ -23,7 +23,7 @@ use App\Order\Application\RequestedLine;
 use App\Order\Domain\Exception\OrderAlreadyRefunded;
 use App\Order\Domain\Exception\OrderRefundedAtSource;
 use App\Order\Domain\ImportedOrders;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
@@ -54,8 +54,8 @@ final class ImportWebsiteSalesTest extends KernelTestCase
     {
         self::getContainer()->get(LocaleSwitcher::class)->setLocale('en');
         self::actAsMemberOf();
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        $this->sticker = self::createProduct('Mousse', 400, 60, typeId: (string) $types('Sticker')->id(), reference: 'WEB-STICKER');
+        $types = self::getContainer()->get(CreateCategoryHandler::class);
+        $this->sticker = self::createProduct('Mousse', 400, 60, categoryId: (string) $types('Sticker')->id(), reference: 'WEB-STICKER');
         $this->print = self::createProduct('Forêt', 1_800, 300, ['A4', 'A3'], (string) $types('Print')->id(), reference: 'WEB-PRINT');
         ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'website', ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']);
     }

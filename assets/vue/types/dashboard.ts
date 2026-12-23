@@ -24,7 +24,7 @@ export interface Dashboard {
     total: SalesFigures;
     byYear: (SalesFigures & { year: number })[];
     events: { id: string; name: string; startDate: string; turnover: Cents; result: Cents }[];
-    products: { id: string; name: string; typeName: string | null; quantity: number; sales: Cents }[];
-    types: { name: string | null; quantity: number; sales: Cents }[];
+    products: { id: string; name: string; categoryName: string | null; quantity: number; sales: Cents }[];
+    categories: { name: string | null; quantity: number; sales: Cents }[];
     alerts: DashboardChecks['alerts'];
 }

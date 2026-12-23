@@ -1,13 +1,13 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import TypeMark from '../ui/TypeMark.vue';
+import CategoryMark from '../ui/CategoryMark.vue';
 import { formatCents } from '../../composables/useMoney.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },
-    types: { type: Array, required: true },
-    typeColors: { type: Map, required: true },
+    categories: { type: Array, required: true },
+    categoryColors: { type: Map, required: true },
 });
 
 const { t } = useI18n();
@@ -18,8 +18,8 @@ const withShares = (rows) => {
 };
 
 const groups = computed(() => [
-    { key: 'products', title: 'dashboard.bestSellers.products', rows: withShares(props.products.map((product) => ({ key: product.id, ...product, color: props.typeColors.get(product.typeName) }))) },
-    { key: 'types', title: 'dashboard.bestSellers.types', rows: withShares(props.types.map((type) => ({ key: type.name ?? '', ...type, name: type.name ?? t('dashboard.bestSellers.noType'), color: props.typeColors.get(type.name) }))) },
+    { key: 'products', title: 'dashboard.bestSellers.products', rows: withShares(props.products.map((product) => ({ key: product.id, ...product, color: props.categoryColors.get(product.categoryName) }))) },
+    { key: 'categories', title: 'dashboard.bestSellers.categories', rows: withShares(props.categories.map((category) => ({ key: category.name ?? '', ...category, name: category.name ?? t('dashboard.bestSellers.noCategory'), color: props.categoryColors.get(category.name) }))) },
 ]);
 </script>
 
@@ -29,7 +29,7 @@ const groups = computed(() => [
             <h3 :id="`best-sellers-${group.key}`" class="best-sellers__heading">{{ t(group.title) }}</h3>
             <ol class="best-sellers__list">
                 <li v-for="row in group.rows" :key="row.key" class="best-sellers__item">
-                    <span class="best-sellers__name"><TypeMark :color="row.color" />{{ row.name }}</span>
+                    <span class="best-sellers__name"><CategoryMark :color="row.color" />{{ row.name }}</span>
                     <span class="best-sellers__quantity">{{ t('dashboard.bestSellers.sold', row.quantity) }}</span>
                     <span class="best-sellers__sales">{{ formatCents(row.sales) }}</span>
                     <span class="best-sellers__bar" :style="{ width: row.share, background: row.color }" aria-hidden="true" />

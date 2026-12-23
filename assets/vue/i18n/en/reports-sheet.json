@@ -18,8 +18,8 @@
             "label": "Pace",
             "figure": "{units} sold over {exposure} orders while on sale: {pace} per 100 orders",
             "none": "No order since it arrived",
-            "limit": "Limit {limit}: {percent}% of the average pace of the {type}, {average}.",
-            "noLimit": "No limit: no product of this type is judged yet.",
+            "limit": "Limit {limit}: {percent}% of the average pace of the {category}, {average}.",
+            "noLimit": "No limit: no product of this category is judged yet.",
             "popular": "Sells well",
             "unpopular": "Sells little"
         },
@@ -28,7 +28,7 @@
             "figure": "{margin} per unit sold",
             "none": "Nothing sold",
             "limit": "Limit {limit}: {percent}% of their average margin per unit, {average}.",
-            "noLimit": "No limit: no product of this type is judged yet.",
+            "noLimit": "No limit: no product of this category is judged yet.",
             "profitable": "Earns well",
             "unprofitable": "Earns little"
         },

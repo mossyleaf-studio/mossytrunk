@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Product\Application;
 
-use App\Product\Domain\ProductType;
+use App\Product\Domain\Category;
 
 final readonly class ProductReferenceChoice
 {
@@ -14,10 +14,10 @@ final readonly class ProductReferenceChoice
     ) {
     }
 
-    public function of(?string $reference, ProductType $type, string $name): string
+    public function of(?string $reference, Category $category, string $name): string
     {
         if (null === $reference || '' === trim($reference)) {
-            return $this->references->generate($type, $name);
+            return $this->references->generate($category, $name);
         }
 
         $this->availability->assertAvailable($reference);

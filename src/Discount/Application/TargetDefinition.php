@@ -7,7 +7,7 @@ namespace App\Discount\Application;
 final readonly class TargetDefinition
 {
     public const string PRODUCT = 'product';
-    public const string TYPE = 'type';
+    public const string CATEGORY = 'category';
 
     public function __construct(
         public string $kind,

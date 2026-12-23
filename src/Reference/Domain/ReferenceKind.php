@@ -15,7 +15,7 @@ enum ReferenceKind: string
         return match ($this) {
             self::Order => 'CMD-{date}-{random}',
             self::SupplierOrder => 'CMF-{date}-{random}',
-            self::Product => '{type}-{name}',
+            self::Product => '{category}-{name}',
         };
     }
 
@@ -30,7 +30,7 @@ enum ReferenceKind: string
         return match ($this) {
             self::Order => [...$calendar, ReferenceToken::Time, ReferenceToken::Hour, ReferenceToken::Minute, ...$unique],
             self::SupplierOrder => [...$calendar, ...$unique],
-            self::Product => [ReferenceToken::Type, ReferenceToken::Name, ...$calendar, ...$unique],
+            self::Product => [ReferenceToken::Category, ReferenceToken::Name, ...$calendar, ...$unique],
         };
     }
 

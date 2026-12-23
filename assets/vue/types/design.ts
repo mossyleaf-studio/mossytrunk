@@ -1,18 +1,18 @@
 import type { Cents } from '../composables/cents.ts';
 
-export interface Gabarit {
+export interface Format {
     id: string;
     name: string;
-    typeId: string;
-    typeName: string;
+    categoryId: string;
+    categoryName: string;
     sellingPrice: Cents;
     variants: string[];
     adaptations: string[];
 }
 
-export interface Declination {
+export interface Rendition {
     id: string;
-    gabarit: { id: string; name: string; typeId: string; typeName: string; prefixesNames: boolean };
+    format: { id: string; name: string; categoryId: string; categoryName: string; prefixesNames: boolean };
     productName: string;
     displayName: string;
     sellingPrice: Cents;
@@ -34,7 +34,7 @@ export interface Design {
     validatedAt: string | null;
     adaptationsDone: number;
     adaptationsTotal: number;
-    declinations: Declination[];
+    renditions: Rendition[];
 }
 
 export interface DesignCollection {

@@ -20,7 +20,7 @@ describe('pricingDay', () => {
     });
 });
 
-const product = (overrides: Record<string, unknown> = {}) => ({ id: 'p', typeId: 't', collectionId: null, sellingPrice: 1000, variants: [] as string[], priceHistory: [], ...overrides });
+const product = (overrides: Record<string, unknown> = {}) => ({ id: 'p', categoryId: 't', collectionId: null, sellingPrice: 1000, variants: [] as string[], priceHistory: [], ...overrides });
 
 describe('priceAt', () => {
     const history = [{ sinceDay: '2026-01-01', price: 800 }, { sinceDay: '2026-03-01', price: 1000 }];
@@ -38,19 +38,19 @@ describe('priceAt', () => {
 });
 
 describe('regularPrice', () => {
-    const products = [product({ id: 'a', sellingPrice: 500 }), product({ id: 'b', sellingPrice: 900 }), product({ id: 'c', typeId: 'other', sellingPrice: 100 })];
-    const byType = (quantity: number) => ({ quantity, targets: [{ kind: 'type', id: 't' }] });
+    const products = [product({ id: 'a', sellingPrice: 500 }), product({ id: 'b', sellingPrice: 900 }), product({ id: 'c', categoryId: 'other', sellingPrice: 100 })];
+    const byCategory = (quantity: number) => ({ quantity, targets: [{ kind: 'category', id: 't' }] });
 
     it('sums the cheapest and the dearest match of each condition by quantity', () => {
-        expect(regularPrice(products, [byType(2)])).toEqual({ min: 1000, max: 1800 });
-        expect(regularPrice(products, [byType(1), { quantity: 3, targets: [{ kind: 'product', id: 'c' }] }])).toEqual({ min: 800, max: 1200 });
+        expect(regularPrice(products, [byCategory(2)])).toEqual({ min: 1000, max: 1800 });
+        expect(regularPrice(products, [byCategory(1), { quantity: 3, targets: [{ kind: 'product', id: 'c' }] }])).toEqual({ min: 800, max: 1200 });
     });
 
     it('is null without conditions, targets, matches or quantity', () => {
         expect(regularPrice(products, [])).toBeNull();
-        expect(regularPrice(products, [{ quantity: 1, targets: [{ kind: 'type', id: '' }] }])).toBeNull();
-        expect(regularPrice(products, [{ quantity: 1, targets: [{ kind: 'type', id: 'missing' }] }])).toBeNull();
-        expect(regularPrice(products, [byType(0)])).toBeNull();
+        expect(regularPrice(products, [{ quantity: 1, targets: [{ kind: 'category', id: '' }] }])).toBeNull();
+        expect(regularPrice(products, [{ quantity: 1, targets: [{ kind: 'category', id: 'missing' }] }])).toBeNull();
+        expect(regularPrice(products, [byCategory(0)])).toBeNull();
     });
 
     it('only matches products offering the variant', () => {

@@ -21,7 +21,7 @@ final class CreateProductController extends AbstractController
             $payload->name,
             (int) $payload->sellingPrice,
             $payload->variants,
-            $payload->typeId,
+            $payload->categoryId,
             $payload->lowStockThreshold,
             $payload->reference,
             $payload->pricesByChannel(),

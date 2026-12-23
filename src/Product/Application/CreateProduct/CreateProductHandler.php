@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Product\Application\CreateProduct;
 
+use App\Product\Application\CategoryChoice;
 use App\Product\Application\ChannelPricing;
 use App\Product\Application\ProductReferenceChoice;
-use App\Product\Application\ProductTypeChoice;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductKind;
 use App\Product\Domain\ProductRepository;
@@ -20,7 +20,7 @@ final readonly class CreateProductHandler
 {
     public function __construct(
         private ProductRepository $products,
-        private ProductTypeChoice $types,
+        private CategoryChoice $categories,
         private ProductReferenceChoice $references,
         private Transaction $transaction,
         private LowStockThresholds $thresholds,
@@ -31,13 +31,13 @@ final readonly class CreateProductHandler
 
     public function __invoke(CreateProduct $command): Ulid
     {
-        $type = $this->types->of($command->typeId);
+        $category = $this->categories->of($command->categoryId);
 
-        $variants = array_map($type->offerVariant(...), $command->variants);
+        $variants = array_map($category->offerVariant(...), $command->variants);
 
         $product = match ($command->kind) {
-            ProductKind::Article => Product::create($type->workspace(), $this->references->of($command->reference, $type, $command->name), $command->name, Money::cents($command->sellingPriceCents), $type, $this->clock->now(), $variants),
-            ProductKind::Supply => Product::supply($type->workspace(), $this->references->of($command->reference, $type, $command->name), $command->name, $type, $this->clock->now(), $variants),
+            ProductKind::Article => Product::create($category->workspace(), $this->references->of($command->reference, $category, $command->name), $command->name, Money::cents($command->sellingPriceCents), $category, $this->clock->now(), $variants),
+            ProductKind::Supply => Product::supply($category->workspace(), $this->references->of($command->reference, $category, $command->name), $command->name, $category, $this->clock->now(), $variants),
         };
 
         $product->assertVariantChosen();

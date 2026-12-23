@@ -1,31 +1,31 @@
 import { expect } from '@playwright/test';
-import { unique, uniqueDay, uniqueTypeCode } from './unique.js';
+import { unique, uniqueDay, uniqueCategoryCode } from './unique.js';
 
 
-export async function createType(request, name = unique('Type'), { variants = [], prefixesNames = true } = {}) {
-    const response = await request.post('/api/product-types', { data: { name, code: uniqueTypeCode(), variants, prefixesNames } });
+export async function createCategory(request, name = unique('Catégorie'), { variants = [], prefixesNames = true } = {}) {
+    const response = await request.post('/api/categories', { data: { name, code: uniqueCategoryCode(), variants, prefixesNames } });
     expect(response.status()).toBe(201);
     return response.json();
 }
 
-export async function defineVariants(request, type, variants) {
-    const response = await request.put(`/api/product-types/${type.id}`, { data: { name: type.name, color: type.color, variants } });
+export async function defineVariants(request, category, variants) {
+    const response = await request.put(`/api/categories/${category.id}`, { data: { name: category.name, color: category.color, variants } });
     expect(response.status()).toBe(204);
-    return { ...type, variants };
+    return { ...category, variants };
 }
 
-const unprefixedTypes = new WeakMap();
+const unprefixedCategories = new WeakMap();
 
-function typeKeepingNames(request) {
-    if (!unprefixedTypes.has(request)) {
-        unprefixedTypes.set(request, createType(request, unique('Divers'), { prefixesNames: false }));
+function categoryKeepingNames(request) {
+    if (!unprefixedCategories.has(request)) {
+        unprefixedCategories.set(request, createCategory(request, unique('Divers'), { prefixesNames: false }));
     }
-    return unprefixedTypes.get(request);
+    return unprefixedCategories.get(request);
 }
 
-export async function createProduct(request, { name = unique('Produit'), sellingPrice = 400, buyingPrice = 0, variants = [], type = null, kind = 'article' } = {}) {
-    type ??= variants.length ? await createType(request, unique('Divers'), { prefixesNames: false }) : await typeKeepingNames(request);
-    const response = await request.post('/api/products', { data: { name, sellingPrice, variants, typeId: type.id, kind } });
+export async function createProduct(request, { name = unique('Produit'), sellingPrice = 400, buyingPrice = 0, variants = [], category = null, kind = 'article' } = {}) {
+    category ??= variants.length ? await createCategory(request, unique('Divers'), { prefixesNames: false }) : await categoryKeepingNames(request);
+    const response = await request.post('/api/products', { data: { name, sellingPrice, variants, categoryId: category.id, kind } });
     expect(response.status()).toBe(201);
     const id = (await response.json()).id;
     if (buyingPrice > 0) {
@@ -33,17 +33,17 @@ export async function createProduct(request, { name = unique('Produit'), selling
             await restock(request, { id }, { variant, quantity: 100, totalPaid: buyingPrice * 100 });
         }
     }
-    const displayName = type.prefixesNames ? `${type.name} ${name}` : name;
-    return { id, name, displayName, sellingPrice, buyingPrice, variants, type };
+    const displayName = category.prefixesNames ? `${category.name} ${name}` : name;
+    return { id, name, displayName, sellingPrice, buyingPrice, variants, category };
 }
 
 export async function createCollectionProduct(request, collectionId, { name = unique('Clairière') } = {}) {
-    const type = await createType(request, unique('Carte'));
-    const gabarit = await (await request.post('/api/gabarits', { data: { name: unique('Gabarit'), typeId: type.id, sellingPrice: 250, adaptations: [] } })).json();
+    const category = await createCategory(request, unique('Carte'));
+    const format = await (await request.post('/api/formats', { data: { name: unique('Format'), categoryId: category.id, sellingPrice: 250, adaptations: [] } })).json();
     const design = await (await request.post('/api/designs', { data: { name, collectionId, notes: '' } })).json();
-    expect((await request.post(`/api/designs/${design.id}/declinations`, { data: { gabaritId: gabarit.id } })).status()).toBe(201);
+    expect((await request.post(`/api/designs/${design.id}/renditions`, { data: { formatId: format.id } })).status()).toBe(201);
     expect((await request.post(`/api/designs/${design.id}/validation`)).status()).toBe(200);
-    return { name, type };
+    return { name, category };
 }
 
 export async function createEvent(request, { name = unique('Convention'), startDate = uniqueDay(), endDate = null, readyDaysBefore = null } = {}) {

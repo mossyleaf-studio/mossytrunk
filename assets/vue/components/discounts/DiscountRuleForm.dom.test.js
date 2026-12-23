@@ -6,12 +6,12 @@ import DiscountRuleForm from './DiscountRuleForm.vue';
 
 vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
 
-const types = [{ id: 't1', name: 'Print', color: null, archived: false, variants: [], archivedVariants: [] }];
+const categories = [{ id: 't1', name: 'Print', color: null, archived: false, variants: [], archivedVariants: [] }];
 
 const rule = {
     name: 'Trio',
     manual: false,
-    conditions: [1, 2, 3].map((quantity) => ({ quantity, targets: [{ kind: 'type', id: 't1', variant: null, collectionId: null }] })),
+    conditions: [1, 2, 3].map((quantity) => ({ quantity, targets: [{ kind: 'category', id: 't1', variant: null, collectionId: null }] })),
     action: { kind: 'fixedPrice', value: 1000 },
     startsOn: null,
     endsOn: null,
@@ -23,7 +23,7 @@ const mountForm = async (props) => {
     host = document.createElement('div');
     document.body.append(host);
     const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
-    createApp({ render: () => h(TooltipProvider, null, () => h(DiscountRuleForm, { products: [], types, submit: async () => {}, rule, ...props })) }).use(i18n).mount(host);
+    createApp({ render: () => h(TooltipProvider, null, () => h(DiscountRuleForm, { products: [], categories, submit: async () => {}, rule, ...props })) }).use(i18n).mount(host);
     await nextTick();
 };
 
@@ -50,7 +50,7 @@ describe('DiscountRuleForm conditions', () => {
     });
 
     it('colours the chip of a refused target and says why under the field', async () => {
-        const twoTargets = { ...rule, conditions: [{ quantity: 1, targets: [{ kind: 'type', id: 't1' }, { kind: 'type', id: 't2', name: 'Ancien' }] }] };
+        const twoTargets = { ...rule, conditions: [{ quantity: 1, targets: [{ kind: 'category', id: 't1' }, { kind: 'category', id: 't2', name: 'Ancien' }] }] };
         const submit = async () => { throw rejection({ 'conditions[0].targets[1].id': 'Type inconnu' }); };
         await mountForm({ rule: twoTargets, submit });
 

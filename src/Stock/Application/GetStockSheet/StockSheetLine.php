@@ -10,7 +10,7 @@ final readonly class StockSheetLine
         public string $productId,
         public ?string $variant,
         public string $label,
-        public ?string $typeName,
+        public ?string $categoryName,
         public int $onHand,
         public int $soldAtEvent,
         public bool $supply,

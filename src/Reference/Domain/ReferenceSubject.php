@@ -10,7 +10,7 @@ final readonly class ReferenceSubject
 {
     private function __construct(
         public \DateTimeImmutable $moment,
-        public string $typeCode,
+        public string $categoryCode,
         public string $nameCode,
     ) {
     }
@@ -20,8 +20,8 @@ final readonly class ReferenceSubject
         return new self(BusinessTime::local($moment), '', '');
     }
 
-    public static function named(\DateTimeImmutable $moment, string $typeCode, string $nameCode): self
+    public static function named(\DateTimeImmutable $moment, string $categoryCode, string $nameCode): self
     {
-        return new self(BusinessTime::local($moment), $typeCode, $nameCode);
+        return new self(BusinessTime::local($moment), $categoryCode, $nameCode);
     }
 }

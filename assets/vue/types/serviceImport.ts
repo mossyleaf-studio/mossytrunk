@@ -4,7 +4,7 @@ export interface ImportReport {
     ordersImported: number;
     ordersAlreadyImported: number;
     productsCreated: number;
-    typesCreated: number;
+    categoriesCreated: number;
     ordersWithoutEvent: number;
     datesWithoutEvent: string[];
     ordersWaitingForItems: number;

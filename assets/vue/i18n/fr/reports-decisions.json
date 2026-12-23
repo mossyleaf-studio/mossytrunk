@@ -32,14 +32,14 @@
         "cover": "commandes"
     },
     "how": {
-        "limits": "Chaque produit est comparé aux produits de son type. Il se vend bien quand son rythme atteint {popular} % du rythme moyen de son type. Il rapporte bien quand sa marge par unité atteint {profitable} % de la marge moyenne par unité de son type.",
-        "type": "{type} : rythme moyen {average}, limite {limit} ; marge moyenne par unité {marginAverage}, limite {marginLimit}.",
+        "limits": "Chaque produit est comparé aux produits de sa catégorie. Il se vend bien quand son rythme atteint {popular} % du rythme moyen de sa catégorie. Il rapporte bien quand sa marge par unité atteint {profitable} % de la marge moyenne par unité de sa catégorie.",
+        "category": "{category} : rythme moyen {average}, limite {limit} ; marge moyenne par unité {marginAverage}, limite {marginLimit}.",
         "quadrant": "Le quadrant croise ces deux limites :",
         "verdictsIntro": "Ce que veut dire chaque verdict :",
         "verdicts": {
             "restock": "il se vend bien (rythme au-dessus de la limite, ou classe A) et son stock est épuisé ou court.",
             "discontinue": "aucune unité vendue, ou il se vend peu et il est de classe C.",
-            "reprice": "il se vend bien mais sa marge par unité est sous la limite de son type.",
+            "reprice": "il se vend bien mais sa marge par unité est sous la limite de sa catégorie.",
             "watch": "il se vend peu et il est de classe B.",
             "keep": "il se vend bien avec une marge par unité au-dessus de la limite, ou il se vend peu mais il est de classe A ; dans les deux cas, son stock suffit.",
             "too_early": "moins de {enough} commandes depuis son arrivée, ou moins de la moitié des {orders} commandes de la période : on ne juge pas encore."

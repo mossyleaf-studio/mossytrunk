@@ -8,7 +8,7 @@ use App\Integration\Application\ListExternalItems\ListExternalItemsHandler;
 use App\Integration\Application\PublishReferences\PublishReferencesHandler;
 use App\Integration\Application\ReadCatalogue\ReadCatalogueHandler;
 use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Domain\ProductRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -31,9 +31,9 @@ final class EtsyCatalogueTest extends KernelTestCase
     {
         self::getContainer()->get(LocaleSwitcher::class)->setLocale('en');
         self::actAsMemberOf();
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        $this->sticker = self::createProduct('Mousse', 400, typeId: (string) $types('Sticker')->id());
-        $this->print = self::createProduct('Forêt', 1_800, variants: ['A4', 'A5'], typeId: (string) $types('Print')->id());
+        $types = self::getContainer()->get(CreateCategoryHandler::class);
+        $this->sticker = self::createProduct('Mousse', 400, categoryId: (string) $types('Sticker')->id());
+        $this->print = self::createProduct('Forêt', 1_800, variants: ['A4', 'A5'], categoryId: (string) $types('Print')->id());
         ExternalSales::connectEtsy(self::getContainer());
     }
 

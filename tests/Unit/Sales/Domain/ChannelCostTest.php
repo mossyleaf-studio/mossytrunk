@@ -23,8 +23,8 @@ use App\Shared\Domain\DateRange;
 use App\Shared\Domain\Exception\CostLabelTooLong;
 use App\Shared\Domain\Money;
 use App\Tests\Support\RecordedSales;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
@@ -111,7 +111,7 @@ final class ChannelCostTest extends TestCase
     private function order(SalesChannel $channel, int $quantity): Order
     {
         $event = $this->event ??= Event::schedule(TestWorkspace::get(), 'Salon', 'Lyon', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-09')));
-        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(1_500), TestProductType::get(), TestMoment::get());
+        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(1_500), TestCategory::get(), TestMoment::get());
 
         $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($event->id(), $event->name(), $event->period()), new \DateTimeImmutable('2026-07-09 14:00', new \DateTimeZone('Europe/Paris')), new Basket([new OrderedItem($print->sellable(null), $quantity)]), $channel->id(), $channel->rates());
 

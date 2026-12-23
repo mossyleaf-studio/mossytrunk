@@ -12,22 +12,22 @@ use App\Discount\Domain\DiscountCalculator;
 use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountTrigger;
 use App\Discount\Domain\ValidityPeriod;
+use App\Product\Domain\Category;
 use App\Product\Domain\Product;
-use App\Product\Domain\ProductType;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\CoveredUnits;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Money;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
 
 final class DiscountCalculatorTest extends TestCase
 {
-    private ProductType $printType;
-    private ProductType $stickerType;
+    private Category $printCategory;
+    private Category $stickerCategory;
     private Product $forest;
     private Product $river;
     private Product $lake;
@@ -39,21 +39,21 @@ final class DiscountCalculatorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->printType = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $this->stickerType = ProductType::create(TestWorkspace::get(), 'Sticker', 'STI');
-        $this->forest = Product::create(TestWorkspace::get(), 'PRI-FORET', 'Forêt', Money::cents(1_500), variants: $this->printType->offerVariants(['A4', 'A3']), type: $this->printType, now: TestMoment::get());
-        $this->river = Product::create(TestWorkspace::get(), 'PRI-RIVIERE', 'Rivière', Money::cents(1_500), type: $this->printType, now: TestMoment::get());
-        $this->lake = Product::create(TestWorkspace::get(), 'PRI-LAC', 'Lac', Money::cents(1_500), variants: $this->printType->offerVariants(['A3']), type: $this->printType, now: TestMoment::get());
-        $this->sticker = Product::create(TestWorkspace::get(), 'STI-MOUSSE', 'Mousse', Money::cents(400), type: $this->stickerType, now: TestMoment::get());
-        $this->holoSticker = Product::create(TestWorkspace::get(), 'STI-HOLO', 'Holo', Money::cents(600), type: $this->stickerType, now: TestMoment::get());
-        $this->tshirt = Product::create(TestWorkspace::get(), 'TSH', 'T-shirt', Money::cents(2_500), TestProductType::get(), TestMoment::get());
+        $this->printCategory = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        $this->stickerCategory = Category::create(TestWorkspace::get(), 'Sticker', 'STI');
+        $this->forest = Product::create(TestWorkspace::get(), 'PRI-FORET', 'Forêt', Money::cents(1_500), variants: $this->printCategory->offerVariants(['A4', 'A3']), category: $this->printCategory, now: TestMoment::get());
+        $this->river = Product::create(TestWorkspace::get(), 'PRI-RIVIERE', 'Rivière', Money::cents(1_500), category: $this->printCategory, now: TestMoment::get());
+        $this->lake = Product::create(TestWorkspace::get(), 'PRI-LAC', 'Lac', Money::cents(1_500), variants: $this->printCategory->offerVariants(['A3']), category: $this->printCategory, now: TestMoment::get());
+        $this->sticker = Product::create(TestWorkspace::get(), 'STI-MOUSSE', 'Mousse', Money::cents(400), category: $this->stickerCategory, now: TestMoment::get());
+        $this->holoSticker = Product::create(TestWorkspace::get(), 'STI-HOLO', 'Holo', Money::cents(600), category: $this->stickerCategory, now: TestMoment::get());
+        $this->tshirt = Product::create(TestWorkspace::get(), 'TSH', 'T-shirt', Money::cents(2_500), TestCategory::get(), TestMoment::get());
         $this->calculator = new DiscountCalculator();
         $this->now = new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris'));
     }
 
     public function testTwoPrintsAndOneStickerForAFixedPrice(): void
     {
-        $rule = $this->rule('2 prints et 1 sticker pour 15 €', [DiscountTargets::on(2, $this->printType), DiscountTargets::on(1, $this->stickerType)], DiscountAction::fixedPrice(Money::cents(1_500)));
+        $rule = $this->rule('2 prints et 1 sticker pour 15 €', [DiscountTargets::on(2, $this->printCategory), DiscountTargets::on(1, $this->stickerCategory)], DiscountAction::fixedPrice(Money::cents(1_500)));
 
         $discounts = $this->calculator->calculate([$this->line($this->forest, 1), $this->line($this->river, 1), $this->line($this->sticker, 1)], [$rule], $this->now);
 
@@ -67,9 +67,9 @@ final class DiscountCalculatorTest extends TestCase
         self::assertSame([], $this->calculator->calculate([$this->line($this->forest, 1)], [$gift], $this->now));
     }
 
-    public function testAGroupConditionPicksItsUnitsAmongAllItsProductsAndTypes(): void
+    public function testAGroupConditionPicksItsUnitsAmongAllItsProductsAndCategories(): void
     {
-        $rule = $this->rule('3 prints au choix : −2 €', [new ConditionSpec(3, [DiscountTargets::product($this->forest, 'A4'), DiscountTargets::product($this->river), DiscountTargets::type($this->stickerType)])], DiscountAction::amountOff(Money::cents(200)));
+        $rule = $this->rule('3 prints au choix : −2 €', [new ConditionSpec(3, [DiscountTargets::product($this->forest, 'A4'), DiscountTargets::product($this->river), DiscountTargets::category($this->stickerCategory)])], DiscountAction::amountOff(Money::cents(200)));
         $basket = [$this->line($this->forest, 1, 'A3'), $this->line($this->river, 1), $this->line($this->holoSticker, 1)];
 
         self::assertSame([], $this->calculator->calculate($basket, [$rule], $this->now));
@@ -81,14 +81,14 @@ final class DiscountCalculatorTest extends TestCase
 
     public function testEveryConditionMustBeMet(): void
     {
-        $rule = $this->rule('2 prints et 1 sticker', [DiscountTargets::on(2, $this->printType), DiscountTargets::on(1, $this->stickerType)], DiscountAction::fixedPrice(Money::cents(1_500)));
+        $rule = $this->rule('2 prints et 1 sticker', [DiscountTargets::on(2, $this->printCategory), DiscountTargets::on(1, $this->stickerCategory)], DiscountAction::fixedPrice(Money::cents(1_500)));
 
         self::assertSame([], $this->calculator->calculate([$this->line($this->forest, 1), $this->line($this->sticker, 3)], [$rule], $this->now));
     }
 
     public function testRuleAppliesAsOftenAsTheBasketAllows(): void
     {
-        $rule = $this->rule('2 prints et 1 sticker', [DiscountTargets::on(2, $this->printType), DiscountTargets::on(1, $this->stickerType)], DiscountAction::fixedPrice(Money::cents(3_000)));
+        $rule = $this->rule('2 prints et 1 sticker', [DiscountTargets::on(2, $this->printCategory), DiscountTargets::on(1, $this->stickerCategory)], DiscountAction::fixedPrice(Money::cents(3_000)));
 
         $discounts = $this->calculator->calculate([$this->line($this->forest, 5), $this->line($this->sticker, 2)], [$rule], $this->now);
 
@@ -103,9 +103,9 @@ final class DiscountCalculatorTest extends TestCase
         self::assertCount(1, $this->calculator->calculate([$this->line($this->forest, 2)], [$rule], $this->now));
     }
 
-    public function testProductConditionsPickTheirUnitsBeforeTypeConditions(): void
+    public function testProductConditionsPickTheirUnitsBeforeCategoryConditions(): void
     {
-        $rule = $this->rule('1 Holo et 1 sticker', [DiscountTargets::on(1, $this->stickerType), DiscountTargets::on(1, $this->holoSticker)], DiscountAction::fixedPrice(Money::cents(800)));
+        $rule = $this->rule('1 Holo et 1 sticker', [DiscountTargets::on(1, $this->stickerCategory), DiscountTargets::on(1, $this->holoSticker)], DiscountAction::fixedPrice(Money::cents(800)));
 
         $discounts = $this->calculator->calculate([$this->line($this->holoSticker, 1), $this->line($this->sticker, 1)], [$rule], $this->now);
 
@@ -121,7 +121,7 @@ final class DiscountCalculatorTest extends TestCase
 
     public function testFixedPriceAboveTheRegularPriceIsNotApplied(): void
     {
-        $rule = $this->rule('2 stickers pour 10 €', [DiscountTargets::on(2, $this->stickerType)], DiscountAction::fixedPrice(Money::cents(1_000)));
+        $rule = $this->rule('2 stickers pour 10 €', [DiscountTargets::on(2, $this->stickerCategory)], DiscountAction::fixedPrice(Money::cents(1_000)));
 
         self::assertSame([], $this->calculator->calculate([$this->line($this->sticker, 2)], [$rule], $this->now));
     }
@@ -167,9 +167,9 @@ final class DiscountCalculatorTest extends TestCase
         self::assertSame([], $this->calculator->calculate($basket, [$rule], new \DateTimeImmutable('2026-07-12 00:01', $paris)));
     }
 
-    public function testATypeVariantConditionOnlyMatchesThatVariantOfTheTypesProducts(): void
+    public function testACategoryVariantConditionOnlyMatchesThatVariantOfTheCategoriesProducts(): void
     {
-        $rule = $this->rule('−5 € sur les prints A3', [DiscountTargets::on(1, $this->printType, 'A3')], DiscountAction::amountOff(Money::cents(500)));
+        $rule = $this->rule('−5 € sur les prints A3', [DiscountTargets::on(1, $this->printCategory, 'A3')], DiscountAction::amountOff(Money::cents(500)));
 
         self::assertSame([], $this->calculator->calculate([$this->line($this->forest, 1, 'A4'), $this->line($this->river, 1)], [$rule], $this->now));
         self::assertEquals(
@@ -192,26 +192,26 @@ final class DiscountCalculatorTest extends TestCase
     public function testConditionsPickTheirUnitsFromTheMostSpecificToTheLeast(): void
     {
         $rule = $this->rule('5 prints pour 60 €', [
-            DiscountTargets::on(1, $this->printType),
-            DiscountTargets::on(1, $this->printType, 'A3'),
+            DiscountTargets::on(1, $this->printCategory),
+            DiscountTargets::on(1, $this->printCategory, 'A3'),
             DiscountTargets::on(2, $this->forest),
             DiscountTargets::on(1, $this->forest, 'A3'),
         ], DiscountAction::fixedPrice(Money::cents(6_000)));
         $basket = [
-            new BasketLine($this->forest->id(), Money::cents(3_000), 1, $this->printType->id(), 'A3'),
-            new BasketLine($this->forest->id(), Money::cents(2_900), 1, $this->printType->id(), 'A3'),
-            new BasketLine($this->lake->id(), Money::cents(2_500), 1, $this->printType->id(), 'A3'),
-            new BasketLine($this->forest->id(), Money::cents(2_000), 1, $this->printType->id(), 'A4'),
-            new BasketLine($this->river->id(), Money::cents(1_000), 1, $this->printType->id()),
+            new BasketLine($this->forest->id(), Money::cents(3_000), 1, $this->printCategory->id(), 'A3'),
+            new BasketLine($this->forest->id(), Money::cents(2_900), 1, $this->printCategory->id(), 'A3'),
+            new BasketLine($this->lake->id(), Money::cents(2_500), 1, $this->printCategory->id(), 'A3'),
+            new BasketLine($this->forest->id(), Money::cents(2_000), 1, $this->printCategory->id(), 'A4'),
+            new BasketLine($this->river->id(), Money::cents(1_000), 1, $this->printCategory->id()),
         ];
 
         self::assertEquals([new AppliedDiscount('5 prints pour 60 €', Money::cents(5_400), $rule->id())], self::withoutCovers($this->calculator->calculate($basket, [$rule], $this->now)));
     }
 
-    public function testATypeCollectionConditionOnlyMatchesTheTypesProductsOfThatCollection(): void
+    public function testACategoryCollectionConditionOnlyMatchesTheCategoriesProductsOfThatCollection(): void
     {
         $eevee = DesignCollection::start(TestWorkspace::get(), 'Eevee');
-        $rule = $this->rule('1 sticker Eevee : −1 €', [new ConditionSpec(1, [DiscountTargets::type($this->stickerType, collection: $eevee)])], DiscountAction::amountOff(Money::cents(100)));
+        $rule = $this->rule('1 sticker Eevee : −1 €', [new ConditionSpec(1, [DiscountTargets::category($this->stickerCategory, collection: $eevee)])], DiscountAction::amountOff(Money::cents(100)));
 
         self::assertSame([], $this->calculator->calculate([$this->line($this->holoSticker, 1), $this->line($this->sticker, 1, collectionId: DesignCollection::start(TestWorkspace::get(), 'Mossy')->id())], [$rule], $this->now));
         self::assertEquals(
@@ -220,10 +220,10 @@ final class DiscountCalculatorTest extends TestCase
         );
     }
 
-    public function testATypeCollectionConditionPicksBeforeAPlainTypeCondition(): void
+    public function testACategoryCollectionConditionPicksBeforeAPlainCategoryCondition(): void
     {
         $eevee = DesignCollection::start(TestWorkspace::get(), 'Eevee');
-        $rule = $this->rule('1 sticker Eevee + 1 sticker', [DiscountTargets::on(1, $this->stickerType), new ConditionSpec(1, [DiscountTargets::type($this->stickerType, collection: $eevee)])], DiscountAction::fixedPrice(Money::cents(500)));
+        $rule = $this->rule('1 sticker Eevee + 1 sticker', [DiscountTargets::on(1, $this->stickerCategory), new ConditionSpec(1, [DiscountTargets::category($this->stickerCategory, collection: $eevee)])], DiscountAction::fixedPrice(Money::cents(500)));
 
         $discounts = $this->calculator->calculate([$this->line($this->holoSticker, 1, collectionId: $eevee->id()), $this->line($this->sticker, 1)], [$rule], $this->now);
 
@@ -232,7 +232,7 @@ final class DiscountCalculatorTest extends TestCase
 
     public function testADiscountCoversTheUnitsItWasCalculatedOn(): void
     {
-        $rule = $this->rule('2 prints pour 25 €', [DiscountTargets::on(2, $this->printType)], DiscountAction::fixedPrice(Money::cents(2_500)));
+        $rule = $this->rule('2 prints pour 25 €', [DiscountTargets::on(2, $this->printCategory)], DiscountAction::fixedPrice(Money::cents(2_500)));
 
         $discounts = $this->calculator->calculate([$this->line($this->forest, 3, 'A4'), $this->line($this->sticker, 2), $this->line($this->river, 1)], [$rule], $this->now);
 
@@ -241,7 +241,7 @@ final class DiscountCalculatorTest extends TestCase
 
     public function testTheMostExpensiveUnitIsTakenWhateverTheOrderOfTheBasket(): void
     {
-        $rule = $this->rule('1 print et 1 sticker pour 17 €', [DiscountTargets::on(1, $this->printType), DiscountTargets::on(1, $this->stickerType)], DiscountAction::fixedPrice(Money::cents(1_700)));
+        $rule = $this->rule('1 print et 1 sticker pour 17 €', [DiscountTargets::on(1, $this->printCategory), DiscountTargets::on(1, $this->stickerCategory)], DiscountAction::fixedPrice(Money::cents(1_700)));
 
         $discounts = $this->calculator->calculate([$this->line($this->forest, 1), $this->line($this->sticker, 1), $this->line($this->holoSticker, 1)], [$rule], $this->now);
 
@@ -250,8 +250,8 @@ final class DiscountCalculatorTest extends TestCase
 
     public function testRulesSavingTheSameAmountCompeteInAlphabeticalOrder(): void
     {
-        $second = $this->rule('B Mousse', [DiscountTargets::on(1, $this->stickerType)], DiscountAction::amountOff(Money::cents(100)));
-        $first = $this->rule('A Mousse', [DiscountTargets::on(1, $this->stickerType)], DiscountAction::amountOff(Money::cents(100)));
+        $second = $this->rule('B Mousse', [DiscountTargets::on(1, $this->stickerCategory)], DiscountAction::amountOff(Money::cents(100)));
+        $first = $this->rule('A Mousse', [DiscountTargets::on(1, $this->stickerCategory)], DiscountAction::amountOff(Money::cents(100)));
 
         $discounts = $this->calculator->calculate([$this->line($this->sticker, 1)], [$second, $first], $this->now);
 
@@ -260,8 +260,8 @@ final class DiscountCalculatorTest extends TestCase
 
     public function testARuleThatDoesNotMatchLeavesTheNextRulesTheirChance(): void
     {
-        $absent = $this->rule('A T-shirt', [DiscountTargets::on(1, $this->tshirt->type())], DiscountAction::amountOff(Money::cents(100)));
-        $present = $this->rule('B Mousse', [DiscountTargets::on(1, $this->stickerType)], DiscountAction::amountOff(Money::cents(100)));
+        $absent = $this->rule('A T-shirt', [DiscountTargets::on(1, $this->tshirt->category())], DiscountAction::amountOff(Money::cents(100)));
+        $present = $this->rule('B Mousse', [DiscountTargets::on(1, $this->stickerCategory)], DiscountAction::amountOff(Money::cents(100)));
 
         $discounts = $this->calculator->calculate([$this->line($this->sticker, 1)], [$absent, $present], $this->now);
 
@@ -288,6 +288,6 @@ final class DiscountCalculatorTest extends TestCase
 
     private function line(Product $product, int $quantity, ?string $variant = null, ?Ulid $collectionId = null): BasketLine
     {
-        return new BasketLine($product->id(), $product->sellingPrice(), $quantity, $product->type()->id(), $variant, $collectionId);
+        return new BasketLine($product->id(), $product->sellingPrice(), $quantity, $product->category()->id(), $variant, $collectionId);
     }
 }

@@ -1,0 +1,69 @@
+<script setup>
+import { VisuallyHidden } from 'reka-ui';
+import { Archive, ArchiveRestore, Pencil, Trash2 } from '@lucide/vue';
+import { useI18n } from 'vue-i18n';
+import ConfirmButton from '../ui/ConfirmButton.vue';
+import DataTable from '../ui/DataTable.vue';
+import IconButton from '../ui/IconButton.vue';
+import CategoryMark from '../ui/CategoryMark.vue';
+
+defineProps({
+    categories: { type: Array, required: true },
+});
+const emit = defineEmits(['edit', 'archive', 'restore', 'remove']);
+const { t } = useI18n();
+
+const activeVariants = (category) => category.variants.filter((variant) => !category.archivedVariants.includes(variant));
+</script>
+
+<template>
+    <DataTable fit class="category-list">
+        <template #head>
+            <tr class="category-list__head">
+                <th>{{ t('products.categories.name') }}</th>
+                <th>{{ t('products.categories.code') }}</th>
+                <th>{{ t('products.categories.variants.label') }}</th>
+                <th class="data-table__cell--actions"><VisuallyHidden>{{ t('products.list.actions') }}</VisuallyHidden></th>
+            </tr>
+        </template>
+        <tr v-for="category in categories" :key="category.id" :class="['category-list__row', { 'category-list__row--archived': category.archived }]">
+            <td class="category-list__title"><span class="category-list__name"><CategoryMark :color="category.color" />{{ category.name }}</span></td>
+            <td class="category-list__code">{{ category.code }}</td>
+            <td class="data-table__cell--truncate category-list__variants" :title="activeVariants(category).join(' · ')">{{ activeVariants(category).join(' · ') }}</td>
+            <td class="data-table__cell--actions">
+                <IconButton v-if="category.archived" :icon="ArchiveRestore" :label="t('products.categories.restore', { name: category.name })" @click="emit('restore', category)" />
+                <template v-else>
+                    <IconButton :icon="Pencil" :label="t('products.categories.edit', { name: category.name })" @click="emit('edit', category)" />
+                    <IconButton :icon="Archive" :label="t('products.categories.archive', { name: category.name })" @click="emit('archive', category)" />
+                </template>
+                <ConfirmButton
+                    destructive
+                    :icon="Trash2"
+                    :label="t('products.categories.remove', { name: category.name })"
+                    :confirm-label="t('products.categories.removeConfirm')"
+                    :message="t('products.categories.removeMessage')"
+                    @confirm="emit('remove', category)"
+                />
+            </td>
+        </tr>
+    </DataTable>
+</template>
+
+<style scoped>
+.category-list__row--archived td { color: var(--color-muted); }
+.category-list__name { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-ink); font-weight: 500; white-space: nowrap; }
+.category-list__code { color: var(--color-muted); font-size: var(--font-size-xs); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+.category-list__variants { --column-max: 14rem; color: var(--color-muted); font-size: var(--font-size-sm); }
+
+@media (max-width: 48rem) {
+    .category-list :deep(:is(.data-table__table, .data-table__body)) { display: block; }
+    .category-list__head { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); }
+    .category-list__row { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 9rem; align-items: center; column-gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 0.0625rem solid var(--color-border); }
+    .category-list .category-list__row td { max-width: none; height: auto; padding: 0; border-bottom: none; overflow-wrap: anywhere; white-space: normal; }
+    .category-list__title { grid-area: 1 / 1 / auto / 3; }
+    .category-list .category-list__row .data-table__cell--actions { grid-area: 1 / 3; white-space: nowrap; }
+    .category-list__code { grid-area: 2 / 1; }
+    .category-list__variants { grid-area: 2 / 2 / auto / 4; }
+    .category-list__name { white-space: normal; }
+}
+</style>

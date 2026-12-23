@@ -8,7 +8,7 @@ replaced at each creation.
 |---|---|---|
 | Commandes (`order`) | `CMD-{date}-{random}` → `CMD-20261001-7K3QZP` | the order's date and time (`placedAt`), imported orders included |
 | Commandes fournisseur (`supplier_order`) | `CMF-{date}-{random}` → `CMF-20261001-M2A9TB` | the order day (`orderedOn`) |
-| Produits (`product`) | `{type}-{name}` → `PRI-FOR` | the creation day |
+| Produits (`product`) | `{category}-{name}` → `PRI-FOR` | the creation day |
 
 Model: `src/Reference/Domain/` — `ReferenceFormat` (per workspace and kind: template + next number), `ReferenceTemplate`
 (parsed template), `ReferenceToken`, `ReferenceKind`, `ReferenceSubject` (what tags read); `Order`, `SupplierOrder` and
@@ -23,7 +23,7 @@ Model: `src/Reference/Domain/` — `ReferenceFormat` (per workspace and kind: te
 | `{time}` / `{hour}` / `{minute}` | `1530` / `15` / `30` | orders | — |
 | `{number}` | increasing number of the workspace for that kind (1, 2, 3…) | all | 1–10, zero-padded (`{number:4}` → `0042`; more digits once it grows past) |
 | `{random}` | random uppercase letters and digits (no I, L, O, U) | all | 2–12, default 6 |
-| `{type}` | the type code (`PRI`, `PRD` without type) | products | — |
+| `{category}` | the category code (`PRI`, `PRD` without category) | products | — |
 | `{name}` | first three letters/digits of the name, accents removed (`FOR`, `X` when none) | products | — |
 
 ## Rules
@@ -46,7 +46,7 @@ Model: `src/Reference/Domain/` — `ReferenceFormat` (per workspace and kind: te
 | Use case | Endpoint |
 |---|---|
 | `ListReferenceFormats` | `GET /api/references/formats` → `[{kind, template, defaultTemplate, tokens[], example, existing}]` (order, supplier order, product) |
-| `PreviewReferenceFormat` | `GET /api/references/formats/{kind}/preview?template=` → `{example}` (next number, today, type `PRI` / name `FOR`), 422 with the reason when invalid |
+| `PreviewReferenceFormat` | `GET /api/references/formats/{kind}/preview?template=` → `{example}` (next number, today, category `PRI` / name `FOR`), 422 with the reason when invalid |
 | `ChangeReferenceFormat` | `PUT /api/references/formats/{kind}` `{template, applyToExisting}` → `{renamed}` |
 
 ## UI

@@ -13,7 +13,7 @@ const props = defineProps({
     eventId: { type: String, required: true },
     timing: { type: String, required: true },
     target: { type: Object, default: null },
-    typeColors: { type: Map, required: true },
+    categoryColors: { type: Map, required: true },
 });
 
 const { t } = useI18n();
@@ -56,7 +56,7 @@ const lines = computed(() => resultLines(props.report.total, {
                 <div class="event-report__line"><dt>{{ t('events.report.grossSales') }}</dt><dd><MoneyAmount :cents="report.orders.grossSales" /></dd></div>
                 <div class="event-report__line"><dt>{{ t('events.report.discountsGiven') }}</dt><dd><MoneyAmount :cents="report.orders.discounts ? -report.orders.discounts : 0" /></dd></div>
             </dl>
-            <OrderRecap :groups="report.orders.groups" :type-colors="typeColors" />
+            <OrderRecap :groups="report.orders.groups" :category-colors="categoryColors" />
             <p class="event-report__more"><a :href="`/orders?event=${eventId}`">{{ t('events.report.seeOrders') }}</a></p>
         </template>
     </ResultReceipt>

@@ -12,7 +12,7 @@ use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderRepository;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\SuggestProductReference\SuggestProductReferenceHandler;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
@@ -62,7 +62,7 @@ final class ReferenceUseCasesTest extends KernelTestCase
         self::assertMatchesRegularExpression('/^CMD-\d{8}-[0-9A-Z]{6}$/', $order->example);
         $product = $formats['product'];
         self::assertSame(['PRI-FOR', 1], [$product->example, $product->existing]);
-        self::assertSame(['type', 'name', 'date', 'year', 'month', 'day', 'number', 'random'], $product->tokens);
+        self::assertSame(['category', 'name', 'date', 'year', 'month', 'day', 'number', 'random'], $product->tokens);
     }
 
     public function testANewFormatAppliesToFutureCreationsOnly(): void
@@ -100,8 +100,8 @@ final class ReferenceUseCasesTest extends KernelTestCase
         $orderId = self::getContainer()->get(PlaceSupplierOrderHandler::class)(new SupplierOrderDraft($supplierId, new \DateTimeImmutable('2026-09-01'), [new PurchaseLine($this->sticker, null, 10, 1_000)], 0, 0));
         self::assertSame('ACHAT/2609/01', self::getContainer()->get(SupplierOrderRepository::class)->get($orderId)->reference());
 
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print')->id();
-        self::createProduct('Forêt', 1_500, typeId: $print);
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print')->id();
+        self::createProduct('Forêt', 1_500, categoryId: $print);
         self::assertSame('PRI-FOR-2', self::getContainer()->get(SuggestProductReferenceHandler::class)(Ulid::fromString($print), 'Forêt'));
 
         $this->change(ReferenceKind::Product, 'P{number:3}-{name}', applyToExisting: true);
@@ -113,7 +113,7 @@ final class ReferenceUseCasesTest extends KernelTestCase
     {
         $preview = self::getContainer()->get(PreviewReferenceFormatHandler::class);
 
-        self::assertSame('PRI-FOR-0001', $preview(ReferenceKind::Product, '{type}-{name}-{number:4}'));
+        self::assertSame('PRI-FOR-0001', $preview(ReferenceKind::Product, '{category}-{name}-{number:4}'));
         DomainExceptions::assertThrown(new UnknownReferenceToken('name'), static fn () => $preview(ReferenceKind::Order, '{name}'));
     }
 

@@ -13,7 +13,7 @@ use App\Commission\Domain\Customer;
 use App\Commission\Domain\CustomerKind;
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignCollection;
-use App\Design\Domain\Gabarit;
+use App\Design\Domain\Format;
 use App\Discount\Application\DiscountTargets;
 use App\Discount\Domain\BasketLine;
 use App\Discount\Domain\ConditionSpec;
@@ -22,10 +22,10 @@ use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountTrigger;
 use App\Discount\Domain\ValidityPeriod;
 use App\Event\Domain\Event;
+use App\Fixtures\Factory\CategoryFactory;
 use App\Fixtures\Factory\DiscountRuleFactory;
 use App\Fixtures\Factory\EventFactory;
 use App\Fixtures\Factory\ProductFactory;
-use App\Fixtures\Factory\ProductTypeFactory;
 use App\Fixtures\Factory\UserFactory;
 use App\Fixtures\Factory\WorkspaceFactory;
 use App\Identity\Domain\Workspace;
@@ -45,8 +45,8 @@ use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\PlanningSettings;
 use App\Planning\Domain\Release;
 use App\Planning\Domain\Restock;
+use App\Product\Domain\Category;
 use App\Product\Domain\Product;
-use App\Product\Domain\ProductType;
 use App\Purchasing\Domain\PurchasedItem;
 use App\Purchasing\Domain\Supplier;
 use App\Purchasing\Domain\SupplierOrder;
@@ -95,40 +95,40 @@ final class ConventionSeasonStory extends Story
         $this->market = $this->entityManager->getRepository(SalesChannel::class)->findOneBy(['workspace' => $workspace, 'main' => true]) ?? throw new \LogicException('The workspace has no main channel.');
 
         $colorIndex = 0;
-        $type = static function (string $name, string $code) use ($workspace, &$colorIndex): ProductType {
-            return ProductTypeFactory::createOne(['workspace' => $workspace, 'name' => $name, 'code' => $code, 'color' => ProductType::paletteColor($colorIndex++)]);
+        $category = static function (string $name, string $code) use ($workspace, &$colorIndex): Category {
+            return CategoryFactory::createOne(['workspace' => $workspace, 'name' => $name, 'code' => $code, 'color' => Category::paletteColor($colorIndex++)]);
         };
-        $sticker = $type('Sticker', 'STI');
-        $print = $type('Print', 'PRI');
+        $sticker = $category('Sticker', 'STI');
+        $print = $category('Print', 'PRI');
 
         $stickers = [
-            $this->product('STI-MOUSSE', 'Mousse', 400, 60, type: $sticker),
-            $this->product('STI-FOUGERE', 'Fougère', 400, 60, type: $sticker),
-            $this->product('STI-CHAMPIGNON', 'Champignon', 400, 60, type: $sticker),
-            $this->product('STI-HOLO', 'Holographique', 600, 120, type: $sticker),
+            $this->product('STI-MOUSSE', 'Mousse', 400, 60, category: $sticker),
+            $this->product('STI-FOUGERE', 'Fougère', 400, 60, category: $sticker),
+            $this->product('STI-CHAMPIGNON', 'Champignon', 400, 60, category: $sticker),
+            $this->product('STI-HOLO', 'Holographique', 600, 120, category: $sticker),
         ];
         $prints = [
             $this->product('PRI-FORET', 'Forêt', 1_500, 350, ['A5', 'A4', 'A3'], $print),
             $this->product('PRI-RIVIERE', 'Rivière', 1_500, 350, ['A5', 'A4', 'A3'], $print),
         ];
         $others = [
-            $this->product('TSH-LICHEN', 'Lichen', 2_500, 1_100, ['S', 'M', 'L', 'XL'], $type('T-shirt', 'TSH')),
-            $this->product('TOT-BAG', 'Mousse', 1_500, 600, ['Naturel', 'Noir'], $type('Tote bag', 'TOT')),
-            $this->product('PIN-ESCARGOT', 'Escargot', 800, 250, type: $type('Pin\'s', 'PIN')),
-            $this->product('ZIN-SOUS-BOIS', 'Sous-bois', 1_000, 0, type: $type('Zine', 'ZIN')),
-            $this->product('ORI-CLAIRIERE', '« Clairière »', 12_000, 0, type: $type('Aquarelle originale', 'AQU')),
+            $this->product('TSH-LICHEN', 'Lichen', 2_500, 1_100, ['S', 'M', 'L', 'XL'], $category('T-shirt', 'TSH')),
+            $this->product('TOT-BAG', 'Mousse', 1_500, 600, ['Naturel', 'Noir'], $category('Tote bag', 'TOT')),
+            $this->product('PIN-ESCARGOT', 'Escargot', 800, 250, category: $category('Pin\'s', 'PIN')),
+            $this->product('ZIN-SOUS-BOIS', 'Sous-bois', 1_000, 0, category: $category('Zine', 'ZIN')),
+            $this->product('ORI-CLAIRIERE', '« Clairière »', 12_000, 0, category: $category('Aquarelle originale', 'AQU')),
         ];
         $catalogue = [...$stickers, ...$prints, ...$others];
-        $bestseller = $this->product('STI-BRUYERE', 'Bruyère', 400, 60, type: $sticker);
-        $newcomer = $this->product('STI-AURORE', 'Aurore', 400, 60, type: $sticker);
-        $cheap = $this->product('STI-PASTILLE', 'Pastille', 200, 60, type: $sticker);
-        $rare = $this->product('STI-ROSEE', 'Rosée', 400, 60, type: $sticker);
-        $unsold = $this->product('STI-MIRAGE', 'Mirage', 400, 60, type: $sticker);
-        $premium = $this->product('STI-BRUME', 'Brume', 1_200, 100, type: $sticker);
+        $bestseller = $this->product('STI-BRUYERE', 'Bruyère', 400, 60, category: $sticker);
+        $newcomer = $this->product('STI-AURORE', 'Aurore', 400, 60, category: $sticker);
+        $cheap = $this->product('STI-PASTILLE', 'Pastille', 200, 60, category: $sticker);
+        $rare = $this->product('STI-ROSEE', 'Rosée', 400, 60, category: $sticker);
+        $unsold = $this->product('STI-MIRAGE', 'Mirage', 400, 60, category: $sticker);
+        $premium = $this->product('STI-BRUME', 'Brume', 1_200, 100, category: $sticker);
 
-        $packaging = $type('Emballage', 'EMB');
+        $packaging = $category('Emballage', 'EMB');
         $packaging->prefixNames(false);
-        $stationery = $type('Papeterie', 'PAP');
+        $stationery = $category('Papeterie', 'PAP');
         $stationery->prefixNames(false);
         $this->sleeve = $this->supply('EMB-POCHETTE', 'Pochette', 5, ['Petite', 'Grande'], $packaging);
         $this->envelope = $this->supply('EMB-ENVELOPPE', 'Enveloppe kraft', 25, [], $packaging);
@@ -146,7 +146,7 @@ final class ConventionSeasonStory extends Story
             $rule('3 stickers pour 10 €', [DiscountTargets::on(3, $sticker)], DiscountAction::fixedPrice(Money::cents(1_000))),
             $rule('2 prints et 1 sticker pour 30 €', [DiscountTargets::on(2, $print), DiscountTargets::on(1, $sticker)], DiscountAction::fixedPrice(Money::cents(3_000))),
             $rule('Prints A3 : −10 %', [DiscountTargets::on(1, $print, 'A3')], DiscountAction::percentOff(1_000)),
-            $rule('3 au choix parmi Forêt, Rivière et zines : −2 €', [new ConditionSpec(3, [DiscountTargets::product($prints[0]), DiscountTargets::product($prints[1]), DiscountTargets::type($others[3]->type())])], DiscountAction::amountOff(Money::cents(200))),
+            $rule('3 au choix parmi Forêt, Rivière et zines : −2 €', [new ConditionSpec(3, [DiscountTargets::product($prints[0]), DiscountTargets::product($prints[1]), DiscountTargets::category($others[3]->category())])], DiscountAction::amountOff(Money::cents(200))),
             $rule('T-shirt et tote bag : −5 €', [DiscountTargets::on(1, $others[0]), DiscountTargets::on(1, $others[1])], DiscountAction::amountOff(Money::cents(500))),
             $rule(
                 'Pin\'s et zine : −10 % (Angoulême)',
@@ -218,11 +218,11 @@ final class ConventionSeasonStory extends Story
     /**
      * @param list<string> $variants
      */
-    private function product(string $reference, string $name, int $selling, int $buying, array $variants = [], ?ProductType $type = null): Product
+    private function product(string $reference, string $name, int $selling, int $buying, array $variants = [], ?Category $category = null): Product
     {
         $product = ProductFactory::createOne([
             'workspace' => $this->workspace,
-            'type' => $type ?? throw new \LogicException('Every product has a type.'),
+            'category' => $category ?? throw new \LogicException('Every product has a type.'),
             'reference' => $reference,
             'name' => $name,
             'sellingPrice' => Money::cents($selling),
@@ -236,9 +236,9 @@ final class ConventionSeasonStory extends Story
     /**
      * @param list<string> $variants
      */
-    private function supply(string $reference, string $name, int $buying, array $variants, ProductType $type): Product
+    private function supply(string $reference, string $name, int $buying, array $variants, Category $category): Product
     {
-        $supply = $this->persisted(Product::supply($this->workspace, $reference, $name, $type, new \DateTimeImmutable(), $type->offerVariants($variants)));
+        $supply = $this->persisted(Product::supply($this->workspace, $reference, $name, $category, new \DateTimeImmutable(), $category->offerVariants($variants)));
         $supply->bought(Money::cents($buying));
 
         return $supply;
@@ -318,11 +318,11 @@ final class ConventionSeasonStory extends Story
         $this->connectionSecrets->keep($connection, 'token', 'dev-mossytrunk-token-0123456789abcdef');
     }
 
-    private function designs(ProductType $sticker, ProductType $print, Product $moss, Event $upcoming): void
+    private function designs(Category $sticker, Category $print, Product $moss, Event $upcoming): void
     {
-        $square = $this->gabarit('Tirage 15×15', $print, 1_200, [], ['Recadrage carré', 'Fond perdu 3 mm', 'Profil couleur CMJN']);
-        $glossy = $this->gabarit('Sticker brillant', $sticker, 400, [], ['Détourage', 'Contour de découpe']);
-        $this->gabarit('Sticker mat', $sticker, 450, [], ['Détourage', 'Contour de découpe', 'Contraste renforcé']);
+        $square = $this->format('Tirage 15×15', $print, 1_200, [], ['Recadrage carré', 'Fond perdu 3 mm', 'Profil couleur CMJN']);
+        $glossy = $this->format('Sticker brillant', $sticker, 400, [], ['Détourage', 'Contour de découpe']);
+        $this->format('Sticker mat', $sticker, 450, [], ['Détourage', 'Contour de découpe', 'Contraste renforcé']);
 
         $undergrowth = $this->persisted(DesignCollection::start($this->workspace, 'Sous-bois', 'Collection d\'automne : champignons, lichens, fougères.'));
         $lichen = $this->persisted(Design::start($this->workspace, 'Lichen', new \DateTimeImmutable(), $undergrowth, 'Palette vert-de-gris, texture papier.'));
@@ -346,16 +346,16 @@ final class ConventionSeasonStory extends Story
         $this->persisted(Release::ofCollection($this->workspace, $undergrowth->id(), null, $upcoming->id(), [$steps[0]->withDone(true), ...\array_slice($steps, 1)]));
 
         $this->persisted(Design::start($this->workspace, 'Héron', new \DateTimeImmutable(), null, 'Idée de la brocante de Lyon.'))->workOn(false);
-        $this->persisted(Design::start($this->workspace, $moss->name(), new \DateTimeImmutable(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $glossy->type()->offerVariants($moss->variants()), new \DateTimeImmutable('-30 days'));
+        $this->persisted(Design::start($this->workspace, $moss->name(), new \DateTimeImmutable(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $glossy->category()->offerVariants($moss->variants()), new \DateTimeImmutable('-30 days'));
     }
 
     /**
      * @param list<string> $variants
      * @param list<string> $adaptations
      */
-    private function gabarit(string $name, ProductType $type, int $selling, array $variants, array $adaptations): Gabarit
+    private function format(string $name, Category $category, int $selling, array $variants, array $adaptations): Format
     {
-        return $this->persisted(Gabarit::create($this->workspace, $name, $type, Money::cents($selling), $type->offerVariants($variants), $adaptations));
+        return $this->persisted(Format::create($this->workspace, $name, $category, Money::cents($selling), $category->offerVariants($variants), $adaptations));
     }
 
     /**

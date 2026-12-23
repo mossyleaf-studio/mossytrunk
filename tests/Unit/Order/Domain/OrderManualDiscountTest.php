@@ -26,8 +26,8 @@ use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Money;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
@@ -40,7 +40,7 @@ final class OrderManualDiscountTest extends TestCase
     protected function setUp(): void
     {
         $this->event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
     }
 
     public function testAGiftTakesWhatTheAutomaticDiscountsLeftToPay(): void
@@ -98,7 +98,7 @@ final class OrderManualDiscountTest extends TestCase
 
     public function testAGiftNeverTakesALineBelowNothing(): void
     {
-        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(399), TestProductType::get(), TestMoment::get());
+        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(399), TestCategory::get(), TestMoment::get());
         $freeStickers = new AppliedDiscount('2 stickers offerts', Money::cents(800), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 2)]);
         $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($this->event->id(), $this->event->name(), $this->event->period()), new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), new Basket([new OrderedItem($this->sticker->sellable(null), 2), new OrderedItem($print->sellable(null), 2)], [$freeStickers]), null, []);
 
@@ -113,7 +113,7 @@ final class OrderManualDiscountTest extends TestCase
 
     public function testAPartialGiftIsSharedOnWhatTheLinesStillCost(): void
     {
-        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(399), TestProductType::get(), TestMoment::get());
+        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(399), TestCategory::get(), TestMoment::get());
         $freeStickers = new AppliedDiscount('2 stickers offerts', Money::cents(800), new Ulid(), covers: [new CoveredUnits($this->sticker->id(), null, 2)]);
         $order = Order::place('CMD-1', TestWorkspace::get(), new EventReference($this->event->id(), $this->event->name(), $this->event->period()), new \DateTimeImmutable('2026-07-10 15:00', new \DateTimeZone('Europe/Paris')), new Basket([new OrderedItem($this->sticker->sellable(null), 2), new OrderedItem($print->sellable(null), 2)], [$freeStickers]), null, []);
 

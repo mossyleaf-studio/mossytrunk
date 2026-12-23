@@ -8,10 +8,10 @@ use App\Reporting\Application\ProductSalesLedger;
 use App\Reporting\Application\ReportedProducts;
 use App\Reporting\Application\SalesCalendar;
 use App\Reporting\Domain\Analysis\Arrival;
+use App\Reporting\Domain\Analysis\CategoryBenchmark;
 use App\Reporting\Domain\Analysis\Exposure;
 use App\Reporting\Domain\Analysis\MarginClass;
 use App\Reporting\Domain\Analysis\OrderCalendar;
-use App\Reporting\Domain\Analysis\TypeBenchmark;
 use App\Reporting\Domain\Analysis\UnitsByEvent;
 use App\Reporting\Domain\ProductSales;
 use App\Reporting\Domain\StockPotential;
@@ -82,14 +82,14 @@ final readonly class ProductsAnalysis
     /**
      * @param array<string, AnalysedProduct> $analysed
      *
-     * @return array<string, TypeBenchmark>
+     * @return array<string, CategoryBenchmark>
      */
     private static function benchmarks(array $analysed): array
     {
         $benchmarks = [];
         foreach ($analysed as $product) {
-            $type = $product->typeKey();
-            $benchmarks[$type] = ($benchmarks[$type] ?? TypeBenchmark::none())->with($product->exposure, $product->margin());
+            $category = $product->categoryKey();
+            $benchmarks[$category] = ($benchmarks[$category] ?? CategoryBenchmark::none())->with($product->exposure, $product->margin());
         }
 
         return $benchmarks;

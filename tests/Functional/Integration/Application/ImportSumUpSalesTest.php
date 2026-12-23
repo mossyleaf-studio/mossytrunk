@@ -75,7 +75,7 @@ final class ImportSumUpSalesTest extends KernelTestCase
         self::assertSame(400, $sticker->sellingPrice);
         self::assertSame(0, $sticker->buyingPrice);
         self::assertSame('MIS-STI', $sticker->reference);
-        self::assertSame('Miscellaneous', $sticker->typeName);
+        self::assertSame('Miscellaneous', $sticker->categoryName);
         self::assertSame('Sticker Mousse', $sticker->displayName, 'the miscellaneous type does not prefix names');
     }
 

@@ -29,7 +29,7 @@ final readonly class DbalArticleNames implements ArticleNames
             <<<'SQL'
                 SELECT p.id, CASE WHEN t.prefixes_names THEN t.name || ' ' || p.name ELSE p.name END AS display_name
                 FROM product p
-                JOIN product_type t ON t.id = p.type_id
+                JOIN category t ON t.id = p.category_id
                 WHERE p.workspace_id = :workspace AND p.kind = 'article' AND p.id IN (:ids)
                 SQL,
             ['workspace' => $this->workspace->current()->id()->toRfc4122(), 'ids' => array_map(static fn (Ulid $id): string => $id->toRfc4122(), $productIds)],

@@ -22,7 +22,7 @@ final readonly class ValidateCollectionHandler
     {
         $created = 0;
         foreach ($this->designs->inCollection(Ulid::fromString($collectionId)) as $design) {
-            if ([] !== $design->pendingDeclinations()) {
+            if ([] !== $design->pendingRenditions()) {
                 $created += $this->production->produce($design);
             }
         }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Shared\Presentation\Api;
 
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -16,9 +16,9 @@ final class RefreshAfterWriteTest extends WebTestCase
     public function testAWriteAnswersWithTheRefreshedDataTheClientAskedFor(): void
     {
         $client = self::signedInClient();
-        $type = ProductTypesApi::create($client);
+        $category = CategoriesApi::create($client);
 
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => $type], ['HTTP_X_REFRESH' => '["/api/products","/login","/api/unknown"]']);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'categoryId' => $category], ['HTTP_X_REFRESH' => '["/api/products","/login","/api/unknown"]']);
 
         self::assertResponseStatusCodeSame(200);
         self::assertResponseHeaderSame('X-Refreshed', '1');
@@ -30,7 +30,7 @@ final class RefreshAfterWriteTest extends WebTestCase
     public function testAWriteWithoutContentAnswersNullData(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => ProductTypesApi::create($client)]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'categoryId' => CategoriesApi::create($client)]);
         $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
 
         $client->jsonRequest('DELETE', "/api/products/$product", server: ['HTTP_X_REFRESH' => '["/api/products"]']);
@@ -44,7 +44,7 @@ final class RefreshAfterWriteTest extends WebTestCase
     public function testAWriteWithoutRefreshRequestIsLeftAsIs(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => ProductTypesApi::create($client)]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'categoryId' => CategoriesApi::create($client)]);
         $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
 
         $client->jsonRequest('DELETE', "/api/products/$product");

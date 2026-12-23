@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Reference\Presentation\Api;
 
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -17,13 +17,13 @@ final class ReferenceFormatApiTest extends WebTestCase
     public function testChooseAFormatThenApplyItToExistingProducts(): void
     {
         $client = self::signedInClient();
-        $typeId = ProductTypesApi::create($client);
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => $typeId]);
+        $categoryId = CategoriesApi::create($client);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => $categoryId]);
         self::assertResponseStatusCodeSame(201);
 
         $client->jsonRequest('GET', '/api/references/formats');
         self::assertResponseIsSuccessful();
-        self::assertSame(['kind' => 'product', 'template' => '{type}-{name}', 'existing' => 1], array_intersect_key(Json::array(self::body($client), 2), array_flip(['kind', 'template', 'existing'])));
+        self::assertSame(['kind' => 'product', 'template' => '{category}-{name}', 'existing' => 1], array_intersect_key(Json::array(self::body($client), 2), array_flip(['kind', 'template', 'existing'])));
 
         $client->jsonRequest('GET', '/api/references/formats/product/preview?template='.rawurlencode('REF-{number:5}'));
         self::assertSame('REF-00001', Json::string(self::body($client), 'example'));

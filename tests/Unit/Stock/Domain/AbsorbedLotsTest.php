@@ -12,8 +12,8 @@ use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockLot;
 use App\Stock\Domain\StockLots;
 use App\Tests\Support\Costs;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
@@ -26,7 +26,7 @@ final class AbsorbedLotsTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->item = StockItem::open(Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()), 90), null);
+        $this->item = StockItem::open(Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get()), 90), null);
         $this->lots = new StockLots(new ArrayCollection());
     }
 
