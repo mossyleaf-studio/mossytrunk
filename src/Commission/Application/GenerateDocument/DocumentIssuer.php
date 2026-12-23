@@ -27,9 +27,15 @@ final readonly class DocumentIssuer
 
     public function issue(Commission $commission, DocumentKind $kind, DocumentSettings $settings, ?\DateTimeImmutable $day = null): IssuedNumber
     {
-        $replaces = DocumentKind::Invoice === $kind ? $this->replacedBy($commission) : null;
+        if (DocumentKind::Quote === $kind) {
+            $number = $this->documents->find($commission->id(), $kind)?->number();
 
-        return new IssuedNumber($settings->takeNumber($kind), $this->dayFrom(DocumentKind::Invoice === $kind ? $this->documents->lastInvoiceDay() : null, $day), $replaces);
+            return new IssuedNumber($number ?? $settings->takeNumber($kind), $this->dayFrom(null, $day));
+        }
+
+        $replaces = $this->replacedBy($commission);
+
+        return new IssuedNumber($settings->takeNumber($kind), $this->dayFrom($this->documents->lastInvoiceDay(), $day), $replaces);
     }
 
     public function reissue(CommissionDocument $invoice, ?\DateTimeImmutable $day): IssuedNumber

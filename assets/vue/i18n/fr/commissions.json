@@ -118,7 +118,7 @@
             "replaced": "Devis remplacé.",
             "removed": "Devis supprimé.",
             "generate": "Générer le devis",
-            "generateMessage": "Le devis généré prend la place du devis actuel, qui est effacé.",
+            "generateMessage": "Le devis généré prend la place du devis actuel, qui est effacé. S’il a été généré ici, son numéro est gardé.",
             "issuedOn": "Date du devis",
             "generated": "Devis généré."
         },
