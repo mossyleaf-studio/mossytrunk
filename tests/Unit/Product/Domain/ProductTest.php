@@ -227,6 +227,31 @@ final class ProductTest extends TestCase
         self::assertTrue($print->id()->equals($product->sellable(null)->categoryId));
     }
 
+    public function testAnArchivedVariantIsNotOfferedUntilRestoredAndFollowsRenamesAndRemovals(): void
+    {
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), TestCategory::get(), TestMoment::get(), ['Vert', 'Rouge']);
+
+        $product->archiveVariant('rouge', true);
+        $product->archiveVariant('Or', true);
+        self::assertSame([['Vert', 'Rouge'], ['Vert']], [$product->variants(), $product->activeVariants()]);
+        $product->renameVariant('Rouge', ' Brique ');
+        self::assertSame(['Vert'], $product->activeVariants());
+        $product->archiveVariant('BRIQUE', false);
+        self::assertSame(['Vert', 'Brique'], $product->activeVariants());
+
+        $product->archiveVariant('Brique', true);
+        $product->removeVariant('brique');
+        $product->addVariant('Brique');
+        self::assertSame(['Vert', 'Brique'], $product->activeVariants());
+
+        $product->archiveVariant('Brique', true);
+        $product->replaceVariants(['Vert', 'Brique']);
+        self::assertSame(['Vert'], $product->activeVariants());
+        $product->replaceVariants(['Vert']);
+        $product->addVariant('Brique');
+        self::assertSame(['Vert', 'Brique'], $product->activeVariants());
+    }
+
     public function testAProductIsArchivedAndRestored(): void
     {
         $product = Product::create(TestWorkspace::get(), 'STK-01', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Product\Application\Variants;
 
-use App\Design\Application\CategoryDesigns;
 use App\Discount\Application\DiscountTargetUpkeep;
 use App\Product\Domain\Category;
 use App\Product\Domain\Exception\VariantInUse;
@@ -16,7 +15,6 @@ final readonly class VariantUsage
 {
     public function __construct(
         private ProductRepository $products,
-        private CategoryDesigns $designs,
         private DiscountTargetUpkeep $discountTargets,
     ) {
     }
@@ -26,7 +24,6 @@ final readonly class VariantUsage
         $products = $this->products->ofCategory($category);
         $productIds = array_map(static fn (Product $product): Ulid => $product->id(), $products);
         $used = array_any($products, static fn (Product $product): bool => null !== $product->variantNamed($variant))
-            || $this->designs->usesVariant($category, $variant)
             || $this->discountTargets->usesVariant($category, $productIds, $variant);
 
         if ($used) {

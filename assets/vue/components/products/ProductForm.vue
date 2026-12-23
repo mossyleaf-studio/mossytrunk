@@ -14,6 +14,7 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import CategorySelect from './CategorySelect.vue';
 import VariantPicker from './VariantPicker.vue';
+import VariantsInput from './VariantsInput.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { useReferenceSuggestion } from '../../composables/useReferenceSuggestion.ts';
@@ -48,7 +49,8 @@ const { saving, errors, run } = useFormSubmit();
 
 const isEditing = computed(() => props.product !== null);
 const supply = computed(() => form.kind === 'supply');
-const { categories, variantsOf, allVariantsOf, load: loadCategories } = useCategories();
+const designVariants = computed(() => props.product?.designVariants ?? null);
+const { categories, load: loadCategories } = useCategories();
 const { suggestReference } = useReferenceSuggestion();
 const referenceSuggestion = useSuggestion(
     toRef(form, 'reference'),
@@ -76,14 +78,6 @@ watch(errors, (current) => {
 
 watch(() => props.kind, (kind) => {
     if (!isEditing.value) form.kind = kind;
-});
-
-const offeredBy = (categoryId, variant) => allVariantsOf(categoryId).some((offered) => offered.toLowerCase() === variant.toLowerCase());
-
-watch(() => form.categoryId, (categoryId, previous) => {
-    if (previous) {
-        form.variants = form.variants.filter((variant) => offeredBy(categoryId, variant));
-    }
 });
 
 function onSubmit() {
@@ -154,8 +148,9 @@ useFormDirty(dirty, () => form);
                         />
                     </FormField>
                 </FormRow>
-                <FormField as="group" :label="t('products.form.variants')" :error="errors.variants">
-                    <VariantPicker v-model="form.variants" :options="variantsOf(form.categoryId)" required :empty="form.categoryId ? null : t('products.variantPicker.chooseCategoryFirst')" />
+                <FormField as="group" :label="t('products.form.variants')" :error="errors.variants" :hint="designVariants?.length ? t('products.form.designVariantsHint') : null">
+                    <VariantPicker v-if="designVariants" v-model="form.variants" :options="designVariants" :empty="t('products.form.noDesignVariants')" />
+                    <VariantsInput v-else v-model="form.variants" />
                 </FormField>
             </FormSection>
 

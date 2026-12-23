@@ -51,6 +51,7 @@ use App\Product\Domain\Category;
 use App\Product\Domain\Product;
 use App\Product\Infrastructure\Persistence\Doctrine\DoctrineCategoryRepository;
 use App\Product\Infrastructure\Persistence\Doctrine\DoctrineProductRepository;
+use App\Product\Infrastructure\Persistence\Doctrine\DoctrineVariantHistory;
 use App\Purchasing\Infrastructure\Persistence\Doctrine\DoctrineSupplierOrderRepository;
 use App\Purchasing\Infrastructure\Persistence\Doctrine\DoctrineSupplierRepository;
 use App\Reference\Domain\ReferenceKind;
@@ -225,6 +226,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineStockRepository::byProduct' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockRepository::class)->byProduct()];
         yield 'DoctrineDesignCollectionRepository::byProduct' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineDesignCollectionRepository::class)->byProduct()];
         yield 'DoctrineDesignRepository::findByProduct' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignRepository::class)->findByProduct(self::ulid($w('declined')))];
+        yield 'DoctrineDesignRepository::declinedInto' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignRepository::class)->declinedInto([self::ulid($w('declined'))])];
         yield 'DoctrineDesignRepository::usingCategory' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignRepository::class)->usingCategory(self::reference($c, Category::class, $w('category')))];
         yield 'DoctrineDesignRepository::countDeclinedOn' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignRepository::class)->countDeclinedOn(self::reference($c, Format::class, $w('format')))];
         yield 'DoctrineServiceConnectionRepository::storedTokenExpiry' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineServiceConnectionRepository::class)->storedTokenExpiry(self::reference($c, ServiceConnection::class, $w('connection')))];
@@ -233,6 +235,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrinePlanningSettingsRepository::current' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrinePlanningSettingsRepository::class)->current()];
         yield 'DoctrineReleaseRepository::ofDesign' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineReleaseRepository::class)->ofDesign(self::ulid($w('design')))];
         yield 'DoctrineProductRepository::ofCategory' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductRepository::class)->ofCategory(self::reference($c, Category::class, $w('category')))];
+        yield 'DoctrineVariantHistory::holds' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineVariantHistory::class)->holds([self::ulid($w('tinted'))], 'or')];
         yield 'DoctrineCategoryRepository::codeExists' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCategoryRepository::class)->codeExists($w('categoryCode'))];
         yield 'DoctrineReferenceFormatRepository::of' => ['owner', static fn (ContainerInterface $c): mixed => 'A-{number}' === $c->get(DoctrineReferenceFormatRepository::class)->of(ReferenceKind::Order)->template()->value];
         yield 'DoctrineReferenceFormatRepository::shown' => ['sql', static fn (ContainerInterface $c): mixed => 'A-{number}' === $c->get(DoctrineReferenceFormatRepository::class)->shown(ReferenceKind::Order)->template()->value];

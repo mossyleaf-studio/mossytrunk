@@ -43,6 +43,6 @@ final class DesignRemovalTest extends TestCase
     {
         $sticker = Category::create(TestWorkspace::get(), 'Sticker', 'STI');
 
-        return Format::create(TestWorkspace::get(), 'Sticker brillant', $sticker, Money::cents(400), $sticker->offerVariants(['5 cm']), ['Détourage']);
+        return Format::create(TestWorkspace::get(), 'Sticker brillant', $sticker, Money::cents(400), ['Détourage']);
     }
 }

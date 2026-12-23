@@ -5,15 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import RenditionCard from './RenditionCard.vue';
 
 vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
-vi.mock('../../composables/useCategories.ts', () => ({
-    useCategories: () => ({ categories: ref([]), variantsOf: () => [] }),
-}));
 
 const rendition = (overrides = {}) => ({
     id: 'd1',
     productName: 'Aurore',
     sellingPrice: 500,
-    variants: ['S'],
     adaptations: ['Cadre'],
     doneAdaptations: [],
     ready: false,
@@ -32,7 +28,7 @@ const mountCard = async (submit = async () => {}, locked = false) => {
     current = ref(rendition());
     const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
     createApp({
-        render: () => h(TooltipProvider, null, () => h(RenditionCard, { rendition: current.value, submit, locked })),
+        render: () => h(TooltipProvider, null, () => h(RenditionCard, { rendition: current.value, submit, locked, variants: ['Vert', 'Rouge'] })),
     }).use(i18n).mount(host);
     await nextTick();
 };
@@ -127,7 +123,7 @@ describe('RenditionCard product line', () => {
         const line = host.querySelector('.rendition__line');
         expect(line.textContent).toContain('designs.rendition.becomes');
         expect(line.textContent).toContain('Aurore');
-        expect(line.textContent).toContain('S');
+        expect(line.textContent).toContain('Vert / Rouge');
         expect(host.querySelector('article').className).not.toContain('--ready');
         expect(nameInput()).toBeNull();
     });
@@ -139,10 +135,13 @@ describe('RenditionCard product line', () => {
         expect(nameInput().value).toBe('Aurore');
     });
 
-    it('cannot be edited once it is a product', async () => {
+    it('cannot be edited once it is a product, which owns its variants', async () => {
         await mountCard(undefined, true);
+        current.value = rendition({ productId: 'p1' });
+        await nextTick();
 
         expect(editButton()).toBeNull();
         expect(host.querySelector('.rendition__line').textContent).toContain('Aurore');
+        expect(host.querySelector('.rendition__line').textContent).not.toContain('Vert');
     });
 });

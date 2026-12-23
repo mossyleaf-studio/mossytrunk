@@ -74,7 +74,6 @@
         "withdrawProducedMessage": "« {product} » reste au catalogue, mais n'est plus rattaché à ce design.",
         "checklist": "Adaptations {name}",
         "noAdaptations": "Aucune adaptation demandée par ce format.",
-        "variants": "Variantes",
         "productName": "Nom du produit",
         "sellingPrice": "Prix de vente",
         "save": "Enregistrer la déclinaison",
@@ -94,7 +93,9 @@
         "notes": "Notes",
         "notesPlaceholder": "Idée, palette, références…",
         "start": "Commencer le design",
-        "save": "Enregistrer le design"
+        "save": "Enregistrer le design",
+        "variants": "Variantes",
+        "variantsHint": "Une par coloris ou dessin, par exemple vert et rouge."
     },
     "rows": {
         "empty": "Aucun design.",
@@ -114,7 +115,6 @@
         "namePlaceholder": "Tirage 15×15, Sticker mat…",
         "category": "Catégorie",
         "sellingPrice": "Prix de vente",
-        "variants": "Variantes proposées",
         "adaptations": "Adaptations à faire",
         "adaptationsHint": "À cocher sur chaque déclinaison.",
         "newAdaptation": "Nouvelle adaptation",
@@ -156,5 +156,14 @@
             "validated": "Aucun design sorti de l'atelier ici.",
             "all": "Aucun design ici."
         }
+    },
+    "variants": {
+        "title": "Variantes",
+        "hint": "Proposées sur tous les produits du design. Sans variante, chaque produit est unique.",
+        "added": "Variante « {variant} » ajoutée.",
+        "renamed": "Variante renommée en « {variant} ».",
+        "archived": "Variante « {variant} » archivée.",
+        "restored": "Variante « {variant} » désarchivée.",
+        "removed": "Variante « {variant} » retirée."
     }
 }

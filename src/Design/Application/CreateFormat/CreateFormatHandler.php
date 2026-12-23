@@ -28,7 +28,7 @@ final readonly class CreateFormatHandler
         $category = $this->categories->of($command->categoryId);
         $this->availability->assertNameFree($command->name);
 
-        $format = Format::create($this->workspace->current(), $command->name, $category, Money::cents($command->sellingPriceCents), $category->offerVariants($command->variants), $command->adaptations);
+        $format = Format::create($this->workspace->current(), $command->name, $category, Money::cents($command->sellingPriceCents), $command->adaptations);
         $this->formats->add($format);
         $this->transaction->saveChanges();
 

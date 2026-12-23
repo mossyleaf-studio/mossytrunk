@@ -320,15 +320,16 @@ final class ConventionSeasonStory extends Story
 
     private function designs(Category $sticker, Category $print, Product $moss, Event $upcoming): void
     {
-        $square = $this->format('Tirage 15×15', $print, 1_200, [], ['Recadrage carré', 'Fond perdu 3 mm', 'Profil couleur CMJN']);
-        $glossy = $this->format('Sticker brillant', $sticker, 400, [], ['Détourage', 'Contour de découpe']);
-        $this->format('Sticker mat', $sticker, 450, [], ['Détourage', 'Contour de découpe', 'Contraste renforcé']);
+        $square = $this->format('Tirage 15×15', $print, 1_200, ['Recadrage carré', 'Fond perdu 3 mm', 'Profil couleur CMJN']);
+        $glossy = $this->format('Sticker brillant', $sticker, 400, ['Détourage', 'Contour de découpe']);
+        $this->format('Sticker mat', $sticker, 450, ['Détourage', 'Contour de découpe', 'Contraste renforcé']);
 
         $undergrowth = $this->persisted(DesignCollection::start($this->workspace, 'Sous-bois', 'Collection d\'automne : champignons, lichens, fougères.'));
         $lichen = $this->persisted(Design::start($this->workspace, 'Lichen', new \DateTimeImmutable(), $undergrowth, 'Palette vert-de-gris, texture papier.'));
         $lichenPrint = $lichen->decline($square, new \DateTimeImmutable());
         $lichen->tick($lichenPrint->id(), 'Recadrage carré', true);
         $lichen->decline($glossy, new \DateTimeImmutable());
+        $lichen->declareVariants($lichen->variants()->with('Vert')->with('Ocre'));
         $cepe = $this->persisted(Design::start($this->workspace, 'Cèpe', new \DateTimeImmutable(), $undergrowth));
         $cepeSticker = $cepe->decline($glossy, new \DateTimeImmutable());
         $cepe->tick($cepeSticker->id(), 'Détourage', true);
@@ -346,16 +347,15 @@ final class ConventionSeasonStory extends Story
         $this->persisted(Release::ofCollection($this->workspace, $undergrowth->id(), null, $upcoming->id(), [$steps[0]->withDone(true), ...\array_slice($steps, 1)]));
 
         $this->persisted(Design::start($this->workspace, 'Héron', new \DateTimeImmutable(), null, 'Idée de la brocante de Lyon.'))->workOn(false);
-        $this->persisted(Design::start($this->workspace, $moss->name(), new \DateTimeImmutable(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $glossy->category()->offerVariants($moss->variants()), new \DateTimeImmutable('-30 days'));
+        $this->persisted(Design::start($this->workspace, $moss->name(), new \DateTimeImmutable(), $undergrowth))->adopt($glossy, $moss->id(), $moss->name(), $moss->sellingPrice(), $moss->variants(), new \DateTimeImmutable('-30 days'));
     }
 
     /**
-     * @param list<string> $variants
      * @param list<string> $adaptations
      */
-    private function format(string $name, Category $category, int $selling, array $variants, array $adaptations): Format
+    private function format(string $name, Category $category, int $selling, array $adaptations): Format
     {
-        return $this->persisted(Format::create($this->workspace, $name, $category, Money::cents($selling), $category->offerVariants($variants), $adaptations));
+        return $this->persisted(Format::create($this->workspace, $name, $category, Money::cents($selling), $adaptations));
     }
 
     /**

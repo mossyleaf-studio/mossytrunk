@@ -39,7 +39,7 @@ final readonly class GetProductHandler
         $design = $this->designs->of($product->id());
 
         return new ProductDetailView(
-            ProductView::fromProduct($product, $year, $this->sales->ofProduct($product->id(), DateRange::year($year)), ProductStock::of($product, $stockItems, $this->thresholds->of($product->id())), $design?->collection),
+            ProductView::fromProduct($product, $year, $this->sales->ofProduct($product->id(), DateRange::year($year)), ProductStock::of($product, $stockItems, $this->thresholds->of($product->id())), $design?->collection, $design?->variants),
             $this->sales->ofProduct($product->id())->quantity ?? 0,
             $this->movements->of($product, $stockItems),
             array_reverse(array_map(static fn (SellingPriceChange $change): array => [

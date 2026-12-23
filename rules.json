@@ -218,18 +218,10 @@
             "reason": "a design's renditions change only through Renditions, built per call over the mapped collection"
         },
         {
-            "file": "src/Design/Domain/Rendition.php",
-            "props": ["variants"],
-            "writers": ["adjust", "renameVariant"],
-            "mustCall": "variantSet",
-            "reason": "a rendition's variants change only through ProductVariants, which refuses empty and duplicate labels"
-        },
-        {
             "file": "src/Product/Domain/Product.php",
             "props": ["variants"],
-            "writers": ["addVariant", "removeVariant", "renameVariant", "replaceVariants"],
-            "mustCall": "variantSet",
-            "reason": "a product's variants change only through ProductVariants, which refuses empty and duplicate labels"
+            "writers": ["__construct", "addVariant", "removeVariant", "renameVariant", "replaceVariants", "archiveVariant"],
+            "reason": "a product's variants change only through ProductVariants, which refuses empty and duplicate labels and keeps the archived ones among the variants"
         },
         {
             "file": "src/Product/Domain/Category.php",
@@ -245,19 +237,19 @@
         "src/Order/Domain/Order.php": 338,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 70,
-        "src/Product/Domain/Product.php": 289,
+        "src/Product/Domain/Product.php": 284,
         "tests/Functional/Integration/Presentation/Api/ServicesApiTest.php": 452,
         "tests/Functional/Order/Presentation/Api/OrderApiTest.php": 331,
         "tests/Functional/Planning/Application/PlanningUseCasesTest.php": 456,
         "tests/Functional/Planning/Application/RestockUseCasesTest.php": 418,
         "tests/Functional/Shared/Presentation/Api/QueryCountTest.php": 447,
-        "tests/Unit/Design/Domain/DesignTest.php": 343,
+        "tests/Unit/Design/Domain/DesignTest.php": 306,
         "tests/Unit/Discount/Domain/DiscountRuleTest.php": 481,
         "tests/Unit/Order/Domain/OrderTest.php": 740,
         "tests/Unit/Purchasing/Domain/SupplierOrderTest.php": 533,
         "tests/Unit/Stock/Domain/StockCheckTest.php": 499,
         "tests/Unit/Stock/Domain/StockItemTest.php": 523,
-        "tests/test_rules.py": 1529
+        "tests/test_rules.py": 1527
     },
     "claudeMdMaxBytes": 20000,
     "fileLimitReasons": {
@@ -269,7 +261,7 @@
         "src/Purchasing/Domain/SupplierOrderMerge.php": ["supplier", "status", "exchangeRate"]
     },
     "bareStrings": {
-        "variant": 45
+        "variant": 42
     },
     "spacingScale": {
         "assets/vue/components/dashboard/BestSellers.vue": 1,
@@ -326,6 +318,8 @@
         "DbalPublicationLock::acquire": "takes an advisory lock keyed on the current workspace, it reads no data"
     },
     "layeredRefusals": {
+        "VariantNotInDesign": "product edit, batch edit and variant move each go through the check before writing",
+        "VariantSoldOrStocked": "the use case proves the stock item and the order line are found in the database",
         "AdaptationsPending": "a refused validation leaves the design in progress and creates no product",
         "ChannelNameTaken": "the handler looks the name up among the channels of the workspace",
         "DiscountNotRunning": "the handler loads the rule and judges it on today's date",
@@ -357,7 +351,6 @@
         "UnknownReferenceToken": "the preview checks the typed template before saving anything",
         "UnknownSalesService": "the handler checks the service against the registered connectors",
         "UnknownVariant": "moving a variant loads the product and refuses one it does not have",
-        "VariantChoiceMissing": "a batch changing the type saves once the variant is added",
         "VariantInUse": "the handler gathers the variants still used by products, formats and discounts",
         "WorkspaceNameTaken": "sign-in looks the workspace up and a refusal changes no user"
     },
@@ -365,7 +358,7 @@
         "CostLabelTooLong": 2,
         "DiscountNotValidOn": 2,
         "DuplicateCategoryVariant": 2,
-        "DuplicateVariant": 3,
+        "DuplicateVariant": 2,
         "EmptyOrder": 2,
         "EmptyReference": 4,
         "EmptyStepLabel": 2,
@@ -538,23 +531,9 @@
         },
         {
             "method": "offerVariants",
-            "allowed": [
-                "src/Product/Application/*",
-                "src/Design/Application/UpdateFormat/UpdateFormatHandler.php",
-                "src/Design/Application/CreateFormat/CreateFormatHandler.php",
-                "src/Design/Application/DesignProduct/DesignProductHandler.php",
-                "src/Design/Application/AttachProductToDesign/AttachProductToDesignHandler.php",
-                "src/Design/Application/AdjustRendition/AdjustRenditionHandler.php",
-                "fixtures/*",
-                "tests/*"
-            ],
+            "allowed": ["src/Product/Application/*", "fixtures/*", "tests/*"],
             "reason": "offering variants to a type writes another aggregate than the one a handler changes: do it in a use case before that change",
             "allowReasons": {
-                "src/Design/Application/UpdateFormat/UpdateFormatHandler.php": "the format's variants are offered to its type before describe(), as #100 moved it out of Design",
-                "src/Design/Application/CreateFormat/CreateFormatHandler.php": "the format's variants are offered to its type before it is created",
-                "src/Design/Application/DesignProduct/DesignProductHandler.php": "the product's variants are offered to the format's type before the design adopts them",
-                "src/Design/Application/AttachProductToDesign/AttachProductToDesignHandler.php": "the product's variants are offered to the format's type before the design adopts them",
-                "src/Design/Application/AdjustRendition/AdjustRenditionHandler.php": "the rendition's variants are offered to the format's type before they are set",
                 "fixtures/*": "mock data builds products and formats outside any use case"
             }
         },
@@ -1196,7 +1175,7 @@
             "pattern": "public function (?!__construct)\\w+\\([^)]*\\bstring \\$(?:reference|label)\\b",
             "reason": "a reference or a cost label crosses the Domain as a Reference or a CostLabel, which trim and refuse the empty and the too long: a raw string here is a lookup or free text that is not a reference",
             "allow": [
-                "src/Design/Domain/Renditions.php",
+                "src/Design/Domain/DesignVariants.php",
                 "src/Discount/Domain/DiscountConditions.php",
                 "src/Event/Domain/Event.php",
                 "src/Event/Domain/Expense.php",
@@ -1204,6 +1183,7 @@
                 "src/Order/Domain/OrderDiscountDesk.php",
                 "src/Order/Domain/OrderRepository.php",
                 "src/Planning/Domain/Release.php",
+                "src/Product/Domain/Product.php",
                 "src/Product/Domain/ProductRepository.php",
                 "src/Product/Domain/ProductVariants.php",
                 "src/Product/Domain/CategoryVariants.php",
@@ -1212,7 +1192,7 @@
                 "src/Sales/Domain/SalesChannel.php"
             ],
             "allowReasons": {
-                "src/Design/Domain/Renditions.php": "a question about a variant label, nothing is stored",
+                "src/Design/Domain/DesignVariants.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
                 "src/Discount/Domain/DiscountConditions.php": "a question about a variant label, nothing is stored",
                 "src/Event/Domain/Event.php": "an expense or donation label is free text of the organiser, trimmed and kept by Expense and Donation",
                 "src/Event/Domain/Expense.php": "an expense label is free text of the organiser, trimmed and required inside",
@@ -1220,6 +1200,7 @@
                 "src/Order/Domain/OrderDiscountDesk.php": "the label of a discount settled from the remote charge, a name kept in an applied discount",
                 "src/Order/Domain/OrderRepository.php": "a lookup, nothing is stored",
                 "src/Planning/Domain/Release.php": "ticks the step the user names, nothing is stored",
+                "src/Product/Domain/Product.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
                 "src/Product/Domain/ProductRepository.php": "a lookup, nothing is stored",
                 "src/Product/Domain/ProductVariants.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
                 "src/Product/Domain/CategoryVariants.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
@@ -1294,16 +1275,12 @@
                 "src/Design/Domain/Rendition.php",
                 "src/Design/Domain/Renditions.php",
                 "src/Discount/Domain/DiscountTrigger.php",
-                "src/Product/Domain/Product.php",
-                "src/Product/Domain/ProductVariants.php",
                 "src/Purchasing/Domain/SupplierOrderMerge.php"
             ],
             "allowReasons": {
                 "src/Design/Domain/Rendition.php": "called by Design::validate() on each rendition it owns: only the aggregate reaches a Rendition, so a handler cannot skip it",
                 "src/Design/Domain/Renditions.php": "called by Design on the rendition set it owns (assertDistinctNames before validating, assertNotDeclinedOn before declining or adopting): no handler holds a Renditions",
                 "src/Discount/Domain/DiscountTrigger.php": "called by DiscountRule on the trigger it owns: no handler holds a DiscountTrigger",
-                "src/Product/Domain/Product.php": "the product handlers (create, update, batch update) still call assertVariantChosen before persisting: folding it into the mutating methods is not part of #161",
-                "src/Product/Domain/ProductVariants.php": "called by Product::assertVariantChosen on the variants it owns: no handler holds a ProductVariants",
                 "src/Purchasing/Domain/SupplierOrderMerge.php": "called by SupplierOrder::absorb, which builds the merge itself: no handler holds a SupplierOrderMerge"
             }
         },

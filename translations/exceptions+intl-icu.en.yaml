@@ -28,6 +28,8 @@ conflict:
     product_stock_setting_product: 'This product already has a stock setting.'
     reference_format_workspace_kind: 'A reference format already exists for this kind of item.'
 design:
+    duplicate_variant: 'The variant “{variant}” already exists for this design.'
+    unknown_variant: '“{variant}” is not a variant of the design “{design}”.'
     format_in_use: 'The format “{name}” is still used by {designs, plural, one {# design} other {# designs}}: withdraw the renditions in this format first.'
     adjustments_pending: '“{name}” still has {count, plural, one {# adjustment} other {# adjustments}} to do: check them once done, then release the design from the workshop.'
     already_declined: 'This design already has a rendition in “{format}”.'
@@ -146,7 +148,8 @@ planning:
     unknown_step: 'Unknown step “{step}”.'
 product:
     category_still_used: 'The category “{category}” is still used by {products, plural, =0 {no product} one {# product} other {# products}} and {formats, plural, =0 {no format} one {# format} other {# formats}}: change their category, or archive it instead.'
-    variant_choice_missing: '“{product}” needs at least one variant of the category “{category}”.'
+    variant_not_in_design: '“{variant}” is not a variant of the design “{design}”: add it to the design first.'
+    variant_sold_or_stocked: 'The variant “{variant}” has already been sold, ordered or stocked: archive it instead.'
     unknown_category_variant: '“{variant}” is not a variant of the category “{category}”.'
     duplicate_category_variant: 'The variant “{variant}” already exists for this category.'
     variant_in_use: 'The variant “{variant}” is still used by products, formats or discounts: remove it from them first.'

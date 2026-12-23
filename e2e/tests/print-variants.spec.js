@@ -1,84 +1,67 @@
 import { test, expect } from './support/test.js';
-import { choose } from './support/select.js';
-import { condition, pickTarget } from './support/discount.js';
-import { fillDate } from './support/date.js';
+import { rowAction } from './support/rowActions.js';
 import { unique } from './support/unique.js';
-import { createEvent, createCategory } from './support/api.js';
+import { createCategory, restock } from './support/api.js';
 
-test('a design drops A4 from its Print rendition, and a discount on A3 prints only applies to A3 lines', async ({ page, request }) => {
-    const printCategory = await createCategory(request, unique('Print'), { variants: ['A5', 'A4', 'A3'] });
-    const format = unique('Tirage');
+test('a design declares its variants, each format makes its own product, and the design page changes them all', async ({ page, request }) => {
+    const print = await createCategory(request, unique('Print'));
     const design = unique('Clairière');
-    const rule = unique('10 % sur les prints A3');
-    const event = await createEvent(request);
+    const [large, square] = [unique('Tirage A3'), unique('Tirage 15×15')];
+    for (const name of [large, square]) {
+        expect((await request.post('/api/formats', { data: { name, categoryId: print.id, sellingPrice: 2_000, adaptations: [] } })).status()).toBe(201);
+    }
+    const productsOfDesign = async () => (await (await request.get('/api/products')).json()).filter((product) => product.name.startsWith(design));
 
     await page.goto('/designs');
-    await page.getByRole('button', { name: 'Formats' }).click();
-    const formats = page.getByRole('dialog', { name: 'Formats' });
-    await formats.getByLabel('Nom du format').fill(format);
-    await choose(page, formats.getByRole('combobox', { name: 'Catégorie', exact: true }), printCategory.name);
-    await formats.getByLabel('Prix de vente').fill('20');
-    const offered = formats.getByRole('group', { name: 'Variantes proposées' });
-    for (const variant of ['A5', 'A4', 'A3']) {
-        await offered.getByRole('button', { name: variant, exact: true }).click();
-    }
-    await formats.getByRole('button', { name: 'Ajouter le format' }).click();
-    await expect(formats.getByRole('listitem').filter({ hasText: format })).toContainText('A5, A4, A3');
-    await formats.getByRole('button', { name: 'Fermer' }).click();
-
     await page.getByRole('button', { name: 'Nouveau design' }).click();
     const designForm = page.getByRole('dialog', { name: 'Nouveau design' }).locator('form');
     await designForm.getByLabel('Nom du design').fill(design);
-    await designForm.getByRole('button', { name: format }).click();
+    await designForm.getByRole('button', { name: large }).click();
+    await designForm.getByRole('button', { name: square }).click();
+    for (const variant of ['Vert', 'Rouge']) {
+        await designForm.getByLabel('Nouvelle variante').fill(variant);
+        await designForm.getByLabel('Nouvelle variante').press('Enter');
+    }
     await designForm.getByRole('button', { name: 'Commencer le design' }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: design })).toBeVisible();
-    const card = page.getByRole('article', { name: format });
-    await card.getByRole('button', { name: /Modifier le produit/ }).click();
-    const a4 = card.getByRole('button', { name: 'A4', exact: true });
-    await expect(a4).toHaveAttribute('aria-pressed', 'true');
-    await a4.click();
-    await expect(a4).toHaveAttribute('aria-pressed', 'false');
-    await card.getByRole('button', { name: 'Enregistrer la déclinaison' }).click();
-    await expect(page.getByTestId('toast').last()).toContainText(`Déclinaison « ${format} » enregistrée.`);
-
+    await expect(page.getByRole('article', { name: large })).toContainText('Vert / Rouge');
     await page.getByRole('button', { name: "Sortir de l'atelier" }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Créer 1 produit' }).click();
-    await expect(page.getByTestId('toast').last()).toContainText('1 produit créé');
-    await expect(card).toContainText('A5 / A3');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Créer 2 produits' }).click();
+    await expect(page.getByTestId('toast').last()).toContainText('2 produits créés');
+    expect((await productsOfDesign()).map((product) => [product.name, product.variants]).sort()).toEqual([
+        [`${design} ${square}`, ['Vert', 'Rouge']],
+        [`${design} ${large}`, ['Vert', 'Rouge']],
+    ]);
 
-    const product = (await (await request.get('/api/products')).json()).find((candidate) => candidate.name === design);
-    expect(product.categoryId).toBe(printCategory.id);
-    expect(product.variants).toEqual(['A5', 'A3']);
-
-    await page.goto('/discounts');
-    await page.getByRole('button', { name: 'Nouvelle remise' }).click();
-    const ruleForm = page.getByRole('dialog', { name: 'Nouvelle remise' }).locator('form');
-    await ruleForm.getByLabel('Nom').fill(rule);
-    await pickTarget(page, condition(ruleForm, 1), printCategory.name);
-    await condition(ruleForm, 1).getByRole('button', { name: `Préciser ${printCategory.name}` }).click();
-    await page.getByRole('dialog', { name: `Préciser ${printCategory.name}` }).getByRole('button', { name: 'A3', exact: true }).click();
-    await page.keyboard.press('Escape');
-    await expect(condition(ruleForm, 1)).toContainText(`${printCategory.name} · A3`);
-    await ruleForm.getByRole('group', { name: 'Type d\'action' }).getByRole('button', { name: 'Remise en %' }).click();
-    await ruleForm.getByRole('spinbutton', { name: 'Pourcentage' }).fill('10');
-    await ruleForm.getByRole('spinbutton', { name: 'Pourcentage' }).press('Tab');
-    await expect(ruleForm.getByTestId('discount-rule-pricing')).toContainText('20,00');
-    await expect(ruleForm.getByTestId('discount-rule-pricing')).toContainText('économie 2,00');
-    await ruleForm.getByRole('button', { name: 'Créer la remise' }).click();
-    await expect(page.getByTestId(`discount-rule-${rule}`)).toContainText(`1 × ${printCategory.name} · A3`);
-    await expect(page.getByTestId(`discount-rule-${rule}`)).toContainText('−10 %');
-
-    await page.goto('/orders');
-    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
-    const orderForm = page.getByRole('dialog', { name: 'Nouvelle commande' }).locator('form');
-    await fillDate(orderForm.getByRole('group', { name: 'Date', exact: true }), `${event.startDate}T14:30`);
-    for (const variant of ['A3', 'A5']) {
-        await choose(page, orderForm.getByRole('combobox', { name: 'Produit' }), `${product.displayName} — 20,00 €`);
-        await orderForm.getByRole('group', { name: 'Variante' }).getByRole('button', { name: variant, exact: true }).click();
-        await orderForm.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    const variants = page.getByRole('region', { name: 'Variantes' });
+    await variants.getByLabel('Nouvelle variante').fill('Bleu');
+    await variants.getByLabel('Nouvelle variante').press('Enter');
+    await expect(page.getByTestId('toast').last()).toContainText('Variante « Bleu » ajoutée.');
+    await variants.getByRole('button', { name: 'Renommer Vert' }).click();
+    await variants.getByRole('textbox', { name: 'Nouveau nom de Vert' }).fill('Sapin');
+    await variants.getByRole('textbox', { name: 'Nouveau nom de Vert' }).press('Enter');
+    await expect(page.getByTestId('toast').last()).toContainText('Variante renommée en « Sapin ».');
+    await variants.getByRole('button', { name: 'Archiver Rouge' }).click();
+    await expect(page.getByTestId('toast').last()).toContainText('Variante « Rouge » archivée.');
+    await expect(variants.getByRole('button', { name: 'Désarchiver Rouge' })).toBeVisible();
+    for (const product of await productsOfDesign()) {
+        expect([product.variants, product.activeVariants]).toEqual([['Sapin', 'Rouge', 'Bleu'], ['Sapin', 'Bleu']]);
     }
 
-    await expect(orderForm.getByText(rule)).toBeVisible();
-    await expect(orderForm.getByTestId('order-form-total')).toHaveText(/38,00/);
+    const [stocked] = await productsOfDesign();
+    await restock(request, stocked, { variant: 'Sapin', quantity: 3, totalPaid: 900 });
+    await variants.getByRole('button', { name: 'Retirer Sapin' }).click();
+    await expect(variants.getByRole('alert')).toContainText('archivez-la plutôt');
+    await variants.getByRole('button', { name: 'Retirer Bleu' }).click();
+    await expect(page.getByTestId('toast').last()).toContainText('Variante « Bleu » retirée.');
+    await expect(variants.getByRole('button', { name: 'Retirer Bleu' })).toHaveCount(0);
+
+    await page.goto('/products');
+    await page.getByLabel('Rechercher un produit').fill(stocked.name);
+    await rowAction(page, stocked.displayName, 'Modifier');
+    const edit = page.getByRole('dialog', { name: 'Modifier le produit' });
+    await expect(edit.getByText('Les variantes viennent du design')).toBeVisible();
+    await expect(edit.getByRole('button', { name: 'Rouge', exact: true })).toHaveAttribute('data-state', 'on');
+    await expect(edit.getByLabel('Nouvelle variante')).toHaveCount(0);
 });

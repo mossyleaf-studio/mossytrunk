@@ -30,7 +30,6 @@ final readonly class ProductBatchPatch
             $this->offered->classify($product, $this->category);
         }
         $this->changeVariants($product);
-        $product->assertVariantChosen();
     }
 
     private function changeVariants(Product $product): void
@@ -40,6 +39,7 @@ final readonly class ProductBatchPatch
         }
         foreach ($this->command->addVariants as $variant) {
             if (null === $product->variantNamed(trim($variant))) {
+                $product->category()->unarchiveVariants([$variant]);
                 $this->offered->add($product, $variant);
             }
         }

@@ -28,6 +28,8 @@ conflict:
     product_stock_setting_product: 'Ce produit a déjà un réglage de stock.'
     reference_format_workspace_kind: 'Un format de référence existe déjà pour ce type d''élément.'
 design:
+    duplicate_variant: 'La variante « {variant} » existe déjà pour ce design.'
+    unknown_variant: '« {variant} » n''est pas une variante du design « {design} ».'
     format_in_use: 'Le format « {name} » sert encore à {designs, plural, one {# design} other {# designs}} : retirez d''abord ses déclinaisons.'
     adjustments_pending: '« {name} » a encore {count, plural, one {# adaptation} other {# adaptations}} à faire : cochez-les une fois faites, puis sortez le design de l''atelier.'
     already_declined: 'Ce design est déjà décliné en « {format} ».'
@@ -146,7 +148,8 @@ planning:
     unknown_step: 'Étape inconnue « {step} ».'
 product:
     category_still_used: 'La catégorie « {category} » est encore utilisée par {products, plural, =0 {aucun produit} one {# produit} other {# produits}} et {formats, plural, =0 {aucun format} one {# format} other {# formats}} : changez leur catégorie, ou archivez-la plutôt.'
-    variant_choice_missing: '« {product} » doit avoir au moins une variante de la catégorie « {category} ».'
+    variant_not_in_design: '« {variant} » n''est pas une variante du design « {design} » : ajoutez-la d''abord au design.'
+    variant_sold_or_stocked: 'La variante « {variant} » a déjà été vendue, commandée ou mise en réserve : archivez-la plutôt.'
     unknown_category_variant: '« {variant} » n''est pas une variante de la catégorie « {category} ».'
     duplicate_category_variant: 'La variante « {variant} » existe déjà pour cette catégorie.'
     variant_in_use: 'La variante « {variant} » est encore utilisée par des produits, formats ou remises : retirez-la d''abord de ceux-ci.'
