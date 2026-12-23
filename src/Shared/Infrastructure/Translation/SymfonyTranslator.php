@@ -13,8 +13,8 @@ final readonly class SymfonyTranslator implements Translator
     {
     }
 
-    public function trans(string $key, array $parameters = []): string
+    public function trans(string $key, array $parameters = [], ?string $locale = null): string
     {
-        return $this->translator->trans($key, $parameters, 'messages');
+        return $this->translator->trans($key, $parameters, 'messages', $locale);
     }
 }

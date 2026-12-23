@@ -73,3 +73,7 @@ commission:
         first_line: 'Création de l’affiche'
         first_line_details: "Trois esquisses au choix\nFichier prêt à imprimer"
         second_line: 'Tirage A3'
+mossydew:
+    owner:
+        collection: 'Collection {name}'
+        design: 'Design {name}'

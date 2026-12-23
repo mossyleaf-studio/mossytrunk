@@ -14,7 +14,7 @@ describe('SettingsSections', () => {
     it('links the sections of the page, moves focus to the one clicked and ends on the changelog', async () => {
         host = document.createElement('div');
         document.body.append(host);
-        ['services', 'references', 'planning', 'contributions', 'documents', 'appearance', 'display'].forEach((id) => {
+        ['services', 'references', 'planning', 'mossydew', 'contributions', 'documents', 'appearance', 'display'].forEach((id) => {
             const section = document.createElement('section');
             section.id = id;
             section.tabIndex = -1;
@@ -28,8 +28,8 @@ describe('SettingsSections', () => {
         await nextTick();
 
         const links = [...nav.querySelectorAll('a')];
-        expect(links.map((link) => link.textContent.trim())).toEqual(['Services connectés', 'Références', 'Planning', 'Cotisations', 'Devis et factures', 'Apparence', 'Affichage', 'Nouveautés']);
-        expect(links.map((link) => link.getAttribute('href'))).toEqual(['#services', '#references', '#planning', '#contributions', '#documents', '#appearance', '#display', '/settings/changelog']);
+        expect(links.map((link) => link.textContent.trim())).toEqual(['Services connectés', 'Références', 'Planning', 'MossyDew', 'Cotisations', 'Devis et factures', 'Apparence', 'Affichage', 'Nouveautés']);
+        expect(links.map((link) => link.getAttribute('href'))).toEqual(['#services', '#references', '#planning', '#mossydew', '#contributions', '#documents', '#appearance', '#display', '/settings/changelog']);
 
         links[1].click();
         expect(document.activeElement).toBe(host.querySelector('#references'));

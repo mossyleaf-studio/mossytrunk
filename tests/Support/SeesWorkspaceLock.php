@@ -9,11 +9,12 @@ use Doctrine\DBAL\DriverManager;
 
 trait SeesWorkspaceLock
 {
-    private static function anotherSessionCanTake(string $workspace): bool
+    private static function anotherSession(): Connection
     {
         $params = self::getContainer()->get(Connection::class)->getParams();
         $text = static fn (string $key): string => \is_scalar($params[$key] ?? null) ? (string) $params[$key] : '';
-        $other = DriverManager::getConnection([
+
+        return DriverManager::getConnection([
             'driver' => 'pdo_pgsql',
             'host' => $text('host'),
             'port' => (int) $text('port'),
@@ -21,6 +22,11 @@ trait SeesWorkspaceLock
             'password' => $text('password'),
             'dbname' => $text('dbname'),
         ]);
+    }
+
+    private static function anotherSessionCanTake(string $workspace): bool
+    {
+        $other = self::anotherSession();
         $other->beginTransaction();
         $taken = $other->fetchOne('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))', [$workspace]);
         $other->rollBack();

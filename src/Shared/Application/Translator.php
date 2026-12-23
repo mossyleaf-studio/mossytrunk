@@ -9,5 +9,5 @@ interface Translator
     /**
      * @param array<string, string|int> $parameters
      */
-    public function trans(string $key, array $parameters = []): string;
+    public function trans(string $key, array $parameters = [], ?string $locale = null): string;
 }

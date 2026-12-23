@@ -1,4 +1,4 @@
-export default async ({ page, shot }) => {
+export default async ({ page, shot, widths }) => {
     page.setDefaultTimeout(30000);
     const check = (condition, message) => {
         if (!condition) throw new Error(message);
@@ -112,6 +112,13 @@ export default async ({ page, shot }) => {
     check(new URL(page.url()).pathname === '/settings', 'left the settings with an unsaved margin');
     await setMargin(original);
     console.log('proof: an unsaved planning margin asks before leaving, and stays when refused');
+
+    const mossyDew = page.getByRole('region', { name: 'MossyDew', exact: true });
+    await mossyDew.getByLabel('Jeton d’accès').waitFor();
+    await mossyDew.getByRole('button', { name: 'Relier MossyDew' }).waitFor();
+    await mossyDew.scrollIntoViewIfNeeded();
+    await widths('settings-mossydew');
+    console.log('proof: the MossyDew card asks for a token; nothing is typed, so nothing is sent to MossyDew');
 
     const contributions = page.locator('#contributions');
     const thisYear = new Date().getFullYear();

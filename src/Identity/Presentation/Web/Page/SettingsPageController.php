@@ -23,6 +23,6 @@ final readonly class SettingsPageController
     {
         $items = array_map(static fn (ServiceConnection $connection): string => "/api/services/{$connection->service()}/items", $this->connections->all());
 
-        return $this->page->render('SettingsPage', 'settings', preload: ['/api/services', '/api/references/formats', '/api/products', '/api/planning-settings', '/api/accounting/contribution-rates', ...$items]);
+        return $this->page->render('SettingsPage', 'settings', preload: ['/api/services', '/api/references/formats', '/api/products', '/api/planning-settings', '/api/mossydew', '/api/accounting/contribution-rates', ...$items]);
     }
 }

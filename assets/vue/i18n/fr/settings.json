@@ -35,6 +35,32 @@
             "unavailable": "Complétez d'abord les accès de {label}."
         }
     },
+    "mossydew": {
+        "title": "MossyDew",
+        "intro": "Retrouvez les étapes de votre planning comme tâches dans votre MossyDew. La liaison est la vôtre : les autres personnes de l’atelier ne la voient pas.",
+        "token": "Jeton d’accès",
+        "tokenHint": "Dans MossyDew, Réglages › Accès API, ajoutez un jeton et collez-le ici.",
+        "connect": "Relier MossyDew",
+        "linked": "MossyDew relié.",
+        "project": "Projet",
+        "projectHint": "Les étapes à faire y deviennent des tâches.",
+        "projectChosen": "Projet MossyDew enregistré.",
+        "loadingProjects": "Chargement des projets…",
+        "noProject": "Créez d’abord un projet dans MossyDew.",
+        "syncedAt": "Dernière synchronisation : {date}",
+        "neverSynced": "Pas encore synchronisé.",
+        "failed": "Erreur",
+        "errors": {
+            "unreachable": "MossyDew est injoignable : la synchronisation reprendra au prochain changement.",
+            "refused": "MossyDew refuse le jeton : déconnectez, puis reliez avec un nouveau jeton du même nom.",
+            "rejected": "MossyDew a refusé une demande : vérifiez que le projet existe encore et que les tâches terminées ici n’ont plus de sous-tâche à faire.",
+            "failed": "La synchronisation a échoué : elle sera retentée au prochain changement."
+        },
+        "disconnect": "Déconnecter",
+        "disconnectTitle": "Déconnecter MossyDew ?",
+        "disconnectMessage": "Les tâches restent dans MossyDew. Pour les retrouver en reliant à nouveau, donnez au nouveau jeton le même nom.",
+        "disconnected": "MossyDew déconnecté."
+    },
     "planning": {
         "title": "Planning",
         "intro": "Vos étapes de sortie et la marge que vous gardez avant chaque événement.",

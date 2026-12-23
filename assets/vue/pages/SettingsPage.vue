@@ -9,6 +9,7 @@ import ConnectedServicesSettings from '../components/settings/ConnectedServicesS
 import ReferenceFormats from '../components/settings/ReferenceFormats.vue';
 import ReferenceFormatForm from '../components/settings/ReferenceFormatForm.vue';
 import PlanningSettingsForm from '../components/settings/PlanningSettingsForm.vue';
+import MossyDewSettings from '../components/settings/MossyDewSettings.vue';
 import ContributionRatesForm from '../components/settings/ContributionRatesForm.vue';
 import SettingsSections from '../components/settings/SettingsSections.vue';
 import DocumentSettingsForm from '../components/settings/DocumentSettingsForm.vue';
@@ -85,6 +86,9 @@ onMounted(reload);
                             @saved="planningSaved(t('settings.planning.saved'))"
                         />
                     </BaseCard>
+                </div>
+                <div id="mossydew" class="settings-page__section" tabindex="-1">
+                    <MossyDewSettings />
                 </div>
                 <div id="contributions" class="settings-page__section" tabindex="-1">
                     <BaseCard :title="t('settings.contributions.title')">

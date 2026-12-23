@@ -5,6 +5,8 @@ accounting:
     year_not_over: 'The year {year} is not over: it cannot be declared yet.'
 conflict:
     generic: 'This item already exists: reload the page and try again.'
+    mossydew_link_user: 'MossyDew has just been linked: reload the page.'
+    mossydew_task_step: 'This task has just been created: try again.'
     urssaf_declaration_workspace_period: 'This period has already been declared.'
     artist_author_declaration_workspace_year: 'This year has already been declared.'
     order_workspace_reference: 'Another order already uses this reference: try again.'
@@ -128,6 +130,9 @@ order:
     outside_event: 'The order date ({date, date, medium}, {date, time, short}) must fall within the dates of the event “{event}”.'
     split_worth_less: 'The chosen products are worth {worth, number, ::currency/EUR}, less than the {paid, number, ::currency/EUR} paid for “{label}”: add more or choose others.'
 planning:
+    mossydew_refused: 'MossyDew refuses the token: create a new token with the same name in MossyDew, then disconnect and link again.'
+    mossydew_rejected: 'MossyDew rejected the request.'
+    mossydew_unreachable: 'MossyDew cannot be reached: try again later.'
     day_and_event: 'Choose a date or an event, not both.'
     day_or_event_missing: 'Choose a date or an event.'
     duplicate_step_label: 'The step “{step}” is listed twice.'
