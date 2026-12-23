@@ -79,9 +79,14 @@ class Release
         $this->steps = StepList::clean($steps);
     }
 
+    public function hasStep(string $label): bool
+    {
+        return \in_array($label, array_column($this->steps, 'label'), true);
+    }
+
     public function tick(string $label, bool $done): void
     {
-        if (!\in_array($label, array_column($this->steps, 'label'), true)) {
+        if (!$this->hasStep($label)) {
             throw new UnknownStep($label);
         }
 

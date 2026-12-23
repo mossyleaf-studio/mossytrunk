@@ -73,3 +73,7 @@ commission:
         first_line: 'Poster design'
         first_line_details: "Three sketches to choose from\nPrint-ready file"
         second_line: 'A3 print'
+mossydew:
+    owner:
+        collection: 'Collection {name}'
+        design: 'Design {name}'

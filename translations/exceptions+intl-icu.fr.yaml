@@ -5,6 +5,8 @@ accounting:
     year_not_over: 'L''année {year} n''est pas terminée : elle ne peut pas encore être déclarée.'
 conflict:
     generic: 'Cet élément existe déjà : rechargez la page et réessayez.'
+    mossydew_link_user: 'MossyDew vient d''être relié : rechargez la page.'
+    mossydew_task_step: 'Cette tâche vient d''être créée : réessayez.'
     urssaf_declaration_workspace_period: 'Cette période a déjà été déclarée.'
     artist_author_declaration_workspace_year: 'Cette année a déjà été déclarée.'
     order_workspace_reference: 'Une autre commande utilise déjà cette référence : réessayez.'
@@ -128,6 +130,9 @@ order:
     outside_event: 'La date de la commande ({date, date, short} {date, time, short}) doit être comprise dans les dates de l''événement « {event} ».'
     split_worth_less: 'Les produits choisis valent {worth, number, ::currency/EUR}, moins que les {paid, number, ::currency/EUR} payés pour « {label} » : ajoutez-en ou choisissez-en d''autres.'
 planning:
+    mossydew_refused: 'MossyDew refuse le jeton : créez-en un autre dans MossyDew, puis déconnectez et reliez à nouveau.'
+    mossydew_rejected: 'MossyDew a refusé la demande.'
+    mossydew_unreachable: 'MossyDew est injoignable : réessayez plus tard.'
     day_and_event: 'Choisissez une date ou un événement, pas les deux.'
     day_or_event_missing: 'Choisissez une date ou un événement.'
     duplicate_step_label: 'L''étape « {step} » est en double.'

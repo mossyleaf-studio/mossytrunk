@@ -36,6 +36,9 @@ services:
     App\Integration\Infrastructure\Connector\Etsy\EtsyListingsGateway: '@App\Integration\Infrastructure\Connector\Etsy\EtsyListingsApi'
     App\Integration\Infrastructure\Connector\Website\WebsiteGateway: '@App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway'
 
+    App\Planning\Application\MossyDew\MossyDewAccount: '@App\Planning\Infrastructure\MossyDew\MossyDewApi'
+    App\Planning\Application\MossyDew\MossyDewTasks: '@App\Planning\Infrastructure\MossyDew\MossyDewApi'
+
     App\Shared\Application\Changelog\PublishedReleases: '@App\Shared\Infrastructure\Github\GithubReleases'
     App\Commission\Application\Document\PdfConverter: '@App\Commission\Infrastructure\Document\GotenbergPdfConverter'
 
@@ -100,6 +103,15 @@ when@test:
             autoconfigure: false
             public: true
         App\Integration\Infrastructure\Connector\Website\WebsiteApiGateway:
+            autowire: true
+            public: true
+        App\Planning\Application\MossyDew\MossyDewAccount: '@App\Planning\Infrastructure\MossyDew\FakeMossyDew'
+        App\Planning\Application\MossyDew\MossyDewTasks: '@App\Planning\Infrastructure\MossyDew\FakeMossyDew'
+        App\Planning\Infrastructure\MossyDew\FakeMossyDew:
+            autowire: true
+            autoconfigure: false
+            public: true
+        App\Planning\Infrastructure\MossyDew\MossyDewApi:
             autowire: true
             public: true
         App\Shared\Application\Changelog\PublishedReleases: '@App\Shared\Infrastructure\Github\FakeGithubReleases'
