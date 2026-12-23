@@ -5,7 +5,7 @@ import os
 import subprocess
 import sys
 
-APP = ["src/*", "fixtures/*", "config/*", "migrations/*", "public/*.php", "bin/console", "composer.json", "composer.lock", "symfony.lock"]
+APP = ["src/*", "sign-in/*", "fixtures/*", "config/*", "migrations/*", "public/*.php", "bin/console", "composer.json", "composer.lock", "symfony.lock"]
 PHP = APP + ["tests/*.php"]
 JS = ["assets/*", "package.json", "package-lock.json", ".npmrc", "tsconfig.json", "vite.config.*", "webpack.config.*", "composer.lock"]
 PHP_LINT = PHP + ["phpstan.dist.neon", "deptrac.yaml", ".php-cs-fixer.dist.php"]
@@ -60,7 +60,7 @@ def plan(checks, changed, extra, after=(), mutation=()):
         "lint": list(jobs["lint"]),
         "test": list(jobs["test"]),
         "e2e": runs("e2e"),
-        "mutation": bool(mutation) and any(matches(path, ["src/*.php"]) for path in changed or []),
+        "mutation": bool(mutation) and (not changed or any(matches(path, ["src/*.php"]) for path in changed)),
         "jobs": {**jobs["lint"], **jobs["test"]},
     }
 
