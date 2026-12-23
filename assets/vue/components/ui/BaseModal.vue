@@ -1,8 +1,9 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import { X } from '@lucide/vue';
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { commitTypedNumber } from '../../composables/commitBeforeClick.ts';
 import ConfirmDialog from './ConfirmDialog.vue';
 
 const { t } = useI18n();
@@ -28,7 +29,11 @@ function triggerOf(active) {
 
 watch(open, (value) => { if (value) trigger = triggerOf(document.activeElement); }, { immediate: true, flush: 'sync' });
 
-function requestOpen(value) {
+async function requestOpen(value) {
+    if (!value) {
+        commitTypedNumber();
+        await nextTick();
+    }
     if (!value && props.dirty) {
         discarding.value = true;
         return;

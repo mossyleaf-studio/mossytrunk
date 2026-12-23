@@ -1,5 +1,4 @@
 <script setup>
-import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { Trash2 } from '@lucide/vue';
 import DataTable from '../ui/DataTable.vue';
@@ -21,7 +20,7 @@ const labelOf = (donation) => donation.label ?? t('events.donations.unlabelled')
             <tr>
                 <th>{{ t('events.donations.label') }}</th>
                 <th class="data-table__cell--number">{{ t('events.donations.amount') }}</th>
-                <th class="data-table__cell--actions"><VisuallyHidden>{{ t('events.donations.actions') }}</VisuallyHidden></th>
+                <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('events.donations.actions') }}</span></th>
             </tr>
         </template>
         <template #default="{ rows }">

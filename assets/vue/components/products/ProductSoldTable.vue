@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { TriangleAlert } from '@lucide/vue';
 import BaseButton from '../ui/BaseButton.vue';
@@ -31,7 +30,7 @@ const column = computed(() => (supply.value && !props.product.variants.length ? 
                 <tr>
                     <th>{{ column }}</th>
                     <th class="data-table__cell--number">{{ t('products.detail.onHand') }}</th>
-                    <th class="data-table__cell--actions"><VisuallyHidden>{{ t('products.sheet.detail') }}</VisuallyHidden></th>
+                    <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('products.sheet.detail') }}</span></th>
                 </tr>
             </template>
             <tr v-for="row in rows" :key="row.variant ?? ''">

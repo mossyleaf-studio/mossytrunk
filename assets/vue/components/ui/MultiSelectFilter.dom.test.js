@@ -56,6 +56,9 @@ describe('MultiSelectFilter', () => {
         expect(document.querySelector('.multi-select__content')).not.toBeNull();
         expect(trigger().querySelector('.multi-select__badge').textContent).toBe('2');
         expect(trigger().textContent).toContain('2 sélectionnés');
+        const spoken = [...trigger().querySelectorAll('*')].find((node) => node.textContent === ', 2 sélectionnés');
+        expect(spoken.closest('[aria-hidden="true"]')).toBeNull();
+        expect(spoken.classList).toContain('visually-hidden');
         expect(document.querySelector('.multi-select__all').getAttribute('aria-checked')).toBe('mixed');
         expect(document.querySelector('.multi-select__all').textContent).toContain('2 sur 3');
     });

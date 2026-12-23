@@ -1,5 +1,4 @@
 <script setup>
-import { VisuallyHidden } from 'reka-ui';
 import { Archive, ArchiveRestore, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
@@ -23,7 +22,7 @@ const activeVariants = (category) => category.variants.filter((variant) => !cate
                 <th>{{ t('products.categories.name') }}</th>
                 <th>{{ t('products.categories.code') }}</th>
                 <th>{{ t('products.categories.variants.label') }}</th>
-                <th class="data-table__cell--actions"><VisuallyHidden>{{ t('products.list.actions') }}</VisuallyHidden></th>
+                <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('products.list.actions') }}</span></th>
             </tr>
         </template>
         <tr v-for="category in categories" :key="category.id" :class="['category-list__row', { 'category-list__row--archived': category.archived }]">

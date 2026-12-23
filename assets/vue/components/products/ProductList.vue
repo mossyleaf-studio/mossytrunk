@@ -1,6 +1,5 @@
 <script setup>
 import { computed, toRef } from 'vue';
-import { VisuallyHidden } from 'reka-ui';
 import { Archive, ArchiveRestore, FolderInput, PackagePlus, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
@@ -99,7 +98,7 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                 <SortableHeader :sort="ariaSort('stockUnitCost')" numeric @sort="sortBy('stockUnitCost')">{{ t('products.list.cost') }}</SortableHeader>
                 <SortableHeader v-if="priced" :sort="ariaSort('sellingPrice')" numeric @sort="sortBy('sellingPrice')">{{ sellingPriceHeader }}</SortableHeader>
                 <SortableHeader v-if="priced" :sort="ariaSort('sales')" numeric @sort="sortBy('sales')">{{ t('products.list.sales', { year: salesYear }) }}</SortableHeader>
-                <th class="data-table__cell--actions"><VisuallyHidden>{{ t('products.list.actions') }}</VisuallyHidden></th>
+                <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('products.list.actions') }}</span></th>
             </tr>
         </template>
         <template #default="{ rows }">

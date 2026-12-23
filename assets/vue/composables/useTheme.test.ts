@@ -1,22 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const put = vi.fn();
-let sessionTheme: { background: string; accent: string };
+const session = { textContent: '' };
 
 vi.mock('./useApi.ts', () => ({ useApi: () => ({ put }) }));
-vi.mock('./useSession.ts', () => ({ useSession: () => ({ theme: sessionTheme }) }));
 
 const { THEMES, useTheme } = await import('./useTheme.ts');
 
 const properties = new Map<string, string>();
-vi.stubGlobal('document', { documentElement: { style: { setProperty: (name: string, value: string) => properties.set(name, value) } } });
+vi.stubGlobal('document', {
+    documentElement: { style: { setProperty: (name: string, value: string) => properties.set(name, value) } },
+    getElementById: () => session,
+});
 
 const [moss, terracotta, fjord] = THEMES;
 
 beforeEach(() => {
     put.mockReset();
     properties.clear();
-    sessionTheme = moss;
+    session.textContent = JSON.stringify({ theme: { background: moss.background, accent: moss.accent } });
 });
 
 describe('useTheme', () => {
@@ -27,6 +29,14 @@ describe('useTheme', () => {
 
         expect(put).toHaveBeenCalledWith('/api/me/theme', { background: terracotta.background, accent: terracotta.accent });
         expect(properties.get('--theme-accent')).toBe(terracotta.accent);
+    });
+
+    it('gives the chosen theme to a page restored after Back', async () => {
+        put.mockResolvedValue(undefined);
+
+        await useTheme().choose(terracotta);
+
+        expect(useTheme().saved).toEqual({ background: terracotta.background, accent: terracotta.accent });
     });
 
     it('goes back to the session theme and rethrows when the first save fails', async () => {

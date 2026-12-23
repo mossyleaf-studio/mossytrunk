@@ -4,7 +4,8 @@ import { injectModalReport, trackDirty } from './dirtyForms.ts';
 export function useFormDirty(dirty: Ref<boolean>, source: () => unknown, { tracked = true } = {}) {
     const id = Symbol('form');
     const report = injectModalReport();
-    let baseline = JSON.stringify(source());
+    const snapshot = () => JSON.stringify(source(), (_key, value) => value === undefined ? null : value);
+    let baseline = snapshot();
 
     const mark = (value: boolean) => {
         dirty.value = value;
@@ -14,12 +15,12 @@ export function useFormDirty(dirty: Ref<boolean>, source: () => unknown, { track
     };
 
     watch(source, () => {
-        mark(JSON.stringify(source()) !== baseline);
+        mark(snapshot() !== baseline);
     }, { deep: true });
     onUnmounted(() => mark(false));
 
     const settle = () => {
-        baseline = JSON.stringify(source());
+        baseline = snapshot();
         mark(false);
     };
     onMounted(settle);
