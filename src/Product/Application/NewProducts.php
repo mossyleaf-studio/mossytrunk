@@ -27,7 +27,6 @@ final readonly class NewProducts
      */
     public function create(string $name, Money $sellingPrice, Category $category, array $variants = []): Product
     {
-        $category->unarchiveVariants($variants);
         $product = Product::create($this->workspace->current(), $this->references->generate($category, $name), $name, $sellingPrice, $category, $this->clock->now(), $this->offered->offer($category, $variants));
         $this->products->add($product);
 

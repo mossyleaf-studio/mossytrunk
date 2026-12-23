@@ -74,6 +74,7 @@
         "withdrawProducedMessage": "“{product}” stays in the catalogue, no longer attached to this design.",
         "checklist": "{name} adjustments",
         "noAdaptations": "This format requires no adjustments.",
+        "variants": "Variants",
         "productName": "Product name",
         "sellingPrice": "Selling price",
         "save": "Save rendition",
@@ -93,9 +94,7 @@
         "notes": "Notes",
         "notesPlaceholder": "Idea, palette, references…",
         "start": "Start design",
-        "save": "Save the design",
-        "variants": "Variants",
-        "variantsHint": "One per colour or drawing, for example green and red."
+        "save": "Save the design"
     },
     "rows": {
         "empty": "No designs.",
@@ -115,6 +114,7 @@
         "namePlaceholder": "15×15 print, Matte sticker…",
         "category": "Category",
         "sellingPrice": "Selling price",
+        "variants": "Offered variants",
         "adaptations": "Adjustments to do",
         "adaptationsHint": "Ticked on each rendition.",
         "newAdaptation": "New adjustment",
@@ -156,14 +156,5 @@
             "validated": "No design out of the workshop here.",
             "all": "No design here."
         }
-    },
-    "variants": {
-        "title": "Variants",
-        "hint": "Offered on every product of the design. With no variant, each product is unique.",
-        "added": "Variant “{variant}” added.",
-        "renamed": "Variant renamed to “{variant}”.",
-        "archived": "Variant “{variant}” archived.",
-        "restored": "Variant “{variant}” unarchived.",
-        "removed": "Variant “{variant}” removed."
     }
 }

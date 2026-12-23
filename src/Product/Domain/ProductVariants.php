@@ -7,24 +7,18 @@ namespace App\Product\Domain;
 use App\Product\Domain\Exception\DuplicateVariant;
 use App\Product\Domain\Exception\ProductHasNoVariants;
 use App\Product\Domain\Exception\UnknownVariant;
+use App\Product\Domain\Exception\VariantChoiceMissing;
 use App\Product\Domain\Exception\VariantRequired;
 use App\Shared\Domain\OptionalText;
 use App\Shared\Domain\VariantLabel;
-use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Embeddable]
 final readonly class ProductVariants
 {
     /**
      * @param list<string> $labels
-     * @param list<string> $archived
      */
-    private function __construct(
-        #[ORM\Column(name: 'variants', type: 'json')]
-        private array $labels,
-        #[ORM\Column(name: 'archived_variants', type: 'json', options: ['default' => '[]'])]
-        private array $archived = [],
-    ) {
+    private function __construct(private array $labels)
+    {
     }
 
     /**
@@ -50,12 +44,12 @@ final readonly class ProductVariants
             throw new DuplicateVariant($label);
         }
 
-        return new self([...$this->labels, $label], $this->archived);
+        return new self([...$this->labels, $label]);
     }
 
     public function without(string $label): self
     {
-        return new self(self::except($this->labels, $label), self::except($this->archived, $label));
+        return new self(array_values(array_filter($this->labels, static fn (string $existing): bool => !VariantLabel::same($existing, $label))));
     }
 
     public function renamed(string $from, string $to): self
@@ -65,7 +59,7 @@ final readonly class ProductVariants
             throw new DuplicateVariant($to);
         }
 
-        return new self(VariantLabel::renamed($this->labels, $from, $to), VariantLabel::renamed($this->archived, $from, $to));
+        return new self(VariantLabel::renamed($this->labels, $from, $to));
     }
 
     /**
@@ -73,17 +67,7 @@ final readonly class ProductVariants
      */
     public function replacedBy(array $labels): self
     {
-        $replaced = array_reduce($labels, static fn (self $variants, string $label): self => $variants->with($label), new self([]));
-
-        return new self($replaced->labels, array_values(array_filter($this->archived, static fn (string $label): bool => null !== $replaced->named($label))));
-    }
-
-    public function archiving(string $label, bool $archived): self
-    {
-        $current = $this->named($label);
-        $others = self::except($this->archived, $label);
-
-        return new self($this->labels, $archived && null !== $current ? [...$others, $current] : $others);
+        return array_reduce($labels, static fn (self $variants, string $label): self => $variants->with($label), new self([]));
     }
 
     public function any(): bool
@@ -106,7 +90,7 @@ final readonly class ProductVariants
      */
     public function activeIn(Category $category): array
     {
-        return array_values(array_filter($this->labels, fn (string $label): bool => !$category->isVariantArchived($label) && null === VariantLabel::find($this->archived, $label)));
+        return array_values(array_filter($this->labels, static fn (string $label): bool => !$category->isVariantArchived($label)));
     }
 
     public function chosen(?string $choice, string $productName): ?string
@@ -120,13 +104,10 @@ final readonly class ProductVariants
             ? throw new VariantRequired($productName) : $this->named($choice) ?? throw new UnknownVariant($productName, $choice);
     }
 
-    /**
-     * @param list<string> $labels
-     *
-     * @return list<string>
-     */
-    private static function except(array $labels, string $label): array
+    public function assertChosenAmong(Category $category, string $productName): void
     {
-        return array_values(array_filter($labels, static fn (string $existing): bool => !VariantLabel::same($existing, $label)));
+        if ([] !== $category->variants() && !$this->any()) {
+            throw new VariantChoiceMissing($productName, $category->name());
+        }
     }
 }

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Design\Application;
 
 use App\Design\Domain\DesignRepository;
+use App\Design\Domain\Format;
 use App\Design\Domain\FormatRepository;
 use App\Product\Domain\Category;
-use Symfony\Component\Uid\Ulid;
 
 final readonly class CategoryDesigns
 {
@@ -22,19 +22,19 @@ final readonly class CategoryDesigns
         return \count($this->formats->ofCategory($category));
     }
 
-    /**
-     * @return list<Ulid>
-     */
-    public function variantRenamed(Category $category, string $from, string $to): array
+    public function variantRenamed(Category $category, string $from, string $to): void
     {
-        $productIds = [];
-        foreach ($this->designs->usingCategory($category) as $design) {
-            if (null !== $design->variants()->find($from)) {
-                $design->declareVariants($design->variants()->renamed($from, $to));
-                $productIds = [...$productIds, ...$design->productIds()];
-            }
+        foreach ($this->formats->ofCategory($category) as $format) {
+            $format->renameVariant($from, $to);
         }
+        foreach ($this->designs->usingCategory($category) as $design) {
+            $design->renameVariant($category, $from, $to);
+        }
+    }
 
-        return $productIds;
+    public function usesVariant(Category $category, string $variant): bool
+    {
+        return array_any($this->formats->ofCategory($category), static fn (Format $format): bool => $format->usesVariant($variant))
+            || array_any($this->designs->usingCategory($category), static fn ($design): bool => $design->usesVariant($category, $variant));
     }
 }

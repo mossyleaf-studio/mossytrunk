@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import json
 import re
 import shlex
 import subprocess
@@ -23,6 +24,22 @@ def git(root, *args):
 def changed_files(root, base):
     start = git(root, "merge-base", base, "HEAD")[0]
     return sorted({*git(root, "diff", "--name-only", "--diff-filter=d", start), *git(root, "ls-files", "-o", "--exclude-standard")})
+
+
+def follow_file_limits(root, base="origin/main"):
+    start = git(root, "merge-base", base, "HEAD")[0]
+    allowed = json.loads("\n".join(git(root, "show", start + ":rules.json"))).get("fileLimits", {})
+    rules = Path(root, "rules.json")
+    before, opening, limits = rules.read_text().partition('"fileLimits": {')
+    for path, most in allowed.items():
+        lines = len(Path(root, path).read_text().splitlines()) if Path(root, path).is_file() else 0
+        limits = re.sub(
+            r'("%s": )(\d+)' % re.escape(path),
+            lambda entry: entry[1] + str(lines if 0 < lines <= most else max(most, int(entry[2]))),
+            limits,
+            count=1,
+        )
+    rules.write_text(before + opening + limits)
 
 
 def php_name(path):
@@ -80,11 +97,17 @@ def main():
         formatters.append(("cs-fix", PHP + ["vendor/bin/php-cs-fixer", "fix", "--config=.php-cs-fixer.dist.php", "--path-mode=intersection", "--", *php]))
     if js:
         formatters.append(("eslint", NODE + ["eslint", "--fix", "--max-warnings", "0", *js]))
-    passed = together(formatters)
-
-    steps = [("rules", ["python3", "bin/rules.py"])]
+    quick = [("rules", ["python3", "bin/rules.py"])]
     if analysed:
-        steps.append(("deptrac", PHP + ["vendor/bin/deptrac", "analyse", "--no-progress"]))
+        quick.append(("deptrac", PHP + ["vendor/bin/deptrac", "analyse", "--no-progress"]))
+    passed = together(formatters)
+    follow_file_limits(".")
+    if not (passed and together(quick)):
+        print("make check: FAILED, the types and the tests did not run")
+        return 1
+
+    steps = []
+    if analysed:
         steps.append(("phpstan", PHP + ["vendor/bin/phpstan", "analyse", "--no-progress", "--memory-limit=1G", *analysed]))
     if js:
         steps.append(("typecheck", NODE + ["vue-tsc", "--noEmit"]))
@@ -97,8 +120,7 @@ def main():
         steps.append(("phpunit", PHP + [
             "vendor/bin/paratest", "--processes=" + PROCESSES, "--configuration=" + CONFIG, "--exclude-group=timing",
         ]))
-    passed = together(steps) and passed
-
+    passed = together(steps)
     print("make check: " + ("ok" if passed else "FAILED"))
     return 0 if passed else 1
 

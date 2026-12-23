@@ -43,10 +43,8 @@ test('a category owns its variants: rename one everywhere, then filter products 
     await choose(page, form.getByRole('combobox', { name: 'Catégorie' }), print);
     await form.getByLabel('Nom').fill('Forêt');
     await form.getByLabel(/^Prix .+ principal$/).fill('15');
-    for (const variant of ['A5', 'A3']) {
-        await form.getByLabel('Nouvelle variante').fill(variant);
-        await form.getByLabel('Nouvelle variante').press('Enter');
-    }
+    await form.getByRole('button', { name: 'A5', exact: true }).click();
+    await form.getByRole('button', { name: 'A3', exact: true }).click();
     await form.getByRole('button', { name: 'Ajouter le produit' }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Produit « ${print} Forêt » ajouté.`);
 

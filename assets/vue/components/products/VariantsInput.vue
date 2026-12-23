@@ -1,9 +1,7 @@
 <script setup>
-import { computed } from 'vue';
 import { X } from '@lucide/vue';
 import { TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText, TagsInputRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { sameVariant } from '../../composables/useVariantStock.ts';
 
 defineProps({
     inputLabel: { type: String, default: null },
@@ -11,17 +9,11 @@ defineProps({
     itemLabel: { type: String, default: null },
 });
 const variants = defineModel({ type: Array, required: true });
-const unique = computed({
-    get: () => variants.value,
-    set: (labels) => {
-        variants.value = labels.filter((label, index) => labels.findIndex((other) => sameVariant(other, label)) === index);
-    },
-});
 const { t } = useI18n();
 </script>
 
 <template>
-    <TagsInputRoot v-model="unique" add-on-blur add-on-paste class="control variants-input">
+    <TagsInputRoot v-model="variants" add-on-blur add-on-paste class="control variants-input">
         <TagsInputItem v-for="variant in variants" :key="variant" :value="variant" class="variants-input__chip">
             <TagsInputItemText />
             <TagsInputItemDelete class="variants-input__remove" :aria-label="t('products.variantsInput.remove', { item: itemLabel ?? t('products.variantsInput.itemLabel'), variant })">
@@ -45,8 +37,6 @@ const { t } = useI18n();
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    min-width: 0;
-    overflow-wrap: anywhere;
     padding: 0.125rem var(--space-2);
     border-radius: var(--radius-pill);
     background: var(--color-accent-soft);

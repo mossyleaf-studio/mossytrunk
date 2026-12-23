@@ -8,6 +8,7 @@ use App\Product\Domain\Category;
 use App\Product\Domain\Exception\DuplicateVariant;
 use App\Product\Domain\Exception\ProductHasNoVariants;
 use App\Product\Domain\Exception\UnknownVariant;
+use App\Product\Domain\Exception\VariantChoiceMissing;
 use App\Product\Domain\Exception\VariantRequired;
 use App\Product\Domain\ProductVariants;
 use App\Shared\Domain\Exception\EmptyVariant;
@@ -103,5 +104,16 @@ final class ProductVariantsTest extends TestCase
                 self::assertInstanceOf($exception, $thrown);
             }
         }
+    }
+
+    public function testACategoryWithVariantsNeedsOneChosen(): void
+    {
+        $category = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        ProductVariants::of([])->assertChosenAmong($category, 'Forêt');
+        $category->defineVariants(['A4']);
+        ProductVariants::of(['A4'])->assertChosenAmong($category, 'Forêt');
+
+        $this->expectException(VariantChoiceMissing::class);
+        ProductVariants::of([])->assertChosenAmong($category, 'Forêt');
     }
 }
