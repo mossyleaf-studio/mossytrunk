@@ -7,7 +7,7 @@ MUTATION = mutation-changed
 lint-js:
 	npm run lint
 rules-test:
-	python3 -m unittest tests/test_rules.py tests/test_changed_lines.py
+	python3 -m unittest tests/test_rules.py tests/test_changed_lines.py tests/test_check.py
 E2E_SERVICES = php-e2e oidc
 E2E_ENV = -e TEST_TOKEN=1
 E2E_RESET = $(DC) --profile e2e restart php-e2e && \
@@ -32,7 +32,7 @@ QA_AFTER = $(QA_ENV) bin/qa-source down
 
 include common.mk
 
-.PHONY: qa-source lint-js rules-test db-test-copies test-timing mutation mutation-changed soak smoke-prod
+.PHONY: check qa-source lint-js rules-test db-test-copies test-timing mutation mutation-changed soak smoke-prod
 
 crap: PHPUNIT = php -d pcov.enabled=1 vendor/bin/paratest --processes=$(PHPUNIT_PROCESSES) --passthru-php='-d pcov.enabled=1'
 test: db-test-copies
@@ -42,6 +42,9 @@ db-test-copies: db-test ## One copy of the test database per parallel PHPUnit pr
 		$(EXEC) database psql -U $(POSTGRES_USER) -d postgres -q -c "DROP DATABASE IF EXISTS app_test$$process" -c "CREATE DATABASE app_test$$process TEMPLATE app_test" || exit 1; \
 		process=$$((process + 1)); \
 	done
+
+check: ## Only what the branch changed: style, types, related tests, mutants (BASE=<commit> after a fix, TESTS=<paths> to add tests)
+	python3 bin/check.py --base $(or $(BASE),origin/main) $(TESTS)
 
 qa-source: ## Copy the checkout into the volume the gate runs on (its own compose project, away from the slow bind mount) and start that stack
 	$(QA_ENV) bin/qa-source up
