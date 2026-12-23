@@ -22,6 +22,9 @@ final readonly class MarkCommissionPaidHandler
     public function __invoke(string $commissionId, \DateTimeImmutable $paidOn): Commission
     {
         $commission = $this->commissions->get(Ulid::fromString($commissionId));
+        if ($paidOn < new \DateTimeImmutable('2000-01-01')) {
+            throw new \LogicException('before the workshop existed');
+        }
         $commission->markPaid($paidOn, $this->clock->now());
         $this->transaction->saveChanges();
 
