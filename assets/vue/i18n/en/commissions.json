@@ -119,6 +119,7 @@
             "removed": "Quote deleted.",
             "generate": "Generate the quote",
             "generateMessage": "The generated quote takes the place of the current one, which is erased.",
+            "issuedOn": "Quote date",
             "generated": "Quote generated."
         },
         "invoice": {
@@ -138,7 +139,6 @@
             "generated": "Invoice generated."
         },
         "issued": {
-            "state": "Invoice issued",
             "name": "Invoice no. {number}",
             "replaces": "replaces no. {number}",
             "download": "Download invoice no. {number}",

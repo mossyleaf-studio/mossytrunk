@@ -39,7 +39,17 @@ test('a commission gets its invoice from the template, then a replacement', asyn
     await fillDate(invoice.getByRole('group', { name: 'Date de la facture' }).first(), '2026-03-13');
     await invoice.getByRole('button', { name: 'Générer la facture' }).click();
     await closeToast(page, 'Facture générée.');
-    await expect(page.getByText('13 mars 2026')).toBeVisible();
+    const row = page.getByRole('listitem').filter({ hasText: 'Facture n° 0007' });
+    await expect(row.getByText('13 mars 2026')).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Remplacer la facture émise' })).toBeVisible();
+    await expect(row.getByRole('link', { name: 'Télécharger la facture n° 0007' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Générer le devis' }).click();
+    const quote = page.getByRole('dialog', { name: 'Générer le devis' });
+    await fillDate(quote.getByRole('group', { name: 'Date du devis' }).first(), '2026-03-12');
+    await quote.getByRole('button', { name: 'Générer le devis' }).click();
+    await expect(quote.getByText('Aucun modèle de devis : ajoutez-en un dans Paramètres › Devis et factures.')).toBeVisible();
+    await quote.getByRole('button', { name: 'Annuler' }).click();
     await page.getByRole('button', { name: 'Remplacer la facture émise' }).click();
     await page.getByRole('dialog', { name: 'Remplacer la facture émise' }).getByRole('button', { name: 'Remplacer la facture émise' }).click();
     await closeToast(page, 'Facture générée.');
