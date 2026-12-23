@@ -33,6 +33,11 @@ final readonly class DoctrineMossyDewLinkRepository implements MossyDewLinkRepos
         return $this->scope->findOneBy(MossyDewLink::class, ['userId' => $userId]);
     }
 
+    public function find(Ulid $id): ?MossyDewLink
+    {
+        return $this->scope->findOneBy(MossyDewLink::class, ['id' => $id]);
+    }
+
     public function syncing(): array
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('l')->from(MossyDewLink::class, 'l'), 'l')

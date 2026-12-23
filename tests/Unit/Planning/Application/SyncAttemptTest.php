@@ -7,8 +7,10 @@ namespace App\Tests\Unit\Planning\Application;
 use App\Planning\Application\MossyDew\SyncAttempt;
 use App\Planning\Application\MossyDew\SyncRecord;
 use App\Planning\Domain\MossyDewLink;
+use App\Planning\Domain\MossyDewLinkRepository;
 use App\Planning\Domain\SyncFailure;
 use App\Shared\Application\AtomicChange;
+use App\Shared\Application\LoadedAggregates;
 use App\Shared\Application\WorkspaceContext;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -28,9 +30,22 @@ final class SyncAttemptTest extends TestCase
         $workspaces = self::createStub(WorkspaceContext::class);
         $workspaces->method('current')->willReturn(TestWorkspace::get());
         $link = MossyDewLink::of(TestWorkspace::get(), new Ulid(), 'sealed');
+        $links = self::createStub(MossyDewLinkRepository::class);
+        $links->method('find')->willReturn($link);
+        $loaded = $this->createMock(LoadedAggregates::class);
+        $loaded->expects(self::once())->method('forget');
 
-        $succeeded = (new SyncAttempt(new SyncRecord($atomic, $workspaces), new MockClock(), $logger))($link, static fn () => throw $error);
+        $succeeded = (new SyncAttempt(new SyncRecord($atomic, $workspaces, $links), new MockClock(), $logger, $links, $loaded))($link->id(), static fn () => throw $error);
 
         self::assertSame([false, SyncFailure::Failed], [$succeeded, $link->failure()]);
+    }
+
+    public function testALinkDisconnectedMeanwhileIsLeftAlone(): void
+    {
+        $links = self::createStub(MossyDewLinkRepository::class);
+        $record = new SyncRecord(self::createStub(AtomicChange::class), self::createStub(WorkspaceContext::class), $links);
+        $attempt = new SyncAttempt($record, new MockClock(), self::createStub(LoggerInterface::class), $links, self::createStub(LoadedAggregates::class));
+
+        self::assertFalse($attempt(new Ulid(), static fn () => self::fail('No link, no step.')));
     }
 }

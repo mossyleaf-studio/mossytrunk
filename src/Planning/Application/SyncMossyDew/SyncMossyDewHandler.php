@@ -11,6 +11,7 @@ use App\Planning\Application\MossyDew\TaskPush;
 use App\Planning\Domain\MossyDewLink;
 use App\Planning\Domain\MossyDewLinkRepository;
 use App\Shared\Application\LoadedAggregates;
+use Symfony\Component\Uid\Ulid;
 
 final readonly class SyncMossyDewHandler
 {
@@ -34,11 +35,13 @@ final readonly class SyncMossyDewHandler
     private function syncEveryone(): void
     {
         $this->loaded->forget();
-        $pulled = array_filter($this->links->syncing(), fn (MossyDewLink $link): bool => ($this->attempt)($link, $this->pull));
-        foreach ($pulled as $link) {
-            if (($this->attempt)($link, $this->push)) {
+        $ids = array_map(static fn (MossyDewLink $link): Ulid => $link->id(), $this->links->syncing());
+        $pulled = array_filter($ids, fn (Ulid $id): bool => ($this->attempt)($id, $this->pull));
+        foreach ($pulled as $id) {
+            ($this->attempt)($id, function (MossyDewLink $link): void {
+                ($this->push)($link);
                 $this->attempt->succeeded($link);
-            }
+            });
         }
     }
 }

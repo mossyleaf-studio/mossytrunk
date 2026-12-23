@@ -18,7 +18,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class MossyDewApiTest extends TestCase
 {
-    private const array TASK = ['id' => 't1', 'title' => 'Croquis', 'notes' => 'Mat', 'projectId' => 'p1', 'plannedOn' => '2026-11-17', 'dueOn' => '2026-11-18', 'done' => true];
+    private const array TASK = ['id' => 't1', 'title' => 'Croquis', 'notes' => 'Mat', 'projectId' => 'p1', 'plannedOn' => '2026-11-17', 'dueOn' => '2026-11-18', 'done' => true, 'externalId' => 'mossytrunk:1'];
 
     /** @var list<array{string, string, string, string}> */
     private array $sent = [];
@@ -33,7 +33,7 @@ final class MossyDewApiTest extends TestCase
 
         self::assertEquals([new RemoteProject('p1', 'Atelier', '#000000')], $api->projects('mdp_x'));
         $changes = $api->changes('mdp_x', null);
-        self::assertEquals(['t1' => new RemoteTask('t1', 'Mat', new TaskContent('Croquis', '2026-11-17', '2026-11-18', 'p1', true))], $changes->changed);
+        self::assertEquals(['t1' => new RemoteTask('t1', 'Mat', new TaskContent('Croquis', '2026-11-17', '2026-11-18', 'p1', true), 'mossytrunk:1')], $changes->changed);
         self::assertSame([['t2'], '2026-11-09T10:00:00+00:00'], [$changes->deleted, $changes->cursor]);
         $api->changes('mdp_x', $changes->cursor);
 

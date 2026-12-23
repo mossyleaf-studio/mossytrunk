@@ -15,6 +15,7 @@ final readonly class DesiredTask
         public string $step,
         public TaskContent $content,
         public bool $past,
+        private Ulid $workspaceId,
     ) {
     }
 
@@ -23,8 +24,13 @@ final readonly class DesiredTask
         return SyncedTask::keyOf($this->releaseId, $this->step);
     }
 
+    public static function externalIdPrefix(Ulid $workspaceId): string
+    {
+        return 'mossytrunk:'.$workspaceId.':';
+    }
+
     public function externalId(): string
     {
-        return 'mossytrunk:'.$this->releaseId.':'.substr(hash('sha256', $this->step), 0, 32);
+        return self::externalIdPrefix($this->workspaceId).$this->releaseId.':'.substr(hash('sha256', $this->step), 0, 32);
     }
 }

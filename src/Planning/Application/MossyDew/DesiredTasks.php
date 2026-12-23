@@ -37,6 +37,7 @@ final readonly class DesiredTasks
                     $step['label'],
                     new TaskContent(($this->title)($step['label'], $release->owner, $language), $step['start'], $step['end'], $link->projectId(), $step['done']),
                     $release->past,
+                    $link->workspace()->id(),
                 );
                 $desired[$task->key()] = $task;
             }

@@ -14,9 +14,10 @@ final class DesiredTaskTest extends TestCase
     public function testItsExternalIdIsStableAndFitsMossyDew(): void
     {
         $release = new Ulid();
-        $task = new DesiredTask($release, 'Croquis', new TaskContent('Croquis', null, null, null, false), false);
+        $workspace = new Ulid();
+        $task = new DesiredTask($release, 'Croquis', new TaskContent('Croquis', null, null, null, false), false, $workspace);
 
-        self::assertSame('mossytrunk:'.$release.':'.substr(hash('sha256', 'Croquis'), 0, 32), $task->externalId());
+        self::assertSame('mossytrunk:'.$workspace.':'.$release.':'.substr(hash('sha256', 'Croquis'), 0, 32), $task->externalId());
         self::assertLessThanOrEqual(99, \strlen($task->externalId()));
     }
 }

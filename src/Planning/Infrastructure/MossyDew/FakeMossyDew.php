@@ -34,6 +34,14 @@ final class FakeMossyDew implements MossyDewAccount, MossyDewTasks, ResetInterfa
     private bool $down = false;
     private bool $changesLost = false;
 
+    /** @var array<string, true> */
+    private array $unfinished = [];
+
+    /** @var array<string, true> */
+    private array $undeletable = [];
+
+    private ?\Closure $interruption = null;
+
     public function reset(): void
     {
         $this->tasks = [];
@@ -42,6 +50,9 @@ final class FakeMossyDew implements MossyDewAccount, MossyDewTasks, ResetInterfa
         $this->ids = 0;
         $this->down = false;
         $this->changesLost = false;
+        $this->unfinished = [];
+        $this->undeletable = [];
+        $this->interruption = null;
     }
 
     public function goDown(bool $down = true): void
@@ -52,6 +63,25 @@ final class FakeMossyDew implements MossyDewAccount, MossyDewTasks, ResetInterfa
     public function loseChanges(): void
     {
         $this->changesLost = true;
+    }
+
+    public function refuseToComplete(string $id, bool $refuse = true): void
+    {
+        if ($refuse) {
+            $this->unfinished[$id] = true;
+        } else {
+            unset($this->unfinished[$id]);
+        }
+    }
+
+    public function refuseToDelete(string $id): void
+    {
+        $this->undeletable[$id] = true;
+    }
+
+    public function beforeNextCreation(\Closure $interruption): void
+    {
+        $this->interruption = $interruption;
     }
 
     /**
@@ -92,13 +122,16 @@ final class FakeMossyDew implements MossyDewAccount, MossyDewTasks, ResetInterfa
     public function create(string $token, string $externalId, TaskContent $content): RemoteTask
     {
         $this->reach($token);
+        $interruption = $this->interruption;
+        $this->interruption = null;
+        $interruption?->__invoke($externalId);
         foreach ($this->tasks[$token] ?? [] as $stored) {
             if ($stored['externalId'] === $externalId) {
                 return $stored['task'];
             }
         }
 
-        $task = new RemoteTask(\sprintf('T%d', ++$this->ids), null, $content);
+        $task = new RemoteTask(\sprintf('T%d', ++$this->ids), null, $content, $externalId);
         $this->store($token, $task, $externalId);
 
         return $task;
@@ -120,6 +153,9 @@ final class FakeMossyDew implements MossyDewAccount, MossyDewTasks, ResetInterfa
     public function setDone(string $token, string $id, bool $done): void
     {
         $this->reach($token);
+        if ($done && isset($this->unfinished[$id])) {
+            throw new MossyDewRejected();
+        }
         $stored = $this->tasks[$token][$id];
         $content = $stored['task']->content;
         $this->store($token, new RemoteTask($id, $stored['task']->notes, new TaskContent($content->title, $content->plannedOn, $content->dueOn, $content->projectId, $done)), $stored['externalId']);
@@ -128,13 +164,17 @@ final class FakeMossyDew implements MossyDewAccount, MossyDewTasks, ResetInterfa
     public function delete(string $token, string $id): void
     {
         $this->reach($token);
+        if (isset($this->undeletable[$id])) {
+            throw new MossyDewRejected();
+        }
         unset($this->tasks[$token][$id]);
         $this->deleted[$token][$id] = ++$this->revision;
     }
 
     private function store(string $token, RemoteTask $task, string $externalId): void
     {
-        $this->tasks[$token][$task->id] = ['task' => $task, 'externalId' => $externalId, 'revision' => ++$this->revision];
+        $kept = new RemoteTask($task->id, $task->notes, $task->content, $externalId);
+        $this->tasks[$token][$task->id] = ['task' => $kept, 'externalId' => $externalId, 'revision' => ++$this->revision];
     }
 
     private function reach(string $token): void

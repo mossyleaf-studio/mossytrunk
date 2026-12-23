@@ -130,7 +130,7 @@ order:
     outside_event: 'The order date ({date, date, medium}, {date, time, short}) must fall within the dates of the event “{event}”.'
     split_worth_less: 'The chosen products are worth {worth, number, ::currency/EUR}, less than the {paid, number, ::currency/EUR} paid for “{label}”: add more or choose others.'
 planning:
-    mossydew_refused: 'MossyDew refuses the token: create another one in MossyDew, then disconnect and link again.'
+    mossydew_refused: 'MossyDew refuses the token: create a new token with the same name in MossyDew, then disconnect and link again.'
     mossydew_rejected: 'MossyDew rejected the request.'
     mossydew_unreachable: 'MossyDew cannot be reached: try again later.'
     day_and_event: 'Choose a date or an event, not both.'

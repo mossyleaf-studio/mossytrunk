@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\MossyDew;
 
+use App\Planning\Application\MossyDew\Exception\MossyDewRejected;
 use App\Planning\Domain\MossyDewLink;
 use App\Planning\Domain\SyncedTask;
 use App\Planning\Domain\SyncedTaskRepository;
@@ -29,15 +30,39 @@ final readonly class TaskPush
             $known[$task->key()] = $task;
         }
 
+        $rejected = null;
         foreach (($this->desired)($link) as $key => $wanted) {
-            $task = $known[$key] ?? $this->open($token, $link, $wanted);
+            $task = $known[$key] ?? null;
             unset($known[$key]);
-            if (null !== $task) {
-                $this->align($token, $task, $wanted->content);
-            }
+            $rejected = $this->rejection(fn () => $this->send($token, $link, $task, $wanted)) ?? $rejected;
         }
         foreach ($known as $orphan) {
-            $this->drop($token, $orphan);
+            $rejected = $this->rejection(fn () => $this->drop($token, $orphan)) ?? $rejected;
+        }
+        if (null !== $rejected) {
+            throw $rejected;
+        }
+    }
+
+    /**
+     * @param callable(): void $step
+     */
+    private function rejection(callable $step): ?MossyDewRejected
+    {
+        try {
+            $step();
+
+            return null;
+        } catch (MossyDewRejected $rejected) {
+            return $rejected;
+        }
+    }
+
+    private function send(string $token, MossyDewLink $link, ?SyncedTask $task, DesiredTask $wanted): void
+    {
+        $task ??= $this->open($token, $link, $wanted);
+        if (null !== $task) {
+            $this->align($token, $task, $wanted->content);
         }
     }
 
@@ -49,7 +74,7 @@ final readonly class TaskPush
 
         $remote = $this->mossyDew->create($token, $wanted->externalId(), $wanted->content);
         $task = SyncedTask::of($link, $wanted->releaseId, $wanted->step, $remote->id, $remote->content);
-        $this->record->save(function () use ($task, $remote): void {
+        $this->record->saveFor($link, function () use ($task, $remote): void {
             $this->tasks->add($task);
             ($this->observe)($task, $remote->content);
         });
@@ -66,6 +91,12 @@ final readonly class TaskPush
         $remote = $this->mossyDew->find($token, $task->taskId());
         if (null === $remote) {
             $this->record->save($task->vanish(...));
+
+            return;
+        }
+
+        if ($remote->content->done !== $task->isDone()) {
+            $this->record->save(fn () => ($this->observe)($task, $remote->content));
 
             return;
         }
@@ -89,7 +120,10 @@ final readonly class TaskPush
 
     private function drop(string $token, SyncedTask $task): void
     {
-        if (!$task->isDone() && !$task->isGone()) {
+        if (!$task->isGone()) {
+            if ($task->isDone()) {
+                return;
+            }
             $this->mossyDew->delete($token, $task->taskId());
         }
         $this->record->save(fn () => $this->tasks->remove($task));

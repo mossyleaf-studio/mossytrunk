@@ -45,13 +45,15 @@
         "project": "Project",
         "projectHint": "The steps left to do become its tasks.",
         "projectChosen": "MossyDew project saved.",
+        "loadingProjects": "Loading projects…",
+        "noProject": "Create a project in MossyDew first.",
         "syncedAt": "Last synced: {date}",
         "neverSynced": "Not synced yet.",
         "failed": "Error",
         "errors": {
             "unreachable": "MossyDew cannot be reached: the sync will resume with the next change.",
             "refused": "MossyDew refuses the token: disconnect, then link with a new token of the same name.",
-            "rejected": "MossyDew rejected a request: check that the project still exists.",
+            "rejected": "MossyDew rejected a request: check that the project still exists and that the tasks completed here have no subtask left to do.",
             "failed": "The sync failed: it will be tried again with the next change."
         },
         "disconnect": "Disconnect",

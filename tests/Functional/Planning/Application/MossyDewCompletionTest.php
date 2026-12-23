@@ -5,20 +5,24 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Planning\Application;
 
 use App\Identity\Domain\User;
+use App\Planning\Application\CancelRelease\CancelReleaseHandler;
 use App\Planning\Application\ChooseMossyDewProject\ChooseMossyDewProjectHandler;
 use App\Planning\Application\LinkMossyDew\LinkMossyDewHandler;
 use App\Planning\Application\MossyDew\RemoteTask;
 use App\Planning\Application\ReplanRelease\ReplanRelease;
 use App\Planning\Application\ReplanRelease\ReplanReleaseHandler;
 use App\Planning\Application\TickReleaseStep\TickReleaseStepHandler;
+use App\Planning\Application\UnlinkMossyDew\UnlinkMossyDewHandler;
 use App\Planning\Domain\MossyDewLinkRepository;
 use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\SyncedTaskRepository;
+use App\Planning\Domain\TaskContent;
 use App\Planning\Infrastructure\MossyDew\FakeMossyDew;
 use App\Tests\Support\SyncsMossyDew;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Uid\Ulid;
 
 final class MossyDewCompletionTest extends KernelTestCase
 {
@@ -126,6 +130,110 @@ final class MossyDewCompletionTest extends KernelTestCase
 
         self::assertTrue(self::remoteTasks('mdp_alice')[self::SKETCH]->content->done);
         self::assertSame('rejected', self::linkOf($this->user)->error);
+    }
+
+    public function testACompletionMadeAfterTheChangesWereReadIsNotUndone(): void
+    {
+        self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($this->release, new \DateTimeImmutable('2026-11-27'), null, [new PlannedStep('Croquis', 2)]));
+        self::mossyDew()->setDone('mdp_alice', self::remoteTasks('mdp_alice')[self::SKETCH]->id, true);
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE mossydew_link SET changes_cursor = '999'");
+
+        self::sync();
+
+        self::assertSame(['Croquis' => true], self::stepsDone());
+        self::assertTrue(self::remoteTasks('mdp_alice')[self::SKETCH]->content->done);
+    }
+
+    public function testATaskMossyDewRejectsDoesNotStopTheOthers(): void
+    {
+        self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($this->release, new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Croquis', 2), new PlannedStep('Impression', 1)]));
+        self::sync();
+        $sketch = self::remoteTasks('mdp_alice')[self::SKETCH]->id;
+        self::mossyDew()->refuseToComplete($sketch);
+        $tick = self::getContainer()->get(TickReleaseStepHandler::class);
+        $tick($this->release, 'Croquis', true);
+        $tick($this->release, 'Impression', true);
+
+        self::sync();
+
+        self::assertTrue(self::remoteTasks('mdp_alice')['Impression · Collection Forêt']->content->done);
+        self::assertFalse(self::remoteTasks('mdp_alice')[self::SKETCH]->content->done);
+        self::assertSame('rejected', self::linkOf($this->user)->error);
+
+        self::mossyDew()->refuseToComplete($sketch, false);
+        self::sync();
+
+        self::assertTrue(self::remoteTasks('mdp_alice')[self::SKETCH]->content->done);
+        self::assertNull(self::linkOf($this->user)->error);
+    }
+
+    public function testADeletionMossyDewRejectsDoesNotStopTheOtherOnes(): void
+    {
+        self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($this->release, new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Croquis', 2), new PlannedStep('Impression', 1)]));
+        self::sync();
+        self::mossyDew()->refuseToDelete(self::remoteTasks('mdp_alice')[self::SKETCH]->id);
+        self::getContainer()->get(CancelReleaseHandler::class)($this->release);
+
+        self::sync();
+
+        self::assertSame([self::SKETCH], array_keys(self::remoteTasks('mdp_alice')));
+        self::assertSame('rejected', self::linkOf($this->user)->error);
+    }
+
+    public function testALinkDisconnectedDuringItsSyncDoesNotStopTheOthers(): void
+    {
+        $other = self::createMember('Atelier');
+        self::linkMossyDew($other, 'mdp_bruno');
+        self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($this->release, new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Croquis', 2), new PlannedStep('Impression', 1)]));
+        $connection = self::getContainer()->get(Connection::class);
+        self::mossyDew()->beforeNextCreation(function () use ($connection): void {
+            $connection->executeStatement('DELETE FROM mossydew_link WHERE user_id = ?', [$this->user->id()->toRfc4122()]);
+        });
+
+        self::sync();
+
+        self::assertFalse(self::linkOf($this->user)->linked);
+        self::assertCount(2, self::remoteTasks('mdp_bruno'));
+        self::assertSame(['2026-11-09T10:00:00+00:00', null], [self::linkOf($other)->syncedAt, self::linkOf($other)->error]);
+    }
+
+    public function testADatabaseFailureOfOneUserDoesNotStopTheOthers(): void
+    {
+        $other = self::createMember('Atelier');
+        self::linkMossyDew($other, 'mdp_bruno');
+        self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($this->release, new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Croquis', 2), new PlannedStep('Impression', 1)]));
+        $connection = self::getContainer()->get(Connection::class);
+        self::mossyDew()->beforeNextCreation(function () use ($connection): void {
+            $connection->executeStatement(
+                "INSERT INTO mossydew_task (id, workspace_id, link_id, release_id, step, task_id, title, done, gone) SELECT gen_random_uuid(), workspace_id, id, ?, 'Impression', 'T0', '', false, false FROM mossydew_link WHERE user_id = ?",
+                [Ulid::fromString($this->release)->toRfc4122(), $this->user->id()->toRfc4122()],
+            );
+        });
+
+        self::sync();
+
+        self::assertSame('failed', self::linkOf($this->user)->error);
+        self::assertCount(2, self::remoteTasks('mdp_bruno'));
+        self::assertNull(self::linkOf($other)->error);
+    }
+
+    public function testLinkingAgainCompletesTheStepsTickedMeanwhileAndDeletesTheTasksOfTheRemovedOnes(): void
+    {
+        self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($this->release, new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Croquis', 2), new PlannedStep('Impression', 1)]));
+        self::sync();
+        $elsewhere = 'mossytrunk:'.new Ulid().':'.new Ulid().':step';
+        self::mossyDew()->create('mdp_alice', $elsewhere, new TaskContent('Ailleurs', null, null, FakeMossyDew::PROJECT, false));
+        self::mossyDew()->create('mdp_alice', 'mine', new TaskContent('À moi', null, null, FakeMossyDew::PROJECT, false));
+
+        self::getContainer()->get(UnlinkMossyDewHandler::class)($this->user->id());
+        self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($this->release, new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep('Croquis', 2)]));
+        self::getContainer()->get(TickReleaseStepHandler::class)($this->release, 'Croquis', true);
+        self::linkMossyDew($this->user, 'mdp_alice');
+        self::sync();
+
+        self::assertSame(['Ailleurs', self::SKETCH, 'À moi'], array_keys(self::remoteTasks('mdp_alice')));
+        self::assertTrue(self::remoteTasks('mdp_alice')[self::SKETCH]->content->done);
+        self::assertSame(['Croquis' => true], self::stepsDone());
     }
 
     public function testWhileMossyDewIsDownTheChangeIsKeptAndSentByTheNextSync(): void

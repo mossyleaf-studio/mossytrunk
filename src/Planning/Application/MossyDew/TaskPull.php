@@ -16,15 +16,21 @@ final readonly class TaskPull
         private SyncedTaskRepository $tasks,
         private RemoteCompletion $observe,
         private SyncRecord $record,
+        private TaskAdoption $adopt,
     ) {
     }
 
     public function __invoke(MossyDewLink $link): void
     {
-        $changes = $this->account->changes($this->vault->open($link), $link->cursor());
+        $token = $this->vault->open($link);
+        $changes = $this->account->changes($token, $link->cursor());
+        $adopted = null === $link->cursor() ? ($this->adopt)($link, $token, $changes->changed) : [];
 
-        $this->record->save(function () use ($link, $changes): void {
-            foreach ($this->tasks->ofLink($link) as $task) {
+        $this->record->saveFor($link, function () use ($link, $changes, $adopted): void {
+            foreach ($adopted as $task) {
+                $this->tasks->add($task);
+            }
+            foreach ([...$this->tasks->ofLink($link), ...$adopted] as $task) {
                 $this->take($task, $changes);
             }
             $link->readUpTo($changes->cursor);

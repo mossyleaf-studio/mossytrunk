@@ -139,6 +139,41 @@ final class MossyDewSyncTest extends KernelTestCase
         self::assertSame(['Croquis · Collection Forêt'], array_keys(self::remoteTasks('mdp_alice')));
     }
 
+    public function testAFinishedStepAddedBackIsNotTickedByItsOldTask(): void
+    {
+        self::linkMossyDew($this->user, 'mdp_alice');
+        $release = self::releaseOfCollection('Forêt', '2026-11-20', null, [new PlannedStep('Croquis', 2)]);
+        self::sync();
+        self::getContainer()->get(TickReleaseStepHandler::class)($release, 'Croquis', true);
+        self::sync();
+
+        foreach (['Photos', 'Croquis'] as $step) {
+            self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($release, new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep($step, 2)]));
+            self::sync();
+        }
+
+        self::assertSame(['Croquis' => false], self::stepsDone());
+        self::assertFalse(self::remoteTasks('mdp_alice')['Croquis · Collection Forêt']->content->done);
+    }
+
+    public function testADoneTaskDeletedInMossyDewIsForgottenWithItsStep(): void
+    {
+        self::linkMossyDew($this->user, 'mdp_alice');
+        $release = self::releaseOfCollection('Forêt', '2026-11-20', null, [new PlannedStep('Croquis', 2)]);
+        self::sync();
+        self::getContainer()->get(TickReleaseStepHandler::class)($release, 'Croquis', true);
+        self::sync();
+        self::mossyDew()->delete('mdp_alice', self::remoteTasks('mdp_alice')['Croquis · Collection Forêt']->id);
+        self::sync();
+
+        foreach (['Photos', 'Croquis'] as $step) {
+            self::getContainer()->get(ReplanReleaseHandler::class)(new ReplanRelease($release, new \DateTimeImmutable('2026-11-20'), null, [new PlannedStep($step, 2)]));
+            self::sync();
+        }
+
+        self::assertSame(['Croquis · Collection Forêt'], array_keys(self::remoteTasks('mdp_alice')));
+    }
+
     public function testAStepAddedBackGetsATaskAgain(): void
     {
         self::linkMossyDew($this->user, 'mdp_alice');

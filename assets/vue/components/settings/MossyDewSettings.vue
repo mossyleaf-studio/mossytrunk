@@ -5,10 +5,12 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { useMossyDew } from '../../composables/useMossyDew.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useMutation } from '../../composables/useMutation.ts';
 import { formatDateTime } from '../../composables/useDate.ts';
 
@@ -17,10 +19,15 @@ const mossyDew = useMossyDew();
 const { link, projects, loadError, projectsError } = mossyDew;
 const { run, busy } = useMutation({ reload: () => mossyDew.load() });
 const token = ref('');
-const options = computed(() => (projects.value ?? []).map((project) => ({ value: project.id, label: project.name })));
+const { saving, errors, run: submit } = useFormSubmit();
+const options = computed(() => projects.value === null
+    ? [{ value: link.value?.projectId ?? '', label: t('settings.mossydew.loadingProjects') }]
+    : projects.value.map((project) => ({ value: project.id, label: project.name })));
 
 async function connect() {
-    if (await run(() => mossyDew.connect(token.value), t('settings.mossydew.linked'))) token.value = '';
+    if (!(await submit(() => mossyDew.connect(token.value)))) return;
+    token.value = '';
+    await run(() => Promise.resolve(), t('settings.mossydew.linked'));
 }
 
 const choose = (projectId: string | number) => run(() => mossyDew.choose(String(projectId)), t('settings.mossydew.projectChosen'));
@@ -33,21 +40,29 @@ onMounted(() => mossyDew.load());
     <BaseCard :title="t('settings.mossydew.title')">
         <p class="mossydew-settings__intro">{{ t('settings.mossydew.intro') }}</p>
         <LoadFailure v-if="loadError" :error="loadError" @retry="mossyDew.load" />
-        <form v-else-if="link && !link.linked" class="mossydew-settings" @submit.prevent="connect">
-            <FormField :label="t('settings.mossydew.token')" :hint="t('settings.mossydew.tokenHint')">
-                <input v-model="token" type="password" autocomplete="off" required>
-            </FormField>
-            <div class="mossydew-settings__actions">
-                <BaseButton type="submit" :loading="busy">{{ t('settings.mossydew.connect') }}</BaseButton>
-            </div>
+        <form v-else-if="link && !link.linked" novalidate @submit.prevent="connect">
+            <fieldset class="form-lock mossydew-settings" :disabled="saving">
+                <FormErrors :errors="errors" />
+                <FormField :label="t('settings.mossydew.token')" :hint="t('settings.mossydew.tokenHint')" :error="errors.token">
+                    <input v-model="token" type="password" autocomplete="off">
+                </FormField>
+                <div class="mossydew-settings__actions">
+                    <BaseButton type="submit" :loading="saving">{{ t('settings.mossydew.connect') }}</BaseButton>
+                </div>
+            </fieldset>
         </form>
         <div v-else-if="link" class="mossydew-settings">
             <LoadFailure v-if="projectsError" :error="projectsError" @retry="mossyDew.loadProjects" />
+            <div v-else-if="projects?.length === 0" class="mossydew-settings__status">
+                <span>{{ t('settings.mossydew.noProject') }}</span>
+                <BaseButton variant="secondary" :loading="busy" @click="run(mossyDew.loadProjects)">{{ t('common.retry') }}</BaseButton>
+            </div>
             <FormField v-else as="group" :label="t('settings.mossydew.project')" :hint="t('settings.mossydew.projectHint')">
                 <BaseSelect
                     :model-value="link.projectId ?? ''"
                     :options="options"
                     :aria-label="t('settings.mossydew.project')"
+                    :disabled="projects === null"
                     class="control--medium"
                     @update:model-value="choose"
                 />

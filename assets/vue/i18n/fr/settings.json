@@ -45,13 +45,15 @@
         "project": "Projet",
         "projectHint": "Les étapes à faire y deviennent des tâches.",
         "projectChosen": "Projet MossyDew enregistré.",
+        "loadingProjects": "Chargement des projets…",
+        "noProject": "Créez d’abord un projet dans MossyDew.",
         "syncedAt": "Dernière synchronisation : {date}",
         "neverSynced": "Pas encore synchronisé.",
         "failed": "Erreur",
         "errors": {
             "unreachable": "MossyDew est injoignable : la synchronisation reprendra au prochain changement.",
             "refused": "MossyDew refuse le jeton : déconnectez, puis reliez avec un nouveau jeton du même nom.",
-            "rejected": "MossyDew a refusé une demande : vérifiez que le projet existe encore.",
+            "rejected": "MossyDew a refusé une demande : vérifiez que le projet existe encore et que les tâches terminées ici n’ont plus de sous-tâche à faire.",
             "failed": "La synchronisation a échoué : elle sera retentée au prochain changement."
         },
         "disconnect": "Déconnecter",

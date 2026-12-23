@@ -135,6 +135,7 @@ final readonly class MossyDewApi implements MossyDewAccount, MossyDewTasks
             Json::string($payload['id'] ?? null),
             $optional('notes'),
             new TaskContent(Json::string($payload['title'] ?? null), $optional('plannedOn'), $optional('dueOn'), $optional('projectId'), true === ($payload['done'] ?? null)),
+            $optional('externalId'),
         );
     }
 }

@@ -14,6 +14,8 @@ interface MossyDewLinkRepository
 
     public function ofUser(Ulid $userId): ?MossyDewLink;
 
+    public function find(Ulid $id): ?MossyDewLink;
+
     /**
      * @return list<MossyDewLink>
      */

@@ -179,6 +179,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineReleaseRepository::all' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineReleaseRepository::class)->all()];
         yield 'DoctrineReleaseRepository::ofEvent' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineReleaseRepository::class)->ofEvent(self::ulid($w('event')))];
         yield 'DoctrineMossyDewLinkRepository::ofUser' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineMossyDewLinkRepository::class)->ofUser(self::ulid($w('member')))];
+        yield 'DoctrineMossyDewLinkRepository::find' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineMossyDewLinkRepository::class)->find(self::ulid($w('mossyLink')))];
         yield 'DoctrineMossyDewLinkRepository::syncing' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineMossyDewLinkRepository::class)->syncing()];
         yield 'DoctrineSyncedTaskRepository::ofLink' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineSyncedTaskRepository::class)->ofLink(self::reference($c, MossyDewLink::class, $w('mossyLink')))];
         yield 'DoctrineRestockRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineRestockRepository::class)->get(self::ulid($w('restock')))];

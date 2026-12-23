@@ -12,6 +12,7 @@ final readonly class RemoteTask
         public string $id,
         public ?string $notes,
         public TaskContent $content,
+        public ?string $externalId = null,
     ) {
     }
 }
