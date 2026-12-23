@@ -55,11 +55,12 @@ final readonly class ProductVariants
     public function renamed(string $from, string $to): self
     {
         $to = VariantLabel::clean($to);
-        if (null !== $this->named($from) && null !== $this->without($from)->named($to)) {
+        $renamed = VariantLabel::renamed($this->labels, $from, $to);
+        if (\count(array_unique(array_map(mb_strtolower(...), $renamed))) < \count($renamed)) {
             throw new DuplicateVariant($to);
         }
 
-        return new self(VariantLabel::renamed($this->labels, $from, $to));
+        return new self($renamed);
     }
 
     /**
@@ -106,7 +107,8 @@ final readonly class ProductVariants
 
     public function assertChosenAmong(Category $category, string $productName): void
     {
-        if ([] !== $category->variants() && !$this->any()) {
+        $formats = $category->variants();
+        if ([] !== $formats && !array_any($this->labels, static fn (string $label): bool => null !== VariantLabel::split($label, $formats)[0])) {
             throw new VariantChoiceMissing($productName, $category->name());
         }
     }

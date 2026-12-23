@@ -43,7 +43,8 @@ const target = computed(() => props.products.find((product) => product.id === fo
 const targetName = computed(() => (form.mode === 'new' ? form.newProductName.trim() : target.value?.displayName ?? ''));
 
 const targetCategoryId = computed(() => (form.mode === 'new' ? props.product.categoryId : target.value?.categoryId) ?? null);
-const targetVariants = computed(() => [...new Set([...variantsOf(targetCategoryId.value), ...(form.mode === 'existing' ? target.value?.variants ?? [] : [])])]);
+const ownVariants = computed(() => (form.mode === 'existing' ? target.value?.variants ?? [] : [form.variant].filter(Boolean)));
+const targetVariants = computed(() => [...new Set([...variantsOf(targetCategoryId.value), ...ownVariants.value])]);
 const targetChosen = computed(() => form.mode === 'new' || target.value !== null);
 
 const suggestedVariant = computed(() => {

@@ -125,6 +125,9 @@
         }
     },
     "form": {
+        "noFormats": "Cette catégorie n'a pas de format. Les formats se gèrent dans « Catégories ».",
+        "formats": "Formats",
+        "combinations": "Combinaisons vendues",
         "category": "Catégorie",
         "name": "Nom",
         "reference": "Référence",
@@ -160,6 +163,7 @@
         "summaryVariants": "{count} variante | {count} variantes"
     },
     "batch": {
+        "addFormats": "Formats à ajouter",
         "intro": "{count} produit · ce qui reste vide ne change pas | {count} produits · ce qui reste vide ne change pas",
         "newCategory": "Nouvelle catégorie",
         "addVariants": "Variantes à ajouter",

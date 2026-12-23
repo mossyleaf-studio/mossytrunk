@@ -7,6 +7,7 @@ namespace App\Product\Application\MoveVariant;
 use App\Discount\Application\DiscountTargetUpkeep;
 use App\Order\Domain\OrderRepository;
 use App\Product\Application\NewProducts;
+use App\Product\Application\OfferedVariants;
 use App\Product\Domain\Exception\SoldWithoutVariant;
 use App\Product\Domain\Exception\VariantMovedOntoItself;
 use App\Product\Domain\Product;
@@ -23,6 +24,7 @@ final readonly class MoveVariantHandler
         private OrderRepository $orders,
         private DiscountTargetUpkeep $discountTargets,
         private NewProducts $newProducts,
+        private OfferedVariants $offered,
         private SalesHistoryMove $salesHistory,
         private Transaction $transaction,
     ) {
@@ -36,7 +38,7 @@ final readonly class MoveVariantHandler
 
         $target = $this->targetOf($command, $source);
         $targetVariant = OptionalText::of($command->targetVariant);
-        $this->offerVariant($target, $targetVariant);
+        $this->offerVariant($source, $target, $targetVariant);
         $to = $target->sellable($targetVariant);
         ($this->salesHistory)($source, $variant, $target, $targetVariant, $to);
         $this->retire($source, $variant, $target, $to);
@@ -56,7 +58,7 @@ final readonly class MoveVariantHandler
         return $target;
     }
 
-    private function offerVariant(Product $target, ?string $targetVariant): void
+    private function offerVariant(Product $source, Product $target, ?string $targetVariant): void
     {
         if (null === $targetVariant || null !== $target->variantNamed($targetVariant)) {
             return;
@@ -64,7 +66,7 @@ final readonly class MoveVariantHandler
         if (!$target->hasVariants() && $this->orders->sells($target->id())) {
             throw new SoldWithoutVariant($target->displayName());
         }
-        $target->addVariant($target->category()->offerVariant($targetVariant));
+        $this->offered->carry($source->category(), $target, $targetVariant);
     }
 
     private function retire(Product $source, ?string $variant, Product $target, SellableItem $to): void

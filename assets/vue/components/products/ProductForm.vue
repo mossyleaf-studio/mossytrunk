@@ -14,6 +14,8 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import CategorySelect from './CategorySelect.vue';
 import VariantPicker from './VariantPicker.vue';
+import VariantsInput from './VariantsInput.vue';
+import { useCombinations } from '../../composables/useCombinations.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { useReferenceSuggestion } from '../../composables/useReferenceSuggestion.ts';
@@ -43,7 +45,9 @@ const fromProduct = (product) => ({
     lowStockThreshold: product.lowStockThreshold,
     channelPrices: { ...product.channelPrices },
 });
-const form = reactive(props.product ? fromProduct(props.product) : emptyForm());
+const combinations = useCombinations();
+const { formats, options, choices, combined } = combinations;
+const form = reactive({ ...(props.product ? fromProduct(props.product) : emptyForm()), variants: combinations.labels });
 const { saving, errors, run } = useFormSubmit();
 
 const isEditing = computed(() => props.product !== null);
@@ -82,7 +86,7 @@ const offeredBy = (categoryId, variant) => allVariantsOf(categoryId).some((offer
 
 watch(() => form.categoryId, (categoryId, previous) => {
     if (previous) {
-        form.variants = form.variants.filter((variant) => offeredBy(categoryId, variant));
+        formats.value = formats.value.filter((format) => offeredBy(categoryId, format));
     }
 });
 
@@ -102,13 +106,22 @@ function onSubmit() {
         await loadCategories();
         if (!isEditing.value) {
             Object.assign(form, emptyForm());
+            combinations.reset([], []);
             referenceSuggestion.reset(true);
         }
     });
 }
 
 const dirty = defineModel('dirty', { type: Boolean, default: false });
-useFormDirty(dirty, () => form);
+const { settle } = useFormDirty(dirty, () => form);
+
+let seeded = props.product === null;
+watch(category, (loaded) => {
+    if (seeded || !loaded) return;
+    seeded = true;
+    combinations.reset(props.product.variants, loaded.variants);
+    settle();
+}, { immediate: true });
 </script>
 
 <template>
@@ -154,8 +167,14 @@ useFormDirty(dirty, () => form);
                         />
                     </FormField>
                 </FormRow>
-                <FormField as="group" :label="t('products.form.variants')" :error="errors.variants">
-                    <VariantPicker v-model="form.variants" :options="variantsOf(form.categoryId)" required :empty="form.categoryId ? null : t('products.variantPicker.chooseCategoryFirst')" />
+                <FormField as="group" :label="t('products.form.formats')" :error="errors.variants">
+                    <VariantPicker v-model="formats" :options="variantsOf(form.categoryId)" required :empty="t(form.categoryId ? 'products.form.noFormats' : 'products.variantPicker.chooseCategoryFirst')" />
+                </FormField>
+                <FormField as="group" :label="t('products.form.variants')">
+                    <VariantsInput v-model="options" />
+                </FormField>
+                <FormField v-if="combined" as="group" :label="t('products.form.combinations')">
+                    <VariantPicker v-model="form.variants" :options="choices" />
                 </FormField>
             </FormSection>
 

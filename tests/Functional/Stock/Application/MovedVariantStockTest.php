@@ -43,6 +43,7 @@ final class MovedVariantStockTest extends KernelTestCase
     public function testAUniqueProductGivenVariantsKeepsItsStockOnTheFirstOne(): void
     {
         $this->restock($this->sticker, null, 10, 1_000);
+        $this->clear();
 
         self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($this->sticker, 'Sticker', 400, ['M', 'S'], lowStockThreshold: 5));
         $this->clear();
@@ -52,6 +53,20 @@ final class MovedVariantStockTest extends KernelTestCase
             ['variant' => 'S', 'onHand' => 0, 'low' => true, 'negative' => false],
         ], $this->product($this->sticker)->stock);
         self::assertSame(100, $this->product($this->sticker)->stockUnitCost);
+    }
+
+    public function testAProductLosingItsLastVariantKeepsItsStockOnTheFormats(): void
+    {
+        $poster = (string) self::getContainer()->get(CreateCategoryHandler::class)('Poster', variants: ['15x15', '8x8'])->id();
+        $print = (string) self::createProduct('Affiche', 1_500, 500, ['15x15 · vert', '15x15 · rouge', '8x8 · vert'], $poster);
+        $this->restock($print, '15x15 · vert', 4, 400);
+        $this->restock($print, '15x15 · rouge', 3, 300);
+        $this->restock($print, '8x8 · vert', 2, 200);
+
+        self::getContainer()->get(UpdateProductHandler::class)(new UpdateProduct($print, 'Affiche', 1_500, ['15x15', '8x8'], $poster));
+        $this->clear();
+
+        self::assertSame(['15x15' => 7, '8x8' => 2], array_column($this->product($print)->stock, 'onHand', 'variant'));
     }
 
     public function testAProductLosingAllItsVariantsKeepsTheirStock(): void

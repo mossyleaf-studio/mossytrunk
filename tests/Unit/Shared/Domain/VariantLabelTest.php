@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Shared\Domain;
 
+use App\Shared\Domain\Exception\VariantSeparatorRefused;
 use App\Shared\Domain\VariantLabel;
 use PHPUnit\Framework\TestCase;
 
@@ -37,5 +38,47 @@ final class VariantLabelTest extends TestCase
     public function testALabelIsTrimmedWhenWritten(): void
     {
         self::assertSame('Rouge', VariantLabel::clean('  Rouge '));
+    }
+
+    public function testACombinationIsOneLabelComposedAndSplit(): void
+    {
+        self::assertSame('15x15 · vert', VariantLabel::compose(' 15x15 ', 'vert'));
+        self::assertSame(['15x15', 'vert'], VariantLabel::split('15x15 · vert', []));
+        self::assertSame(['A4', null], VariantLabel::split('A4', ['a4']));
+        self::assertSame([null, 'vert'], VariantLabel::split('vert', ['A4']));
+        self::assertSame('A4 - mat', VariantLabel::plain('A4 · mat'));
+        self::assertSame(['A4'], VariantLabel::formatsOf(['A4 · vert', 'A4 · rouge', 'bleu'], ['A4']));
+    }
+
+    public function testANewPartCannotHoldTheSeparator(): void
+    {
+        $this->expectExceptionObject(new VariantSeparatorRefused('a · b'));
+        VariantLabel::part(' a · b ');
+    }
+
+    public function testASoldLabelTakesTheSpellingOfItsFormat(): void
+    {
+        self::assertSame('A4 · vert', VariantLabel::sold('a4 · vert ', ['A4']));
+        self::assertSame('A4', VariantLabel::sold('a4', ['A4']));
+        self::assertSame('bleu', VariantLabel::sold(' bleu ', ['A4']));
+        foreach (['Z9 · vert', 'A4 · vert · mat'] as $refused) {
+            try {
+                VariantLabel::sold($refused, ['A4']);
+                self::fail($refused.' was accepted');
+            } catch (VariantSeparatorRefused) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testAFormatAndAPartAreFoundInACombination(): void
+    {
+        self::assertTrue(VariantLabel::hasFormat('15x15 · Vert', '15X15'));
+        self::assertFalse(VariantLabel::hasFormat('15x15 · vert', '15x1'));
+        self::assertFalse(VariantLabel::hasFormat('15x15 · vert', 'vert'));
+        self::assertTrue(VariantLabel::contains('15x15 · vert', 'Vert', []));
+        self::assertSame('15x15', VariantLabel::held(['15x15 · vert'], '15X15'));
+        self::assertNull(VariantLabel::held(['15x15 · vert'], 'vert'));
+        self::assertSame(['Carré · vert', 'Carré', '8x8 · 15x15'], VariantLabel::renamed(['15x15 · vert', '15x15', '8x8 · 15x15'], '15X15', 'Carré'));
     }
 }

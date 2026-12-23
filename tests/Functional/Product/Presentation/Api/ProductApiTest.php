@@ -31,7 +31,7 @@ final class ProductApiTest extends WebTestCase
         self::assertSame(['S', 'M'], Json::at($products, 0, 'variants'));
 
         $client->jsonRequest('GET', '/api/categories');
-        self::assertSame(['M', 'L', 'S'], Json::at(Json::decode((string) $client->getResponse()->getContent()), 0, 'variants'));
+        self::assertSame(['M', 'L'], Json::at(Json::decode((string) $client->getResponse()->getContent()), 0, 'variants'));
     }
 
     public function testASupplyIsCreatedWithoutPrice(): void

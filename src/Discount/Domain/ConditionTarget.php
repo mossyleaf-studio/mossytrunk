@@ -59,7 +59,7 @@ abstract class ConditionTarget
     public function matches(Ulid $productId, Ulid $categoryId, ?string $variant, ?Ulid $collectionId = null): bool
     {
         return $this->matchesSubject($productId, $categoryId)
-            && (null === $this->variant || VariantLabel::same($this->variant, $variant))
+            && (null === $this->variant || VariantLabel::hasFormat($variant, $this->variant))
             && (null === $this->collectionId || true === $collectionId?->equals($this->collectionId));
     }
 
@@ -88,8 +88,8 @@ abstract class ConditionTarget
 
     public function renameVariant(string $from, string $to): void
     {
-        if (VariantLabel::same($this->variant, $from)) {
-            $this->variant = $to;
+        if (null !== $this->variant) {
+            $this->variant = VariantLabel::renamed([$this->variant], $from, $to)[0];
         }
     }
 

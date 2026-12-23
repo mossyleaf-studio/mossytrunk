@@ -8,6 +8,7 @@ use App\Design\Application\UndesignedProducts;
 use App\Design\Domain\DesignRepository;
 use App\Design\Domain\FormatRepository;
 use App\Shared\Application\Transaction;
+use App\Shared\Domain\VariantLabel;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -27,7 +28,8 @@ final readonly class AttachProductToDesignHandler
         $product = $this->products->get($productId);
         $design = $this->designs->get(Ulid::fromString($designId));
         $format = $this->formats->get(Ulid::fromString($formatId));
-        $design->adopt($format, $product->id(), $product->name(), $product->sellingPrice(), $format->category()->offerVariants($product->variants()), $this->clock->now());
+        $format->category()->offerVariants(VariantLabel::formatsOf($product->variants(), $product->category()->variants()));
+        $design->adopt($format, $product->id(), $product->name(), $product->sellingPrice(), $product->variants(), $this->clock->now());
         $this->transaction->saveChanges();
 
         return $design->id();

@@ -71,7 +71,7 @@ final class CategoryVariantsTest extends KernelTestCase
     public function testRenamingAVariantRenamesItEverywhereItIsUsedByTheCategory(): void
     {
         $forest = self::createProduct('Forêt', 1_500, 300, ['A4', 'A3'], $this->print);
-        $shirt = self::createProduct('T-shirt', 2_000, 800, ['A4'], (string) self::getContainer()->get(CreateCategoryHandler::class)('T-shirt')->id());
+        $shirt = self::createProduct('T-shirt', 2_000, 800, ['A4'], (string) self::getContainer()->get(CreateCategoryHandler::class)('T-shirt', variants: ['A4'])->id());
         $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Tirage', $this->print, 1_500, ['A4', 'A3']))->id();
         $design = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Rivière', null, null, [$format]));
         self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice(

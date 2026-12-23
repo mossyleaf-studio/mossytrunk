@@ -10,6 +10,8 @@ final readonly class StockedItem
         public ?string $variant,
         public string $sku,
         public int $available,
+        public ?string $format = null,
+        public ?string $option = null,
     ) {
     }
 }

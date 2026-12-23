@@ -46,5 +46,5 @@ watch(() => [props.required, props.options], () => {
 <style scoped>
 .variant-picker { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-top: 0.125rem; }
 
-.variant-picker__chip { min-width: 2.75rem; }
+.variant-picker__chip { min-width: 2.75rem; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 </style>

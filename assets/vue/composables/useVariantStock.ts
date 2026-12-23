@@ -1,4 +1,5 @@
 import type { Product } from '../types/product.ts';
+import { holds } from './variantLabel.ts';
 
 type Stocked = Pick<Product, 'stock' | 'onHand' | 'lowStock' | 'negativeStock'>;
 
@@ -6,7 +7,7 @@ export function variantStock(product: Stocked, variants: (string | null)[]) {
     if (variants.length === 0) {
         return { entries: product.stock, onHand: product.onHand, low: product.lowStock, negative: product.negativeStock };
     }
-    const entries = product.stock.filter((entry) => variants.includes(entry.variant));
+    const entries = product.stock.filter((entry) => variants.some((part) => (entry.variant === null || part === null ? entry.variant === part : holds(entry.variant, part))));
     return {
         entries,
         onHand: entries.reduce((total, entry) => total + entry.onHand, 0),

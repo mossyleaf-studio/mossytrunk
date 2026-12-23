@@ -7,12 +7,12 @@ namespace App\Product\Application\UpdateProduct;
 use App\Product\Application\CategoryChoice;
 use App\Product\Application\ChannelPricing;
 use App\Product\Application\ReferenceAvailability;
+use App\Product\Application\Variants\SoldVariants;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Application\Transaction;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\Reference;
 use App\Stock\Application\LowStockThresholds;
-use App\Stock\Application\VariantStock;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -22,7 +22,7 @@ final readonly class UpdateProductHandler
         private ProductRepository $products,
         private CategoryChoice $categories,
         private ReferenceAvailability $availability,
-        private VariantStock $stock,
+        private SoldVariants $variants,
         private LowStockThresholds $thresholds,
         private ChannelPricing $channelPricing,
         private ClockInterface $clock,
@@ -42,8 +42,7 @@ final readonly class UpdateProductHandler
         $product->prices()->reprice(Money::cents($command->sellingPriceCents), $this->clock->now());
         $this->channelPricing->assign($product, $command->channelPrices);
         $category = $this->categories->of($command->categoryId);
-        $product->replaceVariants(array_map($category->offerVariant(...), $command->variants));
-        $this->stock->followVariants($product);
+        $this->variants->replace($product, $category, $command->variants);
         $this->thresholds->alertBelow([$product], $command->lowStockThreshold);
         $product->classify($category);
         $product->assertVariantChosen();

@@ -148,7 +148,7 @@ class DiscountCondition
      */
     public function usesVariant(Ulid $categoryId, array $productIds, string $variant): bool
     {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->concerns($categoryId, $productIds) && VariantLabel::same($target->variant(), $variant));
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->concerns($categoryId, $productIds) && VariantLabel::hasFormat($target->variant(), $variant));
     }
 
     public function name(TargetNames $names): string

@@ -91,7 +91,7 @@
                 "option": { "type": ["string", "null"] },
                 "price": { "type": "integer", "minimum": 0 }
             },
-            "required": ["name", "sku", "stock"]
+            "required": ["name", "sku", "stock", "format", "option"]
         },
         "catalogueChanges": {
             "type": "object",

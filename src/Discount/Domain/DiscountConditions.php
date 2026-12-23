@@ -132,7 +132,7 @@ final readonly class DiscountConditions
      */
     private function move(DiscountCondition $condition, ProductTarget $source, ?string $movedVariant, Ulid $by, ?string $byVariant, array $byVariants): void
     {
-        $variant = null === $source->variant() || VariantLabel::same($source->variant(), $movedVariant) ? $byVariant : VariantLabel::find($byVariants, $source->variant());
+        $variant = null === $source->variant() || VariantLabel::same($source->variant(), $movedVariant) ? $byVariant : VariantLabel::held($byVariants, $source->variant());
         if (null !== $source->variant() && null === $variant) {
             $condition->drop($source);
 

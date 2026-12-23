@@ -10,6 +10,7 @@ use App\Product\Domain\Category;
 use App\Product\Domain\Exception\VariantInUse;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
+use App\Shared\Domain\VariantLabel;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class VariantUsage
@@ -25,7 +26,7 @@ final readonly class VariantUsage
     {
         $products = $this->products->ofCategory($category);
         $productIds = array_map(static fn (Product $product): Ulid => $product->id(), $products);
-        $used = array_any($products, static fn (Product $product): bool => null !== $product->variantNamed($variant))
+        $used = array_any($products, static fn (Product $product): bool => null !== VariantLabel::held($product->variants(), $variant))
             || $this->designs->usesVariant($category, $variant)
             || $this->discountTargets->usesVariant($category, $productIds, $variant);
 

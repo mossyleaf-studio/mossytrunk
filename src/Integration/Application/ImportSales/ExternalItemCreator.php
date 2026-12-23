@@ -24,8 +24,8 @@ final readonly class ExternalItemCreator
         }
 
         $product ??= $context->catalogue->growth->createFor($name, $line->category, $line->unitPrice);
-        $this->offered->add($product, $variant);
+        $added = $this->offered->add($product, $variant);
 
-        return $this->variants->sold($context, $product, $variant, $line);
+        return $this->variants->sold($context, $product, $added, $line);
     }
 }

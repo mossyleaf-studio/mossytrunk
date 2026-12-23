@@ -11,6 +11,7 @@ use App\Design\Domain\DesignRepository;
 use App\Design\Domain\FormatRepository;
 use App\Shared\Application\Transaction;
 use App\Shared\Application\WorkspaceContext;
+use App\Shared\Domain\VariantLabel;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -33,7 +34,8 @@ final readonly class DesignProductHandler
         $format = $this->formats->get(Ulid::fromString($formatId));
         $collection = null === $collectionId ? null : $this->collections->get(Ulid::fromString($collectionId));
         $design = Design::start($this->workspace->current(), $product->name(), $this->clock->now(), $collection);
-        $design->adopt($format, $product->id(), $product->name(), $product->sellingPrice(), $format->category()->offerVariants($product->variants()), $this->clock->now());
+        $format->category()->offerVariants(VariantLabel::formatsOf($product->variants(), $product->category()->variants()));
+        $design->adopt($format, $product->id(), $product->name(), $product->sellingPrice(), $product->variants(), $this->clock->now());
         $this->designs->add($design);
         $this->transaction->saveChanges();
 

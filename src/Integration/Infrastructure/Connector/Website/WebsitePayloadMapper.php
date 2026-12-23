@@ -61,7 +61,7 @@ final class WebsitePayloadMapper
      * @param list<UpcomingEvent>  $events
      * @param list<string>         $leftOut
      *
-     * @return array{products: list<array{id: string, reference: string, name: string, category: array{id: string, name: string}, displayName: string, price: int, variants: list<array{name: ?string, sku: string, stock: int}>, collection: array{id: string, name: string}|null}>, events: list<array{id: string, name: string, place: string, startsOn: string, endsOn: string}>, leftOut: list<string>}
+     * @return array{products: list<array{id: string, reference: string, name: string, category: array{id: string, name: string}, displayName: string, price: int, variants: list<array{name: ?string, sku: string, stock: int, format: ?string, option: ?string}>, collection: array{id: string, name: string}|null}>, events: list<array{id: string, name: string, place: string, startsOn: string, endsOn: string}>, leftOut: list<string>}
      */
     public function catalogue(array $products, array $events, array $leftOut): array
     {
@@ -72,7 +72,7 @@ final class WebsitePayloadMapper
             'category' => ['id' => $product->category->id, 'name' => $product->category->name],
             'displayName' => $product->displayName,
             'price' => $product->price->amount(),
-            'variants' => array_map(static fn (StockedItem $item): array => ['name' => $item->variant, 'sku' => $item->sku, 'stock' => $item->available], $product->items),
+            'variants' => array_map(static fn (StockedItem $item): array => ['name' => $item->variant, 'sku' => $item->sku, 'stock' => $item->available, 'format' => $item->format, 'option' => $item->option], $product->items),
             'collection' => null === $product->collection ? null : ['id' => $product->collection->id, 'name' => $product->collection->name],
         ], $products), 'events' => array_map(static fn (UpcomingEvent $event): array => [
             'id' => $event->id,

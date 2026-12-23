@@ -73,7 +73,7 @@ final class QueryCountTest extends WebTestCase
     public function testBatchUpdateDoesNotQueryOncePerProduct(): void
     {
         $client = self::signedInClient();
-        $category = CategoriesApi::create($client, 'Print', ['A4']);
+        $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
 
         $few = $this->newPrints($client, $category, 2);
         $queriesForFew = $this->readsOfBatch($client, $few);
@@ -86,7 +86,7 @@ final class QueryCountTest extends WebTestCase
     public function testPublishingTheCatalogueDoesNotQueryOncePerProduct(): void
     {
         $client = self::signedInClient();
-        $category = CategoriesApi::create($client, 'Print', ['A4']);
+        $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
         self::assertResponseStatusCodeSame(201);
         $collection = $this->post($client, '/api/design-collections', ['name' => 'Forêt de mousse']);
@@ -212,7 +212,7 @@ final class QueryCountTest extends WebTestCase
     public function testDiscountRulesDoNotQueryOncePerRule(): void
     {
         $client = self::signedInClient();
-        $category = CategoriesApi::create($client, 'Print', ['A4']);
+        $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
         $collection = $this->post($client, '/api/design-collections', ['name' => 'Eevee']);
         $products = array_map(fn (int $i): string => $this->post($client, '/api/products', ['name' => "Print $i", 'sellingPrice' => 1_500, 'variants' => ['A4'], 'categoryId' => $category]), [1, 2, 3, 4]);
 
@@ -290,7 +290,7 @@ final class QueryCountTest extends WebTestCase
     public function testTheSettingsPageDoesNotQueryOncePerArticle(): void
     {
         $client = self::signedInClient();
-        $category = CategoriesApi::create($client, 'Print', ['A4']);
+        $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
         self::assertResponseStatusCodeSame(201);
         $client->jsonRequest('POST', '/api/services/website/import');
@@ -312,7 +312,7 @@ final class QueryCountTest extends WebTestCase
     public function testReceivingASupplierOrderDoesNotQueryOncePerLine(): void
     {
         $client = self::signedInClient();
-        $category = CategoriesApi::create($client, 'Print', ['A4']);
+        $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
         $supplier = $this->post($client, '/api/suppliers', ['name' => 'Imprimerie']);
         $this->post($client, '/api/events', ['name' => 'Salon', 'location' => 'Lille', 'startDate' => '2026-07-10', 'endDate' => '2026-07-10']);
 

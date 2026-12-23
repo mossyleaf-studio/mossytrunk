@@ -53,7 +53,7 @@ final readonly class CategoryVariants
 
     public function isArchived(string $label): bool
     {
-        return null !== VariantLabel::find($this->archived, $label);
+        return array_any($this->archived, static fn (string $archived): bool => VariantLabel::hasFormat($label, $archived));
     }
 
     public function named(string $label): ?string
@@ -70,7 +70,7 @@ final readonly class CategoryVariants
 
     public function offering(string $label): self
     {
-        $label = VariantLabel::clean($label);
+        $label = VariantLabel::part($label);
 
         return null === $this->named($label) ? new self([...$this->labels, $label], $this->archived) : $this;
     }
@@ -82,7 +82,7 @@ final readonly class CategoryVariants
     {
         $defined = [];
         foreach ($labels as $label) {
-            $label = VariantLabel::clean($label);
+            $label = VariantLabel::part($label);
             if (null !== VariantLabel::find($defined, $label)) {
                 throw new DuplicateCategoryVariant($label);
             }
@@ -110,7 +110,7 @@ final readonly class CategoryVariants
 
     public function renaming(string $from, string $to): self
     {
-        $to = VariantLabel::clean($to);
+        $to = VariantLabel::part($to);
         $namesake = $this->named($to);
         if (null !== $namesake && !VariantLabel::same($namesake, $from)) {
             throw new DuplicateCategoryVariant($to);

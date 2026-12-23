@@ -138,3 +138,25 @@ test('a variant still used by a product cannot be dropped from its category', as
     const saved = (await (await request.get('/api/categories')).json()).find((candidate) => candidate.name === print);
     expect(saved.variants).toEqual(['A4', 'A3']);
 });
+
+test('typed variants are sold in every combination with the formats, and one can be unticked', async ({ page, request }) => {
+    const print = await createCategory(request, unique('Carré'), { variants: ['15x15', '8x8'] });
+
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Nouveau produit' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouveau produit' }).locator('form');
+    await choose(page, form.getByRole('combobox', { name: 'Catégorie' }), print.name);
+    await form.getByLabel('Nom').fill('Forêt');
+    await form.getByLabel(/^Prix .+ principal$/).fill('15');
+    await form.getByRole('group', { name: 'Formats', exact: true }).getByRole('button', { name: '8x8' }).click();
+    for (const variant of ['vert', 'rouge']) {
+        await form.getByRole('textbox', { name: 'Nouvelle variante' }).fill(variant);
+        await form.getByRole('textbox', { name: 'Nouvelle variante' }).press('Enter');
+    }
+    await form.getByRole('button', { name: '8x8 · rouge' }).click();
+    await form.getByRole('button', { name: 'Ajouter le produit' }).click();
+    await expect(page.getByTestId('toast').last()).toContainText(`Produit « ${print.name} Forêt » ajouté.`);
+
+    const products = await (await request.get('/api/products')).json();
+    expect(products.find((product) => product.displayName === `${print.name} Forêt`).variants).toEqual(['15x15 · vert', '15x15 · rouge', '8x8 · vert']);
+});
