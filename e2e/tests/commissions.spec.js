@@ -79,6 +79,7 @@ test('a commission goes from a new customer to paid', async ({ page }) => {
     await expect(form.getByText('90,00 €')).toHaveCount(2);
     await form.getByRole('button', { name: 'Ajouter une ligne' }).click();
     await form.getByLabel('Désignation').nth(1).fill('Cadre');
+    await form.getByLabel('Détails').nth(1).fill('Chêne clair\nVerre mat');
     await form.getByRole('spinbutton', { name: 'Prix unitaire' }).nth(1).pressSequentially('10');
     await expect(form.getByText('100,00 €')).toBeVisible();
     await form.getByRole('button', { name: 'Ajouter la commission' }).click();
@@ -89,8 +90,10 @@ test('a commission goes from a new customer to paid', async ({ page }) => {
     await expect(row).toContainText('À payer');
     await row.getByRole('link', { name: title }).click();
 
+    await expect(page.getByRole('row').filter({ hasText: 'Cadre' })).toContainText('Verre mat');
     await page.getByRole('button', { name: 'Modifier' }).click();
     const edit = page.getByRole('dialog', { name: 'Modifier la commission' });
+    await expect(edit.getByLabel('Détails').nth(1)).toHaveValue('Chêne clair\nVerre mat');
     await edit.getByRole('button', { name: 'Retirer la ligne 2' }).click();
     await edit.getByLabel('Intitulé').fill(renamed);
     await edit.getByRole('button', { name: 'Enregistrer la commission' }).click();

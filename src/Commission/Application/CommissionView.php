@@ -12,10 +12,10 @@ use App\Commission\Domain\DocumentKind;
 final readonly class CommissionView
 {
     /**
-     * @param array{id: string, name: string}                                          $customer
-     * @param list<array{name: string, quantity: int, unitPrice: int, total: int}>     $lines
-     * @param list<DocumentKind>                                                       $documents
-     * @param list<array{number: int|null, issuedOn: string|null, replaces: int|null}> $invoices
+     * @param array{id: string, name: string}                                                            $customer
+     * @param list<array{name: string, details: string|null, quantity: int, unitPrice: int, total: int}> $lines
+     * @param list<DocumentKind>                                                                         $documents
+     * @param list<array{number: int|null, issuedOn: string|null, replaces: int|null}>                   $invoices
      */
     public function __construct(
         public string $id,
@@ -48,6 +48,7 @@ final readonly class CommissionView
             $commission->paidOn()?->format('Y-m-d'),
             array_map(static fn (CommissionLine $line): array => [
                 'name' => $line->name(),
+                'details' => $line->details(),
                 'quantity' => $line->quantity(),
                 'unitPrice' => $line->unitPrice()->amount(),
                 'total' => $line->total()->amount(),

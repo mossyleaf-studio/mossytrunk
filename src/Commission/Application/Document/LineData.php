@@ -10,6 +10,7 @@ final readonly class LineData
 {
     public function __construct(
         public string $name,
+        public ?string $details,
         public int $quantity,
         public Money $unitPrice,
         public Money $total,

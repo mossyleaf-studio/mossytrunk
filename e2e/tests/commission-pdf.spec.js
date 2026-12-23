@@ -40,9 +40,9 @@ test('a commission gets its invoice from the template, then a replacement', asyn
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remplacer la facture émise' }).click();
     await closeToast(page, 'Facture générée.');
 
-    await expect(page.getByText('remplace la n° 7')).toBeVisible();
+    await expect(page.getByText('remplace la n° 0007')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
     const download = page.waitForEvent('download');
-    await page.getByRole('link', { name: 'Télécharger la facture n° 7' }).click();
-    expect((await download).suggestedFilename()).toMatch(/^facture-7-/);
+    await page.getByRole('link', { name: 'Télécharger la facture n° 0007' }).click();
+    expect((await download).suggestedFilename()).toMatch(/^facture-0007-/);
 });

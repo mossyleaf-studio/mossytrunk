@@ -33,7 +33,7 @@ final class DocumentTemplateApiTest extends WebTestCase
         yield 'line after the table' => [static fn (): string => self::templateWithLinesAfterTheTable(), 'The placeholder “line.name” must be in a table row.'];
         yield 'line total outside the repeated row' => [static fn (): string => self::templateReplacing('<w:tbl>', '<w:p><w:r><w:t>${line.total}</w:t></w:r></w:p><w:tbl>'), 'The placeholder “line.total” is in the wrong place: “line.…” placeholders go in the table row holding “line.name”, the others outside it.'];
         yield 'total in the repeated row' => [static fn (): string => self::templateReplacing('${line.total}', '${line.total} ${total}'), 'The placeholder “total” is in the wrong place: “line.…” placeholders go in the table row holding “line.name”, the others outside it.'];
-        yield 'line quantity without the line name' => [static fn (): string => self::templateReplacing('${line.name}', ''), 'The placeholder “line.quantity” is in the wrong place: “line.…” placeholders go in the table row holding “line.name”, the others outside it.'];
+        yield 'line details without the line name' => [static fn (): string => self::templateReplacing('${line.name}', ''), 'The placeholder “line.details” is in the wrong place: “line.…” placeholders go in the table row holding “line.name”, the others outside it.'];
         yield 'line outside a table' => [static fn (): string => self::templateReplacing('<w:tbl>', '<w:p><w:r><w:t>${line.name}</w:t></w:r></w:p><w:tbl>'), 'The placeholder “line.name” must be in a table row.'];
     }
 
@@ -82,7 +82,10 @@ final class DocumentTemplateApiTest extends WebTestCase
 
         $preview = Json::decode((string) $client->getResponse()->getContent());
         self::assertSame(['Brush Script MT'], Json::at($preview, 'missingFonts'));
-        self::assertStringContainsString('Cancels and replaces invoice no. 11', (string) base64_decode(Json::string($preview, 'pdf'), true));
+        $pdf = (string) base64_decode(Json::string($preview, 'pdf'), true);
+        foreach (['Cancels and replaces invoice no. 0011', "• Print-ready file\n1\n€120.00\n€120.00\n", "\n2\n€15.50\n€31.00\n"] as $text) {
+            self::assertStringContainsString($text, $pdf);
+        }
     }
 
     public function testThereIsNoPreviewWithoutATemplate(): void

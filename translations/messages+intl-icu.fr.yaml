@@ -68,6 +68,8 @@ commission:
         vat_mention: 'TVA non applicable, art. L. 223 et s. du code des impositions sur les biens et services (CIBS)'
         payment_terms: 'Virement à 30 jours. Escompte pour paiement anticipé : néant'
         customer_name: 'Librairie & Compagnie'
+        contact_name: 'Sam Petit'
         title: 'Affiches d’automne'
         first_line: 'Création de l’affiche'
+        first_line_details: "Trois esquisses au choix\nFichier prêt à imprimer"
         second_line: 'Tirage A3'

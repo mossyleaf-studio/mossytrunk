@@ -19,11 +19,13 @@ final readonly class CommissionLinePayload
         #[Assert\NotNull(message: 'commission.line.unitPrice.required')]
         #[Assert\PositiveOrZero(message: 'commission.line.unitPrice.negative')]
         public ?int $unitPrice = null,
+        #[Assert\Length(max: 2000)]
+        public ?string $details = null,
     ) {
     }
 
     public function toItem(): CommissionItem
     {
-        return new CommissionItem($this->name, $this->quantity, Money::cents($this->unitPrice ?? 0));
+        return new CommissionItem($this->name, $this->quantity, Money::cents($this->unitPrice ?? 0), $this->details);
     }
 }

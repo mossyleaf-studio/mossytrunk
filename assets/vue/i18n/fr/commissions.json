@@ -70,6 +70,8 @@
     "lines": {
         "title": "Lignes",
         "name": "Désignation",
+        "details": "Détails",
+        "detailsHint": "Une puce par ligne sur le devis et la facture.",
         "quantity": "Quantité",
         "unitPrice": "Prix unitaire",
         "total": "Total",

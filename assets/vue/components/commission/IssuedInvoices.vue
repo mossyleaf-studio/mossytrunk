@@ -10,6 +10,7 @@ const props = defineProps<{ commissionId: string; invoices: IssuedInvoice[] }>()
 
 const { t } = useI18n();
 const { invoiceUrl } = useCommissionDocuments();
+const padded = (number: number) => String(number).padStart(4, '0');
 const latestFirst = computed(() => [...props.invoices].reverse());
 </script>
 
@@ -17,13 +18,13 @@ const latestFirst = computed(() => [...props.invoices].reverse());
     <ul class="issued-invoices">
         <li v-for="invoice in latestFirst" :key="invoice.number" class="issued-invoices__row">
             <div>
-                <p class="issued-invoices__name">{{ t('commissions.documents.issued.name', { number: invoice.number }) }}</p>
+                <p class="issued-invoices__name">{{ t('commissions.documents.issued.name', { number: padded(invoice.number) }) }}</p>
                 <p class="issued-invoices__facts">
                     {{ formatDate(invoice.issuedOn) }}
-                    <template v-if="invoice.replaces !== null">· {{ t('commissions.documents.issued.replaces', { number: invoice.replaces }) }}</template>
+                    <template v-if="invoice.replaces !== null">· {{ t('commissions.documents.issued.replaces', { number: padded(invoice.replaces) }) }}</template>
                 </p>
             </div>
-            <BaseButton variant="secondary" :href="invoiceUrl(commissionId, invoice.number)" download data-turbo="false">{{ t('commissions.documents.issued.download', { number: invoice.number }) }}</BaseButton>
+            <BaseButton variant="secondary" :href="invoiceUrl(commissionId, invoice.number)" download data-turbo="false">{{ t('commissions.documents.issued.download', { number: padded(invoice.number) }) }}</BaseButton>
         </li>
     </ul>
 </template>
