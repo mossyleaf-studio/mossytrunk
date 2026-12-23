@@ -232,8 +232,14 @@ final class MossyDewSyncTest extends KernelTestCase
         self::linkMossyDew($this->user, 'mdp_alice');
         $release = self::releaseOfCollection('Forêt', '2026-11-20', null, [new PlannedStep('Croquis', 2)]);
         self::sync();
+        self::linkMossyDew(self::createMember('Atelier'), 'mdp_bruno');
+        $links = self::getContainer()->get(MossyDewLinkRepository::class);
+        $link = $links->ofUser($this->user->id());
+        self::assertNotNull($link);
+        self::assertSame($link, $links->find($link->id()));
 
         self::getContainer()->get(UnlinkMossyDewHandler::class)($this->user->id());
+        self::assertNull($links->find($link->id()));
         self::getContainer()->get(CancelReleaseHandler::class)($release);
         self::sync();
 
