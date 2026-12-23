@@ -28,7 +28,7 @@ Read it before writing or changing a test, a fixture, a story or a CRAP, mutatio
 ## Checking a change while you code
 
 `make check` (`bin/check.py`, tested by `tests/test_check.py`) runs only what the branch changed since `origin/main`, uncommitted and new files included:
-- PHP-CS-Fixer and ESLint fix the changed files in place, then PHPStan reads the changed PHP files; the house rules and Deptrac read everything in a few seconds and run first: when one is red, the types and the tests do not run;
+- PHP-CS-Fixer and ESLint fix the changed files in place, then PHPStan reads the changed PHP files; the house rules and Deptrac read everything in a few seconds and run first: when one is red, the types and the tests do not run. A file of `fileLimits` that got shorter gets its new length written in `rules.json`; the tool never raises a limit above the one of `main`;
 - PHPUnit runs the changed tests, those named after a changed class of `src` and those that import one; Vitest runs the tests related to the changed modules.
 
 After a fix, `make check BASE=<commit>` looks only at what changed since that commit. `TESTS="tests/Functional/Order"` adds PHPUnit files or folders. It never runs a whole suite, a mutation, a Playwright spec, an asset build or an audit: `make qa` and the pull request do, and mutants are judged on the pull request only.

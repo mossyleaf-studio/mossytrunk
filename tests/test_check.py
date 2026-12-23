@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -28,6 +29,22 @@ class CheckTest(unittest.TestCase):
             ["tests/Functional/Stock/ReceiveTest.php", "tests/Unit/Order/OrderTest.php", "tests/Unit/Stock/StockItemTest.php"],
             check.related_tests(self.root, changed),
         )
+
+    def test_a_file_limit_follows_the_file_and_keeps_one_raised_on_purpose(self):
+        rules = '{\n    "fileLimits": {\n        "src/A.php": %d,\n        "src/B.php": 9\n    },\n    "other": {"src/A.php": 5}\n}\n'
+        git = lambda *args: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.root, check=True, capture_output=True)
+        self.write("rules.json", rules % 5)
+        self.write("src/A.php", "line\n" * 5)
+        git("init", "-q", "-b", "main")
+        git("add", "-A")
+        git("commit", "-qm", "main")
+        for lines, limit in ((3, 3), (4, 4), (7, 5)):
+            self.write("src/A.php", "line\n" * lines)
+            check.follow_file_limits(self.root, "main")
+            self.assertEqual(rules % limit, (self.root / "rules.json").read_text())
+        self.write("rules.json", rules % 7)
+        check.follow_file_limits(self.root, "main")
+        self.assertEqual(rules % 7, (self.root / "rules.json").read_text())
 
     def test_the_configuration_keeps_the_strict_options_and_runs_only_the_given_tests(self):
         source = (ROOT / "phpunit.dist.xml").read_text()
