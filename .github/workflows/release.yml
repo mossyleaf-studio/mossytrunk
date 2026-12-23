@@ -1,0 +1,69 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: build
+        uses: ./.github/actions/prod-image
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          push: 'true'
+
+  publish:
+    needs: [image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # IMAGE is read again here: GitHub drops a job output that contains a secret (the Docker Hub user).
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/docker-hub
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - run: IMAGE=$(make -s print-IMAGE) && docker buildx imagetools create --tag "$IMAGE:$TAG" --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+        env:
+          TAG: ${{ github.ref_name }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+
+  release-notes:
+    needs: [publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - id: cliff
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --latest --strip all
+        env:
+          OUTPUT: release-notes.md
+
+      - run: |
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --jq .id > release-id 2>/dev/null; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$(cat release-id)" -F body=@release-notes.md
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" -f name="$GITHUB_REF_NAME" -F body=@release-notes.md
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
