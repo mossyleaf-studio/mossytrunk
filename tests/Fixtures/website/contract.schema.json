@@ -86,7 +86,10 @@
             "properties": {
                 "name": { "type": ["string", "null"] },
                 "sku": { "type": "string" },
-                "stock": { "type": "integer" }
+                "stock": { "type": "integer" },
+                "format": { "type": ["string", "null"] },
+                "option": { "type": ["string", "null"] },
+                "price": { "type": "integer", "minimum": 0 }
             },
             "required": ["name", "sku", "stock"]
         },
