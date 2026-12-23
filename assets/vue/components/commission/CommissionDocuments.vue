@@ -120,7 +120,7 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
 .commission-documents__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); padding: var(--space-3) 0; border-top: 0.0625rem solid var(--color-border); }
 .commission-documents__row:first-child { border-top: none; padding-top: 0; }
 .commission-documents__row:last-child { padding-bottom: 0; }
-.commission-documents__body { flex: 1 1 10rem; }
+.commission-documents__body { flex: 1 1 8rem; }
 .commission-documents__name { margin: 0; font-weight: 600; }
 .commission-documents__state { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 .commission-documents__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
