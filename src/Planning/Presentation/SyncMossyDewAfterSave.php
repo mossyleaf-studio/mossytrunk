@@ -15,6 +15,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 final readonly class SyncMossyDewAfterSave
 {
     private const array PLANNING_OPENED = ['planning', 'api_planning_show'];
+    private const array SAVES_NOTHING = ['api_mossydew_projects', 'api_orders_preview'];
     private const int SYNC_TIME_LIMIT_SECONDS = 300;
 
     public function __construct(
@@ -27,7 +28,9 @@ final readonly class SyncMossyDewAfterSave
     public function __invoke(TerminateEvent $event): void
     {
         $request = $event->getRequest();
-        $due = !$request->isMethodSafe() || \in_array($request->attributes->getString('_route'), self::PLANNING_OPENED, true);
+        $route = $request->attributes->getString('_route');
+        $saved = !$request->isMethodSafe() && !\in_array($route, self::SAVES_NOTHING, true);
+        $due = $saved || \in_array($route, self::PLANNING_OPENED, true);
         if ($due && $event->getResponse()->isSuccessful() && null !== $this->security->getUser()) {
             $this->timeLimit->allow(self::SYNC_TIME_LIMIT_SECONDS, $this->sync);
         }

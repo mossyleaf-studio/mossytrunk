@@ -66,7 +66,7 @@ Each user may link their **own** MossyDew account: the planning's steps appear t
 | R26 | No scheduled task: a sync runs **after** the answer when the planning is opened and after each saved change, apart from it (no request transaction, no workspace lock across a call to MossyDew), for every linked user of the workspace with a project. One user's failure does not stop the others; what failed (MossyDew unreachable included) is sent by the next sync. One sync runs and at most one waits per workspace, and the task's external id makes a repeated creation answer the existing task | `SyncMossyDewAfterSave`, `SyncMossyDewHandler`, `SyncAttempt`, `DbalSyncLock`, `DesiredTask::externalId()` | `MossyDewApiRoutesTest`, `MossyDewCompletionTest`, `DbalSyncLockTest` |
 | R27 | Linking again with a token of the **same name** in MossyDew finds the same tasks (a done one ticks its step); another name, another account, creates new ones | `LinkMossyDewHandler`, `MossyDewApi` | `MossyDewCompletionTest` |
 
-The client is the port `Planning\Application\MossyDew` (`MossyDewAccount`, `MossyDewTasks`): HTTP adapter `MossyDewApi` (base URL `https://mossydew.mossyleaf.studio`, `config/packages/framework.yaml`), `FakeMossyDew` in tests and e2e.
+The client is the port `Planning\Application\MossyDew` (`MossyDewAccount`, `MossyDewTasks`): HTTP adapter `MossyDewApi` (base URL `MOSSYDEW_URL`, default `https://mossydew.mossyleaf.studio`), `FakeMossyDew` in tests and e2e.
 
 Releases, restocks and the settings are scoped to the workspace (see [accounts.md](accounts.md)).
 

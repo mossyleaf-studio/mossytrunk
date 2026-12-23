@@ -70,6 +70,8 @@ final class MossyDewApiRoutesTest extends WebTestCase
         self::assertSame('unreachable', Json::at(self::body($client), 'error'));
         $client->jsonRequest('POST', '/api/design-collections', ['name' => '']);
         self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('POST', '/api/mossydew/projects');
+        self::assertResponseIsSuccessful();
         self::assertSame([], $fake->tasksOf('mdp_secret'));
 
         $client->request('GET', $page);
