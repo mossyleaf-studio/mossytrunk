@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Identity\Infrastructure\Security\Accounts;
+namespace Mossyleaf\SignIn\Infrastructure;
 
-use App\Identity\Application\SignIn\SignIn;
+use Mossyleaf\SignIn\Application\SignIn;
 
 final readonly class AccountsSignIn
 {

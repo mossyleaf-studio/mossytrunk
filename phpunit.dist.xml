@@ -31,6 +31,7 @@
     >
         <include>
             <directory>src</directory>
+            <directory>sign-in</directory>
         </include>
 
         <deprecationTrigger>

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Identity\Application;
 
-use App\Identity\Application\SignIn\SignIn;
 use App\Identity\Application\SignIn\SignInHandler;
 use App\Identity\Application\Workspace\WorkspaceOpening;
 use App\Identity\Domain\Exception\EmailAlreadyUsed;
@@ -19,6 +18,7 @@ use App\Sales\Domain\SalesChannel;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\SeesWorkspaceLock;
 use Doctrine\ORM\EntityManagerInterface;
+use Mossyleaf\SignIn\Application\SignIn;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class AccountUseCasesTest extends KernelTestCase

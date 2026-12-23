@@ -168,10 +168,10 @@ class LocalRulesTest(unittest.TestCase):
 
     def test_every_source_file_sits_in_a_context_layer(self):
         self.assertEqual([], self.scan("layout", "src/Kernel.php", "<?php\n"))
-        self.assertEqual([], self.scan("layout", "src/Order/Domain/Order.php", "<?php\n"))
-        self.assertEqual(1, len(self.scan("layout", "src/Order/Order.php", "<?php\n")))
-        self.assertEqual(1, len(self.scan("layout", "src/Domain/Order/Order.php", "<?php\n")))
-        self.assertEqual(1, len(self.scan("layout", "src/Shop/Domain/Order.php", "<?php\n")))
+        for path in ("src/Order/Domain/Order.php", "sign-in/Infrastructure/AccountsClient.php"):
+            self.assertEqual([], self.scan("layout", path, "<?php\n"), path)
+        for path in ("src/Order/Order.php", "src/Domain/Order/Order.php", "src/Shop/Domain/Order.php", "sign-in/AccountsClient.php"):
+            self.assertEqual(1, len(self.scan("layout", path, "<?php\n")), path)
 
     def test_only_handlers_save(self):
         line = "        $this->transaction->saveChanges();\n"
@@ -542,7 +542,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Product/Application/Foo/FooHandler.php", "(int) $price;\n"))
 
     def test_a_file_reading_the_email_claim_reads_whether_it_is_verified(self):
-        path = "src/Identity/Infrastructure/Security/Accounts/AccountsClient.php"
+        path = "sign-in/Infrastructure/AccountsClient.php"
         self.assertEqual(1, len(self.restricted_in_repo(path, "self::text($claims, 'email');\n")))
         self.assertEqual([], self.restricted_in_repo(path, "self::text($claims, 'email');\n$claims['email_verified'];\n"))
         self.assertEqual([], self.restricted_in_repo("src/Identity/Infrastructure/Security/SecurityUser.php", "'email' => $this->email,\n"))
@@ -1483,11 +1483,10 @@ class DeployEnvRuleTest(unittest.TestCase):
         self.assertEqual([], self.problems({"envOutsideDeploy": {"NEW_VAR": "dev only"}}, config_files=files))
 
     def test_an_autowired_env_in_src_is_read_too(self):
-        source = {"src/A/B.php": "<?php\n#[Autowire(env: 'NEW_VAR')]\n"}
-        problems = self.problems(sources=source)
-        self.assertEqual(1, len(problems))
-        self.assertEqual(("src/A/B.php", 2), problems[0][:2])
-        self.assertEqual([], self.problems(sources=source, dist="NEW_VAR=x\n", required="NEW_VAR"))
+        for path in ("src/A/B.php", "sign-in/Infrastructure/B.php"):
+            source = {path: "<?php\n#[Autowire(env: 'NEW_VAR')]\n"}
+            self.assertEqual([(path, 2)], [problem[:2] for problem in self.problems(sources=source)])
+            self.assertEqual([], self.problems(sources=source, dist="NEW_VAR=x\n", required="NEW_VAR"))
 
     def test_optional_reads_are_skipped_and_resolve_is_unwrapped(self):
         for expression in ("default::X", "bool:default::X", "default:param:X"):
