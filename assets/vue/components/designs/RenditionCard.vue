@@ -7,7 +7,6 @@ import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormField from '../ui/FormField.vue';
-import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import VariantPicker from '../products/VariantPicker.vue';
@@ -81,22 +80,20 @@ async function onSubmit() {
         </div>
         <form v-if="!locked && editing" class="rendition__form" novalidate @submit.prevent="onSubmit">
             <fieldset class="form-lock" :disabled="saving">
-                <FormSection>
-                    <FormField :label="t('designs.rendition.productName')" :error="errors.productName">
-                        <input v-model="form.productName" type="text">
-                    </FormField>
-                    <FormField v-if="formatOptions.length" as="group" :label="t('designs.rendition.formats')" :error="errors.formatPrices">
-                        <VariantPicker v-model="form.formats" :options="formatOptions" required />
-                    </FormField>
-                    <FormField
-                        v-for="format in priced"
-                        :key="format"
-                        :label="format ? t('designs.rendition.formatPrice', { format }) : t('designs.rendition.sellingPrice')"
-                        :error="errors[`formatPrices[${format}]`] ?? (formatOptions.length ? null : errors.formatPrices)"
-                    >
-                        <BaseMoneyField :model-value="priceOf(format)" class="control--short" @update:model-value="(price) => { form.prices[format] = price; }" />
-                    </FormField>
-                </FormSection>
+                <FormField :label="t('designs.rendition.productName')" :error="errors.productName">
+                    <input v-model="form.productName" type="text">
+                </FormField>
+                <FormField v-if="formatOptions.length" as="group" :label="t('designs.rendition.formats')" :error="errors.formatPrices">
+                    <VariantPicker v-model="form.formats" :options="formatOptions" required />
+                </FormField>
+                <FormField
+                    v-for="format in priced"
+                    :key="format"
+                    :label="format ? t('designs.rendition.formatPrice', { format }) : t('designs.rendition.sellingPrice')"
+                    :error="errors[`formatPrices[${format}]`] ?? (formatOptions.length ? null : errors.formatPrices)"
+                >
+                    <BaseMoneyField :model-value="priceOf(format)" class="control--short" @update:model-value="(price) => { form.prices[format] = price; }" />
+                </FormField>
                 <FormActions v-if="dirty">
                     <BaseButton type="submit" variant="secondary" :loading="saving">{{ t('designs.rendition.save') }}</BaseButton>
                 </FormActions>
@@ -114,5 +111,5 @@ async function onSubmit() {
 .rendition__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); min-width: 0; margin: 0; }
 .rendition__muted { color: var(--color-muted); font-size: var(--font-size-md); }
 .rendition__name { overflow-wrap: anywhere; }
-.rendition__form { display: flex; flex-direction: column; gap: var(--space-4); }
+.rendition__form { display: flex; flex-direction: column; gap: var(--space-3); }
 </style>
