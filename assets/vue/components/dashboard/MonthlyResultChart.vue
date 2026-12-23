@@ -67,7 +67,7 @@ const barStyle = (result) => {
                 </div>
                 <div v-if="hovered === month" class="monthly-chart__tooltip" role="tooltip">
                     <strong>{{ monthName(month.month) }}</strong>
-                    <span>{{ t('dashboard.chart.turnover', { amount: formatCents(month.turnover) }) }}</span>
+                    <span>{{ t('dashboard.chart.turnover', { amount: formatCents(month.turnover + month.commissions) }) }}</span>
                     <span>{{ t('dashboard.chart.result', { amount: formatCents(month.result) }) }}</span>
                 </div>
             </div>

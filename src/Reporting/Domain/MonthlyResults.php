@@ -10,7 +10,7 @@ use App\Shared\Domain\Money;
 final readonly class MonthlyResults
 {
     /**
-     * @param array<string, SalesFigures> $months
+     * @param array<string, PeriodResult> $months
      */
     private function __construct(private array $months)
     {
@@ -19,8 +19,9 @@ final readonly class MonthlyResults
     /**
      * @param array<string, SalesTotals> $salesByMonth
      * @param list<EventAmounts>         $events
+     * @param array<string, Money>       $commissionsByMonth
      */
-    public static function of(array $salesByMonth, array $events): self
+    public static function of(array $salesByMonth, array $events, array $commissionsByMonth): self
     {
         $expensesByMonth = [];
         $consumedByMonth = [];
@@ -33,21 +34,22 @@ final readonly class MonthlyResults
         }
 
         $months = [];
-        foreach (array_unique([...array_keys($salesByMonth), ...array_keys($expensesByMonth)]) as $month) {
-            $months[$month] = SalesFigures::of($salesByMonth[$month] ?? SalesTotals::zero(), $expensesByMonth[$month] ?? Money::zero(), $consumedByMonth[$month] ?? Money::zero(), $donationsByMonth[$month] ?? Money::zero());
+        foreach (array_unique([...array_keys($salesByMonth), ...array_keys($expensesByMonth), ...array_keys($commissionsByMonth)]) as $month) {
+            $sales = SalesFigures::of($salesByMonth[$month] ?? SalesTotals::zero(), $expensesByMonth[$month] ?? Money::zero(), $consumedByMonth[$month] ?? Money::zero(), $donationsByMonth[$month] ?? Money::zero());
+            $months[$month] = PeriodResult::of($sales, $commissionsByMonth[$month] ?? Money::zero());
         }
 
         return new self($months);
     }
 
-    public function month(int $year, int $month): SalesFigures
+    public function month(int $year, int $month): PeriodResult
     {
-        return $this->months[\sprintf('%04d-%02d', $year, $month)] ?? SalesFigures::zero();
+        return $this->months[\sprintf('%04d-%02d', $year, $month)] ?? PeriodResult::zero();
     }
 
-    public function year(int $year): SalesFigures
+    public function year(int $year): PeriodResult
     {
-        $total = SalesFigures::zero();
+        $total = PeriodResult::zero();
         for ($month = 1; $month <= 12; ++$month) {
             $total = $total->add($this->month($year, $month));
         }

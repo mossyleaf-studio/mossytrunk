@@ -15,7 +15,7 @@ const props = defineProps({
 
 const { t } = useI18n();
 
-const isEmpty = (row) => row.orderCount === 0 && row.expenses === 0;
+const isEmpty = (row) => row.orderCount === 0 && row.expenses === 0 && row.commissions === 0;
 const showAll = ref(false);
 const emptyCount = computed(() => props.rows.filter(isEmpty).length);
 const visibleRows = computed(() => (props.collapsible && !showAll.value ? props.rows.filter((row) => !isEmpty(row)) : props.rows));
@@ -40,11 +40,11 @@ const visibleRows = computed(() => (props.collapsible && !showAll.value ? props.
                 <tr v-for="row in pageRows" :key="label(row)" :class="{ 'results-table__row--empty': isEmpty(row) }">
                     <td>{{ label(row) }}</td>
                     <td class="data-table__cell--number">{{ row.orderCount }}</td>
-                    <td class="data-table__cell--number"><MoneyAmount :cents="row.turnover" /></td>
+                    <td class="data-table__cell--number"><MoneyAmount :cents="row.turnover + row.commissions" /></td>
                     <td class="data-table__cell--number"><MoneyAmount :cents="row.costOfGoods" /></td>
                     <td class="data-table__cell--number"><MoneyAmount :cents="row.supplies + row.consumedSupplies + row.channelCosts" /></td>
                     <td class="data-table__cell--number"><MoneyAmount :cents="row.expenses" /></td>
-                    <td class="data-table__cell--number"><MoneyAmount :cents="row.urssaf" /></td>
+                    <td class="data-table__cell--number"><MoneyAmount :cents="row.urssaf + row.commissionContributions" /></td>
                     <td class="data-table__cell--number results-table__result"><MoneyAmount :cents="row.result" signed /></td>
                 </tr>
             </template>
@@ -52,11 +52,11 @@ const visibleRows = computed(() => (props.collapsible && !showAll.value ? props.
                 <tr>
                     <td>{{ t('dashboard.table.total') }}</td>
                     <td class="data-table__cell--number">{{ total.orderCount }}</td>
-                    <td class="data-table__cell--number"><MoneyAmount :cents="total.turnover" /></td>
+                    <td class="data-table__cell--number"><MoneyAmount :cents="total.turnover + total.commissions" /></td>
                     <td class="data-table__cell--number"><MoneyAmount :cents="total.costOfGoods" /></td>
                     <td class="data-table__cell--number"><MoneyAmount :cents="total.supplies + total.consumedSupplies + total.channelCosts" /></td>
                     <td class="data-table__cell--number"><MoneyAmount :cents="total.expenses" /></td>
-                    <td class="data-table__cell--number"><MoneyAmount :cents="total.urssaf" /></td>
+                    <td class="data-table__cell--number"><MoneyAmount :cents="total.urssaf + total.commissionContributions" /></td>
                     <td class="data-table__cell--number"><MoneyAmount :cents="total.result" signed /></td>
                 </tr>
             </template>

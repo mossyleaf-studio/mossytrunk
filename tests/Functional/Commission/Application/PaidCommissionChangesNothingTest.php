@@ -23,7 +23,6 @@ use App\Order\Application\ListOrders\OrderSummaries;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
-use App\Reporting\Application\Dashboard\GetDashboard\GetDashboardHandler;
 use App\Reporting\Application\GetEventReport\GetEventReportHandler;
 use App\Reporting\Application\GetStockPotential\GetStockPotentialHandler;
 use App\Reporting\Application\ListEvents\ListEventsHandler;
@@ -52,7 +51,6 @@ final class PaidCommissionChangesNothingTest extends KernelTestCase
 
             return serialize([
                 $container->get(OrderSummaries::class)->list(),
-                $container->get(GetDashboardHandler::class)(2025),
                 $container->get(ListEventsHandler::class)(),
                 $container->get(GetEventReportHandler::class)($event),
                 $container->get(GetProductsReportHandler::class)('2025'),

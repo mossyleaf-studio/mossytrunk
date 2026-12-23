@@ -4,6 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Reporting\Application\Dashboard;
 
+use App\Commission\Application\CreateCommission\CreateCommission;
+use App\Commission\Application\CreateCommission\CreateCommissionHandler;
+use App\Commission\Application\CreateCustomer\CreateCustomer;
+use App\Commission\Application\CreateCustomer\CreateCustomerHandler;
+use App\Commission\Application\MarkCommissionPaid\MarkCommissionPaidHandler;
+use App\Commission\Domain\BillingAddress;
+use App\Commission\Domain\BusinessDetails;
+use App\Commission\Domain\CommissionItem;
+use App\Commission\Domain\ContactDetails;
+use App\Commission\Domain\CustomerKind;
 use App\Event\Application\AddExpense\AddExpense;
 use App\Event\Application\AddExpense\AddExpenseHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
@@ -13,6 +23,7 @@ use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Reporting\Application\Dashboard\GetDashboard\GetDashboardHandler;
+use App\Shared\Domain\Money;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -76,6 +87,25 @@ final class GetDashboardTest extends KernelTestCase
         self::assertSame(['Print Forêt', 'Sticker'], array_column($dashboard->products, 'name'));
         self::assertSame([['name' => 'Print', 'quantity' => 2, 'sales' => 3_000], ['name' => 'Miscellaneous', 'quantity' => 1, 'sales' => 400]], $dashboard->categories);
         self::assertSame(1, $dashboard->alerts->article->withoutCost);
+    }
+
+    public function testAPaidCommissionCountsInTheMonthOfItsPaymentAndAnUnpaidOneNowhere(): void
+    {
+        $container = self::getContainer();
+        $customer = (string) $container->get(CreateCustomerHandler::class)(new CreateCustomer(CustomerKind::Private, 'Camille Roux', new ContactDetails(), new BillingAddress(), new BusinessDetails()))->id();
+        $create = $container->get(CreateCommissionHandler::class);
+        $paid = (string) $create(new CreateCommission($customer, 'Portrait', new \DateTimeImmutable('2024-12-20'), null, [new CommissionItem('Portrait', 2, Money::cents(20_000)), new CommissionItem('Cadre', 1, Money::cents(5_000))]))->id();
+        $create(new CreateCommission($customer, 'Affiche', new \DateTimeImmutable('2025-01-05'), null, [new CommissionItem('Affiche', 1, Money::cents(9_000))]));
+        $container->get(MarkCommissionPaidHandler::class)($paid, new \DateTimeImmutable('2025-01-31'));
+
+        $dashboard = $container->get(GetDashboardHandler::class)(2025);
+
+        self::assertSame(45_000, $dashboard->months[0]['commissions']);
+        self::assertSame(0, $dashboard->months[1]['commissions']);
+        self::assertSame(5_477, $dashboard->total['commissionContributions']);
+        self::assertSame(0, $dashboard->total['turnover']);
+        self::assertSame(45_000 - 5_477, $dashboard->total['result']);
+        self::assertSame([2025], array_column($dashboard->byYear, 'year'));
     }
 
     public function testYearWithoutDataIsStillSelectable(): void

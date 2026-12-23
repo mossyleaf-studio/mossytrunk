@@ -9,7 +9,10 @@
     },
     "receipt": {
         "title": "Résultat {year}",
-        "turnover": "Chiffre d'affaires",
+        "turnover": "Ventes",
+        "commissions": "Commissions",
+        "commissionContributions": "Cotisations artiste-auteur",
+        "artistAuthorRate": "12,17 %",
         "costOfGoods": "Coût d'achat",
         "expenses": "Dépenses",
         "urssafRate": "12,8 %",
@@ -37,6 +40,7 @@
     },
     "monthlyDetail": "Détail par mois",
     "expensesNote": "Les dépenses d'un événement comptent dans le mois où il commence.",
+    "commissionsNote": "Une commission compte dans le mois de son paiement : le CA et l'URSSAF du tableau comprennent les commissions et leurs cotisations.",
     "yearComparison": "Comparaison des années",
     "chart": {
         "label": "Résultat par mois",
