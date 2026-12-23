@@ -17,7 +17,7 @@ const rows = computed(() => props.product.stock.map((item) => ({
     ...item,
     name: item.variant ?? (supply.value ? props.product.displayName : t('products.sheet.unique')),
 })));
-const column = computed(() => (props.product.variants.length ? t('products.sheet.variant') : t('products.sheet.article')));
+const column = computed(() => (supply.value && !props.product.variants.length ? t('products.sheet.article') : t('products.sheet.variant')));
 </script>
 
 <template>
