@@ -40,7 +40,7 @@ def matches(path, globs):
     return any(fnmatch.fnmatch(path, glob) for glob in globs)
 
 
-def plan(checks, changed, extra, after=()):
+def plan(checks, changed, extra, after=(), mutation=()):
     checks = [name for check in checks for name in (("audit-php", "audit-js") if check == "audit" else (check,))]
     reads = {check: globs + extra.get(check, []) for check, globs in READS.items()}
     known = [glob for globs in reads.values() for glob in globs] + READ_BY_NO_TOOL
@@ -56,7 +56,13 @@ def plan(checks, changed, extra, after=()):
         if check == "crap":
             run = " && ".join([run] + ["make " + target for target in after])
         jobs[stage][name] = {"id": check, "stack": stack, "run": run}
-    return {"lint": list(jobs["lint"]), "test": list(jobs["test"]), "e2e": runs("e2e"), "jobs": {**jobs["lint"], **jobs["test"]}}
+    return {
+        "lint": list(jobs["lint"]),
+        "test": list(jobs["test"]),
+        "e2e": runs("e2e"),
+        "mutation": bool(mutation) and (not changed or any(matches(path, ["src/*.php"]) for path in changed)),
+        "jobs": {**jobs["lint"], **jobs["test"]},
+    }
 
 
 def make_variable(name):
@@ -73,6 +79,6 @@ if __name__ == "__main__":
     with open("rules.json", encoding="utf-8") as handle:
         extra = json.load(handle).get("ci", {})
     changed = changed_since(sys.argv[1] if len(sys.argv) > 1 else "")
-    result = plan(make_variable("CHECKS"), changed, extra, make_variable("CHECKS_AFTER"))
+    result = plan(make_variable("CHECKS"), changed, extra, make_variable("CHECKS_AFTER"), make_variable("MUTATION"))
     for key, value in result.items():
         print("%s=%s" % (key, json.dumps(value)))
