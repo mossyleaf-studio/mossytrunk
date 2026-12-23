@@ -38,7 +38,7 @@ GitHub Actions has one workflow per event, synced with the other apps from `~/Si
 |---|---|---|
 | `pr.yml` | pull request, or by hand | the checks the change needs, one job per tool, in two stages (below), then `gate`, which sums every job's result: a skipped job counts as passed, a failed or cancelled one does not (`make ci` runs everything locally in one go) |
 | `main.yml` | push to `main` | fills the caches the other two read: the dev image, vendor and node_modules (`warm`), the `prod` image built without being pushed (`image`) |
-| `mutation.yml` | push to `main` that changes a folder of `infection.json5.dist`, `tests/{Unit,Support,Fixtures}`, `infection.json5.dist` or `rules.json`, or by hand | `make mutation`: the folder limits of `mutationMsi` in `rules.json`. It blocks nothing, and DURATION |
+| `mutation.yml` | push to `main` that changes a folder of `infection.json5.dist`, `tests/{Unit,Support,Fixtures}`, `infection.json5.dist` or `rules.json`, or by hand | `make mutation`: the folder limits of `mutationMsi` in `rules.json`. It blocks nothing, takes 3 to 4 minutes and is stopped after 30 |
 | `release.yml` | `v*` tag | builds the `prod` image and pushes it by digest, tags it on Docker Hub (`publish`: `docker.io/injust/mossytrunk:<tag>` + `:latest`, public), then publishes the tag's changelog as its GitHub release (`release-notes`: git-cliff with the synced `cliff.toml`, Angular sections Features, Bug Fixes, Performance Improvements… built from the conventional PR titles since the previous `v*` tag) |
 | `audit.yml` | every day at 05:23 UTC, or by hand | audits the locked dependencies ([known vulnerabilities](#known-vulnerabilities)) |
 
