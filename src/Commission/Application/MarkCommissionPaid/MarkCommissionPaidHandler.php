@@ -22,7 +22,8 @@ final readonly class MarkCommissionPaidHandler
     public function __invoke(string $commissionId, \DateTimeImmutable $paidOn): Commission
     {
         $commission = $this->commissions->get(Ulid::fromString($commissionId));
-        $commission->markPaid($paidOn, $this->clock->now());
+        $now = $this->clock->now();
+        $commission->markPaid($paidOn, $now);
         $this->transaction->saveChanges();
 
         return $commission;
