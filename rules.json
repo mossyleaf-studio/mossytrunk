@@ -432,7 +432,7 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Discount\\Domain\\DiscountRule": 38
+            "App\\Discount\\Domain\\DiscountRule": 37
         }
     },
     "mustCall": [

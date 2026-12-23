@@ -114,6 +114,16 @@ final readonly class Renditions
         }
     }
 
+    /**
+     * @param array<string> $variants
+     */
+    public function assertNoFormatAmong(array $variants): void
+    {
+        foreach ($this->items as $rendition) {
+            $rendition->assertNoFormatAmong($variants);
+        }
+    }
+
     public function rendition(Ulid $renditionId): Rendition
     {
         return $this->items->findFirst(static fn (int $key, Rendition $rendition): bool => $rendition->id()->equals($renditionId))

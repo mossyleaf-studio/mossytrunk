@@ -199,9 +199,7 @@ class Design
 
     public function declareVariants(DesignVariants $variants): void
     {
-        foreach ($this->renditions() as $rendition) {
-            $rendition->assertNoFormatAmong(array_diff($variants->labels(), $this->variants->labels()));
-        }
+        $this->renditionSet()->assertNoFormatAmong(array_diff($variants->labels(), $this->variants->labels()));
         $this->variants = $variants;
     }
 
