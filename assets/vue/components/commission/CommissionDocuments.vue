@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
+import FormModal from '../ui/FormModal.vue';
+import InvoiceForm from './InvoiceForm.vue';
 import IssuedInvoices from './IssuedInvoices.vue';
 import { useCommissionDocuments } from '../../composables/useCommissionDocuments.ts';
 import { useMutation } from '../../composables/useMutation.ts';
+import { useSaved } from '../../composables/useSaved.ts';
 import type { DocumentKind, IssuedInvoice } from '../../types/commission.ts';
 
 const props = defineProps<{ commissionId: string; documents: DocumentKind[]; invoices: IssuedInvoice[]; paid: boolean; reload: () => Promise<unknown> }>();
@@ -32,6 +36,15 @@ async function picked(kind: DocumentKind, event: Event) {
 
 const issued = (kind: DocumentKind) => kind === 'invoice' && props.invoices.length > 0;
 const onGenerate = (kind: DocumentKind) => run(() => generate(props.commissionId, kind), t(`commissions.documents.${kind}.generated`));
+const invoiceOpen = ref(false);
+const invoiceAction = computed(() => t(issued('invoice') ? 'commissions.documents.issued.replace' : 'commissions.documents.invoice.generate'));
+const done = useSaved({ reload: () => props.reload() });
+
+async function onIssued() {
+    invoiceOpen.value = false;
+    await done(t('commissions.documents.invoice.generated'));
+}
+
 const stateOf = (kind: DocumentKind) => {
     if (props.documents.includes(kind)) return 'commissions.documents.attached';
     return issued(kind) ? 'commissions.documents.issued.state' : 'commissions.documents.missing';
@@ -49,13 +62,7 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
                     <p class="commission-documents__state">{{ t(stateOf(kind)) }}</p>
                 </div>
                 <div class="commission-documents__actions">
-                    <ConfirmButton
-                        v-if="kind === 'invoice' && !(paid && issued(kind))"
-                        variant="secondary"
-                        :label="t(issued(kind) ? 'commissions.documents.issued.replace' : 'commissions.documents.invoice.generate')"
-                        :message="t(issued(kind) ? 'commissions.documents.issued.replaceMessage' : 'commissions.documents.invoice.generateMessage')"
-                        @confirm="onGenerate(kind)"
-                    />
+                    <BaseButton v-if="kind === 'invoice' && !(paid && issued(kind))" variant="secondary" :disabled="busy" @click="invoiceOpen = true">{{ invoiceAction }}</BaseButton>
                     <ConfirmButton
                         v-else-if="kind === 'quote' && documents.includes(kind)"
                         variant="secondary"
@@ -94,6 +101,16 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
                 <IssuedInvoices v-if="issued(kind)" class="commission-documents__issued" :commission-id="commissionId" :invoices="invoices" />
             </li>
         </ul>
+        <FormModal v-model:open="invoiceOpen" size="sm" :title="invoiceAction">
+            <InvoiceForm
+                v-if="invoiceOpen"
+                :action="invoiceAction"
+                :message="t(issued('invoice') ? 'commissions.documents.issued.replaceMessage' : 'commissions.documents.invoice.generateMessage')"
+                :submit="(issuedOn) => generate(commissionId, 'invoice', issuedOn)"
+                @saved="onIssued"
+                @cancel="invoiceOpen = false"
+            />
+        </FormModal>
     </BaseCard>
 </template>
 

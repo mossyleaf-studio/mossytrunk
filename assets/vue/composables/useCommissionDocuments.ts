@@ -16,7 +16,7 @@ export function useCommissionDocuments() {
 
     const invoiceUrl = (id: string, number: number) => `/api/commissions/${id}/invoices/${number}`;
 
-    const generate = (id: string, kind: DocumentKind) => api.post(`${url(id, kind)}/generate`);
+    const generate = (id: string, kind: DocumentKind, issuedOn?: string) => api.post(`${url(id, kind)}/generate`, { issuedOn });
 
     return { url, invoiceUrl, attach, detach, generate };
 }

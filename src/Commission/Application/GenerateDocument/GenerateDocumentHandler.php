@@ -33,14 +33,14 @@ final readonly class GenerateDocumentHandler
     ) {
     }
 
-    public function __invoke(string $commissionId, DocumentKind $kind): void
+    public function __invoke(string $commissionId, DocumentKind $kind, ?\DateTimeImmutable $day = null): void
     {
         $commission = $this->commissions->get(Ulid::fromString($commissionId));
         $settings = $this->settings->current();
         DocumentRequirements::check($kind, $settings?->seller() ?? new SellerDetails(), $commission->customer());
         $template = $this->templates->find($kind)?->content() ?? throw new NoDocumentTemplate($kind);
         \assert($settings instanceof DocumentSettings);
-        $issued = $this->issuer->issue($commission, $kind, $settings);
+        $issued = $this->issuer->issue($commission, $kind, $settings, $day);
         $this->store($commission, $kind, $this->renderer->pdf($template, CommissionData::of($commission, $kind, $settings->seller(), $issued)), $issued);
         $this->transaction->saveChanges();
     }

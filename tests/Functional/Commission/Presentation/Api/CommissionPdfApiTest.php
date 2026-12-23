@@ -93,6 +93,28 @@ final class CommissionPdfApiTest extends WebTestCase
         self::assertSame([41, 42], array_column(Json::array(self::commissionView($client, $id), 'invoices'), 'number'));
     }
 
+    public function testAnInvoiceCarriesTheChosenDateAndTheNextOneIsNotDatedEarlier(): void
+    {
+        $client = self::ready();
+        $customer = self::customer($client, 'private', 'Camille Roux');
+        $first = self::commission($client, $customer);
+        $second = self::commission($client, $customer);
+
+        self::generate($client, $first, 'invoice', ['issuedOn' => '2026-03-13']);
+        self::assertResponseStatusCodeSame(204);
+        self::assertStringContainsString('March 13, 2026', self::download($client, "/api/commissions/$first/invoices/41"));
+        self::assertSame([['number' => 41, 'issuedOn' => '2026-03-13', 'replaces' => null]], Json::array(self::commissionView($client, $first), 'invoices'));
+
+        self::generate($client, $second, 'invoice', ['issuedOn' => '2026-03-12']);
+        self::assertRefused($client, 'The last invoice is dated 3/13/26: this one cannot be dated earlier.');
+        self::generate($client, $second, 'invoice', ['issuedOn' => date('Y-m-d', strtotime('+2 days'))]);
+        self::assertRefused($client, 'The invoice date cannot be in the future.');
+        self::generate($client, $second, 'invoice', ['issuedOn' => '13/03/2026']);
+        self::assertResponseStatusCodeSame(422);
+        self::generate($client, $second, 'invoice', ['issuedOn' => '2026-03-13']);
+        self::assertSame([42], array_column(Json::array(self::commissionView($client, $second), 'invoices'), 'number'));
+    }
+
     public function testAnIssuedInvoiceCanNeitherBeReplacedRemovedNorLost(): void
     {
         $client = self::ready();
@@ -201,9 +223,12 @@ final class CommissionPdfApiTest extends WebTestCase
         return Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
     }
 
-    private static function generate(KernelBrowser $client, string $id, string $kind): void
+    /**
+     * @param array<string, string> $body
+     */
+    private static function generate(KernelBrowser $client, string $id, string $kind, array $body = []): void
     {
-        $client->jsonRequest('POST', "/api/commissions/$id/documents/$kind/generate");
+        $client->jsonRequest('POST', "/api/commissions/$id/documents/$kind/generate", $body);
     }
 
     private static function download(KernelBrowser $client, string $url): string

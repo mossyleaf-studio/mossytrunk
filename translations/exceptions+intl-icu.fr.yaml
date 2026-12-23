@@ -186,6 +186,8 @@ commission:
     invalid_payment_days: 'Le délai de paiement doit être compris entre 0 et {max} jours.'
     invalid_first_invoice_number: 'Le premier numéro de facture doit être au moins 1.'
     invoice_numbering_started: 'Une facture a été émise : le premier numéro ne peut plus changer.'
+    issue_day_in_the_future: 'La date de la facture ne peut pas être dans le futur.'
+    issue_day_before_last_invoice: 'La dernière facture est datée du {date, date, short} : celle-ci ne peut pas avoir une date antérieure.'
     issued_invoice_immutable: 'Une facture émise ne peut pas être modifiée.'
     invoiced_not_deletable: 'Cette commission a une facture émise : elle ne peut pas être supprimée.'
     paid_invoice_not_replaceable: 'Cette commission est payée : sa facture ne peut pas être remplacée. Une facture payée se corrige par un avoir.'

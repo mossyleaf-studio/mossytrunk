@@ -130,7 +130,9 @@ export default async ({ page, shot, widths }) => {
     await page.getByRole('link', { name: 'Portrait de famille' }).click();
     const confirmed = async (name) => {
         await page.getByRole('button', { name }).click();
-        await page.getByRole('alertdialog').getByRole('button', { name }).click();
+        await page.getByRole('dialog', { name }).getByRole('group', { name: 'Date de la facture' }).first().waitFor();
+        await widths('invoice-date');
+        await page.getByRole('dialog', { name }).getByRole('button', { name }).click();
     };
     await page.getByRole('button', { name: 'Générer le devis' }).click();
     await toast(/Devis généré\./);

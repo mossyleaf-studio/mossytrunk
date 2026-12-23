@@ -186,6 +186,8 @@ commission:
     invalid_payment_days: 'The payment delay must be between 0 and {max} days.'
     invalid_first_invoice_number: 'The first invoice number must be at least 1.'
     invoice_numbering_started: 'An invoice has been issued: the first number can no longer change.'
+    issue_day_in_the_future: 'The invoice date cannot be in the future.'
+    issue_day_before_last_invoice: 'The last invoice is dated {date, date, short}: this one cannot be dated earlier.'
     issued_invoice_immutable: 'An issued invoice cannot be changed.'
     invoiced_not_deletable: 'This commission has an issued invoice: it cannot be deleted.'
     paid_invoice_not_replaceable: 'This commission is paid: its invoice cannot be replaced. A paid invoice is corrected by a credit note.'
