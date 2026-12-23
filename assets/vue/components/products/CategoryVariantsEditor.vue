@@ -2,6 +2,7 @@
 import { nextTick, ref } from 'vue';
 import { Archive, ArchiveRestore, Check, ChevronDown, ChevronUp, Pencil, Plus, Trash2, X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
+import ConfirmButton from '../ui/ConfirmButton.vue';
 import FieldError from '../ui/FieldError.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
@@ -137,7 +138,15 @@ async function confirmRenaming() {
                         :disabled="saving"
                         @click="toggleArchived(variant)"
                     />
-                    <IconButton :icon="Trash2" variant="danger" :label="t('products.categories.variants.remove', { variant })" :disabled="saving" @click="remove(variant)" />
+                    <ConfirmButton
+                        v-if="persistRemove"
+                        destructive
+                        :icon="Trash2"
+                        :label="t('products.categories.variants.remove', { variant })"
+                        :message="t('products.categories.variants.removeMessage', { variant })"
+                        @confirm="remove(variant)"
+                    />
+                    <IconButton v-else :icon="Trash2" variant="danger" :label="t('products.categories.variants.remove', { variant })" :disabled="saving" @click="remove(variant)" />
                 </template>
             </li>
         </ol>

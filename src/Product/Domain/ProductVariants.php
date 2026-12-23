@@ -11,6 +11,7 @@ use App\Product\Domain\Exception\VariantChoiceMissing;
 use App\Product\Domain\Exception\VariantRequired;
 use App\Shared\Domain\OptionalText;
 use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\VariantSide;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Embeddable]
@@ -59,15 +60,15 @@ final readonly class ProductVariants
         return new self(self::except($this->labels, $label), $this->archived);
     }
 
-    public function renamed(string $from, string $to): self
+    public function renamed(string $from, string $to, VariantSide $side): self
     {
         $to = VariantLabel::clean($to);
-        $renamed = VariantLabel::renamed($this->labels, $from, $to);
+        $renamed = VariantLabel::renamed($this->labels, $from, $to, $side);
         if (\count(array_unique(array_map(mb_strtolower(...), $renamed))) < \count($renamed)) {
             throw new DuplicateVariant($to);
         }
 
-        return new self($renamed, VariantLabel::renamed($this->archived, $from, $to));
+        return new self($renamed, VariantSide::Option === $side ? VariantLabel::renamed($this->archived, $from, $to, $side) : $this->archived);
     }
 
     /**
@@ -108,7 +109,7 @@ final readonly class ProductVariants
         $formats = $category->variants();
 
         return array_values(array_filter($this->labels, fn (string $label): bool => !$category->isVariantArchived($label)
-            && !array_any($this->archived, static fn (string $option): bool => VariantLabel::contains($label, $option, $formats))));
+            && !array_any($this->archived, static fn (string $option): bool => VariantLabel::hasOption($label, $option, $formats))));
     }
 
     public function chosen(?string $choice, string $productName): ?string

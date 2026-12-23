@@ -7,6 +7,7 @@ namespace App\Design\Domain;
 use App\Design\Domain\Exception\DuplicateDesignVariant;
 use App\Design\Domain\Exception\UnknownDesignVariant;
 use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\VariantSide;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Embeddable]
@@ -88,7 +89,7 @@ final readonly class DesignVariants
             throw new DuplicateDesignVariant($to);
         }
 
-        return new self(VariantLabel::renamed($this->labels, $from, $to), VariantLabel::renamed($this->archived, $from, $to));
+        return new self(VariantLabel::renamed($this->labels, $from, $to, VariantSide::Option), VariantLabel::renamed($this->archived, $from, $to, VariantSide::Option));
     }
 
     public function archiving(string $label, bool $archived): self

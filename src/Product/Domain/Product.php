@@ -12,6 +12,7 @@ use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\Reference;
 use App\Shared\Domain\SellableItem;
+use App\Shared\Domain\VariantSide;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -198,9 +199,9 @@ class Product implements Referenced
         $this->variants = $this->variants->without($variant);
     }
 
-    public function renameVariant(string $from, string $to): void
+    public function renameVariant(string $from, string $to, VariantSide $side): void
     {
-        $this->variants = $this->variants->renamed($from, $to);
+        $this->variants = $this->variants->renamed($from, $to, $side);
     }
 
     /**

@@ -74,7 +74,7 @@ final class DiscountRuleTest extends TestCase
         $eevee = DesignCollection::start(TestWorkspace::get(), 'Eevee');
         $rule->withdrawCollection($eevee->id(), $eevee->name());
 
-        self::assertTrue($rule->isManual());
+        self::assertTrue($rule->trigger()->isManual());
         self::assertSame([], $rule->conditions());
         self::assertFalse($rule->appliesAutomaticallyOn(new \DateTimeImmutable('2026-07-10')));
     }
@@ -322,18 +322,6 @@ final class DiscountRuleTest extends TestCase
         $rule = $this->rule([DiscountTargets::on(1, $old, 'A3')]);
 
         DomainExceptions::assertThrown(new OnlyEligibleProduct('Remise', 'Print Vieux'), static fn () => $rule->replaceProduct($old->id(), $old->displayName(), 'A4', $forest->id(), $forest->variantNamed('A5'), $forest->variants()));
-    }
-
-    public function testRenamingAVariantRenamesTheConditionsOfItsCategoryOnly(): void
-    {
-        $forest = $this->print('Forêt', ['A3']);
-        $shirts = $this->known(Category::create(TestWorkspace::get(), 'T-shirt', 'TSH'));
-        $shirt = $this->known(Product::create(TestWorkspace::get(), 'TSH-MOU', 'Mousse', Money::cents(2_000), $shirts, TestMoment::get(), $shirts->offerVariants(['A3'])));
-        $rule = $this->rule([DiscountTargets::on(1, $this->print, 'A3'), DiscountTargets::on(1, $forest, 'A3'), DiscountTargets::on(1, $shirts, 'A3'), DiscountTargets::on(1, $shirt, 'A3')]);
-
-        $rule->renameVariant($this->print->id(), [$forest->id()], 'a3', 'Grand');
-
-        self::assertSame(['Grand', 'Grand', 'A3', 'A3'], array_map(static fn (DiscountCondition $c): ?string => $c->targets()[0]->variant(), $rule->conditions()));
     }
 
     public function testARuleUsesAVariantThroughACategoryOrAProductCondition(): void

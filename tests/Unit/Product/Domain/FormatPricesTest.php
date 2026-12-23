@@ -9,6 +9,7 @@ use App\Product\Domain\Exception\PriceFormatRequired;
 use App\Product\Domain\Product;
 use App\Product\Domain\SellingPriceChange;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\VariantSide;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -64,7 +65,7 @@ final class FormatPricesTest extends TestCase
         $print->prices()->setOn($etsy, Money::cents(350), TestMoment::get(), '8x8');
 
         $print->category()->renameVariant('8x8', '9x9');
-        $print->renameVariant('8x8', '9x9');
+        $print->renameVariant('8x8', '9x9', VariantSide::Format);
         $print->prices()->byFormat()->rename('8x8', '9x9');
 
         self::assertSame(350, $print->prices()->sellableOn($etsy, '9x9 · vert')->sellingPrice->amount());

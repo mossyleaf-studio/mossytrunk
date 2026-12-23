@@ -33,7 +33,7 @@ final readonly class WithdrawProductsVariant
         $products = $this->products->getMany($productIds);
         $this->assertUntargeted($products, $option);
 
-        ($this->recombined)($products, $option, static fn (VariantCombinations $combinations): VariantCombinations => $combinations->removing($option));
+        ($this->recombined)($products, $option, static fn (VariantCombinations $combinations): VariantCombinations => $combinations->removingOption($option));
     }
 
     /**

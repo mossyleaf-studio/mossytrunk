@@ -8,12 +8,14 @@ use App\Design\Domain\Design;
 use App\Design\Domain\DesignStatus;
 use App\Design\Domain\DesignVariants;
 use App\Design\Domain\Exception\AlreadyDeclined;
+use App\Design\Domain\Exception\DesignVariantIsAFormat;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\NothingToValidate;
 use App\Design\Domain\Exception\RenditionAlreadyProduced;
 use App\Design\Domain\Exception\SameProductTwice;
 use App\Product\Domain\Category;
 use App\Shared\Domain\Exception\NotFound;
+use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -243,6 +245,18 @@ final class DesignTest extends TestCase
         self::assertSame(['15x15' => 500, 'Carré' => 300], $print->prices());
         $this->produceAll($design);
         self::assertFalse($design->usesVariant($this->print, 'Carré'));
+    }
+
+    public function testAVariantIsNeverSpelledLikeAFormatOfADeclinedCategory(): void
+    {
+        $declined = $this->design();
+        $declined->decline($this->print, TestMoment::get());
+        DomainExceptions::assertThrown(new DesignVariantIsAFormat('8X8', 'Print'), static fn () => $declined->declareVariants($declined->variants()->with('8X8')));
+
+        $declared = $this->design();
+        $declared->declareVariants($declared->variants()->with('15x15'));
+        DomainExceptions::assertThrown(new DesignVariantIsAFormat('15x15', 'Print'), fn () => $declared->decline($this->print, TestMoment::get()));
+        DomainExceptions::assertThrown(new DesignVariantIsAFormat('15x15', 'Print'), fn () => $declared->adopt($this->print, new Ulid(), 'Forêt', ['8x8' => 300], TestMoment::get()));
     }
 
     private function design(): Design

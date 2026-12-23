@@ -7,6 +7,7 @@ namespace App\Product\Domain;
 use App\Product\Domain\Exception\DuplicateCategoryVariant;
 use App\Product\Domain\Exception\UnknownCategoryVariant;
 use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\VariantSide;
 
 final readonly class CategoryVariants
 {
@@ -116,6 +117,6 @@ final readonly class CategoryVariants
             throw new DuplicateCategoryVariant($to);
         }
 
-        return new self(VariantLabel::renamed($this->labels, $from, $to), VariantLabel::renamed($this->archived, $from, $to));
+        return new self(VariantLabel::renamed($this->labels, $from, $to, VariantSide::Format), VariantLabel::renamed($this->archived, $from, $to, VariantSide::Format));
     }
 }

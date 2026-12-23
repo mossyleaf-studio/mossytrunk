@@ -29,6 +29,7 @@ conflict:
 design:
     duplicate_variant: 'The variant “{variant}” already exists for this design.'
     unknown_variant: '“{variant}” is not a variant of the design “{design}”.'
+    variant_is_a_format: '“{variant}” is a format of “{category}”: choose another variant name.'
     already_declined: 'This design already has a rendition in “{category}”.'
     rendition_already_produced: '“{name}” is already a product: its rendition can no longer change.'
     has_products: '“{name}” has already produced products: it cannot be deleted.'

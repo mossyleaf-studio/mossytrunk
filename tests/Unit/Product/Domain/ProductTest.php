@@ -16,6 +16,7 @@ use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\ReferenceTooLong;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\Reference;
+use App\Shared\Domain\VariantSide;
 use App\Tests\Support\Costs;
 use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestCategory;
@@ -247,7 +248,7 @@ final class ProductTest extends TestCase
 
         $product->archiveVariant('Rouge', true);
         self::assertSame([['15x15 · vert', '15x15 · rouge'], ['15x15 · vert']], [$product->variants(), $product->activeVariants()]);
-        $product->renameVariant('rouge', 'brique');
+        $product->renameVariant('rouge', 'brique', VariantSide::Option);
         self::assertSame(['15x15 · vert'], $product->activeVariants());
 
         $product->archiveVariant('BRIQUE', false);

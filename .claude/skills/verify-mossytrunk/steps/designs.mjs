@@ -96,6 +96,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await said('Variante « bleu » archivée.');
     await shot('variant-archived');
     await page.getByRole('button', { name: 'Retirer bleu' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer bleu' }).click();
     await said('Variante « bleu » retirée.');
     await shot('variant-removed');
 

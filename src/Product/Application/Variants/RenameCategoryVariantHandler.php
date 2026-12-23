@@ -11,6 +11,7 @@ use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Application\Transaction;
 use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\VariantSide;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class RenameCategoryVariantHandler
@@ -34,13 +35,13 @@ final readonly class RenameCategoryVariantHandler
         $products = $this->products->ofCategory($category);
         $productIds = array_map(static fn (Product $product): Ulid => $product->id(), $products);
         foreach ($products as $product) {
-            $product->renameVariant($current, $to);
+            $product->renameVariant($current, $to, VariantSide::Format);
             $product->prices()->byFormat()->rename($current, $to);
         }
         $this->designs->variantRenamed($category, $current, $to);
-        $this->discountTargets->variantRenamed($category, $productIds, $current, $to);
+        $this->discountTargets->variantRenamed($category, $productIds, $current, $to, VariantSide::Format);
 
-        $this->relabelling->relabel($productIds, $current, $to);
+        $this->relabelling->relabel($productIds, $current, $to, VariantSide::Format);
         $this->transaction->saveChanges();
     }
 }

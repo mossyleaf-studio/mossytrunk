@@ -40,6 +40,26 @@ final class VariantCombinationsTest extends TestCase
      * @param list<string> $held
      * @param list<string> $expected
      */
+    #[DataProvider('optionRemovals')]
+    public function testRemovingAVariantNeverTouchesAFormatSpelledLikeIt(array $held, string $option, array $expected): void
+    {
+        self::assertSame($expected, VariantCombinations::of($held, self::FORMATS)->removingOption($option)->labels());
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, string, list<string>}>
+     */
+    public static function optionRemovals(): iterable
+    {
+        yield 'a variant spelled like a format' => [['15x15 · 8x8', '8x8 · vert'], '8X8', ['8x8 · vert']];
+        yield 'the last variant leaves the formats' => [['15x15 · vert', '8x8 · vert'], 'vert', ['15x15', '8x8']];
+        yield 'a format alone is no variant' => [['8x8', 'vert'], '8x8', ['8x8', 'vert']];
+    }
+
+    /**
+     * @param list<string> $held
+     * @param list<string> $expected
+     */
     #[DataProvider('removals')]
     public function testRemovingAPartRemovesEveryCombinationHoldingIt(array $held, string $part, array $expected): void
     {

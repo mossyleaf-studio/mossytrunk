@@ -6,6 +6,7 @@ namespace App\Discount\Domain;
 
 use App\Discount\Domain\Exception\DuplicateConditionTarget;
 use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\VariantSide;
 use Doctrine\Common\Collections\Collection;
 use Symfony\Component\Uid\Ulid;
 
@@ -92,10 +93,10 @@ final readonly class DiscountConditions
     /**
      * @param list<Ulid> $productIds
      */
-    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to): void
+    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to, VariantSide $side): void
     {
         foreach ($this->conditions as $condition) {
-            $condition->renameVariant($categoryId, $productIds, $from, $to);
+            $condition->renameVariant($categoryId, $productIds, $from, $to, $side);
         }
     }
 

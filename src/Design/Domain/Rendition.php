@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Design\Domain;
 
+use App\Design\Domain\Exception\DesignVariantIsAFormat;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\RenditionAlreadyProduced;
 use App\Product\Domain\Category;
@@ -57,6 +58,18 @@ class Rendition
             $prices[$format] = $category->usualPrice($format)?->amount() ?? 0;
         }
         $this->adjust($design->name(), $prices);
+    }
+
+    /**
+     * @param array<string> $variants
+     */
+    public function assertNoFormatAmong(array $variants): void
+    {
+        foreach ($variants as $variant) {
+            if (null !== VariantLabel::find($this->category->variants(), $variant)) {
+                throw new DesignVariantIsAFormat($variant, $this->category->name());
+            }
+        }
     }
 
     /**

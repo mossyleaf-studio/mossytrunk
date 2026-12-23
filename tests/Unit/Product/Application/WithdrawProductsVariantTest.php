@@ -20,6 +20,7 @@ use App\Stock\Application\VariantStock;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockRepository;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 
 final class WithdrawProductsVariantTest extends TestCase
 {
@@ -33,6 +34,6 @@ final class WithdrawProductsVariantTest extends TestCase
 
         $this->expectExceptionObject(new VariantSoldOrStocked('Vert'));
 
-        new WithdrawProductsVariant($products, $history, new DiscountTargetUpkeep(self::createStub(DiscountRuleRepository::class)), new RecombinedProducts(new SoldVariants(new FirstVariantMove(self::createStub(VariantRelabelling::class)), $stock)))([], 'Vert');
+        new WithdrawProductsVariant($products, $history, new DiscountTargetUpkeep(self::createStub(DiscountRuleRepository::class)), new RecombinedProducts(new SoldVariants(new FirstVariantMove(self::createStub(VariantRelabelling::class)), $stock), new MockClock()))([], 'Vert');
     }
 }

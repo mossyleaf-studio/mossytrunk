@@ -8,6 +8,7 @@ use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountRuleRepository;
 use App\Product\Domain\Category;
 use App\Product\Domain\Product;
+use App\Shared\Domain\VariantSide;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class DiscountTargetUpkeep
@@ -50,10 +51,10 @@ final readonly class DiscountTargetUpkeep
     /**
      * @param list<Ulid> $productIds
      */
-    public function variantRenamed(?Category $category, array $productIds, string $from, string $to): void
+    public function variantRenamed(?Category $category, array $productIds, string $from, string $to, VariantSide $side): void
     {
         foreach ($this->targetingCategoryOrProducts($category, $productIds) as $rule) {
-            $rule->renameVariant($category?->id(), $productIds, $from, $to);
+            $rule->renameVariant($category?->id(), $productIds, $from, $to, $side);
         }
     }
 

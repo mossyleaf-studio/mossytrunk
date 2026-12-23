@@ -79,6 +79,9 @@ final class DesignApiTest extends WebTestCase
             self::assertResponseStatusCodeSame(422);
             self::assertContains($property, array_column(Json::array(self::body($client), 'violations'), 'propertyPath'), $url);
         }
+
+        $client->jsonRequest('PUT', "/api/designs/$designId/renditions/$unknown", ['productName' => 'X', 'formatPrices' => ['A3' => null]]);
+        self::assertSame(['formatPrices[A3]' => 'The selling price is required.'], array_column(Json::array(self::body($client), 'violations'), 'title', 'propertyPath'));
     }
 
     public function testDeletingACollectionKeepsItsDesignsWithoutCollection(): void

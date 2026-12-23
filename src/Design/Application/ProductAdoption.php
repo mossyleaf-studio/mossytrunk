@@ -30,6 +30,9 @@ final readonly class ProductAdoption
         $options = array_map(static fn (string $label): ?string => VariantLabel::split($label, $category->variants())[1], $product->variants());
         $before = $design->variants()->labels();
         $design->declareVariants($design->variants()->joinedBy(array_values(array_filter($options, is_string(...)))));
+        foreach ($design->variants()->archivedLabels() as $archived) {
+            $product->archiveVariant($archived, true);
+        }
 
         return array_values(array_diff($design->variants()->labels(), $before));
     }

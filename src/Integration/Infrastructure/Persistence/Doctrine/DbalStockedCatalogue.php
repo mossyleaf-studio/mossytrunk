@@ -114,7 +114,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
     private static function items(string $reference, array $variants, array $formats, array $archived, array $hidden, array $stock, \Closure $price): array
     {
         $active = array_values(array_filter($variants, static fn (string $label): bool => !array_any($archived, static fn (string $format): bool => VariantLabel::hasFormat($label, $format))
-            && !array_any($hidden, static fn (string $option): bool => VariantLabel::contains($label, $option, $formats))));
+            && !array_any($hidden, static fn (string $option): bool => VariantLabel::hasOption($label, $option, $formats))));
         $offered = [] === $variants ? [null] : $active;
 
         return array_map(

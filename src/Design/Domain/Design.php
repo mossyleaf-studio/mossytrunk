@@ -100,6 +100,7 @@ class Design
         $this->renditionSet()->assertNotDeclinedOn($category);
 
         $rendition = new Rendition($this, $category, $now);
+        $rendition->assertNoFormatAmong($this->variants->labels());
         $this->renditionSet()->add($rendition);
         $this->markInProgress();
 
@@ -114,6 +115,7 @@ class Design
         $this->renditionSet()->assertNotDeclinedOn($category);
 
         $rendition = new Rendition($this, $category, $at);
+        $rendition->assertNoFormatAmong($this->variants->labels());
         $rendition->adopt($productId, $productName, $prices);
         $this->renditionSet()->add($rendition);
         if ($this->renditionSet()->isComplete()) {
@@ -197,6 +199,9 @@ class Design
 
     public function declareVariants(DesignVariants $variants): void
     {
+        foreach ($this->renditions() as $rendition) {
+            $rendition->assertNoFormatAmong(array_diff($variants->labels(), $this->variants->labels()));
+        }
         $this->variants = $variants;
     }
 

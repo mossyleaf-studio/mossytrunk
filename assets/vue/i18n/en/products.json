@@ -309,6 +309,7 @@
             "newLabel": "New name for {variant}",
             "confirmRename": "Confirm the new name of {variant}",
             "remove": "Remove {variant}",
+            "removeMessage": "The variant “{variant}” will be removed from all the products of this design.",
             "duplicate": "Variant “{variant}” already exists.",
             "newVariant": "New variant",
             "placeholder": "Add a variant, then Enter",

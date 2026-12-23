@@ -113,6 +113,14 @@ final class VariantLabel
     }
 
     /**
+     * @param list<string> $formats
+     */
+    public static function hasOption(string $label, string $option, array $formats): bool
+    {
+        return self::same(self::split($label, $formats)[1], $option);
+    }
+
+    /**
      * @param list<string> $labels
      */
     public static function held(array $labels, string $part): ?string
@@ -157,20 +165,18 @@ final class VariantLabel
      *
      * @return list<string>
      */
-    public static function renamed(array $labels, string $from, string $to): array
+    public static function renamed(array $labels, string $from, string $to, VariantSide $side): array
     {
-        $isFormat = array_any($labels, static fn (string $label): bool => self::isCombination($label) && self::hasFormat($label, $from));
-
-        return array_map(static function (string $label) use ($from, $to, $isFormat): string {
+        return array_map(static function (string $label) use ($from, $to, $side): string {
             if (self::same($label, $from)) {
                 return $to;
             }
-            if (self::hasFormat($label, $from)) {
-                return self::formatPrefix($to).self::split($label, [])[1];
-            }
             [$format, $option] = self::split($label, []);
+            if (null === $format || null === $option || !self::same(VariantSide::Format === $side ? $format : $option, $from)) {
+                return $label;
+            }
 
-            return !$isFormat && null !== $format && self::same($option, $from) ? self::formatPrefix($format).$to : $label;
+            return VariantSide::Format === $side ? self::formatPrefix($to).$option : self::formatPrefix($format).$to;
         }, $labels);
     }
 }

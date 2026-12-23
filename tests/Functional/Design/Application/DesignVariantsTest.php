@@ -6,13 +6,13 @@ namespace App\Tests\Functional\Design\Application;
 
 use App\Design\Application\AddDesignVariant\AddDesignVariantHandler;
 use App\Design\Application\ArchiveDesignVariant\ArchiveDesignVariantHandler;
+use App\Design\Application\AttachProductToDesign\AttachProductToDesignHandler;
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\CreateDesign\CreateDesignHandler;
-use App\Design\Application\DesignView;
-use App\Design\Application\GetDesign\GetDesignHandler;
 use App\Design\Application\RemoveDesignVariant\RemoveDesignVariantHandler;
 use App\Design\Application\RenameDesignVariant\RenameDesignVariantHandler;
 use App\Design\Application\ValidateDesign\ValidateDesignHandler;
+use App\Design\Application\WithdrawRendition\WithdrawRenditionHandler;
 use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Discount\Application\ListDiscountRules\ListDiscountRulesHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
@@ -21,14 +21,13 @@ use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
-use App\Product\Application\ListProducts\ListProductsHandler;
-use App\Product\Application\ListProducts\ProductView;
 use App\Product\Application\Variants\VariantHistory;
 use App\Product\Domain\Exception\VariantInUse;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesCategories;
+use App\Tests\Support\CreatesDesignedProducts;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
 use App\Tests\Support\DomainExceptions;
@@ -39,6 +38,7 @@ final class DesignVariantsTest extends KernelTestCase
 {
     use ActsAsUser;
     use CreatesCategories;
+    use CreatesDesignedProducts;
     use CreatesProducts;
 
     private string $print;
@@ -51,7 +51,7 @@ final class DesignVariantsTest extends KernelTestCase
 
     public function testAnAddedVariantIsOfferedInEveryFormatAndTheFirstTakesOverTheStock(): void
     {
-        $design = $this->validated('Renard', []);
+        $design = $this->validated('Renard', $this->print, []);
         $product = $this->product('Print Renard')->id;
         self::getContainer()->get(RestockHandler::class)(new Restock($product, '8x8', 3, 100));
         $this->clear();
@@ -72,7 +72,7 @@ final class DesignVariantsTest extends KernelTestCase
     public function testARenamedVariantIsRenamedOnTheProductsTheirPastOrdersAndTheDiscounts(): void
     {
         self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
-        $design = $this->validated('Renard', ['Vert', 'Rouge']);
+        $design = $this->validated('Renard', $this->print, ['Vert', 'Rouge']);
         $print = $this->product('Print Renard')->id;
         self::getContainer()->get(RestockHandler::class)(new Restock($print, '8x8 · Vert', 3, 100));
         $order = (string) self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 12:00'), [new RequestedLine($print, '8x8 · Vert', 1)]))->id();
@@ -91,7 +91,7 @@ final class DesignVariantsTest extends KernelTestCase
 
     public function testARenameReachesTheDiscountsOnTheCategoryUnlessAnotherProductKeepsTheLabel(): void
     {
-        $design = $this->validated('Renard', ['Vert', 'Rouge']);
+        $design = $this->validated('Renard', $this->print, ['Vert', 'Rouge']);
         self::createProduct('Loutre', 500, 0, ['8x8 · Rouge'], $this->print);
         $rules = self::getContainer()->get(CreateDiscountRuleHandler::class);
         $rules(DiscountRules::fixedPrice('Verts', 100, DiscountRules::category($this->print, 1, '8x8 · Vert')));
@@ -109,7 +109,7 @@ final class DesignVariantsTest extends KernelTestCase
 
     public function testAnArchivedVariantIsNoLongerOfferedUntilRestored(): void
     {
-        $design = $this->validated('Renard', ['Vert', 'Rouge']);
+        $design = $this->validated('Renard', $this->print, ['Vert', 'Rouge']);
         $archive = self::getContainer()->get(ArchiveDesignVariantHandler::class);
 
         $archive($design, 'rouge', true);
@@ -140,7 +140,7 @@ final class DesignVariantsTest extends KernelTestCase
 
     public function testARemovedVariantLeavesTheDesignAndItsProducts(): void
     {
-        $design = $this->validated('Renard', ['Vert', 'Rouge']);
+        $design = $this->validated('Renard', $this->print, ['Vert', 'Rouge']);
         $remove = self::getContainer()->get(RemoveDesignVariantHandler::class);
 
         $remove($design, 'rouge');
@@ -157,7 +157,7 @@ final class DesignVariantsTest extends KernelTestCase
 
     public function testAVariantADiscountTargetsStaysOnTheDesignAndItsProducts(): void
     {
-        $design = $this->validated('Renard', ['Vert', 'Rouge']);
+        $design = $this->validated('Renard', $this->print, ['Vert', 'Rouge']);
         self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('Verts', 100, DiscountRules::category($this->print, 1, '8x8 · Vert')));
         $remove = self::getContainer()->get(RemoveDesignVariantHandler::class);
 
@@ -170,7 +170,7 @@ final class DesignVariantsTest extends KernelTestCase
 
     public function testTheHistoryOfAVariantIsReadInEveryFormatAndOnlyInTheWorkspace(): void
     {
-        $this->validated('Renard', ['Vert', 'Rouge']);
+        $this->validated('Renard', $this->print, ['Vert', 'Rouge']);
         $product = $this->product('Print Renard')->id;
         self::getContainer()->get(RestockHandler::class)(new Restock($product, '8x8 · Vert', 1, 100));
         $history = self::getContainer()->get(VariantHistory::class);
@@ -181,30 +181,32 @@ final class DesignVariantsTest extends KernelTestCase
         self::assertFalse(self::getContainer()->get(VariantHistory::class)->holds([Ulid::fromString($product)], 'Vert'));
     }
 
-    /**
-     * @param list<string> $variants
-     */
-    private function validated(string $name, array $variants): string
+    public function testAProductThatLosesAFormatWithARemovedVariantDropsItsPrice(): void
     {
-        $designId = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign($name, null, null, [$this->print], $variants));
-        self::getContainer()->get(ValidateDesignHandler::class)($designId);
+        $design = $this->validated('Renard', $this->print, ['Vert', 'Rouge']);
+        $product = $this->product('Print Renard')->id;
+        $this->sellAs($product, 'Print Renard', $this->print, ['15x15 · Vert', '8x8 · Rouge']);
+
+        self::getContainer()->get(RemoveDesignVariantHandler::class)($design, 'Rouge');
         $this->clear();
 
-        return $designId;
+        self::assertSame(500, $this->product('Print Renard')->sellingPrice);
     }
 
-    private function product(string $displayName): ProductView
+    public function testAProductJoiningADesignTakesItsArchivedVariantsAndLeavingGivesThemBack(): void
     {
-        return array_column(self::getContainer()->get(ListProductsHandler::class)(), null, 'displayName')[$displayName];
-    }
+        $design = $this->validated('Renard', $this->print, ['Vert', 'Rouge']);
+        $sticker = self::createCategory('Sticker', ['' => 400]);
+        $product = self::createProduct('Loutre', 400, 0, ['Rouge'], $sticker);
+        self::getContainer()->get(ArchiveDesignVariantHandler::class)($design, 'Rouge', true);
 
-    private function view(string $designId): DesignView
-    {
-        return self::getContainer()->get(GetDesignHandler::class)($designId);
-    }
+        self::getContainer()->get(AttachProductToDesignHandler::class)($product, $design);
+        $this->clear();
+        self::assertSame([], $this->product('Sticker Loutre')->activeVariants);
 
-    private function clear(): void
-    {
-        self::getContainer()->get('doctrine')->getManager()->clear();
+        $rendition = array_column($this->view($design)->renditions, 'id', 'productId')[$product];
+        self::getContainer()->get(WithdrawRenditionHandler::class)($design, $rendition);
+        $this->clear();
+        self::assertSame(['Rouge'], $this->product('Sticker Loutre')->activeVariants);
     }
 }

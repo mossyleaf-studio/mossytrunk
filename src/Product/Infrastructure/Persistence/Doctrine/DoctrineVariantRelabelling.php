@@ -6,6 +6,7 @@ namespace App\Product\Infrastructure\Persistence\Doctrine;
 
 use App\Product\Application\Variants\VariantRelabelling;
 use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\VariantSide;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Ulid;
@@ -14,9 +15,13 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
 {
     public const array TABLES = ['stock_item', 'order_line', 'supplier_order_line', 'stock_check_line', 'external_item_component', 'order_supply'];
 
-    private const string PART_MATCHES = '(LOWER(%1$s) = LOWER(:from) OR starts_with(LOWER(%1$s), LOWER(:prefix)) OR right(LOWER(%1$s), char_length(CAST(:suffix AS text))) = LOWER(:suffix))';
+    private const string FORMAT_MATCHES = '(LOWER(%1$s) = LOWER(:from) OR starts_with(LOWER(%1$s), LOWER(:prefix)))';
 
-    private const string PART_RENAMED = 'CASE WHEN starts_with(LOWER(%1$s), LOWER(:prefix)) THEN CAST(:to AS text) || substr(%1$s, char_length(CAST(:from AS text)) + 1) ELSE left(%1$s, char_length(%1$s) - char_length(CAST(:from AS text))) || CAST(:to AS text) END';
+    private const string FORMAT_RENAMED = 'CAST(:to AS text) || substr(%1$s, char_length(CAST(:from AS text)) + 1)';
+
+    private const string OPTION_MATCHES = '(LOWER(%1$s) = LOWER(:from) OR right(LOWER(%1$s), char_length(CAST(:suffix AS text))) = LOWER(:suffix))';
+
+    private const string OPTION_RENAMED = 'left(%1$s, char_length(%1$s) - char_length(CAST(:from AS text))) || CAST(:to AS text)';
 
     private const string EXACT_MATCHES = 'LOWER(%1$s) IS NOT DISTINCT FROM LOWER(CAST(:from AS text))';
 
@@ -26,11 +31,16 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
     {
     }
 
-    public function relabel(array $productIds, string $from, string $to): void
+    public function relabel(array $productIds, string $from, string $to, VariantSide $side): void
     {
-        if ([] !== $productIds) {
-            $this->apply($productIds, ['from' => $from, 'to' => $to, 'prefix' => VariantLabel::formatPrefix($from), 'suffix' => VariantLabel::optionSuffix($from)], self::PART_MATCHES, self::PART_RENAMED);
+        if ([] === $productIds) {
+            return;
         }
+        $labels = ['from' => $from, 'to' => $to];
+        match ($side) {
+            VariantSide::Format => $this->apply($productIds, [...$labels, 'prefix' => VariantLabel::formatPrefix($from)], self::FORMAT_MATCHES, self::FORMAT_RENAMED),
+            VariantSide::Option => $this->apply($productIds, [...$labels, 'suffix' => VariantLabel::optionSuffix($from)], self::OPTION_MATCHES, self::OPTION_RENAMED),
+        };
     }
 
     public function move(Ulid $productId, ?string $from, string $to): void
