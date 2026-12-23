@@ -28,9 +28,11 @@ SUITE = re.compile(
 HEX = re.compile(r"(^\s*[\w-]+\(|:\s)[^;{}]*(?<!url\()#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?=[\s;,)]|$)")
 BUILD_FILES = ("Makefile", "common.mk", "android.mk")
 SYNCED = BUILD_FILES + (
-    "bin/crap", "bin/rules.py", "e2e/tests/support/layout.js", "deptrac.yaml", "phpunit.dist.xml",
-    ".github/workflows/ci.yml", ".github/actions/dev-stack/action.yml",
+    "cliff.toml", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "e2e/tests/support/layout.js", "deptrac.yaml", "phpunit.dist.xml",
+    ".github/workflows/pr.yml", ".github/workflows/main.yml", ".github/workflows/release.yml",
+    ".github/actions/dev-stack/action.yml", ".github/actions/docker-hub/action.yml", ".github/actions/prod-image/action.yml",
 )
+REMOVED = (".github/workflows/ci.yml",)
 TEST_FILE = re.compile(r"\.(test|spec)\.|(^|/)tests?/|/mock")
 
 
@@ -277,7 +279,8 @@ def changed_files(root):
 def rule_build(root):
     changed = changed_files(root)
     build = [path for path in changed if path in BUILD_FILES]
-    if build and any(path not in SYNCED for path in changed):
+    synced = lambda path: path in SYNCED or path in REMOVED and not os.path.exists(os.path.join(root, path))
+    if build and not all(synced(path) for path in changed):
         for path in build:
             yield path, 1, "change Makefile and common.mk in a pull request of their own, with no other file"
 

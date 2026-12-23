@@ -1,0 +1,183 @@
+name: PR
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    name: Prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      lint: ${{ steps.plan.outputs.lint }}
+      test: ${{ steps.plan.outputs.test }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: plan
+        shell: bash
+        run: python3 bin/ci_plan.py "$BASE" | tee -a "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+
+      - id: cache
+        if: steps.plan.outputs.lint != '[]' || steps.plan.outputs.test != '[]' || steps.plan.outputs.e2e == 'true'
+        uses: ./.github/actions/dev-stack
+        with:
+          lookup-only: 'true'
+
+      - if: steps.cache.outputs.ready == 'false'
+        uses: ./.github/actions/dev-stack
+        with:
+          services: node
+
+      - if: steps.cache.outputs.ready == 'false'
+        run: make ci-deps
+
+  attribution:
+    name: Attribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    steps:
+      - if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --paginate --jq '.[].commit.message')
+          ! printf '%s\n' "$BODY" "$commits" | grep -iE '^co-authored-by:.*(claude|anthropic)|generated (with|by) .*claude'
+
+  rules:
+    name: House rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - run: make rules
+        env:
+          RULES_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'origin/main' }}
+
+  lint:
+    needs: [prepare]
+    if: needs.prepare.outputs.lint != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: ${{ fromJSON(needs.prepare.outputs.lint) }}
+    env:
+      STACK: ${{ fromJSON(needs.prepare.outputs.jobs)[matrix.tool].stack }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/dev-stack
+        with:
+          php: ${{ env.STACK != 'node' }}
+          services: ${{ env.STACK == 'node' && 'node' || '' }}
+
+      - if: env.STACK == 'php'
+        uses: actions/cache@v4
+        with:
+          path: |
+            var/cache/phpstan
+            var/.php-cs-fixer.cache
+            .deptrac.cache
+          key: lint-${{ fromJSON(needs.prepare.outputs.jobs)[matrix.tool].id }}-${{ github.sha }}
+          restore-keys: lint-${{ fromJSON(needs.prepare.outputs.jobs)[matrix.tool].id }}-
+
+      - run: ${{ fromJSON(needs.prepare.outputs.jobs)[matrix.tool].run }}
+
+  test:
+    needs: [prepare, attribution, rules, lint]
+    if: ${{ !cancelled() && !failure() && needs.prepare.outputs.test != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: ${{ fromJSON(needs.prepare.outputs.test) }}
+    env:
+      STACK: ${{ fromJSON(needs.prepare.outputs.jobs)[matrix.tool].stack }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/dev-stack
+        with:
+          php: ${{ env.STACK != 'node' }}
+          services: ${{ env.STACK == 'node' && 'node' || 'database oidc node' }}
+
+      - run: ${{ fromJSON(needs.prepare.outputs.jobs)[matrix.tool].run }}
+
+      - if: matrix.tool == 'PHPUnit'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: var/coverage
+          retention-days: 3
+
+  e2e:
+    needs: [prepare, attribution, rules, lint]
+    if: ${{ !cancelled() && !failure() && needs.prepare.outputs.e2e == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/dev-stack
+
+      - run: make ci-build
+
+      - run: make ci-e2e PLAYWRIGHT_ARGS="--shard=${{ matrix.shard }}/3"
+
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          if-no-files-found: ignore
+
+      - if: always()
+        run: docker compose --profile e2e down --volumes
+
+  gate:
+    if: always()
+    needs: [prepare, attribution, rules, lint, test, e2e]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [[ " $RESULTS " != *" failure "* && " $RESULTS " != *" cancelled "* ]]

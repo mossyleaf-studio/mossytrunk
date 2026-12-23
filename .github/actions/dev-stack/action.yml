@@ -1,13 +1,51 @@
 name: Dev stack
-description: Build the dev image from the cache, restore vendor and node_modules, and pull the service images in the background
+description: Load the dev image and restore vendor and node_modules from the cache (built and saved when missing), and pull the service images in the background
 inputs:
-  save-cache:
-    description: Whether this job writes the dev image layers back to the cache
+  php:
+    description: Whether the job runs the dev PHP image
+    default: 'true'
+  services:
+    description: Service images to pull (compose.yaml)
+    default: database oidc node playwright
+  lookup-only:
+    description: Only tell, in the ready output, whether the image and the dependencies are in the cache
     default: 'false'
+  save-cache:
+    description: Whether a build of the dev image writes its layers back to the cache
+    default: 'false'
+outputs:
+  ready:
+    description: With lookup-only, true when the image and the dependencies are both in the cache
+    value: ${{ steps.image-lookup.outputs.cache-hit == 'true' && steps.deps-lookup.outputs.cache-hit == 'true' }}
 runs:
   using: composite
   steps:
+    - id: keys
+      shell: bash
+      run: |
+        echo "image=dev-image-${{ hashFiles('Dockerfile', 'docker/**') }}" >> "$GITHUB_OUTPUT"
+        echo "deps=deps-${{ hashFiles('composer.lock', 'package-lock.json') }}" >> "$GITHUB_OUTPUT"
+
+    - id: image-lookup
+      if: inputs.lookup-only == 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: /tmp/dev-image.tar.zst
+        key: ${{ steps.keys.outputs.image }}
+        lookup-only: true
+
+    - id: deps-lookup
+      if: inputs.lookup-only == 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          vendor
+          node_modules
+        key: ${{ steps.keys.outputs.deps }}
+        lookup-only: true
+
     - name: Pull Docker Hub images through mirror.gcr.io
+      if: inputs.lookup-only != 'true'
       shell: bash
       run: |
         sudo mkdir -p /etc/docker
@@ -16,35 +54,59 @@ runs:
         sudo mv /etc/docker/daemon.json.new /etc/docker/daemon.json
         sudo systemctl restart docker
 
-    - uses: docker/setup-buildx-action@v4
+    - name: Pull service images in the background
+      if: inputs.lookup-only != 'true' && inputs.services != ''
+      shell: bash
+      env:
+        SERVICES: ${{ inputs.services }}
+      run: nohup docker compose --profile e2e pull --quiet --ignore-buildable $SERVICES > /tmp/pull.log 2>&1 &
+
+    - id: image
+      if: inputs.lookup-only != 'true' && inputs.php == 'true'
+      uses: actions/cache@v4
+      with:
+        path: /tmp/dev-image.tar.zst
+        key: ${{ steps.keys.outputs.image }}
+
+    - name: Load the dev image
+      if: steps.image.outputs.cache-hit == 'true'
+      shell: bash
+      run: zstd -dc /tmp/dev-image.tar.zst | docker load
+
+    - if: inputs.lookup-only != 'true' && inputs.php == 'true' && steps.image.outputs.cache-hit != 'true'
+      uses: docker/setup-buildx-action@v4
       with:
         driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
         buildkitd-config-inline: |
           [registry."docker.io"]
             mirrors = ["mirror.gcr.io"]
 
-    - name: Pull service images in the background
-      shell: bash
-      run: nohup docker compose --profile e2e pull --quiet --ignore-buildable database oidc node playwright > /tmp/pull.log 2>&1 &
-
-    - id: image
+    - id: name
       name: Name of the dev image (compose.yaml, service php)
+      if: inputs.lookup-only != 'true' && inputs.php == 'true' && steps.image.outputs.cache-hit != 'true'
       shell: bash
       run: echo "name=$(docker compose config --format json | jq -r .services.php.image)" >> "$GITHUB_OUTPUT"
 
-    - uses: docker/build-push-action@v6
+    - if: inputs.lookup-only != 'true' && inputs.php == 'true' && steps.image.outputs.cache-hit != 'true'
+      uses: docker/build-push-action@v6
       with:
         context: .
         target: dev
         load: true
-        tags: ${{ steps.image.outputs.name }}
+        tags: ${{ steps.name.outputs.name }}
         cache-from: type=gha,scope=dev
         cache-to: ${{ inputs.save-cache == 'true' && 'type=gha,scope=dev,mode=max' || '' }}
 
+    - name: Keep the dev image for the next jobs
+      if: inputs.lookup-only != 'true' && inputs.php == 'true' && steps.image.outputs.cache-hit != 'true'
+      shell: bash
+      run: docker save ${{ steps.name.outputs.name }} | zstd -T0 -3 -o /tmp/dev-image.tar.zst
+
     - name: Restore vendor and node_modules
+      if: inputs.lookup-only != 'true'
       uses: actions/cache@v4
       with:
         path: |
           vendor
           node_modules
-        key: deps-${{ hashFiles('composer.lock', 'package-lock.json') }}
+        key: ${{ steps.keys.outputs.deps }}

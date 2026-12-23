@@ -1,0 +1,39 @@
+name: Production image
+description: Build the prod image through the GitHub cache, and push it to Docker Hub by digest when asked
+inputs:
+  username:
+    description: Docker Hub user
+    required: true
+  password:
+    description: Docker Hub token
+    required: true
+  push:
+    description: Whether the image is pushed
+    default: 'false'
+outputs:
+  digest:
+    description: Digest of the image
+    value: ${{ steps.build.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/docker-hub
+      with:
+        username: ${{ inputs.username }}
+        password: ${{ inputs.password }}
+
+    - id: tag
+      shell: bash
+      run: echo "image=$(make -s print-IMAGE)" >> "$GITHUB_OUTPUT"
+
+    - id: build
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        target: prod
+        platforms: linux/amd64
+        outputs: type=image,name=${{ steps.tag.outputs.image }},push-by-digest=true,name-canonical=true,push=${{ inputs.push }}
+        cache-from: |
+          type=gha,scope=prod
+          type=gha,scope=dev
+        cache-to: type=gha,scope=prod,mode=max
