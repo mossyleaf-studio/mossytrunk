@@ -134,7 +134,7 @@ class DiscountCondition
     /**
      * @param list<Ulid> $productIds
      */
-    public function renameVariant(Ulid $categoryId, array $productIds, string $from, string $to): void
+    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to): void
     {
         foreach ($this->targets as $target) {
             if ($target->concerns($categoryId, $productIds)) {
@@ -148,7 +148,7 @@ class DiscountCondition
      */
     public function usesVariant(Ulid $categoryId, array $productIds, string $variant): bool
     {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->concerns($categoryId, $productIds) && VariantLabel::hasFormat($target->variant(), $variant));
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->concerns($categoryId, $productIds) && null !== $target->variant() && VariantLabel::contains($target->variant(), $variant, []));
     }
 
     public function name(TargetNames $names): string

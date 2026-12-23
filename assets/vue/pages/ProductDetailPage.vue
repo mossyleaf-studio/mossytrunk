@@ -19,7 +19,7 @@ import RestockForm from '../components/products/RestockForm.vue';
 import StockHistory from '../components/products/StockHistory.vue';
 import type { SalesChannel } from '../types/channel.ts';
 import type { ProductDetail } from '../types/product.ts';
-import { useDesignBoard, useFormats } from '../composables/useDesigns.ts';
+import { useDesignBoard } from '../composables/useDesigns.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.ts';
@@ -40,7 +40,6 @@ const { loadOne, update } = useProductCrud();
 const { designProduct } = useProductDesign();
 const { savePrice, forgetPrice } = useProductPrices();
 const { restock } = useStock();
-const { formats, loadError: formatsError, load: loadFormats } = useFormats();
 const { board, loadError: boardError, load: loadBoard } = useDesignBoard();
 const { load: loadCategories } = useCategories();
 const { channels, loadError: channelsError, load: loadChannels, setPrice } = useSalesChannels();
@@ -51,7 +50,7 @@ const { t } = useI18n();
 
 const detail = ref<ProductDetail | null>(null);
 const detailError = ref<Error | null>(null);
-const failure = firstError(detailError, formatsError, boardError, channelsError);
+const failure = firstError(detailError, boardError, channelsError);
 const version = ref(0);
 const editOpen = ref(false);
 const productSummary = ref('');
@@ -127,7 +126,7 @@ function onDesigned(designId: string) {
 }
 
 async function loadDesignChoices() {
-    if (product.value && !supply.value && !detail.value?.design) await Promise.all([loadFormats(), loadBoard()]);
+    if (product.value && !supply.value && !detail.value?.design) await loadBoard();
 }
 
 const reload = () => Promise.all([load().then(loadDesignChoices), loadCategories(), loadChannels()]);
@@ -195,7 +194,6 @@ onMounted(reload);
                         <ProductDesign
                             :product="product"
                             :design="detail.design ?? undefined"
-                            :formats="formats"
                             :designs="designs"
                             :submit="submitDesign"
                             @designed="onDesigned"

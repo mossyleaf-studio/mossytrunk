@@ -24,8 +24,6 @@ use App\Commission\Domain\SellerDetails;
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\CreateDesign\CreateDesignHandler;
-use App\Design\Application\CreateFormat\CreateFormat;
-use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\DeclineDesign\DeclineDesignHandler;
 use App\Design\Application\ValidateDesign\ValidateDesignHandler;
 use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
@@ -107,8 +105,7 @@ trait ArrangesAtelierA
         $collection = (string) $container->get(CreateCollectionHandler::class)('Automne', null);
         $design = (string) $container->get(CreateDesignHandler::class)(new CreateDesign('Feuilles', $collection));
         $container->get(CreateDesignHandler::class)(new CreateDesign('Seule', null));
-        $format = (string) $container->get(CreateFormatHandler::class)(new CreateFormat('Affiche', (string) $category->id(), 2_000))->id();
-        $container->get(DeclineDesignHandler::class)($design, $format);
+        $container->get(DeclineDesignHandler::class)($design, (string) $category->id());
         $container->get(ValidateDesignHandler::class)($design);
         $container->get(PlanDesignReleaseHandler::class)(new PlanDesignRelease($design, null, $event, [new PlannedStep('Print', 2)]));
         $container->get(DefinePlanningSettingsHandler::class)(new DefinePlanningSettings([], 3));
@@ -144,6 +141,7 @@ trait ArrangesAtelierA
         $entityManager->persist($linked);
         $entityManager->persist($unlinked);
         $entityManager->flush();
+        $entityManager->getConnection()->executeStatement("UPDATE supplier_order_line SET variant = 'Vert'");
         $entityManager->getConnection()->executeStatement("UPDATE service_connection SET token_expires_at = '2030-01-01' WHERE service = 'sumup'");
         $declined = $entityManager->getConnection()->fetchOne('SELECT product_id FROM design_rendition WHERE product_id IS NOT NULL');
         self::assertIsString($declined);
@@ -159,7 +157,7 @@ trait ArrangesAtelierA
             'item' => (string) $unlinked->id(),
             'connection' => (string) $connection->id(),
             'declined' => Ulid::fromString($declined)->toBase32(),
-        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'format', 'customer', 'commission', 'invoiced'));
+        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'customer', 'commission', 'invoiced'));
     }
 
     /**

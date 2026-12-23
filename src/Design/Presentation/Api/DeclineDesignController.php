@@ -17,6 +17,6 @@ final class DeclineDesignController extends AbstractController
 {
     public function __invoke(string $id, #[MapRequestPayload] DeclineDesignPayload $payload, DeclineDesignHandler $decline): JsonResponse
     {
-        return $this->json(['id' => (string) $decline($id, $payload->formatId)], Response::HTTP_CREATED);
+        return $this->json(['id' => (string) $decline($id, $payload->categoryId)], Response::HTTP_CREATED);
     }
 }

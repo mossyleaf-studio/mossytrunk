@@ -44,16 +44,14 @@ test('the back button asks before dropping a dirty order form, and refusing keep
 });
 
 test('a link click asks before dropping a dirty rendition form outside a modal, and refusing keeps the page and the form', async ({ page, request }) => {
-    const format = unique('Carte');
     const category = await createCategory(request, unique('Carte'));
-    const created = await request.post('/api/formats', { data: { name: format, categoryId: category.id, sellingPrice: 250, adaptations: [] } });
     const design = await (await request.post('/api/designs', { data: { name: unique('Clairière'), collectionId: null, notes: '' } })).json();
-    const declined = await request.post(`/api/designs/${design.id}/renditions`, { data: { formatId: (await created.json()).id } });
+    const declined = await request.post(`/api/designs/${design.id}/renditions`, { data: { categoryId: category.id } });
     expect(declined.status()).toBe(201);
 
     await page.goto(`/designs/${design.id}`);
     await page.evaluate(() => { window.__sameDocument = true; });
-    const card = page.getByRole('article', { name: format });
+    const card = page.getByRole('article', { name: category.name });
     await card.getByRole('button', { name: /Modifier le produit/ }).click();
     const field = card.getByLabel('Nom du produit');
     await field.fill('Brouillon');

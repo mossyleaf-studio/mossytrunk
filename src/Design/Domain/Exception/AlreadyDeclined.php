@@ -6,8 +6,8 @@ namespace App\Design\Domain\Exception;
 
 final class AlreadyDeclined extends InvalidDesign
 {
-    public function __construct(string $format)
+    public function __construct(string $category)
     {
-        parent::__construct('design.already_declined', ['format' => $format]);
+        parent::__construct('design.already_declined', ['category' => $category]);
     }
 }

@@ -6,12 +6,9 @@ namespace App\Tests\Functional\Shared\Infrastructure\Persistence;
 
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\CreateDesign\CreateDesignHandler;
-use App\Design\Application\CreateFormat\CreateFormat;
-use App\Design\Application\CreateFormat\CreateFormatHandler;
+use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignRepository;
-use App\Design\Domain\Format;
-use App\Design\Domain\FormatRepository;
 use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountRuleRepository;
@@ -64,37 +61,28 @@ final class TargetedAggregatesTest extends KernelTestCase
         self::assertCount(2, $rules[0]->conditions());
     }
 
-    public function testDesignsAreFoundThroughTheCategoryOfTheirFormats(): void
+    public function testDesignsAreFoundThroughTheirCategoriesAndTheirProducts(): void
     {
         $print = $this->category('Print');
         $sticker = $this->category('Sticker');
-        $card = $this->format('Carte', $print);
-        $glossy = $this->format('Brillant', $sticker);
-        $mat = $this->format('Mat', $sticker);
         $create = self::getContainer()->get(CreateDesignHandler::class);
-        $create(new CreateDesign('Forêt', null, null, [(string) $card->id(), (string) $glossy->id()]));
-        $create(new CreateDesign('Rivière', null, null, [(string) $glossy->id()]));
+        $create(new CreateDesign('Forêt', null, null, [$print, $sticker]));
+        $create(new CreateDesign('Rivière', null, null, [$sticker]));
+        $fox = self::createProduct('Fox', 400, categoryId: $sticker);
+        $designed = (string) self::getContainer()->get(DesignProductHandler::class)($fox);
         $designs = self::getContainer()->get(DesignRepository::class);
         $stickerCategory = self::getContainer()->get(CategoryRepository::class)->get(Ulid::fromString($sticker));
 
-        self::assertSame(['Forêt', 'Rivière'], $this->designNames($designs->usingCategory($stickerCategory)));
+        self::assertSame(['Forêt', 'Fox', 'Rivière'], $this->designNames($designs->usingCategory($stickerCategory)));
         $forest = array_find($designs->usingCategory($stickerCategory), static fn (Design $design): bool => 'Forêt' === $design->name());
         self::assertCount(2, $forest?->renditions() ?? [], 'the designs keep their other renditions');
-        self::assertSame(2, $designs->countDeclinedOn($glossy));
-        self::assertSame(1, $designs->countDeclinedOn($card));
-        self::assertSame(0, $designs->countDeclinedOn($mat));
+        self::assertSame([$designed], array_map(static fn (Design $design): string => (string) $design->id(), $designs->declinedInto([Ulid::fromString($fox)])));
+        self::assertSame([], $designs->declinedInto([]));
     }
 
     private function category(string $name): string
     {
         return (string) self::getContainer()->get(CreateCategoryHandler::class)($name)->id();
-    }
-
-    private function format(string $name, string $category): Format
-    {
-        return self::getContainer()->get(FormatRepository::class)->get(
-            self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat($name, $category, 400, []))->id(),
-        );
     }
 
     /**

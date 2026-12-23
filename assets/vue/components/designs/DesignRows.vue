@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
-import ProgressBar from '../ui/ProgressBar.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate } from '../../composables/useDate.ts';
 import { isValidated } from '../../composables/useDesignFilters.ts';
@@ -21,16 +20,7 @@ const emit = defineEmits(['reset', 'open']);
 const { t } = useI18n();
 const sections = computed(() => props.groups ?? [{ key: '', name: null, designs: props.designs }]);
 const isEmpty = computed(() => sections.value.every((section) => section.designs.length === 0));
-const formatsOf = (design) => design.renditions.map((rendition) => rendition.format.name).join(', ');
-const remaining = (design) => design.adaptationsTotal - design.adaptationsDone;
-const isDeclined = (design) => design.renditions.length > 0;
-const isReady = (design) => isDeclined(design) && remaining(design) === 0;
-const percent = (design) => (design.adaptationsTotal === 0 ? 100 : (design.adaptationsDone / design.adaptationsTotal) * 100);
-const progressOf = (design) => {
-    if (isValidated(design)) return '';
-    if (!isDeclined(design)) return t('designs.notDeclined');
-    return isReady(design) ? t('designs.workbench.ready') : t('designs.workbench.remaining', remaining(design));
-};
+const categoriesOf = (design) => design.renditions.map((rendition) => rendition.category.name).join(', ');
 </script>
 
 <template>
@@ -42,26 +32,22 @@ const progressOf = (design) => {
         <template #head>
             <tr>
                 <th class="design-rows__col-name">{{ t('designs.rows.name') }}</th>
-                <th class="design-rows__col-formats">{{ t('designs.rows.formats') }}</th>
-                <th class="design-rows__col-progress">{{ t('designs.rows.progress') }}</th>
+                <th class="design-rows__col-categories">{{ t('designs.rows.categories') }}</th>
                 <th class="design-rows__col-status">{{ t('designs.rows.status') }}</th>
             </tr>
         </template>
         <template v-for="section in sections" :key="section.key">
             <tr v-if="groups" class="data-table__band">
-                <td colspan="4"><button type="button" class="design-rows__band" @click="emit('open', section.key)">{{ section.name }}</button></td>
+                <td colspan="3"><button type="button" class="design-rows__band" @click="emit('open', section.key)">{{ section.name }}</button></td>
             </tr>
             <tr v-for="design in section.designs" :key="design.id">
                 <td class="data-table__cell--truncate"><a :href="`/designs/${design.id}`" class="design-rows__name" :title="design.name">{{ design.name }}</a></td>
-                <td class="data-table__cell--truncate design-rows__formats" :title="formatsOf(design)">{{ formatsOf(design) }}</td>
-                <td class="data-table__cell--truncate design-rows__progress" :title="progressOf(design)">
-                    <ProgressBar v-if="isDeclined(design) && !isValidated(design)" :percent="percent(design)" :label="t('designs.workbench.progress', { name: design.name })" class="design-rows__bar" />
-                    {{ progressOf(design) }}
-                </td>
+                <td class="data-table__cell--truncate design-rows__categories" :title="categoriesOf(design)">{{ categoriesOf(design) }}</td>
                 <td>
                     <StatusBadge v-if="isValidated(design)" tone="success">{{ t('designs.validatedOn', { date: formatDate(design.validatedAt) }) }}</StatusBadge>
                     <StatusBadge v-else-if="!design.current" tone="neutral" :icon="Pause">{{ t('designs.setAside') }}</StatusBadge>
-                    <StatusBadge v-else-if="isReady(design)" tone="success">{{ t('designs.rows.ready') }}</StatusBadge>
+                    <StatusBadge v-else-if="design.renditions.length === 0" tone="neutral">{{ t('designs.notDeclined') }}</StatusBadge>
+                    <StatusBadge v-else-if="design.readyToValidate" tone="success">{{ t('designs.rows.ready') }}</StatusBadge>
                     <StatusBadge v-else tone="warning">{{ t('designs.onBench') }}</StatusBadge>
                 </td>
             </tr>
@@ -71,13 +57,10 @@ const progressOf = (design) => {
 
 <style scoped>
 .design-rows__col-name { width: 12rem; }
-.design-rows__col-formats { width: 10rem; }
-.design-rows__col-progress { width: 11rem; }
+.design-rows__col-categories { width: 16rem; }
 .design-rows__col-status { width: 14rem; }
 .design-rows__name { font-weight: 600; }
-.design-rows__formats { color: var(--color-muted); font-size: var(--font-size-md); }
-.design-rows__progress { color: var(--color-muted); font-size: var(--font-size-md); }
-.design-rows__bar { --progress-height: 0.25rem; display: block; width: auto; }
+.design-rows__categories { color: var(--color-muted); font-size: var(--font-size-md); }
 
 .design-rows__band {
     padding: 0;

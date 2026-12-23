@@ -34,7 +34,12 @@ interface DesignRepository
      */
     public function usingCategory(Category $category): array;
 
-    public function countDeclinedOn(Format $format): int;
+    /**
+     * @param list<Ulid> $productIds
+     *
+     * @return list<Design>
+     */
+    public function declinedInto(array $productIds): array;
 
     /**
      * @param list<Ulid> $collectionIds

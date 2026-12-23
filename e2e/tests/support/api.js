@@ -2,8 +2,8 @@ import { expect } from '@playwright/test';
 import { unique, uniqueDay, uniqueCategoryCode } from './unique.js';
 
 
-export async function createCategory(request, name = unique('Catégorie'), { variants = [], prefixesNames = true } = {}) {
-    const response = await request.post('/api/categories', { data: { name, code: uniqueCategoryCode(), variants, prefixesNames } });
+export async function createCategory(request, name = unique('Catégorie'), { variants = [], prefixesNames = true, usualPrices = {} } = {}) {
+    const response = await request.post('/api/categories', { data: { name, code: uniqueCategoryCode(), variants, prefixesNames, usualPrices } });
     expect(response.status()).toBe(201);
     return response.json();
 }
@@ -39,9 +39,8 @@ export async function createProduct(request, { name = unique('Produit'), selling
 
 export async function createCollectionProduct(request, collectionId, { name = unique('Clairière') } = {}) {
     const category = await createCategory(request, unique('Carte'));
-    const format = await (await request.post('/api/formats', { data: { name: unique('Format'), categoryId: category.id, sellingPrice: 250, adaptations: [] } })).json();
     const design = await (await request.post('/api/designs', { data: { name, collectionId, notes: '' } })).json();
-    expect((await request.post(`/api/designs/${design.id}/renditions`, { data: { formatId: format.id } })).status()).toBe(201);
+    expect((await request.post(`/api/designs/${design.id}/renditions`, { data: { categoryId: category.id } })).status()).toBe(201);
     expect((await request.post(`/api/designs/${design.id}/validation`)).status()).toBe(200);
     return { name, category };
 }

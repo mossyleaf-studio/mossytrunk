@@ -14,9 +14,9 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
 {
     public const array TABLES = ['stock_item', 'order_line', 'supplier_order_line', 'stock_check_line', 'external_item_component', 'order_supply'];
 
-    private const string FORMAT_MATCHES = '(LOWER(%1$s) = LOWER(:from) OR starts_with(LOWER(%1$s), LOWER(:prefix)))';
+    private const string PART_MATCHES = '(LOWER(%1$s) = LOWER(:from) OR starts_with(LOWER(%1$s), LOWER(:prefix)) OR right(LOWER(%1$s), char_length(CAST(:suffix AS text))) = LOWER(:suffix))';
 
-    private const string FORMAT_RENAMED = 'CAST(:to AS text) || substr(%1$s, char_length(CAST(:from AS text)) + 1)';
+    private const string PART_RENAMED = 'CASE WHEN starts_with(LOWER(%1$s), LOWER(:prefix)) THEN CAST(:to AS text) || substr(%1$s, char_length(CAST(:from AS text)) + 1) ELSE left(%1$s, char_length(%1$s) - char_length(CAST(:from AS text))) || CAST(:to AS text) END';
 
     private const string EXACT_MATCHES = 'LOWER(%1$s) IS NOT DISTINCT FROM LOWER(CAST(:from AS text))';
 
@@ -29,7 +29,7 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
     public function relabel(array $productIds, string $from, string $to): void
     {
         if ([] !== $productIds) {
-            $this->apply($productIds, ['from' => $from, 'to' => $to, 'prefix' => VariantLabel::formatPrefix($from)], self::FORMAT_MATCHES, self::FORMAT_RENAMED);
+            $this->apply($productIds, ['from' => $from, 'to' => $to, 'prefix' => VariantLabel::formatPrefix($from), 'suffix' => VariantLabel::optionSuffix($from)], self::PART_MATCHES, self::PART_RENAMED);
         }
     }
 

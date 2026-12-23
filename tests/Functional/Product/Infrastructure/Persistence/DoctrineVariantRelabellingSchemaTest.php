@@ -16,11 +16,10 @@ final class DoctrineVariantRelabellingSchemaTest extends KernelTestCase
     private const array JSON_COLUMNS_RELABELLED = ['order.applied_discounts', 'order_line.takings', 'order_supply.takings', 'stock_check_line.moves'];
 
     private const array JSON_COLUMNS_WITHOUT_A_VARIANT_OF_AN_ORDERED_ITEM = [
-        'design_rendition.adaptations',
-        'design_rendition.done_adaptations',
-        'design_rendition.variants',
-        'format.adaptations',
-        'format.variants',
+        'design.archived_variants',
+        'design.variants',
+        'design_rendition.prices',
+        'product.archived_variants',
         'order.channel_charges',
         'order.channel_rates',
         'planning_settings.steps',

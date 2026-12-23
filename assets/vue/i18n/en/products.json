@@ -163,7 +163,9 @@
         "summaryUnique": "single product",
         "summaryVariants": "{count} variant | {count} variants",
         "formatPrice": "Selling price — {format}",
-        "formatChannelPrice": "{channel} price — {format}"
+        "formatChannelPrice": "{channel} price — {format}",
+        "designVariantsHint": "Variants come from the design.",
+        "noDesignVariants": "The design has no variant: declare them on its page."
     },
     "batch": {
         "addFormats": "Formats to add",
@@ -268,17 +270,12 @@
         "removeConfirm": "Delete the price"
     },
     "design": {
-        "openHint": "Open the design to add a rendition in another format",
-        "intro": "No design yet: create one to make renditions of this product in other formats.",
+        "openHint": "Open the design to decline it into another category",
+        "intro": "No design yet: create it to decline this product into other categories.",
         "create": "Create its design",
         "attach": "Attach to a design",
-        "noFormat": "First create a format from the {link} page.",
-        "designsPage": "Designs",
         "design": "Design",
         "chooseDesign": "Choose a design",
-        "format": "Format of this product",
-        "formatLabel": "Format",
-        "chooseFormat": "Choose a format",
         "createSubmit": "Create design",
         "attachSubmit": "Attach"
     },

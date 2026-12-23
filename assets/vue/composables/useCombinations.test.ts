@@ -49,6 +49,26 @@ describe('useCombinations', () => {
         expect(labels.value).toEqual(['A5', 'A4']);
     });
 
+    it('offers every declared variant with a format, the ones not held unticked until a new format is picked', () => {
+        const { formats, labels, choices, reset } = useCombinations();
+        reset(['A5 · vert'], ['A5', 'A4'], ['vert', 'rouge']);
+
+        expect(choices.value).toEqual(['A5 · vert', 'A5 · rouge']);
+        expect(labels.value).toEqual(['A5 · vert']);
+
+        formats.value = ['A5', 'A4'];
+        expect(labels.value).toEqual(['A5 · vert', 'A4 · vert', 'A4 · rouge']);
+    });
+
+    it('sells only the variants held when there is no format', () => {
+        const { options, labels, reset } = useCombinations();
+
+        reset(['vert'], [], ['vert', 'rouge']);
+
+        expect(options.value).toEqual(['vert']);
+        expect(labels.value).toEqual(['vert']);
+    });
+
     it('matches a part as well as a full label', () => {
         expect(holds('15x15 · Vert', 'vert')).toBe(true);
         expect(holds('15x15 · vert', '15x15 · vert')).toBe(true);

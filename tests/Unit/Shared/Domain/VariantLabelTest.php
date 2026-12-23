@@ -81,4 +81,9 @@ final class VariantLabelTest extends TestCase
         self::assertNull(VariantLabel::held(['15x15 · vert'], 'vert'));
         self::assertSame(['Carré · vert', 'Carré', '8x8 · 15x15'], VariantLabel::renamed(['15x15 · vert', '15x15', '8x8 · 15x15'], '15X15', 'Carré'));
     }
+
+    public function testRenamingAPartRenamesItInCombinationsOnEitherSide(): void
+    {
+        self::assertSame(['brique', '15x15 · brique', '8x8 · vert'], VariantLabel::renamed(['Rouge', '15x15 · rouge', '8x8 · vert'], 'rouge', 'brique'));
+    }
 }

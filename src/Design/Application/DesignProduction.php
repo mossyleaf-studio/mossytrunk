@@ -6,6 +6,7 @@ namespace App\Design\Application;
 
 use App\Design\Domain\Design;
 use App\Product\Application\NewProducts;
+use App\Shared\Domain\Money;
 use Psr\Clock\ClockInterface;
 
 final readonly class DesignProduction
@@ -19,8 +20,10 @@ final readonly class DesignProduction
     public function produce(Design $design): int
     {
         $renditions = $design->validate($this->clock->now());
+        $variants = $design->variants()->activeLabels();
         foreach ($renditions as $rendition) {
-            $product = $this->newProducts->create($rendition->productName(), $rendition->sellingPrice(), $rendition->format()->category(), $rendition->variants());
+            $prices = $rendition->prices();
+            $product = $this->newProducts->create($rendition->productName(), Money::cents(min($prices ?: [0])), $rendition->category(), $rendition->soldAs($variants), $prices);
             $design->produced($rendition->id(), $product->id());
         }
 

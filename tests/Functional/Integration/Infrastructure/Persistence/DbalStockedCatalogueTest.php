@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Infrastructure\Persistence;
 
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
-use App\Design\Application\CreateFormat\CreateFormat;
-use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Design\Domain\DesignCollectionRepository;
 use App\Identity\Domain\User;
@@ -72,8 +70,7 @@ final class DbalStockedCatalogueTest extends KernelTestCase
         $products->get(Ulid::fromString($oldCategoryProduct))->category()->archive(new \DateTimeImmutable());
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
-        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $stickerCategory, 400, [], []))->id();
-        self::getContainer()->get(DesignProductHandler::class)($sticker, $format, (string) self::getContainer()->get(CreateCollectionHandler::class)('Forêt de mousse', null));
+        self::getContainer()->get(DesignProductHandler::class)($sticker, (string) self::getContainer()->get(CreateCollectionHandler::class)('Forêt de mousse', null));
     }
 
     public function testTheMainChannelSeesTheSameCatalogueAsTheEntities(): void

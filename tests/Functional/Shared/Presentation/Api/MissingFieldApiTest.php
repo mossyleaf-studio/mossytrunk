@@ -43,10 +43,8 @@ final class MissingFieldApiTest extends WebTestCase
         yield 'choose periodicity' => ['PUT', '/api/accounting/urssaf/periodicity', [], 'periodicity', 'Unknown frequency.'];
         yield 'work on collection' => ['PUT', '/api/design-collections/{ulid}/current', [], 'current', 'Say whether you are working on it.'];
         yield 'work on design' => ['PUT', '/api/designs/{ulid}/current', [], 'current', 'Say whether you are working on it.'];
-        yield 'tick adaptation' => ['PUT', '/api/designs/{ulid}/renditions/{ulid}/adaptations', ['adaptation' => 'Crop'], 'done', 'Say whether the adaptation is done.'];
-        yield 'decline design' => ['POST', '/api/designs/{ulid}/renditions', [], 'formatId', 'Choose a format.'];
-        yield 'design product' => ['POST', '/api/products/{ulid}/design', [], 'formatId', 'Choose a format.'];
-        yield 'attach product to design' => ['POST', '/api/products/{ulid}/attach-design', ['formatId' => $ulid], 'designId', 'Choose a design.'];
+        yield 'decline design' => ['POST', '/api/designs/{ulid}/renditions', [], 'categoryId', 'Choose a category.'];
+        yield 'attach product to design' => ['POST', '/api/products/{ulid}/attach-design', [], 'designId', 'Choose a design.'];
         yield 'create customer' => ['POST', '/api/customers', ['kind' => 'private'], 'name', 'The name is required.'];
         yield 'create commission' => ['POST', '/api/commissions', [], 'title', 'The title is required.'];
         yield 'pay commission' => ['POST', '/api/commissions/{ulid}/payment', [], 'paidOn', 'The date is required.'];

@@ -6,21 +6,14 @@ namespace App\Tests\Unit\Design\Domain;
 
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignStatus;
-use App\Design\Domain\Exception\AdaptationsPending;
+use App\Design\Domain\DesignVariants;
 use App\Design\Domain\Exception\AlreadyDeclined;
-use App\Design\Domain\Exception\DuplicateAdaptation;
-use App\Design\Domain\Exception\EmptyAdaptation;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\NothingToValidate;
 use App\Design\Domain\Exception\RenditionAlreadyProduced;
 use App\Design\Domain\Exception\SameProductTwice;
-use App\Design\Domain\Exception\UnknownAdaptation;
-use App\Design\Domain\Format;
 use App\Product\Domain\Category;
-use App\Product\Domain\Product;
 use App\Shared\Domain\Exception\NotFound;
-use App\Shared\Domain\Money;
-use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -28,84 +21,99 @@ use Symfony\Component\Uid\Ulid;
 
 final class DesignTest extends TestCase
 {
-    private Format $print;
-    private Format $glossy;
+    private Category $print;
+    private Category $sticker;
 
     protected function setUp(): void
     {
-        $this->print = Format::create(TestWorkspace::get(), 'Tirage 15×15', Category::create(TestWorkspace::get(), 'Print', 'PRI'), Money::cents(1_200), [], ['Recadrage carré', 'Fond perdu 3 mm']);
-        $sticker = Category::create(TestWorkspace::get(), 'Sticker', 'STI');
-        $this->glossy = Format::create(TestWorkspace::get(), 'Sticker brillant', $sticker, Money::cents(400), $sticker->offerVariants(['5 cm', '8 cm']), ['Détourage']);
+        $this->print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        $this->print->defineVariants(['15x15', '8x8', 'A4']);
+        $this->print->priceUsually(['15x15' => 500, '8x8' => 300]);
+        $this->print->archiveVariants(['A4']);
+        $this->sticker = Category::create(TestWorkspace::get(), 'Sticker', 'STI');
+        $this->sticker->priceUsually(['' => 400]);
     }
 
-    public function testARenditionStartsFromItsFormat(): void
+    public function testARenditionStartsWithEveryActiveFormatOfItsCategoryAtItsUsualPrice(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $design = $this->design();
 
-        $rendition = $design->decline($this->glossy, TestMoment::get());
+        $rendition = $design->decline($this->print, TestMoment::get());
 
-        self::assertSame('Sticker Forêt', $rendition->displayName());
-        self::assertSame(400, $rendition->sellingPrice()->amount());
-        self::assertSame(['5 cm', '8 cm'], $rendition->variants());
-        self::assertSame(['Détourage'], $rendition->pendingAdaptations());
+        self::assertSame('Print Forêt', $rendition->displayName());
+        self::assertSame(['15x15' => 500, '8x8' => 300], $rendition->prices());
+        self::assertSame(['15x15', '8x8'], $rendition->formats());
+        self::assertSame(['' => 400], $design->decline($this->sticker, TestMoment::get())->prices());
         self::assertTrue($design->isCurrent());
     }
 
-    public function testADesignIsDeclinedOncePerFormat(): void
+    public function testADesignIsDeclinedOncePerCategory(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $design = $this->design();
         $design->decline($this->print, TestMoment::get());
 
-        $this->expectException(AlreadyDeclined::class);
+        $this->expectExceptionObject(new AlreadyDeclined('Print'));
 
         $design->decline($this->print, TestMoment::get());
     }
 
-    public function testValidationNeedsEveryAdaptationDone(): void
+    public function testARenditionIsSoldInItsFormatsCombinedWithTheVariants(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $design = $this->design();
+        $print = $design->decline($this->print, TestMoment::get());
+        $sticker = $design->decline($this->sticker, TestMoment::get());
+
+        self::assertSame(['15x15 · Vert', '15x15 · Rouge', '8x8 · Vert', '8x8 · Rouge'], $print->soldAs(['Vert', 'Rouge']));
+        self::assertSame(['15x15', '8x8'], $print->soldAs([]));
+        self::assertSame(['Vert'], $sticker->soldAs(['Vert']));
+        self::assertSame([], $sticker->soldAs([]));
+    }
+
+    public function testARenditionPicksItsFormatsAndKeepsAtLeastOne(): void
+    {
+        $design = $this->design();
         $rendition = $design->decline($this->print, TestMoment::get());
-        $design->tick($rendition->id(), 'Recadrage carré', true);
 
-        $this->expectExceptionObject(new AdaptationsPending('Print Forêt', 1));
-
-        $design->validate(new \DateTimeImmutable());
+        $design->adjust($rendition->id(), 'Renard', ['8X8' => 250, 'poster' => 900]);
+        self::assertSame(['8x8' => 250], $rendition->prices());
+        self::assertSame('Print Renard', $rendition->displayName());
     }
 
-    public function testUntickingAnAdaptationMakesItPendingAgain(): void
+    public function testADesignIsReadyOnceItIsDeclinedUnderDistinctNames(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $rendition = $design->decline($this->glossy, TestMoment::get());
-        $design->tick($rendition->id(), 'Détourage', true);
-        $design->tick($rendition->id(), 'Détourage', false);
-
-        self::assertSame(['Détourage'], $rendition->pendingAdaptations());
-    }
-
-    public function testADesignIsReadyToValidateOnceEveryPendingRenditionIsAdapted(): void
-    {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        self::assertFalse($design->isReadyToValidate());
-        $rendition = $design->decline($this->glossy, TestMoment::get());
+        $design = $this->design();
         self::assertFalse($design->isReadyToValidate());
 
-        $design->tick($rendition->id(), 'Détourage', true);
+        $design->decline($this->sticker, TestMoment::get());
 
         self::assertTrue($design->isReadyToValidate());
-        foreach ($design->validate(new \DateTimeImmutable()) as $produced) {
-            $design->produced($produced->id(), new Ulid());
-        }
+        $this->produceAll($design);
         self::assertFalse($design->isReadyToValidate());
+    }
+
+    public function testTwoRenditionsCannotMakeTheSameProduct(): void
+    {
+        $this->print->prefixNames(false);
+        $this->sticker->prefixNames(false);
+        $design = $this->design();
+        $design->decline($this->print, TestMoment::get());
+        $design->decline($this->sticker, TestMoment::get());
+
+        self::assertFalse($design->isReadyToValidate());
+        $this->expectException(SameProductTwice::class);
+
+        $design->validate(TestMoment::get());
     }
 
     public function testARenditionIsProducedOnlyOnce(): void
     {
-        $design = $this->readyDesign();
-        $rendition = $design->validate(new \DateTimeImmutable())[0];
+        $design = $this->design();
+        $rendition = $design->decline($this->print, TestMoment::get());
         $productId = new Ulid();
         $design->produced($rendition->id(), $productId);
 
         self::assertSame($productId, $rendition->productId());
+        self::assertSame([$productId], $design->productIds());
         $this->expectException(RenditionAlreadyProduced::class);
         $design->produced($rendition->id(), new Ulid());
     }
@@ -114,50 +122,48 @@ final class DesignTest extends TestCase
     {
         $this->expectException(NotFound::class);
 
-        $this->readyDesign()->produced(new Ulid(), new Ulid());
+        $this->design()->produced(new Ulid(), new Ulid());
     }
 
     public function testValidationNeedsARendition(): void
     {
         $this->expectException(NothingToValidate::class);
 
-        Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get())->validate(new \DateTimeImmutable());
+        $this->design()->validate(TestMoment::get());
     }
 
     public function testValidationFreezesTheProducedRenditionsAndLeavesTheBench(): void
     {
-        $design = $this->readyDesign();
+        $design = $this->design();
+        $design->decline($this->print, TestMoment::get());
+        $design->decline($this->sticker, TestMoment::get());
 
-        $renditions = $design->validate(new \DateTimeImmutable());
-        foreach ($renditions as $rendition) {
-            $design->produced($rendition->id(), new Ulid());
-        }
+        $renditions = $this->produceAll($design);
 
         self::assertCount(2, $renditions);
         self::assertSame(DesignStatus::Validated, $design->status());
         self::assertFalse($design->isCurrent());
         $this->expectException(RenditionAlreadyProduced::class);
-        $design->tick($renditions[0]->id(), 'Recadrage carré', false);
+        $design->adjust($renditions[0]->id(), 'Forêt', ['15x15' => 1]);
     }
 
     public function testAValidatedDesignCanBeDeclinedAgainAndOnlyTheNewRenditionIsProduced(): void
     {
-        $design = $this->readyDesign();
-        foreach ($design->validate(new \DateTimeImmutable()) as $rendition) {
-            $design->produced($rendition->id(), new Ulid());
-        }
+        $design = $this->design();
+        $design->decline($this->print, TestMoment::get());
+        $this->produceAll($design);
 
-        $card = $design->decline(Format::create(TestWorkspace::get(), 'Carte', TestCategory::get(), Money::cents(300)), TestMoment::get());
+        $sticker = $design->decline($this->sticker, TestMoment::get());
 
         self::assertSame(DesignStatus::InProgress, $design->status());
         self::assertTrue($design->isCurrent());
-        self::assertSame([$card], $design->validate(new \DateTimeImmutable()));
+        self::assertSame([$sticker], $design->validate(TestMoment::get()));
     }
 
     public function testWithdrawingTheLastPendingRenditionValidatesTheDesignAndLeavesTheBench(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $design->adopt($this->glossy, new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], new \DateTimeImmutable('2026-01-01'));
+        $design = $this->design();
+        $design->adopt($this->sticker, new Ulid(), 'Forêt', ['' => 450], new \DateTimeImmutable('2026-01-01'));
         $pending = $design->decline($this->print, TestMoment::get());
         $now = new \DateTimeImmutable('2026-02-01');
 
@@ -170,10 +176,9 @@ final class DesignTest extends TestCase
 
     public function testWithdrawingAProducedRenditionOfAValidatedDesignKeepsItsValidationDate(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $validatedAt = new \DateTimeImmutable('2026-01-01');
-        $design->adopt($this->glossy, new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], $validatedAt);
-        $second = $design->adopt($this->print, new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], new \DateTimeImmutable('2026-01-02'));
+        $design = $this->design();
+        $design->adopt($this->sticker, new Ulid(), 'Forêt', ['' => 450], new \DateTimeImmutable('2026-01-01'));
+        $second = $design->adopt($this->print, new Ulid(), 'Forêt', ['8x8' => 300], new \DateTimeImmutable('2026-01-02'));
 
         $design->withdraw($second->id(), new \DateTimeImmutable('2026-02-01'));
 
@@ -183,7 +188,7 @@ final class DesignTest extends TestCase
 
     public function testADesignNeedsAName(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
+        $design = $this->design();
 
         $this->expectException(EmptyDesignName::class);
 
@@ -192,152 +197,69 @@ final class DesignTest extends TestCase
 
     public function testAnExistingProductBecomesAFinishedDesign(): void
     {
-        $product = Product::create(TestWorkspace::get(), 'STI-FORET', 'Forêt', Money::cents(450), $this->glossy->category(), TestMoment::get(), ['5 cm']);
+        $design = $this->design();
+        $productId = new Ulid();
 
-        $design = Design::start(TestWorkspace::get(), $product->name(), TestMoment::get());
-        $design->adopt($this->glossy, $product->id(), $product->name(), $product->sellingPrice(), $product->variants(), new \DateTimeImmutable());
+        $rendition = $design->adopt($this->sticker, $productId, 'Forêt', ['' => 450], TestMoment::get());
 
-        self::assertSame('Forêt', $design->name());
         self::assertSame(DesignStatus::Validated, $design->status());
         self::assertFalse($design->isCurrent());
-        $rendition = $design->renditions()[0];
-        self::assertEquals($product->id(), $rendition->productId());
-        self::assertSame(450, $rendition->sellingPrice()->amount());
-        self::assertSame([], $rendition->pendingAdaptations());
+        self::assertEquals($productId, $rendition->productId());
+        self::assertSame(['' => 450], $rendition->prices());
         self::assertTrue($design->hasProducts());
     }
 
-    public function testAdoptingOnAFormatAlreadyDeclinedIsRefused(): void
+    public function testAdoptingOnACategoryAlreadyDeclinedIsRefused(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $design->decline($this->glossy, TestMoment::get());
+        $design = $this->design();
+        $design->decline($this->sticker, TestMoment::get());
 
         try {
-            $design->adopt($this->glossy, new Ulid(), 'Forêt', Money::cents(450), ['5 cm'], new \DateTimeImmutable());
+            $design->adopt($this->sticker, new Ulid(), 'Forêt', ['' => 450], TestMoment::get());
             self::fail('Expected AlreadyDeclined.');
         } catch (AlreadyDeclined) {
             self::assertCount(1, $design->renditions());
         }
     }
 
-    public function testAdoptingIntoADesignWithAPendingRenditionKeepsItInProgress(): void
+    public function testADesignDeclaresItsVariants(): void
     {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $design->decline($this->print, TestMoment::get());
-        $productId = new Ulid();
+        $design = $this->design();
 
-        $rendition = $design->adopt($this->glossy, $productId, 'Forêt', Money::cents(450), $this->glossy->category()->offerVariants(['5 CM']), new \DateTimeImmutable());
+        $design->declareVariants(DesignVariants::none()->with('Vert'));
 
-        self::assertSame(DesignStatus::InProgress, $design->status());
-        self::assertTrue($design->isCurrent());
-        self::assertSame(['5 cm'], $rendition->variants());
-        self::assertSame([], $rendition->pendingAdaptations());
-        self::assertTrue($rendition->isProduced());
-        self::assertEquals($productId, $rendition->productId());
+        self::assertSame(['Vert'], $design->variants()->labels());
     }
 
-    public function testTwoRenditionsCannotMakeTheSameProduct(): void
+    public function testRenamingAFormatRenamesItOnTheRenditionsOfItsCategory(): void
     {
-        $mat = Format::create(TestWorkspace::get(), 'Sticker mat', $this->glossy->category(), Money::cents(400));
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $design->decline($mat, TestMoment::get());
-        $glossy = $design->decline($this->glossy, TestMoment::get());
-        $design->tick($glossy->id(), 'Détourage', true);
+        $design = $this->design();
+        $print = $design->decline($this->print, TestMoment::get());
+        self::assertTrue($design->usesVariant($this->print, '8X8'));
+        self::assertFalse($design->usesVariant($this->sticker, '8x8'));
 
-        $this->expectException(SameProductTwice::class);
+        $design->renameVariant($this->print, '8x8', 'Carré');
 
-        $design->validate(new \DateTimeImmutable());
+        self::assertSame(['15x15' => 500, 'Carré' => 300], $print->prices());
+        $this->produceAll($design);
+        self::assertFalse($design->usesVariant($this->print, 'Carré'));
     }
 
-    public function testFormatAdaptationsAreUnique(): void
+    private function design(): Design
     {
-        $this->expectException(DuplicateAdaptation::class);
-
-        Format::create(TestWorkspace::get(), 'Carte', TestCategory::get(), Money::zero(), [], ['Recto', 'Recto']);
+        return Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
     }
 
-    public function testFormatVariantsAreRegisteredOnItsCategoryWhoseSpellingWins(): void
+    /**
+     * @return list<\App\Design\Domain\Rendition>
+     */
+    private function produceAll(Design $design): array
     {
-        $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
-        $print->defineVariants(['A4']);
-
-        $format = Format::create(TestWorkspace::get(), 'Tirage', $print, Money::cents(1_500), $print->offerVariants(['a4', ' A3 ', 'A3']));
-
-        self::assertSame(['A4', 'A3'], $format->variants());
-        self::assertSame(['A4', 'A3'], $print->variants());
-        self::assertTrue($format->usesVariant('a3'));
-        self::assertFalse($format->usesVariant('A5'));
-    }
-
-    public function testARenditionCanDropVariantsOfItsFormatAndItsNewOnesJoinTheCategory(): void
-    {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $rendition = $design->decline($this->glossy, TestMoment::get());
-
-        $design->adjust($rendition->id(), 'Forêt', Money::cents(400), $this->glossy->category()->offerVariants(['8 CM', '10 cm']));
-
-        self::assertSame(['8 cm', '10 cm'], $rendition->variants());
-        self::assertSame(['5 cm', '8 cm', '10 cm'], $this->glossy->category()->variants());
-        self::assertSame(['5 cm', '8 cm'], $this->glossy->variants());
-    }
-
-    public function testRenamingAVariantRenamesTheFormatAndTheRenditionsOfItsCategory(): void
-    {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $sticker = $design->decline($this->glossy, TestMoment::get());
-        $mat = Format::create(TestWorkspace::get(), 'Sticker mat', TestCategory::get(), Money::cents(400), ['5 cm']);
-        $other = $design->decline($mat, TestMoment::get());
-
-        $this->glossy->renameVariant('5 CM', 'Petit');
-        $design->renameVariant($this->glossy->category(), '5 CM', 'Petit');
-
-        self::assertSame(['Petit', '8 cm'], $this->glossy->variants());
-        self::assertSame(['Petit', '8 cm'], $sticker->variants());
-        self::assertSame(['5 cm'], $other->variants(), 'a format of another type keeps its variants');
-    }
-
-    public function testOnlyRenditionsNotProducedYetUseAVariant(): void
-    {
-        $design = $this->readyDesign();
-        $sticker = $this->glossy->category();
-        self::assertTrue($design->usesVariant($sticker, '8 CM'));
-        self::assertFalse($design->usesVariant($this->print->category(), '8 cm'));
-
-        foreach ($design->validate(new \DateTimeImmutable()) as $rendition) {
+        $renditions = $design->validate(TestMoment::get());
+        foreach ($renditions as $rendition) {
             $design->produced($rendition->id(), new Ulid());
         }
 
-        self::assertFalse($design->usesVariant($sticker, '8 cm'));
-    }
-
-    public function testAnAdaptationIsNotBlank(): void
-    {
-        $this->expectException(EmptyAdaptation::class);
-
-        Format::create(TestWorkspace::get(), 'Carte', TestCategory::get(), Money::zero(), [], ['  ']);
-    }
-
-    public function testOnlyAnAdaptationOfTheFormatCanBeTicked(): void
-    {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $rendition = $design->decline($this->print, TestMoment::get());
-
-        $this->expectExceptionObject(new UnknownAdaptation('Vernis'));
-
-        $design->tick($rendition->id(), 'Vernis', true);
-    }
-
-    private function readyDesign(): Design
-    {
-        $design = Design::start(TestWorkspace::get(), 'Forêt', TestMoment::get());
-        $print = $design->decline($this->print, TestMoment::get());
-        $sticker = $design->decline($this->glossy, TestMoment::get());
-        foreach ([[$print, ['Recadrage carré', 'Fond perdu 3 mm']], [$sticker, ['Détourage']]] as [$rendition, $adaptations]) {
-            foreach ($adaptations as $adaptation) {
-                $design->tick($rendition->id(), $adaptation, true);
-            }
-        }
-
-        return $design;
+        return $renditions;
     }
 }

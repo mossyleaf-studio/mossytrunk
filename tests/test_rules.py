@@ -304,11 +304,11 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "                ORDER BY o.placed_at DESC\n")))
         self.assertEqual([], self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "                ORDER BY o.placed_at DESC, o.id\n"))
         self.assertEqual([], self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "JSON_AGG(reference ORDER BY id)\n"))
-        finder = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineFormatRepository.php"
-        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, orderBy: ['name' => 'ASC']);\n")))
-        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, ['type' => $type], ['name' => 'ASC']);\n")))
-        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);\n"))
-        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, ['type' => $type], ['name' => 'ASC', 'id' => 'ASC']);\n"))
+        finder = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignCollectionRepository.php"
+        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(DesignCollection::class, orderBy: ['name' => 'ASC']);\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(DesignCollection::class, ['type' => $type], ['name' => 'ASC']);\n")))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(DesignCollection::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);\n"))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(DesignCollection::class, ['type' => $type], ['name' => 'ASC', 'id' => 'ASC']);\n"))
         self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Restock::class, ['supplierOrderId' => $id]);\n"))
         self.assertEqual([], self.restricted_in_repo("src/Planning/Application/RestockView.php", "BusinessTime::day($restock->orderBy($days)),\n"))
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
@@ -345,7 +345,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo("src/Sales/Domain/SalesChannel.php", public)))
         self.assertEqual(1, len(self.restricted_in_repo("src/Event/Domain/EventScheduler.php", "    public function ensureFree(DateRange $period): void\n")))
         self.assertEqual([], self.restricted_in_repo("src/Sales/Domain/SalesChannel.php", private))
-        self.assertEqual([], self.restricted_in_repo("src/Design/Domain/Rendition.php", "    public function assertAdapted(): void\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Design/Domain/Rendition.php", "    public function assertFormatChosen(): void\n"))
         self.assertEqual([], self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", public))
 
     def test_a_stored_shape_in_the_domain_is_a_value_object_or_a_doctrine_type(self):

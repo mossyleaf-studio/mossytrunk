@@ -10,23 +10,20 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class RenditionPayload
 {
     /**
-     * @param list<string> $variants
+     * @param array<string, int> $formatPrices
      */
     public function __construct(
         #[Assert\NotBlank(message: 'product.name.required')]
         #[Assert\Length(max: 255)]
         public string $productName = '',
-        #[Assert\NotNull(message: 'sellingPrice.required')]
-        #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
-        public ?int $sellingPrice = null,
-        #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])]
-        #[Assert\Unique(message: 'variant.duplicate')]
-        public array $variants = [],
+        #[Assert\NotBlank(message: 'sellingPrice.required')]
+        #[Assert\All([new Assert\Type('int'), new Assert\PositiveOrZero(message: 'sellingPrice.negative')])]
+        public array $formatPrices = [],
     ) {
     }
 
     public function toCommand(string $designId, string $renditionId): AdjustRendition
     {
-        return new AdjustRendition($designId, $renditionId, $this->productName, (int) $this->sellingPrice, $this->variants);
+        return new AdjustRendition($designId, $renditionId, $this->productName, $this->formatPrices);
     }
 }

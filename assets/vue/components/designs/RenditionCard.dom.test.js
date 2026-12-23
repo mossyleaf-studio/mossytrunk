@@ -11,28 +11,25 @@ vi.mock('../../composables/useCategories.ts', () => ({
 
 const rendition = (overrides = {}) => ({
     id: 'd1',
+    category: { id: 't1', name: 'Poster', prefixesNames: false },
     productName: 'Aurore',
-    sellingPrice: 500,
-    variants: ['S'],
-    adaptations: ['Cadre'],
-    doneAdaptations: [],
-    ready: false,
-    productId: null,
     displayName: 'Aurore',
-    format: { name: 'Affiche', categoryId: 't1', categoryName: 'Poster', prefixesNames: false },
+    sellingPrice: 500,
+    formats: [],
+    productId: null,
     ...overrides,
 });
 
 let host;
 let current;
 
-const mountCard = async (submit = async () => {}, locked = false) => {
+const mountCard = async (submit = async () => {}, locked = false, overrides = {}) => {
     host = document.createElement('div');
     document.body.append(host);
-    current = ref(rendition());
+    current = ref(rendition(overrides));
     const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
     createApp({
-        render: () => h(TooltipProvider, null, () => h(RenditionCard, { rendition: current.value, submit, locked })),
+        render: () => h(TooltipProvider, null, () => h(RenditionCard, { rendition: current.value, variants: ['vert', 'rouge'], submit, locked })),
     }).use(i18n).mount(host);
     await nextTick();
 };
@@ -67,7 +64,7 @@ describe('RenditionCard form', () => {
         await mountCard();
         await type('Aurore boréale');
 
-        current.value = rendition({ doneAdaptations: ['Cadre'], ready: true });
+        current.value = rendition({ sellingPrice: 700 });
         await nextTick();
 
         expect(nameInput().value).toBe('Aurore boréale');
@@ -127,8 +124,7 @@ describe('RenditionCard product line', () => {
         const line = host.querySelector('.rendition__line');
         expect(line.textContent).toContain('designs.rendition.becomes');
         expect(line.textContent).toContain('Aurore');
-        expect(line.textContent).toContain('S');
-        expect(host.querySelector('article').className).not.toContain('--ready');
+        expect(line.textContent).toContain('vert / rouge');
         expect(nameInput()).toBeNull();
     });
 

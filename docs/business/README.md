@@ -22,7 +22,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | [stock.md](stock.md) | Stock per sellable item in FIFO lots, low stock, inventory after an event and missing orders |
 | [references.md](references.md) | Reference formats per kind (orders, supplier orders, products): tags, numbering, renumbering existing items |
 | [supplier-orders.md](supplier-orders.md) | Suppliers, supplier orders, reception into stock at the real unit cost |
-| [designs.md](designs.md) | Designs and collections declined onto formats, validated into products |
+| [designs.md](designs.md) | Designs, their variants and collections, declined onto categories and validated into products |
 | [planning.md](planning.md) | Release planning of collections and designs: backward chain of dated steps, event ready-by margin, restocks, Planning page |
 | [commissions.md](commissions.md) | Custom work: customers (private persons and businesses) with their legal details, commissions with their lines, payment |
 | [accounting.md](accounting.md) | URSSAF declarations per month or quarter, yearly Artiste-auteur declaration of commissions, CSV export of orders |
@@ -40,7 +40,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Produit | `Product\Domain\Product` | Real item sold; unique reference |
 | Catégorie | `Product\Domain\Category` | Print, Sticker…; product shown as « {category} {nom} » |
 | Format | the category's `variants` | A size or finish of the category (15x15, A4, mat, holo) |
-| Variante | the option part of `Product::$variants` | How the design is drawn (vert, rouge), typed on the product |
+| Variante | the option part of `Product::$variants`, `Design\Domain\DesignVariants` | How the design is drawn (vert, rouge): declared on the design, or typed on a product without one |
 | Variante vendue | `Product::$variants` (strings, composed by `Shared\Domain\VariantLabel`) | A format, a variante, or a combination « 15x15 · vert »; none = *produit unique* |
 | Article vendable | `Shared\Domain\SellableItem` | Validated (product ULID, variant) tuple + prices at sale time |
 | Marché / salon (événement) | `Event\Domain\Event` | Convention/market with an inclusive day period and a location |
@@ -62,9 +62,8 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Commission | `Commission\Domain\Commission` | Custom work of one customer, with its lines, paid or not; never an order |
 | Fournisseur | `Purchasing\Domain\Supplier` | Who products are bought from |
 | Commande fournisseur | `Purchasing\Domain\SupplierOrder` | Purchase from a supplier: ordered, then received into stock |
-| Format | `Design\Domain\Format` | Generic support (tirage 15×15, sticker brillant…) with default prices and adaptations |
 | Design / Collection | `Design\Domain\Design`, `DesignCollection` | Illustration being worked on (« sur l'établi »), alone or in a collection; « sorti de l'atelier » once validated |
-| Déclinaison | `Design\Domain\Rendition` | A design on a format; becomes a product on validation |
+| Déclinaison | `Design\Domain\Rendition` | A design on a category, with its formats and prices; becomes one product on validation |
 | Sortie / étape de sortie | `Planning\Domain\Release`, `PlanningSettings`, `ScheduledStep` | Release date or event of a collection or design, with its dated steps; the workspace's planning settings pre-fill the steps and set the default ready-by margin |
 | Déclaration URSSAF | `Accounting\Domain\UrssafDeclaration` | A month or quarter marked declared, with the turnover declared |
 | Déclaration Artiste-auteur | `Accounting\Domain\ArtistAuthorDeclaration` | A calendar year of commissions marked declared, with the gross amount declared |

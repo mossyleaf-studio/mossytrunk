@@ -92,7 +92,7 @@ final readonly class DiscountConditions
     /**
      * @param list<Ulid> $productIds
      */
-    public function renameVariant(Ulid $categoryId, array $productIds, string $from, string $to): void
+    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to): void
     {
         foreach ($this->conditions as $condition) {
             $condition->renameVariant($categoryId, $productIds, $from, $to);

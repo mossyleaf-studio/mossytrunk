@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Integration\Application;
 
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
-use App\Design\Application\CreateFormat\CreateFormat;
-use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
@@ -144,10 +142,9 @@ final class PublishCatalogueTest extends KernelTestCase
     public function testAProductWhoseDesignIsInACollectionIsSentWithItAndTheOthersWithNone(): void
     {
         $collection = (string) self::getContainer()->get(CreateCollectionHandler::class)('Forêt de mousse', null);
-        $format = $this->format();
-        self::getContainer()->get(DesignProductHandler::class)($this->sticker, $format, $collection);
+        self::getContainer()->get(DesignProductHandler::class)($this->sticker, $collection);
         $loose = self::createProduct('Lichen', 400, categoryId: $this->stickerCategory(), reference: 'WEB-LICHEN');
-        self::getContainer()->get(DesignProductHandler::class)($loose, $format);
+        self::getContainer()->get(DesignProductHandler::class)($loose);
 
         $this->publish();
 
@@ -213,11 +210,6 @@ final class PublishCatalogueTest extends KernelTestCase
     private function stickerCategory(): string
     {
         return (string) self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($this->sticker))->category()->id();
-    }
-
-    private function format(?string $categoryId = null): string
-    {
-        return (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $categoryId ?? $this->stickerCategory(), 400, [], []))->id();
     }
 
     /**

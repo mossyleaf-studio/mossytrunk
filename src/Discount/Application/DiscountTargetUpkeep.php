@@ -50,10 +50,10 @@ final readonly class DiscountTargetUpkeep
     /**
      * @param list<Ulid> $productIds
      */
-    public function variantRenamed(Category $category, array $productIds, string $from, string $to): void
+    public function variantRenamed(?Category $category, array $productIds, string $from, string $to): void
     {
         foreach ($this->targetingCategoryOrProducts($category, $productIds) as $rule) {
-            $rule->renameVariant($category->id(), $productIds, $from, $to);
+            $rule->renameVariant($category?->id(), $productIds, $from, $to);
         }
     }
 
@@ -70,8 +70,8 @@ final readonly class DiscountTargetUpkeep
      *
      * @return list<DiscountRule>
      */
-    private function targetingCategoryOrProducts(Category $category, array $productIds): array
+    private function targetingCategoryOrProducts(?Category $category, array $productIds): array
     {
-        return $this->rules->targeting([$category->id(), ...$productIds]);
+        return $this->rules->targeting(null === $category ? $productIds : [$category->id(), ...$productIds]);
     }
 }

@@ -61,9 +61,23 @@ final readonly class Renditions
 
     public function isReadyToValidate(): bool
     {
-        $pending = $this->pending();
+        return [] !== $this->pending() && null === $this->sharedName();
+    }
 
-        return [] !== $pending && [] === array_filter($pending, static fn (Rendition $rendition): bool => [] !== $rendition->pendingAdaptations());
+    /**
+     * @return list<Ulid>
+     */
+    public function productIds(): array
+    {
+        $ids = [];
+        foreach ($this->items as $rendition) {
+            $productId = $rendition->productId();
+            if (null !== $productId) {
+                $ids[] = $productId;
+            }
+        }
+
+        return $ids;
     }
 
     public function hasProducts(): bool
@@ -73,20 +87,30 @@ final readonly class Renditions
 
     public function assertDistinctNames(): void
     {
+        $shared = $this->sharedName();
+        if (null !== $shared) {
+            throw new SameProductTwice($shared);
+        }
+    }
+
+    private function sharedName(): ?string
+    {
         $names = [];
         foreach ($this->items as $rendition) {
             $key = mb_strtolower($rendition->displayName());
             if (isset($names[$key])) {
-                throw new SameProductTwice($rendition->displayName());
+                return $rendition->displayName();
             }
             $names[$key] = true;
         }
+
+        return null;
     }
 
-    public function assertNotDeclinedOn(Format $format): void
+    public function assertNotDeclinedOn(Category $category): void
     {
-        if ($this->items->exists(static fn (int $key, Rendition $rendition): bool => $rendition->isOn($format))) {
-            throw new AlreadyDeclined($format->name());
+        if ($this->items->exists(static fn (int $key, Rendition $rendition): bool => $rendition->isOn($category))) {
+            throw new AlreadyDeclined($category->name());
         }
     }
 
@@ -98,13 +122,13 @@ final readonly class Renditions
 
     public function usesVariant(Category $category, string $label): bool
     {
-        return $this->items->exists(static fn (int $key, Rendition $rendition): bool => $rendition->format()->category() === $category && $rendition->usesVariant($label));
+        return $this->items->exists(static fn (int $key, Rendition $rendition): bool => $rendition->isOn($category) && $rendition->usesVariant($label));
     }
 
     public function renameVariant(Category $category, string $from, string $to): void
     {
         foreach ($this->items as $rendition) {
-            if ($rendition->format()->category() === $category) {
+            if ($rendition->isOn($category)) {
                 $rendition->renameVariant($from, $to);
             }
         }

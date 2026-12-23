@@ -6,7 +6,6 @@
     "validatedOn": "Released from the workshop on {date}",
     "page": {
         "title": "Designs",
-        "formats": "Formats",
         "newCollection": "New collection",
         "editCollection": "Edit collection",
         "newDesign": "New design",
@@ -19,11 +18,9 @@
         "collectionCreated": "Collection “{name}” created.",
         "collectionUpdated": "Collection “{name}” updated.",
         "collectionValidated": "Collection “{name}” released from the workshop: {count} product created. | Collection “{name}” released from the workshop: {count} products created.",
-        "formatSaved": "Format “{name}” saved.",
         "removeCollection": "Delete the collection {name}",
         "removeCollectionMessage": "The designs themselves are not deleted.",
         "collectionRemoved": "Collection “{name}” deleted.",
-        "formatRemoved": "Format “{name}” deleted.",
         "removeCollectionConsequence": "{count} design moves to “No collection” | {count} designs move to “No collection”",
         "removeCollectionConfirm": "Delete the collection",
         "validateTitle": "Release {name} from the workshop?",
@@ -40,9 +37,8 @@
         "validateMessage": "{products}: these renditions can no longer change.",
         "collection": "Collection {name}",
         "declineOn": "New rendition",
-        "noFormats": "First create formats from the Designs page.",
-        "allDeclined": "A rendition in every format.",
-        "noRenditions": "Choose the formats to make renditions of this design in.",
+        "allDeclined": "Declined in every category.",
+        "noRenditions": "Pick the categories to decline this design into.",
         "declined": "Rendition “{name}” added.",
         "withdrawn": "Rendition “{name}” removed.",
         "adjusted": "Rendition “{name}” saved.",
@@ -57,7 +53,8 @@
         "createTitle": "Create the new products of {name}?",
         "validateConsequence": "{count} product created | {count} products created",
         "createConfirm": "Create {count} product | Create {count} products",
-        "renditions": "Renditions"
+        "renditions": "Renditions",
+        "noCategories": "Create categories from the Products page first."
     },
     "collectionForm": {
         "name": "Name",
@@ -67,20 +64,17 @@
     },
     "rendition": {
         "seeProduct": "See product",
-        "ready": "Ready",
-        "toAdapt": "{count} to adapt",
         "withdraw": "Remove rendition {name}",
-        "withdrawMessage": "The adjustments checked for this format will be lost.",
+        "withdrawMessage": "Its formats and prices will be lost.",
         "withdrawProducedMessage": "“{product}” stays in the catalogue, no longer attached to this design.",
-        "checklist": "{name} adjustments",
-        "noAdaptations": "This format requires no adjustments.",
-        "variants": "Variants",
         "productName": "Product name",
         "sellingPrice": "Selling price",
         "save": "Save rendition",
         "withdrawConfirm": "Remove the rendition",
         "becomes": "Becomes",
-        "edit": "Edit product {name}"
+        "edit": "Edit product {name}",
+        "formats": "Formats",
+        "formatPrice": "Price {format}"
     },
     "form": {
         "name": "Design name",
@@ -90,45 +84,20 @@
         "newCollectionName": "New collection name",
         "newCollectionPlaceholder": "E.g. Undergrowth",
         "declineOn": "New rendition",
-        "formats": "Formats",
         "notes": "Notes",
         "notesPlaceholder": "Idea, palette, references…",
         "start": "Start design",
-        "save": "Save the design"
+        "save": "Save the design",
+        "categories": "Categories",
+        "variants": "Variants",
+        "variantsHint": "Colours or drawings it exists in, e.g. Green, Red."
     },
     "rows": {
         "empty": "No designs.",
         "name": "Name",
-        "formats": "Formats",
         "status": "Status",
         "ready": "Ready",
-        "progress": "Progress"
-    },
-    "formats": {
-        "empty": "No formats. A format (15×15 print, glossy sticker…) says what must be adapted to put a design on it.",
-        "toAdapt": "To adjust: {adaptations}",
-        "edit": "Edit {name}",
-        "editTitle": "Edit format",
-        "newTitle": "New format",
-        "name": "Format name",
-        "namePlaceholder": "15×15 print, Matte sticker…",
-        "category": "Category",
-        "sellingPrice": "Selling price",
-        "variants": "Offered variants",
-        "adaptations": "Adjustments to do",
-        "adaptationsHint": "Ticked on each rendition.",
-        "newAdaptation": "New adjustment",
-        "adaptationPlaceholder": "3 mm bleed, then Enter",
-        "adaptationItem": "adjustment",
-        "add": "Add format",
-        "remove": "Delete the format {name}",
-        "removeMessage": "Only possible when no design has a rendition in this format.",
-        "removeConfirm": "Delete the format"
-    },
-    "workbench": {
-        "progress": "Adjustments of {name}",
-        "remaining": "{count} adjustment to do | {count} adjustments to do",
-        "ready": "Ready to confirm"
+        "categories": "Categories"
     },
     "filters": {
         "status": "Design status",
@@ -138,8 +107,8 @@
             "all": "All"
         },
         "count": "{count} design | {count} designs",
-        "search": "Search for a design, collection or format",
-        "placeholder": "Design, collection, format…"
+        "search": "Search for a design, a collection, a category",
+        "placeholder": "Design, collection, category…"
     },
     "index": {
         "label": "Collections",
@@ -156,5 +125,14 @@
             "validated": "No design out of the workshop here.",
             "all": "No design here."
         }
+    },
+    "variants": {
+        "title": "Variants",
+        "hint": "On every product of this design. Untick on a product the combinations it is not made in.",
+        "added": "Variant “{variant}” added.",
+        "renamed": "Variant renamed to “{variant}”.",
+        "archived": "Variant “{variant}” archived.",
+        "restored": "Variant “{variant}” restored.",
+        "removed": "Variant “{variant}” removed."
     }
 }

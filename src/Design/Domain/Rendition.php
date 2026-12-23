@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Design\Domain;
 
-use App\Design\Domain\Exception\AdaptationsPending;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\RenditionAlreadyProduced;
-use App\Design\Domain\Exception\UnknownAdaptation;
+use App\Product\Domain\Category;
 use App\Product\Domain\ProductVariants;
-use App\Shared\Domain\Exception\NegativeAmount;
-use App\Shared\Domain\Money;
+use App\Product\Domain\UsualPrices;
 use App\Shared\Domain\VariantLabel;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -30,27 +28,16 @@ class Rendition
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Design $design;
 
-    #[ORM\ManyToOne(targetEntity: Format::class)]
+    #[ORM\ManyToOne(targetEntity: Category::class)]
     #[ORM\JoinColumn(nullable: false)]
-    private Format $format;
+    private Category $category;
 
     #[ORM\Column(length: 255)]
     private string $productName;
 
-    #[ORM\Embedded(class: Money::class, columnPrefix: 'selling_price_')]
-    private Money $sellingPrice;
-
-    /** @var list<string> */
+    /** @var array<string, int> */
     #[ORM\Column(type: Types::JSON)]
-    private array $variants = [];
-
-    /** @var list<string> */
-    #[ORM\Column(type: Types::JSON)]
-    private array $adaptations = [];
-
-    /** @var list<string> */
-    #[ORM\Column(type: Types::JSON)]
-    private array $doneAdaptations = [];
+    private array $prices = [];
 
     #[ORM\Column(type: UlidType::NAME, nullable: true)]
     private ?Ulid $productId = null;
@@ -58,23 +45,28 @@ class Rendition
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(Design $design, Format $format, \DateTimeImmutable $now)
+    public function __construct(Design $design, Category $category, \DateTimeImmutable $now)
     {
         $this->id = new Ulid();
         $this->design = $design;
-        $this->format = $format;
+        $this->category = $category;
         $this->createdAt = $now;
-        $this->adaptations = $format->adaptations();
-        $this->adjust($design->name(), $format->sellingPrice(), $format->variants());
+
+        $prices = [];
+        foreach ([] === $category->variants() ? [''] : $category->activeVariants() as $format) {
+            $prices[$format] = $category->usualPrice($format)?->amount() ?? 0;
+        }
+        $this->adjust($design->name(), $prices);
     }
 
     /**
-     * @param list<string> $variants
+     * @param array<string, int> $prices
      */
-    public function adopt(Ulid $productId, string $productName, Money $sellingPrice, array $variants): void
+    public function adopt(Ulid $productId, string $productName, array $prices): void
     {
-        $this->adjust($productName, $sellingPrice, $variants);
-        $this->doneAdaptations = $this->adaptations;
+        $this->assertEditable();
+        $this->productName = $productName;
+        $this->prices = $prices;
         $this->productId = $productId;
     }
 
@@ -83,12 +75,34 @@ class Rendition
         return null !== $this->productId;
     }
 
-    public function assertAdapted(): void
+    /**
+     * @param array<string, int> $prices
+     */
+    public function adjust(string $productName, array $prices): void
     {
-        $count = \count($this->pendingAdaptations());
-        if ($count > 0) {
-            throw new AdaptationsPending($this->displayName(), $count);
+        $this->assertEditable();
+        $productName = trim($productName);
+        if ('' === $productName) {
+            throw new EmptyDesignName('product');
         }
+        $kept = UsualPrices::of($prices)->keeping($this->category->variants())->all();
+        $this->assertFormatAmong(self::formatsOf($kept), $productName);
+
+        $this->productName = $productName;
+        $this->prices = $kept;
+    }
+
+    public function assertFormatChosen(): void
+    {
+        $this->assertFormatAmong($this->formats(), $this->productName);
+    }
+
+    /**
+     * @param list<string> $formats
+     */
+    private function assertFormatAmong(array $formats, string $productName): void
+    {
+        ProductVariants::of($formats)->assertChosenAmong($this->category, $this->category->nameProduct($productName));
     }
 
     private function assertEditable(): void
@@ -100,60 +114,38 @@ class Rendition
 
     /**
      * @param list<string> $variants
-     */
-    public function adjust(string $productName, Money $sellingPrice, array $variants): void
-    {
-        $this->assertEditable();
-        $productName = trim($productName);
-        if ('' === $productName) {
-            throw new EmptyDesignName('product');
-        }
-        if ($sellingPrice->isNegative()) {
-            throw new NegativeAmount('price');
-        }
-
-        $this->productName = $productName;
-        $this->sellingPrice = $sellingPrice;
-        $this->variants = $this->variantSet()->replacedBy($variants)->labels();
-    }
-
-    public function tick(string $adaptation, bool $done): void
-    {
-        $this->assertEditable();
-        if (!\in_array($adaptation, $this->adaptations, true)) {
-            throw new UnknownAdaptation($adaptation);
-        }
-
-        $remaining = array_values(array_filter($this->doneAdaptations, static fn (string $existing): bool => $existing !== $adaptation));
-        $this->doneAdaptations = $done ? [...$remaining, $adaptation] : $remaining;
-    }
-
-    /**
+     *
      * @return list<string>
      */
-    public function pendingAdaptations(): array
+    public function soldAs(array $variants): array
     {
-        return array_values(array_diff($this->adaptations, $this->doneAdaptations));
+        $formats = $this->formats();
+        if ([] === $formats || [] === $variants) {
+            return [] === $formats ? $variants : $formats;
+        }
+        $labels = [];
+        foreach ($formats as $format) {
+            foreach ($variants as $variant) {
+                $labels[] = VariantLabel::compose($format, $variant);
+            }
+        }
+
+        return $labels;
     }
 
     public function displayName(): string
     {
-        return $this->format->category()->nameProduct($this->productName);
+        return $this->category->nameProduct($this->productName);
     }
 
     public function renameVariant(string $from, string $to): void
     {
-        $this->variants = $this->variantSet()->renamed($from, $to)->labels();
-    }
-
-    private function variantSet(): ProductVariants
-    {
-        return ProductVariants::of($this->variants);
+        $this->prices = UsualPrices::of($this->prices)->renamed($from, $to)->all();
     }
 
     public function usesVariant(string $variant): bool
     {
-        return !$this->isProduced() && null !== VariantLabel::find($this->variants, $variant);
+        return !$this->isProduced() && null !== VariantLabel::find($this->formats(), $variant);
     }
 
     public function linkProduct(Ulid $productId): void
@@ -162,9 +154,9 @@ class Rendition
         $this->productId = $productId;
     }
 
-    public function isOn(Format $format): bool
+    public function isOn(Category $category): bool
     {
-        return $this->format === $format;
+        return $this->category === $category;
     }
 
     public function id(): Ulid
@@ -172,9 +164,9 @@ class Rendition
         return $this->id;
     }
 
-    public function format(): Format
+    public function category(): Category
     {
-        return $this->format;
+        return $this->category;
     }
 
     public function productName(): string
@@ -182,33 +174,20 @@ class Rendition
         return $this->productName;
     }
 
-    public function sellingPrice(): Money
+    /**
+     * @return array<string, int>
+     */
+    public function prices(): array
     {
-        return $this->sellingPrice;
+        return $this->prices;
     }
 
     /**
      * @return list<string>
      */
-    public function variants(): array
+    public function formats(): array
     {
-        return $this->variants;
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function adaptations(): array
-    {
-        return $this->adaptations;
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function doneAdaptations(): array
-    {
-        return $this->doneAdaptations;
+        return self::formatsOf($this->prices);
     }
 
     public function productId(): ?Ulid
@@ -219,5 +198,15 @@ class Rendition
     public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    /**
+     * @param array<string, int> $prices
+     *
+     * @return list<string>
+     */
+    private static function formatsOf(array $prices): array
+    {
+        return array_values(array_filter(array_map(strval(...), array_keys($prices)), static fn (string $format): bool => '' !== $format));
     }
 }

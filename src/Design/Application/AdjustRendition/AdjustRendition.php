@@ -7,14 +7,13 @@ namespace App\Design\Application\AdjustRendition;
 final readonly class AdjustRendition
 {
     /**
-     * @param list<string> $variants
+     * @param array<string, int> $formatPrices
      */
     public function __construct(
         public string $designId,
         public string $renditionId,
         public string $productName,
-        public int $sellingPriceCents,
-        public array $variants = [],
+        public array $formatPrices,
     ) {
     }
 }

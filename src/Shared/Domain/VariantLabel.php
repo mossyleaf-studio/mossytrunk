@@ -41,6 +41,11 @@ final class VariantLabel
         return $format.self::SEPARATOR;
     }
 
+    public static function optionSuffix(string $option): string
+    {
+        return self::SEPARATOR.$option;
+    }
+
     public static function isCombination(string $label): bool
     {
         return str_contains($label, self::SEPARATOR);
@@ -154,12 +159,18 @@ final class VariantLabel
      */
     public static function renamed(array $labels, string $from, string $to): array
     {
-        return array_map(static function (string $label) use ($from, $to): string {
+        $isFormat = array_any($labels, static fn (string $label): bool => self::isCombination($label) && self::hasFormat($label, $from));
+
+        return array_map(static function (string $label) use ($from, $to, $isFormat): string {
             if (self::same($label, $from)) {
                 return $to;
             }
+            if (self::hasFormat($label, $from)) {
+                return self::formatPrefix($to).self::split($label, [])[1];
+            }
+            [$format, $option] = self::split($label, []);
 
-            return self::hasFormat($label, $from) ? self::formatPrefix($to).self::split($label, [])[1] : $label;
+            return !$isFormat && null !== $format && self::same($option, $from) ? self::formatPrefix($format).$to : $label;
         }, $labels);
     }
 }

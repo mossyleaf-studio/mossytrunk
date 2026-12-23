@@ -54,6 +54,7 @@ const form = reactive({ ...(props.product ? fromProduct(props.product) : emptyFo
 const { saving, errors, run } = useFormSubmit();
 
 const isEditing = computed(() => props.product !== null);
+const declared = computed(() => props.product?.designVariants ?? null);
 const supply = computed(() => form.kind === 'supply');
 const { categories, variantsOf, allVariantsOf, load: loadCategories } = useCategories();
 const { suggestReference } = useReferenceSuggestion();
@@ -151,7 +152,7 @@ let seeded = props.product === null;
 watch(category, (loaded) => {
     if (seeded || !loaded) return;
     seeded = true;
-    combinations.reset(props.product.variants, loaded.variants);
+    combinations.reset(props.product.variants, loaded.variants, declared.value ?? []);
     settle();
 }, { immediate: true });
 </script>
@@ -178,10 +179,13 @@ watch(category, (loaded) => {
                 <FormField as="group" :label="t('products.form.formats')" :error="errors.variants">
                     <VariantPicker v-model="formats" :options="variantsOf(form.categoryId)" required :empty="t(form.categoryId ? 'products.form.noFormats' : 'products.variantPicker.chooseCategoryFirst')" />
                 </FormField>
-                <FormField as="group" :label="t('products.form.variants')">
+                <FormField v-if="declared === null" as="group" :label="t('products.form.variants')">
                     <VariantsInput v-model="options" />
                 </FormField>
-                <FormField v-if="combined" as="group" :label="t('products.form.combinations')">
+                <FormField v-else-if="!formats.length" as="group" :label="t('products.form.variants')" :hint="t('products.form.designVariantsHint')">
+                    <VariantPicker v-model="options" :options="declared" :empty="t('products.form.noDesignVariants')" />
+                </FormField>
+                <FormField v-if="combined" as="group" :label="t('products.form.combinations')" :hint="declared === null ? null : t('products.form.designVariantsHint')">
                     <VariantPicker v-model="form.variants" :options="choices" />
                 </FormField>
                 <template v-if="!supply">

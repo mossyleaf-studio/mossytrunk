@@ -129,7 +129,7 @@ class DiscountRule
     /**
      * @param list<Ulid> $productIds
      */
-    public function renameVariant(Ulid $categoryId, array $productIds, string $from, string $to): void
+    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to): void
     {
         $this->upkeep()->renameVariant($categoryId, $productIds, $from, $to);
     }

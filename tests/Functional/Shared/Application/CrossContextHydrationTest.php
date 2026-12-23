@@ -6,9 +6,6 @@ namespace App\Tests\Functional\Shared\Application;
 
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\CreateDesign\CreateDesignHandler;
-use App\Design\Application\CreateFormat\CreateFormat;
-use App\Design\Application\CreateFormat\CreateFormatHandler;
-use App\Design\Application\DeleteFormat\DeleteFormatHandler;
 use App\Design\Domain\Design;
 use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Discount\Domain\DiscountRule;
@@ -26,17 +23,13 @@ final class CrossContextHydrationTest extends KernelTestCase
     use ActsAsUser;
     use CreatesProducts;
 
-    private string $unusedFormat;
-
     protected function setUp(): void
     {
         self::actAsMemberOf();
         $sticker = $this->category('Sticker');
         $fox = self::createProduct('Fox', 400, categoryId: $sticker);
         self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('Fox lot', 1_000, DiscountRules::product($fox, 2)));
-        $glossy = $this->format('Brillant', $sticker);
-        $this->unusedFormat = $this->format('Mat', $sticker);
-        self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Forêt', null, null, [$glossy]));
+        self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Forêt', null, null, [$sticker]));
     }
 
     public function testRenamingAVariantOfAnUntargetedCategoryHydratesNoRuleNorDesign(): void
@@ -60,15 +53,6 @@ final class CrossContextHydrationTest extends KernelTestCase
         $this->assertNothingHydrated();
     }
 
-    public function testDeletingAnUnusedFormatHydratesNoDesign(): void
-    {
-        $this->forgetEverything();
-
-        self::getContainer()->get(DeleteFormatHandler::class)($this->unusedFormat);
-
-        $this->assertNothingHydrated();
-    }
-
     private function forgetEverything(): void
     {
         self::getContainer()->get(EntityManagerInterface::class)->clear();
@@ -88,10 +72,5 @@ final class CrossContextHydrationTest extends KernelTestCase
     private function category(string $name, array $variants = []): string
     {
         return (string) self::getContainer()->get(CreateCategoryHandler::class)($name, variants: $variants)->id();
-    }
-
-    private function format(string $name, string $category): string
-    {
-        return (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat($name, $category, 400, []))->id();
     }
 }

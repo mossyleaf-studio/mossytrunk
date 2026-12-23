@@ -6,7 +6,6 @@ namespace App\Design\Infrastructure\Persistence\Doctrine;
 
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignRepository;
-use App\Design\Domain\Format;
 use App\Product\Domain\Category;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Infrastructure\Persistence\Doctrine\SqlValue;
@@ -64,6 +63,26 @@ final readonly class DoctrineDesignRepository implements DesignRepository
         return $design instanceof Design ? $design : null;
     }
 
+    public function declinedInto(array $productIds): array
+    {
+        if ([] === $productIds) {
+            return [];
+        }
+
+        $declinedInto = $this->entityManager->createQueryBuilder()
+            ->select('d2.id')
+            ->from(Design::class, 'd2')
+            ->join('d2.renditions', 'x2')
+            ->where('x2.productId IN (:products)')
+            ->getDQL();
+
+        return $this->designs()
+            ->andWhere('d.id IN ('.$declinedInto.')')
+            ->setParameter('products', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $productIds), ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
+    }
+
     public function inCollection(Ulid $collectionId): array
     {
         return $this->designs()
@@ -79,8 +98,7 @@ final readonly class DoctrineDesignRepository implements DesignRepository
             ->select('d2.id')
             ->from(Design::class, 'd2')
             ->join('d2.renditions', 'x2')
-            ->join('x2.format', 'g2')
-            ->where('g2.category = :category')
+            ->where('x2.category = :category')
             ->getDQL();
 
         return $this->designs()
@@ -88,16 +106,6 @@ final readonly class DoctrineDesignRepository implements DesignRepository
             ->setParameter('category', $category->id(), UlidType::NAME)
             ->getQuery()
             ->getResult();
-    }
-
-    public function countDeclinedOn(Format $format): int
-    {
-        return (int) $this->scope->restrict($this->entityManager->createQueryBuilder()->select('COUNT(DISTINCT d.id)')->from(Design::class, 'd'), 'd')
-            ->join('d.renditions', 'x')
-            ->andWhere('x.format = :format')
-            ->setParameter('format', $format->id(), UlidType::NAME)
-            ->getQuery()
-            ->getSingleScalarResult();
     }
 
     public function countInCollections(array $collectionIds): array
@@ -131,11 +139,10 @@ final readonly class DoctrineDesignRepository implements DesignRepository
 
     private function designs(): QueryBuilder
     {
-        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('d', 'c', 'x', 'g', 't')->from(Design::class, 'd'), 'd')
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('d', 'c', 'x', 't')->from(Design::class, 'd'), 'd')
             ->leftJoin('d.collection', 'c')
             ->leftJoin('d.renditions', 'x')
-            ->leftJoin('x.format', 'g')
-            ->leftJoin('g.category', 't')
+            ->leftJoin('x.category', 't')
             ->orderBy('d.createdAt', 'DESC')
             ->addOrderBy('d.id', 'ASC');
     }

@@ -13,7 +13,6 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 const props = defineProps({
     product: { type: Object, required: true },
     design: { type: Object, default: null },
-    formats: { type: Array, required: true },
     designs: { type: Array, required: true },
     submit: { type: Function, required: true },
 });
@@ -21,21 +20,20 @@ const emit = defineEmits(['designed']);
 const { t } = useI18n();
 
 const mode = ref(null);
-const form = reactive({ formatId: '', designId: '' });
+const form = reactive({ designId: '' });
 const { saving, errors, run } = useFormSubmit();
 
-const formatOptions = computed(() => props.formats.map((g) => ({ value: g.id, label: g.categoryName ? `${g.name} (${g.categoryName})` : g.name })));
-const designOptions = computed(() => props.designs.map((d) => ({ value: d.id, label: d.name })));
-const suggestedFormat = computed(() => props.formats.find((g) => g.categoryId && g.categoryId === props.product.categoryId)?.id ?? '');
+const attachable = computed(() => props.designs.filter((design) => !design.renditions.some((rendition) => rendition.category.id === props.product.categoryId)));
+const designOptions = computed(() => attachable.value.map((d) => ({ value: d.id, label: d.name })));
 
 watch(mode, () => {
-    Object.assign(form, { formatId: suggestedFormat.value, designId: '' });
+    Object.assign(form, { designId: '' });
     errors.value = {};
 });
 
 function onSubmit() {
     return run(async () => {
-        const { designId } = await props.submit({ formatId: form.formatId, designId: mode.value === 'attach' ? form.designId : null });
+        const { designId } = await props.submit({ designId: mode.value === 'attach' ? form.designId : null });
         emit('designed', designId);
     });
 }
@@ -53,20 +51,14 @@ function onSubmit() {
         <template v-else>
             <p class="product-design__intro">{{ t('products.design.intro') }}</p>
             <div v-if="mode === null" class="product-design__choices">
-                <BaseButton variant="secondary" :disabled="formats.length === 0" @click="mode = 'create'">{{ t('products.design.create') }}</BaseButton>
-                <BaseButton variant="ghost" :disabled="formats.length === 0 || designs.length === 0" @click="mode = 'attach'">{{ t('products.design.attach') }}</BaseButton>
+                <BaseButton variant="secondary" @click="mode = 'create'">{{ t('products.design.create') }}</BaseButton>
+                <BaseButton variant="ghost" :disabled="attachable.length === 0" @click="mode = 'attach'">{{ t('products.design.attach') }}</BaseButton>
             </div>
-            <i18n-t v-if="formats.length === 0" keypath="products.design.noFormat" tag="p" class="product-design__hint" scope="global">
-                <template #link><a href="/designs">{{ t('products.design.designsPage') }}</a></template>
-            </i18n-t>
             <form v-if="mode" class="product-design__form" novalidate @submit.prevent="onSubmit">
                 <FieldError v-if="errors.form">{{ errors.form }}</FieldError>
-                <FormSection>
-                    <FormField v-if="mode === 'attach'" as="group" :label="t('products.design.design')" :error="errors.designId">
+                <FormSection v-if="mode === 'attach'">
+                    <FormField as="group" :label="t('products.design.design')" :error="errors.designId">
                         <BaseSelect v-model="form.designId" :options="designOptions" :aria-label="t('products.design.design')" :placeholder="t('products.design.chooseDesign')" />
-                    </FormField>
-                    <FormField as="group" :label="t('products.design.format')" :error="errors.formatId">
-                        <BaseSelect v-model="form.formatId" :options="formatOptions" :aria-label="t('products.design.formatLabel')" :placeholder="t('products.design.chooseFormat')" />
                     </FormField>
                 </FormSection>
                 <FormActions>

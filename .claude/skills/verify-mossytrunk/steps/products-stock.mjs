@@ -65,7 +65,7 @@ export default async ({ page, shot, fillDate, choose }) => {
     await rowAction('Print Lierre', 'Modifier');
     let dialog = page.getByRole('dialog', { name: 'Modifier le produit' });
     for (const format of ['A5', 'A4']) {
-        await dialog.getByLabel(new RegExp(`^Prix .+ — ${format} principal$`)).fill('18');
+        await dialog.getByRole('spinbutton', { name: new RegExp(`^Prix .+ — ${format} principal$`) }).fill('18');
     }
     await shot('edit-lierre-filled');
     await dialog.getByRole('button', { name: 'Enregistrer' }).click();
