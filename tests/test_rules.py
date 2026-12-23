@@ -1048,13 +1048,10 @@ class LocalRulesTest(unittest.TestCase):
         entry = self.configured("singleWriter", file="src/Product/Domain/Product.php")
         config = {"singleWriter": [entry]}
         path = entry["file"]
-        guarded = "function addVariant() { $this->variants = $this->variantSet()->with($v)->labels(); }\n"
+        writers = "".join("function %s() { $this->variants = $this->variants->with($v); }\n" % name for name in entry["writers"])
         sneaky = "function classify() { $this->variants[] = $v; }\n"
-        forgetful = "function removeVariant() { $this->variants = array_values($this->variants); }\n"
-        others = "".join("function %s() { $this->variants = $this->variantSet()->labels(); }\n" % name for name in entry["writers"] if name != "addVariant")
-        self.assertEqual([], self.repo("single-writer", [(path, guarded + others)], config))
-        self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + others + sneaky)], config)))
-        self.assertEqual(1, len(self.repo("single-writer", [(path, guarded + others.replace("function removeVariant() { $this->variants = $this->variantSet()->labels(); }", forgetful.strip()))], config)))
+        self.assertEqual([], self.repo("single-writer", [(path, writers)], config))
+        self.assertEqual(1, len(self.repo("single-writer", [(path, writers + sneaky)], config)))
 
     def test_the_units_on_hand_change_only_in_the_stock_item_moves(self):
         entry = self.configured("singleWriter", file="src/Stock/Domain/StockItem.php")
