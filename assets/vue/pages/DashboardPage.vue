@@ -32,6 +32,7 @@ const yearOptions = computed(() => (dashboard.value?.years ?? []).map((year) => 
 const receiptLines = computed(() => (dashboard.value ? resultLines(dashboard.value.total, {
     label: (key) => t(`dashboard.receipt.${key}`),
     urssafHint: t('dashboard.receipt.urssafRate'),
+    artistAuthorHint: t('dashboard.receipt.artistAuthorRate'),
 }) : []));
 
 const eventBars = computed(() => (dashboard.value?.events ?? []).map((event) => ({
@@ -67,7 +68,7 @@ onMounted(reload);
         </section>
 
         <div v-else-if="dashboard" class="dashboard-page">
-            <ResultReceipt :title="t('dashboard.receipt.title', { year: dashboard.year })" :turnover="dashboard.total.turnover" :lines="receiptLines" :result="dashboard.total.result" result-test="year-result">
+            <ResultReceipt :title="t('dashboard.receipt.title', { year: dashboard.year })" :turnover="dashboard.total.turnover + dashboard.total.commissions" :lines="receiptLines" :result="dashboard.total.result" result-test="year-result">
                 <template #summary>
                     <p class="dashboard-page__summary">
                         {{ t('dashboard.summary', { orders: t('dashboard.orderCount', dashboard.total.orderCount), events: t('dashboard.eventCount', dashboard.events.length) }) }}
@@ -98,7 +99,7 @@ onMounted(reload);
                     :total="dashboard.total"
                     collapsible
                 />
-                <p class="dashboard-page__note">{{ t('dashboard.expensesNote') }}</p>
+                <p class="dashboard-page__note">{{ t('dashboard.expensesNote') }} {{ t('dashboard.commissionsNote') }}</p>
             </BaseCard>
 
             <BaseCard v-if="dashboard.byYear.length > 1" :title="t('dashboard.yearComparison')">

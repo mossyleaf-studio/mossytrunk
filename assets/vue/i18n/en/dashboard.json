@@ -9,7 +9,10 @@
     },
     "receipt": {
         "title": "{year} result",
-        "turnover": "Turnover",
+        "turnover": "Sales",
+        "commissions": "Commissions",
+        "commissionContributions": "Artist-author contributions",
+        "artistAuthorRate": "12.17%",
         "costOfGoods": "Buying cost",
         "expenses": "Expenses",
         "urssafRate": "12.8%",
@@ -37,6 +40,7 @@
     },
     "monthlyDetail": "Monthly breakdown",
     "expensesNote": "An event's expenses count in the month it starts.",
+    "commissionsNote": "A commission counts in the month it is paid: turnover and URSSAF in the table include the commissions and their contributions.",
     "yearComparison": "Year comparison",
     "chart": {
         "label": "Result by month",

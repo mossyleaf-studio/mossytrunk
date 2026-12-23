@@ -62,6 +62,7 @@ use App\Reporting\Application\ProductsAnalysis\GetProductsAnalysisHandler;
 use App\Reporting\Application\ProductsReport\GetProductsReportHandler;
 use App\Reporting\Infrastructure\Persistence\Doctrine\DoctrineCatalogueAlerts;
 use App\Reporting\Infrastructure\Persistence\Doctrine\DoctrineCategoryNames;
+use App\Reporting\Infrastructure\Persistence\Doctrine\DoctrinePaidCommissions;
 use App\Reporting\Infrastructure\Persistence\Doctrine\DoctrineProductMovementLedger;
 use App\Reporting\Infrastructure\Persistence\Doctrine\DoctrineProductSalesLedger;
 use App\Reporting\Infrastructure\Persistence\Doctrine\DoctrineReportedProducts;
@@ -116,6 +117,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineCustomerRepository::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCustomerRepository::class)->all()];
         yield 'DoctrineArtistAuthorDeclarationRepository::find' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineArtistAuthorDeclarationRepository::class)->find(2025)];
         yield 'DoctrineArtistAuthorDeclarationRepository::byYear' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineArtistAuthorDeclarationRepository::class)->byYear()];
+        yield 'DoctrinePaidCommissions::totalsByMonth' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrinePaidCommissions::class)->totalsByMonth()];
         yield 'DoctrineCommissionReceipts::ofWorkspace' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCommissionReceipts::class)->ofWorkspace()];
         yield 'DoctrineOrdersExport::within' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineOrdersExport::class)->within(DateRange::year(2030))];
         yield 'DoctrineUrssafDeclarationRepository::find' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineUrssafDeclarationRepository::class)->find('2026-07')];

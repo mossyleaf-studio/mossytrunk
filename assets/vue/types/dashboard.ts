@@ -17,12 +17,17 @@ export interface SalesFigures {
     result: Cents;
 }
 
+export interface PeriodResult extends SalesFigures {
+    commissions: Cents;
+    commissionContributions: Cents;
+}
+
 export interface Dashboard {
     year: number;
     years: number[];
-    months: (SalesFigures & { month: number })[];
-    total: SalesFigures;
-    byYear: (SalesFigures & { year: number })[];
+    months: (PeriodResult & { month: number })[];
+    total: PeriodResult;
+    byYear: (PeriodResult & { year: number })[];
     events: { id: string; name: string; startDate: string; turnover: Cents; result: Cents }[];
     products: { id: string; name: string; categoryName: string | null; quantity: number; sales: Cents }[];
     categories: { name: string | null; quantity: number; sales: Cents }[];

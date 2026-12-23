@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace App\Reporting\Application\Dashboard\GetDashboard;
 
-use App\Event\Domain\Event;
 use App\Event\Domain\EventRepository;
 use App\Reporting\Application\CatalogueAlerts;
 use App\Reporting\Application\CategoryNames;
 use App\Reporting\Application\EventResults;
 use App\Reporting\Application\ProductSalesLedger;
-use App\Reporting\Application\SalesLedger;
-use App\Reporting\Domain\EventAmounts;
-use App\Reporting\Domain\MonthlyResults;
 use App\Reporting\Domain\ProductSales;
 use App\Reporting\Domain\SalesByProduct;
 use App\Shared\Domain\DateRange;
@@ -23,7 +19,7 @@ final readonly class GetDashboardHandler
     private const int TOP_PRODUCTS = 5;
 
     public function __construct(
-        private SalesLedger $sales,
+        private ResultsByMonth $resultsByMonth,
         private ProductSalesLedger $productSales,
         private EventRepository $events,
         private CategoryNames $categoryNames,
@@ -37,7 +33,7 @@ final readonly class GetDashboardHandler
     {
         $events = $this->events->all();
         $figures = $this->eventResults->byEvent($events);
-        $results = MonthlyResults::of($this->sales->totalsByMonth(), array_map(static fn (Event $event): EventAmounts => new EventAmounts($event->period()->start(), $figures[(string) $event->id()]->expenses, $figures[(string) $event->id()]->consumedSupplies, $figures[(string) $event->id()]->donations), $events));
+        $results = $this->resultsByMonth->of($events, $figures);
         $year ??= DateRange::yearOf($this->clock->now());
 
         $months = [];

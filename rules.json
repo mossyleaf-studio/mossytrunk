@@ -238,7 +238,7 @@
         "src/Discount/Domain/DiscountRule.php": 242,
         "src/Order/Domain/Order.php": 338,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
-        "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 70,
+        "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 66,
         "src/Product/Domain/Product.php": 289,
         "tests/Functional/Integration/Presentation/Api/ServicesApiTest.php": 452,
         "tests/Functional/Order/Presentation/Api/OrderApiTest.php": 331,

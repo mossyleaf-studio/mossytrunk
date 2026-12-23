@@ -21,23 +21,38 @@ final class MonthlyResultsTest extends TestCase
             '2026-04' => self::sales(1, 2_000, 400),
             '2026-05' => self::sales(1, 1_000, 200),
             '2025-12' => self::sales(1, 1_000, 200),
-        ], [$event, $december]);
+        ], [$event, $december], []);
 
         $april = $results->month(2026, 4);
-        self::assertSame(1, $april->orderCount);
-        self::assertSame(2_000, $april->turnover->amount());
-        self::assertSame(5_000, $april->expenses->amount());
-        self::assertSame(256, $april->urssaf->amount());
+        self::assertSame(1, $april->sales->orderCount);
+        self::assertSame(2_000, $april->sales->turnover->amount());
+        self::assertSame(5_000, $april->sales->expenses->amount());
+        self::assertSame(256, $april->sales->urssaf->amount());
         self::assertSame(2_000 - 400 - 5_000 - 256, $april->result->amount());
 
         $may = $results->month(2026, 5);
-        self::assertSame(1_000, $may->turnover->amount());
-        self::assertTrue($may->expenses->isZero());
+        self::assertSame(1_000, $may->sales->turnover->amount());
+        self::assertTrue($may->sales->expenses->isZero());
 
-        self::assertTrue($results->month(2026, 6)->turnover->isZero());
-        self::assertSame(3_000, $results->year(2026)->turnover->amount());
-        self::assertSame(2, $results->year(2026)->orderCount);
-        self::assertSame(1_000, $results->year(2025)->turnover->amount());
+        self::assertTrue($results->month(2026, 6)->sales->turnover->isZero());
+        self::assertSame(3_000, $results->year(2026)->sales->turnover->amount());
+        self::assertSame(2, $results->year(2026)->sales->orderCount);
+        self::assertSame(1_000, $results->year(2025)->sales->turnover->amount());
+        self::assertSame([2026, 2025], $results->years());
+    }
+
+    public function testACommissionAddsItsAmountLessTheArtistAuthorContributionsToTheMonthItWasPaidIn(): void
+    {
+        $results = MonthlyResults::of(['2026-12' => self::sales(1, 1_000, 200)], [], ['2026-12' => Money::cents(70_000), '2025-03' => Money::cents(10_000)]);
+
+        $december = $results->month(2026, 12)->toArray();
+        self::assertSame(1_000, $december['turnover']);
+        self::assertSame(128, $december['urssaf']);
+        self::assertSame(70_000, $december['commissions']);
+        self::assertSame(8_519, $december['commissionContributions']);
+        self::assertSame(1_000 - 200 - 128 + 70_000 - 8_519, $december['result']);
+        self::assertSame($december, $results->year(2026)->toArray());
+        self::assertSame(10_000 - 1_217, $results->year(2025)->toArray()['result']);
         self::assertSame([2026, 2025], $results->years());
     }
 
