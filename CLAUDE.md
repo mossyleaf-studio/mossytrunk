@@ -31,7 +31,7 @@ make db              # create + migrate dev DB
 make fixtures        # reset dev DB with mock data (Foundry story fixtures/Story/ConventionSeasonStory.php)
 make migration       # doctrine:migrations:diff after mapping changes
 make check           # while you code: style, types and tests of what the branch changed, nothing else (BASE=<commit> after a fix)
-make gate            # before the pull request: every check, the mutants of the changed lines (FILES=<paths> to narrow them), the changed e2e specs, the stock and order promises
+make gate            # before the pull request: what the branch changed, in full (types, tests of its folders, every mutant of its lines caught, its e2e specs and journey scripts, stock and order promises); CI checks the rest
 make test            # PHPUnit (migrates test DB first); make test-unit / test-functional
 make deptrac         # onion layer rules
 make cs / make cs-fix # PHP-CS-Fixer (@Symfony + declare(strict_types=1) in every file)

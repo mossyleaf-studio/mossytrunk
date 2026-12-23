@@ -5,6 +5,7 @@
         "excludes": ["Exception"]
     },
     "testFrameworkOptions": "--exclude-group=timing",
+    "staticAnalysisTool": "phpstan",
     "timeout": 120,
     "mutators": {
         "@default": true

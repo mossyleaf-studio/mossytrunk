@@ -43,6 +43,19 @@ def follow_file_limits(root, base="origin/main"):
     rules.write_text(before + opening + limits)
 
 
+def analysed(changed):
+    return [path for path in changed if path.endswith(".php") and path.startswith(ANALYSED)]
+
+
+def scripts(changed):
+    return [path for path in changed if path.startswith("assets/") and path.endswith((".js", ".ts", ".vue"))]
+
+
+def script_steps(changed):
+    js = scripts(changed)
+    return [("typecheck", NODE + ["vue-tsc", "--noEmit"]), ("vitest", NODE + ["vitest", "related", "--run", *js])] if js else []
+
+
 def php_name(path):
     return "App\\" + path[len("src/"):-len(".php")].replace("/", "\\")
 
@@ -92,8 +105,8 @@ def main():
     options = parser.parse_args()
     changed = changed_files(".", options.base)
     php = [path for path in changed if path.endswith(".php") and path.startswith(PHP_FOLDERS)]
-    analysed = [path for path in php if path.startswith(ANALYSED)]
-    js = [path for path in changed if path.startswith("assets/") and path.endswith((".js", ".ts", ".vue"))]
+    read = analysed(changed)
+    js = scripts(changed)
     tests = sorted({*related_tests(".", changed), *options.tests})
     print("%d files changed since %s, %d PHPUnit files to run" % (len(changed), options.base, len(tests)), flush=True)
 
@@ -103,7 +116,7 @@ def main():
     if js:
         formatters.append(("eslint", NODE + ["eslint", "--fix", "--max-warnings", "0", *js]))
     quick = [("rules", ["python3", "bin/rules.py"])]
-    if analysed:
+    if read:
         quick.append(("deptrac", PHP + ["vendor/bin/deptrac", "analyse", "--no-progress"]))
     passed = together(formatters)
     follow_file_limits(".")
@@ -114,11 +127,9 @@ def main():
         return 1
 
     steps = []
-    if analysed:
-        steps.append(("phpstan", PHP + ["vendor/bin/phpstan", "analyse", "--no-progress", "--memory-limit=1G", *analysed]))
-    if js:
-        steps.append(("typecheck", NODE + ["vue-tsc", "--noEmit"]))
-        steps.append(("vitest", NODE + ["vitest", "related", "--run", *js]))
+    if read:
+        steps.append(("phpstan", PHP + ["vendor/bin/phpstan", "analyse", "--no-progress", "--memory-limit=1G", *read]))
+    steps += script_steps(changed)
     if tests:
         if any(not path.startswith("tests/Unit") for path in tests) and not run(("databases", ["make", "db-test-copies"])):
             return 1

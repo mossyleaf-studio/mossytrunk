@@ -22,6 +22,7 @@ esac
 GIT
 chmod +x "$work/git"
 
+php bin/console cache:warmup --quiet
 rm -f "$report"
 PATH="$work:$PATH" vendor/bin/infection --configuration=infection.changed.json5 --git-diff-lines --git-diff-base=changed-lines \
     --coverage=var/coverage --skip-initial-tests --with-uncovered --only-covering-test-cases --threads="$threads" \
