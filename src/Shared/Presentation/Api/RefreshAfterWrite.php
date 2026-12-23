@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Presentation\Api;
 
 use App\Shared\Application\LoadedAggregates;
-use App\Shared\Presentation\ApiPreload;
+use Mossyleaf\SignIn\Presentation\ApiPreload;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

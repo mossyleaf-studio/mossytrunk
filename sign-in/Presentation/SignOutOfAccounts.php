@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Identity\Presentation\Web\Security;
+namespace Mossyleaf\SignIn\Presentation;
 
-use App\Identity\Application\SingleSignOn;
+use Mossyleaf\SignIn\Application\SingleSignOn;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\Security\Http\Event\LogoutEvent;

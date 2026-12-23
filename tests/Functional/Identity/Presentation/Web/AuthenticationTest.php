@@ -9,6 +9,7 @@ use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Tests\Support\FakeAccounts;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -117,6 +118,25 @@ final class AuthenticationTest extends WebTestCase
         self::assertSame('This sign-in took too long or was opened in another tab, please try again.', Json::string(self::props($client), 'error'));
     }
 
+    public function testTooManyPendingSignInsRefuseTheOldest(): void
+    {
+        $client = self::createClient();
+        $states = [];
+        for ($attempt = 0; $attempt < 6; ++$attempt) {
+            $client->request('GET', '/login');
+            $states[] = $this->authorizeQuery($client)['state'];
+        }
+        $code = FakeAccounts::code(['sub' => 'account-1', 'email' => 'fern@example.com']);
+
+        $client->request('GET', '/login/check', ['state' => $states[0], 'code' => $code]);
+        self::assertResponseRedirects('/login');
+        $client->followRedirect();
+        self::assertSame('This sign-in took too long or was opened in another tab, please try again.', Json::string(self::props($client), 'error'));
+
+        $client->request('GET', '/login/check', ['state' => $states[1], 'code' => $code]);
+        self::assertResponseRedirects('/dashboard');
+    }
+
     public function testAnAccountWithoutAccessSeesWhy(): void
     {
         $client = self::createClient();
@@ -178,6 +198,26 @@ final class AuthenticationTest extends WebTestCase
 
         $client->jsonRequest('POST', '/api/categories', ['name' => 'Print'], ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
         self::assertResponseStatusCodeSame(201);
+    }
+
+    #[DataProvider('encodedApiPaths')]
+    public function testCrossSiteWritesToAnEncodedApiPathAreRejected(string $path): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('POST', $path, ['name' => 'Print'], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+        self::assertSame(['title' => 'Request refused', 'status' => 403, 'detail' => 'Request from another origin refused.'], Json::decode((string) $client->getResponse()->getContent()));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function encodedApiPaths(): iterable
+    {
+        yield 'plain' => ['/api/categories'];
+        yield 'encoded letter' => ['/%61pi/categories'];
+        yield 'encoded slash' => ['/api%2Fcategories'];
     }
 
     private function logoutToken(KernelBrowser $client): string

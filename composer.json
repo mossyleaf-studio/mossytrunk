@@ -51,7 +51,8 @@
     },
     "autoload": {
         "psr-4": {
-            "App\\": "src/"
+            "App\\": "src/",
+            "Mossyleaf\\SignIn\\": "sign-in/"
         }
     },
     "autoload-dev": {

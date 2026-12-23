@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Identity\Infrastructure\Security\Accounts;
+namespace Mossyleaf\SignIn\Infrastructure;
 
-use App\Identity\Application\SignIn\SignIn;
+use Mossyleaf\SignIn\Application\SignIn;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -43,7 +43,19 @@ final readonly class AccountsClient
             throw new CustomUserMessageAuthenticationException('login.failed');
         }
 
-        return new AccountsSignIn(new SignIn($accountId, self::text($claims, 'email'), self::text($claims, 'name'), self::text($claims, 'mossytrunk_workspace'), true === ($claims['email_verified'] ?? null)), self::text($tokens, 'id_token'));
+        return new AccountsSignIn(
+            new SignIn(
+                $accountId,
+                email: self::text($claims, 'email'),
+                name: self::text($claims, 'name'),
+                workspace: self::text($claims, 'mossytrunk_workspace'),
+                emailVerified: true === ($claims['email_verified'] ?? null),
+                username: self::text($claims, 'preferred_username'),
+                timezone: self::text($claims, 'zoneinfo'),
+                groups: self::groups($claims),
+            ),
+            self::text($tokens, 'id_token'),
+        );
     }
 
     /** @param array<mixed> $claims */
@@ -52,5 +64,17 @@ final readonly class AccountsClient
         $value = $claims[$claim] ?? null;
 
         return \is_string($value) && '' !== trim($value) ? $value : null;
+    }
+
+    /**
+     * @param array<mixed> $claims
+     *
+     * @return list<string>
+     */
+    private static function groups(array $claims): array
+    {
+        $groups = $claims['groups'] ?? [];
+
+        return \is_array($groups) ? array_values(array_filter($groups, \is_string(...))) : [];
     }
 }

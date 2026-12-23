@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $finder = (new PhpCsFixer\Finder())
-    ->in([__DIR__.'/src', __DIR__.'/tests', __DIR__.'/fixtures', __DIR__.'/migrations', __DIR__.'/config', __DIR__.'/public'])
+    ->in([__DIR__.'/src', __DIR__.'/sign-in', __DIR__.'/tests', __DIR__.'/fixtures', __DIR__.'/migrations', __DIR__.'/config', __DIR__.'/public'])
     ->append([__FILE__])
     ->notPath('reference.php');
 

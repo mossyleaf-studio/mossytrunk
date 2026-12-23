@@ -8,7 +8,13 @@ Read it before touching sign-in, users, workspaces, workspace scoping or secrets
 - Dev and e2e use a mock OIDC server (`oidc` service, http://localhost:8092): type a fixture account (`demo`, `autre`, `volume`) or any name plus claims `{"email": "…"}` for a new account. PHPUnit uses `Tests\Support\FakeAccounts` (`https://accounts.test`).
 - Symfony Security stays out of the Domain: `Identity\Infrastructure\Security\SecurityUser` wraps the domain user (identifier = its ULID), `UserProvider` loads it. Session firewall with the `AccountsAuthenticator` (sessions stored in PostgreSQL table `sessions` by `PdoSessionHandler` on the Doctrine connection, so deploys keep users signed in; the session is saved after the request transaction ends, so a failed request rolls back its writes and keeps the session), remember-me always on, CSRF-protected logout on `/logout`.
 - `/login` only renders a page (Vue `LoginPage` with `AuthLayout`) when a sign-in failed: the reason and a retry button; the signed-in user is exposed to `AppLayout` through `#app-session` (`composables/useSession.ts`, with `accountsUrl` for the « Gérer mon compte mossyleaf » link).
-- The JSON API uses the session cookie: `/api` answers 401 when signed out (`composables/http.ts` then goes to `/login`) and `SameOriginGuard` rejects cross-site writes.
+- The JSON API uses the session cookie: `/api` answers 401 when signed out (`composables/http.ts` then goes to `/login`) and `SameOriginGuard` rejects cross-site writes, on the decoded path like the router (`/%61pi/…` is `/api/…`).
+
+## Shared sign-in code
+
+- `sign-in/` (namespace `Mossyleaf\SignIn`, its own line in `composer.json` and `config/services.yaml`) is the copy of the sign-in code shared by mossytrunk, mossydew, website and mossy-meal: `Application/` (`SignIn`, `SingleSignOn`), `Infrastructure/` (`AccountsClient`, `AccountsConfiguration`, `AccountsSession`, `AccountsSignIn`, `OidcSingleSignOn`, `SignInAttempts`), `Presentation/` (`LoginCheckController`, `LogoutController`, `SignOutOfAccounts`, `SameOriginGuard`, `ApiPreload`). **Change it in `~/Sites/mossyleaf-studio/toolchain/files/sign-in/`**, then sync: `sync --check` fails on an edited copy.
+- It never uses an `App` class (`deptrac.yaml`: the `SignIn.*` layers only see each other). An app gives it the `OIDC_*` env vars and the messages `login.failed`, `login.expired` and `problem.cross_origin.*`.
+- What depends on the app stays in `src`: `AccountsAuthenticator`, `UserProvider`, `SignInHandler`, `LoginController`, `AuthenticationEntryPoint`. `SignIn` carries every claim an app reads, and each `SignInHandler` picks its own: here `name`, `workspace` and `emailVerified`, never `username`, `timezone` or `groups`.
 
 ## Workspace scoping
 
