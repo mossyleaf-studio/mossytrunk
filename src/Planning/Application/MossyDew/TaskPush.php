@@ -76,7 +76,7 @@ final readonly class TaskPush
         $task = SyncedTask::of($link, $wanted->releaseId, $wanted->step, $remote->id, $remote->content);
         $this->record->saveFor($link, function () use ($task, $remote): void {
             $this->tasks->add($task);
-            ($this->observe)($task, $remote->content);
+            ($this->observe)([[$task, $remote->content]]);
         });
 
         return $remote->content->done ? null : $task;
@@ -96,7 +96,7 @@ final readonly class TaskPush
         }
 
         if ($remote->content->done !== $task->isDone()) {
-            $this->record->save(fn () => ($this->observe)($task, $remote->content));
+            $this->record->save(fn () => ($this->observe)([[$task, $remote->content]]));
 
             return;
         }

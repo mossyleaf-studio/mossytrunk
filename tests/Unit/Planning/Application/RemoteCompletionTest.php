@@ -25,7 +25,7 @@ final class RemoteCompletionTest extends TestCase
         $reloading = $this->createMock(Reloading::class);
         $reloading->expects(self::once())->method('reload')->with($release);
 
-        $this->completion($release, $reloading)($task, self::done());
+        $this->completion($release, $reloading)([[$task, self::done()]]);
 
         self::assertSame([true, true], [$release->steps()[0]->done, $task->isDone()]);
     }
@@ -36,8 +36,8 @@ final class RemoteCompletionTest extends TestCase
         $removed = self::task($release, 'Retiré');
         $cancelled = self::task($release, 'Croquis');
 
-        $this->completion($release, self::createStub(Reloading::class))($removed, self::done());
-        $this->completion(null, self::createStub(Reloading::class))($cancelled, self::done());
+        $this->completion($release, self::createStub(Reloading::class))([[$removed, self::done()]]);
+        $this->completion(null, self::createStub(Reloading::class))([[$cancelled, self::done()]]);
 
         self::assertSame([false, true, true], [$release->steps()[0]->done, $removed->isDone(), $cancelled->isDone()]);
     }
