@@ -60,7 +60,7 @@
         "rules": {
             "restock": "It sells well (or is class A) and its stock is out or low.",
             "discontinue": "It sold nothing, or it sells little and is class C.",
-            "reprice": "It sells well but its margin per unit is under its type's limit: a workhorse.",
+            "reprice": "It sells well but its margin per unit is under its category's limit: a workhorse.",
             "watch": "It sells little and is class B.",
             "keep": "Nothing to do: it sells well and earns well per unit, or it sells little but is class A, and its stock is enough.",
             "too_early": "Not enough orders since it arrived, or under half of the period's orders: too early to judge."

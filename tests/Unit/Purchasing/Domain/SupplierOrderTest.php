@@ -36,8 +36,8 @@ use App\Shared\Domain\Reference;
 use App\Shared\Domain\SellableItem;
 use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\Json;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use App\Tests\Unit\Shared\Domain\CostAllocationTest;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -52,8 +52,8 @@ final class SupplierOrderTest extends TestCase
     protected function setUp(): void
     {
         $this->printer = Supplier::create(TestWorkspace::get(), 'Imprimerie du Lac', 'contact@lac.test');
-        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
-        $this->print = Product::create(TestWorkspace::get(), 'PRI', 'Print', Money::cents(1_500), variants: ['A5', 'A4'], type: TestProductType::get(), now: TestMoment::get());
+        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
+        $this->print = Product::create(TestWorkspace::get(), 'PRI', 'Print', Money::cents(1_500), variants: ['A5', 'A4'], category: TestCategory::get(), now: TestMoment::get());
     }
 
     public function testAnOrderStartsOrderedWithItsTotal(): void
@@ -141,7 +141,7 @@ final class SupplierOrderTest extends TestCase
     {
         $items = [];
         foreach ($prices as $position => $price) {
-            $product = Product::create(TestWorkspace::get(), "P$position", "Produit $position", Money::cents(100), TestProductType::get(), TestMoment::get());
+            $product = Product::create(TestWorkspace::get(), "P$position", "Produit $position", Money::cents(100), TestCategory::get(), TestMoment::get());
             $items[] = new PurchasedItem($product->sellable(null), 1, Money::cents($price));
         }
 

@@ -37,9 +37,9 @@ class Product implements Referenced
     #[ORM\Column(length: 255)]
     private string $name;
 
-    #[ORM\ManyToOne(targetEntity: ProductType::class)]
+    #[ORM\ManyToOne(targetEntity: Category::class)]
     #[ORM\JoinColumn(nullable: false)]
-    private ProductType $type;
+    private Category $category;
 
     #[ORM\Embedded(class: Money::class, columnPrefix: 'selling_price_')]
     private Money $sellingPrice;
@@ -72,7 +72,7 @@ class Product implements Referenced
     /**
      * @param list<string> $variants
      */
-    private function __construct(Workspace $workspace, string $reference, string $name, Money $sellingPrice, ProductType $type, array $variants, \DateTimeImmutable $now)
+    private function __construct(Workspace $workspace, string $reference, string $name, Money $sellingPrice, Category $category, array $variants, \DateTimeImmutable $now)
     {
         $this->id = new Ulid();
         $this->workspace = $workspace;
@@ -81,7 +81,7 @@ class Product implements Referenced
         $this->channelPrices = new ArrayCollection();
         $this->changeReference(Reference::of($reference));
         $this->rename($name);
-        $this->type = $type;
+        $this->category = $category;
         $this->sellingPrice = Money::zero();
         $this->prices()->first($sellingPrice, $now);
         $this->buyingPrice = Money::zero();
@@ -91,17 +91,17 @@ class Product implements Referenced
     /**
      * @param list<string> $variants
      */
-    public static function create(Workspace $workspace, string $reference, string $name, Money $sellingPrice, ProductType $type, \DateTimeImmutable $now, array $variants = []): self
+    public static function create(Workspace $workspace, string $reference, string $name, Money $sellingPrice, Category $category, \DateTimeImmutable $now, array $variants = []): self
     {
-        return new self($workspace, $reference, $name, $sellingPrice, $type, $variants, $now);
+        return new self($workspace, $reference, $name, $sellingPrice, $category, $variants, $now);
     }
 
     /**
      * @param list<string> $variants
      */
-    public static function supply(Workspace $workspace, string $reference, string $name, ProductType $type, \DateTimeImmutable $now, array $variants = []): self
+    public static function supply(Workspace $workspace, string $reference, string $name, Category $category, \DateTimeImmutable $now, array $variants = []): self
     {
-        $product = new self($workspace, $reference, $name, Money::zero(), $type, $variants, $now);
+        $product = new self($workspace, $reference, $name, Money::zero(), $category, $variants, $now);
         $product->kind = ProductKind::Supply;
 
         return $product;
@@ -132,9 +132,9 @@ class Product implements Referenced
         $this->reference = $reference->value;
     }
 
-    public function classify(ProductType $type): void
+    public function classify(Category $category): void
     {
-        $this->type = $type;
+        $this->category = $category;
     }
 
     public function rename(string $name): void
@@ -168,7 +168,7 @@ class Product implements Referenced
 
     public function isArchived(): bool
     {
-        return null !== $this->archivedAt || $this->type->isArchived();
+        return null !== $this->archivedAt || $this->category->isArchived();
     }
 
     public function isArchivedItself(): bool
@@ -178,7 +178,7 @@ class Product implements Referenced
 
     public function assertVariantChosen(): void
     {
-        $this->variantSet()->assertChosenAmong($this->type, $this->displayName());
+        $this->variantSet()->assertChosenAmong($this->category, $this->displayName());
     }
 
     /**
@@ -186,7 +186,7 @@ class Product implements Referenced
      */
     public function activeVariants(): array
     {
-        return $this->variantSet()->activeIn($this->type);
+        return $this->variantSet()->activeIn($this->category);
     }
 
     public function addVariant(string $variant): void
@@ -216,7 +216,7 @@ class Product implements Referenced
     {
         $variant = $this->variantSet()->chosen($variant, $this->displayName());
 
-        return new SellableItem($this->id, $variant, $this->displayName(), $this->sellingPrice, $this->buyingPrice, $this->type->id());
+        return new SellableItem($this->id, $variant, $this->displayName(), $this->sellingPrice, $this->buyingPrice, $this->category->id());
     }
 
     public function hasVariants(): bool
@@ -246,7 +246,7 @@ class Product implements Referenced
 
     public function referenceSubject(): ReferenceSubject
     {
-        return ProductReferenceSubject::of($this->type, $this->name, $this->createdAt);
+        return ProductReferenceSubject::of($this->category, $this->name, $this->createdAt);
     }
 
     public function name(): string
@@ -256,12 +256,12 @@ class Product implements Referenced
 
     public function displayName(): string
     {
-        return $this->type->nameProduct($this->name);
+        return $this->category->nameProduct($this->name);
     }
 
-    public function type(): ProductType
+    public function category(): Category
     {
-        return $this->type;
+        return $this->category;
     }
 
     public function sellingPrice(): Money

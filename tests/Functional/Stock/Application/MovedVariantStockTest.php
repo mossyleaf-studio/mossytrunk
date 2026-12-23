@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Stock\Application;
 
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\MoveVariant\MoveVariant;
 use App\Product\Application\MoveVariant\MoveVariantHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
@@ -56,7 +56,7 @@ final class MovedVariantStockTest extends KernelTestCase
 
     public function testAProductLosingAllItsVariantsKeepsTheirStock(): void
     {
-        $tote = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Tote')->id();
+        $tote = (string) self::getContainer()->get(CreateCategoryHandler::class)('Tote')->id();
         $this->restock($this->tshirt, 'S', 4, 3_600);
         $this->restock($this->tshirt, 'M', 2, 1_800);
 

@@ -34,7 +34,7 @@ export default async ({ page, shot, fillDate, choose }) => {
 
     await page.goto('/products');
     let form = await newProductForm();
-    await choose(form.getByRole('combobox', { name: 'Type' }), 'Print');
+    await choose(form.getByRole('combobox', { name: 'Catégorie' }), 'Print');
     await form.getByRole('textbox', { name: 'Nom', exact: true }).fill('Lierre');
     await form.getByLabel(mainPrice).fill('15');
     await form.getByRole('button', { name: 'A4', exact: true }).click();
@@ -47,10 +47,10 @@ export default async ({ page, shot, fillDate, choose }) => {
     await shot('create-lierre-saved');
 
     form = await newProductForm();
-    await form.getByRole('button', { name: 'Nouveau type de produit' }).click();
-    await form.getByRole('textbox', { name: 'Nom du nouveau type' }).fill('Verify');
+    await form.getByRole('button', { name: 'Nouvelle catégorie' }).click();
+    await form.getByRole('textbox', { name: 'Nom de la nouvelle catégorie' }).fill('Verify');
     await form.getByRole('button', { name: 'Créer', exact: true }).click();
-    await form.getByRole('combobox', { name: 'Type' }).filter({ hasText: 'Verify' }).waitFor();
+    await form.getByRole('combobox', { name: 'Catégorie' }).filter({ hasText: 'Verify' }).waitFor();
     await form.getByRole('textbox', { name: 'Nom', exact: true }).fill('Ortie');
     await form.getByLabel(mainPrice).fill('4');
     await form.getByRole('button', { name: 'Référence et stock' }).click();

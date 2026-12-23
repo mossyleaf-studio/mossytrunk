@@ -13,7 +13,7 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\Table(name: 'discount_condition_target')]
 #[ORM\InheritanceType('SINGLE_TABLE')]
 #[ORM\DiscriminatorColumn(name: 'kind', type: 'string', length: 16)]
-#[ORM\DiscriminatorMap(['product' => ProductTarget::class, 'type' => TypeTarget::class])]
+#[ORM\DiscriminatorMap(['product' => ProductTarget::class, 'category' => CategoryTarget::class])]
 abstract class ConditionTarget
 {
     #[ORM\Id]
@@ -40,10 +40,10 @@ abstract class ConditionTarget
     {
         return TargetKind::Product === $spec->kind
             ? new ProductTarget($condition, $spec->id, $spec->variant)
-            : new TypeTarget($condition, $spec->id, $spec->variant, $spec->collectionId);
+            : new CategoryTarget($condition, $spec->id, $spec->variant, $spec->collectionId);
     }
 
-    abstract protected function matchesSubject(Ulid $productId, Ulid $typeId): bool;
+    abstract protected function matchesSubject(Ulid $productId, Ulid $categoryId): bool;
 
     abstract protected function specificityOfSubject(): int;
 
@@ -52,13 +52,13 @@ abstract class ConditionTarget
     /**
      * @param list<Ulid> $productIds
      */
-    abstract public function concerns(Ulid $typeId, array $productIds): bool;
+    abstract public function concerns(Ulid $categoryId, array $productIds): bool;
 
     abstract public function kind(): string;
 
-    public function matches(Ulid $productId, Ulid $typeId, ?string $variant, ?Ulid $collectionId = null): bool
+    public function matches(Ulid $productId, Ulid $categoryId, ?string $variant, ?Ulid $collectionId = null): bool
     {
-        return $this->matchesSubject($productId, $typeId)
+        return $this->matchesSubject($productId, $categoryId)
             && (null === $this->variant || VariantLabel::same($this->variant, $variant))
             && (null === $this->collectionId || true === $collectionId?->equals($this->collectionId));
     }

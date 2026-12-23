@@ -6,13 +6,13 @@ import { formatCents, formatPercent, formatSignedCents } from './useMoney.ts';
 import { formatDate, localDay } from './useDate.ts';
 import { sameVariant } from './useVariantStock.ts';
 
-type PricedProduct = Pick<Product, 'id' | 'typeId' | 'collectionId' | 'variants'> & { sellingPrice: number; priceHistory?: { price: number; sinceDay: string }[] };
+type PricedProduct = Pick<Product, 'id' | 'categoryId' | 'collectionId' | 'variants'> & { sellingPrice: number; priceHistory?: { price: number; sinceDay: string }[] };
 type PricedTarget = { kind: string; id: string } & Partial<Pick<DiscountTarget, 'variant' | 'collectionId'>>;
 type PricedCondition = { quantity: number | string | null; targets: PricedTarget[] };
 
 const offers = (product: PricedProduct, variant?: string | null) => !variant || product.variants.some((candidate) => sameVariant(candidate, variant));
-const targets = (product: PricedProduct, target: PricedTarget) => (target.kind === 'type'
-    ? product.typeId === target.id && (!target.collectionId || product.collectionId === target.collectionId)
+const targets = (product: PricedProduct, target: PricedTarget) => (target.kind === 'category'
+    ? product.categoryId === target.id && (!target.collectionId || product.collectionId === target.collectionId)
     : product.id === target.id);
 const chosen = (condition: PricedCondition) => condition.targets.filter((target) => target.id);
 

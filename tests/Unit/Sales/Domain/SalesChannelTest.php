@@ -11,8 +11,8 @@ use App\Sales\Domain\Exception\MainChannelNotAMarket;
 use App\Sales\Domain\Exception\NotASupply;
 use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\Money;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
@@ -57,7 +57,7 @@ final class SalesChannelTest extends TestCase
 
     public function testOnlySuppliesAreOfferedAsSupplies(): void
     {
-        $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
 
         $this->expectExceptionObject(new NotASupply($sticker->displayName()));
 

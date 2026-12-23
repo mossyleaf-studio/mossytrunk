@@ -8,7 +8,7 @@ import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import TypeMark from '../ui/TypeMark.vue';
+import CategoryMark from '../ui/CategoryMark.vue';
 import { targetColor, targetLabel } from '../../composables/discountTargets.ts';
 import { describeAction, describePeriod, describeRange, pricingDay, regularPrice, savingOn } from '../../composables/useRulePrice.ts';
 import { formatDate } from '../../composables/useDate.ts';
@@ -16,7 +16,7 @@ import { formatDate } from '../../composables/useDate.ts';
 const props = defineProps({
     rules: { type: Array, required: true },
     products: { type: Array, required: true },
-    types: { type: Array, default: () => [] },
+    categories: { type: Array, default: () => [] },
     title: { type: String, required: true },
     selectedId: { type: String, default: null },
 });
@@ -80,8 +80,8 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
                             <template v-for="(target, position) in condition.targets" :key="targetKey(target)">
                                 <span v-if="position > 0" class="discount-rule-list__muted">{{ t('discounts.list.or') }}</span>{{ ' ' }}
                                 <span class="discount-rule-list__target">
-                                    <TypeMark :color="targetColor(target, types, products)" />{{ ' ' }}
-                                    <span class="discount-rule-list__label" :title="targetLabel(target, types, products)">{{ targetLabel(target, types, products) }}</span>{{ ' ' }}
+                                    <CategoryMark :color="targetColor(target, categories, products)" />{{ ' ' }}
+                                    <span class="discount-rule-list__label" :title="targetLabel(target, categories, products)">{{ targetLabel(target, categories, products) }}</span>{{ ' ' }}
                                 </span>
                             </template>
                         </span>

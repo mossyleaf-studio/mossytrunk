@@ -22,8 +22,8 @@ use App\Shared\Domain\Reference;
 use App\Shared\Domain\SellableItem;
 use App\Stock\Domain\LotRevision;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -105,7 +105,7 @@ final class OrderRefundedTest extends TestCase
     public function testARefundedOrderFollowsTheMoveOfAProductAndItsPriceRaise(): void
     {
         $created = self::product();
-        $print = Product::create(TestWorkspace::get(), 'PRI', 'Print Bobcat', Money::cents(300), TestProductType::get(), TestMoment::get());
+        $print = Product::create(TestWorkspace::get(), 'PRI', 'Print Bobcat', Money::cents(300), TestCategory::get(), TestMoment::get());
         $order = self::refunded(self::imported('CMD-1', $created));
 
         $order->discounts()->raisePrices(new ItemKey($created->id(), null), Money::cents(300), 'Remise SumUp');
@@ -145,7 +145,7 @@ final class OrderRefundedTest extends TestCase
 
     private static function product(): Product
     {
-        return Product::create(TestWorkspace::get(), 'BOB', 'Bobcat', Money::cents(250), TestProductType::get(), TestMoment::get());
+        return Product::create(TestWorkspace::get(), 'BOB', 'Bobcat', Money::cents(250), TestCategory::get(), TestMoment::get());
     }
 
     private static function imported(string $reference, Product $product): Order

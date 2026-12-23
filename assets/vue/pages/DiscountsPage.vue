@@ -14,7 +14,7 @@ import DiscountRuleList from '../components/discounts/DiscountRuleList.vue';
 import type { DiscountRule } from '../types/discountRule.ts';
 import { useDiscountRules } from '../composables/useDiscountRules.ts';
 import { useProducts } from '../composables/useProducts.ts';
-import { useProductTypes } from '../composables/useProductTypes.ts';
+import { useCategories } from '../composables/useCategories.ts';
 import { takeQuery } from '../composables/useQueryState.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { useToast } from '../composables/useToast.ts';
@@ -22,7 +22,7 @@ import { useSaved } from '../composables/useSaved.ts';
 
 const { rules, loadError, currentRules, pastRules, load, create, update, setActive, remove } = useDiscountRules();
 const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
-const { types, load: loadTypes } = useProductTypes();
+const { categories, load: loadCategories } = useCategories();
 const toast = useToast();
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
@@ -72,7 +72,7 @@ function openRequestedRule() {
 }
 
 onMounted(async () => {
-    await Promise.all([load(), loadProducts(), loadTypes()]);
+    await Promise.all([load(), loadProducts(), loadCategories()]);
     openRequestedRule();
 });
 </script>
@@ -90,7 +90,7 @@ onMounted(async () => {
                 <DiscountRuleList
                     :rules="currentRules"
                     :products="products"
-                    :types="types"
+                    :categories="categories"
                     :title="t('discounts.page.counted', { title: t('discounts.page.current'), count: currentRules.length })"
                     :selected-id="selectedId"
                     @edit="openEdit"
@@ -108,7 +108,7 @@ onMounted(async () => {
                     <DiscountRuleList
                         :rules="pastRules"
                         :products="products"
-                        :types="types"
+                        :categories="categories"
                         :title="t('discounts.page.counted', { title: t('discounts.page.past'), count: pastRules.length })"
                         :selected-id="selectedId"
                         @edit="openEdit"
@@ -120,7 +120,7 @@ onMounted(async () => {
 
         <FormModal v-model:open="modalOpen" size="lg" :context="editing?.name" :title="modalTitle">
             <LoadFailure v-if="productsError" class="discounts-page__form-error" :error="productsError" @retry="loadProducts" />
-            <DiscountRuleForm :rule="editing" :products="products" :types="types" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
+            <DiscountRuleForm :rule="editing" :products="products" :categories="categories" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
         </FormModal>
     </AppLayout>
 </template>

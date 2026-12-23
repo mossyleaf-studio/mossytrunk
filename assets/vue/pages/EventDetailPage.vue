@@ -27,12 +27,12 @@ import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { useSaved } from '../composables/useSaved.ts';
-import { useTypeColors } from '../composables/useTypeColor.ts';
+import { useCategoryColors } from '../composables/useCategoryColor.ts';
 
 const props = defineProps<{ eventId: string }>();
 
 const { event, report, target, preparation, loadError: eventError, load, update, addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation } = useEvent(props.eventId);
-const { colors: typeColors, load: loadTypes } = useTypeColors();
+const { colors: categoryColors, load: loadCategories } = useCategoryColors();
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
@@ -102,7 +102,7 @@ async function onDonationRemoved(donation: EventDonation) {
     await run(() => removeDonation(donation.id), t('events.detail.donationRemoved', { amount: formatCents(donation.amount) }));
 }
 
-const reload = () => Promise.all([load(), loadTypes(), loadChecks()]);
+const reload = () => Promise.all([load(), loadCategories(), loadChecks()]);
 
 onMounted(reload);
 </script>
@@ -133,7 +133,7 @@ onMounted(reload);
                 @cancel-restock="onRestockCancelled"
             />
 
-            <EventReport v-if="report" :report="report" :event-id="event.id" :timing="event.timing" :target="target ?? undefined" :type-colors="typeColors">
+            <EventReport v-if="report" :report="report" :event-id="event.id" :timing="event.timing" :target="target ?? undefined" :category-colors="categoryColors">
                 <template #aside>
                     <section class="event-detail-page__expenses" aria-labelledby="event-expenses">
                         <h3 id="event-expenses" class="event-detail-page__expenses-title">{{ t('events.detail.expenses') }}</h3>

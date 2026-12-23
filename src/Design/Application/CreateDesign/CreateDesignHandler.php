@@ -7,7 +7,7 @@ namespace App\Design\Application\CreateDesign;
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignCollectionRepository;
 use App\Design\Domain\DesignRepository;
-use App\Design\Domain\GabaritRepository;
+use App\Design\Domain\FormatRepository;
 use App\Shared\Application\Transaction;
 use App\Shared\Application\WorkspaceContext;
 use Psr\Clock\ClockInterface;
@@ -18,7 +18,7 @@ final readonly class CreateDesignHandler
     public function __construct(
         private DesignRepository $designs,
         private DesignCollectionRepository $collections,
-        private GabaritRepository $gabarits,
+        private FormatRepository $formats,
         private WorkspaceContext $workspace,
         private ClockInterface $clock,
         private Transaction $transaction,
@@ -30,8 +30,8 @@ final readonly class CreateDesignHandler
         $collection = null === $command->collectionId ? null : $this->collections->get(Ulid::fromString($command->collectionId));
 
         $design = Design::start($this->workspace->current(), $command->name, $this->clock->now(), $collection, $command->notes);
-        foreach ($command->gabaritIds as $gabaritId) {
-            $design->decline($this->gabarits->get(Ulid::fromString($gabaritId)), $this->clock->now());
+        foreach ($command->formatIds as $formatId) {
+            $design->decline($this->formats->get(Ulid::fromString($formatId)), $this->clock->now());
         }
         $this->designs->add($design);
         $this->transaction->saveChanges();

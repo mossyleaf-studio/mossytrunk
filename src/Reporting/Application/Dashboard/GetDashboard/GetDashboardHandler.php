@@ -7,9 +7,9 @@ namespace App\Reporting\Application\Dashboard\GetDashboard;
 use App\Event\Domain\Event;
 use App\Event\Domain\EventRepository;
 use App\Reporting\Application\CatalogueAlerts;
+use App\Reporting\Application\CategoryNames;
 use App\Reporting\Application\EventResults;
 use App\Reporting\Application\ProductSalesLedger;
-use App\Reporting\Application\ProductTypeNames;
 use App\Reporting\Application\SalesLedger;
 use App\Reporting\Domain\EventAmounts;
 use App\Reporting\Domain\MonthlyResults;
@@ -26,7 +26,7 @@ final readonly class GetDashboardHandler
         private SalesLedger $sales,
         private ProductSalesLedger $productSales,
         private EventRepository $events,
-        private ProductTypeNames $typeNames,
+        private CategoryNames $categoryNames,
         private CatalogueAlerts $alerts,
         private EventResults $eventResults,
         private ClockInterface $clock,
@@ -46,7 +46,7 @@ final readonly class GetDashboardHandler
         }
 
         $sales = SalesByProduct::of($this->productSales->within(DateRange::year($year)))->ranked();
-        $typeNames = $this->typeNames->of(ProductSales::productIds($sales));
+        $categoryNames = $this->categoryNames->of(ProductSales::productIds($sales));
         $alerts = $this->alerts->counts();
 
         return new DashboardView(
@@ -59,11 +59,11 @@ final readonly class GetDashboardHandler
             array_map(static fn (ProductSales $product): array => [
                 'id' => (string) $product->productId,
                 'name' => $product->productName,
-                'typeName' => $typeNames[(string) $product->productId] ?? null,
+                'categoryName' => $categoryNames[(string) $product->productId] ?? null,
                 'quantity' => $product->quantity,
                 'sales' => $product->sales->amount(),
             ], \array_slice($sales, 0, self::TOP_PRODUCTS)),
-            SalesByType::of($sales, $typeNames),
+            SalesByCategory::of($sales, $categoryNames),
             $alerts,
         );
     }

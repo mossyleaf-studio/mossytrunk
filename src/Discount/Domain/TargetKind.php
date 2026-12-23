@@ -7,5 +7,5 @@ namespace App\Discount\Domain;
 enum TargetKind: string
 {
     case Product = 'product';
-    case Type = 'type';
+    case Category = 'category';
 }

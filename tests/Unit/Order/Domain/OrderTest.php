@@ -41,8 +41,8 @@ use App\Shared\Domain\Reference;
 use App\Shared\Domain\SellableItem;
 use App\Tests\Support\Costs;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -59,8 +59,8 @@ final class OrderTest extends TestCase
     {
         $this->channel = new Ulid();
         $this->event = new EventReference(new Ulid(), 'Japan Expo', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
-        $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()), 80);
-        $this->tshirt = Costs::bought(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['S', 'M']), 900);
+        $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get()), 80);
+        $this->tshirt = Costs::bought(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestCategory::get(), TestMoment::get(), ['S', 'M']), 900);
     }
 
     public function testTotalsAndCostOfGoods(): void
@@ -121,7 +121,7 @@ final class OrderTest extends TestCase
 
     public function testMovedSalesKeepTheDiscountsThatCoveredThem(): void
     {
-        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestCategory::get(), TestMoment::get());
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($this->tshirt->sellable('M'), 1),
@@ -175,7 +175,7 @@ final class OrderTest extends TestCase
 
     public function testMergingTwoLinesKeepsTheCostUnknownWhenEitherCostIsUnknown(): void
     {
-        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestCategory::get(), TestMoment::get());
         $order = function (string $code, ?int $cost) use ($holo): Order {
             $item = new OrderedItem($holo->sellable(null), 1);
 
@@ -192,8 +192,8 @@ final class OrderTest extends TestCase
 
     public function testMovingSalesMergesCostsButOneUnknownCostKeepsTheMergedLineUnknown(): void
     {
-        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get(), TestMoment::get());
-        $mini = Product::create(TestWorkspace::get(), 'MINI', 'Mini', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestCategory::get(), TestMoment::get());
+        $mini = Product::create(TestWorkspace::get(), 'MINI', 'Mini', Money::cents(400), TestCategory::get(), TestMoment::get());
         $moved = function (bool $miniKnown, bool $holoKnown) use ($holo, $mini): OrderLine {
             $item = static fn (Product $product, bool $known): OrderedItem => $known ? (new OrderedItem($product->sellable(null), 1))->costing(Money::cents(500)) : new OrderedItem($product->sellable(null), 1);
             $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([$item($mini, $miniKnown), $item($holo, $holoKnown)]), null, []);
@@ -543,8 +543,8 @@ final class OrderTest extends TestCase
 
     public function testASupplyIsUsedAndReturnedOnAnOpenOrderAndRecordedInItsFigures(): void
     {
-        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
-        $sleeve = Product::supply(TestWorkspace::get(), 'SLV', 'Pochette', TestProductType::get(), TestMoment::get());
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestCategory::get(), TestMoment::get());
+        $sleeve = Product::supply(TestWorkspace::get(), 'SLV', 'Pochette', TestCategory::get(), TestMoment::get());
         $order = $this->imported('TX1', 1, 400);
 
         $order->supplySet()->add($flyer->sellable(null), 2, Money::cents(30));
@@ -561,7 +561,7 @@ final class OrderTest extends TestCase
 
     public function testASupplyCannotBeUsedOnARefundedOrderNorWithoutAProduct(): void
     {
-        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestCategory::get(), TestMoment::get());
         $order = $this->imported('TX1', 1, 400);
 
         DomainExceptions::assertThrown(new SupplyNotOnChannel('Mystery', 'CMD-1'), static fn () => $order->supplySet()->add(SellableItem::unknown('Mystery', Money::zero()), 1, Money::zero()));
@@ -598,7 +598,7 @@ final class OrderTest extends TestCase
 
     public function testEverySaleMovedOntoAnotherProductFollowsIt(): void
     {
-        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestCategory::get(), TestMoment::get());
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem($this->sticker->sellable(null), 1),
             new OrderedItem($this->sticker->sellable(null)->at(Money::cents(300)), 1),
@@ -622,7 +622,7 @@ final class OrderTest extends TestCase
 
     public function testMovingSalesOntoAnItemAlreadyOrderedRecordsTheDiscountOnTheMergedLine(): void
     {
-        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $holo = Product::create(TestWorkspace::get(), 'HOLO', 'Holo', Money::cents(400), TestCategory::get(), TestMoment::get());
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem($this->sticker->sellable(null), 3),
             new OrderedItem($holo->sellable(null), 1),
@@ -658,7 +658,7 @@ final class OrderTest extends TestCase
 
     public function testMovedSalesKeepTheirPricesAndMergeWithTheSameItemAtTheSamePrices(): void
     {
-        $tee = Costs::bought(Product::create(TestWorkspace::get(), 'TEE', 'Tee', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['M']), 900);
+        $tee = Costs::bought(Product::create(TestWorkspace::get(), 'TEE', 'Tee', Money::cents(2_000), TestCategory::get(), TestMoment::get(), ['M']), 900);
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), new Basket([
             new OrderedItem($this->tshirt->sellable('M'), 1),
             new OrderedItem($tee->sellable('M'), 2),
@@ -677,7 +677,7 @@ final class OrderTest extends TestCase
     public function testMovedSalesAtAnotherPriceStayOnTheirOwnLine(): void
     {
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), new Basket([new OrderedItem($this->sticker->sellable(null), 2)]), null, []);
-        $cheaper = Costs::bought(Product::create(TestWorkspace::get(), 'MUG', 'Mug', Money::cents(300), TestProductType::get(), TestMoment::get()), 80);
+        $cheaper = Costs::bought(Product::create(TestWorkspace::get(), 'MUG', 'Mug', Money::cents(300), TestCategory::get(), TestMoment::get()), 80);
         $order2 = Order::place('CMD-1', TestWorkspace::get(), $this->event, new \DateTimeImmutable('2026-07-10 12:00'), new Basket([new OrderedItem($cheaper->sellable(null), 1), new OrderedItem($this->sticker->sellable(null), 1)]), null, []);
 
         $order->discounts()->moveSales(new ItemKey($this->sticker->id(), null), $cheaper->sellable(null));
@@ -690,8 +690,8 @@ final class OrderTest extends TestCase
 
     public function testImportedSalesMovedOntoAProductTakeItsPriceAndCostWhileTheChargedTotalStays(): void
     {
-        $created = Product::create(TestWorkspace::get(), 'BOB', 'Bobcat', Money::cents(250), TestProductType::get(), TestMoment::get());
-        $print = Product::create(TestWorkspace::get(), 'PRI', 'Print Bobcat', Money::cents(300), TestProductType::get(), TestMoment::get());
+        $created = Product::create(TestWorkspace::get(), 'BOB', 'Bobcat', Money::cents(250), TestCategory::get(), TestMoment::get());
+        $print = Product::create(TestWorkspace::get(), 'PRI', 'Print Bobcat', Money::cents(300), TestCategory::get(), TestMoment::get());
         $order = Order::imported('CMD-1', TestWorkspace::get(), $this->event, null, [new OrderedItem($created->sellable(null), 2)], new ImportedReceipt('sumup', 'TX1', 'TX1', self::at('2026-07-10 15:00'), Money::cents(450), Money::zero(), PaymentMethod::Card, null, [], 'Remise SumUp', CostLabel::of('Frais')), []);
 
         $order->lineSet()->fillMissingCosts(new ItemKey($created->id(), null), Money::cents(80));
@@ -705,7 +705,7 @@ final class OrderTest extends TestCase
 
     public function testALineWhoseCostIsKnownToBeZeroIsNotUnknownAndKeepsIt(): void
     {
-        $created = Product::create(TestWorkspace::get(), 'BOB', 'Bobcat', Money::cents(250), TestProductType::get(), TestMoment::get());
+        $created = Product::create(TestWorkspace::get(), 'BOB', 'Bobcat', Money::cents(250), TestCategory::get(), TestMoment::get());
         $order = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket([
             new OrderedItem(SellableItem::unknown('Produit inconnu', Money::cents(1_000)), 1),
             new OrderedItem($created->sellable(null), 1),

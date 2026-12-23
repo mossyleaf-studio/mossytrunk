@@ -14,7 +14,7 @@ import ResultBars from '../components/reporting/ResultBars.vue';
 import ResultReceipt from '../components/reporting/ResultReceipt.vue';
 import { monthName, useDashboard } from '../composables/useDashboard.ts';
 import { resultLines } from '../composables/useResultLines.ts';
-import { useTypeColors } from '../composables/useTypeColor.ts';
+import { useCategoryColors } from '../composables/useCategoryColor.ts';
 import { formatDate } from '../composables/useDate.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { usePlanning } from '../composables/usePlanning.ts';
@@ -23,7 +23,7 @@ const { t } = useI18n();
 const { dashboard, loadError, load } = useDashboard();
 const monthLabel = (row: { month: number }) => monthName(row.month);
 const yearLabel = (row: { year: number }) => String(row.year);
-const { colors: typeColors, load: loadTypes } = useTypeColors();
+const { colors: categoryColors, load: loadCategories } = useCategoryColors();
 const { planning, loadError: planningError, load: loadPlanning } = usePlanning();
 const failure = firstError(loadError, planningError);
 const isEmpty = computed(() => dashboard.value !== null && dashboard.value.byYear.length === 0 && dashboard.value.events.length === 0);
@@ -43,7 +43,7 @@ const eventBars = computed(() => (dashboard.value?.events ?? []).map((event) => 
     href: `/events/${event.id}`,
 })));
 
-const reload = () => Promise.all([load(), loadTypes(), loadPlanning()]);
+const reload = () => Promise.all([load(), loadCategories(), loadPlanning()]);
 
 onMounted(reload);
 </script>
@@ -85,7 +85,7 @@ onMounted(reload);
                     <EmptyState v-else>{{ t('dashboard.events.empty', { year: dashboard.year }) }}</EmptyState>
                 </BaseCard>
                 <BaseCard :title="t('dashboard.bestSellers.title')">
-                    <BestSellers v-if="dashboard.products.length" :products="dashboard.products" :types="dashboard.types" :type-colors="typeColors" />
+                    <BestSellers v-if="dashboard.products.length" :products="dashboard.products" :categories="dashboard.categories" :category-colors="categoryColors" />
                     <EmptyState v-else>{{ t('dashboard.bestSellers.empty', { year: dashboard.year }) }}</EmptyState>
                 </BaseCard>
             </div>

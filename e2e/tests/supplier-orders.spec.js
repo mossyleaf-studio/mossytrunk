@@ -1,7 +1,7 @@
 import { test, expect } from './support/test.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
-import { createProduct, createType } from './support/api.js';
+import { createProduct, createCategory } from './support/api.js';
 import { SIZES, expectNothingUnderSelectionBar } from './support/layout.js';
 
 const moneyOf = (scope, label) => scope.getByLabel(label, { exact: true }).getByRole('spinbutton');
@@ -114,7 +114,7 @@ test('the supplier order form groups its fields into Commande, Produits command�
 
 test('create a supply from the order form, correct the order once received, then merge another order into it', async ({ page, request }) => {
     const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Emballages') } })).json();
-    const type = await (await request.post('/api/product-types', { data: { name: unique('Emballage'), code: `E${Date.now().toString(36).slice(-5)}`.toUpperCase(), variants: [], prefixesNames: false } })).json();
+    const category = await (await request.post('/api/categories', { data: { name: unique('Emballage'), code: `E${Date.now().toString(36).slice(-5)}`.toUpperCase(), variants: [], prefixesNames: false } })).json();
     const sleeve = unique('Pochette');
 
     await page.goto('/supplier-orders');
@@ -124,7 +124,7 @@ test('create a supply from the order form, correct the order once received, then
     await form.getByRole('button', { name: 'Nouveau produit' }).click();
     const productForm = page.getByRole('dialog', { name: 'Nouveau produit' });
     await productForm.getByRole('radio', { name: /^Fourniture/ }).click();
-    await choose(page, productForm.getByRole('combobox', { name: 'Type' }), type.name);
+    await choose(page, productForm.getByRole('combobox', { name: 'Catégorie' }), category.name);
     await productForm.getByLabel('Nom').fill(sleeve);
     await productForm.getByRole('button', { name: 'Ajouter la fourniture' }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Produit « ${sleeve} » créé`);
@@ -202,10 +202,10 @@ test('an order being written survives closing the modal, and its discount can co
     expect([order.discount, order.total]).toEqual([1_000, 5_000]);
 });
 
-test('a type billed as one group is split between its lines, saved, and comes back on edit', async ({ page, request }) => {
+test('a category billed as one group is split between its lines, saved, and comes back on edit', async ({ page, request }) => {
     const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Imprimerie') } })).json();
-    const type = await createType(request, unique('Sticker'), { prefixesNames: false });
-    const designs = await Promise.all(['Renard', 'Loup', 'Lapin'].map((name) => createProduct(request, { name: unique(name), type })));
+    const category = await createCategory(request, unique('Sticker'), { prefixesNames: false });
+    const designs = await Promise.all(['Renard', 'Loup', 'Lapin'].map((name) => createProduct(request, { name: unique(name), category })));
     const badge = await createProduct(request, { name: unique('Badge') });
 
     await page.goto('/supplier-orders');
@@ -214,8 +214,8 @@ test('a type billed as one group is split between its lines, saved, and comes ba
     await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
     await expect(form.getByText('Ajoutez les produits de la facture.')).toBeVisible();
 
-    await form.getByRole('button', { name: 'Tout un type' }).click();
-    await choose(page, form.getByRole('combobox', { name: 'Type' }), type.name);
+    await form.getByRole('button', { name: 'Toute une catégorie' }).click();
+    await choose(page, form.getByRole('combobox', { name: 'Catégorie' }), category.name);
     await expect(form.getByLabel('Prix', { exact: true })).toHaveCount(0);
     await form.getByRole('spinbutton', { name: 'Quantité par article' }).fill('5');
     await form.getByRole('button', { name: 'Ajouter 3 lignes' }).click();
@@ -269,15 +269,15 @@ test('a type billed as one group is split between its lines, saved, and comes ba
 
 test('an order whose group does not add up is not sent', async ({ page, request }) => {
     const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Imprimerie') } })).json();
-    const type = await createType(request, unique('Sticker'), { prefixesNames: false });
-    const designs = await Promise.all(['Renard', 'Loup'].map((name) => createProduct(request, { name: unique(name), type })));
+    const category = await createCategory(request, unique('Sticker'), { prefixesNames: false });
+    const designs = await Promise.all(['Renard', 'Loup'].map((name) => createProduct(request, { name: unique(name), category })));
 
     await page.goto('/supplier-orders');
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).locator('form').first();
     await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
-    await form.getByRole('button', { name: 'Tout un type' }).click();
-    await choose(page, form.getByRole('combobox', { name: 'Type' }), type.name);
+    await form.getByRole('button', { name: 'Toute une catégorie' }).click();
+    await choose(page, form.getByRole('combobox', { name: 'Catégorie' }), category.name);
     await form.getByRole('button', { name: 'Ajouter 2 lignes' }).click();
     await moneyOf(form, 'Prix du groupe').fill('100');
     for (const design of designs) {

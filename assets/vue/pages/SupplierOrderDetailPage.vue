@@ -21,7 +21,7 @@ import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.ts';
 import { useProducts } from '../composables/useProducts.ts';
-import { useProductTypes } from '../composables/useProductTypes.ts';
+import { useCategories } from '../composables/useCategories.ts';
 import { SUPPLIER_ORDER_STATUSES, useSupplierOrders } from '../composables/useSupplierOrders.ts';
 import { useSuppliers } from '../composables/useSuppliers.ts';
 import { useSaved } from '../composables/useSaved.ts';
@@ -34,7 +34,7 @@ const props = defineProps<{ orderId: string }>();
 const { loadOne, update, remove, receive, merge, list } = useSupplierOrders();
 const { suppliers, loadError: suppliersError, load: loadSuppliers, save: saveSupplier } = useSuppliers();
 const { products, loadError: productsError, load: loadProducts } = useProducts();
-const { load: loadTypes } = useProductTypes();
+const { load: loadCategories } = useCategories();
 
 const { run } = useMutation();
 const done = useSaved({ reload: () => load() });
@@ -82,7 +82,7 @@ async function onReceived() {
     await done(t('purchasing.detail.received', { reference: order.value?.reference }));
 }
 
-const reload = () => Promise.all([load(), loadSuppliers(), loadProducts(), loadTypes()]);
+const reload = () => Promise.all([load(), loadSuppliers(), loadProducts(), loadCategories()]);
 
 onMounted(reload);
 </script>

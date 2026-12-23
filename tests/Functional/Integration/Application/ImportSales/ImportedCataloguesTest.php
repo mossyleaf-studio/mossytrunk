@@ -45,7 +45,7 @@ final class ImportedCataloguesTest extends KernelTestCase
         self::assertSame($badge, (string) $index->withId(new Ulid($badge))?->id());
     }
 
-    public function testGrowthRegistersWhatItCreatesInTheIndexAndCountsTypes(): void
+    public function testGrowthRegistersWhatItCreatesInTheIndexAndCountsCategories(): void
     {
         $catalogue = self::getContainer()->get(ImportedCatalogues::class)->create();
 
@@ -54,9 +54,9 @@ final class ImportedCataloguesTest extends KernelTestCase
         self::assertSame($created, $catalogue->index->find('Pins Lune', 'Pins'));
         self::assertSame($created, $catalogue->index->find('Lune', 'Pins'));
         self::assertTrue($catalogue->growth->wasCreated($created));
-        self::assertSame([1, 1], [$catalogue->growth->createdCount(), $catalogue->growth->typesCreatedCount()]);
+        self::assertSame([1, 1], [$catalogue->growth->createdCount(), $catalogue->growth->categoriesCreatedCount()]);
 
         $catalogue->growth->createFor('Pins Soleil', 'pins', Money::cents(400));
-        self::assertSame([2, 1], [$catalogue->growth->createdCount(), $catalogue->growth->typesCreatedCount()]);
+        self::assertSame([2, 1], [$catalogue->growth->createdCount(), $catalogue->growth->categoriesCreatedCount()]);
     }
 }

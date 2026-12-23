@@ -31,8 +31,8 @@
         "title": "Meilleures ventes",
         "empty": "Aucune vente en {year}.",
         "products": "Produits",
-        "types": "Types",
-        "noType": "Sans type",
+        "categories": "Catégories",
+        "noCategory": "Sans catégorie",
         "sold": "{count} vendu | {count} vendus"
     },
     "monthlyDetail": "Détail par mois",

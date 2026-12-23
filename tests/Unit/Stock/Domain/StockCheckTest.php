@@ -17,8 +17,8 @@ use App\Stock\Domain\StockCheckLine;
 use App\Stock\Domain\StockCount;
 use App\Stock\Domain\StockItem;
 use App\Tests\Support\Costs;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +33,7 @@ final class StockCheckTest extends TestCase
     protected function setUp(): void
     {
         $this->eventId = new Ulid();
-        $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()), 100);
+        $this->sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get()), 100);
         $this->stock = StockItem::open($this->sticker, null);
         $this->stock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
     }
@@ -218,7 +218,7 @@ final class StockCheckTest extends TestCase
 
     public function testMissingSuppliesAreConsumedNotFlagged(): void
     {
-        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestCategory::get(), TestMoment::get());
         $flyers = StockItem::open($flyer, null);
         $flyers->receive(100, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
 
@@ -254,7 +254,7 @@ final class StockCheckTest extends TestCase
     public function testAMovedItemKeepsItsGapUnderTheTargetAndExplainsItsOrders(): void
     {
         $check = $this->check(7);
-        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestCategory::get(), TestMoment::get());
 
         $check->move(new ItemKey($this->sticker->id(), null), $flyer->sellable(null), true, new Ulid());
         $line = $check->lines()[0];
@@ -268,7 +268,7 @@ final class StockCheckTest extends TestCase
     public function testAMovedLineCoversTheUnitsTakenFromItsFormerItemBeforeTheMoveAndFromTheTargetAfterIt(): void
     {
         $check = $this->check(7);
-        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestCategory::get(), TestMoment::get());
         $formerly = new ItemKey($this->sticker->id(), null);
         $now = new ItemKey($flyer->id(), null);
         $before = new Ulid();
@@ -332,7 +332,7 @@ final class StockCheckTest extends TestCase
     public function testAnItemOfAnotherKeyIsNotMoved(): void
     {
         $check = $this->check(7);
-        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestCategory::get(), TestMoment::get());
 
         $check->move(new ItemKey($this->sticker->id(), 'Rose'), $flyer->sellable(null), true, new Ulid());
 
@@ -341,7 +341,7 @@ final class StockCheckTest extends TestCase
 
     public function testAMoveOntoACountedItemKeepsBothLinesAndEveryOneIsReleased(): void
     {
-        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestProductType::get(), TestMoment::get()), 100);
+        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestCategory::get(), TestMoment::get()), 100);
         $hoodieStock = StockItem::open($hoodie, null);
         $hoodieStock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
         $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [
@@ -381,7 +381,7 @@ final class StockCheckTest extends TestCase
     public function testADismissedLineIsMovedToo(): void
     {
         $check = $this->check(7);
-        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestCategory::get(), TestMoment::get());
         $check->dismiss($check->lines()[0]->id());
 
         $check->move(new ItemKey($this->sticker->id(), null), $flyer->sellable(null), true, new Ulid());
@@ -391,11 +391,11 @@ final class StockCheckTest extends TestCase
 
     public function testALineFollowsAMoveWhateverTheCaseOfTheVariant(): void
     {
-        $this->sticker->addVariant($this->sticker->type()->offerVariant('Rose'));
+        $this->sticker->addVariant($this->sticker->category()->offerVariant('Rose'));
         $stock = StockItem::open($this->sticker, 'Rose');
         $stock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
         $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [new StockCount($stock, 7, $this->sticker->buyingPrice())]);
-        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestProductType::get(), TestMoment::get());
+        $flyer = Product::supply(TestWorkspace::get(), 'FLY', 'Flyer', TestCategory::get(), TestMoment::get());
 
         $check->move(new ItemKey($this->sticker->id(), 'rose'), $flyer->sellable(null), true, new Ulid());
 
@@ -461,8 +461,8 @@ final class StockCheckTest extends TestCase
      */
     private function threeLinesOnHoodie(): array
     {
-        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestProductType::get(), TestMoment::get()), 100);
-        $mug = Costs::bought(Product::create(TestWorkspace::get(), 'MUG', 'Mug', Money::cents(900), TestProductType::get(), TestMoment::get()), 100);
+        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestCategory::get(), TestMoment::get()), 100);
+        $mug = Costs::bought(Product::create(TestWorkspace::get(), 'MUG', 'Mug', Money::cents(900), TestCategory::get(), TestMoment::get()), 100);
         $stocks = array_map(static function (Product $product): StockItem {
             $stock = StockItem::open($product, null);
             $stock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
@@ -485,7 +485,7 @@ final class StockCheckTest extends TestCase
      */
     private function twoLinesOnHoodie(int $stickerCounted, int $hoodieCounted): array
     {
-        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestProductType::get(), TestMoment::get()), 100);
+        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestCategory::get(), TestMoment::get()), 100);
         $hoodieStock = StockItem::open($hoodie, null);
         $hoodieStock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
         $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [

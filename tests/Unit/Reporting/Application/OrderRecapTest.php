@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Reporting\Application;
 
+use App\Product\Domain\Category;
 use App\Product\Domain\Product;
-use App\Product\Domain\ProductType;
 use App\Reporting\Application\GetEventReport\OrderRecap;
 use App\Reporting\Domain\ProductSales;
 use App\Shared\Domain\Money;
@@ -16,13 +16,13 @@ use Symfony\Component\Uid\Ulid;
 
 final class OrderRecapTest extends TestCase
 {
-    public function testGroupsByTypeThenProductThenVariant(): void
+    public function testGroupsByCategoryThenProductThenVariant(): void
     {
-        $print = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $sticker = ProductType::create(TestWorkspace::get(), 'Sticker', 'STI');
-        $foret = Product::create(TestWorkspace::get(), 'PRI-FORET', 'Forêt', Money::cents(1_500), variants: ['A4', 'A3'], type: $print, now: TestMoment::get());
-        $riviere = Product::create(TestWorkspace::get(), 'PRI-RIVIERE', 'Rivière', Money::cents(1_500), variants: ['A4'], type: $print, now: TestMoment::get());
-        $mousse = Product::create(TestWorkspace::get(), 'STI-MOUSSE', 'Mousse', Money::cents(400), type: $sticker, now: TestMoment::get());
+        $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        $sticker = Category::create(TestWorkspace::get(), 'Sticker', 'STI');
+        $foret = Product::create(TestWorkspace::get(), 'PRI-FORET', 'Forêt', Money::cents(1_500), variants: ['A4', 'A3'], category: $print, now: TestMoment::get());
+        $riviere = Product::create(TestWorkspace::get(), 'PRI-RIVIERE', 'Rivière', Money::cents(1_500), variants: ['A4'], category: $print, now: TestMoment::get());
+        $mousse = Product::create(TestWorkspace::get(), 'STI-MOUSSE', 'Mousse', Money::cents(400), category: $sticker, now: TestMoment::get());
         $deletedId = new Ulid();
 
         $groups = OrderRecap::group([
@@ -37,7 +37,7 @@ final class OrderRecapTest extends TestCase
             (string) $mousse->id() => $mousse,
         ]);
 
-        self::assertSame(['Print', 'Sticker', null], array_column($groups, 'type'));
+        self::assertSame(['Print', 'Sticker', null], array_column($groups, 'category'));
         self::assertSame(6, $groups[0]['quantity']);
         self::assertSame(9_000, $groups[0]['sales']);
         self::assertSame(['Print Forêt', 'Print Rivière'], array_column($groups[0]['products'], 'name'));
@@ -56,7 +56,7 @@ final class OrderRecapTest extends TestCase
             new ProductSales('Mug', null, 'Mug', null, 1, Money::cents(400), Money::cents(400), Money::zero(), false, 0, Money::zero()),
         ], []);
 
-        self::assertSame([null], array_column($groups, 'type'));
+        self::assertSame([null], array_column($groups, 'category'));
         self::assertEqualsCanonicalizing(['Produit inconnu', 'Tasse', 'Mug'], array_column($groups[0]['products'], 'name'));
         self::assertSame(1_700, $groups[0]['sales']);
     }

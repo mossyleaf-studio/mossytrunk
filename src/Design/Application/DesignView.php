@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Design\Application;
 
-use App\Design\Domain\Declination;
 use App\Design\Domain\Design;
+use App\Design\Domain\Rendition;
 
 final readonly class DesignView
 {
     /**
-     * @param array{id: string, name: string}|null                                                                                                                                                                                                                                                                     $collection
-     * @param list<array{id: string, gabarit: array{id: string, name: string, typeId: string, typeName: string, prefixesNames: bool}, productName: string, displayName: string, sellingPrice: int, variants: list<string>, adaptations: list<string>, doneAdaptations: list<string>, ready: bool, productId: ?string}> $declinations
+     * @param array{id: string, name: string}|null                                                                                                                                                                                                                                                                            $collection
+     * @param list<array{id: string, format: array{id: string, name: string, categoryId: string, categoryName: string, prefixesNames: bool}, productName: string, displayName: string, sellingPrice: int, variants: list<string>, adaptations: list<string>, doneAdaptations: list<string>, ready: bool, productId: ?string}> $renditions
      */
     public function __construct(
         public string $id,
@@ -24,13 +24,13 @@ final readonly class DesignView
         public ?string $validatedAt,
         public int $adaptationsDone,
         public int $adaptationsTotal,
-        public array $declinations,
+        public array $renditions,
     ) {
     }
 
     public static function of(Design $design): self
     {
-        $declinations = $design->declinations();
+        $renditions = $design->renditions();
 
         return new self(
             (string) $design->id(),
@@ -41,26 +41,26 @@ final readonly class DesignView
             $design->isReadyToValidate(),
             null === $design->collection() ? null : ['id' => (string) $design->collection()->id(), 'name' => $design->collection()->name()],
             $design->validatedAt()?->format(\DateTimeInterface::ATOM),
-            array_sum(array_map(static fn (Declination $declination): int => \count($declination->adaptations()) - \count($declination->pendingAdaptations()), $declinations)),
-            array_sum(array_map(static fn (Declination $declination): int => \count($declination->adaptations()), $declinations)),
-            array_map(static fn (Declination $declination): array => [
-                'id' => (string) $declination->id(),
-                'gabarit' => [
-                    'id' => (string) $declination->gabarit()->id(),
-                    'name' => $declination->gabarit()->name(),
-                    'typeId' => (string) $declination->gabarit()->type()->id(),
-                    'typeName' => $declination->gabarit()->type()->name(),
-                    'prefixesNames' => $declination->gabarit()->type()->prefixesNames(),
+            array_sum(array_map(static fn (Rendition $rendition): int => \count($rendition->adaptations()) - \count($rendition->pendingAdaptations()), $renditions)),
+            array_sum(array_map(static fn (Rendition $rendition): int => \count($rendition->adaptations()), $renditions)),
+            array_map(static fn (Rendition $rendition): array => [
+                'id' => (string) $rendition->id(),
+                'format' => [
+                    'id' => (string) $rendition->format()->id(),
+                    'name' => $rendition->format()->name(),
+                    'categoryId' => (string) $rendition->format()->category()->id(),
+                    'categoryName' => $rendition->format()->category()->name(),
+                    'prefixesNames' => $rendition->format()->category()->prefixesNames(),
                 ],
-                'productName' => $declination->productName(),
-                'displayName' => $declination->displayName(),
-                'sellingPrice' => $declination->sellingPrice()->amount(),
-                'variants' => $declination->variants(),
-                'adaptations' => $declination->adaptations(),
-                'doneAdaptations' => $declination->doneAdaptations(),
-                'ready' => [] === $declination->pendingAdaptations(),
-                'productId' => null === $declination->productId() ? null : (string) $declination->productId(),
-            ], $declinations),
+                'productName' => $rendition->productName(),
+                'displayName' => $rendition->displayName(),
+                'sellingPrice' => $rendition->sellingPrice()->amount(),
+                'variants' => $rendition->variants(),
+                'adaptations' => $rendition->adaptations(),
+                'doneAdaptations' => $rendition->doneAdaptations(),
+                'ready' => [] === $rendition->pendingAdaptations(),
+                'productId' => null === $rendition->productId() ? null : (string) $rendition->productId(),
+            ], $renditions),
         );
     }
 }

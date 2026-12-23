@@ -40,11 +40,11 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
     {
         return $this->connection->fetchAllAssociative(
             <<<'SQL'
-                SELECT p.id, p.variants, p.selling_price_cents, t.id AS type_id, t.name AS type_name,
+                SELECT p.id, p.variants, p.selling_price_cents, t.id AS category_id, t.name AS category_name,
                     CASE WHEN t.prefixes_names THEN t.name || ' ' || p.name ELSE p.name END AS name,
                     p.archived_at IS NOT NULL OR t.archived_at IS NOT NULL AS archived
                 FROM product p
-                JOIN product_type t ON t.id = p.type_id
+                JOIN category t ON t.id = p.category_id
                 WHERE p.workspace_id = :workspace AND p.kind = :article
                 ORDER BY t.name, p.name, p.id
                 SQL,
@@ -93,8 +93,8 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
         return new ReportedProduct(
             Ulid::fromString($id),
             SqlValue::string($row['name']),
-            Ulid::fromString(SqlValue::string($row['type_id'])),
-            SqlValue::string($row['type_name']),
+            Ulid::fromString(SqlValue::string($row['category_id'])),
+            SqlValue::string($row['category_name']),
             Money::cents(SqlValue::int($row['selling_price_cents'])),
             false,
             SqlValue::bool($row['archived']),

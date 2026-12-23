@@ -11,8 +11,8 @@ use App\Order\Domain\OrderLines;
 use App\Product\Domain\Product;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
@@ -22,8 +22,8 @@ final class OrderLinesTest extends TestCase
 {
     public function testTheLinesOfAnItemAreListedWhateverTheirPositionInTheOrder(): void
     {
-        $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
-        $tshirt = Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get());
+        $sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
+        $tshirt = Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestCategory::get(), TestMoment::get());
         $order = Order::placeOn('CMD-1', new Ulid(), TestWorkspace::get(), new \DateTimeImmutable('2026-07-10'), new Basket([
             new OrderedItem($sticker->sellable(null), 1),
             new OrderedItem($tshirt->sellable(null), 1),

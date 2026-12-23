@@ -24,7 +24,7 @@ use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Order\Domain\Order;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Shared\Application\WorkspaceContext;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
@@ -60,8 +60,8 @@ final class PublishCatalogueCommandTest extends KernelTestCase
     protected function setUp(): void
     {
         self::actAsMemberOf('Atelier');
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        $this->sticker = self::createProduct('Mousse', 400, typeId: (string) $types('Sticker')->id(), reference: 'WEB-STICKER');
+        $categories = self::getContainer()->get(CreateCategoryHandler::class);
+        $this->sticker = self::createProduct('Mousse', 400, categoryId: (string) $categories('Sticker')->id(), reference: 'WEB-STICKER');
         self::getContainer()->get(RestockHandler::class)(new Restock($this->sticker, null, 12, 1_200));
         $logger = self::getContainer()->get('monolog.logger');
         $this->logs = new TestHandler();

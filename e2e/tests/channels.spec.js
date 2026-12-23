@@ -4,14 +4,14 @@ import { pickOption } from './support/multiSelect.js';
 import { choose } from './support/select.js';
 import { closeToast } from './support/toast.js';
 import { unique } from './support/unique.js';
-import { createEvent, createProduct, createType, restock } from './support/api.js';
+import { createEvent, createProduct, createCategory, restock } from './support/api.js';
 
 test('a sales channel gets its own prices, one by one or in batch', async ({ page, request }) => {
     const main = (await (await request.get('/api/sales-channels')).json()).find((channel) => channel.main);
     const name = unique('Boutique');
-    const type = await createType(request, unique('Badge'));
-    const moss = await createProduct(request, { name: 'Mousse', sellingPrice: 400, type });
-    const fern = await createProduct(request, { name: 'Fougère', sellingPrice: 600, type });
+    const category = await createCategory(request, unique('Badge'));
+    const moss = await createProduct(request, { name: 'Mousse', sellingPrice: 400, category });
+    const fern = await createProduct(request, { name: 'Fougère', sellingPrice: 600, category });
 
     await page.goto('/settings');
     await page.getByRole('link', { name: 'Canaux de vente' }).click();
@@ -28,7 +28,7 @@ test('a sales channel gets its own prices, one by one or in batch', async ({ pag
     await expect(channels).toContainText(name);
 
     await page.goto('/products');
-    await pickOption(page, 'Type', type.name);
+    await pickOption(page, 'Catégorie', category.name);
     await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
     await page.getByRole('button', { name: 'Modifier les produits' }).click();
     const batch = page.getByRole('dialog', { name: 'Modifier la sélection' });
@@ -44,7 +44,7 @@ test('a sales channel gets its own prices, one by one or in batch', async ({ pag
     const openChannel = async () => {
         await page.goto('/channels');
         await page.getByRole('link', { name }).click();
-        await page.getByRole('searchbox', { name: 'Rechercher un produit' }).fill(type.name);
+        await page.getByRole('searchbox', { name: 'Rechercher un produit' }).fill(category.name);
     };
     await openChannel();
     await expect(page.getByRole('row').filter({ hasText: moss.displayName })).toContainText('4,40');
@@ -78,12 +78,12 @@ test('a sales channel gets its own prices, one by one or in batch', async ({ pag
 
 test('a channel offers supplies that are added to its orders, one by one or in batch', async ({ page, request }) => {
     const main = (await (await request.get('/api/sales-channels')).json()).find((channel) => channel.main);
-    const type = await createType(request, unique('Emballage'), { prefixesNames: false });
+    const category = await createCategory(request, unique('Emballage'), { prefixesNames: false });
     const sleeveName = unique('Pochette');
-    const sleeve = await (await request.post('/api/products', { data: { name: sleeveName, typeId: type.id, kind: 'supply' } })).json();
+    const sleeve = await (await request.post('/api/products', { data: { name: sleeveName, categoryId: category.id, kind: 'supply' } })).json();
     await restock(request, sleeve, { quantity: 50, totalPaid: 500 });
     const flyerName = unique('Flyer');
-    const flyer = await (await request.post('/api/products', { data: { name: flyerName, typeId: type.id, kind: 'supply' } })).json();
+    const flyer = await (await request.post('/api/products', { data: { name: flyerName, categoryId: category.id, kind: 'supply' } })).json();
     await restock(request, flyer, { quantity: 50, totalPaid: 100 });
     const event = await createEvent(request);
     const sticker = await createProduct(request, { name: unique('Sticker') });

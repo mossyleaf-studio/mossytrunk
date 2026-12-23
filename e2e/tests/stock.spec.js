@@ -1,7 +1,7 @@
 import { test, expect } from './support/test.js';
 import { rowAction } from './support/rowActions.js';
 import { unique } from './support/unique.js';
-import { createEvent, createProduct, createType, restock } from './support/api.js';
+import { createEvent, createProduct, createCategory, restock } from './support/api.js';
 
 test('restock a product twice and read its lots, oldest first', async ({ page, request }) => {
     const product = await createProduct(request, { name: unique('Sticker'), sellingPrice: 400 });
@@ -90,9 +90,9 @@ test('a click on the inventory save while the page is still leaving sends one st
 });
 
 test('flyers missing at the inventory are consumed by the event, not flagged', async ({ page, request }) => {
-    const type = await createType(request, unique('Papeterie'), { prefixesNames: false });
+    const category = await createCategory(request, unique('Papeterie'), { prefixesNames: false });
     const name = unique('Flyer');
-    const flyer = await (await request.post('/api/products', { data: { name, typeId: type.id, kind: 'supply' } })).json();
+    const flyer = await (await request.post('/api/products', { data: { name, categoryId: category.id, kind: 'supply' } })).json();
     await restock(request, flyer, { quantity: 100, totalPaid: 1_000 });
     const event = await createEvent(request);
     const sticker = await createProduct(request, { name: unique('Sticker') });

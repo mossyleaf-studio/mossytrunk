@@ -9,7 +9,7 @@ use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\ListOrders\ListOrdersHandler;
 use App\Order\Application\ListOrders\OrderSummaryView;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\RecordSellingPrice\RecordSellingPriceHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
@@ -92,12 +92,12 @@ final class ImportSumUpPricesTest extends KernelTestCase
     public function testADiscountRuleMatchingSumUpsDiscountReplacesIt(): void
     {
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print')->id();
-        $sticker = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
-        self::createProduct('Forêt', 1_200, typeId: $print);
-        self::createProduct('Mousse', 600, typeId: $sticker);
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print')->id();
+        $sticker = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();
+        self::createProduct('Forêt', 1_200, categoryId: $print);
+        self::createProduct('Mousse', 600, categoryId: $sticker);
         $rule = (string) self::getContainer()->get(CreateDiscountRuleHandler::class)(
-            DiscountRules::fixedPrice('2 prints et 1 sticker pour 18 €', 1_800, DiscountRules::type($print, 2), DiscountRules::type($sticker, 1)),
+            DiscountRules::fixedPrice('2 prints et 1 sticker pour 18 €', 1_800, DiscountRules::category($print, 2), DiscountRules::category($sticker, 1)),
         );
         $lines = [ExternalSales::line('Print Forêt', Money::cents(900), 2), ExternalSales::line('Sticker Mousse', Money::cents(450), 1)];
         self::getContainer()->get(FakeSumUpGateway::class)->willReturn([

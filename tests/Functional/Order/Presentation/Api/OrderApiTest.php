@@ -7,9 +7,9 @@ namespace App\Tests\Functional\Order\Presentation\Api;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Shared\Domain\Money;
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\ExternalSales;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,7 +23,7 @@ final class OrderApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
-        $product = $this->post($client, '/api/products', ['name' => 'T-shirt', 'sellingPrice' => 2_000, 'variants' => ['S', 'M'], 'typeId' => ProductTypesApi::create($client)])['id'];
+        $product = $this->post($client, '/api/products', ['name' => 'T-shirt', 'sellingPrice' => 2_000, 'variants' => ['S', 'M'], 'categoryId' => CategoriesApi::create($client)])['id'];
 
         $order = $this->post($client, '/api/orders', ['placedAt' => '2026-07-10T15:30', 'lines' => [['productId' => $product, 'variant' => 'M', 'quantity' => 2]]]);
         self::assertStringStartsWith('CMD-20260710-', Json::string($order, 'reference'));
@@ -42,7 +42,7 @@ final class OrderApiTest extends WebTestCase
     public function testAnOrderOnAChannelWithoutEventsKeepsItsComment(): void
     {
         $client = self::signedInClient();
-        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => ProductTypesApi::create($client)])['id'];
+        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'categoryId' => CategoriesApi::create($client)])['id'];
         $gifts = Json::string($this->post($client, '/api/sales-channels', ['name' => 'Cadeaux', 'kind' => 'direct']), 'id');
 
         $order = Json::string($this->post($client, '/api/orders', ['placedAt' => '2026-07-10T15:30', 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]], 'channelId' => $gifts, 'note' => 'Cadeau pour Léa']), 'id');
@@ -62,7 +62,7 @@ final class OrderApiTest extends WebTestCase
     public function testAnOrderOnAMarketChannelWithoutAnEventIsRefused(): void
     {
         $client = self::signedInClient();
-        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => ProductTypesApi::create($client)])['id'];
+        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'categoryId' => CategoriesApi::create($client)])['id'];
 
         $client->jsonRequest('POST', '/api/orders', ['placedAt' => '2026-07-13T10:00', 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]);
 
@@ -74,7 +74,7 @@ final class OrderApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
-        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => ProductTypesApi::create($client)])['id'];
+        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'categoryId' => CategoriesApi::create($client)])['id'];
         $gift = Json::string($this->post($client, '/api/discount-rules', ['name' => 'Cadeau', 'manual' => true, 'conditions' => [], 'action' => ['kind' => 'percentOff', 'value' => 10_000]]), 'id');
         $client->jsonRequest('GET', '/api/discount-rules');
         self::assertTrue(Json::at(Json::decode((string) $client->getResponse()->getContent()), 0, 'manual'));
@@ -100,9 +100,9 @@ final class OrderApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
-        $type = ProductTypesApi::create($client);
-        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => $type])['id'];
-        $sleeve = Json::string($this->post($client, '/api/products', ['name' => 'Pochette', 'typeId' => $type, 'kind' => 'supply']), 'id');
+        $category = CategoriesApi::create($client);
+        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'categoryId' => $category])['id'];
+        $sleeve = Json::string($this->post($client, '/api/products', ['name' => 'Pochette', 'categoryId' => $category, 'kind' => 'supply']), 'id');
         $order = Json::string($this->post($client, '/api/orders', ['placedAt' => '2026-07-10T15:30', 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]), 'id');
         $client->jsonRequest('GET', '/api/sales-channels');
         $main = Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id');
@@ -131,7 +131,7 @@ final class OrderApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
-        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => ProductTypesApi::create($client)])['id'];
+        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'categoryId' => CategoriesApi::create($client)])['id'];
         $order = Json::string($this->post($client, '/api/orders', ['placedAt' => '2026-07-10T15:30', 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]), 'id');
         $client->jsonRequest('GET', "/api/orders/$order");
         $line = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'lines', 0, 'id');
@@ -184,7 +184,7 @@ final class OrderApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
-        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => ProductTypesApi::create($client)])['id'];
+        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'categoryId' => CategoriesApi::create($client)])['id'];
         $place = fn (string $at): string => Json::string($this->post($client, '/api/orders', ['placedAt' => $at, 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]), 'id');
         $first = $place('2026-07-10T15:30');
         $second = $place('2026-07-10T15:31');
@@ -204,7 +204,7 @@ final class OrderApiTest extends WebTestCase
         $client = self::signedInClient();
         $this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
         $this->post($client, '/api/events', ['name' => 'Made in Asia', 'location' => 'Bruxelles', 'startDate' => '2026-08-01', 'endDate' => '2026-08-02']);
-        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => ProductTypesApi::create($client)])['id'];
+        $product = $this->post($client, '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'categoryId' => CategoriesApi::create($client)])['id'];
         $place = fn (string $at): string => Json::string($this->post($client, '/api/orders', ['placedAt' => $at, 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 1]]]), 'id');
         $order = $place('2026-07-10T15:30');
         $sameEvent = $place('2026-07-10T15:31');
@@ -222,7 +222,7 @@ final class OrderApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
-        $product = $this->post($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)])['id'];
+        $product = $this->post($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)])['id'];
         $order = Json::string($this->post($client, '/api/orders', ['placedAt' => '2026-07-10T15:30', 'lines' => [['productId' => $product, 'quantity' => 1]]]), 'id');
 
         $client->jsonRequest('POST', "/api/orders/$order/refund");
@@ -238,7 +238,7 @@ final class OrderApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
-        $product = $this->post($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)])['id'];
+        $product = $this->post($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)])['id'];
         $place = fn (string $at): string => Json::string($this->post($client, '/api/orders', ['placedAt' => $at, 'lines' => [['productId' => $product, 'quantity' => 1]]]), 'id');
         $first = $place('2026-07-10T15:30');
         $second = $place('2026-07-10T15:31');
@@ -270,7 +270,7 @@ final class OrderApiTest extends WebTestCase
     public function testOrdersOfAnEventAreTickedOffOneByOne(): void
     {
         $client = self::signedInClient();
-        $product = Json::string($this->post($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]), 'id');
+        $product = Json::string($this->post($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]), 'id');
         $eventId = Json::string($this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']), 'id');
         $order = Json::string($this->post($client, '/api/orders', ['placedAt' => '2026-07-10T15:30', 'lines' => [['productId' => $product, 'quantity' => 2]]]), 'id');
 
@@ -294,7 +294,7 @@ final class OrderApiTest extends WebTestCase
     {
         $client->jsonRequest('POST', '/api/services', ['service' => 'sumup', 'fields' => ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test']]);
         $this->post($client, '/api/events', ['name' => 'Salon', 'location' => 'Lyon', 'startDate' => '2030-03-14', 'endDate' => '2030-03-15']);
-        $this->post($client, '/api/products', ['name' => 'Mousse', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $this->post($client, '/api/products', ['name' => 'Mousse', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
         self::getContainer()->get(FakeSumUpGateway::class)->willReturn([
             ExternalSales::sumUp('TX-1', new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(900), [ExternalSales::line('', Money::cents(500)), ExternalSales::line('Mousse', Money::cents(400))]),
         ]);

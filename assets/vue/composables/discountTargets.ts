@@ -3,7 +3,7 @@ import type { Product } from '../types/product';
 import { describeAction } from './useRulePrice.ts';
 
 export interface DiscountTarget {
-    kind: 'type' | 'product';
+    kind: 'category' | 'product';
     id: string;
     variant: string;
     collectionId: string;
@@ -16,7 +16,7 @@ export interface DiscountCondition {
     targets: DiscountTarget[];
 }
 
-export interface TargetType {
+export interface TargetCategory {
     id: string;
     name: string;
     color: string | null;
@@ -48,45 +48,45 @@ export function pickTargets(targets: DiscountTarget[], keys: string[]): Discount
     return [...targets.filter((target) => wanted.has(targetKey(target))), ...added];
 }
 
-const typeOf = (target: DiscountTarget, types: TargetType[]) => types.find((type) => type.id === target.id);
+const categoryOf = (target: DiscountTarget, categories: TargetCategory[]) => categories.find((category) => category.id === target.id);
 const productOf = (target: DiscountTarget, products: Product[]) => products.find((product) => product.id === target.id);
 
-export function targetLabel(target: DiscountTarget, types: TargetType[], products: Product[]): string {
-    const name = (target.kind === 'type' ? typeOf(target, types)?.name : productOf(target, products)?.displayName) ?? target.name ?? '';
+export function targetLabel(target: DiscountTarget, categories: TargetCategory[], products: Product[]): string {
+    const name = (target.kind === 'category' ? categoryOf(target, categories)?.name : productOf(target, products)?.displayName) ?? target.name ?? '';
     const collection = target.collectionId
         ? products.find((product) => product.collectionId === target.collectionId)?.collectionName ?? target.collectionName
         : null;
     return [name, collection, target.variant].filter(Boolean).join(' · ');
 }
 
-export function targetColor(target: DiscountTarget, types: TargetType[], products: Product[]): string | null {
-    const typeId = target.kind === 'type' ? target.id : productOf(target, products)?.typeId;
-    return types.find((type) => type.id === typeId)?.color ?? null;
+export function targetColor(target: DiscountTarget, categories: TargetCategory[], products: Product[]): string | null {
+    const categoryId = target.kind === 'category' ? target.id : productOf(target, products)?.categoryId;
+    return categories.find((category) => category.id === categoryId)?.color ?? null;
 }
 
-export function precisionOf(target: DiscountTarget, types: TargetType[], products: Product[]) {
+export function precisionOf(target: DiscountTarget, categories: TargetCategory[], products: Product[]) {
     const chosen = target.variant ? [target.variant] : [];
     if (target.kind === 'product') {
         const variants = [...(productOf(target, products)?.activeVariants ?? []), ...chosen];
         return { collections: [] as [string, string][], variants: [...new Set(variants)] };
     }
-    const type = typeOf(target, types);
+    const category = categoryOf(target, categories);
     const collections = [...new Map(products
-        .filter((product) => product.typeId === target.id && product.collectionId)
+        .filter((product) => product.categoryId === target.id && product.collectionId)
         .map((product): [string, string] => [product.collectionId as string, product.collectionName as string])).entries()];
-    const variants = (type?.variants ?? []).filter((variant) => variant === target.variant || !type?.archivedVariants.includes(variant));
+    const variants = (category?.variants ?? []).filter((variant) => variant === target.variant || !category?.archivedVariants.includes(variant));
     return { collections, variants };
 }
 
 const complete = (rule: RuleDraft) => rule.action.value > 0
     && (rule.manual || rule.conditions.every((condition) => Number(condition.quantity) >= 1 && condition.targets.length > 0));
 
-export function describeRule(rule: RuleDraft, types: TargetType[], products: Product[]): string | null {
+export function describeRule(rule: RuleDraft, categories: TargetCategory[], products: Product[]): string | null {
     if (!complete(rule)) return null;
     const subject = rule.manual
         ? t('discounts.form.wholeOrder')
         : rule.conditions
-            .map(({ quantity, targets }) => `${quantity} ${targets.map((target) => targetLabel(target, types, products)).join(` ${t('discounts.list.or')} `)}`)
+            .map(({ quantity, targets }) => `${quantity} ${targets.map((target) => targetLabel(target, categories, products)).join(` ${t('discounts.list.or')} `)}`)
             .join(` ${t('discounts.form.and')} `);
     return `${subject} → ${describeAction(rule.action)}`;
 }

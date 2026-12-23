@@ -25,8 +25,8 @@ export interface Product {
     reference: string;
     name: string;
     displayName: string;
-    typeId: string;
-    typeName: string;
+    categoryId: string;
+    categoryName: string;
     sellingPrice: Cents;
     buyingPrice: Cents;
     variants: string[];
@@ -91,7 +91,7 @@ export interface StockHistoryItem extends ProductStockItem {
     lots: StockLot[];
 }
 
-export interface ProductType {
+export interface Category {
     id: string;
     name: string;
     code: string;

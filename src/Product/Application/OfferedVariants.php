@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Product\Application;
 
+use App\Product\Domain\Category;
 use App\Product\Domain\Product;
-use App\Product\Domain\ProductType;
 
 final readonly class OfferedVariants
 {
@@ -14,19 +14,19 @@ final readonly class OfferedVariants
      *
      * @return list<string>
      */
-    public function offer(ProductType $type, array $variants): array
+    public function offer(Category $category, array $variants): array
     {
-        return array_map($type->offerVariant(...), $variants);
+        return array_map($category->offerVariant(...), $variants);
     }
 
     public function add(Product $product, string $variant): void
     {
-        $product->addVariant($product->type()->offerVariant($variant));
+        $product->addVariant($product->category()->offerVariant($variant));
     }
 
-    public function classify(Product $product, ProductType $type): void
+    public function classify(Product $product, Category $category): void
     {
-        $this->offer($type, $product->variants());
-        $product->classify($type);
+        $this->offer($category, $product->variants());
+        $product->classify($category);
     }
 }

@@ -19,9 +19,9 @@ final readonly class AnalysedProduct
     ) {
     }
 
-    public function typeKey(): string
+    public function categoryKey(): string
     {
-        return (string) $this->product->typeId;
+        return (string) $this->product->categoryId;
     }
 
     public function margin(): Money

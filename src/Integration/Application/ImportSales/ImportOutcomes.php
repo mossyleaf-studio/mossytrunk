@@ -52,7 +52,7 @@ final readonly class ImportOutcomes
             $this->count(SaleOutcome::Imported),
             $fetched->alreadyImported,
             $growth->createdCount(),
-            $growth->typesCreatedCount(),
+            $growth->categoriesCreatedCount(),
             $this->count(SaleOutcome::WithoutEvent),
             $this->datesWithoutEvent(),
             $this->count(SaleOutcome::WaitingForItems),

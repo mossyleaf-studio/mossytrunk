@@ -25,9 +25,9 @@ final readonly class ProductPayload
         #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])]
         #[Assert\Unique(message: 'variant.duplicate')]
         public array $variants = [],
-        #[Assert\NotBlank(message: 'productType.required')]
-        #[Assert\Ulid(message: 'productType.invalid')]
-        public ?string $typeId = null,
+        #[Assert\NotBlank(message: 'category.required')]
+        #[Assert\Ulid(message: 'category.invalid')]
+        public ?string $categoryId = null,
         #[Assert\PositiveOrZero(message: 'product.lowStock.negative')]
         public int $lowStockThreshold = ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD,
         #[Assert\Length(max: Reference::MAX_LENGTH, maxMessage: 'product.reference.tooLong')]

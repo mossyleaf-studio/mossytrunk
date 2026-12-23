@@ -49,7 +49,7 @@ final readonly class DoctrineDesignCollectionRepository implements DesignCollect
         /** @var list<Design> $designs */
         $designs = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('d', 'c', 'x')->from(Design::class, 'd'), 'd')
             ->join('d.collection', 'c')
-            ->join('d.declinations', 'x')
+            ->join('d.renditions', 'x')
             ->andWhere('x.productId IS NOT NULL')
             ->getQuery()
             ->getResult();
@@ -57,8 +57,8 @@ final readonly class DoctrineDesignCollectionRepository implements DesignCollect
         $byProduct = [];
         foreach ($designs as $design) {
             $collection = $design->collection();
-            foreach ($design->declinations() as $declination) {
-                $productId = $declination->productId();
+            foreach ($design->renditions() as $rendition) {
+                $productId = $rendition->productId();
                 if (null !== $collection && null !== $productId) {
                     $byProduct[(string) $productId] = $collection;
                 }

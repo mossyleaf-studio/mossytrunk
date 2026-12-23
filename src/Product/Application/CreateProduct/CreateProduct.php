@@ -17,7 +17,7 @@ final readonly class CreateProduct
         public string $name,
         public int $sellingPriceCents,
         public array $variants = [],
-        public ?string $typeId = null,
+        public ?string $categoryId = null,
         public int $lowStockThreshold = ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD,
         public ?string $reference = null,
         public array $channelPrices = [],

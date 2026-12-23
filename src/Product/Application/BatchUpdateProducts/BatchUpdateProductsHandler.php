@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Product\Application\BatchUpdateProducts;
 
+use App\Product\Application\CategoryChoice;
 use App\Product\Application\OfferedVariants;
-use App\Product\Application\ProductTypeChoice;
 use App\Product\Domain\ProductRepository;
 use App\Sales\Domain\SalesChannelRepository;
 use App\Shared\Application\Transaction;
@@ -18,7 +18,7 @@ final readonly class BatchUpdateProductsHandler
 {
     public function __construct(
         private ProductRepository $products,
-        private ProductTypeChoice $types,
+        private CategoryChoice $categories,
         private VariantStock $stock,
         private LowStockThresholds $thresholds,
         private SalesChannelRepository $channels,
@@ -30,12 +30,12 @@ final readonly class BatchUpdateProductsHandler
 
     public function __invoke(BatchUpdateProducts $command): int
     {
-        $type = $command->changeType ? $this->types->of($command->typeId) : null;
+        $category = $command->changeCategory ? $this->categories->of($command->categoryId) : null;
         $now = $this->clock->now();
         $selling = SellingRepricing::since($command->priceSinceDay, $now);
         $repricing = null === $command->channelPrice ? null : ChannelRepricing::of($command->channelPrice, $this->channels, $selling, $now);
 
-        $patch = new ProductBatchPatch($command, $type, $selling, $repricing, $this->offered);
+        $patch = new ProductBatchPatch($command, $category, $selling, $repricing, $this->offered);
         $products = $this->products->getMany(array_map(Ulid::fromString(...), array_values(array_unique($command->productIds))));
         foreach ($products as $product) {
             $patch->applyTo($product);

@@ -12,8 +12,8 @@ use App\Purchasing\Domain\SupplierOrder;
 use App\Purchasing\Domain\SupplierOrderLines;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
@@ -27,8 +27,8 @@ final class SupplierOrderLinesTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
-        $this->print = Product::create(TestWorkspace::get(), 'PRI', 'Print', Money::cents(1_500), TestProductType::get(), TestMoment::get());
+        $this->sticker = Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
+        $this->print = Product::create(TestWorkspace::get(), 'PRI', 'Print', Money::cents(1_500), TestCategory::get(), TestMoment::get());
         $this->order = SupplierOrder::place('CMF-1', Supplier::create(TestWorkspace::get(), 'Imprimerie du Lac', 'contact@lac.test'), new \DateTimeImmutable('2026-09-01'), [
             new PurchasedItem($this->sticker->sellable(null), 100, Money::cents(2_000)),
             new PurchasedItem($this->print->sellable(null), 20, Money::cents(1_000)),
@@ -45,7 +45,7 @@ final class SupplierOrderLinesTest extends TestCase
 
     public function testAMovedItemChangesTheLineThatListedIt(): void
     {
-        $flyer = Product::create(TestWorkspace::get(), 'FLY', 'Flyer', Money::cents(100), TestProductType::get(), TestMoment::get());
+        $flyer = Product::create(TestWorkspace::get(), 'FLY', 'Flyer', Money::cents(100), TestCategory::get(), TestMoment::get());
 
         $this->order->moveItem(new ItemKey($this->sticker->id(), null), $flyer->sellable(null));
 

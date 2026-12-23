@@ -11,7 +11,7 @@ use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Reporting\Application\ProductsReport\GetProductsReportHandler;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
@@ -32,9 +32,9 @@ final class ProductReportsTest extends KernelTestCase
     {
         self::actAsMemberOf();
         $container = self::getContainer();
-        $type = (string) $container->get(CreateProductTypeHandler::class)('Print')->id();
-        $this->print = self::createProduct('Forêt', 1_000, typeId: $type);
-        $this->sticker = self::createProduct('Mousse', 300, typeId: (string) $container->get(CreateProductTypeHandler::class)('Sticker')->id());
+        $category = (string) $container->get(CreateCategoryHandler::class)('Print')->id();
+        $this->print = self::createProduct('Forêt', 1_000, categoryId: $category);
+        $this->sticker = self::createProduct('Mousse', 300, categoryId: (string) $container->get(CreateCategoryHandler::class)('Sticker')->id());
         $container->get(RestockHandler::class)(new Restock($this->print, null, 10, 4_000));
         $container->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('2 prints pour 15 €', [DiscountRules::product($this->print, 2)], 'fixedPrice', 1_500, '2030-03-01', '2030-03-31'));
         $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-14')));

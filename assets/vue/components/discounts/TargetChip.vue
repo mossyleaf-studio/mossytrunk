@@ -4,21 +4,21 @@ import { useI18n } from 'vue-i18n';
 import { ChevronDown, Tag, X } from '@lucide/vue';
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import BaseSelect from '../ui/BaseSelect.vue';
-import TypeMark from '../ui/TypeMark.vue';
+import CategoryMark from '../ui/CategoryMark.vue';
 import VariantChoice from '../products/VariantChoice.vue';
 import { precisionOf, targetColor, targetLabel } from '../../composables/discountTargets.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },
-    types: { type: Array, required: true },
+    categories: { type: Array, required: true },
     invalid: { type: Boolean, default: false },
 });
 const target = defineModel({ type: Object, required: true });
 const emit = defineEmits(['remove']);
 const { t } = useI18n();
 
-const label = computed(() => targetLabel(target.value, props.types, props.products));
-const precision = computed(() => precisionOf(target.value, props.types, props.products));
+const label = computed(() => targetLabel(target.value, props.categories, props.products));
+const precision = computed(() => precisionOf(target.value, props.categories, props.products));
 const precisable = computed(() => precision.value.collections.length > 0 || precision.value.variants.length > 0);
 const collectionOptions = computed(() => [
     { value: '', label: t('discounts.form.allCollections') },
@@ -28,10 +28,10 @@ const collectionOptions = computed(() => [
 
 <template>
     <span :class="['target-chip', { 'target-chip--invalid': invalid }]">
-        <TypeMark v-if="target.kind === 'type'" :color="targetColor(target, types, products)" />
+        <CategoryMark v-if="target.kind === 'category'" :color="targetColor(target, categories, products)" />
         <Tag v-else class="target-chip__tag" size="0.875rem" aria-hidden="true" />
         <span class="target-chip__label">{{ label }}</span>
-        <span v-if="target.kind === 'type'" class="target-chip__kind">{{ t('discounts.form.type') }}</span>
+        <span v-if="target.kind === 'category'" class="target-chip__kind">{{ t('discounts.form.category') }}</span>
         <PopoverRoot v-if="precisable">
             <PopoverTrigger class="target-chip__button" :aria-label="t('discounts.form.refine', { label })">
                 <ChevronDown size="0.875rem" aria-hidden="true" />

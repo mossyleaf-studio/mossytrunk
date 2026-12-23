@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Product\Domain;
 
+use App\Product\Domain\Category;
 use App\Product\Domain\Exception\DuplicateVariant;
 use App\Product\Domain\Exception\ProductHasNoVariants;
 use App\Product\Domain\Exception\UnknownVariant;
 use App\Product\Domain\Exception\VariantChoiceMissing;
 use App\Product\Domain\Exception\VariantRequired;
-use App\Product\Domain\ProductType;
 use App\Product\Domain\ProductVariants;
 use App\Shared\Domain\Exception\EmptyVariant;
 use App\Tests\Support\TestWorkspace;
@@ -81,13 +81,13 @@ final class ProductVariantsTest extends TestCase
         self::assertTrue(ProductVariants::of([])->offers(null));
     }
 
-    public function testActiveVariantsLeaveOutTheOnesArchivedOnTheType(): void
+    public function testActiveVariantsLeaveOutTheOnesArchivedOnTheCategory(): void
     {
-        $type = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        $type->defineVariants(['A4', 'A3']);
-        $type->archiveVariants(['A3']);
+        $category = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        $category->defineVariants(['A4', 'A3']);
+        $category->archiveVariants(['A3']);
 
-        self::assertSame(['A4'], ProductVariants::of(['A4', 'A3'])->activeIn($type));
+        self::assertSame(['A4'], ProductVariants::of(['A4', 'A3'])->activeIn($category));
     }
 
     public function testChoosingAVariant(): void
@@ -106,14 +106,14 @@ final class ProductVariantsTest extends TestCase
         }
     }
 
-    public function testATypeWithVariantsNeedsOneChosen(): void
+    public function testACategoryWithVariantsNeedsOneChosen(): void
     {
-        $type = ProductType::create(TestWorkspace::get(), 'Print', 'PRI');
-        ProductVariants::of([])->assertChosenAmong($type, 'Forêt');
-        $type->defineVariants(['A4']);
-        ProductVariants::of(['A4'])->assertChosenAmong($type, 'Forêt');
+        $category = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        ProductVariants::of([])->assertChosenAmong($category, 'Forêt');
+        $category->defineVariants(['A4']);
+        ProductVariants::of(['A4'])->assertChosenAmong($category, 'Forêt');
 
         $this->expectException(VariantChoiceMissing::class);
-        ProductVariants::of([])->assertChosenAmong($type, 'Forêt');
+        ProductVariants::of([])->assertChosenAmong($category, 'Forêt');
     }
 }

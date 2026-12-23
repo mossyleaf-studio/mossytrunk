@@ -14,9 +14,9 @@ use App\Order\Application\ListOrders\ListOrdersHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Application\GetProduct\GetProductHandler;
 use App\Product\Application\ListProducts\ProductView;
 use App\Product\Domain\ProductKind;
@@ -110,7 +110,7 @@ final class PurchasingUseCasesTest extends KernelTestCase
     public function testSalesMadeBeforeAnyCostWasKnownTakeTheCostOfTheFirstPurchase(): void
     {
         $container = self::getContainer();
-        $badge = self::createProduct('Badge', 500, typeId: (string) $container->get(CreateProductTypeHandler::class)('Badge')->id());
+        $badge = self::createProduct('Badge', 500, categoryId: (string) $container->get(CreateCategoryHandler::class)('Badge')->id());
         $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-14')));
         $sold = (string) $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 12:00'), [new RequestedLine($badge, null, 3)]))->id();
         self::assertSame([0, 1], [$container->get(GetOrderHandler::class)($sold)->costOfGoods, $container->get(ListOrdersHandler::class)()[0]->unknownCosts]);
@@ -128,7 +128,7 @@ final class PurchasingUseCasesTest extends KernelTestCase
     public function testCorrectingAReceivedOrderRecostsTheOrdersThatTookItsUnits(): void
     {
         $container = self::getContainer();
-        $sleeve = (string) $container->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, typeId: (string) $container->get(CreateProductTypeHandler::class)('Pochette')->id(), kind: ProductKind::Supply));
+        $sleeve = (string) $container->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, categoryId: (string) $container->get(CreateCategoryHandler::class)('Pochette')->id(), kind: ProductKind::Supply));
         $container->get(OfferSuppliesHandler::class)((string) $container->get(SalesChannelRepository::class)->main()->id(), [$sleeve]);
         $orderId = $this->place([new PurchaseLine($sleeve, null, 1_000, 2_000), new PurchaseLine($this->sticker, null, 100, 2_000)]);
         $lines = $this->view($orderId)->lines;

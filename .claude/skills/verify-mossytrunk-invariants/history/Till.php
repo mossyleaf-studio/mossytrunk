@@ -16,7 +16,7 @@ use App\Order\Domain\OrderLine;
 use App\Order\Domain\OrderMerge;
 use App\Order\Domain\OrderSupply;
 use App\Product\Domain\Product;
-use App\Product\Domain\ProductType;
+use App\Product\Domain\Category;
 use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\ChannelCostKind;
@@ -51,12 +51,12 @@ final class Till
     public function __construct()
     {
         $this->workspace = Workspace::create('Atelier', new \DateTimeImmutable('2026-06-01 10:00'));
-        $type = ProductType::create($this->workspace, 'Divers', 'DIV');
+        $category = Category::create($this->workspace, 'Divers', 'DIV');
         $this->products = [
-            'sticker' => Product::create($this->workspace, 'STK', 'Sticker', Money::cents(399), $type, new \DateTimeImmutable('2026-06-01 10:00')),
-            'print' => Product::create($this->workspace, 'PRT', 'Print', Money::cents(1_000), $type, new \DateTimeImmutable('2026-06-01 10:00')),
-            'shirt' => Product::create($this->workspace, 'TSH', 'T-shirt', Money::cents(2_550), $type, new \DateTimeImmutable('2026-06-01 10:00')),
-            'sleeve' => Product::supply($this->workspace, 'SLV', 'Pochette', $type, new \DateTimeImmutable('2026-06-01 10:00')),
+            'sticker' => Product::create($this->workspace, 'STK', 'Sticker', Money::cents(399), $category, new \DateTimeImmutable('2026-06-01 10:00')),
+            'print' => Product::create($this->workspace, 'PRT', 'Print', Money::cents(1_000), $category, new \DateTimeImmutable('2026-06-01 10:00')),
+            'shirt' => Product::create($this->workspace, 'TSH', 'T-shirt', Money::cents(2_550), $category, new \DateTimeImmutable('2026-06-01 10:00')),
+            'sleeve' => Product::supply($this->workspace, 'SLV', 'Pochette', $category, new \DateTimeImmutable('2026-06-01 10:00')),
         ];
         $this->channel = SalesChannel::open($this->workspace, 'Boutique', new \DateTimeImmutable('2026-06-01 10:00'));
         $this->channel->offerSupplies([$this->products['sleeve']]);

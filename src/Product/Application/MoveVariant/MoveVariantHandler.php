@@ -64,7 +64,7 @@ final readonly class MoveVariantHandler
         if (!$target->hasVariants() && $this->orders->sells($target->id())) {
             throw new SoldWithoutVariant($target->displayName());
         }
-        $target->addVariant($target->type()->offerVariant($targetVariant));
+        $target->addVariant($target->category()->offerVariant($targetVariant));
     }
 
     private function retire(Product $source, ?string $variant, Product $target, SellableItem $to): void
@@ -81,7 +81,7 @@ final readonly class MoveVariantHandler
 
     private function newProductLike(Product $source, string $name): Product
     {
-        $product = $this->newProducts->create($name, $source->sellingPrice(), $source->type());
+        $product = $this->newProducts->create($name, $source->sellingPrice(), $source->category());
         $product->bought($source->buyingPrice());
 
         return $product;

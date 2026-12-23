@@ -164,7 +164,7 @@ test('event report details expenses, orders, URSSAF and the result', async ({ pa
     await expect(report.getByTestId('event-result')).toHaveText(/−10,48|-10,48/);
 
     const recap = report.getByTestId('order-recap');
-    await recap.getByText(mystery.type.name, { exact: true }).click();
+    await recap.getByText(mystery.category.name, { exact: true }).click();
     await expect(recap.locator('.order-recap__row', { hasText: mystery.name }).getByRole('img', { name: "Coût d'achat inconnu (0 €)" })).toBeVisible();
 
     await report.getByLabel('Afficher le détail des articles').uncheck();
@@ -178,11 +178,11 @@ test('event report details expenses, orders, URSSAF and the result', async ({ pa
     await expect(page.getByRole('row')).toHaveCount(4);
 });
 
-test('order recap groups sales by type, product and variant', async ({ page, request }) => {
-    const { createEvent, createProduct, createType } = await import('./support/api.js');
+test('order recap groups sales by category, product and variant', async ({ page, request }) => {
+    const { createEvent, createProduct, createCategory } = await import('./support/api.js');
     const event = await createEvent(request);
-    const printType = await createType(request, unique('Print'));
-    const foret = await createProduct(request, { name: 'Forêt', sellingPrice: 1_500, variants: ['A4', 'A3'], type: printType });
+    const printCategory = await createCategory(request, unique('Print'));
+    const foret = await createProduct(request, { name: 'Forêt', sellingPrice: 1_500, variants: ['A4', 'A3'], category: printCategory });
     const response = await request.post('/api/orders', {
         data: {
             placedAt: `${event.startDate}T11:00`,
@@ -196,7 +196,7 @@ test('order recap groups sales by type, product and variant', async ({ page, req
 
     await page.goto(`/events/${event.id}`);
     const recap = page.getByTestId('order-recap');
-    const group = recap.locator('.order-recap__group', { hasText: printType.name });
+    const group = recap.locator('.order-recap__group', { hasText: printCategory.name });
     await expect(group.locator('.order-recap__row--group')).toContainText('3 art.');
     await group.locator('.order-recap__row--group').click();
     const product = group.locator('.order-recap__product', { hasText: foret.displayName });

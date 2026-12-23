@@ -12,10 +12,10 @@ import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
-import TypeSelect from './TypeSelect.vue';
+import CategorySelect from './CategorySelect.vue';
 import VariantPicker from './VariantPicker.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { useProductTypes } from '../../composables/useProductTypes.ts';
+import { useCategories } from '../../composables/useCategories.ts';
 import { useReferenceSuggestion } from '../../composables/useReferenceSuggestion.ts';
 import { useSuggestion } from '../../composables/useSuggestion.ts';
 import { formatCents } from '../../composables/useMoney.ts';
@@ -32,10 +32,10 @@ const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
 
 const KINDS = ['article', 'supply'];
-const emptyForm = () => ({ kind: props.kind, typeId: '', name: '', reference: '', sellingPrice: null, variants: [], lowStockThreshold: 10, channelPrices: {} });
+const emptyForm = () => ({ kind: props.kind, categoryId: '', name: '', reference: '', sellingPrice: null, variants: [], lowStockThreshold: 10, channelPrices: {} });
 const fromProduct = (product) => ({
     kind: product.kind,
-    typeId: product.typeId ?? '',
+    categoryId: product.categoryId ?? '',
     name: product.name,
     reference: product.reference,
     sellingPrice: product.sellingPrice,
@@ -48,23 +48,23 @@ const { saving, errors, run } = useFormSubmit();
 
 const isEditing = computed(() => props.product !== null);
 const supply = computed(() => form.kind === 'supply');
-const { types, variantsOf, allVariantsOf, load: loadTypes } = useProductTypes();
+const { categories, variantsOf, allVariantsOf, load: loadCategories } = useCategories();
 const { suggestReference } = useReferenceSuggestion();
 const referenceSuggestion = useSuggestion(
     toRef(form, 'reference'),
-    () => [form.name, form.typeId],
-    ([name, typeId]) => suggestReference(name, typeId || null),
+    () => [form.name, form.categoryId],
+    ([name, categoryId]) => suggestReference(name, categoryId || null),
     { follow: props.product === null },
 );
 
-const type = computed(() => types.value.find((candidate) => candidate.id === form.typeId) ?? null);
-const displayName = computed(() => [type.value?.prefixesNames ? type.value.name : null, form.name.trim()].filter(Boolean).join(' '));
+const category = computed(() => categories.value.find((candidate) => candidate.id === form.categoryId) ?? null);
+const displayName = computed(() => [category.value?.prefixesNames ? category.value.name : null, form.name.trim()].filter(Boolean).join(' '));
 const otherChannels = computed(() => otherChannelsOf(props.channels));
 const mainChannel = computed(() => mainChannelOf(props.channels));
 const moreOpen = ref(false);
 const summary = defineModel('summary', { type: String, default: '' });
-watch(() => [displayName.value, type.value, form.variants.length], () => {
-    const name = displayName.value || type.value?.name || t('products.form.summaryUntyped');
+watch(() => [displayName.value, category.value, form.variants.length], () => {
+    const name = displayName.value || category.value?.name || t('products.form.summaryUncategorized');
     const count = form.variants.length;
     summary.value = `${name} · ${count ? t('products.form.summaryVariants', count) : t('products.form.summaryUnique')}`;
 }, { immediate: true });
@@ -78,18 +78,18 @@ watch(() => props.kind, (kind) => {
     if (!isEditing.value) form.kind = kind;
 });
 
-const offeredBy = (typeId, variant) => allVariantsOf(typeId).some((offered) => offered.toLowerCase() === variant.toLowerCase());
+const offeredBy = (categoryId, variant) => allVariantsOf(categoryId).some((offered) => offered.toLowerCase() === variant.toLowerCase());
 
-watch(() => form.typeId, (typeId, previous) => {
+watch(() => form.categoryId, (categoryId, previous) => {
     if (previous) {
-        form.variants = form.variants.filter((variant) => offeredBy(typeId, variant));
+        form.variants = form.variants.filter((variant) => offeredBy(categoryId, variant));
     }
 });
 
 function onSubmit() {
     return run(async () => {
         await props.submit({
-            typeId: form.typeId || null,
+            categoryId: form.categoryId || null,
             name: form.name,
             reference: form.reference.trim() === '' && !isEditing.value ? null : form.reference,
             kind: form.kind,
@@ -99,7 +99,7 @@ function onSubmit() {
             channelPrices: supply.value ? [] : otherChannels.value.map((channel) => ({ channelId: channel.id, price: form.channelPrices[channel.id] ?? null })),
         });
         emit('saved', displayName.value);
-        await loadTypes();
+        await loadCategories();
         if (!isEditing.value) {
             Object.assign(form, emptyForm());
             referenceSuggestion.reset(true);
@@ -123,8 +123,8 @@ useFormDirty(dirty, () => form);
                     </RadioGroupRoot>
                 </FormField>
                 <FormRow tracks="1 2">
-                    <FormField as="group" :label="t('products.form.type')" :error="errors.typeId">
-                        <TypeSelect v-model="form.typeId" />
+                    <FormField as="group" :label="t('products.form.category')" :error="errors.categoryId">
+                        <CategorySelect v-model="form.categoryId" />
                     </FormField>
                     <FormField :label="t('products.form.name')" :error="errors.name">
                         <input v-model="form.name" type="text" required :placeholder="t('products.form.namePlaceholder')">
@@ -155,7 +155,7 @@ useFormDirty(dirty, () => form);
                     </FormField>
                 </FormRow>
                 <FormField as="group" :label="t('products.form.variants')" :error="errors.variants">
-                    <VariantPicker v-model="form.variants" :options="variantsOf(form.typeId)" required :empty="form.typeId ? null : t('products.variantPicker.chooseTypeFirst')" />
+                    <VariantPicker v-model="form.variants" :options="variantsOf(form.categoryId)" required :empty="form.categoryId ? null : t('products.variantPicker.chooseCategoryFirst')" />
                 </FormField>
             </FormSection>
 

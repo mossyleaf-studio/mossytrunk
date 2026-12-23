@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Stock\Presentation\Api;
 
 use App\Identity\Infrastructure\Security\SecurityUser;
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -54,7 +54,7 @@ final class RestockApiTest extends WebTestCase
         $client->jsonRequest('GET', '/api/planning');
         self::assertFalse(Json::at(self::body($client), 'restocks', 0, 'ordered'));
 
-        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
         $orderId = self::created($client, '/api/supplier-orders', ['supplierId' => $supplierId, 'orderedOn' => '2026-09-01', 'lines' => [['productId' => $productId, 'quantity' => 10, 'totalPrice' => 200]]]);
         $client->jsonRequest('PUT', "/api/restocks/$restockId/supplier-order", ['supplierOrderId' => $orderId]);
         self::assertResponseStatusCodeSame(204);
@@ -93,7 +93,7 @@ final class RestockApiTest extends WebTestCase
         $client = self::signedInClient();
         $lake = self::created($client, '/api/suppliers', ['name' => 'Imprimerie du Lac']);
         $other = self::created($client, '/api/suppliers', ['name' => 'Papeterie']);
-        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
         $orderId = self::created($client, '/api/supplier-orders', ['supplierId' => $other, 'orderedOn' => '2026-09-01', 'lines' => [['productId' => $productId, 'quantity' => 10, 'totalPrice' => 200]]]);
         $restockId = self::created($client, '/api/restocks', ['supplierId' => $lake, 'eventId' => self::event($client), 'leadDays' => 3]);
 
@@ -107,7 +107,7 @@ final class RestockApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $supplierId = self::created($client, '/api/suppliers', ['name' => 'Imprimerie du Lac']);
-        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
         $restockId = self::created($client, '/api/restocks', ['supplierId' => $supplierId, 'eventId' => self::event($client), 'leadDays' => 3]);
 
         $orderId = self::created($client, '/api/supplier-orders', ['supplierId' => $supplierId, 'orderedOn' => '2026-09-01', 'restockId' => $restockId, 'lines' => [['productId' => $productId, 'quantity' => 10, 'totalPrice' => 200]]]);
@@ -122,7 +122,7 @@ final class RestockApiTest extends WebTestCase
         $client = self::signedInClient();
         $lake = self::created($client, '/api/suppliers', ['name' => 'Imprimerie du Lac']);
         $other = self::created($client, '/api/suppliers', ['name' => 'Papeterie']);
-        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client)]);
+        $productId = self::created($client, '/api/products', ['name' => 'Sticker', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client)]);
         $restockId = self::created($client, '/api/restocks', ['supplierId' => $lake, 'eventId' => self::event($client), 'leadDays' => 3]);
 
         $client->jsonRequest('POST', '/api/supplier-orders', ['supplierId' => $other, 'orderedOn' => '2026-09-01', 'restockId' => $restockId, 'lines' => [['productId' => $productId, 'quantity' => 10, 'totalPrice' => 200]]]);

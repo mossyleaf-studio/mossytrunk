@@ -88,9 +88,9 @@ final readonly class ProductVariants
     /**
      * @return list<string>
      */
-    public function activeIn(ProductType $type): array
+    public function activeIn(Category $category): array
     {
-        return array_values(array_filter($this->labels, static fn (string $label): bool => !$type->isVariantArchived($label)));
+        return array_values(array_filter($this->labels, static fn (string $label): bool => !$category->isVariantArchived($label)));
     }
 
     public function chosen(?string $choice, string $productName): ?string
@@ -104,10 +104,10 @@ final readonly class ProductVariants
             ? throw new VariantRequired($productName) : $this->named($choice) ?? throw new UnknownVariant($productName, $choice);
     }
 
-    public function assertChosenAmong(ProductType $type, string $productName): void
+    public function assertChosenAmong(Category $category, string $productName): void
     {
-        if ([] !== $type->variants() && !$this->any()) {
-            throw new VariantChoiceMissing($productName, $type->name());
+        if ([] !== $category->variants() && !$this->any()) {
+            throw new VariantChoiceMissing($productName, $category->name());
         }
     }
 }

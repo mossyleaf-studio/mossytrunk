@@ -7,7 +7,7 @@ namespace App\Tests\Functional\Integration\Application;
 use App\Integration\Application\ExternalSale;
 use App\Integration\Domain\ExternalItem;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\DeleteProduct\DeleteProductHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\MoveVariant\MoveVariant;
@@ -27,7 +27,7 @@ final class ImportSumUpItemsTest extends KernelTestCase
     public function testARenamedProductKeepsReceivingItsSumUpSales(): void
     {
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
-        $sticker = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker', variants: ['mat'])->id();
+        $sticker = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker', variants: ['mat'])->id();
         $product = self::createProduct('Black kitties Vase Sticker', 300, 0, ['mat'], $sticker);
         $this->sellZines('Black kitties Vase Sticker', 'TX-1');
         $this->import();

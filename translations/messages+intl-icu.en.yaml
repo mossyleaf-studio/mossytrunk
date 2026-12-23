@@ -46,7 +46,7 @@ export:
             card: 'Card'
             cash: 'Cash'
             mixed: 'Mixed'
-product_type:
+category:
     miscellaneous: 'Miscellaneous'
 services:
     website:

@@ -43,8 +43,8 @@
             "reason": "thrown by ExportOrdersHandler, a handler",
             "test": "tests/Functional/Accounting/Application/AccountingUseCasesTest.php"
         },
-        "GabaritInUse": {
-            "reason": "thrown by DeleteGabaritHandler, a handler",
+        "FormatInUse": {
+            "reason": "thrown by DeleteFormatHandler, a handler",
             "test": "tests/Functional/Design/Application/DesignUseCasesTest.php"
         },
         "NoEventOnOrderDate": {
@@ -79,9 +79,9 @@
             "reason": "thrown by MoveVariantHandler, a handler",
             "test": "tests/Functional/Product/Application/MoveVariantTest.php"
         },
-        "TypeStillUsed": {
-            "reason": "thrown by DeleteProductTypeHandler, a handler",
-            "test": "tests/Functional/Product/Application/DeleteProductTypeTest.php"
+        "CategoryStillUsed": {
+            "reason": "thrown by DeleteCategoryHandler, a handler",
+            "test": "tests/Functional/Product/Application/DeleteCategoryTest.php"
         },
         "VariantMovedOntoItself": {
             "reason": "thrown by MoveVariantHandler, a handler",
@@ -214,16 +214,16 @@
         },
         {
             "file": "src/Design/Domain/Design.php",
-            "props": ["declinations"],
+            "props": ["renditions"],
             "writers": ["__construct"],
-            "reason": "a design's declinations change only through Declinations, built per call over the mapped collection"
+            "reason": "a design's renditions change only through Renditions, built per call over the mapped collection"
         },
         {
-            "file": "src/Design/Domain/Declination.php",
+            "file": "src/Design/Domain/Rendition.php",
             "props": ["variants"],
             "writers": ["adjust", "renameVariant"],
             "mustCall": "variantSet",
-            "reason": "a declination's variants change only through ProductVariants, which refuses empty and duplicate labels"
+            "reason": "a rendition's variants change only through ProductVariants, which refuses empty and duplicate labels"
         },
         {
             "file": "src/Product/Domain/Product.php",
@@ -233,11 +233,11 @@
             "reason": "a product's variants change only through ProductVariants, which refuses empty and duplicate labels"
         },
         {
-            "file": "src/Product/Domain/ProductType.php",
+            "file": "src/Product/Domain/Category.php",
             "props": ["variants", "archivedVariants"],
             "writers": ["offerVariant", "defineVariants", "archiveVariants", "renameVariant"],
             "mustCall": "variantSet",
-            "reason": "a type's variants change only through TypeVariants, which refuses empty and duplicate labels and keeps the archived ones among the variants"
+            "reason": "a type's variants change only through CategoryVariants, which refuses empty and duplicate labels and keeps the archived ones among the variants"
         }
     ],
     "fileLimits": {
@@ -340,7 +340,7 @@
         "NotASupply": "the handler loads the offered products before offering them on the channel",
         "OnlyEligibleCollection": "the rule is built from the collections and products the handler loads",
         "OnlyEligibleProduct": "deleting a product checks the stored discount rules and aborts the whole deletion",
-        "OnlyEligibleType": "deleting a type checks the stored discount rules",
+        "OnlyEligibleCategory": "deleting a type checks the stored discount rules",
         "OrderAlreadyRefunded": "the handler checks it before the source, so a refunded website order keeps this refusal",
         "OrderOutsideEvent": "the handler loads the chosen event and checks the order date against it",
         "OrdersOutsidePeriod": "rescheduling an event counts its stored orders",
@@ -353,19 +353,19 @@
         "SupplierAlreadyExists": "the handler looks the name up among the suppliers of the workspace",
         "SupplierOrdersNotMergeable": "the refusal of a merge reaches the user translated",
         "SupplyNotOnChannel": "the handler loads the supplies the order's channel offers",
-        "TypeAlreadyExists": "the handlers look the name up at creation and at update",
-        "TypeCodeAlreadyUsed": "the handlers look the code up at creation and at update",
+        "CategoryAlreadyExists": "the handlers look the name up at creation and at update",
+        "CategoryCodeAlreadyUsed": "the handlers look the code up at creation and at update",
         "UnknownReferenceToken": "the preview checks the typed template before saving anything",
         "UnknownSalesService": "the handler checks the service against the registered connectors",
         "UnknownVariant": "moving a variant loads the product and refuses one it does not have",
         "VariantChoiceMissing": "a batch changing the type saves once the variant is added",
-        "VariantInUse": "the handler gathers the variants still used by products, gabarits and discounts",
+        "VariantInUse": "the handler gathers the variants still used by products, formats and discounts",
         "WorkspaceNameTaken": "sign-in looks the workspace up and a refusal changes no user"
     },
     "refusalOwners": {
         "CostLabelTooLong": 2,
         "DiscountNotValidOn": 2,
-        "DuplicateTypeVariant": 2,
+        "DuplicateCategoryVariant": 2,
         "DuplicateVariant": 3,
         "EmptyOrder": 2,
         "EmptyReference": 4,
@@ -388,7 +388,7 @@
         "SupplierOrderAlreadyReceived": 2,
         "UnknownProductChosen": 2,
         "UnknownReferenceToken": 2,
-        "UnknownTypeVariant": 3,
+        "UnknownCategoryVariant": 3,
         "UnknownVariant": 2,
         "VariantRequired": 3
     },
@@ -525,32 +525,32 @@
         },
         {
             "method": "offerVariant",
-            "allowed": ["src/Product/Application/*", "src/Product/Domain/ProductType.php", "tests/*"],
+            "allowed": ["src/Product/Application/*", "src/Product/Domain/Category.php", "tests/*"],
             "reason": "offering a variant to a type writes another aggregate than the product: do it in a Product use case before the product changes, so a refused change leaves nothing half done",
             "allowReasons": {
-                "src/Product/Domain/ProductType.php": "offerVariants calls it for each variant on the same type"
+                "src/Product/Domain/Category.php": "offerVariants calls it for each variant on the same type"
             }
         },
         {
             "method": "offerVariants",
             "allowed": [
                 "src/Product/Application/*",
-                "src/Design/Application/UpdateGabarit/UpdateGabaritHandler.php",
-                "src/Design/Application/CreateGabarit/CreateGabaritHandler.php",
+                "src/Design/Application/UpdateFormat/UpdateFormatHandler.php",
+                "src/Design/Application/CreateFormat/CreateFormatHandler.php",
                 "src/Design/Application/DesignProduct/DesignProductHandler.php",
                 "src/Design/Application/AttachProductToDesign/AttachProductToDesignHandler.php",
-                "src/Design/Application/AdjustDeclination/AdjustDeclinationHandler.php",
+                "src/Design/Application/AdjustRendition/AdjustRenditionHandler.php",
                 "fixtures/*",
                 "tests/*"
             ],
             "reason": "offering variants to a type writes another aggregate than the one a handler changes: do it in a use case before that change",
             "allowReasons": {
-                "src/Design/Application/UpdateGabarit/UpdateGabaritHandler.php": "the gabarit's variants are offered to its type before describe(), as #100 moved it out of Design",
-                "src/Design/Application/CreateGabarit/CreateGabaritHandler.php": "the gabarit's variants are offered to its type before it is created",
-                "src/Design/Application/DesignProduct/DesignProductHandler.php": "the product's variants are offered to the gabarit's type before the design adopts them",
-                "src/Design/Application/AttachProductToDesign/AttachProductToDesignHandler.php": "the product's variants are offered to the gabarit's type before the design adopts them",
-                "src/Design/Application/AdjustDeclination/AdjustDeclinationHandler.php": "the declination's variants are offered to the gabarit's type before they are set",
-                "fixtures/*": "mock data builds products and gabarits outside any use case"
+                "src/Design/Application/UpdateFormat/UpdateFormatHandler.php": "the format's variants are offered to its type before describe(), as #100 moved it out of Design",
+                "src/Design/Application/CreateFormat/CreateFormatHandler.php": "the format's variants are offered to its type before it is created",
+                "src/Design/Application/DesignProduct/DesignProductHandler.php": "the product's variants are offered to the format's type before the design adopts them",
+                "src/Design/Application/AttachProductToDesign/AttachProductToDesignHandler.php": "the product's variants are offered to the format's type before the design adopts them",
+                "src/Design/Application/AdjustRendition/AdjustRenditionHandler.php": "the rendition's variants are offered to the format's type before they are set",
+                "fixtures/*": "mock data builds products and formats outside any use case"
             }
         },
         {
@@ -601,9 +601,9 @@
         {
             "method": "linkProduct",
             "allowed": ["src/Design/Domain/Design.php", "tests/*"],
-            "reason": "a declination records its product only through Design::produced, so the design decides when a declination is produced and a produced one is never linked again",
+            "reason": "a rendition records its product only through Design::produced, so the design decides when a rendition is produced and a produced one is never linked again",
             "allowReasons": {
-                "src/Design/Domain/Design.php": "produced() is the only caller of Declination::linkProduct"
+                "src/Design/Domain/Design.php": "produced() is the only caller of Rendition::linkProduct"
             }
         }
     ],
@@ -760,7 +760,7 @@
                 "assets/vue/components/orders/OrderMargin.vue",
                 "assets/vue/components/reports/ProductSheet.vue",
                 "assets/vue/components/settings/ServiceForm.vue",
-                "assets/vue/components/products/TypeVariantsEditor.vue",
+                "assets/vue/components/products/CategoryVariantsEditor.vue",
                 "assets/vue/components/ui/SelectionBar.vue"
             ],
             "allowReasons": {
@@ -769,7 +769,7 @@
                 "assets/vue/components/orders/OrderMargin.vue": "the postage of the page's one order, not a row action",
                 "assets/vue/components/reports/ProductSheet.vue": "closes the sheet, not a row action",
                 "assets/vue/components/settings/ServiceForm.vue": "copies the callback URL, not a row action",
-                "assets/vue/components/products/TypeVariantsEditor.vue": "form editor controls, restyled with the forms"
+                "assets/vue/components/products/CategoryVariantsEditor.vue": "form editor controls, restyled with the forms"
             }
         },
         {
@@ -818,7 +818,7 @@
                 "src/Accounting/Application/GetUrssafOverview/GetUrssafOverviewHandler.php",
                 "src/Commission/Application/ListCustomers/ListCustomersHandler.php",
                 "src/Design/Application/ListDesigns/ListDesignsHandler.php",
-                "src/Design/Application/ListGabarits/ListGabaritsHandler.php",
+                "src/Design/Application/ListFormats/ListFormatsHandler.php",
                 "src/Discount/Application/ListDiscountRules/ListDiscountRulesHandler.php",
                 "src/Discount/Application/ListDiscountRules/RuleTargetNames.php",
                 "src/Event/Application/GetEvent/GetEventHandler.php",
@@ -830,8 +830,8 @@
                 "src/Order/Application/ListMergeCandidates/ListMergeCandidatesHandler.php",
                 "src/Order/Application/OrderPricing.php",
                 "src/Planning/Application/GetPlanning/GetPlanningHandler.php",
-                "src/Product/Application/CreateProductType/ProductTypeCreator.php",
-                "src/Product/Application/ListProductTypes/ListProductTypesHandler.php",
+                "src/Product/Application/CreateCategory/CategoryCreator.php",
+                "src/Product/Application/ListCategories/ListCategoriesHandler.php",
                 "src/Purchasing/Application/ListSupplierOrders/ListSupplierOrdersHandler.php",
                 "src/Purchasing/Application/ListSuppliers/ListSuppliersHandler.php",
                 "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php",
@@ -842,9 +842,9 @@
             "allowReasons": {
                 "src/Accounting/Application/GetUrssafOverview/GetUrssafOverviewHandler.php": "reads the workspace's URSSAF declarations, one per period: a small per-workspace table",
                 "src/Design/Application/ListDesigns/ListDesignsHandler.php": "lists every design and collection of the workspace for the designs page",
-                "src/Design/Application/ListGabarits/ListGabaritsHandler.php": "lists the workspace's gabarits, a small setup table",
+                "src/Design/Application/ListFormats/ListFormatsHandler.php": "lists the workspace's formats, a small setup table",
                 "src/Discount/Application/ListDiscountRules/ListDiscountRulesHandler.php": "lists the workspace's discount rules, a small setup table",
-                "src/Discount/Application/ListDiscountRules/RuleTargetNames.php": "names the product types and collections the rules target: small setup tables",
+                "src/Discount/Application/ListDiscountRules/RuleTargetNames.php": "names the categories and collections the rules target: small setup tables",
                 "src/Event/Application/GetEvent/GetEventHandler.php": "an event's expense shares are spread across every event of the workspace",
                 "src/Reporting/Application/GetEventReport/GetEventReportHandler.php": "an event's expense shares are spread across every event of the workspace",
                 "src/Reporting/Application/GetSalesTarget/GetSalesTargetHandler.php": "the sales target is judged against every event of the workspace",
@@ -854,8 +854,8 @@
                 "src/Order/Application/ListMergeCandidates/ListMergeCandidatesHandler.php": "reads the workspace's sales channels, a handful of rows",
                 "src/Order/Application/OrderPricing.php": "prices an order against every discount rule of the workspace, a small setup table",
                 "src/Planning/Application/GetPlanning/GetPlanningHandler.php": "the planning lists every release of the workspace, past ones included (planning R8); its restocks are filtered in SQL",
-                "src/Product/Application/CreateProductType/ProductTypeCreator.php": "counts the types to pick the next palette colour: a few dozen rows at most",
-                "src/Product/Application/ListProductTypes/ListProductTypesHandler.php": "lists the workspace's product types, a small setup table",
+                "src/Product/Application/CreateCategory/CategoryCreator.php": "counts the types to pick the next palette colour: a few dozen rows at most",
+                "src/Product/Application/ListCategories/ListCategoriesHandler.php": "lists the workspace's categories, a small setup table",
                 "src/Purchasing/Application/ListSupplierOrders/ListSupplierOrdersHandler.php": "lists the workspace's supplier orders, a few dozen a year",
                 "src/Purchasing/Application/ListSuppliers/ListSuppliersHandler.php": "lists the workspace's suppliers, a small setup table",
                 "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": "the dashboard compares every event of the workspace",
@@ -883,7 +883,7 @@
                 "src/Stock/Application/TakeStockCheck/TakeStockCheckHandler.php"
             ],
             "allowReasons": {
-                "src/Design/Application/CreateDesign/CreateDesignHandler.php": "one gabarit lookup per gabarit picked for one design: a handful",
+                "src/Design/Application/CreateDesign/CreateDesignHandler.php": "one format lookup per format picked for one design: a handful",
                 "src/Integration/Application/ImportSales/SaleFees.php": "the call is a label formatter, not a query",
                 "src/Integration/Application/LinkExternalItem/LinkExternalItemHandler.php": "one product lookup per line of one external item: a handful",
                 "src/Order/Application/AddOrderSupplies/AddOrderSuppliesHandler.php": "one product lookup per supply added to one order: a handful",
@@ -944,7 +944,7 @@
                 "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineUserRepository.php": "a user is looked up by id, email or account id at sign-in, before any workspace is current",
                 "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineWorkspaceRepository.php": "workspaces are the scope itself and are looked up by id or name at sign-in",
                 "src/Identity/Infrastructure/Persistence/Doctrine/DoctrineWorkspaceSecretRepository.php": "filters on the workspace it is given, which is not always the current one (sign-in, invitations)",
-                "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignRepository.php": "usingType builds a subquery of ids; the outer designs() query is restricted to the workspace",
+                "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignRepository.php": "usingCategory builds a subquery of ids; the outer designs() query is restricted to the workspace",
                 "src/Discount/Infrastructure/Persistence/Doctrine/DoctrineDiscountRuleRepository.php": "targeting builds two subqueries of rule ids; the outer query is restricted to the workspace"
             }
         },
@@ -1124,7 +1124,7 @@
             "reason": "a raw SQL write skips the unit of work and every repository's workspace scope: write through the entities, or allow the file here with its reason",
             "allowReasons": {
                 "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php": "takes the workspace advisory lock, writes nothing",
-                "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php": "relabels seven tables in set-based statements inside the caller's transaction (the request's, through RenameTypeVariantHandler)"
+                "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php": "relabels seven tables in set-based statements inside the caller's transaction (the request's, through RenameCategoryVariantHandler)"
             }
         },
         {
@@ -1195,7 +1195,7 @@
             "pattern": "public function (?!__construct)\\w+\\([^)]*\\bstring \\$(?:reference|label)\\b",
             "reason": "a reference or a cost label crosses the Domain as a Reference or a CostLabel, which trim and refuse the empty and the too long: a raw string here is a lookup or free text that is not a reference",
             "allow": [
-                "src/Design/Domain/Declinations.php",
+                "src/Design/Domain/Renditions.php",
                 "src/Discount/Domain/DiscountConditions.php",
                 "src/Event/Domain/Event.php",
                 "src/Event/Domain/Expense.php",
@@ -1205,13 +1205,13 @@
                 "src/Planning/Domain/Release.php",
                 "src/Product/Domain/ProductRepository.php",
                 "src/Product/Domain/ProductVariants.php",
-                "src/Product/Domain/TypeVariants.php",
+                "src/Product/Domain/CategoryVariants.php",
                 "src/Reference/Domain/ReferencedItems.php",
                 "src/Sales/Domain/ChannelCost.php",
                 "src/Sales/Domain/SalesChannel.php"
             ],
             "allowReasons": {
-                "src/Design/Domain/Declinations.php": "a question about a variant label, nothing is stored",
+                "src/Design/Domain/Renditions.php": "a question about a variant label, nothing is stored",
                 "src/Discount/Domain/DiscountConditions.php": "a question about a variant label, nothing is stored",
                 "src/Event/Domain/Event.php": "an expense or donation label is free text of the organiser, trimmed and kept by Expense and Donation",
                 "src/Event/Domain/Expense.php": "an expense label is free text of the organiser, trimmed and required inside",
@@ -1221,7 +1221,7 @@
                 "src/Planning/Domain/Release.php": "ticks the step the user names, nothing is stored",
                 "src/Product/Domain/ProductRepository.php": "a lookup, nothing is stored",
                 "src/Product/Domain/ProductVariants.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
-                "src/Product/Domain/TypeVariants.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
+                "src/Product/Domain/CategoryVariants.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
                 "src/Reference/Domain/ReferencedItems.php": "a lookup, nothing is stored",
                 "src/Sales/Domain/ChannelCost.php": "the cost name typed by the user, trimmed and measured by CostLabel::of inside",
                 "src/Sales/Domain/SalesChannel.php": "the cost name typed by the user, handed to ChannelCost which measures it with CostLabel::of"
@@ -1256,8 +1256,8 @@
             "pattern": "\\((?:bool|int)\\)",
             "reason": "a DTO property already has the type it is used with, so \"false\" can never become true: declare the type on the DTO instead of casting",
             "allow": [
-                "src/Design/Presentation/Api/DeclinationPayload.php",
-                "src/Design/Presentation/Api/GabaritPayload.php",
+                "src/Design/Presentation/Api/RenditionPayload.php",
+                "src/Design/Presentation/Api/FormatPayload.php",
                 "src/Product/Presentation/Api/AmendSellingPriceController.php",
                 "src/Product/Presentation/Api/BatchChannelPricePayload.php",
                 "src/Product/Presentation/Api/CreateProductController.php",
@@ -1270,8 +1270,8 @@
                 "src/Stock/Presentation/Api/RestockPayload.php"
             ],
             "allowReasons": {
-                "src/Design/Presentation/Api/DeclinationPayload.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
-                "src/Design/Presentation/Api/GabaritPayload.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
+                "src/Design/Presentation/Api/RenditionPayload.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
+                "src/Design/Presentation/Api/FormatPayload.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
                 "src/Product/Presentation/Api/AmendSellingPriceController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
                 "src/Product/Presentation/Api/BatchChannelPricePayload.php": "converts a validated float to integer cents with round()",
                 "src/Product/Presentation/Api/CreateProductController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
@@ -1291,16 +1291,16 @@
             "pattern": "^\\s*public function (?:assert|ensure)\\w*\\(",
             "reason": "a check the caller must remember is a check somebody forgets: make it private and call it from the method that mutates, or from a domain service that wraps the mutation (EventScheduler, ChannelRemoval, DesignRemoval, SupplierOrderRemoval)",
             "allow": [
-                "src/Design/Domain/Declination.php",
-                "src/Design/Domain/Declinations.php",
+                "src/Design/Domain/Rendition.php",
+                "src/Design/Domain/Renditions.php",
                 "src/Discount/Domain/DiscountTrigger.php",
                 "src/Product/Domain/Product.php",
                 "src/Product/Domain/ProductVariants.php",
                 "src/Purchasing/Domain/SupplierOrderMerge.php"
             ],
             "allowReasons": {
-                "src/Design/Domain/Declination.php": "called by Design::validate() on each declination it owns: only the aggregate reaches a Declination, so a handler cannot skip it",
-                "src/Design/Domain/Declinations.php": "called by Design on the declination set it owns (assertDistinctNames before validating, assertNotDeclinedOn before declining or adopting): no handler holds a Declinations",
+                "src/Design/Domain/Rendition.php": "called by Design::validate() on each rendition it owns: only the aggregate reaches a Rendition, so a handler cannot skip it",
+                "src/Design/Domain/Renditions.php": "called by Design on the rendition set it owns (assertDistinctNames before validating, assertNotDeclinedOn before declining or adopting): no handler holds a Renditions",
                 "src/Discount/Domain/DiscountTrigger.php": "called by DiscountRule on the trigger it owns: no handler holds a DiscountTrigger",
                 "src/Product/Domain/Product.php": "the product handlers (create, update, batch update) still call assertVariantChosen before persisting: folding it into the mutating methods is not part of #161",
                 "src/Product/Domain/ProductVariants.php": "called by Product::assertVariantChosen on the variants it owns: no handler holds a ProductVariants",
@@ -1331,14 +1331,14 @@
             "reason": "a repeated row (__line, __row) lays its columns out on fixed tracks (rem, fr, minmax with a rem floor), never auto or content-sized ones, or the columns drift from one row to the next",
             "allow": [
                 "assets/vue/components/reporting/ResultBars.vue",
-                "assets/vue/components/products/ProductTypeList.vue",
+                "assets/vue/components/products/CategoryList.vue",
                 "assets/vue/components/designs/DesignRows.vue",
                 "assets/vue/components/reports/StockCover.vue",
                 "assets/vue/components/reports/SheetReceipt.vue"
             ],
             "allowReasons": {
                 "assets/vue/components/reporting/ResultBars.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
-                "assets/vue/components/products/ProductTypeList.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
+                "assets/vue/components/products/CategoryList.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
                 "assets/vue/components/designs/DesignRows.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
                 "assets/vue/components/reports/StockCover.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
                 "assets/vue/components/reports/SheetReceipt.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it"

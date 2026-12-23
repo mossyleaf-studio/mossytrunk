@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Product\Application\UpdateProduct;
 
+use App\Product\Application\CategoryChoice;
 use App\Product\Application\ChannelPricing;
-use App\Product\Application\ProductTypeChoice;
 use App\Product\Application\ReferenceAvailability;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Application\Transaction;
@@ -20,7 +20,7 @@ final readonly class UpdateProductHandler
 {
     public function __construct(
         private ProductRepository $products,
-        private ProductTypeChoice $types,
+        private CategoryChoice $categories,
         private ReferenceAvailability $availability,
         private VariantStock $stock,
         private LowStockThresholds $thresholds,
@@ -41,11 +41,11 @@ final readonly class UpdateProductHandler
         $product->rename($command->name);
         $product->prices()->reprice(Money::cents($command->sellingPriceCents), $this->clock->now());
         $this->channelPricing->assign($product, $command->channelPrices);
-        $type = $this->types->of($command->typeId);
-        $product->replaceVariants(array_map($type->offerVariant(...), $command->variants));
+        $category = $this->categories->of($command->categoryId);
+        $product->replaceVariants(array_map($category->offerVariant(...), $command->variants));
         $this->stock->followVariants($product);
         $this->thresholds->alertBelow([$product], $command->lowStockThreshold);
-        $product->classify($type);
+        $product->classify($category);
         $product->assertVariantChosen();
 
         $this->transaction->saveChanges();

@@ -104,7 +104,7 @@
             "minute": "Minute",
             "number": "Increasing number",
             "random": "Random code",
-            "type": "Type code",
+            "category": "Category code",
             "name": "Start of the name"
         },
         "columns": {

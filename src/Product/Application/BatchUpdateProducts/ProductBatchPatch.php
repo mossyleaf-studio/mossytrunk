@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Product\Application\BatchUpdateProducts;
 
 use App\Product\Application\OfferedVariants;
+use App\Product\Domain\Category;
 use App\Product\Domain\Product;
-use App\Product\Domain\ProductType;
 use App\Shared\Domain\Money;
 
 final readonly class ProductBatchPatch
 {
     public function __construct(
         private BatchUpdateProducts $command,
-        private ?ProductType $type,
+        private ?Category $category,
         private SellingRepricing $selling,
         private ?ChannelRepricing $repricing,
         private OfferedVariants $offered,
@@ -26,8 +26,8 @@ final readonly class ProductBatchPatch
             $this->selling->reprice($product, Money::cents($this->command->sellingPriceCents));
         }
         $this->repricing?->applyTo($product);
-        if (null !== $this->type) {
-            $this->offered->classify($product, $this->type);
+        if (null !== $this->category) {
+            $this->offered->classify($product, $this->category);
         }
         $this->changeVariants($product);
         $product->assertVariantChosen();

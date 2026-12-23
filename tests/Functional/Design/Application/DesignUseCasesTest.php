@@ -4,39 +4,39 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Design\Application;
 
-use App\Design\Application\AdjustDeclination\AdjustDeclination;
-use App\Design\Application\AdjustDeclination\AdjustDeclinationHandler;
+use App\Design\Application\AdjustRendition\AdjustRendition;
+use App\Design\Application\AdjustRendition\AdjustRenditionHandler;
 use App\Design\Application\AttachProductToDesign\AttachProductToDesignHandler;
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\CreateDesign\CreateDesignHandler;
-use App\Design\Application\CreateGabarit\CreateGabarit;
-use App\Design\Application\CreateGabarit\CreateGabaritHandler;
+use App\Design\Application\CreateFormat\CreateFormat;
+use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\DeclineDesign\DeclineDesignHandler;
-use App\Design\Application\DeleteGabarit\DeleteGabaritHandler;
+use App\Design\Application\DeleteFormat\DeleteFormatHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Design\Application\DesignView;
 use App\Design\Application\GetDesign\GetDesignHandler;
 use App\Design\Application\ListDesigns\ListDesignsHandler;
 use App\Design\Application\TickAdaptation\TickAdaptationHandler;
-use App\Design\Application\UpdateGabarit\UpdateGabarit;
-use App\Design\Application\UpdateGabarit\UpdateGabaritHandler;
+use App\Design\Application\UpdateFormat\UpdateFormat;
+use App\Design\Application\UpdateFormat\UpdateFormatHandler;
 use App\Design\Application\ValidateCollection\ValidateCollectionHandler;
 use App\Design\Application\ValidateDesign\ValidateDesignHandler;
-use App\Design\Application\WithdrawDeclination\WithdrawDeclinationHandler;
+use App\Design\Application\WithdrawRendition\WithdrawRenditionHandler;
 use App\Design\Application\WorkOnCollection\WorkOnCollectionHandler;
 use App\Design\Application\WorkOnDesign\WorkOnDesignHandler;
 use App\Design\Domain\DesignCollectionRepository;
 use App\Design\Domain\Exception\AdaptationsPending;
-use App\Design\Domain\Exception\GabaritInUse;
+use App\Design\Domain\Exception\FormatInUse;
 use App\Design\Domain\Exception\ProductAlreadyDesigned;
-use App\Design\Domain\GabaritRepository;
+use App\Design\Domain\FormatRepository;
 use App\Identity\Domain\User;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\GetProduct\GetProductHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
-use App\Product\Domain\ProductTypeRepository;
+use App\Product\Domain\CategoryRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -53,26 +53,26 @@ final class DesignUseCasesTest extends KernelTestCase
     protected function setUp(): void
     {
         $this->member = self::actAsMemberOf();
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        $createGabarit = self::getContainer()->get(CreateGabaritHandler::class);
-        $this->print = (string) $createGabarit(new CreateGabarit('Tirage 15×15', (string) $types('Print')->id(), 1_200, [], ['Recadrage carré']))->id();
-        $this->sticker = (string) $createGabarit(new CreateGabarit('Sticker brillant', (string) $types('Sticker')->id(), 400, ['5 cm', '8 cm']))->id();
+        $categories = self::getContainer()->get(CreateCategoryHandler::class);
+        $createFormat = self::getContainer()->get(CreateFormatHandler::class);
+        $this->print = (string) $createFormat(new CreateFormat('Tirage 15×15', (string) $categories('Print')->id(), 1_200, [], ['Recadrage carré']))->id();
+        $this->sticker = (string) $createFormat(new CreateFormat('Sticker brillant', (string) $categories('Sticker')->id(), 400, ['5 cm', '8 cm']))->id();
     }
 
-    public function testValidatingADesignCreatesOneProductPerDeclination(): void
+    public function testValidatingADesignCreatesOneProductPerRendition(): void
     {
         $designId = $this->design('Forêt');
         $design = $this->view($designId);
-        $print = $design->declinations[0];
+        $print = $design->renditions[0];
         self::getContainer()->get(TickAdaptationHandler::class)($designId, $print['id'], 'Recadrage carré', true);
-        self::getContainer()->get(AdjustDeclinationHandler::class)(new AdjustDeclination($designId, $design->declinations[1]['id'], 'Forêt', 450, ['8 cm']));
+        self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($designId, $design->renditions[1]['id'], 'Forêt', 450, ['8 cm']));
 
         self::assertSame(2, self::getContainer()->get(ValidateDesignHandler::class)($designId));
         $this->clear();
 
         $design = $this->view($designId);
         self::assertSame('validated', $design->status);
-        self::assertNotNull($design->declinations[0]['productId']);
+        self::assertNotNull($design->renditions[0]['productId']);
         $products = self::getContainer()->get(ListProductsHandler::class)();
         $sticker = array_values(array_filter($products, static fn (ProductView $product): bool => 'Sticker Forêt' === $product->displayName))[0];
         self::assertSame(450, $sticker->sellingPrice);
@@ -125,7 +125,7 @@ final class DesignUseCasesTest extends KernelTestCase
         self::assertFalse($board->collections[0]['current']);
     }
 
-    public function testAnExistingProductGetsItsDesignThenANewDeclination(): void
+    public function testAnExistingProductGetsItsDesignThenANewRendition(): void
     {
         $productId = self::createProduct('Héron', 400, 60, ['5 cm']);
         $designProduct = self::getContainer()->get(DesignProductHandler::class);
@@ -137,7 +137,7 @@ final class DesignUseCasesTest extends KernelTestCase
         self::assertSame('validated', $this->view($designId)->status);
 
         self::getContainer()->get(DeclineDesignHandler::class)($designId, $this->print);
-        $print = $this->view($designId)->declinations[1];
+        $print = $this->view($designId)->renditions[1];
         self::getContainer()->get(TickAdaptationHandler::class)($designId, $print['id'], 'Recadrage carré', true);
         self::assertSame(1, self::getContainer()->get(ValidateDesignHandler::class)($designId));
         $this->clear();
@@ -147,13 +147,13 @@ final class DesignUseCasesTest extends KernelTestCase
         $designProduct($productId, $this->print);
     }
 
-    public function testWithdrawingTheLastPendingDeclinationValidatesTheDesign(): void
+    public function testWithdrawingTheLastPendingRenditionValidatesTheDesign(): void
     {
         $productId = self::createProduct('Héron', 400, 60, ['5 cm']);
         $designId = (string) self::getContainer()->get(DesignProductHandler::class)($productId, $this->sticker);
-        $declinationId = (string) self::getContainer()->get(DeclineDesignHandler::class)($designId, $this->print);
+        $renditionId = (string) self::getContainer()->get(DeclineDesignHandler::class)($designId, $this->print);
 
-        self::getContainer()->get(WithdrawDeclinationHandler::class)($designId, $declinationId);
+        self::getContainer()->get(WithdrawRenditionHandler::class)($designId, $renditionId);
         $this->clear();
 
         $design = $this->view($designId);
@@ -172,7 +172,7 @@ final class DesignUseCasesTest extends KernelTestCase
         $this->clear();
 
         self::assertSame(['id' => $designId, 'name' => 'Mousse'], self::getContainer()->get(GetProductHandler::class)($productId)->design);
-        self::assertCount(2, $this->view($designId)->declinations);
+        self::assertCount(2, $this->view($designId)->renditions);
         $this->expectException(ProductAlreadyDesigned::class);
         $attach($productId, $designId, $this->sticker);
     }
@@ -198,42 +198,42 @@ final class DesignUseCasesTest extends KernelTestCase
         self::assertSame([null, null], $collections['Loutre']);
     }
 
-    public function testTheVariantsOfGabaritsAndDeclinationsAreOfferedOnTheirType(): void
+    public function testTheVariantsOfFormatsAndRenditionsAreOfferedOnTheirCategory(): void
     {
-        $gabarit = self::getContainer()->get(GabaritRepository::class)->get(Ulid::fromString($this->sticker));
-        $type = $gabarit->type();
+        $format = self::getContainer()->get(FormatRepository::class)->get(Ulid::fromString($this->sticker));
+        $category = $format->category();
         $designId = $this->design('Forêt');
-        $declination = $this->view($designId)->declinations[1]['id'];
+        $rendition = $this->view($designId)->renditions[1]['id'];
 
-        self::getContainer()->get(AdjustDeclinationHandler::class)(new AdjustDeclination($designId, $declination, 'Forêt', 450, ['8 CM', '12 cm']));
+        self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($designId, $rendition, 'Forêt', 450, ['8 CM', '12 cm']));
         $this->clear();
-        self::assertSame(['5 cm', '8 cm', '12 cm'], self::getContainer()->get(ProductTypeRepository::class)->get($type->id())->variants());
+        self::assertSame(['5 cm', '8 cm', '12 cm'], self::getContainer()->get(CategoryRepository::class)->get($category->id())->variants());
 
-        self::getContainer()->get(UpdateGabaritHandler::class)(new UpdateGabarit($this->sticker, 'Sticker brillant', (string) $type->id(), 400, ['5 cm', '20 cm']));
+        self::getContainer()->get(UpdateFormatHandler::class)(new UpdateFormat($this->sticker, 'Sticker brillant', (string) $category->id(), 400, ['5 cm', '20 cm']));
         $this->clear();
-        self::assertSame(['5 cm', '8 cm', '12 cm', '20 cm'], self::getContainer()->get(ProductTypeRepository::class)->get($type->id())->variants());
+        self::assertSame(['5 cm', '8 cm', '12 cm', '20 cm'], self::getContainer()->get(CategoryRepository::class)->get($category->id())->variants());
     }
 
     public function testTheCollectionsOfProductsAreOnlyThoseOfTheWorkspace(): void
     {
         self::actAsMemberOf('Autre atelier');
-        $type = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id();
-        $elsewhere = (string) Ulid::fromString(self::createProduct('Ailleurs', 400, typeId: $type, reference: 'ELSEWHERE-STICKER'));
-        $gabarit = (string) self::getContainer()->get(CreateGabaritHandler::class)(new CreateGabarit('Sticker 5 cm', $type, 400, [], []))->id();
-        self::getContainer()->get(DesignProductHandler::class)($elsewhere, $gabarit, (string) self::getContainer()->get(CreateCollectionHandler::class)('Ailleurs', null));
+        $category = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();
+        $elsewhere = (string) Ulid::fromString(self::createProduct('Ailleurs', 400, categoryId: $category, reference: 'ELSEWHERE-STICKER'));
+        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $category, 400, [], []))->id();
+        self::getContainer()->get(DesignProductHandler::class)($elsewhere, $format, (string) self::getContainer()->get(CreateCollectionHandler::class)('Ailleurs', null));
         self::assertArrayHasKey($elsewhere, self::getContainer()->get(DesignCollectionRepository::class)->byProduct());
         self::actAs($this->member);
 
         self::assertArrayNotHasKey($elsewhere, self::getContainer()->get(DesignCollectionRepository::class)->byProduct());
     }
 
-    public function testAGabaritADesignIsDeclinedOnCannotBeDeleted(): void
+    public function testAFormatADesignIsDeclinedOnCannotBeDeleted(): void
     {
         $this->design('Forêt');
 
-        $this->expectExceptionObject(new GabaritInUse('Tirage 15×15', 1));
+        $this->expectExceptionObject(new FormatInUse('Tirage 15×15', 1));
 
-        self::getContainer()->get(DeleteGabaritHandler::class)($this->print);
+        self::getContainer()->get(DeleteFormatHandler::class)($this->print);
     }
 
     private function design(string $name): string

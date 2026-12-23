@@ -32,14 +32,14 @@
         "cover": "orders"
     },
     "how": {
-        "limits": "Each product is compared with the products of its type. It sells well when its pace reaches {popular}% of its type's average pace. It earns well when its margin per unit reaches {profitable}% of its type's average margin per unit.",
-        "type": "{type}: average pace {average}, limit {limit}; average margin per unit {marginAverage}, limit {marginLimit}.",
+        "limits": "Each product is compared with the products of its category. It sells well when its pace reaches {popular}% of its category's average pace. It earns well when its margin per unit reaches {profitable}% of its category's average margin per unit.",
+        "category": "{category}: average pace {average}, limit {limit}; average margin per unit {marginAverage}, limit {marginLimit}.",
         "quadrant": "The quadrant crosses these two limits:",
         "verdictsIntro": "What each verdict means:",
         "verdicts": {
             "restock": "it sells well (pace above the limit, or class A) and its stock is out or low.",
             "discontinue": "no unit sold, or it sells little and is class C.",
-            "reprice": "it sells well but its margin per unit is under its type's limit.",
+            "reprice": "it sells well but its margin per unit is under its category's limit.",
             "watch": "it sells little and is class B.",
             "keep": "it sells well with a margin per unit above the limit, or it sells little but is class A; either way, its stock is enough.",
             "too_early": "under {enough} orders since it arrived, or under half of the period's {orders} orders: not judged yet."

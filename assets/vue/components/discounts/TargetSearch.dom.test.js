@@ -5,8 +5,8 @@ import TargetSearch from './TargetSearch.vue';
 
 vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
 
-const types = [{ id: 't1', name: 'Print', color: null, archived: false, variants: [], archivedVariants: [] }];
-const products = [{ id: 'p1', displayName: 'Print Forêt', typeName: 'Print', archived: false }];
+const categories = [{ id: 't1', name: 'Print', color: null, archived: false, variants: [], archivedVariants: [] }];
+const products = [{ id: 'p1', displayName: 'Print Forêt', categoryName: 'Print', archived: false }];
 
 let host;
 const targets = ref([]);
@@ -26,7 +26,7 @@ describe('TargetSearch', () => {
         host = document.createElement('div');
         document.body.append(host);
         const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
-        createApp({ render: () => h(TargetSearch, { modelValue: targets.value, 'onUpdate:modelValue': (value) => { targets.value = value; }, products, types, label: 'Cibles' }) }).use(i18n).mount(host);
+        createApp({ render: () => h(TargetSearch, { modelValue: targets.value, 'onUpdate:modelValue': (value) => { targets.value = value; }, products, categories, label: 'Cibles' }) }).use(i18n).mount(host);
         await settle();
         const input = host.querySelector('input');
         input.focus();
