@@ -53,7 +53,7 @@ final readonly class DesignVariants
         return array_values(array_filter($this->labels, fn (string $label): bool => null === VariantLabel::find($this->archived, $label)));
     }
 
-    public function find(string $label): ?string
+    private function find(string $label): ?string
     {
         return VariantLabel::find($this->labels, $label);
     }
