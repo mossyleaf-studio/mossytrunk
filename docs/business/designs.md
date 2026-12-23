@@ -32,7 +32,7 @@ Model: `src/Design/Domain/`. A collection or a design can get a release date or 
 | D12 | **Adding** a variant to a design offers it on all its products, with zero stock (a product that had no variant moves its stock to it). It can be unticked on a product that is not made in it | `AddDesignVariantHandler`, `OfferProductsVariant` | `DesignVariantsTest` |
 | D13 | **Renaming** a variant renames it on all the design's products and everywhere they appear, past orders included (as P22). The category keeps the old label when another of its products still has it | `RenameDesignVariantHandler`, `RenameProductsVariant` | `DesignVariantsTest` |
 | D14 | A variant can be **archived**: it stays on the products having it, history kept, but is no longer offered by the pickers, the catalogue export or a validation. It can be unarchived | `ArchiveDesignVariantHandler`, `Product::archiveVariant()` | `DesignVariantsTest`, `ProductTest` |
-| D15 | **Removing** a variant takes it off the design and its products. It is refused once it has been sold or stocked on one of them (archive it instead), and while a discount targets it on one of them | `RemoveDesignVariantHandler`, `WithdrawProductsVariant`, `VariantSoldOrStocked`, `VariantInUse` | `DesignVariantRemovalTest`, `DesignedVariantsTest` |
+| D15 | **Removing** a variant takes it off the design and its products. It is refused once it has been sold or stocked on one of them, or is on a supplier order, received or not (archive it instead), and while a discount targets it on one of them | `RemoveDesignVariantHandler`, `WithdrawProductsVariant`, `VariantHistory`, `VariantSoldOrStocked`, `VariantInUse` | `DesignVariantRemovalTest`, `DesignedVariantsTest` |
 
 ## Use cases & API
 

@@ -33,6 +33,7 @@ final readonly class CreateProductHandler
     {
         $category = $this->categories->of($command->categoryId);
 
+        $category->unarchiveVariants($command->variants);
         $variants = array_map($category->offerVariant(...), $command->variants);
 
         $product = match ($command->kind) {

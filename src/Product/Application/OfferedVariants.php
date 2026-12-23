@@ -38,6 +38,7 @@ final readonly class OfferedVariants
     public function replace(Product $product, Category $category, array $variants): void
     {
         $this->assertTickable([$product], $variants);
+        $category->unarchiveVariants(array_values(array_filter($variants, static fn (string $variant): bool => null === $product->variantNamed($variant))));
         $product->replaceVariants(array_map($category->offerVariant(...), $variants));
     }
 

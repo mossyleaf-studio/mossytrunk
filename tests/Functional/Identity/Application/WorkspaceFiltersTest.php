@@ -51,6 +51,7 @@ use App\Product\Domain\Category;
 use App\Product\Domain\Product;
 use App\Product\Infrastructure\Persistence\Doctrine\DoctrineCategoryRepository;
 use App\Product\Infrastructure\Persistence\Doctrine\DoctrineProductRepository;
+use App\Product\Infrastructure\Persistence\Doctrine\DoctrineVariantHistory;
 use App\Purchasing\Infrastructure\Persistence\Doctrine\DoctrineSupplierOrderRepository;
 use App\Purchasing\Infrastructure\Persistence\Doctrine\DoctrineSupplierRepository;
 use App\Reference\Domain\ReferenceKind;
@@ -234,6 +235,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrinePlanningSettingsRepository::current' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrinePlanningSettingsRepository::class)->current()];
         yield 'DoctrineReleaseRepository::ofDesign' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineReleaseRepository::class)->ofDesign(self::ulid($w('design')))];
         yield 'DoctrineProductRepository::ofCategory' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductRepository::class)->ofCategory(self::reference($c, Category::class, $w('category')))];
+        yield 'DoctrineVariantHistory::holds' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineVariantHistory::class)->holds([self::ulid($w('tinted'))], 'or')];
         yield 'DoctrineCategoryRepository::codeExists' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCategoryRepository::class)->codeExists($w('categoryCode'))];
         yield 'DoctrineReferenceFormatRepository::of' => ['owner', static fn (ContainerInterface $c): mixed => 'A-{number}' === $c->get(DoctrineReferenceFormatRepository::class)->of(ReferenceKind::Order)->template()->value];
         yield 'DoctrineReferenceFormatRepository::shown' => ['sql', static fn (ContainerInterface $c): mixed => 'A-{number}' === $c->get(DoctrineReferenceFormatRepository::class)->shown(ReferenceKind::Order)->template()->value];

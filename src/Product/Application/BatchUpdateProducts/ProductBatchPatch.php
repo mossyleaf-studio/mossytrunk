@@ -39,6 +39,7 @@ final readonly class ProductBatchPatch
         }
         foreach ($this->command->addVariants as $variant) {
             if (null === $product->variantNamed(trim($variant))) {
+                $product->category()->unarchiveVariants([$variant]);
                 $this->offered->add($product, $variant);
             }
         }

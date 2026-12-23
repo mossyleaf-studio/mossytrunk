@@ -63,4 +63,27 @@ describe('CategoryVariantsEditor saving at once', () => {
         expect(host.textContent).toContain('Sold');
         expect(rows()).toEqual(['Vert', 'Rouge']);
     });
+
+    it('keeps a variant typed while the previous one is saving', async () => {
+        let done;
+        const persistAdd = vi.fn(() => new Promise((resolve) => { done = resolve; }));
+        await mount({ persistAdd });
+
+        await add('Bleu');
+        await add('Jaune');
+
+        expect(persistAdd.mock.calls).toEqual([['Bleu']]);
+        done();
+        await settle();
+        expect(host.querySelector('.category-variants__new input').value).toBe('Jaune');
+    });
+
+    it('gives back the typed variant when it could not be saved', async () => {
+        await mount({ persistAdd: async () => { throw new Error('Offline'); } });
+
+        await add('Bleu');
+
+        expect(host.textContent).toContain('Offline');
+        expect(host.querySelector('.category-variants__new input').value).toBe('Bleu');
+    });
 });

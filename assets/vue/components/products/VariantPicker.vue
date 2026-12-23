@@ -13,7 +13,7 @@ const selected = defineModel({ type: Array, required: true });
 const { t } = useI18n();
 
 const choices = computed(() => [
-    ...props.options,
+    ...props.options.map((option) => selected.value.find((label) => sameVariant(label, option)) ?? option),
     ...selected.value.filter((label) => !props.options.some((option) => sameVariant(option, label))),
 ]);
 

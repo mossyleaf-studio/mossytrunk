@@ -119,6 +119,8 @@ trait ArrangesAtelierA
         $supplierOrder = (string) $container->get(PlaceSupplierOrderHandler::class)(new SupplierOrderDraft($supplier, new \DateTimeImmutable('2030-03-01'), [new PurchaseLine($product, null, 10, 300)], restockId: $restock));
         $lines = $container->get(GetSupplierOrderHandler::class)($supplierOrder)->lines;
         $container->get(ReceiveSupplierOrderHandler::class)($supplierOrder, [$lines[0]['id'] => 10]);
+        $tinted = self::createProduct('Genêt', 900, variants: ['Or'], categoryId: (string) $category->id());
+        $container->get(RestockHandler::class)(new Restock($tinted, 'Or', 1, 100));
         $container->get(DeclarePeriodHandler::class)('2026-07');
         $container->get(DeclareArtistAuthorYearHandler::class)(2025);
         $container->get(ChangeReferenceFormatHandler::class)(new ChangeReferenceFormat(ReferenceKind::Order, 'A-{number}', false));
@@ -157,7 +159,7 @@ trait ArrangesAtelierA
             'item' => (string) $unlinked->id(),
             'connection' => (string) $connection->id(),
             'declined' => Ulid::fromString($declined)->toBase32(),
-        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'format', 'customer', 'commission', 'invoiced'));
+        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'tinted', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'format', 'customer', 'commission', 'invoiced'));
     }
 
     /**

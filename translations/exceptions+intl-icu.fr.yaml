@@ -149,7 +149,7 @@ planning:
 product:
     category_still_used: 'La catégorie « {category} » est encore utilisée par {products, plural, =0 {aucun produit} one {# produit} other {# produits}} et {formats, plural, =0 {aucun format} one {# format} other {# formats}} : changez leur catégorie, ou archivez-la plutôt.'
     variant_not_in_design: '« {variant} » n''est pas une variante du design « {design} » : ajoutez-la d''abord au design.'
-    variant_sold_or_stocked: 'La variante « {variant} » a déjà été vendue ou mise en réserve : archivez-la plutôt.'
+    variant_sold_or_stocked: 'La variante « {variant} » a déjà été vendue, commandée ou mise en réserve : archivez-la plutôt.'
     unknown_category_variant: '« {variant} » n''est pas une variante de la catégorie « {category} ».'
     duplicate_category_variant: 'La variante « {variant} » existe déjà pour cette catégorie.'
     variant_in_use: 'La variante « {variant} » est encore utilisée par des produits, formats ou remises : retirez-la d''abord de ceux-ci.'

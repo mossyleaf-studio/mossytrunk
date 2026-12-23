@@ -26,6 +26,7 @@ final readonly class OfferProductsVariant
         $products = array_values($this->products->findByIds($productIds));
         foreach ($products as $product) {
             if (null === $product->variantNamed($variant)) {
+                $product->category()->unarchiveVariants([$variant]);
                 $this->offered->add($product, $variant);
             }
             $product->archiveVariant($variant, false);

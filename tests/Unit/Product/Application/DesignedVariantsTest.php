@@ -12,6 +12,7 @@ use App\Discount\Application\DiscountTargetUpkeep;
 use App\Discount\Domain\DiscountRuleRepository;
 use App\Order\Domain\OrderRepository;
 use App\Product\Application\OfferedVariants;
+use App\Product\Application\Variants\VariantHistory;
 use App\Product\Application\Variants\WithdrawProductsVariant;
 use App\Product\Domain\Exception\VariantNotInDesign;
 use App\Product\Domain\Exception\VariantSoldOrStocked;
@@ -21,7 +22,6 @@ use App\Shared\Domain\Money;
 use App\Stock\Application\MovedTakings;
 use App\Stock\Application\VariantStock;
 use App\Stock\Domain\StockCheckRepository;
-use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockRepository;
 use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestCategory;
@@ -45,18 +45,18 @@ final class DesignedVariantsTest extends TestCase
         DomainExceptions::assertThrown(new VariantNotInDesign('Bleu', 'Forêt'), static fn () => $offered->assertTickable([$product], [' Bleu ']));
     }
 
-    public function testAStockedVariantIsNotWithdrawn(): void
+    public function testAVariantWithAHistoryIsNotWithdrawn(): void
     {
         $product = $this->product();
         $products = self::createStub(ProductRepository::class);
         $products->method('findByIds')->willReturn([(string) $product->id() => $product]);
+        $history = self::createStub(VariantHistory::class);
+        $history->method('holds')->willReturn(true);
         $stock = self::createStub(StockRepository::class);
-        $stock->method('ofProduct')->willReturn([StockItem::open($product, 'Vert')]);
         $checks = self::createStub(StockCheckRepository::class);
         $withdraw = new WithdrawProductsVariant(
             $products,
-            self::createStub(OrderRepository::class),
-            $stock,
+            $history,
             new DiscountTargetUpkeep(self::createStub(DiscountRuleRepository::class)),
             new VariantStock($stock, $checks, new MovedTakings($stock, self::createStub(OrderRepository::class))),
         );

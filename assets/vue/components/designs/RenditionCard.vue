@@ -107,7 +107,7 @@ async function onSubmit() {
 .rendition__product-link { font-size: var(--font-size-md); white-space: nowrap; }
 .rendition__becomes { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-top: var(--space-3); border-top: 0.0625rem solid var(--color-border); }
 .rendition__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); min-width: 0; margin: 0; }
-.rendition__muted { color: var(--color-muted); font-size: var(--font-size-md); }
+.rendition__muted { min-width: 0; overflow-wrap: anywhere; color: var(--color-muted); font-size: var(--font-size-md); }
 .rendition__name { overflow-wrap: anywhere; }
 .rendition__none { margin: 0; color: var(--color-subtle); font-size: var(--font-size-md); }
 .rendition__form { display: flex; flex-direction: column; gap: var(--space-4); }

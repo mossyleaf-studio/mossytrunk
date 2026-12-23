@@ -26,6 +26,11 @@ use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Product\Domain\Exception\VariantInUse;
 use App\Product\Domain\Exception\VariantSoldOrStocked;
+use App\Purchasing\Application\CreateSupplier\CreateSupplier;
+use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
+use App\Purchasing\Application\PlaceSupplierOrder\PlaceSupplierOrderHandler;
+use App\Purchasing\Application\PurchaseLine;
+use App\Purchasing\Application\SupplierOrderDraft;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
 use App\Tests\Support\ActsAsUser;
@@ -70,6 +75,27 @@ final class DesignVariantRemovalTest extends KernelTestCase
         $this->expectExceptionObject(new VariantSoldOrStocked('Rouge'));
 
         self::getContainer()->get(RemoveDesignVariantHandler::class)($design, 'Rouge');
+    }
+
+    public function testAVariantOnASupplierOrderIsNotRemoved(): void
+    {
+        $design = $this->validated('Renard', ['Vert', 'Rouge'], [$this->print]);
+        $supplier = (string) self::getContainer()->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie du Lac'))->id();
+        self::getContainer()->get(PlaceSupplierOrderHandler::class)(new SupplierOrderDraft($supplier, new \DateTimeImmutable('2030-03-01'), [new PurchaseLine($this->product('Print Renard')->id, 'Rouge', 20, 3_000)]));
+
+        $this->expectExceptionObject(new VariantSoldOrStocked('rouge'));
+
+        self::getContainer()->get(RemoveDesignVariantHandler::class)($design, 'rouge');
+    }
+
+    public function testAVariantOfADesignWithoutProductsIsRemoved(): void
+    {
+        $design = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Loutre', null, null, [], ['Vert', 'Rouge']));
+
+        self::getContainer()->get(RemoveDesignVariantHandler::class)($design, 'Rouge');
+        $this->clear();
+
+        self::assertSame(['Vert'], $this->view($design)->variants);
     }
 
     public function testASoldVariantIsNotRemovedEvenOnceUnticked(): void

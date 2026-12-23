@@ -31,10 +31,15 @@ const taken = (label, except = null) => variants.value.some((variant) => variant
 async function change(persist, apply) {
     error.value = null;
     if (!persist) apply();
-    else if (!(await run(persist))) error.value = saveErrors.value.save;
+    else if (!(await run(persist))) {
+        error.value = saveErrors.value.save;
+        return false;
+    }
+    return true;
 }
 
-function add() {
+async function add() {
+    if (saving.value) return;
     const label = draft.value.trim();
     draft.value = '';
     error.value = null;
@@ -43,9 +48,10 @@ function add() {
         error.value = t('products.categories.variants.duplicate', { variant: label });
         return;
     }
-    change(props.persistAdd && (() => props.persistAdd(label)), () => {
+    const added = await change(props.persistAdd && (() => props.persistAdd(label)), () => {
         variants.value = [...variants.value, label];
     });
+    if (!added && draft.value === '') draft.value = label;
 }
 
 function move(index, offset) {
@@ -165,7 +171,7 @@ async function confirmRenaming() {
 }
 
 .category-variants__row:first-child { border-top: none; }
-.category-variants__label { display: flex; flex: 1; align-items: center; gap: var(--space-2); color: var(--color-ink); }
+.category-variants__label { display: flex; flex: 1; align-items: center; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; color: var(--color-ink); }
 .category-variants__row--archived .category-variants__label { color: var(--color-muted); }
 .category-variants .category-variants__rename { flex: 1; min-height: 2rem; padding: var(--space-1) var(--space-2); }
 .category-variants__new { display: flex; align-items: center; gap: var(--space-2); }

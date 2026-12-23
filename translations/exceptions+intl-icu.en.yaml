@@ -149,7 +149,7 @@ planning:
 product:
     category_still_used: 'The category “{category}” is still used by {products, plural, =0 {no product} one {# product} other {# products}} and {formats, plural, =0 {no format} one {# format} other {# formats}}: change their category, or archive it instead.'
     variant_not_in_design: '“{variant}” is not a variant of the design “{design}”: add it to the design first.'
-    variant_sold_or_stocked: 'The variant “{variant}” has already been sold or stocked: archive it instead.'
+    variant_sold_or_stocked: 'The variant “{variant}” has already been sold, ordered or stocked: archive it instead.'
     unknown_category_variant: '“{variant}” is not a variant of the category “{category}”.'
     duplicate_category_variant: 'The variant “{variant}” already exists for this category.'
     variant_in_use: 'The variant “{variant}” is still used by products, formats or discounts: remove it from them first.'
