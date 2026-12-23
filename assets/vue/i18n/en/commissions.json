@@ -118,7 +118,7 @@
             "replaced": "Quote replaced.",
             "removed": "Quote deleted.",
             "generate": "Generate the quote",
-            "generateMessage": "The generated quote takes the place of the current one, which is erased.",
+            "generateMessage": "The generated quote takes the place of the current one, which is erased. If that one was generated here, its number is kept.",
             "issuedOn": "Quote date",
             "generated": "Quote generated."
         },

@@ -151,7 +151,10 @@ final class CommissionPdfApiTest extends WebTestCase
         self::generate($client, $id, 'quote');
         self::generate($client, $id, 'quote');
 
-        self::assertStringContainsString('Quote n° 0002', self::download($client, "/api/commissions/$id/documents/quote"));
+        self::assertStringContainsString('Quote n° 0001', self::download($client, "/api/commissions/$id/documents/quote"));
+        $other = self::commission($client, self::customer($client, 'private', 'Noa Petit'));
+        self::generate($client, $other, 'quote');
+        self::assertStringContainsString('Quote n° 0002', self::download($client, "/api/commissions/$other/documents/quote"));
         self::assertSame(['quote'], Json::array(self::commissionView($client, $id), 'documents'));
     }
 }
