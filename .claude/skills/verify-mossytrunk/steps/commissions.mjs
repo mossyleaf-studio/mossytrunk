@@ -128,21 +128,21 @@ export default async ({ page, shot, widths }) => {
     await camille.getByRole('button', { name: 'Enregistrer le client' }).click();
     await toast(/Client « Camille Roux » modifié\./);
     await page.getByRole('link', { name: 'Portrait de famille' }).click();
-    const confirmed = async (name) => {
+    const dated = async (name, label, shotName) => {
         await page.getByRole('button', { name }).click();
-        await page.getByRole('dialog', { name }).getByRole('group', { name: 'Date de la facture' }).first().waitFor();
-        await widths('invoice-date');
+        await page.getByRole('dialog', { name }).getByRole('group', { name: label }).first().waitFor();
+        await widths(shotName);
         await page.getByRole('dialog', { name }).getByRole('button', { name }).click();
     };
-    await page.getByRole('button', { name: 'Générer le devis' }).click();
+    await dated('Générer le devis', 'Date du devis', 'quote-date');
     await toast(/Devis généré\./);
-    await confirmed('Générer la facture');
+    await dated('Générer la facture', 'Date de la facture', 'invoice-date');
     await toast(/Facture générée\./);
     await widths('commission-generated');
     await page.getByRole('button', { name: 'Annuler le paiement' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler le paiement' }).click();
     await toast(/Paiement de .* annulé\./);
-    await confirmed('Remplacer la facture émise');
+    await dated('Remplacer la facture émise', 'Date de la facture', 'invoice-replace-date');
     await toast(/Facture générée\./);
     await widths('commission-replaced');
     const invoice = page.waitForEvent('download');

@@ -5,7 +5,9 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import FormModal from '../ui/FormModal.vue';
-import InvoiceForm from './InvoiceForm.vue';
+import DocumentDateForm from './DocumentDateForm.vue';
+import IssuedInvoiceDownload from './IssuedInvoiceDownload.vue';
+import IssuedInvoiceLabel from './IssuedInvoiceLabel.vue';
 import IssuedInvoices from './IssuedInvoices.vue';
 import { useCommissionDocuments } from '../../composables/useCommissionDocuments.ts';
 import { useMutation } from '../../composables/useMutation.ts';
@@ -34,21 +36,24 @@ async function picked(kind: DocumentKind, event: Event) {
     await run(() => attach(props.commissionId, kind, file), t(`commissions.documents.${kind}.${done}`));
 }
 
-const issued = (kind: DocumentKind) => kind === 'invoice' && props.invoices.length > 0;
-const onGenerate = (kind: DocumentKind) => run(() => generate(props.commissionId, kind), t(`commissions.documents.${kind}.generated`));
-const invoiceOpen = ref(false);
-const invoiceAction = computed(() => t(issued('invoice') ? 'commissions.documents.issued.replace' : 'commissions.documents.invoice.generate'));
+const latestFirst = computed(() => [...props.invoices].reverse());
+const latest = computed(() => latestFirst.value[0]);
+const issued = (kind: DocumentKind) => kind === 'invoice' && latest.value !== undefined;
+
+const generating = ref<DocumentKind | null>(null);
+const generationOpen = computed({ get: () => generating.value !== null, set: (open) => { if (!open) generating.value = null; } });
+const generateLabel = (kind: DocumentKind) => t(issued(kind) ? 'commissions.documents.issued.replace' : `commissions.documents.${kind}.generate`);
+const generateMessage = (kind: DocumentKind) => {
+    if (issued(kind)) return t('commissions.documents.issued.replaceMessage');
+    return kind === 'invoice' || props.documents.includes(kind) ? t(`commissions.documents.${kind}.generateMessage`) : undefined;
+};
+const generateOn = (kind: DocumentKind) => (issuedOn: string) => generate(props.commissionId, kind, issuedOn);
 const done = useSaved({ reload: () => props.reload() });
 
-async function onIssued() {
-    invoiceOpen.value = false;
-    await done(t('commissions.documents.invoice.generated'));
+async function onGenerated(kind: DocumentKind) {
+    generating.value = null;
+    await done(t(`commissions.documents.${kind}.generated`));
 }
-
-const stateOf = (kind: DocumentKind) => {
-    if (props.documents.includes(kind)) return 'commissions.documents.attached';
-    return issued(kind) ? 'commissions.documents.issued.state' : 'commissions.documents.missing';
-};
 
 const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, kind), t(`commissions.documents.${kind}.removed`));
 </script>
@@ -58,19 +63,14 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
         <ul class="commission-documents">
             <li v-for="kind in kinds" :key="kind" class="commission-documents__row">
                 <div class="commission-documents__body">
-                    <p class="commission-documents__name">{{ t(`commissions.documents.${kind}.name`) }}</p>
-                    <p class="commission-documents__state">{{ t(stateOf(kind)) }}</p>
+                    <IssuedInvoiceLabel v-if="issued(kind) && latest" :invoice="latest" />
+                    <p v-else class="commission-documents__name">{{ t(`commissions.documents.${kind}.name`) }}</p>
+                    <p v-if="documents.includes(kind)" class="commission-documents__state">{{ t('commissions.documents.attached') }}</p>
+                    <p v-else-if="!issued(kind)" class="commission-documents__state">{{ t('commissions.documents.missing') }}</p>
                 </div>
                 <div class="commission-documents__actions">
-                    <BaseButton v-if="kind === 'invoice' && !(paid && issued(kind))" variant="secondary" :disabled="busy" @click="invoiceOpen = true">{{ invoiceAction }}</BaseButton>
-                    <ConfirmButton
-                        v-else-if="kind === 'quote' && documents.includes(kind)"
-                        variant="secondary"
-                        :label="t('commissions.documents.quote.generate')"
-                        :message="t('commissions.documents.quote.generateMessage')"
-                        @confirm="onGenerate(kind)"
-                    />
-                    <BaseButton v-else-if="kind === 'quote'" variant="secondary" :disabled="busy" @click="onGenerate(kind)">{{ t('commissions.documents.quote.generate') }}</BaseButton>
+                    <BaseButton v-if="!(paid && issued(kind))" variant="secondary" :disabled="busy" @click="generating = kind">{{ generateLabel(kind) }}</BaseButton>
+                    <IssuedInvoiceDownload v-if="issued(kind) && latest" :commission-id="commissionId" :number="latest.number" />
                     <template v-if="documents.includes(kind)">
                         <BaseButton variant="secondary" :href="url(commissionId, kind)" download data-turbo="false">{{ t(`commissions.documents.${kind}.download`) }}</BaseButton>
                         <ConfirmButton
@@ -98,17 +98,18 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
                         @change="picked(kind, $event)"
                     >
                 </div>
-                <IssuedInvoices v-if="issued(kind)" class="commission-documents__issued" :commission-id="commissionId" :invoices="invoices" />
+                <IssuedInvoices v-if="kind === 'invoice' && latestFirst.length > 1" class="commission-documents__issued" :commission-id="commissionId" :invoices="latestFirst.slice(1)" />
             </li>
         </ul>
-        <FormModal v-model:open="invoiceOpen" size="sm" :title="invoiceAction">
-            <InvoiceForm
-                v-if="invoiceOpen"
-                :action="invoiceAction"
-                :message="t(issued('invoice') ? 'commissions.documents.issued.replaceMessage' : 'commissions.documents.invoice.generateMessage')"
-                :submit="(issuedOn) => generate(commissionId, 'invoice', issuedOn)"
-                @saved="onIssued"
-                @cancel="invoiceOpen = false"
+        <FormModal v-model:open="generationOpen" size="sm" :title="generating ? generateLabel(generating) : ''">
+            <DocumentDateForm
+                v-if="generating"
+                :label="t(`commissions.documents.${generating}.issuedOn`)"
+                :action="generateLabel(generating)"
+                :message="generateMessage(generating)"
+                :submit="generateOn(generating)"
+                @saved="onGenerated(generating)"
+                @cancel="generating = null"
             />
         </FormModal>
     </BaseCard>
@@ -119,6 +120,7 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
 .commission-documents__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); padding: var(--space-3) 0; border-top: 0.0625rem solid var(--color-border); }
 .commission-documents__row:first-child { border-top: none; padding-top: 0; }
 .commission-documents__row:last-child { padding-bottom: 0; }
+.commission-documents__body { flex: 1 1 8rem; }
 .commission-documents__name { margin: 0; font-weight: 600; }
 .commission-documents__state { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 .commission-documents__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }

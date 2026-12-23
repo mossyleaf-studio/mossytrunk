@@ -12,7 +12,7 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const { t } = useI18n();
 
-const props = defineProps<{ action: string; message: string; submit: (issuedOn: string) => Promise<unknown> }>();
+const props = defineProps<{ label: string; action: string; message?: string; submit: (issuedOn: string) => Promise<unknown> }>();
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 
 const form = reactive({ issuedOn: localDay() });
@@ -28,11 +28,11 @@ async function onSubmit() {
 </script>
 
 <template>
-    <form class="invoice-form" novalidate @submit.prevent="onSubmit">
+    <form class="document-date-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
-            <p class="invoice-form__message">{{ message }}</p>
-            <FormField as="group" :label="t('commissions.documents.invoice.issuedOn')" :error="errors.issuedOn">
+            <p v-if="message" class="document-date-form__message">{{ message }}</p>
+            <FormField as="group" :label="label" :error="errors.issuedOn">
                 <BaseDatePicker v-model="form.issuedOn" />
             </FormField>
             <FormActions sticky>
@@ -44,6 +44,6 @@ async function onSubmit() {
 </template>
 
 <style scoped>
-.invoice-form { display: flex; flex-direction: column; gap: var(--space-5); }
-.invoice-form__message { margin: 0; }
+.document-date-form { display: flex; flex-direction: column; gap: var(--space-5); }
+.document-date-form__message { margin: 0; }
 </style>

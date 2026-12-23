@@ -119,6 +119,7 @@
             "removed": "Devis supprimé.",
             "generate": "Générer le devis",
             "generateMessage": "Le devis généré prend la place du devis actuel, qui est effacé.",
+            "issuedOn": "Date du devis",
             "generated": "Devis généré."
         },
         "invoice": {
@@ -138,7 +139,6 @@
             "generated": "Facture générée."
         },
         "issued": {
-            "state": "Facture émise",
             "name": "Facture n° {number}",
             "replaces": "remplace la n° {number}",
             "download": "Télécharger la facture n° {number}",

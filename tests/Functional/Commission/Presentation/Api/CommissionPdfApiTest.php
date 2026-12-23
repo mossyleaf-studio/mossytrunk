@@ -93,6 +93,16 @@ final class CommissionPdfApiTest extends WebTestCase
         self::assertSame([41, 42], array_column(Json::array(self::commissionView($client, $id), 'invoices'), 'number'));
     }
 
+    public function testAQuoteCarriesTheChosenDate(): void
+    {
+        $client = self::ready();
+        $id = self::commission($client, self::customer($client, 'private', 'Camille Roux'));
+
+        self::generate($client, $id, 'quote', ['issuedOn' => '2026-03-13']);
+
+        self::assertStringContainsString('13.03.2026', self::download($client, "/api/commissions/$id/documents/quote"));
+    }
+
     public function testAnInvoiceCarriesTheChosenDateAndTheNextOneIsNotDatedEarlier(): void
     {
         $client = self::ready();
