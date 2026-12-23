@@ -17,6 +17,7 @@ UP_SERVICES ?= php database node oidc
 CI_SERVICES ?= php database oidc
 CHECKS ?= cs phpstan deptrac audit crap test-js
 CHECKS_AFTER ?=
+MUTATION ?=
 RULES_BEFORE ?=
 QA_BEFORE ?=
 QA_AFTER ?= :

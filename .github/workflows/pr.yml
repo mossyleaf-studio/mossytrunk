@@ -19,6 +19,7 @@ jobs:
       lint: ${{ steps.plan.outputs.lint }}
       test: ${{ steps.plan.outputs.test }}
       e2e: ${{ steps.plan.outputs.e2e }}
+      mutation: ${{ steps.plan.outputs.mutation }}
       jobs: ${{ steps.plan.outputs.jobs }}
     steps:
       - uses: actions/checkout@v7
@@ -170,9 +171,37 @@ jobs:
       - if: always()
         run: docker compose --profile e2e down --volumes
 
+  mutation:
+    name: Mutation
+    needs: [prepare, test]
+    if: ${{ !cancelled() && !failure() && needs.prepare.outputs.mutation == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - uses: ./.github/actions/dev-stack
+        with:
+          services: database oidc
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage
+          path: var/coverage
+
+      - run: make ci-deps ci-up
+
+      - run: make "$(make -s print-MUTATION)"
+        env:
+          MUTATION_BASE: HEAD^1
+
   gate:
     if: always()
-    needs: [prepare, attribution, rules, lint, test, e2e]
+    needs: [prepare, attribution, rules, lint, test, e2e, mutation]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
