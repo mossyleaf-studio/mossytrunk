@@ -25,6 +25,7 @@
             "src/Integration/Presentation/Api/PublishCatalogueController.php",
             "src/Integration/Presentation/Api/PublishReferencesController.php",
             "src/Integration/Presentation/Api/ReadCatalogueController.php",
+            "src/Planning/Presentation/Api/ListMossyDewProjectsController.php",
             "src/Integration/Presentation/Web/ServiceCallbackController.php",
             "src/Identity/Infrastructure/Console/GenerateEncryptionKeyCommand.php",
             "src/Integration/Infrastructure/Console/SettleChargeCommand.php",
@@ -96,7 +97,8 @@
         "OIDC_USERINFO_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
         "OIDC_LOGOUT_URL": "the image's .env (compiled by composer dump-env prod) points at accounts.mossyleaf.studio",
         "ASSETS_DIR": "defaults to build in config/services.yaml parameters; e2e and .env.test override it",
-        "GOTENBERG_URL": "the image's .env points at the gotenberg service of deploy/compose.yaml"
+        "GOTENBERG_URL": "the image's .env points at the gotenberg service of deploy/compose.yaml",
+        "MOSSYDEW_URL": "the image's .env (compiled by composer dump-env prod) points at mossydew.mossyleaf.studio"
     },
     "singleWriter": [
         {
@@ -474,6 +476,7 @@
                 "src/Identity/Application/SignIn/SignInHandler.php",
                 "src/Identity/Application/SignIn/JoinableWorkspace.php",
                 "src/Order/Infrastructure/Console/CoverRuleDiscountsCommand.php",
+                "src/Planning/Application/MossyDew/SyncRecord.php",
                 "tests/*"
             ],
             "reason": "AtomicChange::apply takes the workspace lock and a savepoint for a write that runs outside the request transaction or before the workspace is known: a use case inside a normal route saves through Transaction::saveChanges()",
@@ -485,7 +488,8 @@
                 "src/Integration/Application/TokenRotation.php": "a refreshed token must be saved under the lock even when the caller's transaction fails",
                 "src/Identity/Application/SignIn/SignInHandler.php": "nobody is signed in yet, so RequestWorkspaceLock took nothing: it locks the workspace the user joins or belongs to",
                 "src/Identity/Application/SignIn/JoinableWorkspace.php": "names a new workspace under the nil-id SIGN_IN_NAMING lock (#378, #380)",
-                "src/Order/Infrastructure/Console/CoverRuleDiscountsCommand.php": "a writing app command locks its workspace once it knows it, which ConsoleTransaction cannot do"
+                "src/Order/Infrastructure/Console/CoverRuleDiscountsCommand.php": "a writing app command locks its workspace once it knows it, which ConsoleTransaction cannot do",
+                "src/Planning/Application/MossyDew/SyncRecord.php": "the MossyDew sync runs after the response, outside the request transaction: each write takes the lock, never across a remote call"
             }
         },
         {
@@ -823,6 +827,7 @@
                 "src/Order/Application/ListMergeCandidates/ListMergeCandidatesHandler.php",
                 "src/Order/Application/OrderPricing.php",
                 "src/Planning/Application/GetPlanning/GetPlanningHandler.php",
+                "src/Planning/Application/MossyDew/DesiredTasks.php",
                 "src/Product/Application/CreateCategory/CategoryCreator.php",
                 "src/Product/Application/ListCategories/ListCategoriesHandler.php",
                 "src/Purchasing/Application/ListSupplierOrders/ListSupplierOrdersHandler.php",
@@ -846,6 +851,7 @@
                 "src/Order/Application/ListMergeCandidates/ListMergeCandidatesHandler.php": "reads the workspace's sales channels, a handful of rows",
                 "src/Order/Application/OrderPricing.php": "prices an order against every discount rule of the workspace, a small setup table",
                 "src/Planning/Application/GetPlanning/GetPlanningHandler.php": "the planning lists every release of the workspace, past ones included (planning R8); its restocks are filtered in SQL",
+                "src/Planning/Application/MossyDew/DesiredTasks.php": "every release step of the workspace is a task to keep up to date (planning R24)",
                 "src/Product/Application/CreateCategory/CategoryCreator.php": "counts the types to pick the next palette colour: a few dozen rows at most",
                 "src/Product/Application/ListCategories/ListCategoriesHandler.php": "lists the workspace's categories, a small setup table",
                 "src/Purchasing/Application/ListSupplierOrders/ListSupplierOrdersHandler.php": "lists the workspace's supplier orders, a few dozen a year",
@@ -1092,11 +1098,13 @@
             ],
             "allow": [
                 "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php",
-                "src/Integration/Infrastructure/Persistence/Doctrine/DbalPublicationLock.php"
+                "src/Integration/Infrastructure/Persistence/Doctrine/DbalPublicationLock.php",
+                "src/Planning/Infrastructure/Persistence/Doctrine/DbalSyncLock.php"
             ],
             "reason": "writes of a workspace are serialized by WorkspaceLock, taken by the request listener and by AtomicChange: a handler never takes a lock of its own",
             "allowReasons": {
                 "src/Integration/Infrastructure/Persistence/Doctrine/DbalPublicationLock.php": "a session lock that keeps two publications apart across their transactions and remote calls, without blocking the workspace's writes",
+                "src/Planning/Infrastructure/Persistence/Doctrine/DbalSyncLock.php": "session locks that keep one MossyDew sync running and one waiting per workspace, across its transactions and remote calls",
                 "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php": "the one place that takes the workspace's advisory lock"
             }
         },

@@ -14,6 +14,8 @@ interface ReleaseRepository
 
     public function get(Ulid $id): Release;
 
+    public function find(Ulid $id): ?Release;
+
     public function ofCollection(Ulid $collectionId): ?Release;
 
     public function ofDesign(Ulid $designId): ?Release;

@@ -9,7 +9,7 @@ use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
 
 #[ORM\Embeddable]
-final readonly class ReleaseSubject
+final class ReleaseSubject
 {
     private function __construct(
         #[ORM\Column(type: UlidType::NAME, unique: true, nullable: true)]

@@ -49,7 +49,10 @@ use App\Planning\Application\PlanDesignRelease\PlanDesignRelease;
 use App\Planning\Application\PlanDesignRelease\PlanDesignReleaseHandler;
 use App\Planning\Application\PlanRestock\PlanRestock;
 use App\Planning\Application\PlanRestock\PlanRestockHandler;
+use App\Planning\Domain\MossyDewLink;
 use App\Planning\Domain\PlannedStep;
+use App\Planning\Domain\SyncedTask;
+use App\Planning\Domain\TaskContent;
 use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
@@ -88,7 +91,7 @@ trait ArrangesAtelierA
 {
     private static function arrangeInAtelierA(): Arranged
     {
-        self::actAsMemberOf('Atelier A');
+        $member = self::actAsMemberOf('Atelier A')->id();
         $container = self::getContainer();
         $category = $container->get(CreateCategoryHandler::class)('Print');
         $product = self::createProduct('Forêt', 1_500, 400, categoryId: (string) $category->id(), reference: 'FOR');
@@ -140,6 +143,10 @@ trait ArrangesAtelierA
         $linked = ExternalItem::seen($workspace, 'etsy', ExternalItem::keyOf('L1', null), 'L1', 'Listing', null, TestMoment::get());
         $linked->link(new ItemKey(self::ulid($product), null));
         $unlinked = ExternalItem::seen($workspace, 'etsy', ExternalItem::keyOf('L2', null), 'L2', 'Other listing', null, TestMoment::get());
+        $mossyLink = MossyDewLink::of($workspace, $member, 'sealed');
+        $mossyLink->chooseProject('project');
+        $entityManager->persist($mossyLink);
+        $entityManager->persist(SyncedTask::of($mossyLink, self::ulid($release), 'Print', 't1', new TaskContent('Print', null, null, 'project', false)));
         $entityManager->persist($linked);
         $entityManager->persist($unlinked);
         $entityManager->flush();
@@ -151,6 +158,8 @@ trait ArrangesAtelierA
         $orderReference = $container->get(DoctrineOrderRepository::class)->get(self::ulid($order))->reference();
         $mainChannel = (string) $container->get(SalesChannelRepository::class)->main()->id();
         $entityManager->getConnection()->executeStatement('UPDATE "order" SET applied_discounts = ?::jsonb WHERE id = ?', [json_encode([['label' => '2 prints', 'ruleId' => $rule, 'amount' => 100]], \JSON_THROW_ON_ERROR), self::ulid($order)->toRfc4122()]);
+        $member = (string) $member;
+        $mossyLink = (string) $mossyLink->id();
         $entityManager->clear();
 
         return new Arranged([
@@ -159,7 +168,7 @@ trait ArrangesAtelierA
             'item' => (string) $unlinked->id(),
             'connection' => (string) $connection->id(),
             'declined' => Ulid::fromString($declined)->toBase32(),
-        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'customer', 'commission', 'invoiced'));
+        ] + compact('member', 'mossyLink', 'orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'customer', 'commission', 'invoiced'));
     }
 
     /**

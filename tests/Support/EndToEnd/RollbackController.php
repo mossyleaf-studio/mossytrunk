@@ -7,6 +7,7 @@ namespace App\Tests\Support\EndToEnd;
 use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
+use App\Planning\Infrastructure\MossyDew\FakeMossyDew;
 use App\Shared\Application\OwnTransaction;
 use App\Shared\Infrastructure\Github\FakeGithubReleases;
 use DAMA\DoctrineTestBundle\Doctrine\DBAL\StaticDriver;
@@ -22,6 +23,7 @@ final class RollbackController
         private readonly FakeEtsyGateway $etsy,
         private readonly FakeWebsiteGateway $website,
         private readonly FakeGithubReleases $releases,
+        private readonly FakeMossyDew $mossyDew,
     ) {
     }
 
@@ -31,6 +33,7 @@ final class RollbackController
         $this->etsy->reset();
         $this->website->reset();
         $this->releases->reset();
+        $this->mossyDew->reset();
         StaticDriver::rollBack();
         StaticDriver::beginTransaction();
 
