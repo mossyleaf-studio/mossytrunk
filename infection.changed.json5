@@ -1,0 +1,15 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": ["src"],
+        "excludes": ["Exception"]
+    },
+    "testFrameworkOptions": "--exclude-group=timing",
+    "timeout": 120,
+    "mutators": {
+        "@default": true
+    },
+    "logs": {
+        "json": "var/infection/changed.json"
+    }
+}

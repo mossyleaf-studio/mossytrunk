@@ -4,6 +4,8 @@
 declare(strict_types=1);
 
 $report = $argv[1] ?? 'var/infection/infection.json';
+$changedLines = 'changed' === ($argv[2] ?? null);
+$configuration = $changedLines ? 'infection.changed.json5' : 'infection.json5.dist';
 
 $log = json_decode((string) @file_get_contents($report), true);
 if (!is_array($log) || !isset($log['stats']['msi'])) {
@@ -12,36 +14,91 @@ if (!is_array($log) || !isset($log['stats']['msi'])) {
 }
 
 $config = json_decode((string) @file_get_contents('rules.json'), true);
-$ratchet = is_array($config) && is_array($config['mutationMsi'] ?? null) ? $config['mutationMsi'] : null;
-if (null === $ratchet) {
-    fwrite(STDERR, "rules.json is unreadable or has no mutationMsi: the folder ratchets cannot be checked.\n");
+$ratchet = $config['mutationMsi'] ?? null;
+$changedMsi = $config['mutationChangedMsi'] ?? null;
+if (!is_array($ratchet) || !is_int($changedMsi)) {
+    fwrite(STDERR, "rules.json is unreadable or has no mutationMsi and mutationChangedMsi: the mutants cannot be judged.\n");
     exit(2);
 }
 
-$detecting = ['killed', 'timeouted', 'errored', 'syntaxErrors', 'killedByStaticAnalysis'];
-$counting = [...$detecting, 'escaped', 'uncovered'];
+$timeout = json_decode((string) @file_get_contents($configuration), true)['timeout'] ?? null;
+if (!is_int($timeout)) {
+    fwrite(STDERR, "$configuration is unreadable or has no timeout.\n");
+    exit(2);
+}
+
+$caught = ['killed', 'errored', 'syntaxErrors', 'killedByStaticAnalysis'];
+$lists = [...$caught, 'timeouted', 'escaped', 'uncovered'];
+$sizes = array_map(static fn (string $list): int => count($log[$list] ?? []), array_combine($lists, $lists));
+$counted = array_sum($sizes);
+$overall = $counted > 0 ? ($counted - $sizes['escaped'] - $sizes['uncovered']) / $counted * 100 : 100.0;
+if ($counted > 0 && abs($overall - (float) $log['stats']['msi']) > 0.01) {
+    fwrite(STDERR, "the mutants do not add up to Infection's MSI: the report format changed\n");
+    exit(2);
+}
+
+$file = static fn (array $mutant): string => (string) preg_replace('#^.*?(?=src/)#', '', (string) $mutant['mutator']['originalFilePath']);
+$name = static fn (array $mutant): string => sprintf('%s:%d: %s', $file($mutant), $mutant['mutator']['originalStartLine'], $mutant['mutator']['mutatorName']);
+
+$finish = static function (array $problems, string $success): never {
+    echo implode("\n", $problems ?: [$success]), "\n";
+    exit([] === $problems ? 0 : 1);
+};
+
+$problems = [];
+$hung = [];
+foreach ($log['timeouted'] ?? [] as $mutant) {
+    if ('' !== trim((string) ($config['mutationTimeouts'][$file($mutant)][$mutant['mutator']['mutatorName']] ?? ''))) {
+        $log['killed'][] = $mutant;
+        continue;
+    }
+    $tests = sys_get_temp_dir().'/infection/phpunitConfiguration.'.$mutant['id'].'.infection.xml';
+    $code = 124;
+    if (is_file($tests)) {
+        exec(sprintf('TEST_TOKEN=1 timeout %d %s vendor/bin/phpunit --exclude-group=timing --configuration=%s >/dev/null 2>&1', $timeout, escapeshellarg(\PHP_BINARY), escapeshellarg($tests)), result_code: $code);
+    }
+    if (124 === $code) {
+        $hung[] = $mutant;
+        $problems[] = $name($mutant).' timed out twice, so no test is known to catch it: make a test fail on it, or give its reason in mutationTimeouts of rules.json (an infinite loop is one)';
+    } else {
+        echo $name($mutant), ' timed out, then its tests ', 0 === $code ? 'passed' : 'failed', " when run again alone\n";
+        $log[0 === $code ? 'escaped' : 'killed'][] = $mutant;
+    }
+}
+$log['timeouted'] = $hung;
+
+if ($changedLines) {
+    foreach (['escaped' => 'its tests still pass', 'uncovered' => 'no test runs this line', 'timeouted' => 'timed out twice'] as $list => $why) {
+        foreach ($log[$list] ?? [] as $mutant) {
+            printf("%s (%s)\n%s\n\n", $name($mutant), $why, $mutant['diff']);
+        }
+    }
+    $escaped = count($log['escaped'] ?? []);
+    $uncovered = count($log['uncovered'] ?? []);
+    $allowed = max(1, intdiv($counted * (100 - $changedMsi), 100));
+    if ($uncovered > 0) {
+        $problems[] = "$uncovered mutants sit on changed lines that no test runs: none is allowed";
+    }
+    if ($escaped > $allowed) {
+        $problems[] = "$escaped mutants escaped, $allowed allowed (one, or ".(100 - $changedMsi)."% of the $counted mutants: mutationChangedMsi in rules.json)";
+    }
+    printf("%d mutants on the changed lines: %d caught, %d escaped (%d allowed), %d on lines no test runs, %d timed out.\n", $counted, $counted - $escaped - $uncovered - count($hung), $escaped, $allowed, $uncovered, count($hung));
+    $finish($problems, 'The changed lines are tested.');
+}
+
 $folders = [];
-foreach ($counting as $list) {
+foreach ($lists as $list) {
     foreach ($log[$list] ?? [] as $mutant) {
-        $folder = preg_match('#(src/[^/]+/[^/]+)/#', (string) $mutant['mutator']['originalFilePath'], $match) ? $match[1] : '?';
+        $folder = preg_match('#^src/[^/]+/[^/]+(?=/)#', $file($mutant), $match) ? $match[0] : '?';
         $folders[$folder] ??= ['detected' => 0, 'counted' => 0, 'escaped' => 0, 'uncovered' => 0];
         ++$folders[$folder]['counted'];
-        in_array($list, $detecting, true) && ++$folders[$folder]['detected'];
+        in_array($list, $caught, true) && ++$folders[$folder]['detected'];
         'escaped' === $list && ++$folders[$folder]['escaped'];
         'uncovered' === $list && ++$folders[$folder]['uncovered'];
     }
 }
 ksort($folders);
 
-$detected = array_sum(array_column($folders, 'detected'));
-$counted = array_sum(array_column($folders, 'counted'));
-$overall = $counted > 0 ? $detected / $counted * 100 : 100.0;
-if (abs($overall - (float) $log['stats']['msi']) > 0.01) {
-    fwrite(STDERR, "the folder MSIs do not add up to Infection's: the report format changed\n");
-    exit(2);
-}
-
-$problems = [];
 foreach ($folders as $folder => $count) {
     $msi = $count['detected'] / $count['counted'] * 100;
     printf("  %6.2f%%  %s  (killed %d / %d, escaped %d, not covered %d)\n", $msi, $folder, $count['detected'], $count['counted'], $count['escaped'], $count['uncovered']);
@@ -61,11 +118,4 @@ foreach (array_keys($ratchet) as $folder) {
     $problems[] = "$folder is gone: remove it from mutationMsi in rules.json";
 }
 
-foreach ($problems as $problem) {
-    echo $problem, "\n";
-}
-if ([] !== $problems) {
-    exit(1);
-}
-
-printf("MSI at or above its ratchet in all %d folders.\n", count($folders));
+$finish($problems, sprintf('MSI at or above its ratchet in all %d folders.', count($folders)));

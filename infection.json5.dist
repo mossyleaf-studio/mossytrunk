@@ -12,7 +12,7 @@
     },
     "testFrameworkOptions": "--testsuite=unit",
     "initialTestsPhpOptions": "-d pcov.enabled=1",
-    "timeout": 10,
+    "timeout": 60,
     "mutators": {
         "@default": true
     },
