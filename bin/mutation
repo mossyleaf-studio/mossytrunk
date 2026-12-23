@@ -77,12 +77,12 @@ if ($changedLines) {
     $uncovered = count($log['uncovered'] ?? []);
     $allowed = max(1, intdiv($counted * (100 - $changedMsi), 100));
     if ($uncovered > 0) {
-        $problems[] = "$uncovered mutants sit on changed lines that no test runs: none is allowed";
+        $problems[] = "mutants on changed lines that no test runs: $uncovered, none is allowed";
     }
     if ($escaped > $allowed) {
-        $problems[] = "$escaped mutants escaped, $allowed allowed (one, or ".(100 - $changedMsi)."% of the $counted mutants: mutationChangedMsi in rules.json)";
+        $problems[] = "mutants that escaped: $escaped, $allowed allowed (one, or ".(100 - $changedMsi)."% of $counted: mutationChangedMsi in rules.json)";
     }
-    printf("%d mutants on the changed lines: %d caught, %d escaped (%d allowed), %d on lines no test runs, %d timed out.\n", $counted, $counted - $escaped - $uncovered - count($hung), $escaped, $allowed, $uncovered, count($hung));
+    printf("mutants on the changed lines: %d, %d caught, %d escaped (%d allowed), %d on lines no test runs, %d timed out.\n", $counted, $counted - $escaped - $uncovered - count($hung), $escaped, $allowed, $uncovered, count($hung));
     $finish($problems, 'The changed lines are tested.');
 }
 
