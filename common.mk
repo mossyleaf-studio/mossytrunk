@@ -21,7 +21,8 @@ RULES_BEFORE ?=
 PHPUNIT = php bin/phpunit
 PHPUNIT_ARGS ?=
 CRAP_MAX ?= 10
-CRAP_REPORT = var/coverage/crap4j.xml
+COVERAGE = var/coverage
+CRAP_REPORT = $(COVERAGE)/crap4j.xml
 
 E2E_ASSETS_DIR ?= build-e2e
 E2E_SERVICES ?= php-e2e
@@ -38,7 +39,7 @@ OUTPUT_SYNC = $(if $(filter output-sync,$(.FEATURES)),--output-sync=target)
 BUILD = docker buildx build --platform $(PLATFORM) --target prod -t $(IMAGE):$(TAG) -t $(IMAGE):latest
 NEEDS_DEPLOY_TARGET = @test -n "$(DEPLOY_HOST)" -a -n "$(DEPLOY_DIR)" || { echo "Set DEPLOY_HOST and DEPLOY_DIR (e.g. in .deploy.env)"; exit 1; }
 
-.PHONY: rules up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
+.PHONY: rules up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-deps ci-node ci-lint ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
 
 up: ## Start the dev stack (URLs at the top of the Makefile)
 	$(DC) up -d --wait $(UP_SERVICES)
@@ -77,7 +78,7 @@ test: db-test ## PHPUnit (unit + functional)
 	$(PHP) $(PHPUNIT) $(PHPUNIT_ARGS)
 
 crap: PHPUNIT = php -d pcov.enabled=1 bin/phpunit
-crap: PHPUNIT_ARGS = --coverage-crap4j $(CRAP_REPORT) --exclude-group timing
+crap: PHPUNIT_ARGS = --coverage-crap4j $(CRAP_REPORT) --coverage-xml $(COVERAGE)/coverage-xml --log-junit $(COVERAGE)/junit.xml --exclude-group timing
 crap: test ## PHPUnit with coverage, fails when a src method has a CRAP score above CRAP_MAX
 	$(PHP) php bin/crap $(CRAP_REPORT) $(CRAP_MAX)
 
@@ -133,16 +134,28 @@ e2e-run: ## Playwright against already built assets (E2E_ASSETS_DIR, default bui
 qa: ## Full local gate: the checks and e2e at the same time (their databases differ)
 	$(MAKE) -j6 $(OUTPUT_SYNC) ci-checks e2e
 
-ci: ci-build ## Full suite from a fresh checkout (GitHub Actions runs ci-build, then ci-checks or a ci-e2e shard, in each job)
+ci: ci-build ## Full suite from a fresh checkout (GitHub Actions runs each check and e2e shard in a job of its own: bin/ci_plan.py)
 	$(MAKE) -j4 $(OUTPUT_SYNC) ci-checks
 	$(MAKE) ci-e2e
 
 ci-up:
 	$(DC) up -d --wait $(CI_SERVICES)
 
+ci-deps: ## Install PHP and JS dependencies without starting the stack (node_modules links packages of vendor)
+	$(RUN) --no-deps php composer install --no-interaction --no-progress
+	$(MAKE) ci-node
+
+ci-node: ## Install JS dependencies, unless the CI cache restored them
+	test -d node_modules || $(RUN) --no-deps node npm ci --no-audit --no-fund
+
+ci-lint: ## One PHP linter from a fresh checkout, without the database (LINT=phpstan)
+	$(RUN) --no-deps php composer install --no-interaction --no-progress
+	$(if $(filter phpstan,$(LINT)),$(RUN) --no-deps php php bin/console cache:warmup)
+	$(MAKE) $(LINT) EXEC='$(RUN) --no-deps'
+
 ci-build: ci-up ## Install PHP and JS dependencies (node_modules kept when the CI cache restored it) and build the production assets
 	$(PHP) composer install --no-interaction --no-progress
-	test -d node_modules || $(RUN) --no-deps node npm ci --no-audit --no-fund
+	$(MAKE) ci-node
 	$(MAKE) assets
 
 ci-warmup: ci-up ## Start the dev stack and warm its cache (PHPStan reads the dev container)
