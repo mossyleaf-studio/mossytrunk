@@ -77,18 +77,47 @@ final class DesignApiTest extends WebTestCase
         self::assertSame(['name', 'categoryId', 'sellingPrice'], array_column(Json::array(self::body($client), 'violations'), 'propertyPath'));
     }
 
-    public function testFormatVariantsJoinItsCategory(): void
+    public function testADesignDeclaresRenamesArchivesAndRemovesItsVariants(): void
     {
         $client = self::signedInClient();
-        $print = CategoriesApi::create($client, 'Print', ['A4']);
+        $client->jsonRequest('POST', '/api/designs', ['name' => 'Clairière', 'variants' => ['Vert']]);
+        $designId = Json::string(self::body($client), 'id');
 
-        $client->jsonRequest('POST', '/api/formats', ['name' => 'Tirage', 'categoryId' => $print, 'sellingPrice' => 1_500, 'variants' => ['a4', 'A3']]);
-        self::assertResponseStatusCodeSame(201);
+        $client->jsonRequest('POST', "/api/designs/$designId/variants", ['label' => 'Rouge']);
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('POST', "/api/designs/$designId/variant-renaming", ['from' => 'Rouge', 'to' => 'Brique']);
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('PUT', "/api/designs/$designId/variant-archiving", ['label' => 'Vert', 'archived' => true]);
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('GET', "/api/designs/$designId");
+        self::assertSame([['Vert', 'Brique'], ['Vert']], [Json::at(self::body($client), 'variants'), Json::at(self::body($client), 'archivedVariants')]);
 
-        $client->jsonRequest('GET', '/api/formats');
-        self::assertSame(['A4', 'A3'], Json::at(self::body($client), 0, 'variants'));
-        $client->jsonRequest('GET', '/api/categories');
-        self::assertSame(['A4', 'A3'], Json::at(self::body($client), 0, 'variants'));
+        $client->jsonRequest('POST', "/api/designs/$designId/variant-removal", ['label' => 'Vert']);
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('GET', "/api/designs/$designId");
+        self::assertSame(['Brique'], Json::at(self::body($client), 'variants'));
+        $client->jsonRequest('POST', "/api/designs/$designId/variants", ['label' => 'brique']);
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testAVariantRequestNamesItsVariant(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/designs', ['name' => 'Clairière']);
+        $designId = Json::string(self::body($client), 'id');
+
+        foreach ([
+            ['POST', 'variants', [], ['label']],
+            ['POST', 'variant-renaming', [], ['from', 'to']],
+            ['PUT', 'variant-archiving', [], ['label', 'archived']],
+            ['POST', 'variant-removal', ['label' => str_repeat('a', 101)], ['label']],
+        ] as [$method, $path, $body, $refused]) {
+            $client->jsonRequest($method, "/api/designs/$designId/$path", $body);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame($refused, array_column(Json::array(self::body($client), 'violations'), 'propertyPath'));
+        }
+        $client->jsonRequest('POST', '/api/designs', ['name' => 'Lichen', 'variants' => [' ']]);
+        self::assertResponseStatusCodeSame(422);
     }
 
     public function testDeletingACollectionKeepsItsDesignsWithoutCollection(): void

@@ -11,7 +11,6 @@ use App\Product\Application\GetProduct\GetProductHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
 use App\Product\Domain\Exception\PriceDatedInTheFuture;
-use App\Product\Domain\Exception\VariantChoiceMissing;
 use App\Shared\Domain\Exception\NotFound;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
@@ -137,19 +136,14 @@ final class BatchUpdateProductsTest extends KernelTestCase
         return (string) self::createProduct($name, $price, 0, $variants, $categoryId);
     }
 
-    public function testMovingProductsToACategoryWithVariantsNeedsAVariant(): void
+    public function testMovingAUniqueProductToACategoryWithVariantsKeepsItUnique(): void
     {
         $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print', variants: ['A5', 'A4'])->id();
         $zine = $this->product('Zine', 1_000);
 
-        try {
-            $this->batch(new BatchUpdateProducts([$zine], changeCategory: true, categoryId: $print));
-            self::fail('a product of a type with variants needs one of them');
-        } catch (VariantChoiceMissing) {
-        }
+        $this->batch(new BatchUpdateProducts([$zine], changeCategory: true, categoryId: $print));
 
-        $this->batch(new BatchUpdateProducts([$zine], changeCategory: true, categoryId: $print, addVariants: ['A5']));
-        self::assertSame(['A5'], self::getContainer()->get(ListProductsHandler::class)()[0]->variants);
+        self::assertSame([], self::getContainer()->get(ListProductsHandler::class)()[0]->variants);
     }
 
     private function restock(string $productId, ?string $variant, int $quantity): void

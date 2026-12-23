@@ -40,7 +40,6 @@ final readonly class CreateProductHandler
             ProductKind::Supply => Product::supply($category->workspace(), $this->references->of($command->reference, $category, $command->name), $command->name, $category, $this->clock->now(), $variants),
         };
 
-        $product->assertVariantChosen();
         $this->channelPricing->assign($product, $command->channelPrices);
         $this->products->add($product);
         $this->thresholds->alertBelow([$product], $command->lowStockThreshold);

@@ -13,26 +13,23 @@ import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import VariantPicker from '../products/VariantPicker.vue';
 import { useFormFrom } from '../../composables/useFormFrom.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { useCategories } from '../../composables/useCategories.ts';
 
 const props = defineProps({
     rendition: { type: Object, required: true },
     locked: { type: Boolean, default: false },
+    variants: { type: Array, default: () => [] },
     submit: { type: Function, required: true },
 });
 const emit = defineEmits(['tick', 'withdraw', 'saved']);
 const { t } = useI18n();
 const busy = useMutationBusy();
-const { variantsOf } = useCategories();
 const editing = ref(false);
 
 const { form, dirty, settle } = useFormFrom(() => props.rendition, (rendition) => ({
     productName: rendition.productName,
     sellingPrice: rendition.sellingPrice,
-    variants: [...rendition.variants],
 }));
 const { saving, errors, run } = useFormSubmit('productName');
 
@@ -78,7 +75,7 @@ async function onSubmit() {
                 <strong class="rendition__name">{{ rendition.displayName }}</strong>
                 <span aria-hidden="true">·</span>
                 <MoneyAmount :cents="rendition.sellingPrice" />
-                <span v-if="rendition.variants.length" class="rendition__muted">{{ rendition.variants.join(' / ') }}</span>
+                <span v-if="!rendition.productId && variants.length" class="rendition__muted">{{ variants.join(' / ') }}</span>
             </p>
             <IconButton v-if="!locked" :icon="Pencil" :label="t('designs.rendition.edit', { name: rendition.displayName })" :aria-expanded="editing" @click="editing = !editing" />
         </div>
@@ -90,9 +87,6 @@ async function onSubmit() {
                     </FormField>
                     <FormField :label="t('designs.rendition.sellingPrice')" :error="errors.sellingPrice">
                         <BaseMoneyField v-model="form.sellingPrice" class="control--short" />
-                    </FormField>
-                    <FormField as="group" :label="t('designs.rendition.variants')" :error="errors.variants">
-                        <VariantPicker v-model="form.variants" :options="variantsOf(rendition.format.categoryId)" />
                     </FormField>
                 </FormSection>
                 <FormActions v-if="dirty">

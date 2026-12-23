@@ -19,8 +19,6 @@ use App\Design\Application\DesignView;
 use App\Design\Application\GetDesign\GetDesignHandler;
 use App\Design\Application\ListDesigns\ListDesignsHandler;
 use App\Design\Application\TickAdaptation\TickAdaptationHandler;
-use App\Design\Application\UpdateFormat\UpdateFormat;
-use App\Design\Application\UpdateFormat\UpdateFormatHandler;
 use App\Design\Application\ValidateCollection\ValidateCollectionHandler;
 use App\Design\Application\ValidateDesign\ValidateDesignHandler;
 use App\Design\Application\WithdrawRendition\WithdrawRenditionHandler;
@@ -30,13 +28,11 @@ use App\Design\Domain\DesignCollectionRepository;
 use App\Design\Domain\Exception\AdaptationsPending;
 use App\Design\Domain\Exception\FormatInUse;
 use App\Design\Domain\Exception\ProductAlreadyDesigned;
-use App\Design\Domain\FormatRepository;
 use App\Identity\Domain\User;
 use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\GetProduct\GetProductHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
-use App\Product\Domain\CategoryRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -55,8 +51,8 @@ final class DesignUseCasesTest extends KernelTestCase
         $this->member = self::actAsMemberOf();
         $categories = self::getContainer()->get(CreateCategoryHandler::class);
         $createFormat = self::getContainer()->get(CreateFormatHandler::class);
-        $this->print = (string) $createFormat(new CreateFormat('Tirage 15×15', (string) $categories('Print')->id(), 1_200, [], ['Recadrage carré']))->id();
-        $this->sticker = (string) $createFormat(new CreateFormat('Sticker brillant', (string) $categories('Sticker')->id(), 400, ['5 cm', '8 cm']))->id();
+        $this->print = (string) $createFormat(new CreateFormat('Tirage 15×15', (string) $categories('Print')->id(), 1_200, ['Recadrage carré']))->id();
+        $this->sticker = (string) $createFormat(new CreateFormat('Sticker brillant', (string) $categories('Sticker')->id(), 400))->id();
     }
 
     public function testValidatingADesignCreatesOneProductPerRendition(): void
@@ -65,7 +61,7 @@ final class DesignUseCasesTest extends KernelTestCase
         $design = $this->view($designId);
         $print = $design->renditions[0];
         self::getContainer()->get(TickAdaptationHandler::class)($designId, $print['id'], 'Recadrage carré', true);
-        self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($designId, $design->renditions[1]['id'], 'Forêt', 450, ['8 cm']));
+        self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($designId, $design->renditions[1]['id'], 'Forêt', 450));
 
         self::assertSame(2, self::getContainer()->get(ValidateDesignHandler::class)($designId));
         $this->clear();
@@ -76,7 +72,7 @@ final class DesignUseCasesTest extends KernelTestCase
         $products = self::getContainer()->get(ListProductsHandler::class)();
         $sticker = array_values(array_filter($products, static fn (ProductView $product): bool => 'Sticker Forêt' === $product->displayName))[0];
         self::assertSame(450, $sticker->sellingPrice);
-        self::assertSame(['8 cm'], $sticker->variants);
+        self::assertSame([], $sticker->variants);
         self::assertSame('STI-FOR', $sticker->reference);
         self::assertContains('Print Forêt', array_map(static fn (ProductView $product): string => $product->displayName, $products));
     }
@@ -198,28 +194,12 @@ final class DesignUseCasesTest extends KernelTestCase
         self::assertSame([null, null], $collections['Loutre']);
     }
 
-    public function testTheVariantsOfFormatsAndRenditionsAreOfferedOnTheirCategory(): void
-    {
-        $format = self::getContainer()->get(FormatRepository::class)->get(Ulid::fromString($this->sticker));
-        $category = $format->category();
-        $designId = $this->design('Forêt');
-        $rendition = $this->view($designId)->renditions[1]['id'];
-
-        self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($designId, $rendition, 'Forêt', 450, ['8 CM', '12 cm']));
-        $this->clear();
-        self::assertSame(['5 cm', '8 cm', '12 cm'], self::getContainer()->get(CategoryRepository::class)->get($category->id())->variants());
-
-        self::getContainer()->get(UpdateFormatHandler::class)(new UpdateFormat($this->sticker, 'Sticker brillant', (string) $category->id(), 400, ['5 cm', '20 cm']));
-        $this->clear();
-        self::assertSame(['5 cm', '8 cm', '12 cm', '20 cm'], self::getContainer()->get(CategoryRepository::class)->get($category->id())->variants());
-    }
-
     public function testTheCollectionsOfProductsAreOnlyThoseOfTheWorkspace(): void
     {
         self::actAsMemberOf('Autre atelier');
         $category = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();
         $elsewhere = (string) Ulid::fromString(self::createProduct('Ailleurs', 400, categoryId: $category, reference: 'ELSEWHERE-STICKER'));
-        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $category, 400, [], []))->id();
+        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $category, 400))->id();
         self::getContainer()->get(DesignProductHandler::class)($elsewhere, $format, (string) self::getContainer()->get(CreateCollectionHandler::class)('Ailleurs', null));
         self::assertArrayHasKey($elsewhere, self::getContainer()->get(DesignCollectionRepository::class)->byProduct());
         self::actAs($this->member);

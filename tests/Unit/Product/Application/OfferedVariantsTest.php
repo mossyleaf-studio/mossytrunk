@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Product\Application;
 
+use App\Design\Application\ProductDesigns;
+use App\Design\Domain\DesignRepository;
 use App\Product\Application\OfferedVariants;
 use App\Product\Domain\Category;
 use App\Product\Domain\Product;
@@ -18,7 +20,7 @@ final class OfferedVariantsTest extends TestCase
     {
         $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
         $print->defineVariants(['A4']);
-        $offered = new OfferedVariants();
+        $offered = new OfferedVariants(new ProductDesigns(self::createStub(DesignRepository::class)));
         $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), $offered->offer($print, ['a4']));
 
         $offered->add($product, ' A3 ');
@@ -32,7 +34,7 @@ final class OfferedVariantsTest extends TestCase
         $print = Category::create(TestWorkspace::get(), 'Print', 'PRI');
         $poster = Category::create(TestWorkspace::get(), 'Affiche', 'AFF');
         $poster->defineVariants(['A3']);
-        $offered = new OfferedVariants();
+        $offered = new OfferedVariants(new ProductDesigns(self::createStub(DesignRepository::class)));
         $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(1_500), $print, TestMoment::get(), $offered->offer($print, ['A4', 'A3']));
 
         $offered->classify($product, $poster);

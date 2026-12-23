@@ -4,7 +4,7 @@ import { pickOption } from './support/multiSelect.js';
 import { choose } from './support/select.js';
 import { fillDate } from './support/date.js';
 import { unique, uniqueCategoryCode } from './support/unique.js';
-import { createCollectionProduct, createEvent, createProduct, createCategory, defineVariants } from './support/api.js';
+import { createCollectionProduct, createEvent, createProduct, createCategory } from './support/api.js';
 
 const uniqueCode = (prefix) => `${prefix}${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`.toUpperCase();
 
@@ -24,9 +24,10 @@ test('create a product with variants and a suggested reference, then change its 
     await form.getByRole('button', { name: 'Référence et stock' }).click();
     await expect(form.getByLabel('Référence')).toHaveValue(new RegExp(`^${category.code}-TSH`));
     await form.getByLabel(/^Prix .+ principal$/).fill('20');
-    await form.getByRole('button', { name: 'Mousse', exact: true }).click();
-    await form.getByRole('button', { name: 'Fougère', exact: true }).click();
-    await expect(form.getByRole('button', { name: 'Fougère', exact: true })).toHaveAttribute('data-state', 'on');
+    for (const variant of ['Mousse', 'Fougère']) {
+        await form.getByLabel('Nouvelle variante').fill(variant);
+        await form.getByLabel('Nouvelle variante').press('Enter');
+    }
     await form.getByRole('button', { name: 'Ajouter le produit' }).click();
 
     await expect(page.getByTestId('toast')).toContainText(`Produit « ${displayName} » ajouté.`);
@@ -144,7 +145,6 @@ test('filter by category and edit the selection in batch', async ({ page, reques
     const sticker = await createCategory(request, unique('Sticker'));
     const mousse = await createProduct(request, { name: 'Mousse', sellingPrice: 400, category: sticker });
     const fougere = await createProduct(request, { name: 'Fougère', sellingPrice: 450, category: sticker });
-    await defineVariants(request, sticker, ['Mat', 'Brillant']);
     const other = await createProduct(request, { name: unique('Print'), sellingPrice: 1_500 });
 
     await page.goto('/products');
@@ -159,7 +159,9 @@ test('filter by category and edit the selection in batch', async ({ page, reques
     await expect(batch.getByRole('group', { name: 'Variantes à retirer' })).toHaveCount(0);
     await batch.getByLabel(/^Prix .+ principal$/).fill('5');
     await batch.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('2');
-    await batch.getByRole('group', { name: 'Variantes à ajouter' }).getByRole('button', { name: 'Brillant' }).click();
+    const toAdd = batch.getByRole('group', { name: 'Variantes à ajouter' }).getByLabel('Nouvelle variante');
+    await toAdd.fill('Brillant');
+    await toAdd.press('Enter');
     await batch.getByRole('button', { name: 'Appliquer à 2 produits' }).click();
 
     await expect(page.getByTestId('toast')).toContainText('2 produits mis à jour.');
@@ -170,12 +172,6 @@ test('filter by category and edit the selection in batch', async ({ page, reques
     }
     const listed = await (await request.get('/api/products')).json();
     expect(listed.filter((product) => [mousse.id, fougere.id].includes(product.id)).map((product) => product.lowStockThreshold)).toEqual([2, 2]);
-
-    await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
-    await page.getByRole('button', { name: 'Modifier les produits' }).click();
-    const toAdd = batch.getByRole('group', { name: 'Variantes à ajouter' });
-    await expect(toAdd.getByRole('button', { name: 'Mat' })).toBeVisible();
-    await expect(toAdd.getByRole('button', { name: 'Brillant' })).toHaveCount(0);
 });
 
 test('tick, search, tick again and edit both products in batch', async ({ page, request }) => {

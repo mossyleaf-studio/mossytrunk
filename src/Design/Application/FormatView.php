@@ -9,7 +9,6 @@ use App\Design\Domain\Format;
 final readonly class FormatView
 {
     /**
-     * @param list<string> $variants
      * @param list<string> $adaptations
      */
     public function __construct(
@@ -18,7 +17,6 @@ final readonly class FormatView
         public string $categoryId,
         public string $categoryName,
         public int $sellingPrice,
-        public array $variants,
         public array $adaptations,
     ) {
     }
@@ -31,7 +29,6 @@ final readonly class FormatView
             (string) $format->category()->id(),
             $format->category()->name(),
             $format->sellingPrice()->amount(),
-            $format->variants(),
             $format->adaptations(),
         );
     }

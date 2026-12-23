@@ -33,7 +33,7 @@ final readonly class DesignProductHandler
         $format = $this->formats->get(Ulid::fromString($formatId));
         $collection = null === $collectionId ? null : $this->collections->get(Ulid::fromString($collectionId));
         $design = Design::start($this->workspace->current(), $product->name(), $this->clock->now(), $collection);
-        $design->adopt($format, $product->id(), $product->name(), $product->sellingPrice(), $format->category()->offerVariants($product->variants()), $this->clock->now());
+        $design->adopt($format, $product->id(), $product->name(), $product->sellingPrice(), $product->variants(), $this->clock->now());
         $this->designs->add($design);
         $this->transaction->saveChanges();
 

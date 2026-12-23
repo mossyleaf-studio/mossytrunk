@@ -70,7 +70,7 @@ final class DbalStockedCatalogueTest extends KernelTestCase
         $products->get(Ulid::fromString($oldCategoryProduct))->category()->archive(new \DateTimeImmutable());
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
-        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $stickerCategory, 400, [], []))->id();
+        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $stickerCategory, 400))->id();
         self::getContainer()->get(DesignProductHandler::class)($sticker, $format, (string) self::getContainer()->get(CreateCollectionHandler::class)('Forêt de mousse', null));
     }
 

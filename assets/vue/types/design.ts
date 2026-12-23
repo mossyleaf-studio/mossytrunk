@@ -6,7 +6,6 @@ export interface Format {
     categoryId: string;
     categoryName: string;
     sellingPrice: Cents;
-    variants: string[];
     adaptations: string[];
 }
 
@@ -16,7 +15,6 @@ export interface Rendition {
     productName: string;
     displayName: string;
     sellingPrice: Cents;
-    variants: string[];
     adaptations: string[];
     doneAdaptations: string[];
     ready: boolean;
@@ -34,6 +32,8 @@ export interface Design {
     validatedAt: string | null;
     adaptationsDone: number;
     adaptationsTotal: number;
+    variants: string[];
+    archivedVariants: string[];
     renditions: Rendition[];
 }
 

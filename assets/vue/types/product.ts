@@ -40,6 +40,7 @@ export interface Product {
     stockUnitCost: Cents;
     stock: ProductStockItem[];
     activeVariants: string[];
+    designVariants: string[] | null;
     archived: boolean;
     archivedItself: boolean;
     collectionId: string | null;

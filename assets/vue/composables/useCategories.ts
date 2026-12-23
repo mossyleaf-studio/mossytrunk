@@ -43,5 +43,5 @@ export function useCategories() {
         return (await api.peek<{ code: string }>(`/api/categories/code-suggestion?${new URLSearchParams({ name })}`)).code;
     }
 
-    return { categories, activeCategories, load, create, update, archive, restore, remove, renameVariant, variantsOf, allVariantsOf, suggestCode };
+    return { categories, activeCategories, load, create, update, archive, restore, remove, renameVariant, variantsOf, suggestCode };
 }

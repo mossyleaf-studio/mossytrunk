@@ -7,10 +7,8 @@ namespace App\Design\Domain;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Identity\Domain\Workspace;
 use App\Product\Domain\Category;
-use App\Product\Domain\ProductVariants;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
-use App\Shared\Domain\VariantLabel;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -48,30 +46,27 @@ class Format
     private array $adaptations = [];
 
     /**
-     * @param list<string> $variants
      * @param list<string> $adaptations
      */
-    private function __construct(Workspace $workspace, string $name, Category $category, Money $sellingPrice, array $variants, array $adaptations)
+    private function __construct(Workspace $workspace, string $name, Category $category, Money $sellingPrice, array $adaptations)
     {
         $this->id = new Ulid();
         $this->workspace = $workspace;
-        $this->describe($name, $category, $sellingPrice, $variants, $adaptations);
+        $this->describe($name, $category, $sellingPrice, $adaptations);
     }
 
     /**
-     * @param list<string> $variants
      * @param list<string> $adaptations
      */
-    public static function create(Workspace $workspace, string $name, Category $category, Money $sellingPrice, array $variants = [], array $adaptations = []): self
+    public static function create(Workspace $workspace, string $name, Category $category, Money $sellingPrice, array $adaptations = []): self
     {
-        return new self($workspace, $name, $category, $sellingPrice, $variants, $adaptations);
+        return new self($workspace, $name, $category, $sellingPrice, $adaptations);
     }
 
     /**
-     * @param list<string> $variants
      * @param list<string> $adaptations
      */
-    public function describe(string $name, Category $category, Money $sellingPrice, array $variants, array $adaptations): void
+    public function describe(string $name, Category $category, Money $sellingPrice, array $adaptations): void
     {
         $name = trim($name);
         if ('' === $name) {
@@ -84,7 +79,6 @@ class Format
         $this->name = $name;
         $this->category = $category;
         $this->sellingPrice = $sellingPrice;
-        $this->variants = $variants;
         $this->adaptations = TextList::clean($adaptations);
     }
 
@@ -98,16 +92,6 @@ class Format
         return $this->name;
     }
 
-    public function renameVariant(string $from, string $to): void
-    {
-        $this->variants = ProductVariants::of($this->variants)->renamed($from, $to)->labels();
-    }
-
-    public function usesVariant(string $variant): bool
-    {
-        return null !== VariantLabel::find($this->variants, $variant);
-    }
-
     public function category(): Category
     {
         return $this->category;
@@ -116,14 +100,6 @@ class Format
     public function sellingPrice(): Money
     {
         return $this->sellingPrice;
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function variants(): array
-    {
-        return $this->variants;
     }
 
     /**

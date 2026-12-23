@@ -10,6 +10,10 @@ import { sameVariant } from '../../composables/useVariantStock.ts';
 
 const props = defineProps({
     rename: { type: Function, required: true },
+    persistAdd: { type: Function, default: null },
+    persistRemove: { type: Function, default: null },
+    persistArchive: { type: Function, default: null },
+    sortable: { type: Boolean, default: true },
 });
 const variants = defineModel({ type: Array, required: true });
 const archived = defineModel('archived', { type: Array, default: () => [] });
@@ -18,11 +22,17 @@ const { t } = useI18n();
 const draft = ref('');
 const editing = ref(null);
 const newLabel = ref('');
-const { saving: renaming, errors: renameErrors, run } = useFormSubmit('rename', { byField: false });
+const { saving, errors: saveErrors, run } = useFormSubmit('save', { byField: false });
 const error = ref(null);
 const renameInput = ref(null);
 
 const taken = (label, except = null) => variants.value.some((variant) => variant !== except && sameVariant(variant, label));
+
+async function change(persist, apply) {
+    error.value = null;
+    if (!persist) apply();
+    else if (!(await run(persist))) error.value = saveErrors.value.save;
+}
 
 function add() {
     const label = draft.value.trim();
@@ -33,7 +43,9 @@ function add() {
         error.value = t('products.categories.variants.duplicate', { variant: label });
         return;
     }
-    variants.value = [...variants.value, label];
+    change(props.persistAdd && (() => props.persistAdd(label)), () => {
+        variants.value = [...variants.value, label];
+    });
 }
 
 function move(index, offset) {
@@ -42,15 +54,14 @@ function move(index, offset) {
     variants.value = reordered;
 }
 
-const remove = (variant) => {
+const isArchived = (variant) => archived.value.includes(variant);
+const remove = (variant) => change(props.persistRemove && (() => props.persistRemove(variant)), () => {
     variants.value = variants.value.filter((existing) => existing !== variant);
     archived.value = archived.value.filter((existing) => existing !== variant);
-};
-
-const isArchived = (variant) => archived.value.includes(variant);
-const toggleArchived = (variant) => {
+});
+const toggleArchived = (variant) => change(props.persistArchive && (() => props.persistArchive(variant, !isArchived(variant))), () => {
     archived.value = isArchived(variant) ? archived.value.filter((existing) => existing !== variant) : [...archived.value, variant];
-};
+});
 
 async function startRenaming(variant) {
     editing.value = variant;
@@ -66,7 +77,7 @@ function stopRenaming() {
 }
 
 async function confirmRenaming() {
-    if (editing.value === null || renaming.value) return;
+    if (editing.value === null || saving.value) return;
     const from = editing.value;
     const to = newLabel.value.trim();
     if (to === '' || to === from) {
@@ -83,7 +94,7 @@ async function confirmRenaming() {
         archived.value = archived.value.map((variant) => (variant === from ? to : variant));
     });
     if (renamed) stopRenaming();
-    else error.value = renameErrors.value.rename;
+    else error.value = saveErrors.value.save;
 }
 </script>
 
@@ -99,25 +110,28 @@ async function confirmRenaming() {
                         maxlength="100"
                         class="control category-variants__rename"
                         :aria-label="t('products.categories.variants.newLabel', { variant })"
-                        :disabled="renaming"
+                        :disabled="saving"
                         @keydown.enter.prevent="confirmRenaming"
                         @keydown.esc.prevent.stop="stopRenaming"
                         @blur="confirmRenaming"
                     >
-                    <IconButton :icon="Check" :label="t('products.categories.variants.confirmRename', { variant })" :disabled="renaming" @click="confirmRenaming" />
-                    <IconButton :icon="X" :label="t('common.cancel')" :disabled="renaming" @mousedown.prevent @click="stopRenaming" />
+                    <IconButton :icon="Check" :label="t('products.categories.variants.confirmRename', { variant })" :disabled="saving" @click="confirmRenaming" />
+                    <IconButton :icon="X" :label="t('common.cancel')" :disabled="saving" @mousedown.prevent @click="stopRenaming" />
                 </template>
                 <template v-else>
                     <span class="category-variants__label">{{ variant }} <StatusBadge v-if="isArchived(variant)" :icon="Archive">{{ t('products.categories.variants.archived') }}</StatusBadge></span>
-                    <IconButton :icon="ChevronUp" :label="t('products.categories.variants.moveUp', { variant })" :disabled="index === 0" @click="move(index, -1)" />
-                    <IconButton :icon="ChevronDown" :label="t('products.categories.variants.moveDown', { variant })" :disabled="index === variants.length - 1" @click="move(index, 1)" />
+                    <template v-if="sortable">
+                        <IconButton :icon="ChevronUp" :label="t('products.categories.variants.moveUp', { variant })" :disabled="index === 0" @click="move(index, -1)" />
+                        <IconButton :icon="ChevronDown" :label="t('products.categories.variants.moveDown', { variant })" :disabled="index === variants.length - 1" @click="move(index, 1)" />
+                    </template>
                     <IconButton :icon="Pencil" :label="t('products.categories.variants.rename', { variant })" @click="startRenaming(variant)" />
                     <IconButton
                         :icon="isArchived(variant) ? ArchiveRestore : Archive"
                         :label="t(isArchived(variant) ? 'products.categories.variants.restore' : 'products.categories.variants.archive', { variant })"
+                        :disabled="saving"
                         @click="toggleArchived(variant)"
                     />
-                    <IconButton :icon="Trash2" variant="danger" :label="t('products.categories.variants.remove', { variant })" @click="remove(variant)" />
+                    <IconButton :icon="Trash2" variant="danger" :label="t('products.categories.variants.remove', { variant })" :disabled="saving" @click="remove(variant)" />
                 </template>
             </li>
         </ol>

@@ -30,7 +30,6 @@ final readonly class ProductBatchPatch
             $this->offered->classify($product, $this->category);
         }
         $this->changeVariants($product);
-        $product->assertVariantChosen();
     }
 
     private function changeVariants(Product $product): void

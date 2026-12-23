@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Product\Application;
 
-use App\Design\Application\CategoryDesigns;
-use App\Design\Domain\DesignRepository;
-use App\Design\Domain\FormatRepository;
 use App\Discount\Application\DiscountTargetUpkeep;
 use App\Discount\Domain\DiscountRuleRepository;
 use App\Product\Application\Variants\VariantUsage;
@@ -27,7 +24,6 @@ final class VariantUsageTest extends TestCase
         $products->method('ofCategory')->willReturn([Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestCategory::get(), TestMoment::get(), ['S'])]);
         $usage = new VariantUsage(
             $products,
-            new CategoryDesigns(self::createStub(FormatRepository::class), self::createStub(DesignRepository::class)),
             new DiscountTargetUpkeep(self::createStub(DiscountRuleRepository::class)),
         );
 

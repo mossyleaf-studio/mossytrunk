@@ -15,11 +15,9 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import CategorySelect from '../products/CategorySelect.vue';
-import VariantPicker from '../products/VariantPicker.vue';
 import VariantsInput from '../products/VariantsInput.vue';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { useCategories } from '../../composables/useCategories.ts';
 
 const props = defineProps({
     formats: { type: Array, required: true },
@@ -28,9 +26,8 @@ const props = defineProps({
 });
 const emit = defineEmits(['saved', 'removed']);
 const { t } = useI18n();
-const { variantsOf } = useCategories();
 
-const empty = () => ({ name: '', categoryId: '', sellingPrice: null, variants: [], adaptations: [] });
+const empty = () => ({ name: '', categoryId: '', sellingPrice: null, adaptations: [] });
 const editingId = ref(null);
 const form = reactive(empty());
 const { saving, errors, run } = useFormSubmit('name');
@@ -40,7 +37,7 @@ const { settle } = useFormDirty(dirty, () => form);
 function edit(format) {
     editingId.value = format?.id ?? null;
     Object.assign(form, format
-        ? { name: format.name, categoryId: format.categoryId, sellingPrice: format.sellingPrice, variants: [...format.variants], adaptations: [...format.adaptations] }
+        ? { name: format.name, categoryId: format.categoryId, sellingPrice: format.sellingPrice, adaptations: [...format.adaptations] }
         : empty());
     errors.value = {};
     settle();
@@ -74,7 +71,6 @@ function onSubmit() {
                     <strong>{{ format.name }}</strong>
                     <span class="format-manager__meta">
                         {{ format.categoryName }}, <MoneyAmount :cents="format.sellingPrice" />
-                        <template v-if="format.variants.length">, {{ format.variants.join(', ') }}</template>
                     </span>
                     <span v-if="format.adaptations.length" class="format-manager__meta">{{ t('designs.formats.toAdapt', { adaptations: format.adaptations.join(', ') }) }}</span>
                 </div>
@@ -106,9 +102,6 @@ function onSubmit() {
                     </FormRow>
                     <FormField :label="t('designs.formats.sellingPrice')" :error="errors.sellingPrice">
                         <BaseMoneyField v-model="form.sellingPrice" class="control--short" />
-                    </FormField>
-                    <FormField as="group" :label="t('designs.formats.variants')" :error="errors.variants">
-                        <VariantPicker v-model="form.variants" :options="variantsOf(form.categoryId)" :empty="form.categoryId ? null : t('products.variantPicker.chooseCategoryFirst')" />
                     </FormField>
                     <FormField as="group" :label="t('designs.formats.adaptations')" :error="errors.adaptations" :hint="t('designs.formats.adaptationsHint')">
                         <VariantsInput v-model="form.adaptations" :input-label="t('designs.formats.newAdaptation')" :placeholder="t('designs.formats.adaptationPlaceholder')" :item-label="t('designs.formats.adaptationItem')" />

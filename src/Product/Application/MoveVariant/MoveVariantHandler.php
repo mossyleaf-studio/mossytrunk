@@ -7,6 +7,7 @@ namespace App\Product\Application\MoveVariant;
 use App\Discount\Application\DiscountTargetUpkeep;
 use App\Order\Domain\OrderRepository;
 use App\Product\Application\NewProducts;
+use App\Product\Application\OfferedVariants;
 use App\Product\Domain\Exception\SoldWithoutVariant;
 use App\Product\Domain\Exception\VariantMovedOntoItself;
 use App\Product\Domain\Product;
@@ -24,6 +25,7 @@ final readonly class MoveVariantHandler
         private DiscountTargetUpkeep $discountTargets,
         private NewProducts $newProducts,
         private SalesHistoryMove $salesHistory,
+        private OfferedVariants $offered,
         private Transaction $transaction,
     ) {
     }
@@ -64,7 +66,8 @@ final readonly class MoveVariantHandler
         if (!$target->hasVariants() && $this->orders->sells($target->id())) {
             throw new SoldWithoutVariant($target->displayName());
         }
-        $target->addVariant($target->category()->offerVariant($targetVariant));
+        $this->offered->assertTickable([$target], [$targetVariant]);
+        $this->offered->add($target, $targetVariant);
     }
 
     private function retire(Product $source, ?string $variant, Product $target, SellableItem $to): void

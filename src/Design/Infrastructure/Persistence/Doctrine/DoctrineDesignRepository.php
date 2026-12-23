@@ -64,6 +64,26 @@ final readonly class DoctrineDesignRepository implements DesignRepository
         return $design instanceof Design ? $design : null;
     }
 
+    public function declinedInto(array $productIds): array
+    {
+        if ([] === $productIds) {
+            return [];
+        }
+
+        $declinedInto = $this->entityManager->createQueryBuilder()
+            ->select('d2.id')
+            ->from(Design::class, 'd2')
+            ->join('d2.renditions', 'x2')
+            ->where('x2.productId IN (:products)')
+            ->getDQL();
+
+        return $this->designs()
+            ->andWhere('d.id IN ('.$declinedInto.')')
+            ->setParameter('products', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $productIds), ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
+    }
+
     public function inCollection(Ulid $collectionId): array
     {
         return $this->designs()

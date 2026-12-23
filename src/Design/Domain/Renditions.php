@@ -6,7 +6,6 @@ namespace App\Design\Domain;
 
 use App\Design\Domain\Exception\AlreadyDeclined;
 use App\Design\Domain\Exception\SameProductTwice;
-use App\Product\Domain\Category;
 use App\Shared\Domain\Exception\NotFound;
 use Doctrine\Common\Collections\Collection;
 use Symfony\Component\Uid\Ulid;
@@ -66,9 +65,36 @@ final readonly class Renditions
         return [] !== $pending && [] === array_filter($pending, static fn (Rendition $rendition): bool => [] !== $rendition->pendingAdaptations());
     }
 
+    /**
+     * @return list<Ulid>
+     */
+    public function productIds(): array
+    {
+        $ids = [];
+        foreach ($this->items as $rendition) {
+            $productId = $rendition->productId();
+            if (null !== $productId) {
+                $ids[] = $productId;
+            }
+        }
+
+        return $ids;
+    }
+
     public function hasProducts(): bool
     {
         return \count($this->pending()) < $this->items->count();
+    }
+
+    public function nameApart(Format $format): void
+    {
+        $sharing = array_filter($this->all(), static fn (Rendition $rendition): bool => $rendition->format()->category()->id()->equals($format->category()->id()));
+        if (\count($sharing) < 2) {
+            return;
+        }
+        foreach ($sharing as $rendition) {
+            $rendition->nameAfterFormat();
+        }
     }
 
     public function assertDistinctNames(): void
@@ -94,19 +120,5 @@ final readonly class Renditions
     {
         return $this->items->findFirst(static fn (int $key, Rendition $rendition): bool => $rendition->id()->equals($renditionId))
             ?? throw new NotFound('rendition', (string) $renditionId);
-    }
-
-    public function usesVariant(Category $category, string $label): bool
-    {
-        return $this->items->exists(static fn (int $key, Rendition $rendition): bool => $rendition->format()->category() === $category && $rendition->usesVariant($label));
-    }
-
-    public function renameVariant(Category $category, string $from, string $to): void
-    {
-        foreach ($this->items as $rendition) {
-            if ($rendition->format()->category() === $category) {
-                $rendition->renameVariant($from, $to);
-            }
-        }
     }
 }

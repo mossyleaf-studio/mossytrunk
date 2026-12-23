@@ -12,6 +12,7 @@ final readonly class DesignPayload
 {
     /**
      * @param list<string> $formatIds
+     * @param list<string> $variants
      */
     public function __construct(
         #[Assert\NotBlank(message: 'design.name.required')]
@@ -22,12 +23,14 @@ final readonly class DesignPayload
         public ?string $notes = null,
         #[Assert\All([new Assert\Ulid(message: 'format.invalid')])]
         public array $formatIds = [],
+        #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank'), new Assert\Length(max: 100)])]
+        public array $variants = [],
     ) {
     }
 
     public function toCreate(): CreateDesign
     {
-        return new CreateDesign($this->name, $this->collectionId, $this->notes, $this->formatIds);
+        return new CreateDesign($this->name, $this->collectionId, $this->notes, $this->formatIds, $this->variants);
     }
 
     public function toUpdate(string $designId): UpdateDesign

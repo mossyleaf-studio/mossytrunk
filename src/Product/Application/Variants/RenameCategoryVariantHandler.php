@@ -21,6 +21,7 @@ final readonly class RenameCategoryVariantHandler
         private CategoryDesigns $designs,
         private DiscountTargetUpkeep $discountTargets,
         private VariantRelabelling $relabelling,
+        private RenameProductsVariant $renameDesigned,
         private Transaction $transaction,
     ) {
     }
@@ -36,8 +37,8 @@ final readonly class RenameCategoryVariantHandler
         foreach ($products as $product) {
             $product->renameVariant($current, $to);
         }
-        $this->designs->variantRenamed($category, $current, $to);
         $this->discountTargets->variantRenamed($category, $productIds, $current, $to);
+        ($this->renameDesigned)($this->designs->variantRenamed($category, $current, $to), $current, $to);
 
         $this->relabelling->relabel($productIds, $current, $to);
         $this->transaction->saveChanges();

@@ -8,6 +8,7 @@ import FormActions from '../ui/FormActions.vue';
 import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
+import VariantsInput from '../products/VariantsInput.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
@@ -24,14 +25,14 @@ const { t } = useI18n();
 
 const form = reactive(props.design
     ? { name: props.design.name, collectionId: props.design.collection?.id ?? '', notes: props.design.notes ?? '', formatIds: [] }
-    : { name: '', collectionId: props.collectionId, notes: '', formatIds: [] });
+    : { name: '', collectionId: props.collectionId, notes: '', formatIds: [], variants: [] });
 const { saving, errors, run } = useFormSubmit('name');
 
 const collectionOptions = computed(() => [{ value: '', label: t('designs.noCollection') }, ...props.collections.map((c) => ({ value: c.id, label: c.name }))]);
 
 function onSubmit() {
     return run(async () => {
-        const result = await props.submit({ name: form.name, collectionId: form.collectionId || null, notes: form.notes || null, formatIds: form.formatIds });
+        const result = await props.submit({ name: form.name, collectionId: form.collectionId || null, notes: form.notes || null, formatIds: form.formatIds, variants: form.variants });
         emit('saved', { name: form.name, id: result?.id ?? props.design?.id });
     });
 }
@@ -64,6 +65,9 @@ useFormDirty(dirty, () => form);
                     <ToggleGroupRoot v-model="form.formatIds" type="multiple" class="design-form__formats" :aria-label="t('designs.form.formats')">
                         <ToggleGroupItem v-for="format in formats" :key="format.id" :value="format.id" class="chip chip--accent">{{ format.name }}</ToggleGroupItem>
                     </ToggleGroupRoot>
+                </FormField>
+                <FormField v-if="!design" as="group" :label="t('designs.form.variants')" :error="errors.variants" :hint="t('designs.form.variantsHint')" optional>
+                    <VariantsInput v-model="form.variants" />
                 </FormField>
                 <FormField :label="t('designs.form.notes')" :error="errors.notes" optional>
                     <textarea v-model="form.notes" rows="3" :placeholder="t('designs.form.notesPlaceholder')" />

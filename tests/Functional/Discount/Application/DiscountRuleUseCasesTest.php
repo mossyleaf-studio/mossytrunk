@@ -191,7 +191,7 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
     public function testADiscountOnACategoryOfOneCollectionOnlyAppliesToItsProductsOfThatCollection(): void
     {
         $stickers = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();
-        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $stickers, 400, [], []))->id();
+        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Sticker 5 cm', $stickers, 400))->id();
         $eeveeCollection = (string) self::getContainer()->get(CreateCollectionHandler::class)('Eevee', null);
         $eevee = self::createProduct('Évoli', 400, categoryId: $stickers);
         $sylveon = self::createProduct('Nymphali', 400, categoryId: $stickers);
