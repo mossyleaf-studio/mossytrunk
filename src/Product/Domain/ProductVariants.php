@@ -24,6 +24,8 @@ final readonly class ProductVariants
         private array $labels,
         #[ORM\Column(name: 'archived_variants', type: 'json', options: ['default' => '[]'])]
         private array $archived = [],
+        #[ORM\Column(name: 'former_variant', length: 100, nullable: true)]
+        private ?string $former = null,
     ) {
     }
 
@@ -50,12 +52,12 @@ final readonly class ProductVariants
             throw new DuplicateVariant($label);
         }
 
-        return new self([...$this->labels, $label], $this->archived);
+        return clone ($this, ['labels' => [...$this->labels, $label]]);
     }
 
     public function without(string $label): self
     {
-        return new self(self::except($this->labels, $label), self::except($this->archived, $label));
+        return clone ($this, ['labels' => self::except($this->labels, $label), 'archived' => self::except($this->archived, $label)]);
     }
 
     public function renamed(string $from, string $to): self
@@ -65,7 +67,7 @@ final readonly class ProductVariants
             throw new DuplicateVariant($to);
         }
 
-        return new self(VariantLabel::renamed($this->labels, $from, $to), VariantLabel::renamed($this->archived, $from, $to));
+        return clone ($this, ['labels' => VariantLabel::renamed($this->labels, $from, $to), 'archived' => VariantLabel::renamed($this->archived, $from, $to)]);
     }
 
     /**
@@ -75,7 +77,7 @@ final readonly class ProductVariants
     {
         $replaced = array_reduce($labels, static fn (self $variants, string $label): self => $variants->with($label), new self([]));
 
-        return new self($replaced->labels, array_values(array_filter($this->archived, static fn (string $label): bool => null !== $replaced->named($label))));
+        return clone ($this, ['labels' => $replaced->labels, 'archived' => array_values(array_filter($this->archived, static fn (string $label): bool => null !== $replaced->named($label)))]);
     }
 
     public function archiving(string $label, bool $archived): self
@@ -83,7 +85,12 @@ final readonly class ProductVariants
         $current = $this->named($label);
         $others = self::except($this->archived, $label);
 
-        return new self($this->labels, $archived && null !== $current ? [...$others, $current] : $others);
+        return clone ($this, ['archived' => $archived && null !== $current ? [...$others, $current] : $others]);
+    }
+
+    public function wasSoldAs(string $suffix): bool
+    {
+        return VariantLabel::same($this->former, $suffix);
     }
 
     public function any(): bool

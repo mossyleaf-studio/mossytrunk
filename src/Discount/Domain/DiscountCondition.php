@@ -77,20 +77,6 @@ class DiscountCondition
         return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => TargetKind::Format->value === $target->kind());
     }
 
-    public function onlyTargetsCollection(Ulid $collectionId): bool
-    {
-        return array_all($this->targets(), static fn (ConditionTarget $target): bool => $target->isIn($collectionId));
-    }
-
-    public function withdrawCollection(Ulid $collectionId): void
-    {
-        foreach ($this->targets() as $target) {
-            if ($target->isIn($collectionId)) {
-                $this->targets->removeElement($target);
-            }
-        }
-    }
-
     public function specificity(): int
     {
         return array_reduce($this->targets(), static fn (?int $least, ConditionTarget $target): int => min($least ?? $target->specificity(), $target->specificity())) ?? 0;
@@ -112,15 +98,21 @@ class DiscountCondition
         return array_values(array_filter($this->targets(), static fn (ConditionTarget $target): bool => $target instanceof ProductTarget && $target->subjectId()->equals($productId)));
     }
 
-    public function onlyTargets(TargetKind $kind, Ulid $id): bool
+    /**
+     * @param \Closure(ConditionTarget): bool $matches
+     */
+    public function onlyTargets(\Closure $matches): bool
     {
-        return array_all($this->targets(), static fn (ConditionTarget $target): bool => $kind->value === $target->kind() && $target->subjectId()->equals($id));
+        return array_all($this->targets(), static fn (ConditionTarget $target): bool => $matches($target));
     }
 
-    public function withdraw(TargetKind $kind, Ulid $id): void
+    /**
+     * @param \Closure(ConditionTarget): bool $matches
+     */
+    public function withdraw(\Closure $matches): void
     {
         foreach ($this->targets() as $target) {
-            if ($kind->value === $target->kind() && $target->subjectId()->equals($id)) {
+            if ($matches($target)) {
                 $this->targets->removeElement($target);
             }
         }

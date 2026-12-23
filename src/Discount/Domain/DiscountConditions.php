@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Discount\Domain;
 
 use App\Discount\Domain\Exception\DuplicateConditionTarget;
+use App\Discount\Domain\Exception\InvalidDiscountRule;
 use App\Shared\Domain\VariantLabel;
 use Doctrine\Common\Collections\Collection;
 use Symfony\Component\Uid\Ulid;
@@ -53,30 +54,18 @@ final readonly class DiscountConditions
         }
     }
 
-    public function withdraw(TargetKind $kind, Ulid $id): void
+    /**
+     * @param \Closure(ConditionTarget): bool $withdrawn
+     */
+    public function withdraw(\Closure $withdrawn, InvalidDiscountRule $whenNoTargetWouldRemain): void
     {
+        if ($this->required() && $this->conditions->forAll(static fn (int $key, DiscountCondition $condition): bool => $condition->onlyTargets($withdrawn))) {
+            throw $whenNoTargetWouldRemain;
+        }
         foreach ($this->all() as $condition) {
-            $condition->withdraw($kind, $id);
+            $condition->withdraw($withdrawn);
             $this->removeIfEmpty($condition);
         }
-    }
-
-    public function withdrawCollection(Ulid $collectionId): void
-    {
-        foreach ($this->all() as $condition) {
-            $condition->withdrawCollection($collectionId);
-            $this->removeIfEmpty($condition);
-        }
-    }
-
-    public function onlyTargets(TargetKind $kind, Ulid $id): bool
-    {
-        return $this->required() && $this->conditions->forAll(static fn (int $key, DiscountCondition $condition): bool => $condition->onlyTargets($kind, $id));
-    }
-
-    public function onlyTargetsCollection(Ulid $collectionId): bool
-    {
-        return $this->required() && $this->conditions->forAll(static fn (int $key, DiscountCondition $condition): bool => $condition->onlyTargetsCollection($collectionId));
     }
 
     public function lacksAny(): bool

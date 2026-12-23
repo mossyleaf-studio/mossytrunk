@@ -8,6 +8,9 @@ use App\Discount\Domain\Exception\DiscountExpired;
 use App\Discount\Domain\Exception\DiscountNotRunning;
 use App\Discount\Domain\Exception\DiscountNotValidOn;
 use App\Discount\Domain\Exception\EmptyDiscountName;
+use App\Discount\Domain\Exception\OnlyEligibleCategory;
+use App\Discount\Domain\Exception\OnlyEligibleCollection;
+use App\Discount\Domain\Exception\OnlyEligibleFormat;
 use App\Discount\Domain\Exception\OnlyEligibleProduct;
 use App\Identity\Domain\Workspace;
 use App\Shared\Domain\AppliedDiscount;
@@ -22,8 +25,6 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\Table(name: 'discount_rule')]
 class DiscountRule
 {
-    use WithdrawsTargets;
-
     #[ORM\Id]
     #[ORM\Column(type: UlidType::NAME, unique: true)]
     private Ulid $id;
@@ -95,6 +96,36 @@ class DiscountRule
         if ($conditions->lacksAny()) {
             throw new OnlyEligibleProduct($this->name, $replacedName);
         }
+    }
+
+    public function withdrawProduct(Ulid $productId, string $productName): void
+    {
+        $this->upkeep()->withdraw(TargetKind::Product->on($productId), new OnlyEligibleProduct($this->name, $productName));
+    }
+
+    public function withdrawCategory(Ulid $categoryId, string $categoryName): void
+    {
+        $this->upkeep()->withdraw(TargetKind::Category->on($categoryId), new OnlyEligibleCategory($this->name, $categoryName));
+    }
+
+    public function withdrawCollection(Ulid $collectionId, string $collectionName): void
+    {
+        $this->upkeep()->withdraw(static fn (ConditionTarget $target): bool => $target->isIn($collectionId), new OnlyEligibleCollection($this->name, $collectionName));
+    }
+
+    public function withdrawFormat(Ulid $formatId, string $formatName): void
+    {
+        $this->upkeep()->withdraw(TargetKind::Format->on($formatId), new OnlyEligibleFormat($this->name, $formatName));
+    }
+
+    public function filtersByCollection(): bool
+    {
+        return $this->upkeep()->filtersByCollection();
+    }
+
+    public function filtersByFormat(): bool
+    {
+        return $this->upkeep()->filtersByFormat();
     }
 
     /**

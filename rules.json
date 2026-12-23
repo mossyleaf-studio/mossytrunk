@@ -233,11 +233,11 @@
     ],
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
-        "src/Discount/Domain/DiscountRule.php": 217,
+        "src/Discount/Domain/DiscountRule.php": 248,
         "src/Order/Domain/Order.php": 338,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 70,
-        "src/Product/Domain/Product.php": 281,
+        "src/Product/Domain/Product.php": 289,
         "tests/Functional/Integration/Presentation/Api/ServicesApiTest.php": 452,
         "tests/Functional/Order/Presentation/Api/OrderApiTest.php": 331,
         "tests/Functional/Planning/Application/PlanningUseCasesTest.php": 456,
@@ -253,6 +253,8 @@
     },
     "claudeMdMaxBytes": 20000,
     "fileLimitReasons": {
+        "src/Discount/Domain/DiscountRule.php": "withdrawing a format is one more thing a rule refuses on its own conditions, as for a product, category or collection",
+        "src/Product/Domain/Product.php": "a product answers for the label it was sold as before that label became its format, next to the variant labels it names",
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": "imports a connector's sales, items and cancellations in one use case: split its steps into services",
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": "shapes the dashboard figures itself: move them into a view like ProductsAnalysisView"
     },
@@ -434,7 +436,7 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Discount\\Domain\\DiscountRule": 31
+            "App\\Discount\\Domain\\DiscountRule": 37
         }
     },
     "mustCall": [

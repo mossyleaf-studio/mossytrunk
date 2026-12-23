@@ -9,6 +9,7 @@ use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
+use App\Product\Domain\Product;
 use App\Shared\Domain\Money;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -40,6 +41,26 @@ final class ImportFormerVariantSkuTest extends KernelTestCase
 
         self::assertSame([0, 0], [$report->productsCreated, $report->itemsToLink]);
         self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM order_line WHERE product_id = ? AND variant IS NULL', [Ulid::fromString($print)->toRfc4122()]));
+    }
+
+    public function testTheFormerVariantSurvivesAChangeOfVariants(): void
+    {
+        $print = self::createProduct('Forêt', 1_800);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE product SET former_variant = \'a4\'');
+        $entities = self::getContainer()->get(EntityManagerInterface::class);
+        $entities->clear();
+        $product = $entities->find(Product::class, Ulid::fromString($print));
+        self::assertNotNull($product);
+
+        $product->addVariant('holo');
+        $product->renameVariant('holo', 'mat');
+        $product->archiveVariant('mat', true);
+        $product->replaceVariants(['mat']);
+        $product->removeVariant('mat');
+        $entities->flush();
+        $entities->clear();
+
+        self::assertTrue($entities->find(Product::class, Ulid::fromString($print))?->wasSoldAs('A4'));
     }
 
     public function testALineNamingTheFormerVariantAfterTheProductStillReachesIt(): void
