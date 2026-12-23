@@ -14,7 +14,7 @@ import { useMutation } from '../../composables/useMutation.ts';
 import { useSaved } from '../../composables/useSaved.ts';
 import type { DocumentKind, IssuedInvoice } from '../../types/commission.ts';
 
-const props = defineProps<{ commissionId: string; documents: DocumentKind[]; invoices: IssuedInvoice[]; paid: boolean; reload: () => Promise<unknown> }>();
+const props = defineProps<{ commissionId: string; documents: DocumentKind[]; invoices: IssuedInvoice[]; quoteGenerated: boolean; paid: boolean; reload: () => Promise<unknown> }>();
 
 const { t } = useI18n();
 const { url, attach, detach, generate, regenerateInvoice } = useCommissionDocuments();
@@ -39,6 +39,7 @@ async function picked(kind: DocumentKind, event: Event) {
 const latestFirst = computed(() => [...props.invoices].reverse());
 const latest = computed(() => latestFirst.value[0]);
 const issued = (kind: DocumentKind) => kind === 'invoice' && latest.value !== undefined;
+const generated = (kind: DocumentKind) => issued(kind) || (kind === 'quote' && props.quoteGenerated);
 
 interface Generation {
     label: string;
@@ -105,6 +106,7 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
                     <template v-if="documents.includes(kind)">
                         <BaseButton variant="secondary" :href="url(commissionId, kind)" download data-turbo="false">{{ t(`commissions.documents.${kind}.download`) }}</BaseButton>
                         <ConfirmButton
+                            v-if="!generated(kind)"
                             variant="secondary"
                             :label="t(`commissions.documents.${kind}.replace`)"
                             :message="t(`commissions.documents.${kind}.replaceMessage`)"
@@ -118,8 +120,9 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
                             @confirm="onRemove(kind)"
                         />
                     </template>
-                    <BaseButton v-else variant="secondary" :disabled="busy" @click="choose(kind)">{{ t(`commissions.documents.${kind}.add`) }}</BaseButton>
+                    <BaseButton v-else-if="!issued(kind)" variant="secondary" :disabled="busy" @click="choose(kind)">{{ t(`commissions.documents.${kind}.add`) }}</BaseButton>
                     <input
+                        v-if="!generated(kind)"
                         :ref="(element) => register(kind, element)"
                         class="commission-documents__picker"
                         type="file"

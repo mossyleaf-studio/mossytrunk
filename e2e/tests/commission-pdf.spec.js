@@ -43,6 +43,7 @@ test('a commission gets its invoice from the template, then a replacement', asyn
     await expect(row.getByText('13 mars 2026')).toBeVisible();
     await expect(row.getByRole('button', { name: 'Remplacer la facture émise' })).toBeVisible();
     await expect(row.getByRole('link', { name: 'Télécharger la facture n° 0007' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Joindre une facture' })).toHaveCount(0);
 
     await row.getByRole('button', { name: 'Régénérer la facture n° 0007' }).click();
     const regeneration = page.getByRole('dialog', { name: 'Régénérer la facture n° 0007' });

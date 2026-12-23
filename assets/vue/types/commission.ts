@@ -36,4 +36,5 @@ export interface Commission {
     total: Cents;
     documents: DocumentKind[];
     invoices: IssuedInvoice[];
+    quoteGenerated: boolean;
 }
