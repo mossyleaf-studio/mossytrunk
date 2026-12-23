@@ -321,7 +321,7 @@
         "remove": "Supprimer la catégorie {name}",
         "removeMessage": "Possible seulement si aucun produit ni format ne l'utilise ; les remises qui la visent perdent cette condition.",
         "archivedTitle": "Catégories archivées",
-        "archivedHint": "Ils ne sont plus proposés, et leurs produits sont archivés avec eux.",
+        "archivedHint": "Elles ne sont plus proposées, et leurs produits sont archivés avec elles.",
         "removeConfirm": "Supprimer la catégorie",
         "save": "Enregistrer la catégorie",
         "editTitle": "Modifier la catégorie"
