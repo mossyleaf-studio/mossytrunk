@@ -31,7 +31,7 @@ final readonly class RenameCategoryVariantHandler
         $current = $category->renameVariant($from, $to);
         $to = VariantLabel::clean($to);
 
-        $products = $this->products->ofType($category);
+        $products = $this->products->ofCategory($category);
         $productIds = array_map(static fn (Product $product): Ulid => $product->id(), $products);
         foreach ($products as $product) {
             $product->renameVariant($current, $to);

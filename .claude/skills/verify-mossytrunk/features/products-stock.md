@@ -29,7 +29,7 @@ The catalogue (articles and supplies), categories with variants, per-product sto
 
 - Menu "Produits"; a row's name opens the detail; row action icons carry their label as accessible name; the dashboard warnings link to filtered lists; Paramètres › services "Éléments" can create or link products.
 - "Exporter pour…" (in « Plus ») needs a connected service with catalogue export; "Faire de {nom} une variante" only for a product without variants.
-- "Créer son design" appears on a product without design and needs at least one template (Créations › Formats).
+- "Créer son design" appears on a product without design and needs at least one format (Créations › Formats).
 
 ## Driving it with verify
 

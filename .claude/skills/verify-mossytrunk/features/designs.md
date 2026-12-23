@@ -1,6 +1,6 @@
 # Designs (Créations)
 
-Designs are drafted in collections, declined onto templates (formats: a print format, a sticker finish), then released from the workshop, which creates products.
+Designs are drafted in collections, declined onto formats ( a print format, a sticker finish), then released from the workshop, which creates products.
 
 ## Sub-features
 
@@ -19,7 +19,7 @@ Designs are drafted in collections, declined onto templates (formats: a print fo
 ## How to get to it (user POV)
 
 - Menu "Créations"; a design row; a product's "Créer son design"; the planning's release timelines.
-- "Sortir de l'atelier" ("Créer {n} produits") needs every rendition ready; "Décliner sur" needs templates.
+- "Sortir de l'atelier" ("Créer {n} produits") needs every rendition ready; "Décliner sur" needs formats.
 
 ## Driving it with verify
 
@@ -50,7 +50,7 @@ Preconditions:
 ## Gotchas
 
 - A collection on the workbench (a new one is) shows a dot named "Sur l'établi" before its name in the "Collections" list, so its button's name starts with "Sur l'établi": match the collection name unanchored.
-- Fixtures: collection "Sous-bois" with designs "Lichen" (4 adaptations to do) and "Cèpe" (ready to validate), plus "Héron" without collection; templates "Tirage 15×15", "Sticker brillant", "Sticker mat". The recipe leaves them alone.
+- Fixtures: collection "Sous-bois" with designs "Lichen" (4 adaptations to do) and "Cèpe" (ready to validate), plus "Héron" without collection; formats "Tirage 15×15", "Sticker brillant", "Sticker mat". The recipe leaves them alone.
 - Rendition checkboxes are disabled while a tick is being saved; the script clicks them one after another and waits for "Prête" at the end of each card.
 - The "Formats" dialog closes with "Fermer", not Escape, and asks "Abandonner la saisie ?" while its form holds typed text.
 - Not driven: format edit and delete, collection edit and delete, design edit and delete, "Retirer la déclinaison", the "Sur l'établi" switch, "Mis de côté", cancelling a release, and the search box (it sits in the table toolbar). No missing precondition; add them to the recipe when a change touches them.

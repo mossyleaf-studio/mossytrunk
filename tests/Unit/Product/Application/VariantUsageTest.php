@@ -24,7 +24,7 @@ final class VariantUsageTest extends TestCase
     public function testAVariantSoldByAProductStays(): void
     {
         $products = self::createStub(ProductRepository::class);
-        $products->method('ofType')->willReturn([Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestCategory::get(), TestMoment::get(), ['S'])]);
+        $products->method('ofCategory')->willReturn([Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestCategory::get(), TestMoment::get(), ['S'])]);
         $usage = new VariantUsage(
             $products,
             new CategoryDesigns(self::createStub(FormatRepository::class), self::createStub(DesignRepository::class)),

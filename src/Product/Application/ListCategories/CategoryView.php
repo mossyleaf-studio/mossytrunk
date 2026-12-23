@@ -24,7 +24,7 @@ final readonly class CategoryView
     ) {
     }
 
-    public static function fromType(Category $category): self
+    public static function fromCategory(Category $category): self
     {
         return new self((string) $category->id(), $category->name(), $category->code(), $category->color(), $category->variants(), $category->prefixesNames(), $category->archivedVariants(), $category->isArchived());
     }

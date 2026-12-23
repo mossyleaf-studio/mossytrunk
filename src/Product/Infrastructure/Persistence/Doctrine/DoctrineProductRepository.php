@@ -65,7 +65,7 @@ final readonly class DoctrineProductRepository implements ProductRepository
         return $this->scope->findOneBy(Product::class, ['reference' => $reference]);
     }
 
-    public function ofType(Category $category): array
+    public function ofCategory(Category $category): array
     {
         return $this->scope->findBy(Product::class, ['category' => $category]);
     }

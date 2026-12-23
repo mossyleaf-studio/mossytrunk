@@ -17,6 +17,6 @@ final class CreateCategoryController extends AbstractController
 {
     public function __invoke(#[MapRequestPayload] CategoryPayload $payload, CreateCategoryHandler $createCategory): JsonResponse
     {
-        return $this->json(CategoryView::fromType($createCategory($payload->name, $payload->color, $payload->code, $payload->variants ?? [], $payload->prefixesNames ?? true)), Response::HTTP_CREATED);
+        return $this->json(CategoryView::fromCategory($createCategory($payload->name, $payload->color, $payload->code, $payload->variants ?? [], $payload->prefixesNames ?? true)), Response::HTTP_CREATED);
     }
 }

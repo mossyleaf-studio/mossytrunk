@@ -8,6 +8,7 @@ use App\Identity\Domain\Language;
 use App\Identity\Domain\User;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Shared\Presentation\LocaleListener;
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
 use Doctrine\ORM\EntityManagerInterface;
@@ -36,6 +37,24 @@ final class LanguageTest extends WebTestCase
 
         self::assertSame('Le nom de la catégorie est obligatoire.', self::violation($client, 'fr'));
         self::assertSame('The category name is required.', self::violation($client, 'en'));
+    }
+
+    public function testEachBlankNameIsRefusedInItsOwnWords(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client);
+        $requests = [
+            'The discount name is required.' => ['/api/discount-rules', ['name' => ' ', 'conditions' => [['quantity' => 1, 'targets' => [['kind' => 'category', 'id' => $category]]]], 'action' => ['kind' => 'percentOff', 'value' => 1_000]]],
+            'The event name is required.' => ['/api/events', ['name' => ' ', 'location' => 'Lyon', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']],
+            'The product name is required.' => ['/api/products', ['name' => ' ', 'sellingPrice' => 400, 'categoryId' => $category]],
+        ];
+
+        foreach ($requests as $detail => [$url, $payload]) {
+            $client->jsonRequest('POST', $url, $payload, ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame($detail, Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+        }
     }
 
     public function testLocaleCookieWinsOverTheAcceptedLanguage(): void

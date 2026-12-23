@@ -19,12 +19,12 @@ final readonly class CategoryDesigns
 
     public function formatCount(Category $category): int
     {
-        return \count($this->formats->ofType($category));
+        return \count($this->formats->ofCategory($category));
     }
 
     public function variantRenamed(Category $category, string $from, string $to): void
     {
-        foreach ($this->formats->ofType($category) as $format) {
+        foreach ($this->formats->ofCategory($category) as $format) {
             $format->renameVariant($from, $to);
         }
         foreach ($this->designs->usingCategory($category) as $design) {
@@ -34,7 +34,7 @@ final readonly class CategoryDesigns
 
     public function usesVariant(Category $category, string $variant): bool
     {
-        return array_any($this->formats->ofType($category), static fn (Format $format): bool => $format->usesVariant($variant))
+        return array_any($this->formats->ofCategory($category), static fn (Format $format): bool => $format->usesVariant($variant))
             || array_any($this->designs->usingCategory($category), static fn ($design): bool => $design->usesVariant($category, $variant));
     }
 }

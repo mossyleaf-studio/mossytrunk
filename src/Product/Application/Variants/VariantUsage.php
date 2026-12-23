@@ -23,7 +23,7 @@ final readonly class VariantUsage
 
     public function assertUnused(Category $category, string $variant): void
     {
-        $products = $this->products->ofType($category);
+        $products = $this->products->ofCategory($category);
         $productIds = array_map(static fn (Product $product): Ulid => $product->id(), $products);
         $used = array_any($products, static fn (Product $product): bool => null !== $product->variantNamed($variant))
             || $this->designs->usesVariant($category, $variant)

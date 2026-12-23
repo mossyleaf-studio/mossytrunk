@@ -319,7 +319,7 @@
         "archive": "Archiver la catégorie {name}",
         "restore": "Désarchiver la catégorie {name}",
         "remove": "Supprimer la catégorie {name}",
-        "removeMessage": "Possible seulement si aucun produit ni format ne l'utilise ; les remises qui le visent perdent cette condition.",
+        "removeMessage": "Possible seulement si aucun produit ni format ne l'utilise ; les remises qui la visent perdent cette condition.",
         "archivedTitle": "Catégories archivées",
         "archivedHint": "Ils ne sont plus proposés, et leurs produits sont archivés avec eux.",
         "removeConfirm": "Supprimer la catégorie",

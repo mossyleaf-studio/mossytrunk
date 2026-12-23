@@ -27,7 +27,7 @@ final readonly class DeleteCategoryHandler
     {
         $category = $this->categories->get(Ulid::fromString($categoryId));
 
-        $products = \count($this->products->ofType($category));
+        $products = \count($this->products->ofCategory($category));
         $formats = $this->designs->formatCount($category);
         if ($products > 0 || $formats > 0) {
             throw new CategoryStillUsed($category->name(), $products, $formats);

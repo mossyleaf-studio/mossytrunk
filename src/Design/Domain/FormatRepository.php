@@ -20,7 +20,7 @@ interface FormatRepository
     /**
      * @return list<Format>
      */
-    public function ofType(Category $category): array;
+    public function ofCategory(Category $category): array;
 
     /**
      * @return list<Format>

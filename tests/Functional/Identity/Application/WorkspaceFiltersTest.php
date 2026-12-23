@@ -137,7 +137,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineExternalItemRepository::linkedTo' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineExternalItemRepository::class)->linkedTo(self::ulid($w('product')))];
         yield 'DoctrineFormatRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineFormatRepository::class)->get(self::ulid($w('format')))];
         yield 'DoctrineFormatRepository::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineFormatRepository::class)->all()];
-        yield 'DoctrineFormatRepository::ofType' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineFormatRepository::class)->ofType(self::reference($c, Category::class, $w('category')))];
+        yield 'DoctrineFormatRepository::ofCategory' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineFormatRepository::class)->ofCategory(self::reference($c, Category::class, $w('category')))];
         yield 'DoctrineDesignCollectionRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignCollectionRepository::class)->get(self::ulid($w('collection')))];
         yield 'DoctrineDesignCollectionRepository::findByIds' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignCollectionRepository::class)->findByIds([self::ulid($w('collection'))])];
         yield 'DoctrineDesignCollectionRepository::all' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignCollectionRepository::class)->all()];
@@ -232,7 +232,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineOrderRepository::mergeCandidatesOf' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->mergeCandidatesOf(self::reference($c, Order::class, $w('order')))];
         yield 'DoctrinePlanningSettingsRepository::current' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrinePlanningSettingsRepository::class)->current()];
         yield 'DoctrineReleaseRepository::ofDesign' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineReleaseRepository::class)->ofDesign(self::ulid($w('design')))];
-        yield 'DoctrineProductRepository::ofType' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductRepository::class)->ofType(self::reference($c, Category::class, $w('category')))];
+        yield 'DoctrineProductRepository::ofCategory' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductRepository::class)->ofCategory(self::reference($c, Category::class, $w('category')))];
         yield 'DoctrineCategoryRepository::codeExists' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCategoryRepository::class)->codeExists($w('categoryCode'))];
         yield 'DoctrineReferenceFormatRepository::of' => ['owner', static fn (ContainerInterface $c): mixed => 'A-{number}' === $c->get(DoctrineReferenceFormatRepository::class)->of(ReferenceKind::Order)->template()->value];
         yield 'DoctrineReferenceFormatRepository::shown' => ['sql', static fn (ContainerInterface $c): mixed => 'A-{number}' === $c->get(DoctrineReferenceFormatRepository::class)->shown(ReferenceKind::Order)->template()->value];

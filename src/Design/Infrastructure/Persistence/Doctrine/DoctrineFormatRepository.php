@@ -39,7 +39,7 @@ final readonly class DoctrineFormatRepository implements FormatRepository
         return $this->scope->namedIgnoringCase(Format::class, $name);
     }
 
-    public function ofType(Category $category): array
+    public function ofCategory(Category $category): array
     {
         return $this->scope->findBy(Format::class, ['category' => $category], ['name' => 'ASC', 'id' => 'ASC']);
     }

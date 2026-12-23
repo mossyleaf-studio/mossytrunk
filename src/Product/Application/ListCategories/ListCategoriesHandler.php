@@ -17,6 +17,6 @@ final readonly class ListCategoriesHandler
      */
     public function __invoke(): array
     {
-        return array_map(CategoryView::fromType(...), $this->categories->all());
+        return array_map(CategoryView::fromCategory(...), $this->categories->all());
     }
 }
