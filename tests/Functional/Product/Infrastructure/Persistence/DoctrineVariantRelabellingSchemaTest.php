@@ -26,6 +26,7 @@ final class DoctrineVariantRelabellingSchemaTest extends KernelTestCase
         'planning_settings.steps',
         'product.variants',
         'category.archived_variants',
+        'category.usual_prices',
         'category.variants',
         'release_plan.steps',
         'service_connection.settings',

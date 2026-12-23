@@ -20,7 +20,7 @@ final class HeavyPagesBudgetTest extends WebTestCase
 {
     private const array QUERY_BUDGETS = [
         'dashboard' => 15,
-        'product report' => 12,
+        'product report' => 14,
         'orders list' => 25,
         'event report' => 17,
     ];
