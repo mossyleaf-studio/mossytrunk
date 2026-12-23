@@ -29,7 +29,7 @@ HEX = re.compile(r"(^\s*[\w-]+\(|:\s)[^;{}]*(?<!url\()#([0-9a-fA-F]{8}|[0-9a-fA-
 BUILD_FILES = ("Makefile", "common.mk", "android.mk")
 SYNCED = BUILD_FILES + (
     "cliff.toml", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "e2e/tests/support/layout.js", "deptrac.yaml", "phpunit.dist.xml",
-    ".github/workflows/pr.yml", ".github/workflows/main.yml", ".github/workflows/release.yml",
+    ".github/workflows/pr.yml", ".github/workflows/main.yml", ".github/workflows/release.yml", ".github/workflows/audit.yml",
     ".github/actions/dev-stack/action.yml", ".github/actions/docker-hub/action.yml", ".github/actions/prod-image/action.yml",
 )
 REMOVED = (".github/workflows/ci.yml",)

@@ -12,11 +12,20 @@ Quotes and invoices need the `gotenberg` service for their PDF: `make up` does n
 
 ## Known vulnerabilities
 
-A new vulnerability in a locked dependency (Composer or npm) shows up as a Dependabot alert when GitHub's advisory database has it: in the repository's Security tab, and by email to those whose GitHub notification settings ask for them. Alerts are on for mossytrunk, mossydew, website and mossy-meal; the pull requests Dependabot can open to fix an alert are off. Each real alert gets a ticket in its repo. Some Composer advisories are only in Packagist's database (the Twig ones of 21 December 2026): `make audit-php` finds those, and a pull request runs it only when `composer.lock` changes (#547).
+A new vulnerability in a locked dependency shows up in one of these places:
+
+| Where | What it sees | How it reaches you |
+|---|---|---|
+| Dependabot alert, in the repository's Security tab | Composer and npm packages, development ones included, once GitHub's advisory database has the vulnerability | by email, to those whose GitHub notification settings ask for it |
+| `audit.yml`, every day on `main` (`make audit-php` and `make audit-js`) | Composer packages, development ones included, from Packagist's database, which has advisories GitHub's lacks (the Twig ones of 21 December 2026); npm packages of production only | the run is red and names the package; GitHub emails whoever added the workflow, or last changed its `cron` line |
+| `PHP audit` and `JS audit` of a pull request | the same as `audit.yml` | the pull request is blocked, only when it changes `composer.lock` or `package-lock.json` |
+
+This holds for mossytrunk, mossydew, website and mossy-meal; the pull requests Dependabot can open to fix an alert are off. Each real vulnerability gets a ticket in its repo. `audit.yml` can also be red because Packagist or npm did not answer: run it again. In a public repository GitHub stops a schedule after 60 days without activity: `gh workflow enable audit.yml` starts it again.
 
 ```bash
 gh api repos/<owner>/<repo>/vulnerability-alerts -i                # 204 = alerts are on
 gh api 'repos/<owner>/<repo>/dependabot/alerts?state=open'         # the open ones
+gh workflow run audit.yml                                          # audit main now
 ```
 
 ## Production image, CI and exception tracking
@@ -30,6 +39,7 @@ GitHub Actions has one workflow per event, synced with the other apps from `~/Si
 | `pr.yml` | pull request, or by hand | the checks the change needs, one job per tool, in two stages (below), then `gate`, which sums every job's result: a skipped job counts as passed, a failed or cancelled one does not (`make ci` runs everything locally in one go) |
 | `main.yml` | push to `main` | fills the caches the other two read: the dev image, vendor and node_modules (`warm`), the `prod` image built without being pushed (`image`) |
 | `release.yml` | `v*` tag | builds the `prod` image and pushes it by digest, tags it on Docker Hub (`publish`: `docker.io/injust/mossytrunk:<tag>` + `:latest`, public), then publishes the tag's changelog as its GitHub release (`release-notes`: git-cliff with the synced `cliff.toml`, Angular sections Features, Bug Fixes, Performance Improvements… built from the conventional PR titles since the previous `v*` tag) |
+| `audit.yml` | every day at 05:23 UTC, or by hand | audits the locked dependencies ([known vulnerabilities](#known-vulnerabilities)) |
 
 A pull request runs only the tools that read what it changed:
 
