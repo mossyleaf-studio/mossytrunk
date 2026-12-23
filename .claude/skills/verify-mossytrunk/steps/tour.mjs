@@ -321,7 +321,6 @@ export default async ({ page, shot }) => {
         await inline('product-price-past', button('Ajouter un prix passé'), /Depuis le/);
         await dialog('product-channel-price', page.getByRole('button', { name: 'Modifier le prix Boutique Etsy' }), /prix/i);
         await button('Créer son design').click();
-        await page.getByText('Format de ce produit').waitFor();
         await page.getByRole('button', { name: 'Créer le design' }).waitFor();
         await shot('product-design-create');
     });

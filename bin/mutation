@@ -15,9 +15,8 @@ if (!is_array($log) || !isset($log['stats']['msi'])) {
 
 $config = json_decode((string) @file_get_contents('rules.json'), true);
 $ratchet = $config['mutationMsi'] ?? null;
-$changedMsi = $config['mutationChangedMsi'] ?? null;
-if (!is_array($ratchet) || !is_int($changedMsi)) {
-    fwrite(STDERR, "rules.json is unreadable or has no mutationMsi and mutationChangedMsi: the mutants cannot be judged.\n");
+if (!is_array($ratchet)) {
+    fwrite(STDERR, "rules.json is unreadable or has no mutationMsi: the mutants cannot be judged.\n");
     exit(2);
 }
 
@@ -68,21 +67,34 @@ foreach ($log['timeouted'] ?? [] as $mutant) {
 $log['timeouted'] = $hung;
 
 if ($changedLines) {
+    $missed = [];
+    foreach ($log['escaped'] ?? [] as $mutant) {
+        preg_match('/^\+\h*(\S.*)$/m', $mutant['diff'], $line) || preg_match('/^-\h*(\S.*)$/m', $mutant['diff'], $line);
+        $key = $mutant['mutator']['mutatorName'].': '.($line[1] ?? '');
+        $reason = trim((string) ($config['mutationEscapes'][$file($mutant)][$key] ?? ''));
+        if ('' !== $reason) {
+            echo $name($mutant), " (accepted: $reason)\n";
+            continue;
+        }
+        $mutant['diff'] .= "\nits key in mutationEscapes: ".json_encode($key, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
+        $missed[] = $mutant;
+    }
+    $accepted = count($log['escaped'] ?? []) - count($missed);
+    $log['escaped'] = $missed;
     foreach (['escaped' => 'its tests still pass', 'uncovered' => 'no test runs this line', 'timeouted' => 'timed out twice'] as $list => $why) {
         foreach ($log[$list] ?? [] as $mutant) {
             printf("%s (%s)\n%s\n\n", $name($mutant), $why, $mutant['diff']);
         }
     }
-    $escaped = count($log['escaped'] ?? []);
+    $escaped = count($missed);
     $uncovered = count($log['uncovered'] ?? []);
-    $allowed = max(1, intdiv($counted * (100 - $changedMsi), 100));
     if ($uncovered > 0) {
         $problems[] = "mutants on changed lines that no test runs: $uncovered, none is allowed";
     }
-    if ($escaped > $allowed) {
-        $problems[] = "mutants that escaped: $escaped, $allowed allowed (one, or ".(100 - $changedMsi)."% of $counted: mutationChangedMsi in rules.json)";
+    if ($escaped > 0) {
+        $problems[] = "mutants that escaped: $escaped, none is allowed: make a test fail on each, or simplify the line. Only when no test could see the difference, give its reason in mutationEscapes of rules.json (file, then key)";
     }
-    printf("mutants on the changed lines: %d, %d caught, %d escaped (%d allowed), %d on lines no test runs, %d timed out.\n", $counted, $counted - $escaped - $uncovered - count($hung), $escaped, $allowed, $uncovered, count($hung));
+    printf("mutants on the changed lines: %d, %d caught, %d escaped, %d accepted with a reason, %d on lines no test runs, %d timed out.\n", $counted, $counted - $escaped - $accepted - $uncovered - count($hung), $escaped, $accepted, $uncovered, count($hung));
     $finish($problems, 'The changed lines are tested.');
 }
 

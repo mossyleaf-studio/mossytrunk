@@ -29,8 +29,8 @@ class ChangedLinesTest(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-qm", "change", "--allow-empty")
 
-    def changed(self, base="main", root=None):
-        return subprocess.run([str(SCRIPT), base], cwd=root or self.root, capture_output=True, text=True)
+    def changed(self, base="main", *files, root=None):
+        return subprocess.run([str(SCRIPT), base, *files], cwd=root or self.root, capture_output=True, text=True)
 
     def test_only_the_lines_added_or_changed_in_src_are_listed(self):
         self.write("src/Stock/Domain/StockItem.php", BODY.replace("line 7\n", "changed\n"))
@@ -50,6 +50,31 @@ class ChangedLinesTest(unittest.TestCase):
         output = self.changed().stdout
         self.assertIn("b/src/Shared/Domain/StockItem.php", output)
         self.assertEqual(1, output.count("\n@@ "))
+
+    def test_only_the_named_files_and_folders_are_kept(self):
+        for path in ("src/Stock/Domain/StockItem.php", "src/Stock/Domain/StockItems.php", "src/Order/Domain/Order.php", "src/Design/Domain/Design.php"):
+            self.write(path, "changed\n")
+        self.commit()
+        output = self.changed("main", "src/Stock/Domain/StockItem.php", "src/Order/").stdout
+        self.assertEqual(
+            ["+++ b/src/Order/Domain/Order.php", "+++ b/src/Stock/Domain/StockItem.php"],
+            [line for line in output.splitlines() if line.startswith("+++")],
+        )
+
+    def test_a_named_file_that_moved_counts_only_for_its_changed_lines(self):
+        (self.root / "src/Stock/Domain/StockItem.php").unlink()
+        self.write("src/Shared/Domain/StockItem.php", BODY.replace("line 7\n", "changed\n"))
+        self.commit()
+        self.assertEqual(1, self.changed("main", "src/Shared/Domain/StockItem.php").stdout.count("\n+changed"))
+        self.assertNotIn("+line", self.changed("main", "src/Shared/Domain/StockItem.php").stdout)
+
+    def test_a_named_file_without_a_changed_line_fails(self):
+        self.write("src/Order/Domain/Order.php", "changed\n")
+        self.commit()
+        for path in ("src/Stock/Domain/StockItem.php", "src/Order/Domain/Ordr.php"):
+            result = self.changed("main", "src/Order/Domain/Order.php", path)
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn(path, result.stderr)
 
     def test_what_main_gained_since_the_branch_started_is_left_out(self):
         self.git("checkout", "-q", "main")

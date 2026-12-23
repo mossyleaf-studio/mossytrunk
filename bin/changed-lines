@@ -5,6 +5,7 @@ base=$(git merge-base "$1" HEAD) || {
     echo "The base commit \"$1\" cannot be read: nothing was compared." >&2
     exit 1
 }
+shift
 
 untracked=$(git ls-files --others --exclude-standard -- 'src/*.php')
 [ -z "$untracked" ] || {
@@ -12,5 +13,28 @@ untracked=$(git ls-files --others --exclude-standard -- 'src/*.php')
     exit 1
 }
 
-git diff --unified=0 --find-renames --diff-filter=AMR --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ \
-    "$base" -- 'src/*.php' ':!*/Exception/*'
+lines=$(git diff --unified=0 --find-renames --diff-filter=AMR --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ \
+    "$base" -- 'src/*.php' ':!*/Exception/*')
+
+[ $# -gt 0 ] || {
+    [ -z "$lines" ] || printf '%s\n' "$lines"
+    exit 0
+}
+
+printf '%s\n' "$lines" | awk -v named="$*" '
+    BEGIN {
+        count = split(named, files, " ")
+        for (i = 1; i <= count; i++) sub("/$", "", files[i])
+    }
+    /^diff --git / {
+        kept = 0
+        for (i = 1; i <= count; i++) if (index($0 "/", " b/" files[i] "/")) kept = found[i] = 1
+    }
+    kept
+    END {
+        for (i = 1; i <= count; i++) if (!found[i]) {
+            print "No line to mutate was added or changed in " files[i] "." > "/dev/stderr"
+            failed = 1
+        }
+        exit failed
+    }'

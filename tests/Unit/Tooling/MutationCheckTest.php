@@ -77,10 +77,8 @@ final class MutationCheckTest extends TestCase
     public static function changes(): iterable
     {
         yield 'no mutant' => [[], 0];
-        yield 'one mutant, not caught' => [['escaped' => 1], 0];
-        yield 'two of a few mutants, not caught' => [['escaped' => 2, 'killed' => 6], 1];
-        yield 'a fifth not caught' => [['escaped' => 10, 'killed' => 40], 0];
-        yield 'more than a fifth not caught' => [['escaped' => 11, 'killed' => 40], 1];
+        yield 'all caught' => [['killed' => 40, 'killedByStaticAnalysis' => 2], 0];
+        yield 'one not caught among many' => [['escaped' => 1, 'killed' => 500], 1];
         yield 'a line no test runs' => [['uncovered' => 1, 'killed' => 500], 1];
     }
 
@@ -94,6 +92,23 @@ final class MutationCheckTest extends TestCase
         self::assertSame($expected, $this->check('changed')[0]);
     }
 
+    public function testAnEscapedMutantIsAcceptedOnlyWithTheReasonOfThatVeryChange(): void
+    {
+        $this->report(['escaped' => 1, 'killed' => 3]);
+
+        $this->limits(100, escapes: ['src/Stock/Domain/StockItem.php' => ['Plus: return $a * $b;' => 'another change']]);
+        self::assertSame(1, $this->check('changed')[0]);
+
+        $this->limits(100, escapes: ['src/Stock/Domain/StockItem.php' => ['Plus: return $a - $b;' => ' ']]);
+        self::assertSame(1, $this->check('changed')[0]);
+
+        $this->limits(100, escapes: ['src/Stock/Domain/StockItem.php' => ['Plus: return $a - $b;' => 'b is always 0 here']]);
+        [$code, $output] = $this->check('changed');
+
+        self::assertSame(0, $code);
+        self::assertStringContainsString('src/Stock/Domain/StockItem.php:12: Plus (accepted: b is always 0 here)', $output);
+    }
+
     public function testEachMutantNotCaughtIsNamedWithItsDiff(): void
     {
         $this->report(['escaped' => 1, 'uncovered' => 1]);
@@ -101,8 +116,9 @@ final class MutationCheckTest extends TestCase
 
         $output = $this->check('changed')[1];
 
-        self::assertStringContainsString("src/Stock/Domain/StockItem.php:12: Plus (its tests still pass)\n- \$a + \$b", $output);
-        self::assertStringContainsString("src/Stock/Domain/StockItem.php:12: Plus (no test runs this line)\n- \$a + \$b", $output);
+        self::assertStringContainsString("src/Stock/Domain/StockItem.php:12: Plus (its tests still pass)\n@@ @@\n-    return \$a + \$b;\n+    return \$a - \$b;", $output);
+        self::assertStringContainsString("src/Stock/Domain/StockItem.php:12: Plus (no test runs this line)\n@@ @@", $output);
+        self::assertStringContainsString('its key in mutationEscapes: "Plus: return $a - $b;"', $output);
     }
 
     public function testAMissingReportFails(): void
@@ -129,7 +145,7 @@ final class MutationCheckTest extends TestCase
     {
         $mutant = [
             'id' => 'abc',
-            'diff' => '- $a + $b',
+            'diff' => "@@ @@\n-    return \$a + \$b;\n+    return \$a - \$b;",
             'mutator' => ['mutatorName' => 'Plus', 'originalFilePath' => '/app/src/Stock/Domain/StockItem.php', 'originalStartLine' => 12],
         ];
         $total = array_sum($counts);
@@ -141,10 +157,13 @@ final class MutationCheckTest extends TestCase
         ]);
     }
 
-    /** @param array<string, array<string, string>> $timeouts */
-    private function limits(int $folder, array $timeouts = []): void
+    /**
+     * @param array<string, array<string, string>> $timeouts
+     * @param array<string, array<string, string>> $escapes
+     */
+    private function limits(int $folder, array $timeouts = [], array $escapes = []): void
     {
-        $this->write('rules.json', ['mutationMsi' => [self::STOCK => $folder], 'mutationChangedMsi' => 80, 'mutationTimeouts' => $timeouts]);
+        $this->write('rules.json', ['mutationMsi' => [self::STOCK => $folder], 'mutationTimeouts' => $timeouts, 'mutationEscapes' => $escapes]);
     }
 
     private function secondRun(string $phpunit): void

@@ -6,4 +6,4 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
   node:
-    command: sh -c "npm ci --no-audit --no-fund && npm run hot"
+    command: sh -c "{ [ -d node_modules ] && ! [ package-lock.json -nt node_modules ]; } || npm ci --no-audit --no-fund && npm run hot"

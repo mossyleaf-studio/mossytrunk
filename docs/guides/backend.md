@@ -20,7 +20,7 @@ Read it before touching a handler, a repository, a controller, a transaction, a 
 
 ## Before you push
 
-- **Undo your fix and see it caught**: put the old code back, check that each new test and each new house rule fails, then restore. A rule in `rules.json` that stays green on the code it was written against guards nothing.
+- **See your fix caught**: the mutants of `make gate` (Infection) do it for each line of `src` you added or changed, so never break those by hand. They say nothing of a line you removed, a migration or a house rule: for these, put the old code back, check that the new test or rule fails, then restore. A rule in `rules.json` that stays green on the code it was written against guards nothing.
 - **Every new public method has a caller in `src`**, not only in tests.
 - **Every new repository query filters through `WorkspaceScope`.**
 - **Every business rule you wrote or changed in `docs/business/` holds on each path that reaches it**: follow the callers (merge, cancellation, import, console command), not only the one of the ticket.

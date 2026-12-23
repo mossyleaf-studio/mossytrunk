@@ -54,7 +54,7 @@ A pull request runs only the tools that read what it changed:
 
 Documentation only (`docs/`, `*.md`, `.claude/`) runs the first line. A file no tool is known to read (`Makefile`, `Dockerfile`, `compose.yaml`, a workflow, a new kind of file) runs everything. When a tool starts reading files outside its usual folders (a PHP test that opens a file of `assets/`), declare them in `rules.json`, `"ci": {"crap": ["assets/vue/i18n/*"]}`, or a pull request that changes them skips it. `python3 bin/ci_plan.py origin/main` prints what a branch would run.
 
-When `Mutation` is red, the end of its log names each mutant and the rule it breaks ([how to read it](testing.md#testing-expectations)). It takes under two minutes on most pull requests; a mutant that escapes costs the most, since every test that runs its line has to finish (15 minutes for the 155 escaped mutants of #537, the largest so far). It is stopped after 30 minutes, and `gate` then fails: the change was not judged, so split the pull request or test it better, do not raise the limit.
+When `Mutation` is red, the end of its log names each mutant and the rule it breaks ([how to read it](testing.md#testing-expectations)). It takes under two minutes on most pull requests; a mutant that escapes costs the most, since every test that runs its line has to finish, then PHPStan (15 minutes for the 155 escaped mutants of #537, the largest so far). It is stopped after 30 minutes, and `gate` then fails: the change was not judged, so split the pull request or test it better, do not raise the limit.
 
 When `mutation.yml` is red on `main`, GitHub emails the author of the merge, and the end of the `make mutation` step names each folder:
 

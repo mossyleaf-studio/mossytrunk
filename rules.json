@@ -421,7 +421,7 @@
             "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever"
         }
     },
-    "mutationChangedMsi": 80,
+    "mutationEscapes": {},
     "mutationMsi": {
         "src/Discount/Domain": 95,
         "src/Order/Domain": 99,

@@ -25,6 +25,7 @@ case "$1" in
         copy_dependencies
         copy_source
         docker compose up -d --wait php database oidc
+        docker compose exec -T database psql -U app -d postgres -q -c 'DROP DATABASE IF EXISTS app_test WITH (FORCE)'
         docker compose exec -T php php bin/console cache:warmup
         ;;
     down)
