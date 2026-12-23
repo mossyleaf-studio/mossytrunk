@@ -49,6 +49,19 @@ final class ContributionRatesApiTest extends WebTestCase
         self::assertSame(12.3, Json::at(self::get($client, "/api/events/$event/target"), 'urssafRate'));
     }
 
+    public function testAnOrderFarFromTodayDoesNotStretchTheListOfYears(): void
+    {
+        $client = self::signedInClient();
+        $year = (int) new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'))->format('Y');
+        $product = self::post($client, '/api/products', ['name' => 'Print', 'sellingPrice' => 10_000, 'categoryId' => CategoriesApi::create($client)]);
+        foreach (['3024-05-02' => [$year], '1024-05-02' => range($year, 2000)] as $day => $years) {
+            self::post($client, '/api/events', ['name' => 'Marché', 'location' => 'Lille', 'startDate' => $day, 'endDate' => $day]);
+            self::post($client, '/api/orders', ['placedAt' => $day.'T10:00', 'lines' => [['productId' => $product, 'quantity' => 1]]]);
+
+            self::assertSame($years, array_column(self::years($client), 'year'));
+        }
+    }
+
     public function testARateIsRequiredAndAtMostAHundredPercent(): void
     {
         $client = self::signedInClient();

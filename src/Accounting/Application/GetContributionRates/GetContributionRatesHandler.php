@@ -13,6 +13,8 @@ use Psr\Clock\ClockInterface;
 
 final readonly class GetContributionRatesHandler
 {
+    public const int EARLIEST_YEAR = 2000;
+
     public function __construct(
         private WorkspaceContext $workspace,
         private SalesLedger $sales,
@@ -28,13 +30,14 @@ final readonly class GetContributionRatesHandler
     {
         $rates = $this->workspace->current()->contributionRates();
         $now = $this->clock->now();
+        $current = DateRange::yearOf($now);
         $years = [
-            DateRange::yearOf($now),
+            $current,
             DateRange::yearOf($this->sales->firstSaleAt() ?? $now),
             ...array_map(static fn (CommissionReceipt $receipt): int => $receipt->firstYear(), $this->commissions->ofWorkspace()),
             ...$rates->years(),
         ];
 
-        return array_map(static fn (int $year): array => ['year' => $year, 'sales' => $rates->of($year)->sales, 'commissions' => $rates->of($year)->commissions], range(max($years), min($years)));
+        return array_map(static fn (int $year): array => ['year' => $year, 'sales' => $rates->of($year)->sales, 'commissions' => $rates->of($year)->commissions], range($current, max(self::EARLIEST_YEAR, min($years))));
     }
 }
