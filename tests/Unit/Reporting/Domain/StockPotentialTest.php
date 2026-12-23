@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Reporting\Domain;
 
 use App\Reporting\Domain\StockPotential;
+use App\Shared\Domain\ContributionRates;
 use App\Tests\Support\Reported;
 use PHPUnit\Framework\TestCase;
 
@@ -16,7 +17,7 @@ final class StockPotentialTest extends TestCase
 
         $potential = StockPotential::of($print);
 
-        self::assertSame(['units' => 4, 'turnover' => 6_000, 'stockCost' => 1_200, 'urssaf' => 768, 'revenue' => 4_032], $potential->toArray());
+        self::assertSame(['units' => 4, 'turnover' => 6_000, 'stockCost' => 1_200, 'urssaf' => 768, 'revenue' => 4_032], $potential->toArray(ContributionRates::standard()));
     }
 
     public function testSuppliesAndForgottenVariantsAreNotForSale(): void

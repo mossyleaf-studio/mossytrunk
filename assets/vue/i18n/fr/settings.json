@@ -248,5 +248,17 @@
                 "uploaded": "Modèle de facture enregistré."
             }
         }
+    },
+    "contributions": {
+        "title": "Cotisations",
+        "intro": "Le taux de vos cotisations sociales, année par année. Il sert aux estimations du carnet de bord, des événements et de la comptabilité : changer une année ne touche pas les autres. Une nouvelle année reprend les taux de la précédente.",
+        "year": "Année",
+        "sales": "Ventes (Urssaf)",
+        "commissions": "Commissions (artiste-auteur)",
+        "salesOf": "Taux sur les ventes en {year}",
+        "commissionsOf": "Taux sur les commissions en {year}",
+        "required": "Indiquez chaque taux, 0 si vous ne cotisez pas.",
+        "save": "Enregistrer",
+        "saved": "Taux de cotisations enregistrés."
     }
 }

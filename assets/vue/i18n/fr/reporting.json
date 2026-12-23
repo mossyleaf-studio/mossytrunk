@@ -7,6 +7,7 @@
     },
     "receipt": {
         "ratio": "{ratio} du chiffre d'affaires",
-        "result": "Résultat"
+        "result": "Résultat",
+        "subtotal": "Sous-total"
     }
 }

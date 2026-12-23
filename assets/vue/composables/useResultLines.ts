@@ -10,17 +10,49 @@ interface ResultLabels {
     turnoverOpen?: boolean;
 }
 
-export function resultLines(total: SalesFigures & Partial<PeriodResult>, { label, urssafHint, artistAuthorHint, turnoverOpen = false }: ResultLabels) {
+interface ResultLine {
+    key: string;
+    label: string;
+    amount: number;
+    sign?: string;
+    hint?: string;
+    open?: boolean;
+}
+
+export interface ResultGroup {
+    key: string;
+    title?: string;
+    result?: number;
+    lines: ResultLine[];
+}
+
+export function resultGroups(total: SalesFigures & Partial<PeriodResult>, { label, urssafHint, artistAuthorHint, turnoverOpen = false }: ResultLabels): ResultGroup[] {
     const cost = (key: 'costOfGoods' | 'expenses' | (typeof OPTIONAL_COSTS)[number]) => ({ key, label: label(key), amount: total[key], sign: MINUS });
     const { commissions = 0, commissionContributions = 0 } = total;
+    const sales: ResultGroup = {
+        key: 'sales',
+        lines: [
+            { key: 'turnover', label: label('turnover'), amount: total.turnover, open: turnoverOpen },
+            cost('costOfGoods'),
+            ...OPTIONAL_COSTS.filter((key) => total[key] > 0).map(cost),
+            cost('expenses'),
+            { key: 'urssaf', label: 'URSSAF', hint: urssafHint, amount: total.urssaf, sign: MINUS },
+            ...(total.donations > 0 ? [{ key: 'donations', label: label('donations'), amount: total.donations, sign: '+' }] : []),
+        ],
+    };
+    if (commissions === 0) return [sales];
+
+    const commissionResult = commissions - commissionContributions;
     return [
-        { key: 'turnover', label: label('turnover'), amount: total.turnover, open: turnoverOpen },
-        ...(commissions > 0 ? [{ key: 'commissions', label: label('commissions'), amount: commissions, sign: '+' }] : []),
-        cost('costOfGoods'),
-        ...OPTIONAL_COSTS.filter((key) => total[key] > 0).map(cost),
-        cost('expenses'),
-        { key: 'urssaf', label: 'URSSAF', hint: urssafHint, amount: total.urssaf, sign: MINUS },
-        ...(commissions > 0 ? [{ key: 'commissionContributions', label: label('commissionContributions'), hint: artistAuthorHint, amount: commissionContributions, sign: MINUS }] : []),
-        ...(total.donations > 0 ? [{ key: 'donations', label: label('donations'), amount: total.donations, sign: '+' }] : []),
+        { ...sales, title: label('salesGroup'), result: total.result - commissionResult },
+        {
+            key: 'commissions',
+            title: label('commissionsGroup'),
+            result: commissionResult,
+            lines: [
+                { key: 'commissions', label: label('commissions'), amount: commissions },
+                { key: 'commissionContributions', label: label('commissionContributions'), hint: artistAuthorHint, amount: commissionContributions, sign: MINUS },
+            ],
+        },
     ];
 }

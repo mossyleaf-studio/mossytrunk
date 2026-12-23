@@ -16,7 +16,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | [events.md](events.md) | Events, periods in Europe/Paris, no overlap, expenses |
 | [orders.md](orders.md) | Orders, auto-link to the event, lines & snapshots, totals, margin |
 | [discounts.md](discounts.md) | Discount rules (conditions, action, validity) and the automatic calculation |
-| [event-report.md](event-report.md) | Profitability of an event: Dépenses, Commandes, URSSAF 12.8 %, Total |
+| [event-report.md](event-report.md) | Profitability of an event: Dépenses, Commandes, URSSAF, Total |
 | [dashboard.md](dashboard.md) | Results per month and per year |
 | [product-reports.md](product-reports.md) | Product report: best sellers with units sold at full price or discounted; per-product verdicts with their reason (ABC class, quadrant in its category, stock cover) |
 | [stock.md](stock.md) | Stock per sellable item in FIFO lots, low stock, inventory after an event and missing orders |
@@ -71,7 +71,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Article à associer | `Integration\Domain\ExternalItem` | A service item not matched to a product, waiting to be linked |
 | Inventaire | `Stock\Domain\StockCheck` | Count after an event; missing units flag a probable missing order |
 | Chiffre d'affaires | `SalesFigures::$turnover` | Σ order totals of an event |
-| URSSAF | `Shared\Domain\UrssafContribution` | 12.8 % of turnover, the rate for the sale of goods |
+| Taux de cotisations | `Shared\Domain\YearlyContributionRates` | Per year, the rate on sales (URSSAF) and on commissions (Artiste-auteur), set in Paramètres |
 | Résultat | `SalesFigures::$result` | Turnover − cost of goods − expenses − URSSAF |
 
 ## Cross-cutting conventions

@@ -6,6 +6,7 @@ namespace App\Reporting\Domain;
 
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\YearlyContributionRates;
 
 final readonly class MonthlyResults
 {
@@ -17,11 +18,11 @@ final readonly class MonthlyResults
     }
 
     /**
-     * @param array<string, SalesTotals> $salesByMonth
-     * @param list<EventAmounts>         $events
-     * @param array<string, Money>       $commissionsByMonth
+     * @param array<string, SalesTotals>      $salesByMonth
+     * @param list<EventAmounts>              $events
+     * @param array<string, CommissionTotals> $commissionsByMonth
      */
-    public static function of(array $salesByMonth, array $events, array $commissionsByMonth): self
+    public static function of(array $salesByMonth, array $events, array $commissionsByMonth, YearlyContributionRates $contributionRates): self
     {
         $expensesByMonth = [];
         $consumedByMonth = [];
@@ -35,8 +36,9 @@ final readonly class MonthlyResults
 
         $months = [];
         foreach (array_unique([...array_keys($salesByMonth), ...array_keys($expensesByMonth), ...array_keys($commissionsByMonth)]) as $month) {
-            $sales = SalesFigures::of($salesByMonth[$month] ?? SalesTotals::zero(), $expensesByMonth[$month] ?? Money::zero(), $consumedByMonth[$month] ?? Money::zero(), $donationsByMonth[$month] ?? Money::zero());
-            $months[$month] = PeriodResult::of($sales, $commissionsByMonth[$month] ?? Money::zero());
+            $rates = $contributionRates->of((int) explode('-', $month)[0]);
+            $sales = SalesFigures::of($salesByMonth[$month] ?? SalesTotals::zero(), $expensesByMonth[$month] ?? Money::zero(), $rates, $consumedByMonth[$month] ?? Money::zero(), $donationsByMonth[$month] ?? Money::zero());
+            $months[$month] = PeriodResult::of($sales, $commissionsByMonth[$month] ?? CommissionTotals::zero(), $rates);
         }
 
         return new self($months);

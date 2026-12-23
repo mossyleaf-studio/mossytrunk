@@ -7,6 +7,7 @@
     },
     "receipt": {
         "ratio": "{ratio} of turnover",
-        "result": "Result"
+        "result": "Result",
+        "subtotal": "Subtotal"
     }
 }

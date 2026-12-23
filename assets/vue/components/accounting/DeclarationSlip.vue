@@ -13,7 +13,6 @@ import { PERIOD_STATUSES, periodLabel, periodOf, periodStatusLabel } from '../..
 
 const props = defineProps({
     period: { type: Object, required: true },
-    rate: { type: Number, required: true },
     saving: { type: Boolean, default: false },
 });
 const emit = defineEmits(['declare', 'withdraw']);
@@ -51,7 +50,7 @@ const over = computed(() => !['current', 'upcoming', 'inactive'].includes(props.
 
         <dl class="declaration-slip__facts">
             <div><dt>{{ t('accounting.slip.orders') }}</dt><dd>{{ period.orderCount }}</dd></div>
-            <div><dt>{{ t('accounting.slip.contribution', { rate: formatPercent(rate / 100, 2) }) }}</dt><dd><MoneyAmount :cents="period.contribution" /></dd></div>
+            <div><dt>{{ t('accounting.slip.contribution', { rate: formatPercent(period.rate / 100, 2) }) }}</dt><dd><MoneyAmount :cents="period.contribution" /></dd></div>
             <div>
                 <dt>{{ t('accounting.slip.deadline') }}</dt>
                 <dd>{{ formatDate(period.deadline) }} <span class="declaration-slip__relative">({{ fromToday(period.deadline) }})</span></dd>

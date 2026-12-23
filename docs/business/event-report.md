@@ -3,7 +3,7 @@
 At the end of an event the user wants to know what was sold, what was spent and what is left.
 The report is **computed on the fly** from the event and its orders — nothing is stored.
 
-Model: `src/Reporting/Domain/SalesFigures.php` (formula shared with the [dashboard](dashboard.md)), `ProductSales.php`, `src/Shared/Domain/UrssafContribution.php`;
+Model: `src/Reporting/Domain/SalesFigures.php` (formula shared with the [dashboard](dashboard.md)), `ProductSales.php`, `src/Shared/Domain/ContributionRates.php`;
 use case `GetEventReport` → `GET /api/events/{id}/report`; UI: report card on `/events/{id}` (`EventReport.vue`).
 
 ## Formula
@@ -16,14 +16,14 @@ cost of goods      = Σ line costs (units taken from stock)
 supplies           = Σ order supply costs (O17)
 supplies consumed  = Σ cost of supplies missing at the event's inventories (K17)
 channel costs      = Σ order channel charges + postage (O18)
-URSSAF             = 12.8 % × turnover   (rounded to the cent, half up)
+URSSAF             = rate on sales × turnover   (rounded to the cent, half up)
 donations          = Σ donations received at the event (events.md E9)
 result (Résultat)  = turnover − cost of goods − supplies − supplies consumed − channel costs − expenses − URSSAF + donations
 ```
 
 | # | Rule | Where | Tests |
 |---|---|---|---|
-| R1 | URSSAF contributions are **12.8 % of the turnover** (after discounts), micro-entrepreneur flat rate for selling goods. The rate lives in one constant | `UrssafContribution::GOODS_RATE_BASIS_POINTS` | `EventFiguresTest`, `MoneyTest` |
+| R1 | URSSAF contributions are the **rate on sales of the year the event starts in** ([accounting.md](accounting.md) A12, 12.8 % until changed) × the turnover (after discounts) | `ContributionRates` | `EventFiguresTest`, `MoneyTest` |
 | R2 | Cost of goods uses the cost of the units **taken from stock at the time of sale** (oldest lot first, see [stock.md](stock.md)). A cost of 0 means *unknown* (product never bought) and is flagged with a warning icon | `ProductSalesLedger::ofEvent()`, `OrderRecap` | `EventReportTest`, `OrderRecapTest` |
 | R3 | Only the event's own orders count | `GetEventReportHandler` | `EventReportTest` |
 | R4 | The result can be negative (loss) | `SalesFigures::of()` | `EventFiguresTest` |

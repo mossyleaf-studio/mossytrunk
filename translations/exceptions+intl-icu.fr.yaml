@@ -237,6 +237,7 @@ sales:
     service_already_linked: '{service} est déjà lié au canal « {channel} ».'
     unknown_service: 'Service inconnu « {service} ».'
 shared:
+    contribution_rate_out_of_range: 'Un taux de cotisations doit être compris entre 0 et 100 %.'
     cost_label_too_long: 'Le nom du frais ne peut pas dépasser {max} caractères.'
     date_range_ends_before_start: 'La date de fin doit être postérieure ou égale à la date de début.'
     empty_reference: 'La référence est obligatoire.'

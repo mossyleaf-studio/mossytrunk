@@ -10,6 +10,7 @@ use App\Product\Domain\Product;
 use App\Product\Domain\SellingPriceChange;
 use App\Reporting\Domain\ProductSales;
 use App\Shared\Domain\BusinessTime;
+use App\Shared\Domain\ContributionRates;
 use App\Stock\Application\ProductStock;
 use App\Stock\Application\StockItemView;
 
@@ -61,7 +62,7 @@ final readonly class ProductView
     /**
      * @param list<string>|null $designVariants
      */
-    public static function fromProduct(Product $product, int $salesYear, ?ProductSales $sales, ProductStock $stock, ?CollectionLabel $collection, ?array $designVariants): self
+    public static function fromProduct(Product $product, int $salesYear, ?ProductSales $sales, ProductStock $stock, ?CollectionLabel $collection, ?array $designVariants, ContributionRates $rates): self
     {
         return new self(
             (string) $product->id(),
@@ -99,7 +100,7 @@ final readonly class ProductView
                 'sinceDay' => BusinessTime::day($change->since()),
             ], $product->prices()->history()),
             $product->kind()->value,
-            $stock->potential->toArray(),
+            $stock->potential->toArray($rates),
             array_map(static fn (string $format): array => [
                 'name' => $format,
                 'price' => $product->prices()->current($format)->amount(),

@@ -18,6 +18,7 @@ export interface SalesFigures {
 }
 
 export interface PeriodResult extends SalesFigures {
+    commissionCount: number;
     commissions: Cents;
     commissionContributions: Cents;
 }
@@ -32,4 +33,5 @@ export interface Dashboard {
     products: { id: string; name: string; categoryName: string | null; quantity: number; sales: Cents }[];
     categories: { name: string | null; quantity: number; sales: Cents }[];
     alerts: DashboardChecks['alerts'];
+    rates: { sales: number; commissions: number };
 }

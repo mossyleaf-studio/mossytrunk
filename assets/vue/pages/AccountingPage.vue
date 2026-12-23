@@ -86,7 +86,7 @@ onMounted(loadAll);
                     {{ t('accounting.pending', otherPending.length) }}
                     <button v-for="period in otherPending" :key="period.key" type="button" class="accounting-page__pending-link" @click="selectedKey = period.key">{{ periodLabel(period) }}</button>
                 </p>
-                <DeclarationSlip v-if="selected" :period="selected" :rate="overview.rate" :saving="saving" @declare="onDeclare" @withdraw="onWithdraw" />
+                <DeclarationSlip v-if="selected" :period="selected" :saving="saving" @declare="onDeclare" @withdraw="onWithdraw" />
 
                 <div class="accounting-page__year">
                     <PeriodLedger :periods="overview.periods" :selected-key="selected?.key" @select="selectedKey = $event.key" />

@@ -10,12 +10,15 @@ use App\Reporting\Application\SalesLedger;
 use App\Reporting\Domain\EventAmounts;
 use App\Reporting\Domain\MonthlyResults;
 use App\Reporting\Domain\SalesFigures;
+use App\Shared\Application\WorkspaceContext;
+use App\Shared\Domain\ContributionRates;
 
 final readonly class ResultsByMonth
 {
     public function __construct(
         private SalesLedger $sales,
         private PaidCommissions $commissions,
+        private WorkspaceContext $workspace,
     ) {
     }
 
@@ -31,6 +34,11 @@ final readonly class ResultsByMonth
             return new EventAmounts($event->period()->start(), $result->expenses, $result->consumedSupplies, $result->donations);
         }, $events);
 
-        return MonthlyResults::of($this->sales->totalsByMonth(), $amounts, $this->commissions->totalsByMonth());
+        return MonthlyResults::of($this->sales->totalsByMonth(), $amounts, $this->commissions->totalsByMonth(), $this->workspace->current()->contributionRates());
+    }
+
+    public function rates(int $year): ContributionRates
+    {
+        return $this->workspace->current()->contributionRates()->of($year);
     }
 }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Reporting\Domain;
 
+use App\Shared\Domain\ContributionRates;
 use App\Shared\Domain\Money;
-use App\Shared\Domain\UrssafContribution;
 
 final readonly class StockPotential
 {
@@ -42,27 +42,19 @@ final readonly class StockPotential
         return new self($this->units + $other->units, $this->turnover->add($other->turnover), $this->stockCost->add($other->stockCost));
     }
 
-    public function urssaf(): Money
-    {
-        return UrssafContribution::on($this->turnover);
-    }
-
-    public function revenue(): Money
-    {
-        return $this->turnover->subtract($this->urssaf())->subtract($this->stockCost);
-    }
-
     /**
      * @return array{units: int, turnover: int, stockCost: int, urssaf: int, revenue: int}
      */
-    public function toArray(): array
+    public function toArray(ContributionRates $rates): array
     {
+        $urssaf = $rates->onSales($this->turnover);
+
         return [
             'units' => $this->units,
             'turnover' => $this->turnover->amount(),
             'stockCost' => $this->stockCost->amount(),
-            'urssaf' => $this->urssaf()->amount(),
-            'revenue' => $this->revenue()->amount(),
+            'urssaf' => $urssaf->amount(),
+            'revenue' => $this->turnover->subtract($urssaf)->subtract($this->stockCost)->amount(),
         ];
     }
 }

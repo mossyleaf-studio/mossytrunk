@@ -6,7 +6,7 @@ import ResultReceipt from '../reporting/ResultReceipt.vue';
 import OrderRecap from './OrderRecap.vue';
 import SalesTarget from './SalesTarget.vue';
 import { formatPercent } from '../../composables/useMoney.ts';
-import { resultLines } from '../../composables/useResultLines.ts';
+import { resultGroups } from '../../composables/useResultLines.ts';
 
 const props = defineProps({
     report: { type: Object, required: true },
@@ -18,7 +18,7 @@ const props = defineProps({
 
 const { t } = useI18n();
 
-const lines = computed(() => resultLines(props.report.total, {
+const groups = computed(() => resultGroups(props.report.total, {
     label: (key) => t(`events.report.${key}`),
     urssafHint: formatPercent(props.report.urssaf.rate / 100, 2),
     turnoverOpen: props.report.orders.count > 0,
@@ -38,7 +38,7 @@ const lines = computed(() => resultLines(props.report.total, {
         class="event-report"
         :title="t('events.report.result')"
         :turnover="report.total.turnover"
-        :lines="lines"
+        :groups="groups"
         :result="report.total.result"
         result-test="event-result"
     >

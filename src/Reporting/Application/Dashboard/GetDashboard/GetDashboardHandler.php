@@ -43,7 +43,6 @@ final readonly class GetDashboardHandler
 
         $sales = SalesByProduct::of($this->productSales->within(DateRange::year($year)))->ranked();
         $categoryNames = $this->categoryNames->of(ProductSales::productIds($sales));
-        $alerts = $this->alerts->counts();
 
         return new DashboardView(
             $year,
@@ -60,7 +59,8 @@ final readonly class GetDashboardHandler
                 'sales' => $product->sales->amount(),
             ], \array_slice($sales, 0, self::TOP_PRODUCTS)),
             SalesByCategory::of($sales, $categoryNames),
-            $alerts,
+            $this->alerts->counts(),
+            $this->resultsByMonth->rates($year),
         );
     }
 }

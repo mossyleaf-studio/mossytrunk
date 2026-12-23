@@ -37,6 +37,6 @@ final readonly class GetSalesTargetHandler
 
         $sold = $results[(string) $event->id()]->turnover;
 
-        return SalesTargetView::of(SalesTarget::of($results[(string) $event->id()]->expenses, $event->period()->days(), $pastEvents, $sold, $event->period()->daysLeftOn($today)));
+        return SalesTargetView::of(SalesTarget::of($results[(string) $event->id()]->expenses, $event->period()->days(), $pastEvents, $this->eventResults->rates($event), $sold, $event->period()->daysLeftOn($today)));
     }
 }
