@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Product\Application\ListProducts;
 
 use App\Design\Application\ProductCollections;
-use App\Design\Application\ProductDesigns;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
 use App\Reporting\Application\ProductSalesLedger;
@@ -16,7 +15,6 @@ use App\Stock\Application\ProductStock;
 use App\Stock\Domain\ProductStockSetting;
 use App\Stock\Domain\StockRepository;
 use Psr\Clock\ClockInterface;
-use Symfony\Component\Uid\Ulid;
 
 final readonly class ListProductsHandler
 {
@@ -25,7 +23,6 @@ final readonly class ListProductsHandler
         private ProductSalesLedger $sales,
         private StockRepository $stock,
         private ProductCollections $collections,
-        private ProductDesigns $designs,
         private LowStockThresholds $thresholds,
         private ClockInterface $clock,
     ) {
@@ -42,8 +39,6 @@ final readonly class ListProductsHandler
         $stockByProduct = $this->stock->byProduct();
         $collections = $this->collections->byProduct();
         $thresholds = $this->thresholds->byProduct();
-        $products = $this->products->catalogue();
-        $designs = $this->designs->ofProducts(array_map(static fn (Product $product): Ulid => $product->id(), $products));
 
         return array_map(
             static fn (Product $product): ProductView => ProductView::fromProduct(
@@ -52,9 +47,8 @@ final readonly class ListProductsHandler
                 $sales->forProduct($product->id()),
                 ProductStock::of($product, $stockByProduct[(string) $product->id()] ?? [], $thresholds[(string) $product->id()] ?? ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD),
                 $collections[(string) $product->id()] ?? null,
-                ($designs[(string) $product->id()] ?? null)?->variants,
             ),
-            $products,
+            $this->products->catalogue(),
         );
     }
 }

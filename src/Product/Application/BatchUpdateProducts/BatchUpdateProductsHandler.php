@@ -37,7 +37,6 @@ final readonly class BatchUpdateProductsHandler
 
         $patch = new ProductBatchPatch($command, $category, $selling, $repricing, $this->offered);
         $products = $this->products->getMany(array_map(Ulid::fromString(...), array_values(array_unique($command->productIds))));
-        $this->offered->assertTickable($products, $command->addVariants);
         foreach ($products as $product) {
             $patch->applyTo($product);
         }

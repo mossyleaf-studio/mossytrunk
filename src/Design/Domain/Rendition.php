@@ -8,8 +8,10 @@ use App\Design\Domain\Exception\AdaptationsPending;
 use App\Design\Domain\Exception\EmptyDesignName;
 use App\Design\Domain\Exception\RenditionAlreadyProduced;
 use App\Design\Domain\Exception\UnknownAdaptation;
+use App\Product\Domain\ProductVariants;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\VariantLabel;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -63,12 +65,15 @@ class Rendition
         $this->format = $format;
         $this->createdAt = $now;
         $this->adaptations = $format->adaptations();
-        $this->adjust($design->name(), $format->sellingPrice());
+        $this->adjust($design->name(), $format->sellingPrice(), $format->variants());
     }
 
-    public function adopt(Ulid $productId, string $productName, Money $sellingPrice): void
+    /**
+     * @param list<string> $variants
+     */
+    public function adopt(Ulid $productId, string $productName, Money $sellingPrice, array $variants): void
     {
-        $this->adjust($productName, $sellingPrice);
+        $this->adjust($productName, $sellingPrice, $variants);
         $this->doneAdaptations = $this->adaptations;
         $this->productId = $productId;
     }
@@ -93,7 +98,10 @@ class Rendition
         }
     }
 
-    public function adjust(string $productName, Money $sellingPrice): void
+    /**
+     * @param list<string> $variants
+     */
+    public function adjust(string $productName, Money $sellingPrice, array $variants): void
     {
         $this->assertEditable();
         $productName = trim($productName);
@@ -106,13 +114,7 @@ class Rendition
 
         $this->productName = $productName;
         $this->sellingPrice = $sellingPrice;
-    }
-
-    public function nameAfterFormat(): void
-    {
-        if (!$this->isProduced() && $this->productName === $this->design->name()) {
-            $this->productName = \sprintf('%s %s', $this->productName, $this->format->name());
-        }
+        $this->variants = $this->variantSet()->replacedBy($variants)->labels();
     }
 
     public function tick(string $adaptation, bool $done): void
@@ -137,6 +139,21 @@ class Rendition
     public function displayName(): string
     {
         return $this->format->category()->nameProduct($this->productName);
+    }
+
+    public function renameVariant(string $from, string $to): void
+    {
+        $this->variants = $this->variantSet()->renamed($from, $to)->labels();
+    }
+
+    private function variantSet(): ProductVariants
+    {
+        return ProductVariants::of($this->variants);
+    }
+
+    public function usesVariant(string $variant): bool
+    {
+        return !$this->isProduced() && null !== VariantLabel::find($this->variants, $variant);
     }
 
     public function linkProduct(Ulid $productId): void
@@ -168,6 +185,14 @@ class Rendition
     public function sellingPrice(): Money
     {
         return $this->sellingPrice;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function variants(): array
+    {
+        return $this->variants;
     }
 
     /**

@@ -129,7 +129,7 @@ class DiscountRule
     /**
      * @param list<Ulid> $productIds
      */
-    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to): void
+    public function renameVariant(Ulid $categoryId, array $productIds, string $from, string $to): void
     {
         $this->upkeep()->renameVariant($categoryId, $productIds, $from, $to);
     }
@@ -137,7 +137,7 @@ class DiscountRule
     /**
      * @param list<Ulid> $productIds
      */
-    public function usesVariant(?Ulid $categoryId, array $productIds, string $variant): bool
+    public function usesVariant(Ulid $categoryId, array $productIds, string $variant): bool
     {
         return $this->upkeep()->usesVariant($categoryId, $productIds, $variant);
     }

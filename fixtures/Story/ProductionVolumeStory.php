@@ -340,11 +340,11 @@ final class ProductionVolumeStory extends Story
     private function designs(array $categories, array $catalogue): void
     {
         $formats = [
-            $this->persisted(Format::create($this->workspace, 'Sticker brillant', $categories['STI'], Money::cents(400), ['Détourage', 'Contour de découpe'])),
-            $this->persisted(Format::create($this->workspace, 'Sticker mat', $categories['STI'], Money::cents(400), ['Détourage'])),
-            $this->persisted(Format::create($this->workspace, 'Tirage A4', $categories['PRI'], Money::cents(1_500), ['Fond perdu 3 mm', 'Profil CMJN'])),
-            $this->persisted(Format::create($this->workspace, 'Carte', $categories['CAR'], Money::cents(300), ['Recadrage'])),
-            $this->persisted(Format::create($this->workspace, 'T-shirt', $categories['TSH'], Money::cents(2_500), ['Vectorisation'])),
+            $this->persisted(Format::create($this->workspace, 'Sticker brillant', $categories['STI'], Money::cents(400), [], ['Détourage', 'Contour de découpe'])),
+            $this->persisted(Format::create($this->workspace, 'Sticker mat', $categories['STI'], Money::cents(400), [], ['Détourage'])),
+            $this->persisted(Format::create($this->workspace, 'Tirage A4', $categories['PRI'], Money::cents(1_500), $categories['PRI']->offerVariants(['A5', 'A4', 'A3']), ['Fond perdu 3 mm', 'Profil CMJN'])),
+            $this->persisted(Format::create($this->workspace, 'Carte', $categories['CAR'], Money::cents(300), [], ['Recadrage'])),
+            $this->persisted(Format::create($this->workspace, 'T-shirt', $categories['TSH'], Money::cents(2_500), $categories['TSH']->offerVariants(['S', 'M', 'L', 'XL']), ['Vectorisation'])),
         ];
         $collections = array_map(fn (string $name): DesignCollection => $this->persisted(DesignCollection::start($this->workspace, $name)), ['Sous-bois', 'Océan', 'Montagne']);
         for ($i = 0; $i < 38; ++$i) {
@@ -352,7 +352,7 @@ final class ProductionVolumeStory extends Story
             if ($i < 20) {
                 $product = $catalogue[$i];
                 $design = $this->persisted(Design::start($this->workspace, $product->name(), new \DateTimeImmutable(), $collection));
-                $design->adopt($formats[$i % 2], $product->id(), $product->name(), $product->sellingPrice(), $product->variants(), new \DateTimeImmutable('-50 days'));
+                $design->adopt($formats[$i % 2], $product->id(), $product->name(), $product->sellingPrice(), $formats[$i % 2]->category()->offerVariants($product->variants()), new \DateTimeImmutable('-50 days'));
                 $design->decline($formats[3], new \DateTimeImmutable());
                 continue;
             }

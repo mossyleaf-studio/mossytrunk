@@ -17,7 +17,6 @@ final readonly class ProductView
     /**
      * @param list<string>                                                                $variants
      * @param list<string>                                                                $activeVariants
-     * @param list<string>|null                                                           $designVariants
      * @param list<array{variant: ?string, onHand: int, low: bool, negative: bool}>       $stock
      * @param array<string, int>                                                          $channelPrices
      * @param list<array{price: int, sinceDay: string}>                                   $priceHistory
@@ -51,14 +50,10 @@ final readonly class ProductView
         public array $priceHistory,
         public string $kind,
         public array $potential,
-        public ?array $designVariants,
     ) {
     }
 
-    /**
-     * @param list<string>|null $designVariants
-     */
-    public static function fromProduct(Product $product, int $salesYear, ?ProductSales $sales, ProductStock $stock, ?CollectionLabel $collection, ?array $designVariants): self
+    public static function fromProduct(Product $product, int $salesYear, ?ProductSales $sales, ProductStock $stock, ?CollectionLabel $collection): self
     {
         return new self(
             (string) $product->id(),
@@ -96,7 +91,6 @@ final readonly class ProductView
             ], $product->prices()->history()),
             $product->kind()->value,
             $stock->potential->toArray(),
-            $designVariants,
         );
     }
 

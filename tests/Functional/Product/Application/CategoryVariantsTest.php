@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Product\Application;
 
+use App\Design\Application\AdjustRendition\AdjustRendition;
+use App\Design\Application\AdjustRendition\AdjustRenditionHandler;
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\CreateDesign\CreateDesignHandler;
 use App\Design\Application\CreateFormat\CreateFormat;
 use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\GetDesign\GetDesignHandler;
+use App\Design\Application\ListFormats\ListFormatsHandler;
 use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Discount\Application\ListDiscountRules\ListDiscountRulesHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
@@ -69,8 +72,8 @@ final class CategoryVariantsTest extends KernelTestCase
     {
         $forest = self::createProduct('Forêt', 1_500, 300, ['A4', 'A3'], $this->print);
         $shirt = self::createProduct('T-shirt', 2_000, 800, ['A4'], (string) self::getContainer()->get(CreateCategoryHandler::class)('T-shirt')->id());
-        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Tirage', $this->print, 1_500))->id();
-        $design = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Rivière', null, null, [$format], ['A4', 'A3']));
+        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Tirage', $this->print, 1_500, ['A4', 'A3']))->id();
+        $design = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Rivière', null, null, [$format]));
         self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice(
             'A4',
             2_500,
@@ -92,8 +95,9 @@ final class CategoryVariantsTest extends KernelTestCase
         $products = array_column(self::getContainer()->get(ListProductsHandler::class)(), 'variants', 'name');
         self::assertSame(['Grand', 'A3'], $products['Forêt']);
         self::assertSame(['A4'], $products['T-shirt']);
-        self::assertSame(['Grand', 'A3'], self::getContainer()->get(GetDesignHandler::class)($design)->variants);
+        self::assertSame(['Grand', 'A3'], self::getContainer()->get(ListFormatsHandler::class)()[0]->variants);
         $rendition = self::getContainer()->get(GetDesignHandler::class)($design)->renditions[0];
+        self::assertSame(['Grand', 'A3'], $rendition['variants']);
         self::assertSame(['id' => $format, 'name' => 'Tirage', 'categoryId' => $this->print, 'categoryName' => 'Print', 'prefixesNames' => true], $rendition['format']);
         self::assertSame(['Print · Grand', 'Print Forêt · Grand'], DiscountRules::names(self::getContainer()->get(ListDiscountRulesHandler::class)()[0]));
         self::assertSame(['Grand' => 4, 'A3' => 0], self::stock($forest));
@@ -179,18 +183,24 @@ final class CategoryVariantsTest extends KernelTestCase
 
     public function testAVariantStillUsedCannotBeDropped(): void
     {
-        $card = (string) self::getContainer()->get(CreateCategoryHandler::class)('Carte', variants: ['A6', 'Carré', 'Rond', 'A4'])->id();
+        $card = (string) self::getContainer()->get(CreateCategoryHandler::class)('Carte', variants: ['A6', 'A5', 'Carré', 'Rond', 'A4'])->id();
+        $format = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('Carte postale', $card, 250, ['A6']))->id();
+        $design = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Rivière', null, null, [$format]));
+        $rendition = self::getContainer()->get(GetDesignHandler::class)($design)->renditions[0]['id'];
+        self::getContainer()->get(AdjustRenditionHandler::class)(new AdjustRendition($design, $rendition, 'Rivière', 250, ['A5']));
         self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('Cartes carrées', 1_000, DiscountRules::category($card, 2, 'Carré')));
         self::createProduct('Forêt', 250, 50, ['A4'], $card);
         $update = self::getContainer()->get(UpdateCategoryHandler::class);
 
-        DomainExceptions::assertThrown(new VariantInUse('Carré'), static fn () => $update($card, 'Carte', '#5b7f3a', variants: ['A6', 'Rond', 'A4']));
-        DomainExceptions::assertThrown(new VariantInUse('A4'), static fn () => $update($card, 'Carte', '#5b7f3a', variants: ['A6', 'Carré', 'Rond']));
+        DomainExceptions::assertThrown(new VariantInUse('A6'), static fn () => $update($card, 'Carte', '#5b7f3a', variants: ['A5', 'Carré', 'Rond', 'A4']));
+        DomainExceptions::assertThrown(new VariantInUse('A5'), static fn () => $update($card, 'Carte', '#5b7f3a', variants: ['A6', 'Carré', 'Rond', 'A4']));
+        DomainExceptions::assertThrown(new VariantInUse('Carré'), static fn () => $update($card, 'Carte', '#5b7f3a', variants: ['A6', 'A5', 'Rond', 'A4']));
+        DomainExceptions::assertThrown(new VariantInUse('A4'), static fn () => $update($card, 'Carte', '#5b7f3a', variants: ['A6', 'A5', 'Carré', 'Rond']));
 
-        $update($card, 'Carte', '#5b7f3a', variants: ['a4', 'Carré', 'A6']);
+        $update($card, 'Carte', '#5b7f3a', variants: ['a4', 'Carré', 'A5', 'A6']);
         self::getContainer()->get('doctrine')->getManager()->clear();
 
-        self::assertSame(['a4', 'Carré', 'A6'], array_column(self::getContainer()->get(ListCategoriesHandler::class)(), 'variants', 'name')['Carte']);
+        self::assertSame(['a4', 'Carré', 'A5', 'A6'], array_column(self::getContainer()->get(ListCategoriesHandler::class)(), 'variants', 'name')['Carte']);
     }
 
     /**

@@ -20,7 +20,9 @@ final readonly class AdjustRenditionHandler
     public function __invoke(AdjustRendition $command): void
     {
         $design = $this->designs->get(Ulid::fromString($command->designId));
-        $design->adjust(Ulid::fromString($command->renditionId), $command->productName, Money::cents($command->sellingPriceCents));
+        $renditionId = Ulid::fromString($command->renditionId);
+        $variants = $design->rendition($renditionId)->format()->category()->offerVariants($command->variants);
+        $design->adjust($renditionId, $command->productName, Money::cents($command->sellingPriceCents), $variants);
         $this->transaction->saveChanges();
     }
 }

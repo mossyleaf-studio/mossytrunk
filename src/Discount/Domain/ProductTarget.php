@@ -31,7 +31,7 @@ class ProductTarget extends ConditionTarget
         return $this->productId;
     }
 
-    public function concerns(?Ulid $categoryId, array $productIds): bool
+    public function concerns(Ulid $categoryId, array $productIds): bool
     {
         return array_any($productIds, fn (Ulid $id): bool => $id->equals($this->productId));
     }

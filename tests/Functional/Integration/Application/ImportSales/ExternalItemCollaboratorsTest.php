@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Application\ImportSales;
 
-use App\Design\Application\ProductDesigns;
-use App\Design\Domain\DesignRepository;
 use App\Identity\Domain\Workspace;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ExternalLine;
@@ -148,7 +146,7 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
     public function testTheCreatorCreatesTheMissingProductAndVariantButNeverDuplicatesAKnownProduct(): void
     {
         self::createProduct('Badge', 300);
-        $creator = new ExternalItemCreator(new ExternalItemVariantResolver(new MockClock()), new OfferedVariants(new ProductDesigns(self::createStub(DesignRepository::class))));
+        $creator = new ExternalItemCreator(new ExternalItemVariantResolver(new MockClock()), new OfferedVariants());
         $context = $this->context();
 
         $created = $creator->create($context, 'Aimant', null, $this->line('Aimant', 500));

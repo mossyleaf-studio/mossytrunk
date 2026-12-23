@@ -13,23 +13,26 @@ import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
+import VariantPicker from '../products/VariantPicker.vue';
 import { useFormFrom } from '../../composables/useFormFrom.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useCategories } from '../../composables/useCategories.ts';
 
 const props = defineProps({
     rendition: { type: Object, required: true },
     locked: { type: Boolean, default: false },
-    variants: { type: Array, default: () => [] },
     submit: { type: Function, required: true },
 });
 const emit = defineEmits(['tick', 'withdraw', 'saved']);
 const { t } = useI18n();
 const busy = useMutationBusy();
+const { variantsOf } = useCategories();
 const editing = ref(false);
 
 const { form, dirty, settle } = useFormFrom(() => props.rendition, (rendition) => ({
     productName: rendition.productName,
     sellingPrice: rendition.sellingPrice,
+    variants: [...rendition.variants],
 }));
 const { saving, errors, run } = useFormSubmit('productName');
 
@@ -75,7 +78,7 @@ async function onSubmit() {
                 <strong class="rendition__name">{{ rendition.displayName }}</strong>
                 <span aria-hidden="true">·</span>
                 <MoneyAmount :cents="rendition.sellingPrice" />
-                <span v-if="!rendition.productId && variants.length" class="rendition__muted">{{ variants.join(' / ') }}</span>
+                <span v-if="rendition.variants.length" class="rendition__muted">{{ rendition.variants.join(' / ') }}</span>
             </p>
             <IconButton v-if="!locked" :icon="Pencil" :label="t('designs.rendition.edit', { name: rendition.displayName })" :aria-expanded="editing" @click="editing = !editing" />
         </div>
@@ -87,6 +90,9 @@ async function onSubmit() {
                     </FormField>
                     <FormField :label="t('designs.rendition.sellingPrice')" :error="errors.sellingPrice">
                         <BaseMoneyField v-model="form.sellingPrice" class="control--short" />
+                    </FormField>
+                    <FormField as="group" :label="t('designs.rendition.variants')" :error="errors.variants">
+                        <VariantPicker v-model="form.variants" :options="variantsOf(rendition.format.categoryId)" />
                     </FormField>
                 </FormSection>
                 <FormActions v-if="dirty">
@@ -107,7 +113,7 @@ async function onSubmit() {
 .rendition__product-link { font-size: var(--font-size-md); white-space: nowrap; }
 .rendition__becomes { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-top: var(--space-3); border-top: 0.0625rem solid var(--color-border); }
 .rendition__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); min-width: 0; margin: 0; }
-.rendition__muted { min-width: 0; overflow-wrap: anywhere; color: var(--color-muted); font-size: var(--font-size-md); }
+.rendition__muted { color: var(--color-muted); font-size: var(--font-size-md); }
 .rendition__name { overflow-wrap: anywhere; }
 .rendition__none { margin: 0; color: var(--color-subtle); font-size: var(--font-size-md); }
 .rendition__form { display: flex; flex-direction: column; gap: var(--space-4); }

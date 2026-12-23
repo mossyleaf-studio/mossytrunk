@@ -8,7 +8,6 @@ use App\Identity\Domain\Workspace;
 use App\Product\Domain\Exception\EmptyCategoryName;
 use App\Product\Domain\Exception\InvalidCategoryColor;
 use App\Product\Domain\Exception\UnknownCategoryVariant;
-use App\Shared\Domain\VariantLabel;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -111,14 +110,6 @@ class Category
         $archived = $this->variantSet()->archiving($variants, $this->name);
         $this->variants = $archived->labels();
         $this->archivedVariants = $archived->archivedLabels();
-    }
-
-    /**
-     * @param list<string> $variants
-     */
-    public function unarchiveVariants(array $variants): void
-    {
-        $this->archiveVariants(array_values(array_filter($this->archivedVariants, static fn (string $archived): bool => null === VariantLabel::find($variants, $archived))));
     }
 
     public function isVariantArchived(string $variant): bool

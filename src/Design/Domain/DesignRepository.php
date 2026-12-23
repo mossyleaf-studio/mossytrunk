@@ -25,13 +25,6 @@ interface DesignRepository
     public function findByProduct(Ulid $productId): ?Design;
 
     /**
-     * @param list<Ulid> $productIds
-     *
-     * @return list<Design>
-     */
-    public function declinedInto(array $productIds): array;
-
-    /**
      * @return list<Design>
      */
     public function inCollection(Ulid $collectionId): array;

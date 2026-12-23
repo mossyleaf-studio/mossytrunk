@@ -16,10 +16,10 @@ import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import BatchChannelPrice from './BatchChannelPrice.vue';
 import VariantPicker from './VariantPicker.vue';
-import VariantsInput from './VariantsInput.vue';
 import { UNCHANGED, channelPriceChangePayload, emptyChannelPriceChange, mainChannelOf } from '../../composables/useChannelPrices.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useCategories } from '../../composables/useCategories.ts';
+import { sameVariant } from '../../composables/useVariantStock.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
@@ -30,7 +30,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
-const { activeCategories } = useCategories();
+const { activeCategories, variantsOf } = useCategories();
 
 const categoryOptions = computed(() => [
     { value: UNCHANGED, label: t('products.batch.unchanged') },
@@ -46,6 +46,10 @@ const channelPriceable = computed(() => priced.value && props.channels.length > 
 const channelOptions = computed(() => [{ value: UNCHANGED, label: t('products.batch.unchanged') }, ...props.channels.map((channel) => ({ value: channel.id, label: channel.name }))]);
 const changeCategory = computed(() => form.categoryId !== UNCHANGED);
 const union = (lists) => [...new Set(lists.flat())];
+const everyProductHas = (variant) => props.products.every((product) => product.variants.some((existing) => sameVariant(existing, variant)));
+const addable = computed(() => (changeCategory.value
+    ? variantsOf(form.categoryId)
+    : union(props.products.map((product) => variantsOf(product.categoryId)))).filter((variant) => !everyProductHas(variant)));
 const removable = computed(() => union(props.products.map((product) => product.variants)));
 
 function onSubmit() {
@@ -107,8 +111,8 @@ useFormDirty(dirty, () => form);
                         <BaseSelect v-model="form.channelPrice.target" :options="channelOptions" :aria-label="t('products.channelPrice.title')" :class="{ 'product-batch-form__category--unchanged': form.channelPrice.target === UNCHANGED }" />
                     </FormField>
                 </FormRow>
-                <FormField as="group" :label="t('products.batch.addVariants')" :error="errors.addVariants">
-                    <VariantsInput v-model="form.addVariants" />
+                <FormField v-if="addable.length > 0 || form.addVariants.length > 0" as="group" :label="t('products.batch.addVariants')" :error="errors.addVariants">
+                    <VariantPicker v-model="form.addVariants" :options="addable" />
                 </FormField>
                 <FormField v-if="removable.length > 0" as="group" :label="t('products.batch.removeVariants')" :error="errors.removeVariants">
                     <VariantPicker v-model="form.removeVariants" :options="removable" />

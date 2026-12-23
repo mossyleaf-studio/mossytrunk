@@ -63,10 +63,6 @@ export function useDesign(designId: string) {
         withdraw: (renditionId: string) => api.del(`${base}/renditions/${renditionId}`),
         tick: (renditionId: string, adaptation: string, done: boolean) => api.put(`${base}/renditions/${renditionId}/adaptations`, { adaptation, done }),
         validate: () => api.post<Validation>(`${base}/validation`),
-        addVariant: (label: string) => api.post(`${base}/variants`, { label }),
-        renameVariant: (from: string, to: string) => api.post(`${base}/variant-renaming`, { from, to }),
-        archiveVariant: (label: string, archived: boolean) => api.put(`${base}/variant-archiving`, { label, archived }),
-        removeVariant: (label: string) => api.post(`${base}/variant-removal`, { label }),
     };
 }
 

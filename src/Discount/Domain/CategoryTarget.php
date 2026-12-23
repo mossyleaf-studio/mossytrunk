@@ -27,9 +27,9 @@ class CategoryTarget extends ConditionTarget
         return $this->categoryId;
     }
 
-    public function concerns(?Ulid $categoryId, array $productIds): bool
+    public function concerns(Ulid $categoryId, array $productIds): bool
     {
-        return null !== $categoryId && $this->categoryId->equals($categoryId);
+        return $this->categoryId->equals($categoryId);
     }
 
     public function kind(): string
