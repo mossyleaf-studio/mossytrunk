@@ -61,11 +61,6 @@ class ChannelPrice
         return $this->price;
     }
 
-    public function format(): string
-    {
-        return $this->format;
-    }
-
     public function isFor(string $format): bool
     {
         return VariantLabel::same($this->format, $format);
