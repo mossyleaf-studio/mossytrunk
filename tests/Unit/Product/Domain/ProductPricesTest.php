@@ -70,7 +70,7 @@ final class ProductPricesTest extends TestCase
 
         $this->expectException(LastPriceKept::class);
 
-        $print->prices()->forget($print->prices()->historyOf('A5')[0]->id());
+        $print->prices()->forget($print->prices()->dated()->of('A5')[0]->id());
     }
 
     public function testANegativeUsualPriceIsRefused(): void

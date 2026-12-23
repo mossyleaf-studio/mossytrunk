@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Product\Domain;
 
-use App\Product\Domain\Exception\LastPriceKept;
-use App\Product\Domain\Exception\PriceDatedInTheFuture;
 use App\Product\Domain\Exception\PriceFormatRequired;
 use App\Product\Domain\Exception\SupplyIsNotSold;
 use App\Shared\Domain\Exception\NegativeAmount;
-use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\SellableItem;
 use App\Shared\Domain\VariantLabel;
@@ -18,17 +15,20 @@ use Symfony\Component\Uid\Ulid;
 
 final class ProductPrices
 {
+    private readonly PriceHistory $history;
+
     /**
-     * @param Collection<int, SellingPriceChange> $history
+     * @param Collection<int, SellingPriceChange> $changes
      * @param Collection<int, ChannelPrice>       $channelPrices
      */
     public function __construct(
         private readonly Product $product,
-        private readonly Collection $history,
+        private readonly Collection $changes,
         private readonly Collection $channelPrices,
         private Money $headline,
         private readonly \Closure $keep,
     ) {
+        $this->history = new PriceHistory($product, $changes);
     }
 
     /**
@@ -46,14 +46,18 @@ final class ProductPrices
 
     public function byFormat(): FormatPrices
     {
-        return new FormatPrices($this->product, $this->history, $this->channelPrices, $this);
+        return new FormatPrices($this->product, $this->changes, $this->channelPrices, $this, $this->history);
+    }
+
+    public function dated(): PriceHistory
+    {
+        return $this->history;
     }
 
     public function first(Money $price, \DateTimeImmutable $at): Money
     {
-        $this->assertValid($price);
         foreach ($this->formats() ?: [''] as $format) {
-            $this->open($price, $at, $format);
+            $this->history->add($price, $at, $format);
         }
 
         return $this->kept($price);
@@ -61,10 +65,9 @@ final class ProductPrices
 
     public function reprice(Money $price, \DateTimeImmutable $at, ?string $format = null): Money
     {
-        $this->assertValid($price);
         $format = $this->chosen($format);
         if (!$this->current($format)->equals($price)) {
-            $this->open($price, $at, $format);
+            $this->history->add($price, $at, $format);
             $this->reheadline();
         }
 
@@ -103,10 +106,7 @@ final class ProductPrices
 
     public function current(?string $formatOrVariant = null): Money
     {
-        $history = $this->historyOf($this->formatOf($formatOrVariant));
-        $latest = end($history);
-
-        return false === $latest ? $this->headline : $latest->price();
+        return $this->history->latest($this->formatOf($formatOrVariant))?->price() ?? $this->headline;
     }
 
     public function on(?Ulid $channelId, ?\DateTimeImmutable $soldAt = null, ?string $formatOrVariant = null): Money
@@ -126,7 +126,7 @@ final class ProductPrices
 
     public function at(\DateTimeImmutable $moment, ?string $formatOrVariant = null): Money
     {
-        return PriceHistoryLookup::at($this->historyOf($this->formatOf($formatOrVariant)), $moment, $this->headline);
+        return $this->history->at($this->formatOf($formatOrVariant), $moment, $this->headline);
     }
 
     /**
@@ -142,40 +142,13 @@ final class ProductPrices
      */
     public function history(): array
     {
-        $history = array_values($this->history->toArray());
-        usort($history, static fn (SellingPriceChange $a, SellingPriceChange $b): int => [$a->since(), (string) $a->id()] <=> [$b->since(), (string) $b->id()]);
-
-        return $history;
-    }
-
-    /**
-     * @return list<SellingPriceChange> sorted by date, those of the product without formats when the format has none
-     */
-    public function historyOf(string $format): array
-    {
-        $own = array_values(array_filter($this->history(), static fn (SellingPriceChange $change): bool => $change->isFor($format)));
-
-        return [] !== $own || '' === $format ? $own : $this->historyOf('');
-    }
-
-    public function open(Money $price, \DateTimeImmutable $at, string $format): void
-    {
-        $this->assertValid($price);
-        $this->history->add(new SellingPriceChange($this->product, $price, $at, $format));
-    }
-
-    public function restate(Money $price, string $format): void
-    {
-        $this->assertValid($price);
-        $first = $this->historyOf($format)[0] ?? null;
-        $first?->amend($price, $first->since());
+        return $this->history->all();
     }
 
     public function record(Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now, ?string $format = null): Money
     {
-        $this->assertPast($price, $since, $now);
         $format = $this->chosen($format);
-        $this->open($price, $since, $format);
+        $this->history->record($price, $since, $now, $format);
         $this->reheadline();
 
         return $this->current($format);
@@ -183,9 +156,7 @@ final class ProductPrices
 
     public function amend(Ulid $changeId, Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now): Money
     {
-        $this->assertPast($price, $since, $now);
-        $change = $this->change($changeId);
-        $change->amend($price, $since);
+        $change = $this->history->amend($changeId, $price, $since, $now);
         $this->reheadline();
 
         return $this->current($change->format());
@@ -193,12 +164,7 @@ final class ProductPrices
 
     public function forget(Ulid $changeId): Money
     {
-        $change = $this->change($changeId);
-        if (1 === \count($this->historyOf($change->format()))) {
-            throw new LastPriceKept();
-        }
-
-        $this->history->removeElement($change);
+        $change = $this->history->forget($changeId);
         $this->reheadline();
 
         return $this->current($change->format());
@@ -242,34 +208,5 @@ final class ProductPrices
     private function channelPriceOn(Ulid $channelId, string $format): ?ChannelPrice
     {
         return $this->channelPrices->findFirst(static fn (int $key, ChannelPrice $price): bool => $price->isOn($channelId) && $price->isFor($format));
-    }
-
-    private function change(Ulid $changeId): SellingPriceChange
-    {
-        return $this->history->findFirst(static fn (int $key, SellingPriceChange $change): bool => $change->id()->equals($changeId))
-            ?? throw new NotFound('price', (string) $changeId);
-    }
-
-    private function assertValid(Money $price): void
-    {
-        if ($price->isNegative()) {
-            throw new NegativeAmount('selling_price');
-        }
-        $this->assertSold($price);
-    }
-
-    private function assertPast(Money $price, \DateTimeImmutable $since, \DateTimeImmutable $now): void
-    {
-        $this->assertValid($price);
-        if ($since > $now) {
-            throw new PriceDatedInTheFuture();
-        }
-    }
-
-    private function assertSold(Money $price): void
-    {
-        if ($this->product->isSupply() && !$price->isZero()) {
-            throw new SupplyIsNotSold($this->product->displayName());
-        }
     }
 }

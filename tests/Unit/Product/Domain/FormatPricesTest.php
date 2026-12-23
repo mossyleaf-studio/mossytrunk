@@ -126,6 +126,6 @@ final class FormatPricesTest extends TestCase
      */
     private function amounts(Product $product, string $format): array
     {
-        return array_map(static fn (SellingPriceChange $change): int => $change->price()->amount(), $product->prices()->historyOf($format));
+        return array_map(static fn (SellingPriceChange $change): int => $change->price()->amount(), $product->prices()->dated()->of($format));
     }
 }

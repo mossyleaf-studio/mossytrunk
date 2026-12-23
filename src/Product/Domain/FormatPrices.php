@@ -19,6 +19,7 @@ final readonly class FormatPrices
         private Collection $history,
         private Collection $channelPrices,
         private ProductPrices $prices,
+        private PriceHistory $dated,
     ) {
     }
 
@@ -30,7 +31,7 @@ final readonly class FormatPrices
         foreach ($this->prices->formats() as $format) {
             $price = self::givenFor($given, $format);
             if (null !== $price) {
-                $this->prices->restate(Money::cents($price), $format);
+                $this->dated->restate(Money::cents($price), $format);
             }
         }
         $this->prices->reheadline();
@@ -54,7 +55,7 @@ final readonly class FormatPrices
     {
         $sourceFormat = $source->formatOf($from);
         $format = $this->prices->formatOf($to);
-        $history = $source->historyOf($sourceFormat);
+        $history = $source->dated()->of($sourceFormat);
         $channelPrices = array_filter($source->channelPrices(), static fn (ChannelPrice $price): bool => $price->isFor($sourceFormat));
 
         foreach ($this->history->filter(static fn (SellingPriceChange $change): bool => $change->isFor($format)) as $change) {
@@ -78,13 +79,13 @@ final readonly class FormatPrices
      */
     private function spread(array $formats, array $given, \DateTimeImmutable $now): void
     {
-        $base = array_values(array_filter($this->prices->history(), static fn (SellingPriceChange $change): bool => $change->isFor('')));
+        $base = array_values(array_filter($this->dated->all(), static fn (SellingPriceChange $change): bool => $change->isFor('')));
         $baseChannels = array_filter($this->prices->channelPrices(), static fn (ChannelPrice $price): bool => $price->isFor(''));
         foreach ($formats as $format) {
             $price = self::givenFor($given, $format);
             if (!$this->history->exists(static fn (int $key, SellingPriceChange $change): bool => $change->isFor($format))) {
                 if ([] === $base) {
-                    $this->prices->open(null === $price ? $this->unasked($format) : Money::cents($price), $now, $format);
+                    $this->dated->add(null === $price ? $this->unasked($format) : Money::cents($price), $now, $format);
                     continue;
                 }
                 $this->copy($base, $baseChannels, $format);
@@ -100,7 +101,7 @@ final readonly class FormatPrices
     {
         if (!$this->history->exists(static fn (int $key, SellingPriceChange $change): bool => $change->isFor(''))) {
             $headline = $this->prices->headline();
-            $history = $this->prices->history();
+            $history = $this->dated->all();
             $kept = array_find($history, fn (SellingPriceChange $change): bool => $this->prices->current($change->format())->equals($headline)) ?? $history[0] ?? null;
             if (null !== $kept) {
                 $this->rename($kept->format(), '');
