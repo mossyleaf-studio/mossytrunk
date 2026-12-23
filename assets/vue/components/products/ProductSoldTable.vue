@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { TriangleAlert } from '@lucide/vue';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import DataTable from '../ui/DataTable.vue';
@@ -37,7 +38,7 @@ const column = computed(() => (supply.value && !props.product.variants.length ? 
                 <td class="product-sold__name">{{ row.name }}</td>
                 <td class="data-table__cell--number">
                     <StatusBadge v-if="row.negative" tone="danger">{{ t('products.sheet.negative') }}</StatusBadge>
-                    <StatusBadge v-else-if="row.low" tone="warning">{{ t('products.sheet.low') }}</StatusBadge>
+                    <StatusBadge v-else-if="row.low" tone="warning" :icon="TriangleAlert">{{ t('products.sheet.low') }}</StatusBadge>
                     <strong class="product-sold__on-hand">{{ row.onHand }}</strong>
                 </td>
                 <td class="data-table__cell--actions">

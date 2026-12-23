@@ -25,8 +25,13 @@ test('the settings switch the product page over and back, and keep the choice', 
 
     await page.goto('/settings');
     await expect(toggle).not.toBeChecked();
-    await toggle.click();
+    await toggle.press('Space');
     await expect(saved).toBeVisible();
+    await expect(toggle).toBeFocused();
+    await page.getByRole('link', { name: 'Produits', exact: true }).click();
+    await expect(page).toHaveURL('/products');
+    await page.goBack();
+    await expect(toggle).toBeChecked();
     await page.reload();
     await expect(toggle).toBeChecked();
 
@@ -58,6 +63,7 @@ test('a product in formats shows each one with its stock, its lots and its price
 
     await sold.getByRole('button', { name: 'Détail du stock — A5' }).click();
     const stock = page.getByRole('dialog', { name: 'Stock de A5' });
+    await expect(stock).toBeFocused();
     await expect(stock.getByRole('row')).toHaveCount(2);
     await expect(stock).toContainText('20 en réserve');
     await expectAccessible(page, 'product stock pop-in');
@@ -78,8 +84,19 @@ test('a product in formats shows each one with its stock, its lots and its price
     await edit.getByRole('button', { name: /^Enregistrer/ }).click();
     await expect(prices.getByRole('button', { name: /^12,00.*Modifier le prix .+ — A5$/ })).toBeVisible();
 
-    await prices.getByRole('button', { name: 'Historique des prix — A5' }).click();
     const history = page.getByRole('dialog', { name: 'Historique des prix' });
+    await prices.getByRole('button', { name: 'Historique des prix — A5' }).click();
+    await history.getByRole('button', { name: 'Ajouter un prix passé' }).click();
+    await page.keyboard.press('Escape');
+    await expect(history).toHaveCount(0);
+    await prices.getByRole('button', { name: 'Historique des prix — A5' }).click();
+    await history.getByRole('button', { name: 'Ajouter un prix passé' }).click();
+    await history.getByLabel('Prix', { exact: true }).fill('4,5');
+    await page.keyboard.press('Escape');
+    const discard = page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' });
+    await discard.getByRole('button', { name: 'Abandonner la saisie' }).click();
+    await expect(history).toHaveCount(0);
+    await prices.getByRole('button', { name: 'Historique des prix — A5' }).click();
     await expect(history.getByRole('listitem')).toHaveCount(2);
     await expect(history.getByRole('listitem').first()).toContainText('12,00');
     await history.getByRole('button', { name: /^Supprimer le prix du / }).first().click();
@@ -128,11 +145,17 @@ test('a supply shows only its stock, its cost and its movements', async ({ page,
 
 test('on a phone the sections follow each other in one column, without sideways scrolling', async ({ page, request }) => {
     const product = await createFormatProduct(request);
+    for (const name of ['Boutique Etsy', 'Site web']) {
+        expect((await request.post('/api/sales-channels', { data: { name, kind: 'online' } })).status()).toBe(201);
+    }
     await switchOn(request);
 
     await expectCleanLayout(page, `/products/${product.id}`);
 
     await page.setViewportSize({ width: 390, height: 844 });
+    const prices = card(page, 'Prix');
+    const [frame, table] = [await prices.boundingBox(), await prices.getByRole('table').boundingBox()];
+    expect(table.x + table.width).toBeLessThanOrEqual(frame.x + frame.width);
     const tops = [];
     for (const name of ['À surveiller', 'Ce qui est vendu', 'Prix', 'Coût et marge', 'Ventes et mouvements', 'Design']) {
         tops.push((await card(page, name).boundingBox()).y);

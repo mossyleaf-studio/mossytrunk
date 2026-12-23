@@ -31,6 +31,6 @@ const label = computed(() => [t('products.detail.editChannelPrice', { channel: p
 .product-price__amount { position: relative; padding: 0; border: none; background: none; color: var(--color-ink); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-border-strong); text-underline-offset: 0.1875rem; }
 .product-price__amount:hover { text-decoration-color: currentColor; }
 .product-price__amount--followed { color: var(--color-muted); font-weight: 400; }
-.product-price__source { color: var(--color-muted); font-size: var(--font-size-xs); }
+.product-price__source { color: var(--color-muted); font-size: var(--font-size-xs); white-space: normal; }
 .product-price__source--own { color: var(--color-accent-strong); font-weight: 600; }
 </style>

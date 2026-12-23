@@ -14,6 +14,7 @@ const hintId = useId();
 const on = ref(saved);
 
 async function save(next: boolean) {
+    if (busy.value) return;
     on.value = next;
     if (!(await run(() => choose(next), t('settings.display.saved')))) on.value = !next;
 }
@@ -25,7 +26,7 @@ async function save(next: boolean) {
             <label :for="id" class="display-settings__label">{{ t('settings.display.productPage') }}</label>
             <p :id="hintId" class="display-settings__hint">{{ t('settings.display.productPageHint') }}</p>
         </div>
-        <BaseSwitch :id="id" :model-value="on" :disabled="busy" :aria-describedby="hintId" @update:model-value="save" />
+        <BaseSwitch :id="id" :model-value="on" :aria-describedby="hintId" @update:model-value="save" />
     </div>
 </template>
 

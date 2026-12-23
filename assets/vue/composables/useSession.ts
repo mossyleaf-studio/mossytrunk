@@ -24,3 +24,8 @@ export function useSession(): Session | null {
 
     return cached.value;
 }
+
+export function updateSession(patch: Partial<Session>): void {
+    const element = document.getElementById('app-session');
+    if (element) element.textContent = JSON.stringify({ ...useSession(), ...patch });
+}

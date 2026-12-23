@@ -18,7 +18,7 @@ const context = computed(() => (props.variant ? `${props.product?.displayName} Â
 </script>
 
 <template>
-    <BaseModal v-model:open="open" :title="t('products.sheet.stockOf', { name: variant ?? product?.displayName ?? '' })" :context="context">
+    <BaseModal v-model:open="open" :title="t('products.sheet.stockOf', { name: variant ?? product?.displayName ?? '' })" :context="context" :focus-field="false">
         <div v-if="product && item" class="variant-stock">
             <div><StockBadge :units="item.onHand" :low="item.low" :negative="item.negative" /></div>
             <StockHistory :key="version" :product="product" :variant="variant ?? ''" />

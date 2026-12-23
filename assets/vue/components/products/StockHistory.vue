@@ -49,7 +49,7 @@ onMounted(load);
                 </template>
                 <template #default="{ rows }">
                     <tr v-for="lot in rows" :key="lot.id" :class="{ 'stock-history__lot--exhausted': lot.remaining === 0 }">
-                        <td>{{ formatDate(lot.receivedAt) }}</td>
+                        <td class="stock-history__date">{{ formatDate(lot.receivedAt) }}</td>
                         <td>
                             <a v-if="lot.origin === 'supplier_order' && lot.sourceId" :href="`/supplier-orders/${lot.sourceId}`">{{ lotOriginLabel(lot.origin) }}</a>
                             <a v-else-if="lot.origin === 'return' && lot.sourceId" :href="`/orders/${lot.sourceId}`">{{ lotOriginLabel(lot.origin) }}</a>
@@ -71,5 +71,6 @@ onMounted(load);
 .stock-history__title { margin: 0; font-size: var(--font-size); }
 .stock-history__on-hand { margin-left: auto; color: var(--color-muted); font-size: var(--font-size-md); }
 .stock-history__lots { margin-top: var(--space-3); }
+.stock-history__date { white-space: nowrap; }
 .stock-history__lot--exhausted { color: var(--color-subtle); }
 </style>

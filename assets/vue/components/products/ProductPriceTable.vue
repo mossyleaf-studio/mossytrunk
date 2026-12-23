@@ -3,8 +3,8 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
-import BaseModal from '../ui/BaseModal.vue';
 import DataTable from '../ui/DataTable.vue';
+import FormModal from '../ui/FormModal.vue';
 import PriceHistory from './PriceHistory.vue';
 import ProductPriceButton from './ProductPriceButton.vue';
 import type { SalesChannel } from '../../types/channel.ts';
@@ -51,7 +51,7 @@ const forward = (channel: SalesChannel, format: string | null) => emit('edit', c
                 <tr>
                     <th>{{ t('products.sheet.format') }}</th>
                     <th v-for="channel in columns" :key="channel.id" class="data-table__cell--number">
-                        {{ channel.name }}
+                        <span class="product-prices__channel">{{ channel.name }}</span>
                         <span v-if="channel.main" class="product-prices__main">{{ t('products.sheet.main') }}</span>
                     </th>
                 </tr>
@@ -75,14 +75,15 @@ const forward = (channel: SalesChannel, format: string | null) => emit('edit', c
             </tr>
         </DataTable>
 
-        <BaseModal v-model:open="historyOpen" :title="t('products.sheet.historyTitle')" :context="historyContext">
+        <FormModal v-model:open="historyOpen" :title="t('products.sheet.historyTitle')" :context="historyContext">
             <PriceHistory v-if="historyRow" :history="historyRow.history" :save="savePrice(historyRow.format)" :forget="forgetPrice" @saved="emit('priceSaved')" />
-        </BaseModal>
+        </FormModal>
     </BaseCard>
 </template>
 
 <style scoped>
 .product-prices :deep(td) { padding-block: var(--space-2); }
+.product-prices__channel { white-space: normal; }
 .product-prices__main { display: block; font-weight: 400; }
 .product-prices__format { display: block; }
 </style>
