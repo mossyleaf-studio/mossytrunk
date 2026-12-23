@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Tooling;
 
+use App\Tests\Support\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -109,6 +110,18 @@ final class MutationCheckTest extends TestCase
         $this->limits(100);
 
         self::assertSame(2, $this->check('changed')[0]);
+    }
+
+    public function testAMergeInAnyFolderInfectionMutatesStartsTheCheck(): void
+    {
+        $root = \dirname(__DIR__, 3);
+        $workflow = (string) file_get_contents($root.'/.github/workflows/mutation.yml');
+        $source = Json::array(Json::decode((string) file_get_contents($root.'/infection.json5.dist')), 'source');
+
+        foreach (Json::array($source, 'directories') as $folder) {
+            self::assertIsString($folder);
+            self::assertStringContainsString("- $folder/**\n", $workflow);
+        }
     }
 
     /** @param array<string, int> $counts */

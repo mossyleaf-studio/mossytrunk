@@ -32,12 +32,13 @@ gh workflow run audit.yml                                          # audit main 
 
 Production: `Dockerfile` stages `base` → `vendor`/`assets` → `prod` (the last stage `dev` is what `compose.yaml` builds). `docker/php/docker-entrypoint.sh` waits for the DB, migrates, warms the cache. The `prod` image serves Symfony in **FrankenPHP worker mode** (`docker/frankenphp/Caddyfile`: one booted kernel handles many requests, versioned `/build` assets cached as immutable), so services must keep no per-request state in properties (build per-call objects like `ImportedCatalogue` with `new`, or implement `ResetInterface`); `app` cache is APCu in prod.
 
-GitHub Actions has one workflow per event, synced with the other apps from `~/Sites/mossyleaf-studio/toolchain`, like `common.mk`:
+GitHub Actions has one workflow per event, synced with the other apps from `~/Sites/mossyleaf-studio/toolchain`, like `common.mk`; only `mutation.yml` is this app's own:
 
 | `.github/workflows/` | Runs on | Does |
 |---|---|---|
 | `pr.yml` | pull request, or by hand | the checks the change needs, one job per tool, in two stages (below), then `gate`, which sums every job's result: a skipped job counts as passed, a failed or cancelled one does not (`make ci` runs everything locally in one go) |
 | `main.yml` | push to `main` | fills the caches the other two read: the dev image, vendor and node_modules (`warm`), the `prod` image built without being pushed (`image`) |
+| `mutation.yml` | push to `main` that changes a folder of `infection.json5.dist`, `tests/{Unit,Support,Fixtures}`, `infection.json5.dist` or `rules.json`, or by hand | `make mutation`: the folder limits of `mutationMsi` in `rules.json`. It blocks nothing, takes 3 to 4 minutes and is stopped after 30 |
 | `release.yml` | `v*` tag | builds the `prod` image and pushes it by digest, tags it on Docker Hub (`publish`: `docker.io/injust/mossytrunk:<tag>` + `:latest`, public), then publishes the tag's changelog as its GitHub release (`release-notes`: git-cliff with the synced `cliff.toml`, Angular sections Features, Bug Fixes, Performance Improvements… built from the conventional PR titles since the previous `v*` tag) |
 | `audit.yml` | every day at 05:23 UTC, or by hand | audits the locked dependencies ([known vulnerabilities](#known-vulnerabilities)) |
 
@@ -54,6 +55,14 @@ A pull request runs only the tools that read what it changed:
 Documentation only (`docs/`, `*.md`, `.claude/`) runs the first line. A file no tool is known to read (`Makefile`, `Dockerfile`, `compose.yaml`, a workflow, a new kind of file) runs everything. When a tool starts reading files outside its usual folders (a PHP test that opens a file of `assets/`), declare them in `rules.json`, `"ci": {"crap": ["assets/vue/i18n/*"]}`, or a pull request that changes them skips it. `python3 bin/ci_plan.py origin/main` prints what a branch would run.
 
 When `Mutation` is red, the end of its log names each mutant and the rule it breaks ([how to read it](testing.md#testing-expectations)). It takes under two minutes on most pull requests; a mutant that escapes costs the most, since every test that runs its line has to finish (15 minutes for the 155 escaped mutants of #537, the largest so far). It is stopped after 30 minutes, and `gate` then fails: the change was not judged, so split the pull request or test it better, do not raise the limit.
+
+When `mutation.yml` is red on `main`, GitHub emails the author of the merge, and the end of the `make mutation` step names each folder:
+
+- **below its ratchet**: a test stopped catching a mutant. The `infection` artifact lists the escaped mutants with their diffs. Restore or replace the test in a new pull request; never lower the limit.
+- **raise its ratchet**: the tests got better. Write the new number in `rules.json`.
+- **timed out twice**: see [testing.md](testing.md#testing-expectations).
+
+The merge that broke it is that commit or an earlier one whose run was cancelled by the next. `gh workflow run mutation.yml --ref <branch>` checks a branch.
 
 `main.yml` and `release.yml` share the image build (`.github/actions/prod-image`) and the Docker Hub login (`.github/actions/docker-hub`, with the `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` repository secrets). `main` only takes pull requests (ruleset: no direct push, squash merge only, `gate` must pass).
 
