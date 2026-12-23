@@ -13,9 +13,6 @@ services:
     App\:
         resource: '../src/'
 
-    Mossyleaf\SignIn\:
-        resource: '../sign-in/'
-
     _instanceof:
         App\Integration\Application\SalesConnector:
             tags: ['app.sales_connector']
