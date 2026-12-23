@@ -102,7 +102,7 @@ final class CommissionPdfApiTest extends WebTestCase
 
         self::generate($client, $first, 'invoice', ['issuedOn' => '2026-03-13']);
         self::assertResponseStatusCodeSame(204);
-        self::assertStringContainsString('March 13, 2026', self::download($client, "/api/commissions/$first/invoices/41"));
+        self::assertStringContainsString('13.03.2026', self::download($client, "/api/commissions/$first/invoices/41"));
         self::assertSame([['number' => 41, 'issuedOn' => '2026-03-13', 'replaces' => null]], Json::array(self::commissionView($client, $first), 'invoices'));
 
         self::generate($client, $second, 'invoice', ['issuedOn' => '2026-03-12']);
