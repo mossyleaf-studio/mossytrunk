@@ -12,7 +12,6 @@ use App\Reporting\Application\SalesLedger;
 use App\Reporting\Domain\SalesYears;
 use App\Shared\Application\WorkspaceContext;
 use App\Shared\Domain\DateRange;
-use App\Shared\Domain\UrssafContribution;
 use Psr\Clock\ClockInterface;
 
 final readonly class GetUrssafOverviewHandler
@@ -29,6 +28,7 @@ final readonly class GetUrssafOverviewHandler
     {
         $today = $this->clock->now();
         $periodicity = $this->workspace->current()->declarationPeriodicity();
+        $rates = $this->workspace->current()->contributionRates();
         $year ??= DateRange::yearOf($today);
         $salesByMonth = $this->sales->totalsByMonth();
         $paymentsByMonth = $this->sales->turnoverByMonthAndPayment();
@@ -37,7 +37,7 @@ final readonly class GetUrssafOverviewHandler
             $declarations[$declaration->period()] = $declaration;
         }
         $first = $this->sales->firstSaleAt() ?? $today;
-        $view = fn (DeclarationPeriod $period): DeclarationPeriodView => DeclarationPeriodView::of(PeriodTurnover::of($period, $salesByMonth, $paymentsByMonth), $declarations[$period->key()] ?? null, $today, $first);
+        $view = fn (DeclarationPeriod $period): DeclarationPeriodView => DeclarationPeriodView::of(PeriodTurnover::of($period, $salesByMonth, $paymentsByMonth), $rates->of($period->year), $declarations[$period->key()] ?? null, $today, $first);
 
         $periods = array_map($view, DeclarationPeriod::ofYear($year, $periodicity));
         $years = SalesYears::of(array_keys($salesByMonth), DateRange::yearOf($today), $year);
@@ -54,7 +54,6 @@ final readonly class GetUrssafOverviewHandler
             $year,
             $years,
             $periodicity->value,
-            UrssafContribution::GOODS_RATE_BASIS_POINTS / 100,
             $periods,
             $pending,
             array_sum(array_map(static fn (DeclarationPeriodView $period): int => $period->turnover, $periods)),

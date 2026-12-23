@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Reporting\Domain;
 
+use App\Shared\Domain\ContributionRates;
 use App\Shared\Domain\Money;
-use App\Shared\Domain\UrssafContribution;
 
 final readonly class SalesFigures
 {
@@ -26,12 +26,12 @@ final readonly class SalesFigures
     ) {
     }
 
-    public static function of(SalesTotals $sales, Money $expenses, ?Money $consumedSupplies = null, ?Money $donations = null): self
+    public static function of(SalesTotals $sales, Money $expenses, ContributionRates $rates, ?Money $consumedSupplies = null, ?Money $donations = null): self
     {
         $turnover = $sales->turnover();
         $consumedSupplies ??= Money::zero();
         $donations ??= Money::zero();
-        $urssaf = UrssafContribution::on($turnover);
+        $urssaf = $rates->onSales($turnover);
 
         return new self(
             $sales->orderCount,
@@ -52,7 +52,7 @@ final readonly class SalesFigures
 
     public static function zero(): self
     {
-        return self::of(SalesTotals::zero(), Money::zero());
+        return self::of(SalesTotals::zero(), Money::zero(), ContributionRates::standard());
     }
 
     public function add(self $other): self

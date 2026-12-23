@@ -6,7 +6,7 @@ vi.mock('./useApi.ts', () => ({ useApi: vi.fn() }));
 
 const { defaultArtistYear } = await import('./useArtistAuthor.ts');
 
-const years = (...statuses: ArtistAuthorStatus[]) => statuses.map((status, index) => ({ year: 2026 - index, status, income: 0 as Cents, declaredIncome: null, declaredAt: null, commissions: [] }));
+const years = (...statuses: ArtistAuthorStatus[]) => statuses.map((status, index) => ({ year: 2026 - index, status, income: 0 as Cents, rate: 12.17, contribution: 0 as Cents, declaredIncome: null, declaredAt: null, commissions: [] }));
 
 describe('the artist-author year shown first', () => {
     it('is the oldest year to declare or changed', () => {

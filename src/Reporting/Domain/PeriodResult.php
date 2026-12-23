@@ -4,28 +4,29 @@ declare(strict_types=1);
 
 namespace App\Reporting\Domain;
 
+use App\Shared\Domain\ContributionRates;
 use App\Shared\Domain\Money;
 
 final readonly class PeriodResult
 {
     private function __construct(
         public SalesFigures $sales,
-        public Money $commissions,
+        public CommissionTotals $commissions,
         public Money $commissionContributions,
         public Money $result,
     ) {
     }
 
-    public static function of(SalesFigures $sales, Money $commissions): self
+    public static function of(SalesFigures $sales, CommissionTotals $commissions, ContributionRates $rates): self
     {
-        $contributions = ArtistAuthorContribution::on($commissions);
+        $contributions = $rates->onCommissions($commissions->cashed);
 
-        return new self($sales, $commissions, $contributions, $sales->result->add($commissions)->subtract($contributions));
+        return new self($sales, $commissions, $contributions, $sales->result->add($commissions->cashed)->subtract($contributions));
     }
 
     public static function zero(): self
     {
-        return self::of(SalesFigures::zero(), Money::zero());
+        return self::of(SalesFigures::zero(), CommissionTotals::zero(), ContributionRates::standard());
     }
 
     public function add(self $other): self
@@ -44,7 +45,8 @@ final readonly class PeriodResult
     public function toArray(): array
     {
         return [
-            'commissions' => $this->commissions->amount(),
+            'commissionCount' => $this->commissions->count,
+            'commissions' => $this->commissions->cashed->amount(),
             'commissionContributions' => $this->commissionContributions->amount(),
             'result' => $this->result->amount(),
         ] + $this->sales->toArray();

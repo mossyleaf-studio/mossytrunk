@@ -10,14 +10,14 @@ use App\Event\Domain\ExpenseShares;
 use App\Product\Domain\Product;
 use App\Reporting\Domain\ProductSales;
 use App\Reporting\Domain\SalesFigures;
-use App\Shared\Domain\UrssafContribution;
+use App\Shared\Domain\ContributionRates;
 
 final readonly class EventReportView
 {
     /**
      * @param array{count: int, grossSales: int, discounts: int, turnover: int, costOfGoods: int, groups: list<array{category: string|null, products: list<array{name: string, outsideCatalogue: bool, variants: list<array{variant: string, quantity: int, sales: int, cost: int, unknownCost: bool}>, quantity: int, sales: int, cost: int, unknownCost: bool}>, quantity: int, sales: int, cost: int, unknownCost: bool}>} $orders
      * @param array{items: list<array{label: string, amount: int, sharedBy: int}>, total: int}                                                                                                                                                                                                                                                                                                                                $expenses
-     * @param array{rate: int|float, base: int, amount: int}                                                                                                                                                                                                                                                                                                                                                                  $urssaf
+     * @param array{rate: float, base: int, amount: int}                                                                                                                                                                                                                                                                                                                                                                      $urssaf
      * @param array{turnover: int, costOfGoods: int, supplies: int, consumedSupplies: int, channelCosts: int, expenses: int, donations: int, urssaf: int, result: int}                                                                                                                                                                                                                                                        $total
      */
     public function __construct(
@@ -32,7 +32,7 @@ final readonly class EventReportView
      * @param list<ProductSales>     $productSales
      * @param array<string, Product> $products
      */
-    public static function of(Event $event, SalesFigures $result, ExpenseShares $shares, array $productSales, array $products = []): self
+    public static function of(Event $event, SalesFigures $result, ExpenseShares $shares, ContributionRates $rates, array $productSales, array $products = []): self
     {
         return new self(
             orders: [
@@ -48,7 +48,7 @@ final readonly class EventReportView
                 'total' => $result->expenses->amount(),
             ],
             urssaf: [
-                'rate' => UrssafContribution::GOODS_RATE_BASIS_POINTS / 100,
+                'rate' => $rates->salesPercent(),
                 'base' => $result->turnover->amount(),
                 'amount' => $result->urssaf->amount(),
             ],

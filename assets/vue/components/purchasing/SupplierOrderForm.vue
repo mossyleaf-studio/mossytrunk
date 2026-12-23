@@ -143,7 +143,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
                         <BaseSelect v-model="form.currency" :options="currencyOptions" :aria-label="t('purchasing.form.currency')" />
                     </FormField>
                     <FormField v-if="dollars" as="group" :label="t('purchasing.form.exchangeRate')" :error="errors.exchangeRate" :aside="t('purchasing.form.exchangeRateAside')">
-                        <BaseNumberField v-model="form.exchangeRate" :min="0" :step="0.01" :format-options="rateFormat" :label="t('purchasing.form.exchangeRate')" />
+                        <BaseNumberField v-model="form.exchangeRate" :min="0" :step="0.01" :step-snapping="false" :format-options="rateFormat" :label="t('purchasing.form.exchangeRate')" />
                     </FormField>
                 </FormRow>
                 <PurchaseLinePicker v-model:mode="pickerMode" v-model:product-id="pickedProductId" :products="products" @add="onAdd" @create="productOpen = true" />

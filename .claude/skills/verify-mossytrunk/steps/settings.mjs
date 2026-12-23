@@ -113,6 +113,25 @@ export default async ({ page, shot }) => {
     await setMargin(original);
     console.log('proof: an unsaved planning margin asks before leaving, and stays when refused');
 
+    const contributions = page.locator('#contributions');
+    const thisYear = new Date().getFullYear();
+    const setRate = async (value) => {
+        const rate = contributions.getByLabel(`Taux sur les ventes en ${thisYear}`, { exact: true });
+        const before = await rate.inputValue();
+        await rate.fill(value);
+        await rate.press('Tab');
+        await contributions.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+        await toast('Taux de cotisations enregistrés.');
+        return before;
+    };
+    const rateBefore = await setRate('12,3');
+    await page.goto('/dashboard');
+    const receipt = page.getByRole('region', { name: `Résultat ${thisYear}` });
+    await receipt.getByText(/12,30\s*%/).waitFor();
+    await page.goto('/settings');
+    await setRate(rateBefore);
+    console.log('proof: the rate on sales set to 12,3 % shows on the dashboard receipt, then put back');
+
     await page.getByRole('radio', { name: 'Fjord' }).click();
     await toast('Apparence enregistrée.');
     await shot('theme-fjord');

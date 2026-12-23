@@ -14,6 +14,7 @@ export interface DeclarationPeriod {
     deadline: string;
     turnover: Cents;
     orderCount: number;
+    rate: number;
     contribution: Cents;
     status: PeriodStatus;
     declaredTurnover: Cents | null;
@@ -25,7 +26,6 @@ export interface UrssafOverview {
     year: number;
     years: number[];
     periodicity: Periodicity;
-    rate: number;
     periods: DeclarationPeriod[];
     pending: DeclarationPeriod[];
     yearTurnover: Cents;
@@ -45,10 +45,18 @@ export type ArtistAuthorStatus = Extract<PeriodStatus, 'current' | 'due' | 'decl
 export interface ArtistAuthorYear {
     year: number;
     income: Cents;
+    rate: number;
+    contribution: Cents;
     status: ArtistAuthorStatus;
     declaredIncome: Cents | null;
     declaredAt: string | null;
     commissions: PaidCommission[];
+}
+
+export interface ContributionYear {
+    year: number;
+    sales: number;
+    commissions: number;
 }
 
 export interface ArtistAuthorOverview {

@@ -100,7 +100,7 @@ final class GetDashboardTest extends KernelTestCase
 
         $dashboard = $container->get(GetDashboardHandler::class)(2025);
 
-        self::assertSame(45_000, $dashboard->months[0]['commissions']);
+        self::assertSame([1, 45_000], [$dashboard->months[0]['commissionCount'], $dashboard->months[0]['commissions']]);
         self::assertSame(0, $dashboard->months[1]['commissions']);
         self::assertSame(5_477, $dashboard->total['commissionContributions']);
         self::assertSame(0, $dashboard->total['turnover']);

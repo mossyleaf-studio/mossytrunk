@@ -60,6 +60,7 @@ useFormDirty(dirty, () => form);
                             v-model="form.percent"
                             :min="0"
                             :step="0.1"
+                            :step-snapping="false"
                             :format-options="percentFormat"
                             :label="t('channels.costs.amount')"
                             class="channel-cost-form__field"

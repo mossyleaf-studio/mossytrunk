@@ -7,8 +7,8 @@ namespace App\Accounting\Application\GetUrssafOverview;
 use App\Accounting\Application\PeriodTurnover;
 use App\Accounting\Domain\DeclarationStatus;
 use App\Accounting\Domain\UrssafDeclaration;
+use App\Shared\Domain\ContributionRates;
 use App\Shared\Domain\Money;
-use App\Shared\Domain\UrssafContribution;
 
 final readonly class DeclarationPeriodView
 {
@@ -25,6 +25,7 @@ final readonly class DeclarationPeriodView
         public string $deadline,
         public int $turnover,
         public int $orderCount,
+        public float $rate,
         public int $contribution,
         public string $status,
         public ?int $declaredTurnover,
@@ -33,7 +34,7 @@ final readonly class DeclarationPeriodView
     ) {
     }
 
-    public static function of(PeriodTurnover $figures, ?UrssafDeclaration $declaration, \DateTimeImmutable $today, \DateTimeImmutable $activityStart): self
+    public static function of(PeriodTurnover $figures, ContributionRates $rates, ?UrssafDeclaration $declaration, \DateTimeImmutable $today, \DateTimeImmutable $activityStart): self
     {
         $period = $figures->period;
 
@@ -47,7 +48,8 @@ final readonly class DeclarationPeriodView
             $period->deadline()->format('Y-m-d'),
             $figures->turnover->amount(),
             $figures->orderCount,
-            UrssafContribution::on($figures->turnover)->amount(),
+            $rates->salesPercent(),
+            $rates->onSales($figures->turnover)->amount(),
             DeclarationStatus::of($period, $figures->turnover, $declaration, $today, $activityStart)->value,
             $declaration?->turnover()->amount(),
             $declaration?->declaredAt()->format(\DateTimeInterface::ATOM),

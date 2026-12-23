@@ -92,6 +92,7 @@
         "toast": {
             "declared": "{year} artiste-auteur declaration marked as declared.",
             "withdrawn": "{year} artiste-auteur declaration withdrawn."
-        }
+        },
+        "commissionCount": "Paid commissions"
     }
 }

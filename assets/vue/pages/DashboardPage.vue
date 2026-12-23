@@ -13,9 +13,10 @@ import TodoCard from '../components/dashboard/TodoCard.vue';
 import ResultBars from '../components/reporting/ResultBars.vue';
 import ResultReceipt from '../components/reporting/ResultReceipt.vue';
 import { monthName, useDashboard } from '../composables/useDashboard.ts';
-import { resultLines } from '../composables/useResultLines.ts';
+import { resultGroups } from '../composables/useResultLines.ts';
 import { useCategoryColors } from '../composables/useCategoryColor.ts';
 import { formatDate } from '../composables/useDate.ts';
+import { formatContributionRate } from '../composables/useMoney.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { usePlanning } from '../composables/usePlanning.ts';
 
@@ -29,10 +30,10 @@ const failure = firstError(loadError, planningError);
 const isEmpty = computed(() => dashboard.value !== null && dashboard.value.byYear.length === 0 && dashboard.value.events.length === 0);
 const yearOptions = computed(() => (dashboard.value?.years ?? []).map((year) => ({ value: year, label: String(year) })));
 
-const receiptLines = computed(() => (dashboard.value ? resultLines(dashboard.value.total, {
+const receiptGroups = computed(() => (dashboard.value ? resultGroups(dashboard.value.total, {
     label: (key) => t(`dashboard.receipt.${key}`),
-    urssafHint: t('dashboard.receipt.urssafRate'),
-    artistAuthorHint: t('dashboard.receipt.artistAuthorRate'),
+    urssafHint: formatContributionRate(dashboard.value.rates.sales / 100),
+    artistAuthorHint: formatContributionRate(dashboard.value.rates.commissions / 100),
 }) : []));
 
 const eventBars = computed(() => (dashboard.value?.events ?? []).map((event) => ({
@@ -68,11 +69,12 @@ onMounted(reload);
         </section>
 
         <div v-else-if="dashboard" class="dashboard-page">
-            <ResultReceipt :title="t('dashboard.receipt.title', { year: dashboard.year })" :turnover="dashboard.total.turnover + dashboard.total.commissions" :lines="receiptLines" :result="dashboard.total.result" result-test="year-result">
+            <ResultReceipt :title="t('dashboard.receipt.title', { year: dashboard.year })" :turnover="dashboard.total.turnover + dashboard.total.commissions" :groups="receiptGroups" :result="dashboard.total.result" result-test="year-result">
                 <template #summary>
                     <p class="dashboard-page__summary">
                         {{ t('dashboard.summary', { orders: t('dashboard.orderCount', dashboard.total.orderCount), events: t('dashboard.eventCount', dashboard.events.length) }) }}
                     </p>
+                    <p v-if="dashboard.total.commissionCount > 0" class="dashboard-page__summary">{{ t('dashboard.commissionCount', dashboard.total.commissionCount) }}</p>
                 </template>
             </ResultReceipt>
 

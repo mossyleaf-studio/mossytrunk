@@ -10,12 +10,12 @@ use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
 use App\Reporting\Application\ProductSalesLedger;
 use App\Reporting\Domain\SalesByProduct;
+use App\Shared\Application\BusinessYear;
 use App\Shared\Domain\DateRange;
 use App\Stock\Application\LowStockThresholds;
 use App\Stock\Application\ProductStock;
 use App\Stock\Domain\ProductStockSetting;
 use App\Stock\Domain\StockRepository;
-use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class ListProductsHandler
@@ -27,7 +27,7 @@ final readonly class ListProductsHandler
         private ProductCollections $collections,
         private ProductDesigns $designs,
         private LowStockThresholds $thresholds,
-        private ClockInterface $clock,
+        private BusinessYear $businessYear,
     ) {
     }
 
@@ -36,13 +36,14 @@ final readonly class ListProductsHandler
      */
     public function __invoke(): array
     {
-        $year = DateRange::yearOf($this->clock->now());
+        $year = $this->businessYear->current();
         $sales = SalesByProduct::of($this->sales->within(DateRange::year($year)));
 
         $stockByProduct = $this->stock->byProduct();
         $collections = $this->collections->byProduct();
         $thresholds = $this->thresholds->byProduct();
 
+        $rates = $this->businessYear->contributionRates();
         $products = $this->products->catalogue();
         $designVariants = $this->designs->variantsOf(array_map(static fn (Product $product): Ulid => $product->id(), $products));
 
@@ -54,6 +55,7 @@ final readonly class ListProductsHandler
                 ProductStock::of($product, $stockByProduct[(string) $product->id()] ?? [], $thresholds[(string) $product->id()] ?? ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD),
                 $collections[(string) $product->id()] ?? null,
                 $designVariants[(string) $product->id()] ?? null,
+                $rates,
             ),
             $products,
         );

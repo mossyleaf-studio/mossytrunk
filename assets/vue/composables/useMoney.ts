@@ -43,6 +43,9 @@ export function formatPercent(fraction: number, digits = 0): string {
     return withTrueMinus(percentFormatter(digits).format(fraction));
 }
 
+const contributionRateFormatter = perLocaleFormat({ style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const formatContributionRate = (percent: number): string => contributionRateFormatter().format(percent / 100);
+
 export function formatRatio(part: number, whole: number, digits = 0): string {
     return whole ? formatPercent(part / whole, digits) : '—';
 }

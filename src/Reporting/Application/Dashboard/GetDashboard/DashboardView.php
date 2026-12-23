@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Reporting\Application\Dashboard\GetDashboard;
 
 use App\Reporting\Application\CatalogueAlertCounts;
+use App\Shared\Domain\ContributionRates;
 
 final readonly class DashboardView
 {
@@ -27,6 +28,7 @@ final readonly class DashboardView
         public array $products,
         public array $categories,
         public CatalogueAlertCounts $alerts,
+        public ContributionRates $rates,
     ) {
     }
 }

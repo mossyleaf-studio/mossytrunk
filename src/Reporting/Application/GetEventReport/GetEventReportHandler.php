@@ -34,6 +34,7 @@ final readonly class GetEventReportHandler
             $event,
             $this->eventResults->of($event, $events),
             $shares,
+            $this->eventResults->rates($event),
             $productSales,
             $this->products->findByIds(ProductSales::productIds($productSales)),
         );

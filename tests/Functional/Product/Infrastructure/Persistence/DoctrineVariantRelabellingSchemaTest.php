@@ -29,6 +29,7 @@ final class DoctrineVariantRelabellingSchemaTest extends KernelTestCase
         'category.variants',
         'release_plan.steps',
         'service_connection.settings',
+        'workspace.contribution_rates',
     ];
 
     public function testEveryTableWithAVariantColumnIsRelabelled(): void

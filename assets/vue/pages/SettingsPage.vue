@@ -9,6 +9,7 @@ import ConnectedServicesSettings from '../components/settings/ConnectedServicesS
 import ReferenceFormats from '../components/settings/ReferenceFormats.vue';
 import ReferenceFormatForm from '../components/settings/ReferenceFormatForm.vue';
 import PlanningSettingsForm from '../components/settings/PlanningSettingsForm.vue';
+import ContributionRatesForm from '../components/settings/ContributionRatesForm.vue';
 import SettingsSections from '../components/settings/SettingsSections.vue';
 import DocumentSettingsForm from '../components/settings/DocumentSettingsForm.vue';
 import DocumentTemplates from '../components/settings/DocumentTemplates.vue';
@@ -19,6 +20,7 @@ import { useSaved } from '../composables/useSaved.ts';
 import { useSession } from '../composables/useSession.ts';
 import { useReferenceFormats } from '../composables/useReferenceFormats.ts';
 import { usePlanningSettings } from '../composables/usePlanningSettings.ts';
+import { useContributionRates } from '../composables/useContributionRates.ts';
 import { useDocumentSettings } from '../composables/useDocumentSettings.ts';
 
 const { t } = useI18n();
@@ -28,9 +30,11 @@ const references = useReferenceFormats();
 const done = useSaved({ reload: () => references.load() });
 const planningSaved = useSaved();
 const planningSettings = usePlanningSettings();
+const contributions = useContributionRates();
+const contributionsSaved = useSaved();
 const documents = useDocumentSettings();
 const documentsSaved = useSaved({ reload: () => documents.load() });
-const failure = firstError(references.loadError, planningSettings.loadError, documents.loadError);
+const failure = firstError(references.loadError, planningSettings.loadError, contributions.loadError, documents.loadError);
 
 const editingFormat = ref<ReferenceFormat>();
 const formatModalOpen = ref(false);
@@ -48,7 +52,7 @@ async function onFormatSaved(renamed: number) {
         : t('settings.references.saved', { kind: formatKind.value }));
 }
 
-const reload = () => Promise.all([references.load(), planningSettings.load(), documents.load()]);
+const reload = () => Promise.all([references.load(), planningSettings.load(), contributions.load(), documents.load()]);
 
 onMounted(reload);
 </script>
@@ -78,6 +82,16 @@ onMounted(reload);
                             :settings="planningSettings.settings.value"
                             :submit="planningSettings.define"
                             @saved="planningSaved(t('settings.planning.saved'))"
+                        />
+                    </BaseCard>
+                </div>
+                <div id="contributions" class="settings-page__section" tabindex="-1">
+                    <BaseCard :title="t('settings.contributions.title')">
+                        <ContributionRatesForm
+                            v-if="contributions.rates.value"
+                            :years="contributions.rates.value.years"
+                            :submit="contributions.define"
+                            @saved="contributionsSaved(t('settings.contributions.saved'))"
                         />
                     </BaseCard>
                 </div>

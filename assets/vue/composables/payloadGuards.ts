@@ -70,4 +70,4 @@ export const isCommission: Guard<Commission> = (data): data is Commission => isF
 
 export const isArtistAuthorOverview: Guard<ArtistAuthorOverview> = (data): data is ArtistAuthorOverview => isFields(data)
     && Array.isArray(data.years)
-    && data.years.every((year) => isFields(year) && hasAmounts(year, ['year', 'income']) && itemsOf(year, 'commissions', ['total']));
+    && data.years.every((year) => isFields(year) && hasAmounts(year, ['year', 'income', 'contribution']) && itemsOf(year, 'commissions', ['total']));

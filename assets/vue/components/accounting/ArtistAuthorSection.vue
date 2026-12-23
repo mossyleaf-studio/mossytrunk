@@ -10,6 +10,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import Notice from '../ui/Notice.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate, formatDateTime } from '../../composables/useDate.ts';
+import { formatContributionRate } from '../../composables/useMoney.ts';
 import { PERIOD_STATUSES, periodStatusLabel } from '../../composables/useAccounting.ts';
 import { defaultArtistYear } from '../../composables/useArtistAuthor.ts';
 import type { ArtistAuthorYear, PaidCommission } from '../../types/accounting.ts';
@@ -54,6 +55,11 @@ function send(action: 'declare' | 'withdraw', year: number) {
                 <span class="artist-author__amount"><MoneyAmount :cents="shown.income" /></span>
             </div>
             <p class="artist-author__hint">{{ t('accounting.artist.gross') }}</p>
+
+            <dl class="artist-author__facts">
+                <div><dt>{{ t('accounting.artist.commissionCount') }}</dt><dd>{{ shown.commissions.length }}</dd></div>
+                <div><dt>{{ t('accounting.slip.contribution', { rate: formatContributionRate(shown.rate) }) }}</dt><dd><MoneyAmount :cents="shown.contribution" /></dd></div>
+            </dl>
 
             <DataTable v-if="shown.commissions.length" :key="shown.year" :items="shown.commissions" :error="error" @retry="emit('retry')">
                 <template #head>
@@ -139,6 +145,10 @@ function send(action: 'declare' | 'withdraw', year: number) {
     border-radius: var(--radius);
     background: var(--color-bg);
 }
+
+.artist-author__facts { display: flex; gap: var(--space-6); flex-wrap: wrap; margin: 0; }
+.artist-author__facts dt { color: var(--color-muted); font-size: var(--font-size-sm); }
+.artist-author__facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .artist-author__box { display: flex; flex-direction: column; }
 .artist-author__box-label { font-weight: 600; }

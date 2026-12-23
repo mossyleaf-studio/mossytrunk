@@ -12,14 +12,14 @@
         "turnover": "Ventes",
         "commissions": "Commissions",
         "commissionContributions": "Cotisations artiste-auteur",
-        "artistAuthorRate": "12,17 %",
         "costOfGoods": "Coût d'achat",
         "expenses": "Dépenses",
-        "urssafRate": "12,8 %",
         "supplies": "Fournitures",
         "channelCosts": "Frais des canaux",
         "consumedSupplies": "Fournitures consommées (inventaire)",
-        "donations": "Dons reçus"
+        "donations": "Dons reçus",
+        "salesGroup": "Ventes de produits",
+        "commissionsGroup": "Commissions"
     },
     "summary": "{orders} sur {events}",
     "orderCount": "{count} commande | {count} commandes",
@@ -88,5 +88,6 @@
             "article": "Voir les articles à réapprovisionner",
             "supply": "Voir les fournitures à réapprovisionner"
         }
-    }
+    },
+    "commissionCount": "{count} commission | {count} commissions"
 }

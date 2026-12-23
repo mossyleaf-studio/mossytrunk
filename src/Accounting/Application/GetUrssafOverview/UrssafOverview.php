@@ -15,7 +15,6 @@ final readonly class UrssafOverview
         public int $year,
         public array $years,
         public string $periodicity,
-        public float $rate,
         public array $periods,
         public array $pending,
         public int $yearTurnover,
