@@ -21,13 +21,11 @@ final class PhpWordTemplates implements WordTemplates
 
     public function fill(string $template, array $values, array $lines): string
     {
-        return $this->withProcessor($template, static function (TemplateProcessor $processor) use ($values, $lines): string {
+        return $this->withProcessor($template, static function (DisposableTemplate $processor) use ($values, $lines): string {
             if (\in_array(Placeholders::LINE_ANCHOR, $processor->getVariables(), true)) {
                 self::repeatLineRow($processor, $lines);
             }
-            foreach ($values as $name => $value) {
-                $processor->setValue($name, $value);
-            }
+            $processor->fillValues($values);
 
             return (string) file_get_contents($processor->save());
         });
@@ -36,10 +34,10 @@ final class PhpWordTemplates implements WordTemplates
     /**
      * @param list<array<string, string>> $lines
      */
-    private static function repeatLineRow(TemplateProcessor $processor, array $lines): void
+    private static function repeatLineRow(DisposableTemplate $processor, array $lines): void
     {
         try {
-            $processor->cloneRowAndSetValues(Placeholders::LINE_ANCHOR, $lines);
+            $processor->repeatRow(Placeholders::LINE_ANCHOR, $lines);
         } catch (PhpWordException) {
             throw new TemplateLinesOutsideTable();
         }
@@ -48,7 +46,7 @@ final class PhpWordTemplates implements WordTemplates
     /**
      * @template T
      *
-     * @param \Closure(TemplateProcessor): T $use
+     * @param \Closure(DisposableTemplate): T $use
      *
      * @return T
      */

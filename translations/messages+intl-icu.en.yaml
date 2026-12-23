@@ -68,6 +68,8 @@ commission:
         vat_mention: 'TVA non applicable, art. L. 223 et s. du code des impositions sur les biens et services (CIBS)'
         payment_terms: 'Bank transfer within 30 days'
         customer_name: 'Bookshop & Co'
+        contact_name: 'Sam Petit'
         title: 'Autumn posters'
         first_line: 'Poster design'
+        first_line_details: "Three sketches to choose from\nPrint-ready file"
         second_line: 'A3 print'

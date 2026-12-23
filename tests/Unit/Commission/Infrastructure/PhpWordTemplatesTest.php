@@ -8,6 +8,7 @@ use App\Commission\Application\Exception\TemplateLinesOutsideTable;
 use App\Commission\Infrastructure\Document\PhpWordTemplates;
 use App\Tests\Support\WordTemplateFiles;
 use PhpOffice\PhpWord\Settings;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class PhpWordTemplatesTest extends TestCase
@@ -31,6 +32,43 @@ final class PhpWordTemplatesTest extends TestCase
         $this->expectException(TemplateLinesOutsideTable::class);
 
         (new PhpWordTemplates())->fill($template, [], [['line.name' => 'AAA']]);
+    }
+
+    #[TestWith(['${customer.address}<w:tab/>mail@example.test', "1 rue <A>\tmail@example.test\n59000 Lille\nFrance"])]
+    #[TestWith(['${customer.address}<w:tab/>${customer.identifiers}', "1 rue <A>\tSIRET\n59000 Lille\tTVA\nFrance"])]
+    #[TestWith(['Roux<w:tab/>${customer.identifiers}', "Roux\tSIRET\n\tTVA"])]
+    #[TestWith(['${customer.address} ${customer.identifiers}<w:tab/>mail', "1 rue <A> SIRET\tmail\n59000 Lille\nFrance\nTVA"])]
+    #[TestWith(['${customer.address}', "1 rue <A>\n59000 Lille\nFrance"])]
+    public function testTheLinesOfAValueStayInTheirColumn(string $line, string $expected): void
+    {
+        $run = '<w:r><w:rPr><w:b/></w:rPr><w:t>'.str_replace('<w:tab/>', '</w:t><w:tab/><w:t>', $line).'</w:t></w:r>';
+        $template = self::documentOf('<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="5103"/></w:tabs></w:pPr>'.$run.'</w:p>');
+
+        $xml = self::documentXml((new PhpWordTemplates())->fill($template, ['customer.address' => "1 rue <A>\n59000 Lille\nFrance", 'customer.identifiers' => "SIRET\nTVA"], []));
+
+        $body = strstr($xml, '<w:body>');
+        self::assertIsString($body);
+        self::assertSame($expected, html_entity_decode(strip_tags(str_replace(['<w:tab/>', '<w:br/>'], ["\t", "\n"], $body)), \ENT_XML1));
+        self::assertSame(substr_count($body, '<w:r>'), substr_count($body, '<w:rPr><w:b/></w:rPr>'));
+    }
+
+    public function testAnAddedLineTakesTheStyleOfItsOwnTextOnly(): void
+    {
+        $template = self::documentOf('<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Client</w:t><w:tab/></w:r><w:r><w:t>${customer.identifiers}</w:t></w:r></w:p>');
+
+        $xml = self::documentXml((new PhpWordTemplates())->fill($template, ['customer.identifiers' => "SIRET\nTVA"], []));
+
+        self::assertStringContainsString('<w:r><w:br/><w:tab/><w:t xml:space="preserve">TVA</w:t></w:r></w:p>', $xml);
+    }
+
+    public function testALineWithoutDetailsLeavesNoBlankParagraphButKeepsItsCell(): void
+    {
+        $paragraph = static fn (string $text): string => '<w:p><w:r><w:t>'.$text.'</w:t></w:r></w:p>';
+        $template = self::documentOf('<w:tbl><w:tr><w:tc>'.$paragraph('${line.name}').$paragraph('${line.details}').'</w:tc><w:tc>'.$paragraph('${line.details}').'</w:tc></w:tr></w:tbl>');
+
+        $xml = self::documentXml((new PhpWordTemplates())->fill($template, [], [['line.name' => 'AAA', 'line.details' => ''], ['line.name' => 'BBB', 'line.details' => 'Mat']]));
+
+        self::assertStringContainsString('<w:tr><w:tc>'.$paragraph('AAA').'</w:tc><w:tc>'.$paragraph('').'</w:tc></w:tr><w:tr><w:tc>'.$paragraph('BBB').$paragraph('Mat').'</w:tc><w:tc>'.$paragraph('Mat').'</w:tc></w:tr>', $xml);
     }
 
     public function testNoWorkingCopyOfATemplateIsLeftBehind(): void

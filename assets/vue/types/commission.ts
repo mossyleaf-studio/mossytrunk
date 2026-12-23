@@ -5,7 +5,7 @@ export interface CommissionPayload {
     title: string;
     date: string;
     note: string | null;
-    lines: { name: string; quantity: number; unitPrice: number | null }[];
+    lines: { name: string; details: string; quantity: number; unitPrice: number | null }[];
 }
 
 export interface CommissionSummary {
@@ -32,7 +32,7 @@ export interface Commission {
     date: string;
     note: string | null;
     paidOn: string | null;
-    lines: { name: string; quantity: number; unitPrice: Cents; total: Cents }[];
+    lines: { name: string; details: string | null; quantity: number; unitPrice: Cents; total: Cents }[];
     total: Cents;
     documents: DocumentKind[];
     invoices: IssuedInvoice[];

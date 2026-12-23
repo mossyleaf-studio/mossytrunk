@@ -127,7 +127,7 @@ onMounted(reload);
                         </tr>
                     </template>
                     <tr v-for="(line, index) in commission.lines" :key="index">
-                        <td><span class="commission-page__name">{{ line.name }}</span></td>
+                        <td class="commission-page__line"><span class="commission-page__name">{{ line.name }}</span><span v-if="line.details" class="commission-page__details">{{ line.details }}</span></td>
                         <td class="data-table__cell--number">{{ line.quantity }}</td>
                         <td class="data-table__cell--number"><MoneyAmount :cents="line.unitPrice" /></td>
                         <td class="data-table__cell--number"><MoneyAmount :cents="line.total" /></td>
@@ -167,5 +167,7 @@ onMounted(reload);
 .commission-page__facts dt { color: var(--color-muted); font-size: var(--font-size-sm); }
 .commission-page__facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .commission-page__note { flex-basis: 100%; white-space: pre-line; }
+td.commission-page__line { padding-block: var(--space-2); }
+.commission-page__details { display: block; color: var(--color-muted); font-size: var(--font-size-sm); overflow-wrap: anywhere; white-space: pre-line; }
 .commission-page__name { display: block; min-width: 8rem; overflow-wrap: anywhere; }
 </style>

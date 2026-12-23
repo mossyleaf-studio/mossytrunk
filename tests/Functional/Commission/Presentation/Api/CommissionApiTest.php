@@ -30,13 +30,14 @@ final class CommissionApiTest extends WebTestCase
         self::assertSame(9_000, Json::at($created, 'total'));
 
         $client->jsonRequest('PUT', "/api/commissions/$id", ['customerId' => $customer, 'title' => 'Fresque', 'date' => '2026-03-03', 'lines' => [
-            ['name' => 'Fresque', 'quantity' => 1, 'unitPrice' => 20_000],
-            ['name' => 'Cadre', 'quantity' => 3, 'unitPrice' => 1_000],
+            ['name' => 'Fresque', 'details' => " Fond forêt\nVernis mat ", 'quantity' => 1, 'unitPrice' => 20_000],
+            ['name' => 'Cadre', 'details' => ' ', 'quantity' => 3, 'unitPrice' => 1_000],
         ]]);
         self::assertResponseIsSuccessful();
         $client->jsonRequest('GET', "/api/commissions/$id");
         $commission = self::body($client);
         self::assertSame(['Fresque', 'Cadre'], array_column(Json::array($commission, 'lines'), 'name'));
+        self::assertSame(["Fond forêt\nVernis mat", null], array_column(Json::array($commission, 'lines'), 'details'));
         self::assertSame(23_000, Json::at($commission, 'total'));
         self::assertNull(Json::at($commission, 'note'));
 
