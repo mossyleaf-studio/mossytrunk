@@ -9,22 +9,21 @@ MAX_PUBLIC_METHODS = 5
 MAX_PORT_METHODS = 6
 CONNECTORS = "src/Integration/Infrastructure/Connector/"
 TESTS = "tests/"
-SOURCES = ("src/", "sign-in/")
-MAX_LINES = {"src/": {".php": 300}, "sign-in/": {".php": 300}, TESTS: {".php": 300, ".py": 300}, "assets/": {".vue": 250, ".js": 150, ".ts": 150}}
+MAX_LINES = {"src/": {".php": 300}, TESTS: {".php": 300, ".py": 300}, "assets/": {".vue": 250, ".js": 150, ".ts": 150}}
 HANDLER = ("src/*/Application/*Handler.php", 120)
 SCRIPTS = (".js", ".ts", ".vue")
 CONTEXTS = (
     "Accounting", "Commission", "Design", "Discount", "Event", "Identity", "Integration", "Order", "Planning",
     "Product", "Purchasing", "Reference", "Reporting", "Sales", "Shared", "Stock",
 )
-LAYER = re.compile(r"^(?:src/(?:%s)|sign-in)/(Domain|Application|Infrastructure|Presentation)/" % "|".join(CONTEXTS))
+LAYER = re.compile(r"^src/(%s)/(Domain|Application|Infrastructure|Presentation)/" % "|".join(CONTEXTS))
 WRITE_CALL = r"^[ \t]*[^\n]*\bawait [^\n]*?\b(?:create|update|delete|order|place|link|save|post|put|patch|del|remove|cancel|archive)\w*\([^\n]*\n"
 TOAST_OUTSIDE_MUTATION = r"toast\.success\(|toast\.attempt\((?:[^(),\n]|\((?:[^()\n]|\([^()\n]*\))*\))*,\s*[^\s)]"
 
 
 def layer_of(path):
     found = LAYER.match(path)
-    return found.group(1) if found else None
+    return found.group(2) if found else None
 
 
 def line_of(text, offset):
@@ -104,16 +103,16 @@ def rule_domain_clock(path, text, config):
 
 
 def rule_json_decode(path, text, config):
-    if not path.endswith(".php") or not path.startswith(SOURCES) or layer_of(path) in ("Infrastructure", "Presentation"):
+    if not path.endswith(".php") or not path.startswith("src/") or layer_of(path) in ("Infrastructure", "Presentation"):
         return
     yield from scan(text, r"\bjson_decode\s*\(", "decode JSON in Infrastructure or Presentation, not in Domain or Application")
 
 
 def rule_layout(path, text, config):
-    if not path.startswith(SOURCES) or not path.endswith(".php") or path == "src/Kernel.php":
+    if not path.startswith("src/") or not path.endswith(".php") or path == "src/Kernel.php":
         return
     if layer_of(path) is None:
-        yield 1, "put it in a layer, src/<Context>/<Domain|Application|Infrastructure|Presentation>/ or sign-in/<Layer>/: none covers this path"
+        yield 1, "put it in src/<Context>/<Domain|Application|Infrastructure|Presentation>/, no layer covers this path"
 
 
 def rule_save_outside_handler(path, text, config):
@@ -123,7 +122,7 @@ def rule_save_outside_handler(path, text, config):
 
 
 def rule_own_transaction(path, text, config):
-    if not path.startswith(SOURCES) or not path.endswith(".php"):
+    if not path.startswith("src/") or not path.endswith(".php"):
         return
     yield from scan(text, r"^\s*#\[OwnTransaction\b", "list the file in rules.json allow.own-transaction: a route or command that skips the request or console transaction must hold no transaction across its remote calls and save through AtomicChange")
 
@@ -136,7 +135,7 @@ def rule_own_transaction_listed(root, files, config):
 
 
 def rule_variant_equality(path, text, config):
-    if not path.startswith(SOURCES) or not path.endswith(".php"):
+    if not path.startswith("src/") or not path.endswith(".php"):
         return
     yield from scan(
         text,
@@ -363,7 +362,7 @@ def counted(name, signature):
 def rule_params(root, files, config):
     limits = dict(config.get("paramLimits", {}))
     for path, text in files:
-        if not path.startswith(SOURCES) or not path.endswith(".php"):
+        if not path.startswith("src/") or not path.endswith(".php"):
             continue
         for name, number, signature in signatures(text):
             key = "%s::%s" % (path, name)
@@ -590,7 +589,7 @@ def rule_unique_conflicts(root, files, config):
     keys = {language: conflict_keys(root, language) for language in ("fr", "en")}
     columns = config.get("uniqueColumns", {})
     for path, text in files:
-        if not path.startswith(SOURCES):
+        if not path.startswith("src/"):
             continue
         for number, name in unique_constraints(path, text):
             if name is None:
@@ -606,6 +605,11 @@ def rule_unique_conflicts(root, files, config):
 
 ENV_PROCESSORS = r"%env\(([^)]*)\)%"
 ENV_AUTOWIRE = r"#\[Autowire\(env:\s*'(\w+)'"
+PACKAGE_ENV = {
+    "mossyleaf-studio/sign-in-bundle": (
+        "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_AUTHORIZE_URL", "OIDC_TOKEN_URL", "OIDC_USERINFO_URL", "OIDC_LOGOUT_URL",
+    ),
+}
 ENTRYPOINT = "docker/php/docker-entrypoint.sh"
 
 
@@ -626,13 +630,18 @@ def config_texts(root):
 
 
 def env_reads(root, files):
-    sources = [(path, text) for path, text in files if path.startswith(SOURCES) and path.endswith(".php")]
+    sources = [(path, text) for path, text in files if path.startswith("src/") and path.endswith(".php")]
     for path, text in list(config_texts(root)) + sources:
         for match in re.finditer(ENV_PROCESSORS, text):
             *processors, name = match.group(1).split(":")
             yield path, line_of(text, match.start()), name, "default" in processors
         for match in re.finditer(ENV_AUTOWIRE, text):
             yield path, line_of(text, match.start()), match.group(1), False
+    composer = read_text(root, "composer.json")
+    for package, names in PACKAGE_ENV.items():
+        if '"%s":' % package in composer:
+            for name in names:
+                yield "composer.json", line_of(composer, composer.index('"%s":' % package)), name, False
 
 
 def rule_deploy_env(root, files, config):

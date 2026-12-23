@@ -79,7 +79,7 @@ services:
       - e2e_cache:/app/var/cache
 
   oidc:
-    image: ghcr.io/navikt/mock-oauth2-server:2.1.10
+    image: ghcr.io/navikt/mock-oauth2-server:8.1.0
     environment:
       JSON_CONFIG: '{"interactiveLogin": true}'
     ports:

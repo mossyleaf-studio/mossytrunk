@@ -3,7 +3,6 @@
         "assets",
         "templates",
         "src",
-        "sign-in",
         "tests"
     ],
     "comments": {
@@ -258,7 +257,7 @@
         "tests/Unit/Purchasing/Domain/SupplierOrderTest.php": 533,
         "tests/Unit/Stock/Domain/StockCheckTest.php": 499,
         "tests/Unit/Stock/Domain/StockItemTest.php": 523,
-        "tests/test_rules.py": 1528
+        "tests/test_rules.py": 1529
     },
     "claudeMdMaxBytes": 20000,
     "fileLimitReasons": {
@@ -635,7 +634,7 @@
             "allowReasons": {}
         },
         {
-            "paths": ["src/*", "sign-in/*"],
+            "paths": ["src/*"],
             "pattern": "(?:countedAfter\\([^)\\n]*|\\$counted\\([^)\\n]*|->cancel\\([^;\\n]*)->id\\(\\)|\\$(?:line|supply|lot)->id\\(\\)->compare\\(",
             "reason": "an inventory is compared with the marker a line, supply or lot was created with (takings, receivedWith), which a copy keeps: a row id is fresh on a copy and would count the units again",
             "allow": [],
@@ -669,7 +668,7 @@
             }
         },
         {
-            "paths": ["src/*", "sign-in/*"],
+            "paths": ["src/*"],
             "pattern": "#\\[ORM\\\\OrderBy\\((?![^\\n]*'id' => '\\w+'\\]\\)\\])|->(?:orderBy|addOrderBy)\\((?![^)\\n]*\\.id')[^)\\n]*\\)\\s*(?:;|->(?!addOrderBy))|orderBy: \\[(?![^\\]\\n]*'id' => '\\w+'\\])|findBy\\([^\\n]*\\], \\[(?![^\\]\\n]*'id' => '\\w+'\\])|ORDER BY (?![^\\n]*(?:\\bid|_id)\\b)",
             "reason": "two rows can share the value an ordering sorts on, so it ends with the id of its rows and a read never changes order between two runs",
             "allow": [
@@ -680,7 +679,7 @@
             }
         },
         {
-            "paths": ["src/*", "sign-in/*"],
+            "paths": ["src/*"],
             "pattern": "round\\([^;\\n]*\\*\\s*100\\b",
             "reason": "a decimal amount becomes cents through Money::fromDecimal, never through a float multiplied by 100, which loses or gains a cent",
             "allow": [
@@ -904,7 +903,7 @@
             }
         },
         {
-            "paths": ["src/*", "sign-in/*"],
+            "paths": ["src/*"],
             "pattern": "\\bOrder::(place|placeOn|imported)\\(|ReferenceKind::Order\\b",
             "reason": "an order is created, and its reference issued, only by OrderPlacement: the stock is withdrawn, the reference issued and the discounts settled once, for manual orders and imports alike",
             "allow": [
@@ -976,12 +975,12 @@
             "reason": "an order sees the channel's current rates only through its recalculation: any other method takes the rates the order stored"
         },
         {
-            "paths": ["src/*", "sign-in/*"],
+            "paths": ["src/*"],
             "pattern": "\\brecord(?:Sales|ChannelCosts)\\(",
             "reason": "an order records its sales figures and its channel costs together, through record(): choosing one of the two is how a total and its charges drift apart"
         },
         {
-            "paths": ["src/*", "sign-in/*"],
+            "paths": ["src/*"],
             "pattern": "connectors->get\\(\\$\\w+->source\\(\\)\\)",
             "reason": "an order's source can be 'manual', which no connector describes: read its label through Connectors::labelOf",
             "allow": ["src/Product/Application/MoveVariant/MovedSales.php"],
@@ -1000,18 +999,18 @@
             "reason": "a date read from a request is parsed in the business zone: use BusinessTime::at(), never the server's default zone"
         },
         {
-            "paths": ["src/*/Presentation/*", "sign-in/*"],
+            "paths": ["src/*/Presentation/*"],
             "pattern": "Assert\\\\Regex\\([^\\n]*(?:\\\\d|\\[0-9\\])\\{4\\}-",
             "reason": "a regex checks the shape of a date and lets 2026-02-31 through: use Assert\\Date or Assert\\DateTime(format: ...), which refuse overflow"
         },
         {
-            "paths": ["src/Identity/Infrastructure/Security/*", "sign-in/*"],
-            "pattern": "\\$claims[^\\n]*'email'",
-            "unless": "email_verified",
-            "reason": "an account's email only identifies a user once the account says it is verified: a file reading the email claim reads email_verified too"
+            "paths": ["src/Identity/*"],
+            "pattern": "command->email\\b",
+            "unless": "command->emailVerified\\b",
+            "reason": "an account's email only identifies a user once the account says it is verified: a file reading the email of a SignIn reads emailVerified too"
         },
         {
-            "paths": ["src/*", "sign-in/*"],
+            "paths": ["src/*"],
             "pattern": "catch \\(UniqueConstraintViolationException",
             "reason": "a swallowed unique violation turns a conflict into a silent success or a 500: let it reach the listener that answers 409",
             "allow": ["src/Shared/Presentation/Api/UniqueConstraintViolationListener.php"],
@@ -1044,28 +1043,28 @@
         },
         {
             "pattern": "\\bsodium_crypto_secretbox\\(",
-            "paths": ["src/*", "sign-in/*"],
+            "paths": ["src/*"],
             "allow": [],
             "allowReasons": {},
             "reason": "sealing with secretbox binds nothing to the secret: use the AEAD calls with the workspace and name as associated data"
         },
         {
             "pattern": "\\bsodium_crypto_secretbox_open\\(",
-            "paths": ["src/*", "sign-in/*"],
+            "paths": ["src/*"],
             "allow": [],
             "allowReasons": {},
             "reason": "v1 secretbox values are no longer read: every secret is v2, opened with the AEAD calls"
         },
         {
             "pattern": "\\bsodium_crypto_aead_\\w+_encrypt\\([^;]*,\\s*''\\s*,",
-            "paths": ["src/*", "sign-in/*"],
+            "paths": ["src/*"],
             "allow": [],
             "allowReasons": {},
             "reason": "an AEAD call with empty associated data binds the ciphertext to nothing: pass the context it belongs to"
         },
         {
             "pattern": "\\bintdiv\\(",
-            "paths": ["src/*", "sign-in/*"],
+            "paths": ["src/*"],
             "allow": [
                 "src/Shared/Domain/CostAllocation.php",
                 "src/Shared/Domain/Money.php",
@@ -1080,8 +1079,7 @@
         {
             "pattern": "->flush\\(",
             "paths": [
-                "src/*",
-                "sign-in/*"
+                "src/*"
             ],
             "allow": [
                 "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineTransaction.php"
@@ -1091,8 +1089,7 @@
         {
             "pattern": "\\bbeginTransaction\\(|\\brollBack\\(|\\bwrapInTransaction\\(|[cC]onnection->commit\\(",
             "paths": [
-                "src/*",
-                "sign-in/*"
+                "src/*"
             ],
             "allow": [
                 "src/Shared/Infrastructure/Persistence/Doctrine/RequestTransaction.php",
@@ -1104,8 +1101,7 @@
         {
             "pattern": "pg_advisory|LockMode::|FOR UPDATE",
             "paths": [
-                "src/*",
-                "sign-in/*"
+                "src/*"
             ],
             "allow": [
                 "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php",
@@ -1120,8 +1116,7 @@
         {
             "pattern": "executeStatement\\(",
             "paths": [
-                "src/*",
-                "sign-in/*"
+                "src/*"
             ],
             "allow": [
                 "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php",
@@ -1249,8 +1244,7 @@
         },
         {
             "paths": [
-                "src/*/Presentation/*",
-                "sign-in/Presentation/*"
+                "src/*/Presentation/*"
             ],
             "pattern": "getPayload\\(\\)|\\$request->toArray\\(|request->request->get\\(|json_decode\\([^\\n]*getContent",
             "reason": "a request body is read through a #[MapRequestPayload] DTO with constraints, so a missing or malformed field answers 422 with a translated message instead of reaching a handler as an empty string"
@@ -1381,18 +1375,15 @@
         },
         {
             "paths": [
-                "src/*/Presentation/*Controller.php",
-                "sign-in/Presentation/*Controller.php"
+                "src/*/Presentation/*Controller.php"
             ],
             "pattern": "(?s)(?=.*methods: \\['GET')(?=.*(?:#\\[OwnTransaction\\b|->(?:saveChanges|apply)\\())",
             "reason": "a GET route writes nothing (RequestTransaction does not flush a safe request and fails in dev and test when a read leaves an entity changed): a route that saves is a POST, PUT, PATCH or DELETE",
             "allow": [
-                "src/Integration/Presentation/Web/ServiceCallbackController.php",
-                "sign-in/Presentation/LoginCheckController.php"
+                "src/Integration/Presentation/Web/ServiceCallbackController.php"
             ],
             "allowReasons": {
-                "src/Integration/Presentation/Web/ServiceCallbackController.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing",
-                "sign-in/Presentation/LoginCheckController.php": "the redirect back from mossyleaf accounts is a GET by protocol: AccountsAuthenticator runs SignInHandler, which saves through AtomicChange under the lock of the workspace the user joins or already belongs to, and a refused sign-in saves nothing"
+                "src/Integration/Presentation/Web/ServiceCallbackController.php": "the OAuth redirect back from the service is a GET by protocol: it saves the tokens through AtomicChange, which holds the workspace lock, and a failed exchange saves nothing"
             }
         },
         {

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "82f4ca0eef7fefc9d922821903983edb",
+    "content-hash": "9b9483e075aafe1661184eb51d6c5d20",
     "packages": [
         {
             "name": "doctrine/collections",
@@ -1416,6 +1416,65 @@
             ],
             "time": "2026-12-15T21:55:19+00:00",
             "published-time": "2026-12-15T21:56:52+00:00"
+        },
+        {
+            "name": "mossyleaf-studio/sign-in-bundle",
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/mossyleaf-studio/sign-in-bundle.git",
+                "reference": "09e3283547199ac765a628faf84aa6506ce92d38"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/mossyleaf-studio/sign-in-bundle/zipball/09e3283547199ac765a628faf84aa6506ce92d38",
+                "reference": "09e3283547199ac765a628faf84aa6506ce92d38",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.5",
+                "symfony/dependency-injection": "^8.1",
+                "symfony/event-dispatcher": "^8.1",
+                "symfony/framework-bundle": "^8.1",
+                "symfony/http-client": "^8.1",
+                "symfony/http-client-contracts": "^3.6",
+                "symfony/http-foundation": "^8.1",
+                "symfony/http-kernel": "^8.1",
+                "symfony/routing": "^8.1",
+                "symfony/security-bundle": "^8.1",
+                "symfony/security-core": "^8.1",
+                "symfony/security-http": "^8.1",
+                "symfony/translation": "^8.1",
+                "symfony/translation-contracts": "^3.6"
+            },
+            "require-dev": {
+                "deptrac/deptrac": "^4.7",
+                "friendsofphp/php-cs-fixer": "^3.95",
+                "phpstan/phpstan": "^2.3",
+                "phpstan/phpstan-phpunit": "^2.1",
+                "phpunit/phpunit": "^13.4",
+                "symfony/browser-kit": "^8.1"
+            },
+            "type": "symfony-bundle",
+            "autoload": {
+                "psr-4": {
+                    "Mossyleaf\\SignIn\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Mossyleaf\\SignIn\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Sign-in with the mossyleaf accounts for the mossyleaf Symfony apps",
+            "support": {
+                "source": "https://github.com/mossyleaf-studio/sign-in-bundle/tree/v1.0.0",
+                "issues": "https://github.com/mossyleaf-studio/sign-in-bundle/issues"
+            },
+            "time": "2026-12-23T07:54:32+00:00"
         },
         {
             "name": "phpdocumentor/reflection-common",

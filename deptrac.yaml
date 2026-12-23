@@ -1,7 +1,6 @@
 deptrac:
   paths:
     - ./src
-    - ./sign-in
   layers:
     - name: Shared.Domain
       collectors:
@@ -139,28 +138,11 @@ deptrac:
       collectors:
         - type: directory
           value: src/[A-Za-z]+/Presentation/.*
-    - name: SignIn.Application
-      collectors:
-        - type: directory
-          value: sign-in/Application/.*
-    - name: SignIn.Infrastructure
-      collectors:
-        - type: directory
-          value: sign-in/Infrastructure/.*
-    - name: SignIn.Presentation
-      collectors:
-        - type: directory
-          value: sign-in/Presentation/.*
     - name: Kernel
       collectors:
         - type: directory
           value: src/Kernel.php
   ruleset:
-    SignIn.Application: ~
-    SignIn.Infrastructure:
-      - SignIn.Application
-    SignIn.Presentation:
-      - SignIn.Application
     Shared.Domain: ~
     Identity.Domain:
       - Shared.Domain
@@ -221,7 +203,6 @@ deptrac:
       - Shared.Domain
       - Identity.Domain
     Identity.Application:
-      - SignIn.Application
       - Identity.Domain
       - Shared.Domain
       - Shared.Application
@@ -360,8 +341,6 @@ deptrac:
       - Stock.Application
       - Stock.Domain
     Infrastructure:
-      - SignIn.Application
-      - SignIn.Infrastructure
       - Commission.Domain
       - Commission.Application
       - Shared.Domain
@@ -395,8 +374,6 @@ deptrac:
       - Integration.Application
       - Reporting.Application
     Presentation:
-      - SignIn.Application
-      - SignIn.Presentation
       - Commission.Domain
       - Commission.Application
       - Shared.Application

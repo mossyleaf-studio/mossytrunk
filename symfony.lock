@@ -65,6 +65,9 @@
             ".php-cs-fixer.dist.php"
         ]
     },
+    "mossyleaf-studio/sign-in-bundle": {
+        "version": "v1.0.0"
+    },
     "phpstan/phpstan": {
         "version": "2.2.16"
     },

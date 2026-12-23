@@ -62,4 +62,4 @@ FROM base AS dev
 
 # Coverage for make crap, which turns it on (-d pcov.enabled=1): enabled, pcov slows all PHP 2x.
 RUN install-php-extensions pcov \
-    && printf '%s\n' 'pcov.enabled=0' 'pcov.directory=/app' 'pcov.exclude="~/(vendor|var|tests)/~"' > "$PHP_INI_DIR/conf.d/zz-pcov.ini"
+    && echo 'pcov.enabled=0' > "$PHP_INI_DIR/conf.d/zz-pcov.ini"
