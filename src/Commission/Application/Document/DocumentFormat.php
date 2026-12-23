@@ -27,6 +27,6 @@ final class DocumentFormat
 
     public static function date(\DateTimeImmutable $day): string
     {
-        return (string) new \IntlDateFormatter(\Locale::getDefault(), \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, $day->getTimezone())->format($day);
+        return $day->format('d.m.Y');
     }
 }
