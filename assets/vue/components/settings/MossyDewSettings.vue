@@ -40,8 +40,8 @@ onMounted(() => mossyDew.load());
     <BaseCard :title="t('settings.mossydew.title')">
         <p class="mossydew-settings__intro">{{ t('settings.mossydew.intro') }}</p>
         <LoadFailure v-if="loadError" :error="loadError" @retry="mossyDew.load" />
-        <form v-else-if="link && !link.linked" novalidate @submit.prevent="connect">
-            <fieldset class="form-lock mossydew-settings" :disabled="saving">
+        <form v-else-if="link && !link.linked" class="mossydew-settings" novalidate @submit.prevent="connect">
+            <fieldset class="form-lock" :disabled="saving">
                 <FormErrors :errors="errors" />
                 <FormField :label="t('settings.mossydew.token')" :hint="t('settings.mossydew.tokenHint')" :error="errors.token">
                     <input v-model="token" type="password" autocomplete="off">
