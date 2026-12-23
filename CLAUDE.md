@@ -30,7 +30,7 @@ make up              # php + database + node (encore dev-server with HMR on :808
 make db              # create + migrate dev DB
 make fixtures        # reset dev DB with mock data (Foundry story fixtures/Story/ConventionSeasonStory.php)
 make migration       # doctrine:migrations:diff after mapping changes
-make check           # while you code: style, types, tests and mutants of what the branch changed, nothing else (BASE=<commit> after a fix)
+make check           # while you code: style, types and tests of what the branch changed, nothing else (BASE=<commit> after a fix)
 make test            # PHPUnit (migrates test DB first); make test-unit / test-functional
 make deptrac         # onion layer rules
 make cs / make cs-fix # PHP-CS-Fixer (@Symfony + declare(strict_types=1) in every file)
