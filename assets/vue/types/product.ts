@@ -77,6 +77,14 @@ export interface ProductPriceHistoryEntry {
     sinceDay: string;
 }
 
+export interface ProductPriceRow {
+    format: string | null;
+    suffix: string;
+    price: number;
+    margin: number | null;
+    history: ProductPriceHistoryEntry[];
+}
+
 export interface ProductDetail {
     product: Product;
     unitsSoldEver: number;

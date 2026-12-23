@@ -8,13 +8,14 @@ import { movementLabel } from '../../composables/useStock.ts';
 
 defineProps({
     movements: { type: Array, required: true },
+    pageSize: { type: Number, default: 20 },
 });
 const { t } = useI18n();
 </script>
 
 <template>
     <EmptyState v-if="movements.length === 0">{{ t('products.movements.empty') }}</EmptyState>
-    <DataTable v-else fit :items="movements" class="product-movements">
+    <DataTable v-else fit :items="movements" :page-size="pageSize" class="product-movements">
         <template #head>
             <tr>
                 <th>{{ t('products.movements.date') }}</th>

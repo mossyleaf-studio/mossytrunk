@@ -70,7 +70,7 @@ const current = computed({
             </PaginationList>
         </PaginationRoot>
 
-        <div class="table-pagination__size">
+        <div v-if="PAGE_SIZES.includes(pageSize)" class="table-pagination__size">
             {{ t('ui.pagination.perPage') }}
             <BaseSelect v-model="pageSize" :options="sizeOptions" size="small" :aria-label="t('ui.pagination.perPage')" />
         </div>

@@ -9,6 +9,7 @@
             workspace: app.user.workspaceName,
             language: app.user.language.value ?? null,
             theme: app.user.theme ? { background: app.user.theme.background, accent: app.user.theme.accent } : null,
+            newProductPage: app.user.newProductPage,
             logoutToken: csrf_token('logout'),
             accountsUrl: accounts_url,
         }|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>

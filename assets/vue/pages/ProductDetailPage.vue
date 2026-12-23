@@ -3,20 +3,15 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
-import BaseCard from '../components/ui/BaseCard.vue';
 import FormModal from '../components/ui/FormModal.vue';
-import MoneyAmount from '../components/ui/MoneyAmount.vue';
 import BackLink from '../components/ui/BackLink.vue';
-import StockBadge from '../components/products/StockBadge.vue';
 import ChannelPriceForm from '../components/channels/ChannelPriceForm.vue';
-import PriceHistory from '../components/products/PriceHistory.vue';
-import ProductMarginFacts from '../components/products/ProductMarginFacts.vue';
-import ProductPriceFacts from '../components/products/ProductPriceFacts.vue';
-import ProductDesign from '../components/products/ProductDesign.vue';
+import ProductByConcept from '../components/products/ProductByConcept.vue';
 import ProductForm from '../components/products/ProductForm.vue';
-import ProductMovements from '../components/products/ProductMovements.vue';
+import ProductIdentity from '../components/products/ProductIdentity.vue';
+import ProductKeyFigures from '../components/products/ProductKeyFigures.vue';
+import VariantStockModal from '../components/products/VariantStockModal.vue';
 import RestockForm from '../components/products/RestockForm.vue';
-import StockHistory from '../components/products/StockHistory.vue';
 import type { SalesChannel } from '../types/channel.ts';
 import type { ProductDetail } from '../types/product.ts';
 import { useDesignBoard } from '../composables/useDesigns.ts';
@@ -33,6 +28,7 @@ import { sameVariant } from '../composables/useVariantStock.ts';
 import { useStock } from '../composables/useStock.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { useSaved } from '../composables/useSaved.ts';
+import { useSession } from '../composables/useSession.ts';
 
 const props = defineProps<{ productId: string }>();
 
@@ -52,6 +48,10 @@ const detail = ref<ProductDetail | null>(null);
 const detailError = ref<Error | null>(null);
 const failure = firstError(detailError, boardError, channelsError);
 const version = ref(0);
+const redesigned = useSession()?.newProductPage ?? false;
+const stockOpen = ref(false);
+const stockVariant = ref<string | null>(null);
+const restockVariant = ref<string>();
 const editOpen = ref(false);
 const productSummary = ref('');
 const restockOpen = ref(false);
@@ -66,9 +66,18 @@ function openChannelPrice(channel: SalesChannel, format: string | null) {
     channelPriceOpen.value = true;
 }
 const mainChannel = computed(() => mainChannelOf(channels.value));
-const mainPriceLabel = computed(() => (mainChannel.value ? t('products.detail.mainPrice', { channel: mainChannel.value.name }) : t('products.detail.sellingPrice')));
 
 const product = computed(() => detail.value?.product ?? null);
+function openStock(variant: string | null) {
+    stockVariant.value = variant;
+    stockOpen.value = true;
+}
+
+function openRestock(variant: string | null = null) {
+    restockVariant.value = variant ?? undefined;
+    restockOpen.value = true;
+}
+
 const supply = computed(() => product.value?.kind === 'supply');
 const priceRows = computed(() => {
     const shown = product.value;
@@ -137,72 +146,46 @@ onMounted(reload);
 <template>
     <AppLayout :title="product?.displayName ?? t('products.detail.fallbackTitle')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="listUrl('/products')">{{ t('products.detail.back') }}</BackLink></template>
+        <template v-if="redesigned && product" #meta><ProductIdentity :product="product" /></template>
         <template #actions>
             <template v-if="product">
                 <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
-                <BaseButton @click="restockOpen = true">{{ t('products.detail.restock') }}</BaseButton>
+                <BaseButton @click="openRestock()">{{ t('products.detail.restock') }}</BaseButton>
             </template>
         </template>
 
-        <div v-if="product && detail" class="product-page">
-            <dl class="product-page__facts">
-                <div><dt>{{ t('products.detail.reference') }}</dt><dd>{{ product.reference }}</dd></div>
-                <div><dt>{{ t('products.detail.category') }}</dt><dd>{{ product.categoryName }}</dd></div>
-                <div><dt>{{ t('products.detail.variants') }}</dt><dd>{{ product.variants.join(', ') || t('products.single') }}</dd></div>
-                <div v-if="supply"><dt>{{ t('products.form.kind') }}</dt><dd><span :title="t('products.detail.supplyHint')">{{ t('products.detail.supply') }}</span></dd></div>
-                <ProductPriceFacts :product="product" :channels="channels" :rows="priceRows" :label="mainPriceLabel" @edit="openChannelPrice" />
-                <div>
-                    <dt>{{ t('products.detail.stockCost') }}</dt>
-                    <dd>
-                        <MoneyAmount v-if="product.stockUnitCost > 0" :cents="product.stockUnitCost" />
-                        <span v-else class="product-page__muted">{{ t('products.detail.neverBought') }}</span>
-                    </dd>
-                </div>
-                <ProductMarginFacts :rows="priceRows" />
-                <div>
-                    <dt>{{ t('products.detail.onHand') }}</dt>
-                    <dd>
-                        <StockBadge :units="product.onHand" :low="product.lowStock" :negative="product.negativeStock" />
-                        {{ product.onHand }}
-                    </dd>
-                </div>
-                <div v-if="!supply && product.potential.units > 0" :title="t('stock.potential.note')">
-                    <dt>{{ t('stock.potential.turnover') }}</dt>
-                    <dd><MoneyAmount :cents="product.potential.turnover" /></dd>
-                </div>
-                <div v-if="!supply && product.potential.units > 0" :title="t('stock.potential.note')">
-                    <dt>{{ t('stock.potential.revenue') }}</dt>
-                    <dd><MoneyAmount :cents="product.potential.revenue" signed /></dd>
-                </div>
-                <div v-if="!supply"><dt>{{ t('products.detail.sold') }}</dt><dd>{{ t('products.detail.soldIn', { count: product.unitsSold, year: product.salesYear }) }} <span class="product-page__muted">{{ t('products.detail.soldEver', { count: detail.unitsSoldEver }) }}</span></dd></div>
-            </dl>
+        <template v-if="product && detail">
+            <ProductByConcept
+                v-if="redesigned"
+                :detail="detail"
+                :channels="channels"
+                :price-rows="priceRows"
+                :designs="designs"
+                :save-price="saveHistoryPrice"
+                :forget-price="onPriceForgotten"
+                :submit-design="submitDesign"
+                @edit-price="openChannelPrice"
+                @price-saved="onPriceSaved"
+                @designed="onDesigned"
+                @stock="openStock"
+            />
+            <ProductKeyFigures
+                v-else
+                :detail="detail"
+                :channels="channels"
+                :price-rows="priceRows"
+                :designs="designs"
+                :version="version"
+                :save-price="saveHistoryPrice"
+                :forget-price="onPriceForgotten"
+                :submit-design="submitDesign"
+                @edit-price="openChannelPrice"
+                @price-saved="onPriceSaved"
+                @designed="onDesigned"
+            />
+        </template>
 
-            <div class="product-page__grid">
-                <div class="product-page__main">
-                    <BaseCard :title="t('products.detail.stock')">
-                        <StockHistory :key="version" :product="product" />
-                    </BaseCard>
-                    <BaseCard :title="t('products.detail.movements')">
-                        <ProductMovements :movements="detail.movements" />
-                    </BaseCard>
-                </div>
-                <aside class="product-page__side">
-                    <BaseCard v-for="row in priceRows" :key="row.format ?? ''" :title="`${mainPriceLabel}${row.suffix}`">
-                        <PriceHistory :history="row.history" :save="saveHistoryPrice(row.format)" :forget="onPriceForgotten" @saved="onPriceSaved" />
-                    </BaseCard>
-                    <BaseCard v-if="!supply" :title="t('products.detail.design')">
-                        <ProductDesign
-                            :product="product"
-                            :design="detail.design ?? undefined"
-                            :designs="designs"
-                            :submit="submitDesign"
-                            @designed="onDesigned"
-                        />
-                    </BaseCard>
-                </aside>
-            </div>
-        </div>
-
+        <VariantStockModal v-if="redesigned" v-model:open="stockOpen" :product="product" :variant="stockVariant" :version="version" @restock="openRestock" />
         <FormModal v-model:open="editOpen" size="lg" :context="productSummary" :title="t('products.page.editTitle')">
             <ProductForm v-if="product" v-model:summary="productSummary" :product="product" :channels="channels" :submit="submitProduct" @saved="onSaved" @cancel="editOpen = false" />
         </FormModal>
@@ -220,21 +203,7 @@ onMounted(reload);
             />
         </FormModal>
         <FormModal v-model:open="restockOpen" :context="product?.displayName" :title="t('products.page.restockTitle')">
-            <RestockForm v-if="product" :product="product" :submit="restock" @saved="onRestocked" @cancel="restockOpen = false" />
+            <RestockForm v-if="product" :product="product" :variant="restockVariant" :submit="restock" @saved="onRestocked" @cancel="restockOpen = false" />
         </FormModal>
     </AppLayout>
 </template>
-
-<style scoped>
-.product-page { display: flex; flex-direction: column; gap: var(--space-5); }
-.product-page__facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-4) var(--space-5); margin: 0; }
-.product-page__facts :deep(dt) { color: var(--color-muted); font-size: var(--font-size-sm); }
-.product-page__facts :deep(dd) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.product-page__facts :deep(.product-page__muted), .product-page__muted { color: var(--color-muted); font-weight: 400; }
-.product-page__grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: var(--space-5); align-items: start; }
-.product-page__main, .product-page__side { display: flex; flex-direction: column; gap: var(--space-5); }
-
-@media (max-width: 60rem) {
-    .product-page__grid { grid-template-columns: minmax(0, 1fr); }
-}
-</style>

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
@@ -12,6 +12,7 @@ import { lotOriginLabel, useStock } from '../../composables/useStock.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },
+    variant: { type: String, default: undefined },
 });
 
 const items = ref(null);
@@ -20,6 +21,7 @@ const { productStock } = useStock();
 const { t } = useI18n();
 
 const load = () => productStock(props.product.id, items, failure);
+const shown = computed(() => (items.value ?? []).filter((item) => props.variant === undefined || (item.variant ?? '') === props.variant));
 
 onMounted(load);
 </script>
@@ -27,8 +29,8 @@ onMounted(load);
 <template>
     <div class="stock-history">
         <LoadFailure v-if="failure" :error="failure" @retry="load" />
-        <section v-for="item in items ?? []" :key="item.variant ?? ''" class="stock-history__item">
-            <header class="stock-history__header">
+        <section v-for="item in shown" :key="item.variant ?? ''" class="stock-history__item">
+            <header v-if="variant === undefined" class="stock-history__header">
                 <h3 class="stock-history__title">{{ item.variant ?? t('products.stockHistory.onHand') }}</h3>
                 <StockBadge :units="item.onHand" :low="item.low" :negative="item.negative" />
                 <span class="stock-history__on-hand">{{ t('products.stockHistory.onHandCount', { count: item.onHand }) }}</span>

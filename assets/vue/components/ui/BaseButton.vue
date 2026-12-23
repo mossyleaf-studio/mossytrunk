@@ -59,6 +59,9 @@ defineProps({
 .button--ghost { min-height: auto; background: none; color: var(--color-muted); padding: var(--space-1) var(--space-2); font-weight: 500; }
 .button--ghost:hover:not(:disabled) { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.1875rem; }
 
+.button--link { min-height: auto; background: none; color: var(--color-accent-strong); padding: 0; font-weight: 500; text-decoration: underline; text-underline-offset: 0.1875rem; }
+.button--link:hover:not(:disabled) { color: var(--color-ink); }
+
 .button--inverse { min-height: auto; background: none; color: color-mix(in oklch, var(--color-surface) 85%, var(--color-ink)); padding: var(--space-1) var(--space-2); font-weight: 500; }
 .button--inverse:hover:not(:disabled) { color: var(--color-surface); text-decoration: underline; text-underline-offset: 0.1875rem; }
 
