@@ -603,6 +603,13 @@
     "restricted": [
         {
             "paths": ["assets/vue/*.vue"],
+            "pattern": "\\bVisuallyHidden\\b",
+            "reason": "Reka's VisuallyHidden is aria-hidden, so screen readers skip it: a text written for them goes in a <span class=\"visually-hidden\">",
+            "allow": [],
+            "allowReasons": {}
+        },
+        {
+            "paths": ["assets/vue/*.vue"],
             "pattern": "<ConfirmButton\\b(?=(?:(?!/>)[\\s\\S])*?\\sdestructive\\b)(?!(?:(?!/>)[\\s\\S])*?t\\('[\\w.]*\\.(?:delete|remove|withdraw|cancel|renumber)\\w*')",
             "reason": "the danger style is for deletions and irreversible destruction: a refund, a validation or a publication confirms with the normal primary",
             "allow": [],

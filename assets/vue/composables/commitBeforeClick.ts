@@ -6,6 +6,12 @@ const focusedNumberField = () => {
 const clickedAction = (event: Event) =>
     event.target instanceof Element ? event.target.closest<HTMLElement>('button:not(:disabled), a[href]') : null;
 
+export function commitTypedNumber(): void {
+    const field = focusedNumberField();
+    field?.blur();
+    field?.focus({ preventScroll: true });
+}
+
 export function installCommitBeforeClick() {
     document.addEventListener('mousedown', (event) => {
         if (focusedNumberField() && clickedAction(event)) event.preventDefault();

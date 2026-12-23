@@ -1,5 +1,5 @@
 import { useApi } from './useApi.ts';
-import { useSession, type Theme } from './useSession.ts';
+import { updateSession, useSession, type Theme } from './useSession.ts';
 
 export const THEMES = [
     { name: 'moss', background: '#f5f5f3', accent: '#5b7f3a' },
@@ -40,6 +40,7 @@ export function useTheme() {
         try {
             await api.put('/api/me/theme', { background: theme.background, accent: theme.accent });
             lastSaved = theme;
+            updateSession({ theme: { background: theme.background, accent: theme.accent } });
         } catch (error) {
             applyTheme(lastSaved);
             throw error;
