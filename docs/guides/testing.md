@@ -29,10 +29,9 @@ Read it before writing or changing a test, a fixture, a story or a CRAP, mutatio
 
 `make check` (`bin/check.py`, tested by `tests/test_check.py`) runs only what the branch changed since `origin/main`, uncommitted and new files included:
 - PHP-CS-Fixer and ESLint fix the changed files in place, then PHPStan reads the changed PHP files; the house rules, Deptrac and the typecheck take seconds and read everything;
-- PHPUnit runs the changed tests, those named after a changed class of `src` and those that import one; Vitest runs the tests related to the changed modules;
-- when all of that passes, Infection mutates the changed lines of `src` with the limits of `make mutation-changed`, against those tests only. A line that only another test reaches counts as run by no test: name that test, `make check TESTS="tests/Functional/Order"`.
+- PHPUnit runs the changed tests, those named after a changed class of `src` and those that import one; Vitest runs the tests related to the changed modules.
 
-After a fix, `make check BASE=<commit>` looks only at what changed since that commit. It never runs a whole suite, a Playwright spec, an asset build or an audit: `make qa` and the pull request do.
+After a fix, `make check BASE=<commit>` looks only at what changed since that commit. `TESTS="tests/Functional/Order"` adds PHPUnit files or folders. It never runs a whole suite, a mutation, a Playwright spec, an asset build or an audit: `make qa` and the pull request do, and mutants are judged on the pull request only.
 
 ## No warnings
 
