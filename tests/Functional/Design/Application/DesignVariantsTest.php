@@ -24,12 +24,14 @@ use App\Order\Application\RequestedLine;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
 use App\Product\Application\Variants\VariantHistory;
+use App\Product\Domain\Exception\VariantInUse;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesCategories;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
+use App\Tests\Support\DomainExceptions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -125,6 +127,17 @@ final class DesignVariantsTest extends KernelTestCase
         self::assertSame([], $this->view($design)->archivedVariants);
     }
 
+    public function testAVariantArchivedInTheWorkshopIsNotSold(): void
+    {
+        $design = (string) self::getContainer()->get(CreateDesignHandler::class)(new CreateDesign('Renard', null, null, [$this->print], ['Vert', 'Rouge']));
+        self::getContainer()->get(ArchiveDesignVariantHandler::class)($design, 'Rouge', true);
+
+        self::getContainer()->get(ValidateDesignHandler::class)($design);
+        $this->clear();
+
+        self::assertSame(['15x15 · Vert', '8x8 · Vert'], $this->product('Print Renard')->variants);
+    }
+
     public function testARemovedVariantLeavesTheDesignAndItsProducts(): void
     {
         $design = $this->validated('Renard', ['Vert', 'Rouge']);
@@ -140,6 +153,19 @@ final class DesignVariantsTest extends KernelTestCase
         $this->clear();
 
         self::assertSame(['15x15', '8x8'], $this->product('Print Renard')->variants);
+    }
+
+    public function testAVariantADiscountTargetsStaysOnTheDesignAndItsProducts(): void
+    {
+        $design = $this->validated('Renard', ['Vert', 'Rouge']);
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('Verts', 100, DiscountRules::category($this->print, 1, '8x8 · Vert')));
+        $remove = self::getContainer()->get(RemoveDesignVariantHandler::class);
+
+        DomainExceptions::assertThrown(new VariantInUse('Vert'), static fn () => $remove($design, 'vert'));
+        $this->clear();
+
+        self::assertSame(['Vert', 'Rouge'], $this->view($design)->variants);
+        self::assertCount(4, $this->product('Print Renard')->variants);
     }
 
     public function testTheHistoryOfAVariantIsReadInEveryFormatAndOnlyInTheWorkspace(): void
