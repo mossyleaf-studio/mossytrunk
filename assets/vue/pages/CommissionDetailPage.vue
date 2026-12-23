@@ -141,7 +141,7 @@ onMounted(reload);
                 </DataTable>
             </BaseCard>
 
-            <CommissionDocuments :commission-id="commission.id" :documents="commission.documents" :invoices="commission.invoices" :paid="paid" :reload="load" />
+            <CommissionDocuments :commission-id="commission.id" :documents="commission.documents" :invoices="commission.invoices" :quote-generated="commission.quoteGenerated" :paid="paid" :reload="load" />
         </div>
 
         <FormModal v-model:open="editOpen" :context="commission?.title" :title="t('commissions.form.editTitle')" variant="large">

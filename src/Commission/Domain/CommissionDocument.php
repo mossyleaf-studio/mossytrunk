@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Commission\Domain;
 
 use App\Commission\Domain\Exception\DocumentNotPdf;
-use App\Commission\Domain\Exception\IssuedInvoiceImmutable;
+use App\Commission\Domain\Exception\GeneratedDocumentNotReplaceable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -63,18 +63,10 @@ class CommissionDocument
 
     public function replace(string $content): void
     {
-        if ($this->isIssuedInvoice()) {
-            throw new IssuedInvoiceImmutable();
+        if (null !== $this->number) {
+            throw new GeneratedDocumentNotReplaceable($this->kind);
         }
         $this->store($content);
-        $this->number = null;
-        $this->issuedOn = null;
-    }
-
-    public function regenerate(string $content, IssuedNumber $issued): void
-    {
-        $this->replace($content);
-        $this->record($issued);
     }
 
     public function reissue(string $content, IssuedNumber $issued): void
@@ -90,11 +82,6 @@ class CommissionDocument
         }
 
         $this->content = $content;
-    }
-
-    private function isIssuedInvoice(): bool
-    {
-        return DocumentKind::Invoice === $this->kind && null !== $this->number;
     }
 
     public function content(): string
