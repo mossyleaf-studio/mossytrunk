@@ -39,8 +39,11 @@ A pull request runs only the tools that read what it changed:
 | `Prepare` | `bin/ci_plan.py` reads the changed files and the app's `CHECKS` (`make -s print-CHECKS`) and picks the jobs; the dev image and the dependencies are built here, once, when the cache does not have them |
 | `lint` | PHP-CS-Fixer, PHPStan, Deptrac (PHP), ESLint and typecheck (JS, TS, Vue), PHP audit (`composer.lock`), JS audit (`package-lock.json`) |
 | `test` and `e2e`, once linting has passed | PHPUnit with the CRAP limits (its coverage is kept as the `coverage` artifact), Vitest, e2e in 3 shards |
+| `Mutation`, once the tests have passed | Infection on the lines of `src` the pull request changes, with the `coverage` artifact; only when a PHP file of `src` changed, and only in an app whose `Makefile` names its target in `MUTATION` |
 
 Documentation only (`docs/`, `*.md`, `.claude/`) runs the first line. A file no tool is known to read (`Makefile`, `Dockerfile`, `compose.yaml`, a workflow, a new kind of file) runs everything. When a tool starts reading files outside its usual folders (a PHP test that opens a file of `assets/`), declare them in `rules.json`, `"ci": {"crap": ["assets/vue/i18n/*"]}`, or a pull request that changes them skips it. `python3 bin/ci_plan.py origin/main` prints what a branch would run.
+
+When `Mutation` is red, the end of its log names each mutant and the rule it breaks ([how to read it](testing.md#testing-expectations)). It takes under two minutes on most pull requests; a mutant that escapes costs the most, since every test that runs its line has to finish (15 minutes for the 155 escaped mutants of #537, the largest so far). It is stopped after 30 minutes, and `gate` then fails: the change was not judged, so split the pull request or test it better, do not raise the limit.
 
 `main.yml` and `release.yml` share the image build (`.github/actions/prod-image`) and the Docker Hub login (`.github/actions/docker-hub`, with the `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` repository secrets). `main` only takes pull requests (ruleset: no direct push, squash merge only, `gate` must pass).
 
