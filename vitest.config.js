@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
     plugins: [vue()],
     test: {
+        setupFiles: ['./assets/vitest.setup.js'],
         projects: [
             {
                 extends: true,

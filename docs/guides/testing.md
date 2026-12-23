@@ -25,6 +25,22 @@ Read it before writing or changing a test, a fixture, a story or a CRAP, mutatio
 - Workspace isolation is owned by one data-driven test, `WorkspaceFiltersTest`: a new reader (a public reading method of a `Persistence` class that works under a workspace) gets its row there, not a test of its own; `make rules` fails without it, and fails raw SQL on a workspace table without `workspace_id = :workspace` (how to write a row: [security.md](security.md#workspace-scoping)).
 - A Playwright test (`e2e/tests`) needs a user journey or something only a browser shows; a shared component's behaviour is proven once on the component (`*.dom.test.js`) and a house rule makes sure every page wires it. Every test starts from the baseline database, like DAMA in PHPUnit, and tests run in parallel lanes: php-e2e serves lane N on port `800N` (`docker/frankenphp/Caddyfile.e2e`) with its own single FrankenPHP worker (`FRANKENPHP_LOOP_MAX=0`, never restarted) and its own database (`TEST_TOKEN=N` → `app_e2e_testN`). Each worker's static DBAL connection keeps one transaction across requests (`E2E_ROLLBACK`, `tests/Support/EndToEnd/`), and the auto fixture of `e2e/tests/support/test.js` rolls it back before each test and clears the fake gateways (`POST /_e2e/rollback`, test env only; a `Fake*` class in `src` with state implements `ResetInterface`, wired with `autoconfigure: false` so the worker does not reset it after every request, rule `restricted` in `rules.json`); Playwright worker `i` uses lane `i + 1`. Tests of one file run on several lanes too (`fullyParallel`). So specs import `test`/`expect` from `./support/test.js` and arrange all the data they need (a test never relies on what another left). In `test` env the connectors' gateways are fakes: `Connector\SumUp\SumUpGateway` → `FakeSumUpGateway`, `Connector\Etsy\EtsyOAuthGateway`, `EtsyShopGateway` and `EtsyListingsGateway` → `FakeEtsyGateway` (fixture `tests/Fixtures/etsy/receipts.json`, fake OAuth that redirects straight to the callback), `Connector\Website\WebsiteGateway` → `FakeWebsiteGateway` (fixture `tests/Fixtures/website/orders.json`). A real gateway is never wired in tests: it gets its own test with `MockHttpClient` (`SumUpApiGatewayTest`, `EtsyApiGatewayTest`, `WebsiteApiGatewayTest`); `WebsiteClientWiringTest` only checks that the container hands `WebsiteApiGateway` (public in `when@test` for that) the client that refuses private networks.
 
+## No warnings
+
+`make qa` prints no warning, and a new one makes it fail, on a pull request too. Fix the cause; each tool fails through its own strict option, never through a search of the output:
+
+- PHPUnit (`phpunit.dist.xml`): warnings, notices, deprecations, risky tests, PHPUnit's own notices and deprecations.
+- Vitest (`assets/vitest.setup.js`): a test fails on `console.warn` or `console.error`. A test that expects one says so with `vi.spyOn(console, 'warn').mockImplementation(() => {})`, asserts the call and restores the spy.
+- ESLint: `--max-warnings 0`.
+- Asset build: `encore production --fail-on-warnings`. A warning the Vue compiler only prints on the console does not fail it: read the build output when a template changes.
+- Migrations (`tests/Support/RefuseEmptyMigrations.php`, test env): a migration that runs no SQL fails `make db-test` and `make e2e-run`. A data migration plans one statement that also holds on an empty database.
+
+PHP-CS-Fixer and Deptrac have no such option. The exceptions, each with its reason:
+
+- `vue/one-component-per-file` is off for `*.dom.test.*` (`eslint.config.js`): a DOM test declares the small stubs and hosts it mounts next to the case that uses them.
+
+A warning from a dependency that cannot be fixed gets its line in this list, next to the narrowest setting that lets it through.
+
 ## Signing in tests
 
 - Tests: `tests/Support/ActsAsUser` (`signedInClient()` for WebTestCase, `actAsMemberOf()` in `setUp()` for KernelTestCase); unit tests build entities with `TestWorkspace::get()`. E2E: `make e2e` migrates lane 1's database and copies it to the other lanes; before any test, Playwright's global setup warms each lane (`GET /login` boots its kernel outside every timeout), signs in on the mock as account `e2e` (`e2e@mossytrunk.local`, with claim `mossytrunk_workspace: E2E`, which creates it in workspace « E2E ») on that lane, all lanes at once, saves the session (`.auth/lane-N.json`) and commits that state as the lane's baseline (`POST /_e2e/baseline`): the first test of a worker never pays for a cold kernel, a cold mock server or the first sign-in.

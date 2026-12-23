@@ -3,6 +3,7 @@ import { createI18n } from 'vue-i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import common from '../../i18n/fr/common.json';
 import settings from '../../i18n/fr/settings.json';
+import ui from '../../i18n/fr/ui.json';
 import DocumentTemplates from './DocumentTemplates.vue';
 
 vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
@@ -21,7 +22,7 @@ describe('DocumentTemplates', () => {
     it('opens the preview at once, says it is loading and gives the focus back to its button', async () => {
         host = document.createElement('div');
         document.body.append(host);
-        const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { common, settings } } });
+        const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { common, settings, ui } } });
         const preview = vi.fn(() => new Promise(() => {}));
         app = createApp({ render: () => h(DocumentTemplates, { templates: { quote: true, invoice: false }, upload: vi.fn(), preview, reload: vi.fn() }) }).use(i18n);
         app.mount(host);

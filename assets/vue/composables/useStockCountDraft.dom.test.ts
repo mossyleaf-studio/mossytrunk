@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick, reactive } from 'vue';
+import { createApp, nextTick, reactive } from 'vue';
 
 type Counts = Record<string, number | null>;
 
@@ -19,6 +19,17 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
+function draftOf(eventId: string, counts: Counts) {
+    let draft!: ReturnType<typeof useStockCountDraft>;
+    createApp({
+        setup() {
+            draft = useStockCountDraft(eventId, counts);
+            return () => null;
+        },
+    }).mount(document.createElement('div'));
+    return draft;
+}
+
 async function typed(counts: Counts, key: string, value: number) {
     counts[key] = value;
     await nextTick();
@@ -28,56 +39,56 @@ async function typed(counts: Counts, key: string, value: number) {
 describe('useStockCountDraft', () => {
     it('keeps the counts typed so far and restores them for the same event', async () => {
         const counts = reactive<Counts>({});
-        useStockCountDraft('e1', counts);
+        draftOf('e1', counts);
         await typed(counts, 'p1|', 7);
 
         const reopened = reactive<Counts>({});
-        useStockCountDraft('e1', reopened).restore();
+        draftOf('e1', reopened).restore();
         expect(reopened).toEqual({ 'p1|': 7 });
     });
 
     it('keeps a draft per event and per workspace', async () => {
         const counts = reactive<Counts>({});
-        useStockCountDraft('e1', counts);
+        draftOf('e1', counts);
         await typed(counts, 'p1|', 7);
 
         const other = reactive<Counts>({});
-        useStockCountDraft('e2', other).restore();
+        draftOf('e2', other).restore();
         workspace = 'Autre atelier';
-        useStockCountDraft('e1', other).restore();
+        draftOf('e1', other).restore();
         expect(other).toEqual({});
     });
 
     it('forgets the draft once the count is saved', async () => {
         const counts = reactive<Counts>({});
-        const draft = useStockCountDraft('e1', counts);
+        const draft = draftOf('e1', counts);
         await typed(counts, 'p1|', 7);
         draft.forget();
 
         const reopened = reactive<Counts>({});
-        useStockCountDraft('e1', reopened).restore();
+        draftOf('e1', reopened).restore();
         expect(reopened).toEqual({});
     });
 
     it('restores a draft saved a day ago', async () => {
         const counts = reactive<Counts>({});
-        useStockCountDraft('e1', counts);
+        draftOf('e1', counts);
         await typed(counts, 'p1|', 7);
         vi.setSystemTime(Date.now() + 24 * 3600 * 1000);
 
         const reopened = reactive<Counts>({});
-        useStockCountDraft('e1', reopened).restore();
+        draftOf('e1', reopened).restore();
         expect(reopened).toEqual({ 'p1|': 7 });
     });
 
     it('ignores and forgets a draft older than a week', async () => {
         const counts = reactive<Counts>({});
-        useStockCountDraft('e1', counts);
+        draftOf('e1', counts);
         await typed(counts, 'p1|', 7);
         vi.setSystemTime(Date.now() + 8 * 24 * 3600 * 1000);
 
         const reopened = reactive<Counts>({});
-        useStockCountDraft('e1', reopened).restore();
+        draftOf('e1', reopened).restore();
         expect(reopened).toEqual({});
         expect(entries.size).toBe(0);
     });
@@ -86,29 +97,29 @@ describe('useStockCountDraft', () => {
         entries.set('Atelier Mousse:mossytrunk.stock-count-draft.e1', JSON.stringify({ 'p1|': 7 }));
 
         const reopened = reactive<Counts>({});
-        useStockCountDraft('e1', reopened).restore();
+        draftOf('e1', reopened).restore();
         expect(reopened).toEqual({});
         expect(entries.size).toBe(0);
     });
 
     it('forgets a draft saved before the last stock check of the event', async () => {
         const counts = reactive<Counts>({});
-        useStockCountDraft('e1', counts);
+        draftOf('e1', counts);
         await typed(counts, 'p1|', 7);
 
         const reopened = reactive<Counts>({});
-        useStockCountDraft('e1', reopened).restore(new Date(Date.now() + 1000).toISOString());
+        draftOf('e1', reopened).restore(new Date(Date.now() + 1000).toISOString());
         expect(reopened).toEqual({});
         expect(entries.size).toBe(0);
     });
 
     it('restores a draft saved after the last stock check of the event', async () => {
         const counts = reactive<Counts>({});
-        useStockCountDraft('e1', counts);
+        draftOf('e1', counts);
         await typed(counts, 'p1|', 7);
 
         const reopened = reactive<Counts>({});
-        useStockCountDraft('e1', reopened).restore(new Date(Date.now() - 1000).toISOString());
+        draftOf('e1', reopened).restore(new Date(Date.now() - 1000).toISOString());
         expect(reopened).toEqual({ 'p1|': 7 });
     });
 });

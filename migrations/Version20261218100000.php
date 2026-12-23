@@ -18,9 +18,12 @@ final class Version20261218100000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        $keys = [];
         foreach ($this->uncutItems() as ['id' => $id, 'external_ref' => $ref, 'variation' => $variation]) {
-            $this->addSql('UPDATE external_item SET item_key = ? WHERE id = ?', [hash('sha256', self::plainKey($ref, $variation)), $id]);
+            $keys[$id] = hash('sha256', self::plainKey($ref, $variation));
         }
+
+        $this->addSql('UPDATE external_item SET item_key = rekeyed.value FROM jsonb_each_text(CAST(? AS jsonb)) AS rekeyed WHERE external_item.id = CAST(rekeyed.key AS uuid)', [json_encode((object) $keys, \JSON_THROW_ON_ERROR)]);
     }
 
     public function down(Schema $schema): void

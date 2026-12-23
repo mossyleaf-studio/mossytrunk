@@ -1,12 +1,18 @@
-import { nextTick, ref } from 'vue';
+import { createApp, nextTick, ref } from 'vue';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { anyFormDirty, clearDirtyForms } from './dirtyForms.ts';
 import { useFormFrom } from './useFormFrom.ts';
 
 const setup = () => {
     const source = ref({ name: 'a', tags: ['x'] });
-    const { form, dirty, settle } = useFormFrom(() => source.value, (s) => ({ name: s.name, tags: [...s.tags] }));
-    return { source, form, dirty, settle };
+    let draft!: ReturnType<typeof useFormFrom<{ name: string; tags: string[] }, { name: string; tags: string[] }>>;
+    createApp({
+        setup() {
+            draft = useFormFrom(() => source.value, (s) => ({ name: s.name, tags: [...s.tags] }));
+            return () => null;
+        },
+    }).mount(document.createElement('div'));
+    return { source, ...draft };
 };
 
 describe('useFormFrom', () => {
