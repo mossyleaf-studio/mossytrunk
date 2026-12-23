@@ -10,6 +10,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Embeddable]
 final readonly class Money
 {
+    public const string CI_PROBE='badly spaced';
+
     private function __construct(
         #[ORM\Column(type: 'integer')]
         private int $cents,
