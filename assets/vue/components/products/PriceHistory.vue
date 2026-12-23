@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from 'vue';
+import { reactive, ref, watch } from 'vue';
 import { Pencil, Plus, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -13,6 +13,7 @@ import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatDate } from '../../composables/useDate.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { formatSignedCents } from '../../composables/useMoney.ts';
 
@@ -28,7 +29,13 @@ const { t } = useI18n();
 const NEW = '__new__';
 const editing = ref(null);
 const form = reactive({ price: null, since: '' });
+const typed = ref(false);
 const { saving, errors, run } = useFormSubmit();
+const { settle } = useFormDirty(ref(false), () => [editing.value, form, typed.value]);
+watch(editing, () => {
+    typed.value = false;
+    settle();
+});
 
 function edit(change = null) {
     editing.value = change?.id ?? NEW;
@@ -49,7 +56,7 @@ async function onSubmit() {
     <div class="price-history">
         <ol class="price-history__list">
             <li v-for="(change, index) in history" :key="change.id" :class="['price-history__change', { 'price-history__change--current': index === 0 }]">
-                <form v-if="editing === change.id" class="price-history__form" novalidate @submit.prevent="onSubmit">
+                <form v-if="editing === change.id" class="price-history__form" novalidate @input="typed = true" @submit.prevent="onSubmit">
                     <FieldError v-if="errors.form">{{ errors.form }}</FieldError>
                     <FormSection>
                         <FormField :label="t('products.prices.price')" :error="errors.price">
@@ -87,7 +94,7 @@ async function onSubmit() {
             </li>
         </ol>
 
-        <form v-if="editing === NEW" class="price-history__form price-history__form--new" novalidate @submit.prevent="onSubmit">
+        <form v-if="editing === NEW" class="price-history__form price-history__form--new" novalidate @input="typed = true" @submit.prevent="onSubmit">
             <FieldError v-if="errors.form">{{ errors.form }}</FieldError>
             <FormSection>
                 <FormField :label="t('products.prices.price')" :error="errors.price">

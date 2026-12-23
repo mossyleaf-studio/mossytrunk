@@ -6,6 +6,7 @@
     background: var(--color-backdrop);
 }
 
+.modal--stacked { z-index: calc(var(--z-modal) + 1); }
 .modal--dialog { align-items: center; justify-content: center; padding: var(--space-6) var(--space-4); }
 .modal--large { align-items: center; justify-content: center; padding: var(--space-4); }
 

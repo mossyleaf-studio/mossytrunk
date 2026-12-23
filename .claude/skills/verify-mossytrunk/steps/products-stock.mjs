@@ -1,4 +1,4 @@
-export default async ({ page, shot, fillDate, choose }) => {
+export default async ({ page, shot, widths, fillDate, choose }) => {
     page.setDefaultTimeout(30000);
     const rowAction = async (name, action) => {
         await page.getByRole('button', { name: `Actions : ${name}`, exact: true }).click();
@@ -162,4 +162,38 @@ export default async ({ page, shot, fillDate, choose }) => {
     await dialog.getByRole('button', { name: 'Déplacer la variante', exact: true }).click();
     await said('Déplacé vers « Forêt A3 — A3 ».');
     await shot('move-variant-saved');
+
+    const switchProductPage = async () => {
+        await page.goto('/settings');
+        await page.getByRole('switch', { name: 'Nouvelle page produit' }).click();
+        await said('Affichage enregistré.');
+    };
+    await switchProductPage();
+    await search('Lierre');
+    await page.getByRole('link', { name: 'Print Lierre' }).first().click();
+    const sold = page.getByRole('region', { name: 'Ce qui est vendu', exact: true });
+    await sold.waitFor();
+    await page.getByRole('region', { name: 'Prix', exact: true }).getByRole('button', { name: /Modifier le prix .+ — A4$/ }).first().waitFor();
+    await shot('concepts-page');
+    await widths('concepts-page');
+    await sold.getByRole('button', { name: 'Détail du stock — A4' }).click();
+    const stock = page.getByRole('dialog', { name: 'Stock de A4' });
+    await stock.waitFor();
+    await widths('concepts-stock');
+    await stock.getByRole('button', { name: 'Réapprovisionner' }).click();
+    const restocking = page.getByRole('dialog', { name: 'Réapprovisionner' });
+    await restocking.waitFor();
+    await shot('concepts-restock-over-stock');
+    await restocking.getByRole('button', { name: 'Annuler', exact: true }).click();
+    await restocking.waitFor({ state: 'hidden' });
+    await stock.getByRole('button', { name: 'Fermer', exact: true }).click();
+    await stock.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Historique des prix — A4' }).click();
+    const history = page.getByRole('dialog', { name: 'Historique des prix' });
+    await history.getByRole('listitem').first().waitFor();
+    console.log(`proof: the A4 price history of the new page holds ${await history.getByRole('listitem').count()} prices`);
+    await shot('concepts-price-history');
+    await history.getByRole('button', { name: 'Fermer', exact: true }).click();
+    await switchProductPage();
+    console.log('proof: the new product page was switched on, driven and switched off');
 };

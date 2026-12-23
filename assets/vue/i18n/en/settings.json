@@ -285,5 +285,11 @@
         "required": "Enter every rate, 0 if you pay no contributions.",
         "save": "Save",
         "saved": "Contribution rates saved."
+    },
+    "display": {
+        "title": "Display",
+        "productPage": "New product page",
+        "productPageHint": "Arranges a product's page by subject: what is sold, prices, cost, stock, sales. Only changes your account; turn it off to get the current page back.",
+        "saved": "Display saved."
     }
 }

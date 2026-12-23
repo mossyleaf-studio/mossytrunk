@@ -9,3 +9,7 @@ export function leaveAfterSave(url: string | URL): void {
     clearDirtyForms();
     Turbo.visit(url);
 }
+
+export function forgetVisitedPages(): void {
+    Turbo.cache.clear();
+}

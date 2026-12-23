@@ -30,7 +30,7 @@ watch(scroller, (element) => {
     if (element) [element, element.firstElementChild].forEach((node) => observer?.observe(node));
 }, { flush: 'post' });
 onBeforeUnmount(() => observer?.disconnect());
-const showPagination = computed(() => !props.error && paginated.value && pagination.total.value > PAGE_SIZES[0]);
+const showPagination = computed(() => !props.error && paginated.value && pagination.total.value > Math.min(PAGE_SIZES[0], props.pageSize));
 </script>
 
 <template>

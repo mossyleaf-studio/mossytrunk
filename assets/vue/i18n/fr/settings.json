@@ -285,5 +285,11 @@
         "required": "Indiquez chaque taux, 0 si vous ne cotisez pas.",
         "save": "Enregistrer",
         "saved": "Taux de cotisations enregistrés."
+    },
+    "display": {
+        "title": "Affichage",
+        "productPage": "Nouvelle page produit",
+        "productPageHint": "Range la page d’un produit par sujet : ce qui est vendu, prix, coût, réserve, ventes. Ne change que votre compte ; désactivez pour retrouver la page actuelle.",
+        "saved": "Affichage enregistré."
     }
 }
