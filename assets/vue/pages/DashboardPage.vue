@@ -16,7 +16,7 @@ import { monthName, useDashboard } from '../composables/useDashboard.ts';
 import { resultGroups } from '../composables/useResultLines.ts';
 import { useCategoryColors } from '../composables/useCategoryColor.ts';
 import { formatDate } from '../composables/useDate.ts';
-import { formatPercent } from '../composables/useMoney.ts';
+import { formatContributionRate } from '../composables/useMoney.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { usePlanning } from '../composables/usePlanning.ts';
 
@@ -32,8 +32,8 @@ const yearOptions = computed(() => (dashboard.value?.years ?? []).map((year) => 
 
 const receiptGroups = computed(() => (dashboard.value ? resultGroups(dashboard.value.total, {
     label: (key) => t(`dashboard.receipt.${key}`),
-    urssafHint: formatPercent(dashboard.value.rates.sales / 10_000, 2),
-    artistAuthorHint: formatPercent(dashboard.value.rates.commissions / 10_000, 2),
+    urssafHint: formatContributionRate(dashboard.value.rates.sales / 100),
+    artistAuthorHint: formatContributionRate(dashboard.value.rates.commissions / 100),
 }) : []));
 
 const eventBars = computed(() => (dashboard.value?.events ?? []).map((event) => ({

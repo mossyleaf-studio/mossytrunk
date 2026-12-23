@@ -5,7 +5,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import ResultReceipt from '../reporting/ResultReceipt.vue';
 import OrderRecap from './OrderRecap.vue';
 import SalesTarget from './SalesTarget.vue';
-import { formatPercent } from '../../composables/useMoney.ts';
+import { formatContributionRate } from '../../composables/useMoney.ts';
 import { resultGroups } from '../../composables/useResultLines.ts';
 
 const props = defineProps({
@@ -20,7 +20,7 @@ const { t } = useI18n();
 
 const groups = computed(() => resultGroups(props.report.total, {
     label: (key) => t(`events.report.${key}`),
-    urssafHint: formatPercent(props.report.urssaf.rate / 100, 2),
+    urssafHint: formatContributionRate(props.report.urssaf.rate),
     turnoverOpen: props.report.orders.count > 0,
 }));
 </script>

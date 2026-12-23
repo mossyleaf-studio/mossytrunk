@@ -127,7 +127,7 @@ export default async ({ page, shot }) => {
     const rateBefore = await setRate('12,3');
     await page.goto('/dashboard');
     const receipt = page.getByRole('region', { name: `Résultat ${thisYear}` });
-    await receipt.getByText(/12,3\s*%/).waitFor();
+    await receipt.getByText(/12,30\s*%/).waitFor();
     await page.goto('/settings');
     await setRate(rateBefore);
     console.log('proof: the rate on sales set to 12,3 % shows on the dashboard receipt, then put back');

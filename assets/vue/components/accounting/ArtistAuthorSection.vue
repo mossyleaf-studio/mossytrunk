@@ -10,7 +10,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import Notice from '../ui/Notice.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate, formatDateTime } from '../../composables/useDate.ts';
-import { formatPercent } from '../../composables/useMoney.ts';
+import { formatContributionRate } from '../../composables/useMoney.ts';
 import { PERIOD_STATUSES, periodStatusLabel } from '../../composables/useAccounting.ts';
 import { defaultArtistYear } from '../../composables/useArtistAuthor.ts';
 import type { ArtistAuthorYear, PaidCommission } from '../../types/accounting.ts';
@@ -58,7 +58,7 @@ function send(action: 'declare' | 'withdraw', year: number) {
 
             <dl class="artist-author__facts">
                 <div><dt>{{ t('accounting.artist.commissionCount') }}</dt><dd>{{ shown.commissions.length }}</dd></div>
-                <div><dt>{{ t('accounting.slip.contribution', { rate: formatPercent(shown.rate / 100, 2) }) }}</dt><dd><MoneyAmount :cents="shown.contribution" /></dd></div>
+                <div><dt>{{ t('accounting.slip.contribution', { rate: formatContributionRate(shown.rate) }) }}</dt><dd><MoneyAmount :cents="shown.contribution" /></dd></div>
             </dl>
 
             <DataTable v-if="shown.commissions.length" :key="shown.year" :items="shown.commissions" :error="error" @retry="emit('retry')">

@@ -252,7 +252,6 @@
     "contributions": {
         "title": "Contributions",
         "intro": "The rate of your social contributions, year by year. The dashboard, event and accounting estimates use it: changing one year leaves the others as they are. A new year takes the rates of the one before.",
-        "year": "Year",
         "sales": "Sales (Urssaf)",
         "commissions": "Commissions (artiste-auteur)",
         "salesOf": "Rate on sales in {year}",

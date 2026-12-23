@@ -3,8 +3,8 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
-import DataTable from '../ui/DataTable.vue';
 import FormErrors from '../ui/FormErrors.vue';
+import FormField from '../ui/FormField.vue';
 import { toBasisPoints } from '../../composables/cents.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
@@ -15,7 +15,7 @@ const emit = defineEmits<{ saved: [] }>();
 const { t } = useI18n();
 
 const KINDS = ['sales', 'commissions'] as const;
-const percentFormat = { style: 'unit', unit: 'percent', maximumFractionDigits: 2 };
+const percentFormat = { style: 'unit', unit: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 };
 const rows = ref(props.years.map(({ year, sales, commissions }) => ({ year, sales: sales / 100, commissions: commissions / 100 })));
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
 const dirty = ref(false);
@@ -36,27 +36,21 @@ const onSubmit = () => run(async () => {
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <p class="contribution-rates-form__intro">{{ t('settings.contributions.intro') }}</p>
-            <DataTable dense fit class="contribution-rates-form__table">
-                <template #head>
-                    <tr>
-                        <th>{{ t('settings.contributions.year') }}</th>
-                        <th v-for="kind in KINDS" :key="kind">{{ t(`settings.contributions.${kind}`) }}</th>
-                    </tr>
-                </template>
-                <tr v-for="row in rows" :key="row.year">
-                    <td>{{ row.year }}</td>
-                    <td v-for="kind in KINDS" :key="kind">
-                        <BaseNumberField
-                            v-model="row[kind]"
-                            :min="0"
-                            :max="100"
-                            :step="0.1"
-                            :format-options="percentFormat"
-                            :label="t(`settings.contributions.${kind}Of`, { year: row.year })"
-                        />
-                    </td>
-                </tr>
-            </DataTable>
+            <section v-for="row in rows" :key="row.year" class="contribution-rates-form__year" :aria-label="String(row.year)">
+                <h3 class="contribution-rates-form__title">{{ row.year }}</h3>
+                <FormField v-for="kind in KINDS" :key="kind" as="group" :label="t(`settings.contributions.${kind}`)">
+                    <BaseNumberField
+                        v-model="row[kind]"
+                        :min="0"
+                        :max="100"
+                        :step="0.1"
+                        :step-snapping="false"
+                        :format-options="percentFormat"
+                        :label="t(`settings.contributions.${kind}Of`, { year: row.year })"
+                        class="contribution-rates-form__field"
+                    />
+                </FormField>
+            </section>
             <div class="actions-row">
                 <BaseButton type="submit" :loading="saving">{{ t('settings.contributions.save') }}</BaseButton>
             </div>
@@ -65,6 +59,13 @@ const onSubmit = () => run(async () => {
 </template>
 
 <style scoped>
+.contribution-rates-form { display: flex; flex-direction: column; gap: var(--space-4); }
 .contribution-rates-form__intro { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
-.contribution-rates-form__table { max-width: 36rem; }
+.contribution-rates-form__year { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-5); }
+.contribution-rates-form__title { width: 4rem; margin: 0; font-size: var(--font-size-lg); line-height: 2.5rem; }
+.contribution-rates-form__field { width: 9rem; }
+
+@media (max-width: 40rem) {
+    .contribution-rates-form__title { width: 100%; line-height: inherit; }
+}
 </style>

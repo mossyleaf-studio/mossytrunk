@@ -1,7 +1,7 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatCents, formatPercent } from '../../composables/useMoney.ts';
+import { formatCents, formatContributionRate, formatPercent } from '../../composables/useMoney.ts';
 
 defineProps({
     target: { type: Object, required: true },
@@ -50,7 +50,7 @@ const { t } = useI18n();
         </dl>
         <p v-else class="sales-target__hint">{{ t('events.target.unreachable') }}</p>
         <p class="sales-target__hint">
-            {{ t('events.target.covers', { expenses: formatCents(target.expenses), urssaf: formatPercent(target.urssafRate / 100, 2) }) }}
+            {{ t('events.target.covers', { expenses: formatCents(target.expenses), urssaf: formatContributionRate(target.urssafRate) }) }}
             <template v-if="target.basedOnEvents > 0">{{ t('events.target.costs', { rate: formatPercent(target.costRate / 100, 1), events: t('events.target.events', target.basedOnEvents) }) }}</template>
             <template v-else>{{ t('events.target.noHistory') }}</template>
         </p>

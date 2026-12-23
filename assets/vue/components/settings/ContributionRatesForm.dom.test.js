@@ -33,15 +33,15 @@ const send = async () => {
 };
 
 describe('ContributionRatesForm', () => {
-    it('sends every year in basis points, with the changed rate', async () => {
+    it('sends every year in basis points, with the changed rate kept to the hundredth', async () => {
         const submit = vi.fn().mockResolvedValue(undefined);
         mount(submit);
         await nextTick();
 
-        await type('Taux sur les ventes en 2026', '12.3');
+        await type('Taux sur les ventes en 2026', '12.34');
         await send();
 
-        expect(submit).toHaveBeenCalledWith([{ year: 2026, sales: 1230, commissions: 1217 }, { year: 2025, sales: 1230, commissions: 1200 }]);
+        expect(submit).toHaveBeenCalledWith([{ year: 2026, sales: 1234, commissions: 1217 }, { year: 2025, sales: 1230, commissions: 1200 }]);
     });
 
     it('asks for a rate left empty', async () => {
