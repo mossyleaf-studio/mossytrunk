@@ -3,10 +3,11 @@ DEPLOY_HOST ?= debian@duprat.cloud
 DEPLOY_DIR ?= /mnt/mossytrunk
 SMOKE_URL ?= https://mossytrunk.mossyleaf.studio
 CHECKS = cs phpstan deptrac audit crap lint-js test-js
+MUTATION = mutation-changed
 lint-js:
 	npm run lint
 rules-test:
-	python3 -m unittest tests/test_rules.py
+	python3 -m unittest tests/test_rules.py tests/test_changed_lines.py
 E2E_SERVICES = php-e2e oidc
 E2E_ENV = -e TEST_TOKEN=1
 E2E_RESET = $(DC) --profile e2e restart php-e2e && \
@@ -23,10 +24,11 @@ E2E_SEED =
 E2E_LANES ?= 4
 RULES_BEFORE = rules-test
 PHPUNIT_PROCESSES ?= $(if $(CI),4,6)
+MUTATION_BASE ?= origin/main
 
 include common.mk
 
-.PHONY: lint-js rules-test db-test-copies test-timing mutation soak smoke-prod
+.PHONY: lint-js rules-test db-test-copies test-timing mutation mutation-changed soak smoke-prod
 
 crap: PHPUNIT = php -d pcov.enabled=1 vendor/bin/paratest --processes=$(PHPUNIT_PROCESSES) --passthru-php='-d pcov.enabled=1'
 test: db-test-copies
@@ -41,8 +43,12 @@ test-timing: db-test ## Wall-clock budgets of the heavy pages (#[Group('timing')
 	$(PHP) php bin/phpunit --group timing
 
 mutation: ## Infection on the money and stock domain (unit suite), fails when a folder's MSI falls below its ratchet in rules.json
-	$(PHP) vendor/bin/infection --threads=max --no-progress --logger-github=false
+	$(PHP) vendor/bin/infection --threads=max --no-progress --logger-github=false --debug
 	$(PHP) php bin/mutation var/infection/infection.json
+
+mutation-changed: $(if $(CI),,crap) db-test-copies ## Infection on the lines of src changed since MUTATION_BASE, against all PHPUnit tests (CI reuses the coverage of its PHPUnit job)
+	$(CONSOLE) cache:warmup --env=test
+	lines="$$(bin/changed-lines $(MUTATION_BASE))" && printf '%s\n' "$$lines" | $(DC) exec -T php bin/mutation-changed $(PHPUNIT_PROCESSES)
 
 soak: assets-e2e ## Soak one never-restarted e2e worker (SOAK_BATCHES, default 25); on demand, not in qa or CI
 	$(MAKE) e2e-run E2E_LANES=1 PLAYWRIGHT_ARGS="--config soak.config.js"
