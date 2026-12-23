@@ -159,7 +159,7 @@ test('filter by category and edit the selection in batch', async ({ page, reques
     await expect(batch.getByRole('group', { name: 'Variantes à retirer' })).toHaveCount(0);
     await batch.getByLabel(/^Prix .+ principal$/).fill('5');
     await batch.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('2');
-    await batch.getByRole('group', { name: 'Variantes à ajouter' }).getByRole('button', { name: 'Brillant' }).click();
+    await batch.getByRole('group', { name: 'Formats à ajouter' }).getByRole('button', { name: 'Brillant' }).click();
     await batch.getByRole('button', { name: 'Appliquer à 2 produits' }).click();
 
     await expect(page.getByTestId('toast')).toContainText('2 produits mis à jour.');
@@ -173,7 +173,7 @@ test('filter by category and edit the selection in batch', async ({ page, reques
 
     await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
     await page.getByRole('button', { name: 'Modifier les produits' }).click();
-    const toAdd = batch.getByRole('group', { name: 'Variantes à ajouter' });
+    const toAdd = batch.getByRole('group', { name: 'Formats à ajouter' });
     await expect(toAdd.getByRole('button', { name: 'Mat' })).toBeVisible();
     await expect(toAdd.getByRole('button', { name: 'Brillant' })).toHaveCount(0);
 });
