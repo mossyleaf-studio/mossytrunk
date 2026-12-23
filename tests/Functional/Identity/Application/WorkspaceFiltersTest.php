@@ -225,6 +225,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineStockRepository::all' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockRepository::class)->all()];
         yield 'DoctrineStockRepository::byProduct' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockRepository::class)->byProduct()];
         yield 'DoctrineDesignCollectionRepository::byProduct' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineDesignCollectionRepository::class)->byProduct()];
+        yield 'DoctrineFormatRepository::idsByProduct' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineFormatRepository::class)->idsByProduct()];
         yield 'DoctrineDesignRepository::findByProduct' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignRepository::class)->findByProduct(self::ulid($w('declined')))];
         yield 'DoctrineDesignRepository::declinedInto' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignRepository::class)->declinedInto([self::ulid($w('declined'))])];
         yield 'DoctrineDesignRepository::usingCategory' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignRepository::class)->usingCategory(self::reference($c, Category::class, $w('category')))];

@@ -39,10 +39,6 @@ class Format
 
     /** @var list<string> */
     #[ORM\Column(type: Types::JSON)]
-    private array $variants = [];
-
-    /** @var list<string> */
-    #[ORM\Column(type: Types::JSON)]
     private array $adaptations = [];
 
     /**

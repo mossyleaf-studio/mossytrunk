@@ -57,6 +57,7 @@ discount:
     empty_name: 'Le nom de la remise est obligatoire.'
     invalid_percentage: 'Le pourcentage de remise doit être compris entre 0 et 100 %.'
     no_condition: 'Ajoutez au moins une condition à la remise.'
+    only_eligible_format: 'La remise « {rule} » ne concerne que le format « {format} » : modifiez ou supprimez-la avant de supprimer le format.'
     only_eligible_product: 'La remise « {rule} » ne concerne que « {product} » : modifiez ou supprimez-la avant de supprimer le produit.'
     validity_ends_before_start: 'La fin de validité ne peut pas précéder son début.'
 event:

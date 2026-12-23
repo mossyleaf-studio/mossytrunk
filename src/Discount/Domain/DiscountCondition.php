@@ -57,9 +57,9 @@ class DiscountCondition
         }
     }
 
-    public function matches(Ulid $productId, Ulid $categoryId, ?string $variant, ?Ulid $collectionId = null): bool
+    public function matches(Ulid $productId, Ulid $categoryId, ?string $variant, ?Ulid $collectionId = null, ?Ulid $formatId = null): bool
     {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->matches($productId, $categoryId, $variant, $collectionId));
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->matches($productId, $categoryId, $variant, $collectionId, $formatId));
     }
 
     public function has(TargetKind $kind, Ulid $id, ?string $variant, ?Ulid $collectionId = null): bool
@@ -70,6 +70,11 @@ class DiscountCondition
     public function filtersByCollection(): bool
     {
         return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => null !== $target->collectionId());
+    }
+
+    public function filtersByFormat(): bool
+    {
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => TargetKind::Format->value === $target->kind());
     }
 
     public function onlyTargetsCollection(Ulid $collectionId): bool

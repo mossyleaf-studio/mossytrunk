@@ -41,6 +41,7 @@ export interface Product {
     stock: ProductStockItem[];
     activeVariants: string[];
     designVariants: string[] | null;
+    formatId: string | null;
     archived: boolean;
     archivedItself: boolean;
     collectionId: string | null;

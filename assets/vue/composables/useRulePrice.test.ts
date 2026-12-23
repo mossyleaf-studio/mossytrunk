@@ -20,7 +20,7 @@ describe('pricingDay', () => {
     });
 });
 
-const product = (overrides: Record<string, unknown> = {}) => ({ id: 'p', categoryId: 't', collectionId: null, sellingPrice: 1000, variants: [] as string[], priceHistory: [], ...overrides });
+const product = (overrides: Record<string, unknown> = {}) => ({ id: 'p', categoryId: 't', collectionId: null, formatId: null as string | null, sellingPrice: 1000, variants: [] as string[], priceHistory: [], ...overrides });
 
 describe('priceAt', () => {
     const history = [{ sinceDay: '2026-01-01', price: 800 }, { sinceDay: '2026-03-01', price: 1000 }];
@@ -51,6 +51,12 @@ describe('regularPrice', () => {
         expect(regularPrice(products, [{ quantity: 1, targets: [{ kind: 'category', id: '' }] }])).toBeNull();
         expect(regularPrice(products, [{ quantity: 1, targets: [{ kind: 'category', id: 'missing' }] }])).toBeNull();
         expect(regularPrice(products, [byCategory(0)])).toBeNull();
+    });
+
+    it('matches a format target by the format of the product', () => {
+        const made = [product({ id: 'a', sellingPrice: 500, formatId: 'f' }), product({ id: 'b', sellingPrice: 900, formatId: 'other' })];
+
+        expect(regularPrice(made, [{ quantity: 1, targets: [{ kind: 'format', id: 'f' }] }])).toEqual({ min: 500, max: 500 });
     });
 
     it('only matches products offering the variant', () => {

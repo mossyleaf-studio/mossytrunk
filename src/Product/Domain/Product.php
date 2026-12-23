@@ -23,6 +23,8 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\UniqueConstraint(name: 'product_workspace_reference', columns: ['workspace_id', 'reference'])]
 class Product implements Referenced
 {
+    use AnswersToVariantLabels;
+
     #[ORM\Id]
     #[ORM\Column(type: UlidType::NAME, unique: true)]
     private Ulid $id;
@@ -222,11 +224,6 @@ class Product implements Referenced
     public function sells(?string $variant): bool
     {
         return $this->variants->offers($variant);
-    }
-
-    public function variantNamed(string $variant): ?string
-    {
-        return $this->variants->named($variant);
     }
 
     public function id(): Ulid

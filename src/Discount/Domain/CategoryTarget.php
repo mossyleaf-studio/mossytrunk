@@ -37,7 +37,7 @@ class CategoryTarget extends ConditionTarget
         return TargetKind::Category->value;
     }
 
-    protected function matchesSubject(Ulid $productId, Ulid $categoryId): bool
+    protected function matchesSubject(Ulid $productId, Ulid $categoryId, ?Ulid $formatId): bool
     {
         return $this->categoryId->equals($categoryId);
     }

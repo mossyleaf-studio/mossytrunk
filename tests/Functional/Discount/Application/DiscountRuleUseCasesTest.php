@@ -8,6 +8,7 @@ use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\CreateFormat\CreateFormat;
 use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\DeleteCollection\DeleteCollectionHandler;
+use App\Design\Application\DeleteFormat\DeleteFormatHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Design\Application\UpdateCollection\UpdateCollectionHandler;
 use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
@@ -19,6 +20,7 @@ use App\Discount\Application\StopDiscountRule\StopDiscountRuleHandler;
 use App\Discount\Application\UpdateDiscountRule\UpdateDiscountRuleHandler;
 use App\Discount\Domain\Exception\DiscountNotRunning;
 use App\Discount\Domain\Exception\OnlyEligibleCollection;
+use App\Discount\Domain\Exception\OnlyEligibleFormat;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Order\Application\GetOrder\GetOrderHandler;
@@ -212,6 +214,47 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
         DomainExceptions::assertThrown(
             new OnlyEligibleCollection('1 sticker Eevee : −1 €', 'Eevee'),
             static fn () => self::getContainer()->get(DeleteCollectionHandler::class)($eeveeCollection),
+        );
+    }
+
+    public function testADiscountOnAFormatOnlyAppliesToTheProductsMadeOnItAndKeepsTheFormat(): void
+    {
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print')->id();
+        $square = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('15x15', $print, 500))->id();
+        $small = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('8x8', $print, 300))->id();
+        $foret = self::createProduct('Forêt', 500, categoryId: $print);
+        $lac = self::createProduct('Lac', 300, categoryId: $print);
+        self::getContainer()->get(DesignProductHandler::class)($foret, $square, null);
+        self::getContainer()->get(DesignProductHandler::class)($lac, $small, null);
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition(
+            '−1 € sur les 15x15',
+            [DiscountRules::anyOf(1, DiscountRules::formatTarget($square))],
+            'amountOff',
+            100,
+        ));
+
+        $preview = self::getContainer()->get(PreviewOrderHandler::class)(new \DateTimeImmutable('2030-03-14 12:00'), [new RequestedLine($foret, null, 2), new RequestedLine($lac, null, 1)]);
+
+        self::assertSame([200], array_column($preview->discounts, 'amount'));
+        self::assertSame(['Print · 15x15'], DiscountRules::names(self::getContainer()->get(ListDiscountRulesHandler::class)()[0]));
+    }
+
+    public function testTheOnlyFormatOfADiscountCannotBeDeleted(): void
+    {
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print')->id();
+        $square = (string) self::getContainer()->get(CreateFormatHandler::class)(new CreateFormat('15x15', $print, 500))->id();
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('Lot', [DiscountRules::anyOf(1, DiscountRules::formatTarget($square))], 'amountOff', 100));
+
+        $eevee = (string) self::getContainer()->get(CreateCollectionHandler::class)('Eevee', null);
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('Lot Eevee', [DiscountRules::anyOf(1, DiscountRules::formatTarget($square, $eevee))], 'amountOff', 100));
+
+        DomainExceptions::assertThrown(
+            new OnlyEligibleCollection('Lot Eevee', 'Eevee'),
+            static fn () => self::getContainer()->get(DeleteCollectionHandler::class)($eevee),
+        );
+        DomainExceptions::assertThrown(
+            new OnlyEligibleFormat('Lot', '15x15'),
+            static fn () => self::getContainer()->get(DeleteFormatHandler::class)($square),
         );
     }
 

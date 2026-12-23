@@ -6,6 +6,7 @@ namespace App\Design\Application;
 
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignRepository;
+use App\Design\Domain\Rendition;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class ProductDesigns
@@ -18,7 +19,7 @@ final readonly class ProductDesigns
     {
         $design = $this->designs->findByProduct($productId);
 
-        return null === $design ? null : self::view($design);
+        return null === $design ? null : self::view($design, $productId);
     }
 
     /**
@@ -30,19 +31,19 @@ final readonly class ProductDesigns
     {
         $byProduct = [];
         foreach ($this->designs->declinedInto($productIds) as $design) {
-            $view = self::view($design);
             foreach ($design->productIds() as $productId) {
-                $byProduct[(string) $productId] = $view;
+                $byProduct[(string) $productId] = self::view($design, $productId);
             }
         }
 
         return $byProduct;
     }
 
-    private static function view(Design $design): ProductDesign
+    private static function view(Design $design, Ulid $productId): ProductDesign
     {
         $collection = $design->collection();
+        $rendition = array_find($design->renditions(), static fn (Rendition $rendition): bool => true === $rendition->productId()?->equals($productId));
 
-        return new ProductDesign((string) $design->id(), $design->name(), null === $collection ? null : CollectionLabel::of($collection), $design->variants()->activeLabels());
+        return new ProductDesign((string) $design->id(), $design->name(), null === $collection ? null : CollectionLabel::of($collection), $design->variants()->activeLabels(), null === $rendition ? null : (string) $rendition->format()->id());
     }
 }

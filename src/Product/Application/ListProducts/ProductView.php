@@ -52,13 +52,14 @@ final readonly class ProductView
         public string $kind,
         public array $potential,
         public ?array $designVariants,
+        public ?string $formatId,
     ) {
     }
 
     /**
      * @param list<string>|null $designVariants
      */
-    public static function fromProduct(Product $product, int $salesYear, ?ProductSales $sales, ProductStock $stock, ?CollectionLabel $collection, ?array $designVariants): self
+    public static function fromProduct(Product $product, int $salesYear, ?ProductSales $sales, ProductStock $stock, ?CollectionLabel $collection, ?array $designVariants, ?string $formatId): self
     {
         return new self(
             (string) $product->id(),
@@ -97,6 +98,7 @@ final readonly class ProductView
             $product->kind()->value,
             $stock->potential->toArray(),
             $designVariants,
+            $formatId,
         );
     }
 

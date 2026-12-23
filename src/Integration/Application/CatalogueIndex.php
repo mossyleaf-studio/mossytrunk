@@ -67,14 +67,15 @@ final class CatalogueIndex
     }
 
     /**
-     * @return array{Product, string}|null
+     * @return array{Product, ?string}|null
      */
     public function withVariantSku(string $sku): ?array
     {
         for ($dash = mb_strrpos($sku, Sku::SEPARATOR); false !== $dash && $dash > 0; $dash = mb_strrpos(mb_substr($sku, 0, $dash), Sku::SEPARATOR)) {
             $product = $this->withReference(mb_substr($sku, 0, $dash));
-            $known = $product?->variantNamed(mb_substr($sku, $dash + 1));
-            if (null !== $product && null !== $known) {
+            $suffix = mb_substr($sku, $dash + 1);
+            $known = $product?->variantNamed($suffix);
+            if (null !== $product && (null !== $known || $product->wasSoldAs($suffix))) {
                 return [$product, $known];
             }
         }

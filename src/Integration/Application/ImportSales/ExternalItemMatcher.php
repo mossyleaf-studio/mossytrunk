@@ -38,7 +38,7 @@ final readonly class ExternalItemMatcher
         foreach (self::splitVariant($name) as [$productName, $candidate]) {
             $named = $context->catalogue->index->named($productName, $line->category);
             $known = $named?->variantNamed($candidate);
-            if (null !== $named && null !== $known) {
+            if (null !== $named && (null !== $known || $named->wasSoldAs($candidate))) {
                 return $this->variants->sold($context, $named, $known, $line);
             }
         }

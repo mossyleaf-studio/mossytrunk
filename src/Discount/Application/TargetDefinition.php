@@ -8,6 +8,7 @@ final readonly class TargetDefinition
 {
     public const string PRODUCT = 'product';
     public const string CATEGORY = 'category';
+    public const string FORMAT = 'format';
 
     public function __construct(
         public string $kind,

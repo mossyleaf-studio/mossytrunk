@@ -15,6 +15,7 @@ import type { DiscountRule } from '../types/discountRule.ts';
 import { useDiscountRules } from '../composables/useDiscountRules.ts';
 import { useProducts } from '../composables/useProducts.ts';
 import { useCategories } from '../composables/useCategories.ts';
+import { useFormats } from '../composables/useDesigns.ts';
 import { takeQuery } from '../composables/useQueryState.ts';
 import { useMutation } from '../composables/useMutation.ts';
 import { useToast } from '../composables/useToast.ts';
@@ -22,7 +23,9 @@ import { useSaved } from '../composables/useSaved.ts';
 
 const { rules, loadError, currentRules, pastRules, load, create, update, setActive, remove } = useDiscountRules();
 const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
-const { categories, load: loadCategories } = useCategories();
+const { categories: catalogueCategories, load: loadCategories } = useCategories();
+const { formats, load: loadFormats } = useFormats();
+const categories = computed(() => catalogueCategories.value.map((category) => ({ ...category, formats: formats.value.filter((format) => format.categoryId === category.id) })));
 const toast = useToast();
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
@@ -72,7 +75,7 @@ function openRequestedRule() {
 }
 
 onMounted(async () => {
-    await Promise.all([load(), loadProducts(), loadCategories()]);
+    await Promise.all([load(), loadProducts(), loadCategories(), loadFormats()]);
     openRequestedRule();
 });
 </script>

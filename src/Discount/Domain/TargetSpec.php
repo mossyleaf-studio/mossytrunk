@@ -28,6 +28,11 @@ final readonly class TargetSpec
         return new self(TargetKind::Category, $id, $variant, $collectionId, $name, $collectionName);
     }
 
+    public static function format(Ulid $id, string $name, ?Ulid $collectionId = null, ?string $collectionName = null): self
+    {
+        return new self(TargetKind::Format, $id, null, $collectionId, $name, $collectionName);
+    }
+
     public function label(): string
     {
         return TargetNames::label($this->name, $this->collectionName, $this->variant);

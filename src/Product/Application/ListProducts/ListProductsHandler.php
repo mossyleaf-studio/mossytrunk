@@ -53,6 +53,7 @@ final readonly class ListProductsHandler
                 ProductStock::of($product, $stockByProduct[(string) $product->id()] ?? [], $thresholds[(string) $product->id()] ?? ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD),
                 $collections[(string) $product->id()] ?? null,
                 ($designs[(string) $product->id()] ?? null)?->variants,
+                ($designs[(string) $product->id()] ?? null)?->formatId,
             ),
             $products,
         );

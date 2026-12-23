@@ -10,13 +10,13 @@ A **product** is a real item sold at events: sticker, print, T-shirt, original a
 | `sellingPrice` | Default price charged to customers (cents) |
 | `buyingPrice` | **Last purchase price**, read-only: set only by restocking or receiving a supplier order (see [stock.md](stock.md)); a new product starts at **0 = never bought** (cost unknown) |
 | `lowStockThreshold` | « Alerte stock bas », default 10; owned by Stock (`ProductStockSetting`, K9 in [stock.md](stock.md)), read and written through the product's API with the same field |
-| `variants` | The colours or drawings it exists in, typed on the product or declared by its design ([designs.md](designs.md)). Empty list = **unique product** |
+| `variants` | The colours or drawings it exists in, typed on the product or declared by its design ([designs.md](designs.md)). Empty list = **unique product**. A size or a material is not a variant but a format: each is a product of its own. A product converted from such a label keeps it (`formerVariant`) so its old SKUs still match ([imports.md](imports.md) I5) |
 
 Model: `src/Product/Domain/Product.php` (Doctrine entity; every price operation goes through `Product::prices()`, a `ProductPrices` over its history and channel prices), `Category.php`, `CategoryCode.php`; `SellableItem.php` and `VariantLabel.php` live in `src/Shared/Domain/`.
 
 ## Categories
 
-A managed list (`Category`: `name` and short `code` unique within the workspace such as `PRI`, a `color`, an ordered list of **variants** such as A5 / A4 / A3, and « préfixer le nom des produits » (`prefixesNames`, on by default)).
+A managed list (`Category`: `name` and short `code` unique within the workspace such as `PRI`, a `color`, an ordered list of **variants** such as green / red, and « préfixer le nom des produits » (`prefixesNames`, on by default)).
 Every product has a category. Imports without category and free amounts use a category « Divers » (not prefixing names, so « Aquarelle » stays « Aquarelle »; created when missing, named after the user's language). The code prefixes the references suggested for its products; it is **suggested** from the first three letters of the name (made unique `PRI2`…), and the user may type another one at creation and change it later (existing product references do not change).
 Categories are managed from `/products` (header button « Catégories »: list, « Ajouter une catégorie », edit name, code, colour, variants and name prefix; each row shows « Modifier », « Archiver » and « Supprimer » as buttons named after the category, « Désarchiver » and « Supprimer » for an archived one; on a phone the code and every variant go under the name, so the buttons stay on screen), created **inline from the product form** (« Nouvelle catégorie » button next to the category select, suggested code) or by an import (suggested code). Renaming a category renames how its products are displayed; past orders keep their snapshot.
 

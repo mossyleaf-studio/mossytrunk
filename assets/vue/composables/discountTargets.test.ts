@@ -5,10 +5,10 @@ vi.mock('./useRulePrice.ts', () => ({ describeAction: (action: { kind: string; v
 
 const { describeRule, pickTargets, precisionOf, targetColor, targetKey, targetLabel } = await import('./discountTargets.ts');
 
-const target = (kind: 'category' | 'product', id: string, extra = {}) => ({ kind, id, variant: '', collectionId: '', ...extra });
+const target = (kind: 'category' | 'format' | 'product', id: string, extra = {}) => ({ kind, id, variant: '', collectionId: '', ...extra });
 const categories = [
     { id: 't1', name: 'Print', color: '#123456', archived: false, variants: ['A3', 'A4'], archivedVariants: ['A4'] },
-    { id: 't2', name: 'Sticker', color: '#abcdef', archived: false, variants: [], archivedVariants: [] },
+    { id: 't2', name: 'Sticker', color: '#abcdef', archived: false, variants: [], archivedVariants: [], formats: [{ id: 'f1', name: 'mat' }] },
 ];
 const products = [
     { id: 'p1', displayName: 'Print Renard', categoryId: 't1', collectionId: 'c1', collectionName: 'Eevee', activeVariants: ['S', 'M'] },
@@ -50,6 +50,19 @@ describe('targetLabel', () => {
 
     it('falls back to the name the API returned', () => {
         expect(targetLabel(target('product', 'gone', { name: 'Ancien', collectionId: 'c9', collectionName: 'Vieille' }), categories, products)).toBe('Ancien · Vieille');
+    });
+});
+
+describe('a format target', () => {
+    const made = [{ id: 'p3', displayName: 'Sticker Lune', categoryId: 't2', formatId: 'f1', collectionId: 'c2', collectionName: 'Lune', activeVariants: [] }] as never[];
+
+    it('is named after its category and colored like it', () => {
+        expect(targetLabel(target('format', 'f1'), categories, made)).toBe('Sticker · mat');
+        expect(targetColor(target('format', 'f1'), categories, made)).toBe('#abcdef');
+    });
+
+    it('can be narrowed to the collections of its products, to no variant', () => {
+        expect(precisionOf(target('format', 'f1'), categories, made)).toEqual({ collections: [['c2', 'Lune']], variants: [] });
     });
 });
 

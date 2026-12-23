@@ -89,6 +89,11 @@ final readonly class DiscountConditions
         return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->filtersByCollection());
     }
 
+    public function filtersByFormat(): bool
+    {
+        return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->filtersByFormat());
+    }
+
     /**
      * @param list<Ulid> $productIds
      */

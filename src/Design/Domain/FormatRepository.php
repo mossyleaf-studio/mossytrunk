@@ -26,4 +26,9 @@ interface FormatRepository
      * @return list<Format>
      */
     public function all(): array;
+
+    /**
+     * @return array<string, Ulid>
+     */
+    public function idsByProduct(): array;
 }

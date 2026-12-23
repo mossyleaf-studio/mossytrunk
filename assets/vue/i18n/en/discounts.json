@@ -24,6 +24,8 @@
         "namePlaceholder": "2 prints and 1 sticker for €15",
         "conditionQuantity": "Quantity for condition {number}",
         "category": "category",
+        "format": "format",
+        "formats": "Formats",
         "allVariants": "All variants",
         "allCollections": "All collections",
         "removeCondition": "Remove condition {number}",

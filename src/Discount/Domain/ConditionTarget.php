@@ -13,7 +13,7 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\Table(name: 'discount_condition_target')]
 #[ORM\InheritanceType('SINGLE_TABLE')]
 #[ORM\DiscriminatorColumn(name: 'kind', type: 'string', length: 16)]
-#[ORM\DiscriminatorMap(['product' => ProductTarget::class, 'category' => CategoryTarget::class])]
+#[ORM\DiscriminatorMap(['product' => ProductTarget::class, 'category' => CategoryTarget::class, 'format' => FormatTarget::class])]
 abstract class ConditionTarget
 {
     #[ORM\Id]
@@ -38,12 +38,14 @@ abstract class ConditionTarget
 
     public static function of(DiscountCondition $condition, TargetSpec $spec): self
     {
-        return TargetKind::Product === $spec->kind
-            ? new ProductTarget($condition, $spec->id, $spec->variant)
-            : new CategoryTarget($condition, $spec->id, $spec->variant, $spec->collectionId);
+        return match ($spec->kind) {
+            TargetKind::Product => new ProductTarget($condition, $spec->id, $spec->variant),
+            TargetKind::Category => new CategoryTarget($condition, $spec->id, $spec->variant, $spec->collectionId),
+            TargetKind::Format => new FormatTarget($condition, $spec->id, $spec->collectionId),
+        };
     }
 
-    abstract protected function matchesSubject(Ulid $productId, Ulid $categoryId): bool;
+    abstract protected function matchesSubject(Ulid $productId, Ulid $categoryId, ?Ulid $formatId): bool;
 
     abstract protected function specificityOfSubject(): int;
 
@@ -56,9 +58,9 @@ abstract class ConditionTarget
 
     abstract public function kind(): string;
 
-    public function matches(Ulid $productId, Ulid $categoryId, ?string $variant, ?Ulid $collectionId = null): bool
+    public function matches(Ulid $productId, Ulid $categoryId, ?string $variant, ?Ulid $collectionId = null, ?Ulid $formatId = null): bool
     {
-        return $this->matchesSubject($productId, $categoryId)
+        return $this->matchesSubject($productId, $categoryId, $formatId)
             && (null === $this->variant || VariantLabel::same($this->variant, $variant))
             && (null === $this->collectionId || true === $collectionId?->equals($this->collectionId));
     }

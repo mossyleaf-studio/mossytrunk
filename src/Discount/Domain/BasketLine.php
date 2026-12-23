@@ -17,11 +17,12 @@ final readonly class BasketLine
         public Ulid $categoryId,
         public ?string $variant = null,
         public ?Ulid $collectionId = null,
+        public ?Ulid $formatId = null,
     ) {
     }
 
-    public static function of(SellableItem $item, int $quantity, ?Ulid $collectionId = null): ?self
+    public static function of(SellableItem $item, int $quantity, ?Ulid $collectionId = null, ?Ulid $formatId = null): ?self
     {
-        return null === $item->productId || null === $item->categoryId ? null : new self($item->productId, $item->sellingPrice, $quantity, $item->categoryId, $item->variant, $collectionId);
+        return null === $item->productId || null === $item->categoryId ? null : new self($item->productId, $item->sellingPrice, $quantity, $item->categoryId, $item->variant, $collectionId, $formatId);
     }
 }

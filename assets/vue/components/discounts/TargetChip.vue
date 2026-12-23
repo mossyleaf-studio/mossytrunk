@@ -28,10 +28,10 @@ const collectionOptions = computed(() => [
 
 <template>
     <span :class="['target-chip', { 'target-chip--invalid': invalid }]">
-        <CategoryMark v-if="target.kind === 'category'" :color="targetColor(target, categories, products)" />
+        <CategoryMark v-if="target.kind !== 'product'" :color="targetColor(target, categories, products)" />
         <Tag v-else class="target-chip__tag" size="0.875rem" aria-hidden="true" />
         <span class="target-chip__label">{{ label }}</span>
-        <span v-if="target.kind === 'category'" class="target-chip__kind">{{ t('discounts.form.category') }}</span>
+        <span v-if="target.kind !== 'product'" class="target-chip__kind">{{ t(`discounts.form.${target.kind}`) }}</span>
         <PopoverRoot v-if="precisable">
             <PopoverTrigger class="target-chip__button" :aria-label="t('discounts.form.refine', { label })">
                 <ChevronDown size="0.875rem" aria-hidden="true" />

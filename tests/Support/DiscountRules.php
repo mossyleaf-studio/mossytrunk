@@ -41,6 +41,11 @@ final class DiscountRules
         return new TargetDefinition(TargetDefinition::CATEGORY, $categoryId, $variant, $collectionId);
     }
 
+    public static function formatTarget(string $formatId, ?string $collectionId = null): TargetDefinition
+    {
+        return new TargetDefinition(TargetDefinition::FORMAT, $formatId, null, $collectionId);
+    }
+
     /**
      * @return list<string>
      */

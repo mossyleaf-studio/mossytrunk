@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Discount\Application\ListDiscountRules;
 
 use App\Design\Domain\DesignCollectionRepository;
+use App\Design\Domain\FormatRepository;
 use App\Discount\Application\DiscountTargets;
 use App\Discount\Domain\ConditionTarget;
 use App\Discount\Domain\DiscountCondition;
@@ -20,6 +21,7 @@ final readonly class RuleTargetNames
         private ProductRepository $products,
         private CategoryRepository $categories,
         private DesignCollectionRepository $collections,
+        private FormatRepository $formats,
     ) {
     }
 
@@ -38,11 +40,13 @@ final readonly class RuleTargetNames
             array_filter($targets, static fn (ConditionTarget $target): bool => TargetKind::Product->value === $target->kind()),
         );
         $usesCategories = array_any($targets, static fn (ConditionTarget $target): bool => TargetKind::Category->value === $target->kind());
+        $usesFormats = array_any($targets, static fn (ConditionTarget $target): bool => TargetKind::Format->value === $target->kind());
         $usesCollections = array_any($targets, static fn (ConditionTarget $target): bool => null !== $target->collectionId());
 
         return DiscountTargets::names(
             ...array_values($this->products->findByIds(array_values($productIds))),
             ...($usesCategories ? $this->categories->all() : []),
+            ...($usesFormats ? $this->formats->all() : []),
             ...($usesCollections ? $this->collections->all() : []),
         );
     }

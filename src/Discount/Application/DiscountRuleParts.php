@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Discount\Application;
 
+use App\Design\Domain\DesignCollection;
 use App\Design\Domain\DesignCollectionRepository;
+use App\Design\Domain\FormatRepository;
 use App\Discount\Domain\ConditionSpec;
 use App\Discount\Domain\DiscountTrigger;
 use App\Discount\Domain\TargetSpec;
@@ -22,6 +24,7 @@ final readonly class DiscountRuleParts
         private ProductRepository $products,
         private CategoryRepository $categories,
         private DesignCollectionRepository $collections,
+        private FormatRepository $formats,
     ) {
     }
 
@@ -56,15 +59,18 @@ final readonly class DiscountRuleParts
     private function target(TargetDefinition $target, bool $manual): TargetSpec
     {
         $variant = $manual || null === $target->variant || '' === trim($target->variant) ? null : $target->variant;
-        if (TargetDefinition::CATEGORY !== $target->kind) {
-            return DiscountTargets::product($this->products->get(Ulid::fromString($target->targetId)), $variant);
-        }
+        $id = Ulid::fromString($target->targetId);
 
-        return DiscountTargets::category(
-            $this->categories->get(Ulid::fromString($target->targetId)),
-            $variant,
-            null !== $target->collectionId && '' !== $target->collectionId ? $this->collections->get(Ulid::fromString($target->collectionId)) : null,
-        );
+        return match ($target->kind) {
+            TargetDefinition::CATEGORY => DiscountTargets::category($this->categories->get($id), $variant, $this->collection($target)),
+            TargetDefinition::FORMAT => DiscountTargets::format($this->formats->get($id), $this->collection($target)),
+            default => DiscountTargets::product($this->products->get($id), $variant),
+        };
+    }
+
+    private function collection(TargetDefinition $target): ?DesignCollection
+    {
+        return null !== $target->collectionId && '' !== $target->collectionId ? $this->collections->get(Ulid::fromString($target->collectionId)) : null;
     }
 
     private static function date(?string $date): ?\DateTimeImmutable

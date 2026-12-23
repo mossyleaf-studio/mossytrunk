@@ -18,7 +18,7 @@ import {
 } from 'reka-ui';
 import TargetChip from './TargetChip.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
-import { pickTargets, targetKey } from '../../composables/discountTargets.ts';
+import { formatsOf, pickTargets, targetKey } from '../../composables/discountTargets.ts';
 import { rowKey } from '../../composables/useRowKey.ts';
 
 const props = defineProps({
@@ -42,6 +42,7 @@ const held = computed(() => new Set(picked.value));
 const { contains } = useFilter({ sensitivity: 'base' });
 const matches = (text) => contains(text, search.value);
 const offeredCategories = computed(() => props.categories.filter((category) => (!category.archived || held.value.has(`category:${category.id}`)) && matches(category.name)));
+const offeredFormats = computed(() => formatsOf(props.categories).filter((format) => (!format.category.archived || held.value.has(`format:${format.id}`)) && matches(format.name)));
 const offeredProducts = computed(() => props.products.filter((product) => (!product.archived || held.value.has(`product:${product.id}`)) && matches(`${product.displayName} ${product.categoryName}`)));
 </script>
 
@@ -67,6 +68,13 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
                         <ComboboxLabel class="eyebrow target-search__group">{{ t('discounts.form.categories') }}</ComboboxLabel>
                         <ComboboxItem v-for="category in offeredCategories" :key="category.id" :value="`category:${category.id}`" class="popover__item">
                             <span class="target-search__option"><CategoryMark :color="category.color" /> {{ category.name }}</span>
+                            <ComboboxItemIndicator class="popover__indicator"><Check size="0.875rem" aria-hidden="true" /></ComboboxItemIndicator>
+                        </ComboboxItem>
+                    </ComboboxGroup>
+                    <ComboboxGroup v-if="offeredFormats.length">
+                        <ComboboxLabel class="eyebrow target-search__group">{{ t('discounts.form.formats') }}</ComboboxLabel>
+                        <ComboboxItem v-for="format in offeredFormats" :key="format.id" :value="`format:${format.id}`" class="popover__item">
+                            <span class="target-search__option"><CategoryMark :color="format.category.color" /> {{ format.name }}</span>
                             <ComboboxItemIndicator class="popover__indicator"><Check size="0.875rem" aria-hidden="true" /></ComboboxItemIndicator>
                         </ComboboxItem>
                     </ComboboxGroup>

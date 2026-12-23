@@ -41,7 +41,7 @@ class ProductTarget extends ConditionTarget
         return TargetKind::Product->value;
     }
 
-    protected function matchesSubject(Ulid $productId, Ulid $categoryId): bool
+    protected function matchesSubject(Ulid $productId, Ulid $categoryId, ?Ulid $formatId): bool
     {
         return $this->productId->equals($productId);
     }

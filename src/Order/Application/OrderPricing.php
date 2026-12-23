@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Order\Application;
 
 use App\Design\Domain\DesignCollectionRepository;
+use App\Design\Domain\FormatRepository;
 use App\Discount\Domain\BasketLine;
 use App\Discount\Domain\DiscountCalculator;
 use App\Discount\Domain\DiscountRule;
@@ -24,6 +25,7 @@ final readonly class OrderPricing
         private DiscountRuleRepository $discountRules,
         private DiscountCalculator $calculator,
         private DesignCollectionRepository $collections,
+        private FormatRepository $formats,
     ) {
     }
 
@@ -64,8 +66,9 @@ final readonly class OrderPricing
     {
         $rules ??= $this->rules();
         $collections = array_any($rules, static fn (DiscountRule $rule): bool => $rule->filtersByCollection()) ? $this->collections->byProduct() : [];
+        $formats = array_any($rules, static fn (DiscountRule $rule): bool => $rule->filtersByFormat()) ? $this->formats->idsByProduct() : [];
         $basket = array_values(array_filter(array_map(
-            static fn (OrderedItem $ordered): ?BasketLine => BasketLine::of($ordered->item, $ordered->quantity, ($collections[(string) $ordered->item->productId] ?? null)?->id()),
+            static fn (OrderedItem $ordered): ?BasketLine => BasketLine::of($ordered->item, $ordered->quantity, ($collections[(string) $ordered->item->productId] ?? null)?->id(), $formats[(string) $ordered->item->productId] ?? null),
             $items,
         )));
 

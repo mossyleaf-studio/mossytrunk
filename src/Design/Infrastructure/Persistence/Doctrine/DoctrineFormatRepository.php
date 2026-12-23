@@ -6,6 +6,7 @@ namespace App\Design\Infrastructure\Persistence\Doctrine;
 
 use App\Design\Domain\Format;
 use App\Design\Domain\FormatRepository;
+use App\Design\Domain\Rendition;
 use App\Product\Domain\Category;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
 use Doctrine\ORM\EntityManagerInterface;
@@ -47,5 +48,21 @@ final readonly class DoctrineFormatRepository implements FormatRepository
     public function all(): array
     {
         return $this->scope->findBy(Format::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);
+    }
+
+    public function idsByProduct(): array
+    {
+        /** @var list<Rendition> $renditions */
+        $renditions = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('x')->from(Rendition::class, 'x')->join('x.design', 'd'), 'd')
+            ->andWhere('x.productId IS NOT NULL')
+            ->getQuery()
+            ->getResult();
+
+        $byProduct = [];
+        foreach ($renditions as $rendition) {
+            $byProduct[(string) $rendition->productId()] = $rendition->format()->id();
+        }
+
+        return $byProduct;
     }
 }

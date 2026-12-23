@@ -8,8 +8,6 @@ use App\Discount\Domain\Exception\DiscountExpired;
 use App\Discount\Domain\Exception\DiscountNotRunning;
 use App\Discount\Domain\Exception\DiscountNotValidOn;
 use App\Discount\Domain\Exception\EmptyDiscountName;
-use App\Discount\Domain\Exception\OnlyEligibleCategory;
-use App\Discount\Domain\Exception\OnlyEligibleCollection;
 use App\Discount\Domain\Exception\OnlyEligibleProduct;
 use App\Identity\Domain\Workspace;
 use App\Shared\Domain\AppliedDiscount;
@@ -24,6 +22,8 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\Table(name: 'discount_rule')]
 class DiscountRule
 {
+    use WithdrawsTargets;
+
     #[ORM\Id]
     #[ORM\Column(type: UlidType::NAME, unique: true)]
     private Ulid $id;
@@ -95,35 +95,6 @@ class DiscountRule
         if ($conditions->lacksAny()) {
             throw new OnlyEligibleProduct($this->name, $replacedName);
         }
-    }
-
-    public function withdrawProduct(Ulid $productId, string $productName): void
-    {
-        if ($this->upkeep()->onlyTargets(TargetKind::Product, $productId)) {
-            throw new OnlyEligibleProduct($this->name, $productName);
-        }
-        $this->upkeep()->withdraw(TargetKind::Product, $productId);
-    }
-
-    public function withdrawCategory(Ulid $categoryId, string $categoryName): void
-    {
-        if ($this->upkeep()->onlyTargets(TargetKind::Category, $categoryId)) {
-            throw new OnlyEligibleCategory($this->name, $categoryName);
-        }
-        $this->upkeep()->withdraw(TargetKind::Category, $categoryId);
-    }
-
-    public function withdrawCollection(Ulid $collectionId, string $collectionName): void
-    {
-        if ($this->upkeep()->onlyTargetsCollection($collectionId)) {
-            throw new OnlyEligibleCollection($this->name, $collectionName);
-        }
-        $this->upkeep()->withdrawCollection($collectionId);
-    }
-
-    public function filtersByCollection(): bool
-    {
-        return $this->upkeep()->filtersByCollection();
     }
 
     /**

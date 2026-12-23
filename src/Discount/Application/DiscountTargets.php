@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Discount\Application;
 
 use App\Design\Domain\DesignCollection;
+use App\Design\Domain\Format;
 use App\Discount\Domain\ConditionSpec;
 use App\Discount\Domain\TargetNames;
 use App\Discount\Domain\TargetSpec;
@@ -36,18 +37,32 @@ final class DiscountTargets
         );
     }
 
+    public static function format(Format $format, ?DesignCollection $collection = null): TargetSpec
+    {
+        return TargetSpec::format($format->id(), self::formatName($format), $collection?->id(), $collection?->name());
+    }
+
     public static function on(int $quantity, Product|Category $target, ?string $variant = null): ConditionSpec
     {
         return new ConditionSpec($quantity, [$target instanceof Product ? self::product($target, $variant) : self::category($target, $variant)]);
     }
 
-    public static function names(Product|Category|DesignCollection ...$subjects): TargetNames
+    public static function names(Product|Category|Format|DesignCollection ...$subjects): TargetNames
     {
         $names = [];
         foreach ($subjects as $subject) {
-            $names[(string) $subject->id()] = $subject instanceof Product ? $subject->displayName() : $subject->name();
+            $names[(string) $subject->id()] = match (true) {
+                $subject instanceof Product => $subject->displayName(),
+                $subject instanceof Format => self::formatName($subject),
+                default => $subject->name(),
+            };
         }
 
         return new TargetNames($names);
+    }
+
+    private static function formatName(Format $format): string
+    {
+        return TargetNames::label($format->category()->name(), null, $format->name());
     }
 }

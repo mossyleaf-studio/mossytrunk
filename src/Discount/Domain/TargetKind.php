@@ -8,4 +8,5 @@ enum TargetKind: string
 {
     case Product = 'product';
     case Category = 'category';
+    case Format = 'format';
 }

@@ -57,6 +57,7 @@ discount:
     empty_name: 'The discount name is required.'
     invalid_percentage: 'The discount percentage must be between 0 and 100%.'
     no_condition: 'Add at least one condition to the discount.'
+    only_eligible_format: 'The discount “{rule}” only applies to the format “{format}”: edit or delete it before deleting the format.'
     only_eligible_product: 'The discount “{rule}” only applies to “{product}”: edit or delete it before deleting the product.'
     validity_ends_before_start: 'The end of validity cannot come before its start.'
 event:

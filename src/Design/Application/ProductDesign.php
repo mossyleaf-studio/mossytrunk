@@ -14,6 +14,7 @@ final readonly class ProductDesign
         public string $name,
         public ?CollectionLabel $collection,
         public array $variants,
+        public ?string $formatId,
     ) {
     }
 }

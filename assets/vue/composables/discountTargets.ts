@@ -3,7 +3,7 @@ import type { Product } from '../types/product';
 import { describeAction } from './useRulePrice.ts';
 
 export interface DiscountTarget {
-    kind: 'category' | 'product';
+    kind: 'category' | 'format' | 'product';
     id: string;
     variant: string;
     collectionId: string;
@@ -23,6 +23,7 @@ export interface TargetCategory {
     archived: boolean;
     variants: string[];
     archivedVariants: string[];
+    formats?: { id: string; name: string }[];
 }
 
 export interface RuleAction {
@@ -48,11 +49,20 @@ export function pickTargets(targets: DiscountTarget[], keys: string[]): Discount
     return [...targets.filter((target) => wanted.has(targetKey(target))), ...added];
 }
 
-const categoryOf = (target: DiscountTarget, categories: TargetCategory[]) => categories.find((category) => category.id === target.id);
+export const formatsOf = (categories: TargetCategory[]) => categories.flatMap((category) => (category.formats ?? [])
+    .map((format) => ({ id: format.id, name: `${category.name} · ${format.name}`, category })));
+const categoryOf = (target: DiscountTarget, categories: TargetCategory[]) => (target.kind === 'format'
+    ? formatsOf(categories).find((format) => format.id === target.id)?.category
+    : categories.find((category) => category.id === target.id));
 const productOf = (target: DiscountTarget, products: Product[]) => products.find((product) => product.id === target.id);
 
 export function targetLabel(target: DiscountTarget, categories: TargetCategory[], products: Product[]): string {
-    const name = (target.kind === 'category' ? categoryOf(target, categories)?.name : productOf(target, products)?.displayName) ?? target.name ?? '';
+    const subject = {
+        category: () => categoryOf(target, categories)?.name,
+        format: () => formatsOf(categories).find((format) => format.id === target.id)?.name,
+        product: () => productOf(target, products)?.displayName,
+    }[target.kind];
+    const name = subject() ?? target.name ?? '';
     const collection = target.collectionId
         ? products.find((product) => product.collectionId === target.collectionId)?.collectionName ?? target.collectionName
         : null;
@@ -60,8 +70,10 @@ export function targetLabel(target: DiscountTarget, categories: TargetCategory[]
 }
 
 export function targetColor(target: DiscountTarget, categories: TargetCategory[], products: Product[]): string | null {
-    const categoryId = target.kind === 'category' ? target.id : productOf(target, products)?.categoryId;
-    return categories.find((category) => category.id === categoryId)?.color ?? null;
+    const category = target.kind === 'product'
+        ? categories.find((candidate) => candidate.id === productOf(target, products)?.categoryId)
+        : categoryOf(target, categories);
+    return category?.color ?? null;
 }
 
 export function precisionOf(target: DiscountTarget, categories: TargetCategory[], products: Product[]) {
@@ -71,10 +83,11 @@ export function precisionOf(target: DiscountTarget, categories: TargetCategory[]
         return { collections: [] as [string, string][], variants: [...new Set(variants)] };
     }
     const category = categoryOf(target, categories);
+    const held = (product: Product) => (target.kind === 'format' ? product.formatId : product.categoryId) === target.id;
     const collections = [...new Map(products
-        .filter((product) => product.categoryId === target.id && product.collectionId)
+        .filter((product) => held(product) && product.collectionId)
         .map((product): [string, string] => [product.collectionId as string, product.collectionName as string])).entries()];
-    const variants = (category?.variants ?? []).filter((variant) => variant === target.variant || !category?.archivedVariants.includes(variant));
+    const variants = target.kind === 'format' ? [] : (category?.variants ?? []).filter((variant) => variant === target.variant || !category?.archivedVariants.includes(variant));
     return { collections, variants };
 }
 
