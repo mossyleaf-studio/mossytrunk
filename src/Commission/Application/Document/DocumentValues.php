@@ -32,14 +32,14 @@ final readonly class DocumentValues
             'seller.paymentTerms' => $seller->paymentTerms() ?? '',
             ...$this->customer($data),
             'document.title' => $this->translator->trans('commission.document.'.$data->kind->value),
-            'document.number' => (string) $data->issued->number,
+            'document.number' => DocumentFormat::number($data->issued->number),
             'document.date' => DocumentFormat::date($data->issued->on),
             'commission.title' => $data->title,
             'commission.date' => DocumentFormat::date($data->saleDate),
             'total' => DocumentFormat::money(Money::sum(array_map(static fn (LineData $line): Money => $line->total, $data->lines))),
             'payment.date' => DocumentFormat::date($data->dueOn),
             'payment.latePenalties' => $invoice && null !== $data->business ? $this->translator->trans('commission.pdf.late_penalties', ['rate' => $seller->latePenaltyRate() ?? '']) : '',
-            'invoice.replaces' => null === $data->issued->replaces ? '' : $this->translator->trans('commission.pdf.replaces', ['number' => (string) $data->issued->replaces]),
+            'invoice.replaces' => null === $data->issued->replaces ? '' : $this->translator->trans('commission.pdf.replaces', ['number' => DocumentFormat::number($data->issued->replaces)]),
         ];
     }
 
@@ -50,6 +50,7 @@ final readonly class DocumentValues
     {
         return array_map(static fn (LineData $line): array => [
             'line.name' => $line->name,
+            'line.details' => DocumentFormat::bullets($line->details),
             'line.quantity' => (string) $line->quantity,
             'line.unitPrice' => DocumentFormat::money($line->unitPrice),
             'line.total' => DocumentFormat::money($line->total),
@@ -66,6 +67,8 @@ final readonly class DocumentValues
         return [
             'customer.name' => $data->customerName,
             'customer.address' => self::address($data->customerAddress),
+            'customer.contactName' => $business?->contactName() ?? $data->customerName,
+            'customer.contactDetails' => implode("\n", array_filter([$data->customerContact->email(), $data->customerContact->phone()])),
             'customer.siret' => $business?->siret() ?? '',
             'customer.vatNumber' => $business?->vatNumber() ?? '',
             'customer.identifiers' => null === $business ? '' : $this->identifiers($business),

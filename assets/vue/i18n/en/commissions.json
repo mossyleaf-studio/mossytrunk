@@ -70,6 +70,8 @@
     "lines": {
         "title": "Lines",
         "name": "Item",
+        "details": "Details",
+        "detailsHint": "One bullet per line on the quote and the invoice.",
         "quantity": "Quantity",
         "unitPrice": "Unit price",
         "total": "Total",

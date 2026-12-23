@@ -9,6 +9,8 @@ use PhpOffice\PhpWord\TemplateProcessor;
 
 final class DisposableTemplate extends TemplateProcessor
 {
+    private const string BLANK = "\u{E000}";
+
     public function cloneRow($search, $numberOfClones): void
     {
         $position = strpos($this->tempDocumentMainPart, static::ensureMacroCompleted($search));
@@ -30,6 +32,38 @@ final class DisposableTemplate extends TemplateProcessor
         }
 
         return max($starts);
+    }
+
+    /**
+     * @param list<array<string, string>> $lines
+     */
+    public function repeatRow(string $anchor, array $lines): void
+    {
+        $this->cloneRowAndSetValues($anchor, array_map(static fn (array $line): array => array_map(static fn (string $value): string => '' === $value ? self::BLANK : $value, $line), $lines));
+        $withoutBlankParagraphs = preg_replace_callback(
+            '#(?<=</w:p>)<w:p[ >](?:(?!</w:p>).)*</w:p>#s',
+            static fn (array $paragraph): string => self::BLANK === strip_tags($paragraph[0]) ? '' : $paragraph[0],
+            $this->tempDocumentMainPart,
+        );
+        $this->tempDocumentMainPart = str_replace(self::BLANK, '', (string) $withoutBlankParagraphs);
+    }
+
+    /**
+     * @param array<string, string> $values
+     */
+    public function fillValues(array $values): void
+    {
+        $lines = array_filter(array_map(static fn (string $value): array => explode("\n", $value), $values), static fn (array $lines): bool => \count($lines) > 1);
+        $counts = array_map(\count(...), $lines);
+        $this->tempDocumentMainPart = ColumnLines::spread($this->tempDocumentMainPart, $counts);
+        $this->tempDocumentHeaders = array_map(static fn (string $part): string => ColumnLines::spread($part, $counts), $this->tempDocumentHeaders);
+        $this->tempDocumentFooters = array_map(static fn (string $part): string => ColumnLines::spread($part, $counts), $this->tempDocumentFooters);
+        foreach ($lines as $name => $texts) {
+            foreach ($texts as $line => $text) {
+                $this->setValue($name.'#'.$line, $text);
+            }
+        }
+        $this->setValues($values);
     }
 
     public function dispose(): void

@@ -388,7 +388,7 @@ final class ConventionSeasonStory extends Story
         $portrait->markPaid(new \DateTimeImmutable('-30 days'), new \DateTimeImmutable());
         $this->entityManager->persist($portrait);
         $this->entityManager->persist(Commission::create($this->workspace, $bookshop, 'Affiches de la rentrée', new \DateTimeImmutable('-12 days'), null, [
-            new CommissionItem('Illustration originale', 1, Money::cents(25_000)),
+            new CommissionItem('Illustration originale', 1, Money::cents(25_000), "Trois esquisses au choix\nFichier prêt à imprimer"),
             new CommissionItem('Tirage A2', 10, Money::cents(1_200)),
             new CommissionItem('Croquis préparatoire', 1, Money::zero()),
         ]));

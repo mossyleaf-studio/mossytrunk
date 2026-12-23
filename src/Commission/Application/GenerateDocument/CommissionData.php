@@ -26,10 +26,11 @@ final class CommissionData
             $seller,
             $customer->name(),
             $customer->address(),
+            $customer->contact(),
             CustomerKind::Business === $customer->kind() ? $customer->business() : null,
             $commission->title(),
             $commission->date(),
-            array_map(static fn (CommissionLine $line): LineData => new LineData($line->name(), $line->quantity(), $line->unitPrice(), $line->total()), $commission->lines()),
+            array_map(static fn (CommissionLine $line): LineData => new LineData($line->name(), $line->details(), $line->quantity(), $line->unitPrice(), $line->total()), $commission->lines()),
         );
     }
 }

@@ -47,15 +47,32 @@ final class CommissionPdfApiTest extends WebTestCase
 
         $quote = self::download($client, "/api/commissions/$id/documents/quote");
         $invoice = self::download($client, "/api/commissions/$id/invoices/41");
-        self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename=invoice-41-portrait.pdf');
-        self::assertStringContainsString('Quote n° 1', $quote);
-        foreach (['Invoice n° 41', 'Lou Martin EI', '59000 Lille', 'SIRET : 12345678900012', 'Roux & <Fils>', '3 place Haute', 'Portrait 1', "Portrait $lines", 'art. L. 223', 'Virement à 30 jours'] as $text) {
+        self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename=invoice-0041-portrait.pdf');
+        self::assertStringContainsString('Quote n° 0001', $quote);
+        foreach (['Invoice n° 0041', 'Lou Martin EI', '59000 Lille', 'SIRET : 12345678900012', 'Roux & <Fils>', '3 place Haute', 'Portrait 1', "Portrait $lines", 'art. L. 223', 'Virement à 30 jours'] as $text) {
             self::assertStringContainsString($text, $invoice);
         }
         self::assertStringNotContainsString('${', $invoice);
         self::assertSame('business' === $kind, str_contains($invoice, '€40'));
         self::assertSame('business' === $kind, str_contains($invoice, 'FR12345678901'));
         self::assertSame([['number' => 41, 'issuedOn' => date('Y-m-d'), 'replaces' => null]], Json::array(self::commissionView($client, $id), 'invoices'));
+    }
+
+    #[TestWith(['business', "Contact : Alex Martin\nalex@example.test\n06 12 34 56 78"])]
+    #[TestWith(['private', "Contact : Roux\nalex@example.test\n06 12 34 56 78"])]
+    public function testAnInvoiceShowsTheContactAndTheDetailsOfALineAsBullets(string $kind, string $contact): void
+    {
+        $client = self::ready();
+        $client->jsonRequest('POST', '/api/customers', ['kind' => $kind, 'name' => 'Roux', 'contact' => ['email' => 'alex@example.test', 'phone' => '06 12 34 56 78'], 'address' => ['street' => '3 place Haute', 'postcode' => '59000', 'city' => 'Lille'], 'business' => ['contactName' => 'Alex Martin', 'siret' => '98765432100019', 'vatNumber' => 'FR12345678901']]);
+        $customer = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $client->jsonRequest('POST', '/api/commissions', ['customerId' => $customer, 'title' => 'Portrait', 'date' => '2026-03-02', 'lines' => [['name' => 'Portrait', 'details' => "Fond forêt\n\n - Vernis <mat>\n• Cadre", 'quantity' => 1, 'unitPrice' => 100]]]);
+        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+
+        self::generate($client, $id, 'invoice');
+
+        $invoice = self::download($client, "/api/commissions/$id/invoices/41");
+        self::assertStringContainsString("Portrait\n• Fond forêt\n• Vernis <mat>\n• Cadre\n", $invoice);
+        self::assertStringContainsString($contact, $invoice);
     }
 
     public function testAReplacementNamesTheInvoiceItReplacesAndBothStayUnchanged(): void
@@ -72,7 +89,7 @@ final class CommissionPdfApiTest extends WebTestCase
         self::generate($client, $id, 'invoice');
 
         self::assertSame($first, self::download($client, "/api/commissions/$id/invoices/41"));
-        self::assertStringContainsString('Cancels and replaces invoice no. 41', self::download($client, "/api/commissions/$id/invoices/42"));
+        self::assertStringContainsString('Cancels and replaces invoice no. 0041', self::download($client, "/api/commissions/$id/invoices/42"));
         self::assertSame([41, 42], array_column(Json::array(self::commissionView($client, $id), 'invoices'), 'number'));
     }
 
@@ -149,7 +166,7 @@ final class CommissionPdfApiTest extends WebTestCase
         self::generate($client, $id, 'quote');
         self::generate($client, $id, 'quote');
 
-        self::assertStringContainsString('Quote n° 2', self::download($client, "/api/commissions/$id/documents/quote"));
+        self::assertStringContainsString('Quote n° 0002', self::download($client, "/api/commissions/$id/documents/quote"));
         self::assertSame(['quote'], Json::array(self::commissionView($client, $id), 'documents'));
     }
 

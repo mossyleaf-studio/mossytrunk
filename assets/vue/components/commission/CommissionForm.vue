@@ -26,7 +26,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ saved: [title: string]; cancel: [] }>();
 
-const firstLines: DraftLine[] = props.commission?.lines.map(({ name, quantity, unitPrice }) => ({ name, quantity, unitPrice })) ?? [{ name: '', quantity: 1, unitPrice: null }];
+const firstLines: DraftLine[] = props.commission?.lines.map(({ name, details, quantity, unitPrice }) => ({ name, details: details ?? '', quantity, unitPrice })) ?? [{ name: '', details: '', quantity: 1, unitPrice: null }];
 const form = reactive({
     customerId: props.commission?.customer.id ?? '',
     title: props.commission?.title ?? '',
@@ -43,7 +43,7 @@ function payload(): CommissionPayload {
         title: form.title,
         date: form.date,
         note: form.note,
-        lines: form.lines.map(({ name, quantity, unitPrice }) => ({ name, quantity: quantity ?? 0, unitPrice })),
+        lines: form.lines.map(({ name, details, quantity, unitPrice }) => ({ name, details, quantity: quantity ?? 0, unitPrice })),
     };
 }
 

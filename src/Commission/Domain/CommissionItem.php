@@ -12,6 +12,7 @@ final readonly class CommissionItem
         public string $name,
         public int $quantity,
         public Money $unitPrice,
+        public ?string $details = null,
     ) {
     }
 }

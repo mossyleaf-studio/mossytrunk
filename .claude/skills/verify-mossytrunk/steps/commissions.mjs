@@ -144,6 +144,6 @@ export default async ({ page, shot, widths }) => {
     await toast(/Facture générée\./);
     await widths('commission-replaced');
     const invoice = page.waitForEvent('download');
-    await page.getByRole('link', { name: 'Télécharger la facture n° 1' }).click();
+    await page.getByRole('link', { name: 'Télécharger la facture n° 0001' }).click();
     console.log(`download: ${(await invoice).suggestedFilename()}`);
 };

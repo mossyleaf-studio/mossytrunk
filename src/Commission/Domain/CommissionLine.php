@@ -8,6 +8,8 @@ use App\Commission\Domain\Exception\EmptyCommissionLineName;
 use App\Commission\Domain\Exception\NegativeCommissionPrice;
 use App\Commission\Domain\Exception\NonPositiveCommissionQuantity;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\OptionalText;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -26,6 +28,9 @@ class CommissionLine
 
     #[ORM\Column(length: 255)]
     private string $name;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $details;
 
     #[ORM\Column]
     private int $quantity;
@@ -52,6 +57,7 @@ class CommissionLine
         $this->id = new Ulid();
         $this->commission = $commission;
         $this->name = $name;
+        $this->details = OptionalText::of($item->details);
         $this->quantity = $item->quantity;
         $this->unitPrice = $item->unitPrice;
         $this->position = $position;
@@ -60,6 +66,11 @@ class CommissionLine
     public function name(): string
     {
         return $this->name;
+    }
+
+    public function details(): ?string
+    {
+        return $this->details;
     }
 
     public function quantity(): int

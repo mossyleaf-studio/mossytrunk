@@ -8,6 +8,7 @@ use App\Shared\Domain\BusinessTime;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -30,13 +31,14 @@ final class CommissionApiTest extends WebTestCase
         self::assertSame(9_000, Json::at($created, 'total'));
 
         $client->jsonRequest('PUT', "/api/commissions/$id", ['customerId' => $customer, 'title' => 'Fresque', 'date' => '2026-03-03', 'lines' => [
-            ['name' => 'Fresque', 'quantity' => 1, 'unitPrice' => 20_000],
-            ['name' => 'Cadre', 'quantity' => 3, 'unitPrice' => 1_000],
+            ['name' => 'Fresque', 'details' => " Fond forêt\nVernis mat ", 'quantity' => 1, 'unitPrice' => 20_000],
+            ['name' => 'Cadre', 'details' => ' ', 'quantity' => 3, 'unitPrice' => 1_000],
         ]]);
         self::assertResponseIsSuccessful();
         $client->jsonRequest('GET', "/api/commissions/$id");
         $commission = self::body($client);
         self::assertSame(['Fresque', 'Cadre'], array_column(Json::array($commission, 'lines'), 'name'));
+        self::assertSame(["Fond forêt\nVernis mat", null], array_column(Json::array($commission, 'lines'), 'details'));
         self::assertSame(23_000, Json::at($commission, 'total'));
         self::assertNull(Json::at($commission, 'note'));
 
@@ -93,6 +95,17 @@ final class CommissionApiTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame(['lines[0].name', 'lines[0].quantity', 'lines[0].unitPrice'], array_column(Json::array(self::body($client), 'violations'), 'propertyPath'));
+    }
+
+    #[TestWith([2_000, 201])]
+    #[TestWith([2_001, 422])]
+    public function testTheDetailsOfALineHoldAtMost2000Characters(int $length, int $status): void
+    {
+        $client = self::signedInClient();
+
+        $client->jsonRequest('POST', '/api/commissions', ['customerId' => self::customer($client), 'title' => 'Portrait', 'date' => '2026-03-02', 'lines' => [['name' => 'Portrait', 'details' => str_repeat('é', $length), 'quantity' => 1, 'unitPrice' => 100]]]);
+
+        self::assertResponseStatusCodeSame($status);
     }
 
     #[IgnoreDeprecations]
