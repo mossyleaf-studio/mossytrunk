@@ -176,11 +176,15 @@ export default async ({ page, shot }) => {
 
     await step('commissions', async () => {
         await visit('commissions', '/commissions', 'Commissions');
-        await dialog('commissions-add', button('Ajouter un client'), 'Ajouter un client');
         await dialog('commissions-new', button('Nouvelle commission'), 'Nouvelle commission');
         await page.getByRole('link', { name: 'Portrait de famille' }).click();
         await page.getByRole('heading', { name: 'Portrait de famille' }).waitFor();
         await shot('commission-detail');
+    });
+
+    await step('customers', async () => {
+        await visit('customers', '/customers', 'Clients');
+        await dialog('customers-add', button('Ajouter un client'), 'Ajouter un client');
     });
 
     await step('designs', async () => {
