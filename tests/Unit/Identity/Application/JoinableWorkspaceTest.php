@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Identity\Application;
 
 use App\Identity\Application\SignIn\JoinableWorkspace;
-use App\Identity\Application\SignIn\SignIn;
 use App\Identity\Application\Workspace\WorkspaceOpening;
 use App\Identity\Domain\Exception\WorkspaceNameTaken;
 use App\Identity\Domain\WorkspaceRepository;
@@ -13,6 +12,7 @@ use App\Reference\Domain\ReferenceFormatRepository;
 use App\Sales\Domain\SalesChannelRepository;
 use App\Shared\Application\AtomicChange;
 use App\Shared\Application\Translator;
+use Mossyleaf\SignIn\Application\SignIn;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 

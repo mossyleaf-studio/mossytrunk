@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\Presentation\Api;
+namespace Mossyleaf\SignIn\Presentation;
 
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -24,7 +25,7 @@ final readonly class SameOriginGuard
         $request = $event->getRequest();
 
         if (!$event->isMainRequest()
-            || !str_starts_with($request->getPathInfo(), '/api/')
+            || 1 !== preg_match('#^/(?:beta/)?api/#', rawurldecode($request->getPathInfo()))
             || \in_array($request->getMethod(), self::SAFE_METHODS, true)) {
             return;
         }
@@ -37,7 +38,11 @@ final readonly class SameOriginGuard
             : null === $origin || $origin === $request->getSchemeAndHttpHost();
 
         if (!$sameOrigin) {
-            $event->setResponse(new ProblemResponse($this->translator->trans('problem.cross_origin.title'), Response::HTTP_FORBIDDEN, $this->translator->trans('problem.cross_origin.detail')));
+            $event->setResponse(new JsonResponse([
+                'title' => $this->translator->trans('problem.cross_origin.title'),
+                'status' => Response::HTTP_FORBIDDEN,
+                'detail' => $this->translator->trans('problem.cross_origin.detail'),
+            ], Response::HTTP_FORBIDDEN, ['Content-Type' => 'application/problem+json']));
         }
     }
 }
