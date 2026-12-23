@@ -40,7 +40,6 @@ final readonly class SyncAttempt
 
             return true;
         } catch (MossyDewLinkGone) {
-            return false;
         } catch (MossyDewFailure $failure) {
             $this->failed($linkId, $failure->kind());
         } catch (\Throwable $error) {

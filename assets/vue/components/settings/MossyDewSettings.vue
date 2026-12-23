@@ -59,6 +59,7 @@ onMounted(() => mossyDew.load());
             </div>
             <FormField v-else as="group" :label="t('settings.mossydew.project')" :hint="t('settings.mossydew.projectHint')">
                 <BaseSelect
+                    :key="String(projects === null)"
                     :model-value="link.projectId ?? ''"
                     :options="options"
                     :aria-label="t('settings.mossydew.project')"

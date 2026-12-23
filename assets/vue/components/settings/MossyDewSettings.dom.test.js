@@ -62,6 +62,18 @@ describe('MossyDewSettings', () => {
         expect(select.disabled).toBe(true);
     });
 
+    it('names the chosen project once the projects have arrived', async () => {
+        let arrive;
+        await mount({ linked: true, projectId: 'p1' }, new Promise((resolve) => { arrive = resolve; }));
+
+        arrive([{ id: 'p1', name: 'Atelier', color: '#000000' }]);
+        await settle();
+
+        const select = host.querySelector('[role="combobox"]');
+        expect(select.textContent).toContain('Atelier');
+        expect(select.disabled).toBe(false);
+    });
+
     it('asks for a project to be created when MossyDew has none', async () => {
         await mount({ linked: true });
 
