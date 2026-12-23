@@ -134,6 +134,7 @@
             "removed": "Invoice deleted.",
             "generate": "Generate the invoice",
             "generateMessage": "An issued invoice takes a number for good: it can no longer be changed or deleted.",
+            "issuedOn": "Invoice date",
             "generated": "Invoice generated."
         },
         "issued": {

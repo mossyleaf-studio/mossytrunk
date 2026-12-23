@@ -8,6 +8,8 @@ use App\Commission\Domain\Commission;
 use App\Commission\Domain\CommissionDocumentRepository;
 use App\Commission\Domain\DocumentKind;
 use App\Commission\Domain\DocumentSettings;
+use App\Commission\Domain\Exception\IssueDayBeforeLastInvoice;
+use App\Commission\Domain\Exception\IssueDayInTheFuture;
 use App\Commission\Domain\Exception\PaidInvoiceNotReplaceable;
 use App\Commission\Domain\IssuedNumber;
 use App\Shared\Domain\BusinessTime;
@@ -21,11 +23,26 @@ final readonly class DocumentIssuer
     ) {
     }
 
-    public function issue(Commission $commission, DocumentKind $kind, DocumentSettings $settings): IssuedNumber
+    public function issue(Commission $commission, DocumentKind $kind, DocumentSettings $settings, ?\DateTimeImmutable $day = null): IssuedNumber
     {
         $replaces = DocumentKind::Invoice === $kind ? $this->replacedBy($commission) : null;
 
-        return new IssuedNumber($settings->takeNumber($kind), new \DateTimeImmutable(BusinessTime::day($this->clock->now())), $replaces);
+        return new IssuedNumber($settings->takeNumber($kind), $this->dayOf($kind, $day), $replaces);
+    }
+
+    private function dayOf(DocumentKind $kind, ?\DateTimeImmutable $chosen): \DateTimeImmutable
+    {
+        $today = BusinessTime::midnightOf($this->clock->now());
+        $day = $chosen ?? $today;
+        if ($day > $today) {
+            throw new IssueDayInTheFuture();
+        }
+        $last = DocumentKind::Invoice === $kind ? $this->documents->lastInvoiceDay() : null;
+        if (null !== $last && $day < $last) {
+            throw new IssueDayBeforeLastInvoice($last);
+        }
+
+        return $day;
     }
 
     private function replacedBy(Commission $commission): ?int

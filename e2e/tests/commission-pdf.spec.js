@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { fillDate } from './support/date.js';
 import { closeToast } from './support/toast.js';
 import { unique } from './support/unique.js';
 
@@ -14,8 +15,9 @@ test('a commission gets its invoice from the template, then a replacement', asyn
 
     await page.goto(`/commissions/${id}`);
     await page.getByRole('button', { name: 'Générer la facture' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Générer la facture' }).click();
-    await closeToast(page, 'Votre nom manque : renseignez-le dans Paramètres › Devis et factures.');
+    const invoice = page.getByRole('dialog', { name: 'Générer la facture' });
+    await invoice.getByRole('button', { name: 'Générer la facture' }).click();
+    await expect(invoice.getByText('Votre nom manque : renseignez-le dans Paramètres › Devis et factures.')).toBeVisible();
 
     await page.goto('/settings');
     await page.getByLabel('Fichier Word de la facture').setInputFiles(template);
@@ -34,10 +36,12 @@ test('a commission gets its invoice from the template, then a replacement', asyn
 
     await page.goto(`/commissions/${id}`);
     await page.getByRole('button', { name: 'Générer la facture' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Générer la facture' }).click();
+    await fillDate(invoice.getByRole('group', { name: 'Date de la facture' }).first(), '2026-03-13');
+    await invoice.getByRole('button', { name: 'Générer la facture' }).click();
     await closeToast(page, 'Facture générée.');
+    await expect(page.getByText('13 mars 2026')).toBeVisible();
     await page.getByRole('button', { name: 'Remplacer la facture émise' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Remplacer la facture émise' }).click();
+    await page.getByRole('dialog', { name: 'Remplacer la facture émise' }).getByRole('button', { name: 'Remplacer la facture émise' }).click();
     await closeToast(page, 'Facture générée.');
 
     await expect(page.getByText('remplace la n° 0007')).toBeVisible();

@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import BaseButton from '../ui/BaseButton.vue';
+import BaseDatePicker from '../ui/BaseDatePicker.vue';
+import FormActions from '../ui/FormActions.vue';
+import FormErrors from '../ui/FormErrors.vue';
+import FormField from '../ui/FormField.vue';
+import { localDay } from '../../composables/useDate.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+
+const { t } = useI18n();
+
+const props = defineProps<{ action: string; message: string; submit: (issuedOn: string) => Promise<unknown> }>();
+const emit = defineEmits<{ saved: []; cancel: [] }>();
+
+const form = reactive({ issuedOn: localDay() });
+const { saving, errors, run } = useFormSubmit();
+useFormDirty(ref(false), () => form);
+
+async function onSubmit() {
+    await run(async () => {
+        await props.submit(form.issuedOn);
+        emit('saved');
+    });
+}
+</script>
+
+<template>
+    <form class="invoice-form" novalidate @submit.prevent="onSubmit">
+        <fieldset class="form-lock" :disabled="saving">
+            <FormErrors :errors="errors" />
+            <p class="invoice-form__message">{{ message }}</p>
+            <FormField as="group" :label="t('commissions.documents.invoice.issuedOn')" :error="errors.issuedOn">
+                <BaseDatePicker v-model="form.issuedOn" />
+            </FormField>
+            <FormActions sticky>
+                <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ action }}</BaseButton>
+            </FormActions>
+        </fieldset>
+    </form>
+</template>
+
+<style scoped>
+.invoice-form { display: flex; flex-direction: column; gap: var(--space-5); }
+.invoice-form__message { margin: 0; }
+</style>

@@ -24,5 +24,7 @@ interface CommissionDocumentRepository
      */
     public function issuedInvoices(Ulid $commissionId): array;
 
+    public function lastInvoiceDay(): ?\DateTimeImmutable;
+
     public function remove(CommissionDocument $document): void;
 }

@@ -7,6 +7,7 @@ namespace App\Commission\Infrastructure\Persistence\Doctrine;
 use App\Commission\Domain\CommissionDocument;
 use App\Commission\Domain\CommissionDocumentRepository;
 use App\Commission\Domain\DocumentKind;
+use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
 use Doctrine\ORM\EntityManagerInterface;
@@ -73,6 +74,18 @@ final readonly class DoctrineCommissionDocumentRepository implements CommissionD
         return $invoices;
     }
 
+    public function lastInvoiceDay(): ?\DateTimeImmutable
+    {
+        $day = $this->ofWorkspace()
+            ->select('MAX(d.issuedOn)')
+            ->andWhere('d.kind = :kind')
+            ->setParameter('kind', DocumentKind::Invoice->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return \is_string($day) ? BusinessTime::at($day) : null;
+    }
+
     public function remove(CommissionDocument $document): void
     {
         $this->entityManager->remove($document);
@@ -80,8 +93,13 @@ final readonly class DoctrineCommissionDocumentRepository implements CommissionD
 
     private function ofCommission(Ulid $commissionId): QueryBuilder
     {
-        return $this->scope->restrict($this->entityManager->createQueryBuilder()->from(CommissionDocument::class, 'd')->join('d.commission', 'c'), 'c')
+        return $this->ofWorkspace()
             ->andWhere('c.id = :commission')
             ->setParameter('commission', $commissionId, UlidType::NAME);
+    }
+
+    private function ofWorkspace(): QueryBuilder
+    {
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->from(CommissionDocument::class, 'd')->join('d.commission', 'c'), 'c');
     }
 }

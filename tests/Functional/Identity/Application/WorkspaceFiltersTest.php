@@ -110,6 +110,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineCommissionDocumentRepository::get' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionDocumentRepository::class)->get(self::ulid($w('commission')), DocumentKind::Quote)];
         yield 'DoctrineCommissionDocumentRepository::kindsOf' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionDocumentRepository::class)->kindsOf(self::ulid($w('commission')))];
         yield 'DoctrineCommissionDocumentRepository::issuedInvoices' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionDocumentRepository::class)->issuedInvoices(self::ulid($w('invoiced')))];
+        yield 'DoctrineCommissionDocumentRepository::lastInvoiceDay' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCommissionDocumentRepository::class)->lastInvoiceDay()];
         yield 'DoctrineDocumentSettingsRepository::current' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineDocumentSettingsRepository::class)->current()];
         yield 'DoctrineDocumentTemplateRepository::find' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineDocumentTemplateRepository::class)->find(DocumentKind::Invoice)];
         yield 'DoctrineCommissionSummaries::list' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCommissionSummaries::class)->list()];

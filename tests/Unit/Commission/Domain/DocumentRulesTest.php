@@ -23,12 +23,15 @@ use App\Commission\Domain\Exception\InvalidFirstInvoiceNumber;
 use App\Commission\Domain\Exception\InvalidPaymentDays;
 use App\Commission\Domain\Exception\InvoicedCommissionNotDeletable;
 use App\Commission\Domain\Exception\InvoiceNumberingStarted;
+use App\Commission\Domain\Exception\IssueDayBeforeLastInvoice;
+use App\Commission\Domain\Exception\IssueDayInTheFuture;
 use App\Commission\Domain\Exception\IssuedInvoiceImmutable;
 use App\Commission\Domain\Exception\MissingDocumentDetail;
 use App\Commission\Domain\Exception\PaidInvoiceNotReplaceable;
 use App\Commission\Domain\IssuedNumber;
 use App\Commission\Domain\SellerDetails;
 use App\Identity\Domain\Workspace;
+use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Money;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -87,6 +90,43 @@ final class DocumentRulesTest extends TestCase
         $this->expectException(PaidInvoiceNotReplaceable::class);
 
         (new DocumentIssuer($documents, new MockClock()))->issue($commission, DocumentKind::Invoice, DocumentSettings::of(Workspace::create('Atelier', new \DateTimeImmutable())));
+    }
+
+    #[TestWith([null, '2026-03-10'])]
+    #[TestWith(['2026-03-10', '2026-03-10'])]
+    #[TestWith(['2026-03-05', '2026-03-05'])]
+    public function testAnInvoiceIsDatedTodayOrTheChosenDayFromTheLastInvoiceOn(?string $chosen, string $day): void
+    {
+        self::assertSame($day, $this->issuedOn(DocumentKind::Invoice, $chosen)->format('Y-m-d'));
+    }
+
+    public function testAnInvoiceIsNotDatedInTheFuture(): void
+    {
+        $this->expectException(IssueDayInTheFuture::class);
+
+        $this->issuedOn(DocumentKind::Invoice, '2026-03-11');
+    }
+
+    public function testAnInvoiceIsNotDatedBeforeTheLastOne(): void
+    {
+        $this->expectExceptionObject(new IssueDayBeforeLastInvoice(BusinessTime::at('2026-03-05')));
+
+        $this->issuedOn(DocumentKind::Invoice, '2026-03-04');
+    }
+
+    public function testAQuoteDoesNotFollowTheDatesOfTheInvoices(): void
+    {
+        self::assertSame('2026-03-04', $this->issuedOn(DocumentKind::Quote, '2026-03-04')->format('Y-m-d'));
+    }
+
+    private function issuedOn(DocumentKind $kind, ?string $chosen): \DateTimeImmutable
+    {
+        $documents = $this->createStub(CommissionDocumentRepository::class);
+        $documents->method('lastInvoiceDay')->willReturn(BusinessTime::at('2026-03-05'));
+
+        return (new DocumentIssuer($documents, new MockClock('2026-03-09 23:30:00 UTC')))
+            ->issue(self::commission(), $kind, DocumentSettings::of(Workspace::create('Atelier', new \DateTimeImmutable())), null === $chosen ? null : BusinessTime::at($chosen))
+            ->on;
     }
 
     private static function commission(): Commission

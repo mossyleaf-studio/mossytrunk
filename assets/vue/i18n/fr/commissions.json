@@ -134,6 +134,7 @@
             "removed": "Facture supprimée.",
             "generate": "Générer la facture",
             "generateMessage": "Une facture émise prend un numéro définitif : elle ne peut plus être modifiée ni supprimée.",
+            "issuedOn": "Date de la facture",
             "generated": "Facture générée."
         },
         "issued": {
