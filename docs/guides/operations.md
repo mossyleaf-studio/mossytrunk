@@ -12,7 +12,7 @@ Quotes and invoices need the `gotenberg` service for their PDF: `make up` does n
 
 ## Known vulnerabilities
 
-A new vulnerability in a locked dependency (Composer or npm) shows up as a Dependabot alert: in the repository's Security tab, and by email to those whose GitHub notification settings ask for them. Alerts are on for mossytrunk, mossydew, website and mossy-meal; the pull requests Dependabot can open to fix an alert are off. Each real alert gets a ticket in its repo.
+A new vulnerability in a locked dependency (Composer or npm) shows up as a Dependabot alert when GitHub's advisory database has it: in the repository's Security tab, and by email to those whose GitHub notification settings ask for them. Alerts are on for mossytrunk, mossydew, website and mossy-meal; the pull requests Dependabot can open to fix an alert are off. Each real alert gets a ticket in its repo. Some Composer advisories are only in Packagist's database (the Twig ones of 21 December 2026): `make audit-php` finds those, and a pull request runs it only when `composer.lock` changes (#547).
 
 ```bash
 gh api repos/<owner>/<repo>/vulnerability-alerts -i                # 204 = alerts are on
@@ -27,9 +27,20 @@ GitHub Actions has one workflow per event, synced with the other apps from `~/Si
 
 | `.github/workflows/` | Runs on | Does |
 |---|---|---|
-| `pr.yml` | pull request, or by hand | the full suite (`make ci` runs the same locally in one go), then `gate`, which sums every job's result |
-| `main.yml` | push to `main` | fills the caches the other two read: the dev image and the dependencies (`warm`), the `prod` image built without being pushed (`image`) |
+| `pr.yml` | pull request, or by hand | the checks the change needs, one job per tool, in two stages (below), then `gate`, which sums every job's result: a skipped job counts as passed, a failed or cancelled one does not (`make ci` runs everything locally in one go) |
+| `main.yml` | push to `main` | fills the caches the other two read: the dev image, vendor and node_modules (`warm`), the `prod` image built without being pushed (`image`) |
 | `release.yml` | `v*` tag | builds the `prod` image and pushes it by digest, tags it on Docker Hub (`publish`: `docker.io/injust/mossytrunk:<tag>` + `:latest`, public), then publishes the tag's changelog as its GitHub release (`release-notes`: git-cliff with the synced `cliff.toml`, Angular sections Features, Bug Fixes, Performance Improvements… built from the conventional PR titles since the previous `v*` tag) |
+
+A pull request runs only the tools that read what it changed:
+
+| Stage | Jobs |
+|---|---|
+| Always | `Attribution`, `House rules` |
+| `Prepare` | `bin/ci_plan.py` reads the changed files and the app's `CHECKS` (`make -s print-CHECKS`) and picks the jobs; the dev image and the dependencies are built here, once, when the cache does not have them |
+| `lint` | PHP-CS-Fixer, PHPStan, Deptrac (PHP), ESLint and typecheck (JS, TS, Vue), PHP audit (`composer.lock`), JS audit (`package-lock.json`) |
+| `test` and `e2e`, once linting has passed | PHPUnit with the CRAP limits (its coverage is kept as the `coverage` artifact), Vitest, e2e in 3 shards |
+
+Documentation only (`docs/`, `*.md`, `.claude/`) runs the first line. A file no tool is known to read (`Makefile`, `Dockerfile`, `compose.yaml`, a workflow, a new kind of file) runs everything. When a tool starts reading files outside its usual folders (a PHP test that opens a file of `assets/`), declare them in `rules.json`, `"ci": {"crap": ["assets/vue/i18n/*"]}`, or a pull request that changes them skips it. `python3 bin/ci_plan.py origin/main` prints what a branch would run.
 
 `main.yml` and `release.yml` share the image build (`.github/actions/prod-image`) and the Docker Hub login (`.github/actions/docker-hub`, with the `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` repository secrets). `main` only takes pull requests (ruleset: no direct push, squash merge only, `gate` must pass).
 
