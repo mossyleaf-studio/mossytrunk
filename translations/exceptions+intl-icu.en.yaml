@@ -196,7 +196,6 @@ commission:
     paid_invoice_not_replaceable: 'This commission is paid: its invoice cannot be replaced. A paid invoice is corrected by a credit note.'
     no_template: '{kind, select, quote {No quote template yet: add one under Settings › Quotes and invoices.} other {No invoice template yet: add one under Settings › Quotes and invoices.}}'
     unknown_placeholder: 'The placeholder “{name}” does not exist.'
-    missing_placeholder: 'The template lacks the placeholder “{name}”.'
     template_not_word: 'This file is not a Word document (.docx).'
     template_macros: 'A Word document with macros is refused.'
     template_too_large: 'This document is too large once unpacked.'
