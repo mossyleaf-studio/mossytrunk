@@ -44,7 +44,7 @@ final readonly class RenameProductsVariant
      */
     private function follow(Category $category, array $renamedIds, string $from, string $to): void
     {
-        if (!VariantLabel::same($from, $to)) {
+        if (!VariantLabel::same($from, $to) && null !== VariantLabel::find($category->variants(), $from)) {
             $category->unarchiveVariants([$to]);
         }
         $keptElsewhere = array_any($this->products->ofCategory($category), static fn (Product $product): bool => !\in_array((string) $product->id(), $renamedIds, true) && null !== $product->variantNamed($from));

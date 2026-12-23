@@ -22,6 +22,7 @@ use App\Product\Application\ListProducts\ProductView;
 use App\Product\Application\UpdateCategory\UpdateCategoryHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
+use App\Product\Application\Variants\RenameCategoryVariantHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -66,6 +67,18 @@ final class CategoryArchivedDesignVariantsTest extends KernelTestCase
         $this->clear();
 
         self::assertSame(['or'], $this->product('Print Renard')->activeVariants);
+    }
+
+    public function testRenamingAnArchivedCategoryVariantADesignDeclaresKeepsItArchived(): void
+    {
+        $this->validated('Renard', ['Vert', 'Rouge'], [$this->print]);
+        $this->archiveInCategory(['Vert']);
+
+        self::getContainer()->get(RenameCategoryVariantHandler::class)($this->printCategory, 'Vert', 'Olive');
+        $this->clear();
+
+        self::assertSame(['Olive'], $this->categoryArchived('Print'));
+        self::assertSame(['Rouge'], $this->product('Print Renard')->activeVariants);
     }
 
     public function testAVariantTypedOnAProductIsNoLongerArchivedInItsCategory(): void
