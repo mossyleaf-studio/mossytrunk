@@ -23,6 +23,12 @@ class GateTest(unittest.TestCase):
         self.assertEqual(["e2e", "PLAYWRIGHT_ARGS=tests/orders.spec.js tests/stock.spec.js"], goals["e2e"])
         self.assertNotIn("e2e", self.goals("e2e/tests/support/api.js"))
 
+    def test_only_the_changed_journeys_are_replayed(self):
+        steps = ".claude/skills/verify-mossytrunk/steps/"
+        goals = self.goals(steps + "designs.mjs", steps + "orders.mjs", ".claude/skills/verify-mossytrunk/drive.mjs", "src/Design/Domain/Design.php")
+        self.assertEqual(["journeys", "JOURNEYS=%sdesigns.mjs %sorders.mjs" % (steps, steps)], goals["journeys"])
+        self.assertNotIn("journeys", self.goals("src/Design/Domain/Design.php"))
+
     def test_the_stock_and_order_promises_run_when_their_code_changed(self):
         for path in ("src/Stock/Domain/StockItem.php", "migrations/Version1.php", "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php"):
             self.assertIn("invariants", self.goals(path))

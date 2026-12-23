@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import check
 
+JOURNEYS = ".claude/skills/verify-mossytrunk/steps/"
 INVARIANTS = (
     "src/Stock/Domain/",
     "src/Stock/Application/",
@@ -25,6 +26,9 @@ def steps(changed, checks):
     specs = [path[len("e2e/"):] for path in changed if path.startswith("e2e/tests/") and path.endswith(".spec.js")]
     if specs:
         goals["e2e"] = ["e2e", "PLAYWRIGHT_ARGS=" + " ".join(specs)]
+    journeys = [path for path in changed if path.startswith(JOURNEYS)]
+    if journeys:
+        goals["journeys"] = ["journeys", "JOURNEYS=" + " ".join(journeys)]
     if any(path.startswith(INVARIANTS) for path in changed):
         goals["invariants"] = ["invariants"]
     return [(name, ["make", *goal]) for name, goal in goals.items()]

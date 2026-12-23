@@ -37,6 +37,7 @@ After a fix, `make check BASE=<commit>` looks only at what changed since that co
 - every check of `make qa`, whatever changed;
 - the mutants of the changed lines, on the coverage PHPUnit has just written (`FILES` narrows them);
 - the Playwright specs the branch changed; the pull request runs the others;
+- the journey scripts the branch changed (`.claude/skills/verify-mossytrunk/steps/`), each on fresh fixtures: a script whose step fails is red. Update the script of a feature in the pull request that changes its screens, and `make journeys JOURNEYS=<steps file>` replays one alone. The screenshots are in `.claude/verify-evidence`;
 - the promises of the `verify-mossytrunk-invariants` skill, when the stock, order, purchase or discount code they cover, a migration, a lock or a transaction changed.
 
 A failure does not stop the other steps, so one run names everything to fix: each step prints one line, a failed one adds its last 80 lines, and the whole output of each is in `var/check/<step>.log`. `BASE=<commit>` compares with another commit than `origin/main`. It takes about two minutes, and three and a half for a change of 3,400 lines.
@@ -79,6 +80,6 @@ catalogue with variants, supplies (sleeves on every market order, envelopes and 
 
 A pull request runs only the tools that read what it changed, linting first, then PHPUnit, Vitest and e2e ([the stages](operations.md#production-image-ci-and-exception-tracking)); `make qa` always runs everything. It runs on a copy of the checkout: `bin/qa-source` puts the files git does not ignore, `vendor` and `node_modules` in a Docker volume of a compose project of its own (`<folder>-qa`, with its own databases, stopped at the end, removed in a worktree), because PHP and webpack read a macOS bind mount about four times slower. So an edit made during the gate is not tested, the dev stack is untouched, and `make install` comes first when `vendor` is stale. The first run, and the first after a dependency change, also copies the dependencies and fills the webpack cache. A failed run leaves its Playwright report in `e2e/playwright-report`; Playwright keeps traces in CI only, so replay a failure with `make e2e PLAYWRIGHT_ARGS="<spec> --trace on"`. A test that starts reading files outside the usual folders of its tool declares them under `ci` in `rules.json`.
 
-- **See each new or changed test fail**: break the behaviour it names, run it, restore. A locator or pattern that can never match, or a check loosened until it passes, proves nothing.
+- **See each new or changed test fail**. For PHP in `src`, Infection does it in `make gate`, on every changed line: never break the code by hand or with a script of your own. For what it does not mutate (JavaScript, Vue, a migration, a browser test), break the behaviour the test names, run it, restore. A locator or pattern that can never match, or a check loosened until it passes, proves nothing.
 - **Test the code, not its fake**: the assertion must go through a class the application uses in production.
 - **Run the Playwright specs of every screen you changed**, also those you did not edit.
