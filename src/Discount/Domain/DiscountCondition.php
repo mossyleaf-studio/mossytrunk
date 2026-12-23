@@ -57,9 +57,9 @@ class DiscountCondition
         }
     }
 
-    public function matches(Ulid $productId, Ulid $typeId, ?string $variant, ?Ulid $collectionId = null): bool
+    public function matches(Ulid $productId, Ulid $categoryId, ?string $variant, ?Ulid $collectionId = null): bool
     {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->matches($productId, $typeId, $variant, $collectionId));
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->matches($productId, $categoryId, $variant, $collectionId));
     }
 
     public function has(TargetKind $kind, Ulid $id, ?string $variant, ?Ulid $collectionId = null): bool
@@ -134,10 +134,10 @@ class DiscountCondition
     /**
      * @param list<Ulid> $productIds
      */
-    public function renameVariant(Ulid $typeId, array $productIds, string $from, string $to): void
+    public function renameVariant(Ulid $categoryId, array $productIds, string $from, string $to): void
     {
         foreach ($this->targets as $target) {
-            if ($target->concerns($typeId, $productIds)) {
+            if ($target->concerns($categoryId, $productIds)) {
                 $target->renameVariant($from, $to);
             }
         }
@@ -146,9 +146,9 @@ class DiscountCondition
     /**
      * @param list<Ulid> $productIds
      */
-    public function usesVariant(Ulid $typeId, array $productIds, string $variant): bool
+    public function usesVariant(Ulid $categoryId, array $productIds, string $variant): bool
     {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->concerns($typeId, $productIds) && VariantLabel::same($target->variant(), $variant));
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->concerns($categoryId, $productIds) && VariantLabel::same($target->variant(), $variant));
     }
 
     public function name(TargetNames $names): string

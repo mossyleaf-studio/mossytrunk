@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Product\Infrastructure\Persistence\Doctrine;
 
+use App\Product\Domain\Category;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductKind;
 use App\Product\Domain\ProductRepository;
-use App\Product\Domain\ProductType;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
 use Doctrine\DBAL\ArrayParameterType;
@@ -65,9 +65,9 @@ final readonly class DoctrineProductRepository implements ProductRepository
         return $this->scope->findOneBy(Product::class, ['reference' => $reference]);
     }
 
-    public function ofType(ProductType $type): array
+    public function ofType(Category $category): array
     {
-        return $this->scope->findBy(Product::class, ['type' => $type]);
+        return $this->scope->findBy(Product::class, ['category' => $category]);
     }
 
     public function findByIds(array $ids): array
@@ -77,7 +77,7 @@ final readonly class DoctrineProductRepository implements ProductRepository
         }
 
         $products = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('p', 't')->from(Product::class, 'p'), 'p')
-            ->leftJoin('p.type', 't')
+            ->leftJoin('p.category', 't')
             ->andWhere('p.id IN (:ids)')
             ->setParameter('ids', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $ids), ArrayParameterType::STRING)
             ->getQuery()
@@ -131,7 +131,7 @@ final readonly class DoctrineProductRepository implements ProductRepository
     private function allQuery(): QueryBuilder
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('p', 't', 'cp')->from(Product::class, 'p'), 'p')
-            ->leftJoin('p.type', 't')
+            ->leftJoin('p.category', 't')
             ->leftJoin('p.channelPrices', 'cp')
             ->orderBy('t.name', 'ASC')
             ->addOrderBy('p.name', 'ASC')

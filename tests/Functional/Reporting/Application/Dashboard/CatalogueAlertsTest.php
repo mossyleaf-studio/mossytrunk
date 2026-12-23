@@ -9,11 +9,11 @@ use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
+use App\Product\Application\ArchiveCategory\ArchiveCategoryHandler;
 use App\Product\Application\ArchiveProduct\ArchiveProductHandler;
-use App\Product\Application\ArchiveProductType\ArchiveProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Domain\ProductKind;
 use App\Reporting\Application\Dashboard\GetDashboard\GetDashboardHandler;
 use App\Stock\Application\Restock\Restock;
@@ -43,18 +43,18 @@ final class CatalogueAlertsTest extends KernelTestCase
         $this->restock($aboveThreshold, 4);
         $this->restock($zeroThreshold, 1);
         $this->sell($negative, 1);
-        $oneVariantEmpty = self::createProduct('Variantes', 400, 100, ['S', 'M'], (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print')->id(), 3);
+        $oneVariantEmpty = self::createProduct('Variantes', 400, 100, ['S', 'M'], (string) self::getContainer()->get(CreateCategoryHandler::class)('Print')->id(), 3);
         self::getContainer()->get(RestockHandler::class)(new Restock($oneVariantEmpty, 'S', 50, 5_000));
 
         self::assertSame([3, 1, 0], $this->alerts());
     }
 
-    public function testArchivedProductsAndProductsOfArchivedTypesAreNotCounted(): void
+    public function testArchivedProductsAndProductsOfArchivedCategoriesAreNotCounted(): void
     {
         $container = self::getContainer();
-        $archiveType = $container->get(ArchiveProductTypeHandler::class);
+        $archiveCategory = $container->get(ArchiveCategoryHandler::class);
         $archiveProduct = $container->get(ArchiveProductHandler::class);
-        $retired = (string) $container->get(CreateProductTypeHandler::class)('Retiré')->id();
+        $retired = (string) $container->get(CreateCategoryHandler::class)('Retiré')->id();
         self::createProduct('Actif', 400);
         $archived = self::createProduct('Archivé', 400);
         $archivedNegative = self::createProduct('Archivé négatif', 400, 100);
@@ -62,7 +62,7 @@ final class CatalogueAlertsTest extends KernelTestCase
         $this->sell($archivedNegative, 1);
         $archiveProduct($archived);
         $archiveProduct($archivedNegative);
-        $archiveType($retired);
+        $archiveCategory($retired);
 
         self::assertSame([1, 0, 1], $this->alerts());
     }

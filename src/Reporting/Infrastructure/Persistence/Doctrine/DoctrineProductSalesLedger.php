@@ -56,22 +56,22 @@ final readonly class DoctrineProductSalesLedger implements ProductSalesLedger
 
     /**
      * @param array<string, string|\DateTimeImmutable|null> $parameters
-     * @param array<string, string>                         $types
+     * @param array<string, string>                         $categories
      *
      * @return list<ProductSales>
      */
-    private function sales(string $group, string $variant, string $condition, array $parameters, array $types = []): array
+    private function sales(string $group, string $variant, string $condition, array $parameters, array $categories = []): array
     {
-        return array_map(self::productSales(...), $this->rows($group, $variant, $condition, $parameters, $types));
+        return array_map(self::productSales(...), $this->rows($group, $variant, $condition, $parameters, $categories));
     }
 
     /**
      * @param array<string, string|\DateTimeImmutable|null> $parameters
-     * @param array<string, string>                         $types
+     * @param array<string, string>                         $categories
      *
      * @return list<array<string, mixed>>
      */
-    private function rows(string $group, string $variant, string $condition, array $parameters, array $types = []): array
+    private function rows(string $group, string $variant, string $condition, array $parameters, array $categories = []): array
     {
         return $this->connection->fetchAllAssociative(
             <<<SQL
@@ -88,7 +88,7 @@ final readonly class DoctrineProductSalesLedger implements ProductSalesLedger
                 GROUP BY {$group}
                 SQL,
             ['workspace' => $this->workspace->current()->id()->toRfc4122(), ...$parameters],
-            $types,
+            $categories,
         );
     }
 

@@ -11,7 +11,7 @@ use App\Integration\Infrastructure\Connector\Etsy\FakeEtsyGateway;
 use App\Integration\Infrastructure\Console\SettleChargeCommand;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderLine;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Shared\Domain\AppliedDiscount;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -37,8 +37,8 @@ final class SettleChargeCommandTest extends KernelTestCase
     {
         self::getContainer()->get(LocaleSwitcher::class)->setLocale('en');
         $this->member = self::actAsMemberOf('Atelier');
-        $types = self::getContainer()->get(CreateProductTypeHandler::class);
-        self::createProduct('Mousse', 400, 60, typeId: (string) $types('Sticker')->id());
+        $categories = self::getContainer()->get(CreateCategoryHandler::class);
+        self::createProduct('Mousse', 400, 60, categoryId: (string) $categories('Sticker')->id());
         ExternalSales::connectEtsy(self::getContainer());
         $this->output = new BufferedOutput();
     }

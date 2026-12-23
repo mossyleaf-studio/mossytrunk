@@ -5,12 +5,12 @@ import { ChevronRight, TriangleAlert } from '@lucide/vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import TypeMark from '../ui/TypeMark.vue';
+import CategoryMark from '../ui/CategoryMark.vue';
 import { readStored, writeStored } from '../../composables/storage.ts';
 
 defineProps({
     groups: { type: Array, required: true },
-    typeColors: { type: Map, required: true },
+    categoryColors: { type: Map, required: true },
 });
 
 const { t } = useI18n();
@@ -29,10 +29,10 @@ watch(visible, (value) => writeStored('localStorage', STORAGE_KEY, value));
 
         <Transition name="fade">
             <div v-if="visible && groups.length" class="order-recap__list" data-test="order-recap">
-                <CollapsibleRoot v-for="group in groups" :key="group.type ?? ''" class="order-recap__group">
+                <CollapsibleRoot v-for="group in groups" :key="group.category ?? ''" class="order-recap__group">
                     <CollapsibleTrigger class="order-recap__row order-recap__row--group">
                         <ChevronRight class="order-recap__chevron" size="0.875rem" aria-hidden="true" />
-                        <span class="order-recap__label order-recap__label--type"><TypeMark :color="typeColors.get(group.type)" />{{ group.type ?? t('events.recap.untyped') }}</span>
+                        <span class="order-recap__label order-recap__label--category"><CategoryMark :color="categoryColors.get(group.category)" />{{ group.category ?? t('events.recap.uncategorized') }}</span>
                         <span class="order-recap__quantity">{{ t('events.recap.itemCount', { count: group.quantity }) }}</span>
                         <MoneyAmount class="order-recap__amount" :cents="group.sales" />
                     </CollapsibleTrigger>
@@ -102,7 +102,7 @@ button.order-recap__row:hover { background: var(--color-hover); }
 button.order-recap__row:focus-visible { outline-offset: -0.125rem; }
 
 .order-recap__row--group { font-weight: 600; }
-.order-recap__label--type { display: inline-flex; align-items: center; gap: var(--space-2); }
+.order-recap__label--category { display: inline-flex; align-items: center; gap: var(--space-2); }
 .order-recap__row--product { padding-left: var(--space-4); }
 .order-recap__row--leaf { grid-template-columns: minmax(0, 1fr) 4.375rem 6.25rem; padding-left: calc(var(--space-4) + 0.9375rem + var(--space-2)); }
 .order-recap__row--variant { grid-template-columns: minmax(0, 1fr) 4.375rem 6.25rem; padding-left: calc(var(--space-6) + 0.9375rem + var(--space-2)); color: var(--color-muted); }

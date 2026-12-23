@@ -31,8 +31,8 @@
         "title": "Best sellers",
         "empty": "No sales in {year}.",
         "products": "Products",
-        "types": "Types",
-        "noType": "No type",
+        "categories": "Categories",
+        "noCategory": "No category",
         "sold": "{count} sold | {count} sold"
     },
     "monthlyDetail": "Monthly breakdown",

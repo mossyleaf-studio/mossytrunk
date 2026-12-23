@@ -17,6 +17,6 @@ final class AttachProductToDesignController extends AbstractController
 {
     public function __invoke(string $id, #[MapRequestPayload] AttachProductToDesignPayload $payload, AttachProductToDesignHandler $attach): JsonResponse
     {
-        return $this->json(['designId' => (string) $attach($id, $payload->designId, $payload->gabaritId)], Response::HTTP_CREATED);
+        return $this->json(['designId' => (string) $attach($id, $payload->designId, $payload->formatId)], Response::HTTP_CREATED);
     }
 }

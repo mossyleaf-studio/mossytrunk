@@ -6,13 +6,13 @@ namespace App\Fixtures\Story;
 
 use App\Design\Domain\Design;
 use App\Design\Domain\DesignCollection;
-use App\Design\Domain\Gabarit;
+use App\Design\Domain\Format;
 use App\Discount\Application\DiscountTargets;
 use App\Event\Domain\Event;
+use App\Fixtures\Factory\CategoryFactory;
 use App\Fixtures\Factory\DiscountRuleFactory;
 use App\Fixtures\Factory\EventFactory;
 use App\Fixtures\Factory\ProductFactory;
-use App\Fixtures\Factory\ProductTypeFactory;
 use App\Fixtures\Factory\UserFactory;
 use App\Fixtures\Factory\WorkspaceFactory;
 use App\Identity\Domain\Workspace;
@@ -25,8 +25,8 @@ use App\Order\Domain\ImportedReceipt;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\PaymentMethod;
+use App\Product\Domain\Category;
 use App\Product\Domain\Product;
-use App\Product\Domain\ProductType;
 use App\Purchasing\Domain\PurchasedItem;
 use App\Purchasing\Domain\Supplier;
 use App\Purchasing\Domain\SupplierOrder;
@@ -45,7 +45,7 @@ use function Zenstruck\Foundry\faker;
 
 final class ProductionVolumeStory extends Story
 {
-    private const array TYPES = [
+    private const array CATEGORIES = [
         ['Sticker', 'STI', 20, ['Mat', 'Brillant'], 400, 60],
         ['Print', 'PRI', 16, ['A5', 'A4', 'A3'], 1_500, 350],
         ['Carte postale', 'CAR', 15, ['Simple', 'Double'], 300, 50],
@@ -79,18 +79,18 @@ final class ProductionVolumeStory extends Story
         $market = $this->entityManager->getRepository(SalesChannel::class)->findOneBy(['workspace' => $this->workspace, 'main' => true]) ?? throw new \LogicException('The workspace has no main channel.');
         $shop = $this->persisted(SalesChannel::open($this->workspace, 'Boutique en ligne', new \DateTimeImmutable()));
 
-        $types = [];
+        $categories = [];
         $catalogue = [];
-        foreach (self::TYPES as $index => [$typeName, $code, $count, $variants, $selling, $buying]) {
-            $types[$code] = ProductTypeFactory::createOne(['workspace' => $this->workspace, 'name' => $typeName, 'code' => $code, 'color' => ProductType::paletteColor($index)]);
+        foreach (self::CATEGORIES as $index => [$categoryName, $code, $count, $variants, $selling, $buying]) {
+            $categories[$code] = CategoryFactory::createOne(['workspace' => $this->workspace, 'name' => $categoryName, 'code' => $code, 'color' => Category::paletteColor($index)]);
             for ($i = 1; $i <= $count; ++$i) {
-                $catalogue[] = $this->product($types[$code], \sprintf('%s-%03d', $code, $i), $variants, $selling, $buying);
+                $catalogue[] = $this->product($categories[$code], \sprintf('%s-%03d', $code, $i), $variants, $selling, $buying);
             }
         }
         $ranked = $catalogue;
         array_multisort(array_map(static fn (Product $product): float => faker()->randomFloat(6), $ranked), $ranked);
 
-        $packaging = ProductTypeFactory::createOne(['workspace' => $this->workspace, 'name' => 'Emballage', 'code' => 'EMB', 'color' => ProductType::paletteColor(6)]);
+        $packaging = CategoryFactory::createOne(['workspace' => $this->workspace, 'name' => 'Emballage', 'code' => 'EMB', 'color' => Category::paletteColor(6)]);
         $this->sleeve = $this->persisted(Product::supply($this->workspace, 'EMB-POCHETTE', 'Pochette', $packaging, new \DateTimeImmutable(), $packaging->offerVariants(['Petite', 'Grande'])));
         $this->sleeve->bought(Money::cents(5));
         $this->persisted(Product::supply($this->workspace, 'EMB-CARTON', 'Carton', $packaging, new \DateTimeImmutable()))->bought(Money::cents(80));
@@ -99,7 +99,7 @@ final class ProductionVolumeStory extends Story
         }
         $market->offerSupplies([$this->sleeve]);
 
-        $this->rules($types);
+        $this->rules($categories);
         $this->entityManager->persist(ServiceConnection::create($this->workspace, 'sumup', ['api_key' => 'sup_volume'], SalesContext::AtEvent, UnknownItems::LinkByHand, new \DateTimeImmutable()));
 
         $events = [
@@ -123,7 +123,7 @@ final class ProductionVolumeStory extends Story
         }
 
         $this->purchase(\array_slice($ranked, self::BEST_SELLERS + self::NEWCOMERS, -self::NEVER_SOLD));
-        $this->designs($types, $catalogue);
+        $this->designs($categories, $catalogue);
         for ($i = 0; $i < 128; ++$i) {
             $this->entityManager->persist(ExternalItem::seen($this->workspace, 'sumup', ExternalItem::keyOf((string) (900_000 + $i), [null, 'A4', 'M', 'Noir'][$i % 4]), (string) (900_000 + $i), \sprintf('Article %d', $i), [null, 'A4', 'M', 'Noir'][$i % 4], new \DateTimeImmutable('-30 days')));
         }
@@ -134,13 +134,13 @@ final class ProductionVolumeStory extends Story
     /**
      * @param list<string> $variants
      */
-    private function product(ProductType $type, string $reference, array $variants, int $selling, int $buying): Product
+    private function product(Category $category, string $reference, array $variants, int $selling, int $buying): Product
     {
         $selling = (int) round($selling * faker()->numberBetween(8, 15) / 10 / 50) * 50;
         $buying = (int) round($buying * faker()->numberBetween(7, 16) / 10 / 5) * 5;
         $product = ProductFactory::createOne([
             'workspace' => $this->workspace,
-            'type' => $type,
+            'category' => $category,
             'reference' => $reference,
             'name' => ucfirst(faker()->unique()->word()),
             'sellingPrice' => Money::cents($selling),
@@ -152,16 +152,16 @@ final class ProductionVolumeStory extends Story
     }
 
     /**
-     * @param array<string, ProductType> $types
+     * @param array<string, Category> $categories
      */
-    private function rules(array $types): void
+    private function rules(array $categories): void
     {
         foreach (['STI' => 3, 'CAR' => 5, 'PRI' => 2, 'TOT' => 2] as $code => $quantity) {
             foreach ([1_000, 1_200, 1_500, 2_000] as $price) {
                 DiscountRuleFactory::createOne([
                     'workspace' => $this->workspace,
-                    'name' => \sprintf('%d %s pour %d €', $quantity, $types[$code]->name(), intdiv($price, 100)),
-                    'conditions' => [DiscountTargets::on($quantity, $types[$code])],
+                    'name' => \sprintf('%d %s pour %d €', $quantity, $categories[$code]->name(), intdiv($price, 100)),
+                    'conditions' => [DiscountTargets::on($quantity, $categories[$code])],
                     'action' => DiscountAction::fixedPrice(Money::cents($price * $quantity / 2)),
                     'validity' => null,
                 ]);
@@ -334,17 +334,17 @@ final class ProductionVolumeStory extends Story
     }
 
     /**
-     * @param array<string, ProductType> $types
-     * @param list<Product>              $catalogue
+     * @param array<string, Category> $categories
+     * @param list<Product>           $catalogue
      */
-    private function designs(array $types, array $catalogue): void
+    private function designs(array $categories, array $catalogue): void
     {
-        $gabarits = [
-            $this->persisted(Gabarit::create($this->workspace, 'Sticker brillant', $types['STI'], Money::cents(400), [], ['Détourage', 'Contour de découpe'])),
-            $this->persisted(Gabarit::create($this->workspace, 'Sticker mat', $types['STI'], Money::cents(400), [], ['Détourage'])),
-            $this->persisted(Gabarit::create($this->workspace, 'Tirage A4', $types['PRI'], Money::cents(1_500), $types['PRI']->offerVariants(['A5', 'A4', 'A3']), ['Fond perdu 3 mm', 'Profil CMJN'])),
-            $this->persisted(Gabarit::create($this->workspace, 'Carte', $types['CAR'], Money::cents(300), [], ['Recadrage'])),
-            $this->persisted(Gabarit::create($this->workspace, 'T-shirt', $types['TSH'], Money::cents(2_500), $types['TSH']->offerVariants(['S', 'M', 'L', 'XL']), ['Vectorisation'])),
+        $formats = [
+            $this->persisted(Format::create($this->workspace, 'Sticker brillant', $categories['STI'], Money::cents(400), [], ['Détourage', 'Contour de découpe'])),
+            $this->persisted(Format::create($this->workspace, 'Sticker mat', $categories['STI'], Money::cents(400), [], ['Détourage'])),
+            $this->persisted(Format::create($this->workspace, 'Tirage A4', $categories['PRI'], Money::cents(1_500), $categories['PRI']->offerVariants(['A5', 'A4', 'A3']), ['Fond perdu 3 mm', 'Profil CMJN'])),
+            $this->persisted(Format::create($this->workspace, 'Carte', $categories['CAR'], Money::cents(300), [], ['Recadrage'])),
+            $this->persisted(Format::create($this->workspace, 'T-shirt', $categories['TSH'], Money::cents(2_500), $categories['TSH']->offerVariants(['S', 'M', 'L', 'XL']), ['Vectorisation'])),
         ];
         $collections = array_map(fn (string $name): DesignCollection => $this->persisted(DesignCollection::start($this->workspace, $name)), ['Sous-bois', 'Océan', 'Montagne']);
         for ($i = 0; $i < 38; ++$i) {
@@ -352,13 +352,13 @@ final class ProductionVolumeStory extends Story
             if ($i < 20) {
                 $product = $catalogue[$i];
                 $design = $this->persisted(Design::start($this->workspace, $product->name(), new \DateTimeImmutable(), $collection));
-                $design->adopt($gabarits[$i % 2], $product->id(), $product->name(), $product->sellingPrice(), $gabarits[$i % 2]->type()->offerVariants($product->variants()), new \DateTimeImmutable('-50 days'));
-                $design->decline($gabarits[3], new \DateTimeImmutable());
+                $design->adopt($formats[$i % 2], $product->id(), $product->name(), $product->sellingPrice(), $formats[$i % 2]->category()->offerVariants($product->variants()), new \DateTimeImmutable('-50 days'));
+                $design->decline($formats[3], new \DateTimeImmutable());
                 continue;
             }
             $design = $this->persisted(Design::start($this->workspace, ucfirst(faker()->unique()->word()), new \DateTimeImmutable(), $collection));
-            $design->decline($gabarits[2], new \DateTimeImmutable());
-            $design->decline($gabarits[4], new \DateTimeImmutable());
+            $design->decline($formats[2], new \DateTimeImmutable());
+            $design->decline($formats[4], new \DateTimeImmutable());
         }
     }
 

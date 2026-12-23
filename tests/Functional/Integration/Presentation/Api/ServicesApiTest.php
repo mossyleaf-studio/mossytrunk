@@ -9,8 +9,8 @@ use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Integration\Infrastructure\Connector\Website\WebsitePayloadMapper;
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -190,7 +190,7 @@ final class ServicesApiTest extends WebTestCase
     public function testTheSumUpCatalogueDownloadsAsCsv(): void
     {
         $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'typeId' => ProductTypesApi::create($client, 'Livre')]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Zine', 'sellingPrice' => 1_000, 'categoryId' => CategoriesApi::create($client, 'Livre')]);
 
         $client->request('GET', '/api/services/sumup/catalogue.csv');
 
@@ -253,8 +253,8 @@ final class ServicesApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $client->jsonRequest('POST', '/api/services', ['service' => 'sumup', 'fields' => ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test'], 'unknownItems' => 'link_by_hand']);
-        $type = ProductTypesApi::create($client, 'Lot');
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Bougie', 'sellingPrice' => 800, 'typeId' => $type]);
+        $category = CategoriesApi::create($client, 'Lot');
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Bougie', 'sellingPrice' => 800, 'categoryId' => $category]);
         $candle = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
         $path = tempnam(sys_get_temp_dir(), 'catalogue');
         file_put_contents($path, "Item name,Variations,Price\r\nCoffret,,20.00\r\n");
@@ -310,8 +310,8 @@ final class ServicesApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
-        $sticker = self::product($client, ['name' => 'Mousse', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client, 'Sticker'), 'reference' => 'WEB-STICKER']);
-        self::product($client, ['name' => 'Forêt', 'sellingPrice' => 1_800, 'variants' => ['A4', 'A3'], 'typeId' => ProductTypesApi::create($client, 'Print', ['A4', 'A3']), 'reference' => 'WEB-PRINT']);
+        $sticker = self::product($client, ['name' => 'Mousse', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client, 'Sticker'), 'reference' => 'WEB-STICKER']);
+        self::product($client, ['name' => 'Forêt', 'sellingPrice' => 1_800, 'variants' => ['A4', 'A3'], 'categoryId' => CategoriesApi::create($client, 'Print', ['A4', 'A3']), 'reference' => 'WEB-PRINT']);
         $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $sticker, 'variant' => null, 'quantity' => 10, 'totalPaid' => 1_000]);
         self::assertResponseStatusCodeSame(204);
 
@@ -333,7 +333,7 @@ final class ServicesApiTest extends WebTestCase
         $client = self::signedInClient();
         $client->disableReboot();
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
-        $sticker = self::product($client, ['name' => 'Mousse', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client, 'Sticker'), 'reference' => 'WEB-STICKER']);
+        $sticker = self::product($client, ['name' => 'Mousse', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client, 'Sticker'), 'reference' => 'WEB-STICKER']);
         $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $sticker, 'variant' => null, 'quantity' => 10, 'totalPaid' => 1_000]);
         $order = ['placedAt' => '2030-02-06T10:00:00+01:00', 'lines' => [['sku' => 'WEB-STICKER', 'name' => 'Mousse', 'variant' => null, 'unitPrice' => 400, 'quantity' => 1]], 'goods' => 400, 'shipping' => 0, 'cancelledAt' => null];
         self::getContainer()->get(FakeWebsiteGateway::class)->willReturn(self::getContainer()->get(WebsitePayloadMapper::class)->sales([['id' => 'ML-GOOD'] + $order, ['id' => 'ML-BAD', 'placedAt' => 'never'] + $order]));
@@ -350,7 +350,7 @@ final class ServicesApiTest extends WebTestCase
     {
         $client = self::signedInClient();
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
-        self::product($client, ['name' => 'Mousse', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client, 'Sticker'), 'reference' => 'WEB-STICKER']);
+        self::product($client, ['name' => 'Mousse', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client, 'Sticker'), 'reference' => 'WEB-STICKER']);
 
         $client->jsonRequest('POST', '/api/services/website/catalogue/publish');
 
@@ -380,7 +380,7 @@ final class ServicesApiTest extends WebTestCase
         $client = self::signedInClient();
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://'.FakeWebsiteGateway::UNREACHABLE_HOST, 'token' => 'integration-token-0123456789abcdef']]);
         self::assertResponseStatusCodeSame(201);
-        self::product($client, ['name' => 'Mousse', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client, 'Sticker'), 'reference' => 'WEB-STICKER']);
+        self::product($client, ['name' => 'Mousse', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client, 'Sticker'), 'reference' => 'WEB-STICKER']);
 
         $client->jsonRequest('POST', '/api/services/website/catalogue/publish');
 
@@ -394,7 +394,7 @@ final class ServicesApiTest extends WebTestCase
         $client = self::signedInClient();
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://'.FakeWebsiteGateway::REFUSING_HOST, 'token' => 'integration-token-0123456789abcdef']]);
         self::assertResponseStatusCodeSame(201);
-        self::product($client, ['name' => 'Mousse', 'sellingPrice' => 400, 'typeId' => ProductTypesApi::create($client, 'Sticker'), 'reference' => 'WEB-STICKER']);
+        self::product($client, ['name' => 'Mousse', 'sellingPrice' => 400, 'categoryId' => CategoriesApi::create($client, 'Sticker'), 'reference' => 'WEB-STICKER']);
 
         $client->jsonRequest('POST', '/api/services/website/catalogue/publish');
 

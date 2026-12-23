@@ -10,15 +10,15 @@ import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
 import BackLink from '../components/ui/BackLink.vue';
-import DeclinationCard from '../components/designs/DeclinationCard.vue';
+import RenditionCard from '../components/designs/RenditionCard.vue';
 import DesignForm from '../components/designs/DesignForm.vue';
 import ReleaseForm from '../components/planning/ReleaseForm.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
-import type { Declination, Gabarit } from '../types/design.ts';
-import { useDesign, useDesignBoard, useDesignProgress, useGabarits } from '../composables/useDesigns.ts';
+import type { Rendition, Format } from '../types/design.ts';
+import { useDesign, useDesignBoard, useDesignProgress, useFormats } from '../composables/useDesigns.ts';
 import { formatDateTime } from '../composables/useDate.ts';
 import { ownerUrl, useDesignRelease, useReleaseActions } from '../composables/usePlanning.ts';
-import { useProductTypes } from '../composables/useProductTypes.ts';
+import { useCategories } from '../composables/useCategories.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { listUrl } from '../composables/useQueryState.ts';
@@ -29,15 +29,15 @@ const props = defineProps<{ designId: string }>();
 
 const { design, loadError: designError, load, update, remove, workOn, decline, adjust, withdraw, tick, validate } = useDesign(props.designId);
 const { board, loadError: boardError, load: loadBoard, saveCollection } = useDesignBoard();
-const { gabarits, loadError: gabaritsError, load: loadGabarits } = useGabarits();
-const { load: loadTypes } = useProductTypes();
+const { formats, loadError: formatsError, load: loadFormats } = useFormats();
+const { load: loadCategories } = useCategories();
 const { designRelease, loadError: releaseError, load: loadRelease } = useDesignRelease(props.designId);
 async function createCollection(name: string) {
     const created = await saveCollection(null, { name });
     await loadBoard();
     return created;
 }
-const failure = firstError(designError, boardError, gabaritsError, releaseError);
+const failure = firstError(designError, boardError, formatsError, releaseError);
 const releases = useReleaseActions({ reload: loadRelease });
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
@@ -47,20 +47,20 @@ const releaseOpen = ref(false);
 const ownRelease = computed(() => (designRelease.value?.inherited ? undefined : designRelease.value?.release ?? undefined));
 
 const validated = computed(() => design.value?.status === 'validated');
-const available = computed(() => gabarits.value.filter((gabarit) => !design.value?.declinations.some((d) => d.gabarit.id === gabarit.id)));
+const available = computed(() => formats.value.filter((format) => !design.value?.renditions.some((d) => d.format.id === format.id)));
 const { pending, hasProducts, ready } = useDesignProgress(design);
-const adaptationsLeft = computed(() => design.value?.declinations.reduce((left, d) => left + d.adaptations.length - d.doneAdaptations.length, 0) ?? 0);
+const adaptationsLeft = computed(() => design.value?.renditions.reduce((left, d) => left + d.adaptations.length - d.doneAdaptations.length, 0) ?? 0);
 const productNames = computed(() => pending.value.map((d) => d.displayName).join(', '));
 
-const onDecline = (gabarit: Gabarit) => run(() => decline(gabarit.id), t('designs.detail.declined', { name: gabarit.name }));
-const onTick = (declination: Declination, adaptation: string, done: boolean) => run(() => tick(declination.id, adaptation, done));
-const onWithdraw = (declination: Declination) => run(() => withdraw(declination.id), t('designs.detail.withdrawn', { name: declination.gabarit.name }));
+const onDecline = (format: Format) => run(() => decline(format.id), t('designs.detail.declined', { name: format.name }));
+const onTick = (rendition: Rendition, adaptation: string, done: boolean) => run(() => tick(rendition.id, adaptation, done));
+const onWithdraw = (rendition: Rendition) => run(() => withdraw(rendition.id), t('designs.detail.withdrawn', { name: rendition.format.name }));
 const onBench = (current: boolean) => run(() => workOn(current), t(current ? 'designs.detail.backOnBench' : 'designs.detail.setAside'));
 
-const submitAdjust = (declination: Declination) => (payload: Record<string, unknown>) => adjust(declination.id, payload);
+const submitAdjust = (rendition: Rendition) => (payload: Record<string, unknown>) => adjust(rendition.id, payload);
 
-async function onAdjusted(declination: Declination) {
-    await done(t('designs.detail.adjusted', { name: declination.gabarit.name }), () => Promise.all([load(), loadTypes()]));
+async function onAdjusted(rendition: Rendition) {
+    await done(t('designs.detail.adjusted', { name: rendition.format.name }), () => Promise.all([load(), loadCategories()]));
 }
 
 const onValidate = () => run(validate, ({ productsCreated }) => t('designs.detail.validated', productsCreated));
@@ -85,7 +85,7 @@ async function onReleaseSaved() {
 const onTickRelease = (step: string, done: boolean) => (ownRelease.value ? releases.ticked(ownRelease.value, step, done) : undefined);
 const onCancelRelease = () => (design.value && ownRelease.value ? releases.cancelled(design.value.name, ownRelease.value) : undefined);
 
-const reload = () => Promise.all([load(), loadGabarits(), loadBoard(), loadTypes(), loadRelease()]);
+const reload = () => Promise.all([load(), loadFormats(), loadBoard(), loadCategories(), loadRelease()]);
 
 onMounted(reload);
 </script>
@@ -132,31 +132,31 @@ onMounted(reload);
         </template>
 
         <div v-if="design" class="design-page">
-            <section class="design-page__main" aria-labelledby="declinations-title">
+            <section class="design-page__main" aria-labelledby="renditions-title">
                 <header class="design-page__heading">
-                    <h2 id="declinations-title" class="design-page__title">{{ t('designs.detail.declinations') }}</h2>
+                    <h2 id="renditions-title" class="design-page__title">{{ t('designs.detail.renditions') }}</h2>
                     <span v-if="adaptationsLeft > 0" class="design-page__left">{{ t('designs.workbench.remaining', adaptationsLeft) }}</span>
                     <div class="design-page__decline">
                         <span class="design-page__decline-label">{{ t('designs.detail.declineOn') }}</span>
-                        <BaseButton v-for="gabarit in available" :key="gabarit.id" variant="secondary" @click="onDecline(gabarit)">
-                            <Plus size="0.875rem" aria-hidden="true" /> {{ gabarit.name }}
+                        <BaseButton v-for="format in available" :key="format.id" variant="secondary" @click="onDecline(format)">
+                            <Plus size="0.875rem" aria-hidden="true" /> {{ format.name }}
                         </BaseButton>
-                        <span v-if="gabarits.length === 0" class="design-page__hint">{{ t('designs.detail.noGabarits') }}</span>
+                        <span v-if="formats.length === 0" class="design-page__hint">{{ t('designs.detail.noFormats') }}</span>
                         <span v-else-if="available.length === 0" class="design-page__hint">{{ t('designs.detail.allDeclined') }}</span>
                     </div>
                 </header>
 
-                <EmptyState v-if="design.declinations.length === 0">{{ t('designs.detail.noDeclinations') }}</EmptyState>
-                <div v-else class="design-page__declinations">
-                    <DeclinationCard
-                        v-for="declination in design.declinations"
-                        :key="declination.id"
-                        :declination="declination"
-                        :locked="Boolean(declination.productId)"
-                        @tick="(adaptation, done) => onTick(declination, adaptation, done)"
-                        :submit="submitAdjust(declination)"
-                        @saved="onAdjusted(declination)"
-                        @withdraw="onWithdraw(declination)"
+                <EmptyState v-if="design.renditions.length === 0">{{ t('designs.detail.noRenditions') }}</EmptyState>
+                <div v-else class="design-page__renditions">
+                    <RenditionCard
+                        v-for="rendition in design.renditions"
+                        :key="rendition.id"
+                        :rendition="rendition"
+                        :locked="Boolean(rendition.productId)"
+                        @tick="(adaptation, done) => onTick(rendition, adaptation, done)"
+                        :submit="submitAdjust(rendition)"
+                        @saved="onAdjusted(rendition)"
+                        @withdraw="onWithdraw(rendition)"
                     />
                 </div>
             </section>
@@ -193,7 +193,7 @@ onMounted(reload);
 .design-page__decline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: auto; }
 .design-page__decline-label { color: var(--color-muted); font-size: var(--font-size-md); }
 .design-page__hint { color: var(--color-muted); font-size: var(--font-size-md); }
-.design-page__declinations { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: var(--space-4); align-items: start; }
+.design-page__renditions { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: var(--space-4); align-items: start; }
 .design-page__notes { white-space: pre-line; }
 .design-page__side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .design-page__bench { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font-weight: 600; }

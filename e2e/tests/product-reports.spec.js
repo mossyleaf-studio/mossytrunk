@@ -1,7 +1,7 @@
 import { test, expect } from './support/test.js';
 import { unique } from './support/unique.js';
 import { choose } from './support/select.js';
-import { createDiscountRule, createEvent, createProduct, createType, placeOrder, restock } from './support/api.js';
+import { createDiscountRule, createEvent, createProduct, createCategory, placeOrder, restock } from './support/api.js';
 
 test('the product report ranks what sold and opens its decision sheet', async ({ page, request }) => {
     const event = await createEvent(request);
@@ -123,9 +123,9 @@ const openHow = async (scope) => {
 };
 
 async function arrangeSeason(request) {
-    const type = await createType(request, unique('Sticker'), { prefixesNames: false });
+    const category = await createCategory(request, unique('Sticker'), { prefixesNames: false });
     const sticker = async (label, sellingPrice, lot = null) => {
-        const product = await createProduct(request, { name: unique(label), sellingPrice, type });
+        const product = await createProduct(request, { name: unique(label), sellingPrice, category });
         if (lot) await restock(request, product, lot);
         return product;
     };
@@ -149,7 +149,7 @@ async function arrangeSeason(request) {
         await Promise.all(sales.slice(i, i + 10).map(([event, product], j) => placeOrder(request, `${event.startDate}T1${(i + j) % 8}:${String((i + j) % 60).padStart(2, '0')}`, [{ product }])));
     }
 
-    return { type, star, cheap, pricey, rare, unsold, late, expo, market };
+    return { category, star, cheap, pricey, rare, unsold, late, expo, market };
 }
 
 test.describe('decision sheet', () => {
@@ -159,7 +159,7 @@ test.describe('decision sheet', () => {
         const { star, late, cheap, expo } = await arrangeSeason(request);
         const analysis = await readAnalysis(request);
         const row = analysis.products.find((candidate) => candidate.id === star.id);
-        const type = analysis.types.find((candidate) => candidate.id === row.typeId);
+        const category = analysis.categories.find((candidate) => candidate.id === row.categoryId);
 
         await page.goto(`/reports/products?period=${YEAR}&view=decisions&product=${star.id}`);
         const sheet = page.getByRole('article', { name: star.name });
@@ -172,11 +172,11 @@ test.describe('decision sheet', () => {
 
         const why = sheet.getByRole('region', { name: 'Pourquoi ce verdict' });
         await expect(why).toContainText(String(analysis.rules.enoughOrders));
-        await expect(why).toContainText(pace(type.popularFrom));
-        await expect(why).toContainText(pace(type.averagePace));
+        await expect(why).toContainText(pace(category.popularFrom));
+        await expect(why).toContainText(pace(category.averagePace));
         await expect(why).toContainText(percent(analysis.rules.popularPercent));
-        await expect(why).toContainText(money(type.unitMarginFrom));
-        await expect(why).toContainText(money(type.averageUnitMargin));
+        await expect(why).toContainText(money(category.unitMarginFrom));
+        await expect(why).toContainText(money(category.averageUnitMargin));
         await expect(why).toContainText(percent(analysis.rules.profitablePercent));
         await expect(why).toContainText('Classe A');
         await expect(why).toContainText(analysis.busiestEvent.name);
@@ -301,7 +301,7 @@ test.describe('views on the analysis', () => {
 
     test('the concentration, matrix, stock and events views read the same season', async ({ page, request }) => {
         test.slow();
-        const { type, star, cheap, pricey, rare, unsold, late, expo, market } = await arrangeSeason(request);
+        const { category, star, cheap, pricey, rare, unsold, late, expo, market } = await arrangeSeason(request);
 
         await test.step('the concentration view says how many products bring the margin and opens a product from the curve', async () => {
             const view = await openView(page, 'concentration', 'Concentration');
@@ -327,17 +327,17 @@ test.describe('views on the analysis', () => {
             await expect(page.getByRole('article', { name: pricey.name })).toBeVisible();
         });
 
-        await test.step('the matrix view places the judged products of a type and lists the others apart', async () => {
+        await test.step('the matrix view places the judged products of a category and lists the others apart', async () => {
             const view = await openView(page, 'matrix', 'Matrice');
 
-            const panel = view.getByRole('region', { name: type.name });
+            const panel = view.getByRole('region', { name: category.name });
             for (const product of [star, cheap, pricey, rare]) await expect(select(panel, product)).toBeVisible();
             for (const product of [unsold, late]) await expect(select(panel, product)).toHaveCount(0);
             for (const quadrant of ['Vedette', 'Cheval de trait', 'Énigme', 'Poids mort']) await expect(panel).toContainText(quadrant);
             await expect(panel).toContainText('13,3');
             await expect(panel).toContainText('2,00');
             const analysis = await readAnalysis(request);
-            const stickers = analysis.types.find((candidate) => candidate.id === type.id);
+            const stickers = analysis.categories.find((candidate) => candidate.id === category.id);
             await expect(panel).toContainText(pace(stickers.popularFrom));
             await expect(panel).toContainText(pace(stickers.averagePace));
             await expect(panel).toContainText(percent(analysis.rules.popularPercent));

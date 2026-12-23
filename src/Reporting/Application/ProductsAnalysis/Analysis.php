@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Reporting\Application\ProductsAnalysis;
 
+use App\Reporting\Domain\Analysis\CategoryBenchmark;
 use App\Reporting\Domain\Analysis\MarginClass;
 use App\Reporting\Domain\Analysis\OrderCalendar;
-use App\Reporting\Domain\Analysis\TypeBenchmark;
 use App\Reporting\Domain\Analysis\UnitsByEvent;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\Money;
@@ -15,7 +15,7 @@ final readonly class Analysis
 {
     /**
      * @param array<string, AnalysedProduct>                              $analysed
-     * @param array<string, TypeBenchmark>                                $benchmarks
+     * @param array<string, CategoryBenchmark>                            $benchmarks
      * @param array<string, array{class: MarginClass, cumulative: Money}> $ranking
      */
     public function __construct(

@@ -68,7 +68,7 @@ final class AuthenticationTest extends WebTestCase
         $client->request('GET', '/login');
         $client->request('GET', '/login/check', ['state' => $this->authorizeQuery($client)['state'], 'code' => FakeAccounts::code(['sub' => 'account-1', 'email' => 'fern@example.com', 'mossytrunk_workspace' => 'Atelier Mousse'])]);
 
-        $client->jsonRequest('POST', '/api/product-types', ['name' => '']);
+        $client->jsonRequest('POST', '/api/categories', ['name' => '']);
         self::assertResponseStatusCodeSame(422);
         $client->request('GET', '/products');
 
@@ -170,13 +170,13 @@ final class AuthenticationTest extends WebTestCase
     {
         $client = self::signedInClient();
 
-        $client->jsonRequest('POST', '/api/product-types', ['name' => 'Print'], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+        $client->jsonRequest('POST', '/api/categories', ['name' => 'Print'], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
         self::assertResponseStatusCodeSame(403);
 
-        $client->jsonRequest('POST', '/api/product-types', ['name' => 'Print'], ['HTTP_ORIGIN' => 'https://evil.example']);
+        $client->jsonRequest('POST', '/api/categories', ['name' => 'Print'], ['HTTP_ORIGIN' => 'https://evil.example']);
         self::assertResponseStatusCodeSame(403);
 
-        $client->jsonRequest('POST', '/api/product-types', ['name' => 'Print'], ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        $client->jsonRequest('POST', '/api/categories', ['name' => 'Print'], ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
         self::assertResponseStatusCodeSame(201);
     }
 

@@ -304,11 +304,11 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "                ORDER BY o.placed_at DESC\n")))
         self.assertEqual([], self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "                ORDER BY o.placed_at DESC, o.id\n"))
         self.assertEqual([], self.restricted_in_repo("src/Order/Infrastructure/Persistence/Doctrine/DoctrineOrderSummaries.php", "JSON_AGG(reference ORDER BY id)\n"))
-        finder = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineGabaritRepository.php"
-        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, orderBy: ['name' => 'ASC']);\n")))
-        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, ['type' => $type], ['name' => 'ASC']);\n")))
-        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);\n"))
-        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Gabarit::class, ['type' => $type], ['name' => 'ASC', 'id' => 'ASC']);\n"))
+        finder = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineFormatRepository.php"
+        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, orderBy: ['name' => 'ASC']);\n")))
+        self.assertEqual(1, len(self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, ['type' => $type], ['name' => 'ASC']);\n")))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, orderBy: ['name' => 'ASC', 'id' => 'ASC']);\n"))
+        self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Format::class, ['type' => $type], ['name' => 'ASC', 'id' => 'ASC']);\n"))
         self.assertEqual([], self.restricted_in_repo(finder, "        return $this->scope->findBy(Restock::class, ['supplierOrderId' => $id]);\n"))
         self.assertEqual([], self.restricted_in_repo("src/Planning/Application/RestockView.php", "BusinessTime::day($restock->orderBy($days)),\n"))
         config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
@@ -345,7 +345,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo("src/Sales/Domain/SalesChannel.php", public)))
         self.assertEqual(1, len(self.restricted_in_repo("src/Event/Domain/EventScheduler.php", "    public function ensureFree(DateRange $period): void\n")))
         self.assertEqual([], self.restricted_in_repo("src/Sales/Domain/SalesChannel.php", private))
-        self.assertEqual([], self.restricted_in_repo("src/Design/Domain/Declination.php", "    public function assertAdapted(): void\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Design/Domain/Rendition.php", "    public function assertAdapted(): void\n"))
         self.assertEqual([], self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", public))
 
     def test_a_stored_shape_in_the_domain_is_a_value_object_or_a_doctrine_type(self):
@@ -373,7 +373,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo(path, "    public static function normalizeEmail(string $email): string\n")))
         self.assertEqual([], self.restricted_in_repo(path, "    public static function join(string $accountId, Email $email): self\n"))
         self.assertEqual([], self.restricted_in_repo("src/Identity/Domain/Email.php", "    public static function of(string $address): self\n"))
-        self.assertEqual(1, len(self.restricted_in_repo("src/Product/Domain/ProductType.php", "    public static function normalizedCode(string $code): string\n")))
+        self.assertEqual(1, len(self.restricted_in_repo("src/Product/Domain/Category.php", "    public static function normalizedCode(string $code): string\n")))
 
     def test_a_channel_a_design_and_a_supplier_order_are_removed_through_their_removal_service(self):
         self.assertEqual(1, len(self.restricted_in_repo("src/Sales/Application/DeleteChannel/DeleteChannelHandler.php", "$this->channels->remove($channel);\n")))
@@ -465,9 +465,9 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, guarded))
         self.assertEqual([], self.restricted_in_repo("assets/vue/pages/SupplierOrdersPage.vue", bare))
         self.assertEqual([], self.restricted_in_repo(path, '<BaseModal v-model:open="listOpen">\n    <StockHistory />\n</BaseModal>\n'))
-        wrapped = '<BaseModal v-model:open="typesOpen" :title="t(\'types\')">\n    <Transition>\n        <div>\n            <TypeForm />\n        </div>\n    </Transition>\n</BaseModal>\n'
+        wrapped = '<BaseModal v-model:open="categoriesOpen" :title="t(\'types\')">\n    <Transition>\n        <div>\n            <TypeForm />\n        </div>\n    </Transition>\n</BaseModal>\n'
         self.assertEqual(1, len(self.restricted_in_repo(path, wrapped)))
-        self.assertEqual([], self.restricted_in_repo(path, wrapped.replace('v-model:open="typesOpen"', 'v-model:open="typesOpen" :dirty="dirty"')))
+        self.assertEqual([], self.restricted_in_repo(path, wrapped.replace('v-model:open="categoriesOpen"', 'v-model:open="categoriesOpen" :dirty="dirty"')))
         self.assertEqual(1, len(self.restricted_in_repo(path, wrapped.replace('TypeForm', 'SupplierManager'))))
         self.assertEqual([], self.restricted_in_repo(path, '<BaseModal v-model:open="a"><Plain /></BaseModal>\n<BaseModal v-model:open="b" :dirty="d"><NoteForm /></BaseModal>\n'))
 
@@ -506,7 +506,7 @@ class LocalRulesTest(unittest.TestCase):
         regex = "#[Assert\\Regex('/^\\d{4}-\\d{2}-\\d{2}$/', message: 'date.invalid')]\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Presentation/Api/OrderPayload.php", regex)))
         self.assertEqual([], self.restricted_in_repo("src/Order/Presentation/Api/OrderPayload.php", "#[Assert\\Date(message: 'date.invalid')]\n"))
-        self.assertEqual([], self.restricted_in_repo("src/Product/Presentation/Api/ProductTypePayload.php", "#[Assert\\Regex(pattern: '/^#[0-9a-fA-F]{6}$/', message: 'x')]\n"))
+        self.assertEqual([], self.restricted_in_repo("src/Product/Presentation/Api/CategoryPayload.php", "#[Assert\\Regex(pattern: '/^#[0-9a-fA-F]{6}$/', message: 'x')]\n"))
 
     def test_only_the_transaction_classes_flush(self):
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "$this->entityManager->flush();\n")))
@@ -528,7 +528,7 @@ class LocalRulesTest(unittest.TestCase):
 
     def test_a_controller_reads_its_body_through_a_dto(self):
         path = "src/Design/Presentation/Api/DeclineDesignController.php"
-        for read in ("$request->getPayload()->get('gabaritId');", "$request->toArray();", "$request->request->get('gabaritId');", "json_decode($request->getContent(), true);"):
+        for read in ("$request->getPayload()->get('formatId');", "$request->toArray();", "$request->request->get('formatId');", "json_decode($request->getContent(), true);"):
             self.assertEqual(1, len(self.restricted_in_repo(path, read + "\n")), read)
         self.assertEqual([], self.restricted_in_repo(path, "#[MapRequestPayload] DeclineDesignPayload $payload\n"))
         self.assertEqual([], self.restricted_in_repo("src/Shared/Presentation/Api/RefreshAfterWrite.php", "json_decode($header, true);\n"))
@@ -930,8 +930,8 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.repo("single-writer", [(path, "function addLine() { $this->lines[] = $l; }")], {"singleWriter": [entry]})))
         self.assertEqual([], self.repo("single-writer", [(path, "function addLine() { $this->assertOpen(); $this->lines[] = $l; }")], {"singleWriter": [entry]}))
 
-    def test_single_writer_guard_covers_variant_writers_of_a_declination(self):
-        path = "src/Design/Domain/Declination.php"
+    def test_single_writer_guard_covers_variant_writers_of_a_rendition(self):
+        path = "src/Design/Domain/Rendition.php"
         entry = {"file": path, "props": ["variants"], "writers": ["adjust", "renameVariant"], "mustCall": "variantSet", "reason": "checked labels"}
         unchecked = "function adjust($v) { $this->variants = $v; }\nfunction renameVariant() { $this->variants = $this->variantSet()->renamed($a, $b)->labels(); }"
         checked = "function adjust($v) { $this->variants = $this->variantSet()->replacedBy($v)->labels(); }\nfunction renameVariant() { $this->variants = $this->variantSet()->renamed($a, $b)->labels(); }"
@@ -1075,10 +1075,10 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual([], self.repo("only-callers", [("src/Stock/Domain/StockLots.php", call)], config))
             self.assertEqual([], self.repo("only-callers", [("tests/Unit/Stock/Domain/StockLotsTest.php", call)], config))
 
-    def test_a_declination_records_its_product_only_through_the_design(self):
+    def test_a_rendition_records_its_product_only_through_the_design(self):
         entry = self.configured("onlyCallers", method="linkProduct")
         config = {"onlyCallers": [entry]}
-        call = "$declination->linkProduct($productId);\n"
+        call = "$rendition->linkProduct($productId);\n"
         self.assertEqual(1, len(self.repo("only-callers", [("src/Design/Application/DesignProduction.php", call)], config)))
         self.assertEqual([], self.repo("only-callers", [("src/Design/Domain/Design.php", call)], config))
         self.assertEqual([], self.repo("only-callers", [("tests/Unit/Design/Domain/DesignTest.php", call)], config))
@@ -1098,7 +1098,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], [glob for glob in entry["allowed"] if not glob.startswith("tests/") and glob not in entry["allowReasons"]])
 
     def test_a_type_changes_its_variants_only_through_type_variants(self):
-        entry = self.configured("singleWriter", file="src/Product/Domain/ProductType.php")
+        entry = self.configured("singleWriter", file="src/Product/Domain/Category.php")
         config = {"singleWriter": [entry]}
         path = entry["file"]
         guarded = "".join("function %s() { $this->variants = $this->variantSet()->labels(); $this->archivedVariants = $this->variantSet()->archivedLabels(); }\n" % name for name in entry["writers"])

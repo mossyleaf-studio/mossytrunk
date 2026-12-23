@@ -18,8 +18,8 @@
             "label": "Rythme",
             "figure": "{units} vendus sur {exposure} commandes pendant qu'il était en vente : {pace} pour 100 commandes",
             "none": "Aucune commande depuis son arrivée",
-            "limit": "Limite {limit} : {percent} % du rythme moyen des {type}, {average}.",
-            "noLimit": "Pas de limite : aucun produit de ce type n'est encore jugé.",
+            "limit": "Limite {limit} : {percent} % du rythme moyen des {category}, {average}.",
+            "noLimit": "Pas de limite : aucun produit de cette catégorie n'est encore jugé.",
             "popular": "Se vend bien",
             "unpopular": "Se vend peu"
         },
@@ -28,7 +28,7 @@
             "figure": "{margin} par unité vendue",
             "none": "Rien vendu",
             "limit": "Limite {limit} : {percent} % de leur marge moyenne par unité, {average}.",
-            "noLimit": "Pas de limite : aucun produit de ce type n'est encore jugé.",
+            "noLimit": "Pas de limite : aucun produit de cette catégorie n'est encore jugé.",
             "profitable": "Rapporte bien",
             "unprofitable": "Rapporte peu"
         },

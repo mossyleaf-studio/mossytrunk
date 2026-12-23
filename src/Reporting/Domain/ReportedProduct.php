@@ -15,8 +15,8 @@ final readonly class ReportedProduct
     public function __construct(
         public Ulid $id,
         public string $name,
-        public Ulid $typeId,
-        public string $typeName,
+        public Ulid $categoryId,
+        public string $categoryName,
         public Money $sellingPrice,
         public bool $isSupply,
         public bool $isArchived,

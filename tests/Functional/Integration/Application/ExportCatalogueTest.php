@@ -6,7 +6,7 @@ namespace App\Tests\Functional\Integration\Application;
 
 use App\Integration\Application\ExportCatalogue\ExportCatalogueHandler;
 use App\Product\Application\ArchiveProduct\ArchiveProductHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Domain\ProductRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -26,11 +26,11 @@ final class ExportCatalogueTest extends KernelTestCase
 
     public function testExportsTheActiveCatalogueWithTheNamesTheSalesImportRecognises(): void
     {
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print', variants: ['A4', 'A5', 'A3'])->id();
-        $forest = self::createProduct('Forêt', 1_500, variants: ['A4', 'A5', 'A3'], typeId: $print);
-        self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($forest))->type()->archiveVariants(['A3']);
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print', variants: ['A4', 'A5', 'A3'])->id();
+        $forest = self::createProduct('Forêt', 1_500, variants: ['A4', 'A5', 'A3'], categoryId: $print);
+        self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($forest))->category()->archiveVariants(['A3']);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
-        $archived = self::createProduct('Ancien', 900, typeId: (string) self::getContainer()->get(CreateProductTypeHandler::class)('Sticker')->id());
+        $archived = self::createProduct('Ancien', 900, categoryId: (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id());
         self::getContainer()->get(ArchiveProductHandler::class)($archived);
 
         $file = self::getContainer()->get(ExportCatalogueHandler::class)('sumup');

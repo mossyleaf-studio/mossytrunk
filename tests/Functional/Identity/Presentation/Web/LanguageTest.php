@@ -34,8 +34,8 @@ final class LanguageTest extends WebTestCase
     {
         $client = self::signedInClient();
 
-        self::assertSame('Le nom du type est obligatoire.', self::violation($client, 'fr'));
-        self::assertSame('The type name is required.', self::violation($client, 'en'));
+        self::assertSame('Le nom de la catégorie est obligatoire.', self::violation($client, 'fr'));
+        self::assertSame('The category name is required.', self::violation($client, 'en'));
     }
 
     public function testLocaleCookieWinsOverTheAcceptedLanguage(): void
@@ -104,7 +104,7 @@ final class LanguageTest extends WebTestCase
         $client = self::signedInClient();
         $client->getCookieJar()->set(new Cookie(LocaleListener::COOKIE, 'fr'));
 
-        $client->jsonRequest('POST', '/api/product-types', ['name' => 'Print'], ['HTTP_SEC_FETCH_SITE' => 'cross-site', 'HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->jsonRequest('POST', '/api/categories', ['name' => 'Print'], ['HTTP_SEC_FETCH_SITE' => 'cross-site', 'HTTP_ACCEPT_LANGUAGE' => 'en']);
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame('Requête refusée', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'title'));
@@ -112,7 +112,7 @@ final class LanguageTest extends WebTestCase
 
     private static function violation(KernelBrowser $client, string $language): string
     {
-        $client->jsonRequest('POST', '/api/product-types', ['name' => ''], ['HTTP_ACCEPT_LANGUAGE' => $language]);
+        $client->jsonRequest('POST', '/api/categories', ['name' => ''], ['HTTP_ACCEPT_LANGUAGE' => $language]);
         self::assertResponseStatusCodeSame(422);
 
         return Json::string(Json::decode((string) $client->getResponse()->getContent()), 'violations', 0, 'title');

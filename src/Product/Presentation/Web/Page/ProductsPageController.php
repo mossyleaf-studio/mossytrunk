@@ -19,6 +19,6 @@ final readonly class ProductsPageController
 
     public function __invoke(): Response
     {
-        return $this->page->render('ProductsPage', 'products', preload: ['/api/products', '/api/product-types', '/api/services', '/api/sales-channels']);
+        return $this->page->render('ProductsPage', 'products', preload: ['/api/products', '/api/categories', '/api/services', '/api/sales-channels']);
     }
 }

@@ -29,7 +29,7 @@ export const POPULAR_QUADRANTS = ['star', 'workhorse'];
 export const CLASSES = ['A', 'B', 'C'];
 
 interface AnalysedProduct {
-    typeId: string;
+    categoryId: string;
     reason: string | null;
     quadrant: string;
     ordersSinceArrival: number;
@@ -38,14 +38,14 @@ interface AnalysedProduct {
     unitMargin: number | null;
 }
 
-interface AnalysedType {
+interface AnalysedCategory {
     id: string;
     popularFrom: number | null;
     unitMarginFrom: number | null;
 }
 
 interface Analysis {
-    types: AnalysedType[];
+    categories: AnalysedCategory[];
     rules: { enoughOrders: number };
     orders: number;
     busiestEvent?: { orders: number; name: string } | null;
@@ -63,11 +63,11 @@ export const orDash = <T>(value: T | null | undefined, format: (value: T) => str
 
 const RESTOCK_REASONS = ['sold_out', 'low_cover'];
 
-const REASON_PARAMS: Record<string, (product: AnalysedProduct, analysis: Analysis, type?: AnalysedType) => Record<string, unknown>> = {
+const REASON_PARAMS: Record<string, (product: AnalysedProduct, analysis: Analysis, category?: AnalysedCategory) => Record<string, unknown>> = {
     too_few_orders: (product, analysis) => ({ orders: product.ordersSinceArrival, enough: analysis.rules.enoughOrders }),
     arrived_late: (product, analysis) => ({ orders: product.ordersSinceArrival, half: analysis.orders }),
     low_cover: (product, analysis) => ({ cover: product.coverOrders, orders: analysis.busiestEvent?.orders, event: analysis.busiestEvent?.name }),
-    workhorse: (_product, _analysis, type) => ({ limit: orDash(type?.unitMarginFrom, formatCents) }),
+    workhorse: (_product, _analysis, category) => ({ limit: orDash(category?.unitMarginFrom, formatCents) }),
 };
 
 const reasonKey = (product: AnalysedProduct): string => (RESTOCK_REASONS.includes(product.reason as string) && !POPULAR_QUADRANTS.includes(product.quadrant) ? `${product.reason}_top_earner` : (product.reason as string));
@@ -76,11 +76,11 @@ export function reasonSentence(product: AnalysedProduct, analysis: Analysis, t: 
     if (!product.reason) {
         return null;
     }
-    const type = analysis.types.find((candidate) => candidate.id === product.typeId);
+    const category = analysis.categories.find((candidate) => candidate.id === product.categoryId);
     return t(`reports.analysis.reasons.${reasonKey(product)}`, {
         pace: orDash(product.per100Orders, formatRate),
         margin: orDash(product.unitMargin, formatCents),
-        limit: orDash(type?.popularFrom, formatRate),
-        ...REASON_PARAMS[product.reason]?.(product, analysis, type),
+        limit: orDash(category?.popularFrom, formatRate),
+        ...REASON_PARAMS[product.reason]?.(product, analysis, category),
     });
 }

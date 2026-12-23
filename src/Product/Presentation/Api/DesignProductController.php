@@ -17,6 +17,6 @@ final class DesignProductController extends AbstractController
 {
     public function __invoke(string $id, #[MapRequestPayload] DesignProductPayload $payload, DesignProductHandler $designProduct): JsonResponse
     {
-        return $this->json(['designId' => (string) $designProduct($id, $payload->gabaritId, $payload->collectionId)], Response::HTTP_CREATED);
+        return $this->json(['designId' => (string) $designProduct($id, $payload->formatId, $payload->collectionId)], Response::HTTP_CREATED);
     }
 }

@@ -11,7 +11,7 @@ use App\Integration\Application\ImportCatalogue\ImportCatalogueHandler;
 use App\Integration\Application\ListExternalItems\ExternalItemView;
 use App\Integration\Application\ListExternalItems\ListExternalItemsHandler;
 use App\Integration\Domain\UnknownItems;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
 use App\Product\Domain\ProductRepository;
@@ -36,8 +36,8 @@ final class ImportSumUpCatalogueTest extends KernelTestCase
     public function testLinksItemsBySkuThenByNameAndRemembersTheRest(): void
     {
         $this->connect(UnknownItems::LinkByHand);
-        $print = (string) self::getContainer()->get(CreateProductTypeHandler::class)('Print', variants: ['A4', 'A5'])->id();
-        $forest = self::createProduct('Forêt', 1_500, variants: ['A4', 'A5'], typeId: $print);
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print', variants: ['A4', 'A5'])->id();
+        $forest = self::createProduct('Forêt', 1_500, variants: ['A4', 'A5'], categoryId: $print);
         $reference = self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($forest))->reference();
         self::createProduct('Mug Chat', 1_200);
 
@@ -64,7 +64,7 @@ final class ImportSumUpCatalogueTest extends KernelTestCase
         $report = self::getContainer()->get(ImportCatalogueHandler::class)('sumup', self::HEADER."Bougie,,8.00,,No,,,,Déco\r\n");
 
         self::assertSame([1, 1, 1, 0], [$report->itemsRead, $report->itemsLinked, $report->productsCreated, $report->itemsToLink]);
-        self::assertSame([['Bougie', 'Déco', 800]], array_map(static fn (ProductView $product): array => [$product->name, $product->typeName, $product->sellingPrice], self::getContainer()->get(ListProductsHandler::class)()));
+        self::assertSame([['Bougie', 'Déco', 800]], array_map(static fn (ProductView $product): array => [$product->name, $product->categoryName, $product->sellingPrice], self::getContainer()->get(ListProductsHandler::class)()));
     }
 
     public function testRequiresTheServiceToBeAddedAndToImportCatalogues(): void

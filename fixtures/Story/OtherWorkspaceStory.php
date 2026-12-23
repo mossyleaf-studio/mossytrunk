@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Fixtures\Story;
 
+use App\Fixtures\Factory\CategoryFactory;
 use App\Fixtures\Factory\ProductFactory;
-use App\Fixtures\Factory\ProductTypeFactory;
 use App\Fixtures\Factory\UserFactory;
 use App\Fixtures\Factory\WorkspaceFactory;
 use App\Shared\Domain\Money;
@@ -18,11 +18,11 @@ final class OtherWorkspaceStory extends Story
         $workspace = WorkspaceFactory::createOne(['name' => 'Autre atelier']);
         UserFactory::createOne(['accountId' => 'autre', 'email' => 'autre@mossytrunk.local', 'workspace' => $workspace]);
 
-        $ceramic = ProductTypeFactory::createOne(['workspace' => $workspace, 'name' => 'Céramique', 'code' => 'CER']);
+        $ceramic = CategoryFactory::createOne(['workspace' => $workspace, 'name' => 'Céramique', 'code' => 'CER']);
         foreach (['Bol' => 3_500, 'Tasse' => 2_800, 'Vase' => 6_000] as $name => $price) {
             ProductFactory::createOne([
                 'workspace' => $workspace,
-                'type' => $ceramic,
+                'category' => $ceramic,
                 'reference' => 'CER-'.strtoupper($name),
                 'name' => $name,
                 'sellingPrice' => Money::cents($price),

@@ -9,8 +9,8 @@ export interface ReportPeriod {
 export interface ReportedProduct {
     id: string;
     name: string;
-    typeId: string;
-    typeName: string;
+    categoryId: string;
+    categoryName: string;
     units: number;
     fullPriceUnits: number;
     discountedUnits: number;
@@ -46,7 +46,7 @@ export interface AnalysisEvent {
     orders: number;
 }
 
-export interface AnalysisType {
+export interface AnalysisCategory {
     id: string;
     name: string;
     judged: number;
@@ -86,7 +86,7 @@ export interface ProductsAnalysis {
     offEventOrders: number;
     events: AnalysisEvent[];
     busiestEvent: AnalysisEvent | null;
-    types: AnalysisType[];
+    categories: AnalysisCategory[];
     products: AnalysisProduct[];
     totals: {
         units: number;

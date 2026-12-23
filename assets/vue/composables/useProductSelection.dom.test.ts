@@ -5,9 +5,9 @@ import { useProductFilters } from './useProductFilters.ts';
 
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
-const product = (id: string, typeId: string) => ({
+const product = (id: string, categoryId: string) => ({
     id,
-    typeId,
+    categoryId,
     collectionId: null,
     collectionName: null,
     kind: 'article',
@@ -19,11 +19,11 @@ const product = (id: string, typeId: string) => ({
     reference: `REF-${id}`,
 });
 
-const types = ref([
+const categories = ref([
     { id: 't1', name: 'Carte', variants: [] },
     { id: 't2', name: 'Sticker', variants: [] },
 ]);
-const build = () => useProductFilters(ref([product('a', 't1'), product('b', 't1'), product('c', 't2'), product('d', 't2')]), types, types, ref(new Map()));
+const build = () => useProductFilters(ref([product('a', 't1'), product('b', 't1'), product('c', 't2'), product('d', 't2')]), categories, categories, ref(new Map()));
 const listed = (filters: ReturnType<typeof build>) => filters.filtered.value.map((item) => item.id);
 
 describe('useProductFilters selection across filters', () => {
@@ -44,7 +44,7 @@ describe('useProductFilters selection across filters', () => {
     it('ticks every listed product and leaves the hidden ticked ones', () => {
         const filters = build();
         filters.selectedIds.value = ['a'];
-        filters.typeIds.value = ['t2'];
+        filters.categoryIds.value = ['t2'];
         filters.toggleAllVisible();
 
         expect(filters.selectedIds.value).toEqual(['a', 'c', 'd']);
@@ -54,7 +54,7 @@ describe('useProductFilters selection across filters', () => {
     it('unticks the listed products only', () => {
         const filters = build();
         filters.selectedIds.value = ['a', 'c', 'd'];
-        filters.typeIds.value = ['t2'];
+        filters.categoryIds.value = ['t2'];
         filters.toggleAllVisible();
 
         expect(filters.selectedIds.value).toEqual(['a']);

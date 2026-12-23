@@ -49,7 +49,7 @@ final readonly class EarlyHints
             }
         }
         foreach (self::FONTS as $font) {
-            $links[] = (new Link('preload', $this->assets->getUrl($font)))->withAttribute('as', 'font')->withAttribute('type', 'font/woff2')->withAttribute('crossorigin', true);
+            $links[] = (new Link('preload', $this->assets->getUrl($font)))->withAttribute('as', 'font')->withAttribute('category', 'font/woff2')->withAttribute('crossorigin', true);
         }
 
         return $links;

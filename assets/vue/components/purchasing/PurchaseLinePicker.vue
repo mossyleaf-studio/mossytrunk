@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import ProductLineAdd from './ProductLineAdd.vue';
-import TypeLinesAdd from './TypeLinesAdd.vue';
+import CategoryLinesAdd from './CategoryLinesAdd.vue';
 
 const { t } = useI18n();
 
@@ -21,11 +21,11 @@ const emit = defineEmits(['add', 'create']);
     <div class="purchase-line-picker">
         <ChoiceGroup v-model="mode" class="purchase-line-picker__modes" :aria-label="t('common.add')">
             <ToggleGroupItem value="product" class="chip">{{ t('purchasing.picker.oneProduct') }}</ToggleGroupItem>
-            <ToggleGroupItem value="type" class="chip">{{ t('purchasing.picker.wholeType') }}</ToggleGroupItem>
+            <ToggleGroupItem value="category" class="chip">{{ t('purchasing.picker.wholeCategory') }}</ToggleGroupItem>
         </ChoiceGroup>
         <BaseButton variant="ghost" class="purchase-line-picker__create" @click="emit('create')"><Plus size="1rem" aria-hidden="true" /> {{ t('purchasing.form.newProduct') }}</BaseButton>
         <ProductLineAdd v-if="mode === 'product'" v-model="productId" :products="products" @add="emit('add', $event)" />
-        <TypeLinesAdd v-else :products="products" @add="emit('add', $event)" />
+        <CategoryLinesAdd v-else :products="products" @add="emit('add', $event)" />
     </div>
 </template>
 

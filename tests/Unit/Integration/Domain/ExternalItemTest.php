@@ -14,8 +14,8 @@ use App\Product\Domain\Product;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
@@ -60,7 +60,7 @@ final class ExternalItemTest extends TestCase
         $item = self::seen('etsy', '7', 'Tote bag', 'Noir', new \DateTimeImmutable('2030-01-01'));
         self::assertFalse($item->isLinked());
 
-        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestCategory::get(), TestMoment::get(), ['Noir', 'Vert']);
         $item->link(new ItemKey($tote->id(), 'Noir'));
 
         self::assertTrue($item->isLinked());
@@ -72,7 +72,7 @@ final class ExternalItemTest extends TestCase
     public function testAnItemMarkedOutsideTheCatalogueIsSettledWithoutProducts(): void
     {
         $item = self::seen('etsy', '7', 'Mug', 'Bleu', new \DateTimeImmutable('2030-01-01'));
-        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get());
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestCategory::get(), TestMoment::get());
         $item->link(new ItemKey($tote->id(), null));
 
         $item->markOutsideCatalogue();
@@ -83,7 +83,7 @@ final class ExternalItemTest extends TestCase
 
     public function testLinkingAnItemOutsideTheCatalogueRemovesTheMark(): void
     {
-        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get());
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestCategory::get(), TestMoment::get());
         $single = self::seen('etsy', '7', 'Mug', null, new \DateTimeImmutable('2030-01-01'));
         $bundle = self::seen('etsy', '8', 'Set', null, new \DateTimeImmutable('2030-01-01'));
         $single->markOutsideCatalogue();
@@ -99,8 +99,8 @@ final class ExternalItemTest extends TestCase
     public function testABundleLinksToSeveralProductsWithTheirQuantities(): void
     {
         $item = self::seen('etsy', '8', 'Lot tote + stickers', null, new \DateTimeImmutable('2030-01-01'));
-        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
-        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestCategory::get(), TestMoment::get(), ['Noir', 'Vert']);
+        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
 
         $item->linkAll([new LinkedComponent(new ItemKey($tote->id(), 'Vert'), 1, 'Tote — Vert'), new LinkedComponent(new ItemKey($sticker->id(), null), 3, 'Sticker')]);
 
@@ -111,7 +111,7 @@ final class ExternalItemTest extends TestCase
     public function testARefusedLinkKeepsTheLinksTheItemHad(): void
     {
         $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
-        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
+        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
         $item->linkAll([new LinkedComponent(new ItemKey($sticker->id(), null), 2, 'Sticker')]);
         $before = self::components($item);
 
@@ -125,9 +125,9 @@ final class ExternalItemTest extends TestCase
     public function testMovingAVariantRelinksOnlyItsComponent(): void
     {
         $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
-        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
-        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
-        $bag = Product::create(TestWorkspace::get(), 'BAG', 'Sac', Money::cents(2_000), TestProductType::get(), TestMoment::get());
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestCategory::get(), TestMoment::get(), ['Noir', 'Vert']);
+        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
+        $bag = Product::create(TestWorkspace::get(), 'BAG', 'Sac', Money::cents(2_000), TestCategory::get(), TestMoment::get());
         $item->linkAll([new LinkedComponent(new ItemKey($tote->id(), 'Vert'), 1, 'Tote — Vert'), new LinkedComponent(new ItemKey($sticker->id(), null), 2, 'Sticker')]);
 
         $item->relink(new ItemKey($tote->id(), 'Noir'), new ItemKey($bag->id(), null));
@@ -139,9 +139,9 @@ final class ExternalItemTest extends TestCase
     public function testRelinkingAComponentOntoItsTwinAddsTheirQuantities(): void
     {
         $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
-        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir', 'Vert']);
-        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get());
-        $bag = Product::create(TestWorkspace::get(), 'BAG', 'Sac', Money::cents(2_000), TestProductType::get(), TestMoment::get());
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestCategory::get(), TestMoment::get(), ['Noir', 'Vert']);
+        $sticker = Product::create(TestWorkspace::get(), 'STI', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get());
+        $bag = Product::create(TestWorkspace::get(), 'BAG', 'Sac', Money::cents(2_000), TestCategory::get(), TestMoment::get());
         $item->linkAll([
             new LinkedComponent(new ItemKey($tote->id(), 'Noir'), 1, 'Tote — Noir'),
             new LinkedComponent(new ItemKey($tote->id(), 'Vert'), 2, 'Tote — Vert'),
@@ -158,7 +158,7 @@ final class ExternalItemTest extends TestCase
     public function testLinkingTheSameItemTwiceInOneBundleAddsItsQuantities(): void
     {
         $item = self::seen('etsy', '8', 'Lot', null, new \DateTimeImmutable('2030-01-01'));
-        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestProductType::get(), TestMoment::get(), ['Noir']);
+        $tote = Product::create(TestWorkspace::get(), 'TOTE', 'Tote', Money::cents(1_500), TestCategory::get(), TestMoment::get(), ['Noir']);
 
         $item->linkAll([new LinkedComponent(new ItemKey($tote->id(), 'Noir'), 1, 'Tote — Noir'), new LinkedComponent(new ItemKey($tote->id(), 'noir'), 2, 'Tote — Noir')]);
 

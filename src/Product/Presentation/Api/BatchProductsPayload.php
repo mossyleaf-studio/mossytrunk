@@ -21,9 +21,9 @@ final readonly class BatchProductsPayload
         public array $productIds = [],
         #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
         public ?int $sellingPrice = null,
-        public bool $changeType = false,
-        #[Assert\Ulid(message: 'productType.invalid')]
-        public ?string $typeId = null,
+        public bool $changeCategory = false,
+        #[Assert\Ulid(message: 'category.invalid')]
+        public ?string $categoryId = null,
         #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])]
         public array $addVariants = [],
         #[Assert\All([new Assert\Type('string')])]
@@ -38,15 +38,15 @@ final readonly class BatchProductsPayload
     }
 
     #[Assert\Callback]
-    public function requireTypeWhenChanged(ExecutionContextInterface $context): void
+    public function requireCategoryWhenChanged(ExecutionContextInterface $context): void
     {
-        if ($this->changeType && (null === $this->typeId || '' === trim($this->typeId))) {
-            $context->buildViolation('productType.required')->atPath('typeId')->addViolation();
+        if ($this->changeCategory && (null === $this->categoryId || '' === trim($this->categoryId))) {
+            $context->buildViolation('category.required')->atPath('categoryId')->addViolation();
         }
     }
 
     public function toCommand(): BatchUpdateProducts
     {
-        return new BatchUpdateProducts($this->productIds, $this->sellingPrice, $this->changeType, $this->typeId, $this->addVariants, $this->removeVariants, $this->lowStockThreshold, $this->channelPrice?->toChange(), null === $this->priceSince || '' === $this->priceSince ? null : $this->priceSince);
+        return new BatchUpdateProducts($this->productIds, $this->sellingPrice, $this->changeCategory, $this->categoryId, $this->addVariants, $this->removeVariants, $this->lowStockThreshold, $this->channelPrice?->toChange(), null === $this->priceSince || '' === $this->priceSince ? null : $this->priceSince);
     }
 }

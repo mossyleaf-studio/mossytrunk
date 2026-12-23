@@ -2,7 +2,7 @@ import { test, expect } from './support/test.js';
 import { fillDate } from './support/date.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
-import { createProduct, createType, restock } from './support/api.js';
+import { createProduct, createCategory, restock } from './support/api.js';
 
 test('the product page shows stock, movements and selling price history', async ({ page, request }) => {
     const product = await createProduct(request, { name: unique('Sticker'), sellingPrice: 400 });
@@ -51,33 +51,33 @@ test('fix an imported selling price and date it, then record the price it had be
     await expect(page.getByRole('definition').filter({ hasText: '4,50' }).first()).toBeVisible();
 });
 
-test('an existing product gets its design, then a new declination becomes a new product', async ({ page, request }) => {
+test('an existing product gets its design, then a new rendition becomes a new product', async ({ page, request }) => {
     const glossy = unique('Brillant');
     const card = unique('Carte');
-    const glossyType = await createType(request, unique('Brillant'));
-    const cardType = await createType(request, unique('Carte'));
-    for (const [name, typeId, adaptations] of [[glossy, glossyType.id, []], [card, cardType.id, ['Marges 5 mm']]]) {
-        expect((await request.post('/api/gabarits', { data: { name, typeId, sellingPrice: 300, adaptations } })).status()).toBe(201);
+    const glossyCategory = await createCategory(request, unique('Brillant'));
+    const cardCategory = await createCategory(request, unique('Carte'));
+    for (const [name, categoryId, adaptations] of [[glossy, glossyCategory.id, []], [card, cardCategory.id, ['Marges 5 mm']]]) {
+        expect((await request.post('/api/formats', { data: { name, categoryId, sellingPrice: 300, adaptations } })).status()).toBe(201);
     }
     const product = await createProduct(request, { name: unique('Héron'), sellingPrice: 450 });
 
     await page.goto(`/products/${product.id}`);
     const design = page.getByRole('region', { name: 'Design' });
     await design.getByRole('button', { name: 'Créer son design' }).click();
-    await choose(page, design.getByRole('combobox', { name: 'Gabarit' }), `${glossy} (${glossyType.name})`);
+    await choose(page, design.getByRole('combobox', { name: 'Format' }), `${glossy} (${glossyCategory.name})`);
     await design.getByRole('button', { name: 'Créer le design' }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: product.name })).toBeVisible();
     await expect(page.getByRole('article', { name: glossy }).getByRole('link', { name: 'Voir le produit' })).toBeVisible();
 
     await page.getByRole('button', { name: card }).click();
-    const declination = page.getByRole('article', { name: card });
-    await declination.getByRole('checkbox').click();
-    await expect(declination).toContainText('Prête');
+    const rendition = page.getByRole('article', { name: card });
+    await rendition.getByRole('checkbox').click();
+    await expect(rendition).toContainText('Prête');
     await page.getByRole('button', { name: 'Créer les nouveaux produits' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Créer 1 produit' }).click();
 
     await expect(page.getByTestId('toast').last()).toContainText('1 produit créé');
-    await declination.getByRole('link', { name: 'Voir le produit' }).click();
+    await rendition.getByRole('link', { name: 'Voir le produit' }).click();
     await expect(page.getByRole('region', { name: 'Design' })).toContainText(product.name);
 });

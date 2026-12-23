@@ -135,7 +135,7 @@ final class WorkspaceLockTest extends KernelTestCase
         return \is_scalar($value) ? (string) $value : '';
     }
 
-    private function listen(Request $request, bool $open, int $type = HttpKernelInterface::MAIN_REQUEST, bool $signedIn = true): void
+    private function listen(Request $request, bool $open, int $category = HttpKernelInterface::MAIN_REQUEST, bool $signedIn = true): void
     {
         self::actAs($this->member);
         if (!$signedIn) {
@@ -143,7 +143,7 @@ final class WorkspaceLockTest extends KernelTestCase
         }
         $request->attributes->set(RequestTransaction::OPEN, $open);
         $listener = new RequestWorkspaceLock($this->lock, self::getContainer()->get(TokenStorageInterface::class));
-        $listener(new RequestEvent($this->httpKernel, $request, $type));
+        $listener(new RequestEvent($this->httpKernel, $request, $category));
     }
 
     private function otherCanTakeTheWorkspace(?User $member = null): bool

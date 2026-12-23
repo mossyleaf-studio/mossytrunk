@@ -2,14 +2,14 @@ import { test, expect } from './support/test.js';
 import { rowAction } from './support/rowActions.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
-import { createEvent, createProduct, createType, defineVariants } from './support/api.js';
+import { createEvent, createProduct, createCategory, defineVariants } from './support/api.js';
 
 test('products split per variant are gathered into one product, their sales with them', async ({ page, request }) => {
     const mug = unique('Mug');
-    const type = await createType(request, unique('Mugs'), { prefixesNames: false });
-    const lichen = await createProduct(request, { name: `${mug} Lichen`, sellingPrice: 1_200, type });
-    const fougere = await createProduct(request, { name: `${mug} Fougère`, sellingPrice: 1_200, type });
-    await defineVariants(request, type, ['Lichen', 'Fougère']);
+    const category = await createCategory(request, unique('Mugs'), { prefixesNames: false });
+    const lichen = await createProduct(request, { name: `${mug} Lichen`, sellingPrice: 1_200, category });
+    const fougere = await createProduct(request, { name: `${mug} Fougère`, sellingPrice: 1_200, category });
+    await defineVariants(request, category, ['Lichen', 'Fougère']);
     const event = await createEvent(request);
     const response = await request.post('/api/orders', {
         data: { placedAt: `${event.startDate}T11:00`, lines: [{ productId: lichen.id, variant: null, quantity: 2 }] },
@@ -46,9 +46,9 @@ test('products split per variant are gathered into one product, their sales with
 });
 
 test('a product moved into a product without variants is offered no variant', async ({ page, request }) => {
-    const type = await createType(request, unique('Badges'), { prefixesNames: false });
-    const target = await createProduct(request, { name: unique('Badge'), type });
-    const moved = await createProduct(request, { name: unique('Badge rond'), type });
+    const category = await createCategory(request, unique('Badges'), { prefixesNames: false });
+    const target = await createProduct(request, { name: unique('Badge'), category });
+    const moved = await createProduct(request, { name: unique('Badge rond'), category });
 
     await page.goto('/products');
     await page.getByLabel('Rechercher un produit').fill(moved.name);
@@ -57,5 +57,5 @@ test('a product moved into a product without variants is offered no variant', as
     await dialog.getByRole('radiogroup', { name: 'Destination' }).getByRole('radio', { name: /^Produit existant/ }).click();
     await choose(page, dialog.getByRole('combobox', { name: 'Produit', exact: true }), target.name);
     await expect(dialog.getByRole('group', { name: 'Dans la variante' })).toHaveCount(0);
-    await expect(dialog.getByText("Ce type n'a pas de variante")).toBeVisible();
+    await expect(dialog.getByText("Ce category n'a pas de variante")).toBeVisible();
 });

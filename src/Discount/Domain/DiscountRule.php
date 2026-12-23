@@ -8,9 +8,9 @@ use App\Discount\Domain\Exception\DiscountExpired;
 use App\Discount\Domain\Exception\DiscountNotRunning;
 use App\Discount\Domain\Exception\DiscountNotValidOn;
 use App\Discount\Domain\Exception\EmptyDiscountName;
+use App\Discount\Domain\Exception\OnlyEligibleCategory;
 use App\Discount\Domain\Exception\OnlyEligibleCollection;
 use App\Discount\Domain\Exception\OnlyEligibleProduct;
-use App\Discount\Domain\Exception\OnlyEligibleType;
 use App\Identity\Domain\Workspace;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\DiscountAction;
@@ -105,12 +105,12 @@ class DiscountRule
         $this->upkeep()->withdraw(TargetKind::Product, $productId);
     }
 
-    public function withdrawType(Ulid $typeId, string $typeName): void
+    public function withdrawCategory(Ulid $categoryId, string $categoryName): void
     {
-        if ($this->upkeep()->onlyTargets(TargetKind::Type, $typeId)) {
-            throw new OnlyEligibleType($this->name, $typeName);
+        if ($this->upkeep()->onlyTargets(TargetKind::Category, $categoryId)) {
+            throw new OnlyEligibleCategory($this->name, $categoryName);
         }
-        $this->upkeep()->withdraw(TargetKind::Type, $typeId);
+        $this->upkeep()->withdraw(TargetKind::Category, $categoryId);
     }
 
     public function withdrawCollection(Ulid $collectionId, string $collectionName): void
@@ -129,17 +129,17 @@ class DiscountRule
     /**
      * @param list<Ulid> $productIds
      */
-    public function renameVariant(Ulid $typeId, array $productIds, string $from, string $to): void
+    public function renameVariant(Ulid $categoryId, array $productIds, string $from, string $to): void
     {
-        $this->upkeep()->renameVariant($typeId, $productIds, $from, $to);
+        $this->upkeep()->renameVariant($categoryId, $productIds, $from, $to);
     }
 
     /**
      * @param list<Ulid> $productIds
      */
-    public function usesVariant(Ulid $typeId, array $productIds, string $variant): bool
+    public function usesVariant(Ulid $categoryId, array $productIds, string $variant): bool
     {
-        return $this->upkeep()->usesVariant($typeId, $productIds, $variant);
+        return $this->upkeep()->usesVariant($categoryId, $productIds, $variant);
     }
 
     public function startOn(\DateTimeImmutable $today): void

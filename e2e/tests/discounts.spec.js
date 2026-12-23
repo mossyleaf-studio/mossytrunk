@@ -2,14 +2,14 @@ import { test, expect } from './support/test.js';
 import { condition, pickTarget } from './support/discount.js';
 import { fillDate } from './support/date.js';
 import { unique } from './support/unique.js';
-import { createEvent, createProduct, createType } from './support/api.js';
+import { createEvent, createProduct, createCategory } from './support/api.js';
 
 test('create "2 prints and 1 sticker for 15 €", start it today and delete it', async ({ page, request }) => {
-    const printType = await createType(request, unique('Print'));
-    const stickerType = await createType(request, unique('Sticker'));
-    const foret = await createProduct(request, { name: 'Forêt', sellingPrice: 1_500, type: printType });
-    const riviere = await createProduct(request, { name: 'Rivière', sellingPrice: 1_500, type: printType });
-    const mousse = await createProduct(request, { name: 'Mousse', sellingPrice: 400, type: stickerType });
+    const printCategory = await createCategory(request, unique('Print'));
+    const stickerCategory = await createCategory(request, unique('Sticker'));
+    const foret = await createProduct(request, { name: 'Forêt', sellingPrice: 1_500, category: printCategory });
+    const riviere = await createProduct(request, { name: 'Rivière', sellingPrice: 1_500, category: printCategory });
+    const mousse = await createProduct(request, { name: 'Mousse', sellingPrice: 400, category: stickerCategory });
     const event = await createEvent(request);
     const name = unique('2 prints et 1 sticker pour 15 €');
 
@@ -18,10 +18,10 @@ test('create "2 prints and 1 sticker for 15 €", start it today and delete it',
     const form = page.getByRole('dialog', { name: 'Nouvelle remise' }).locator('form');
     await form.getByLabel('Nom').fill(name);
     await form.getByLabel('Quantité de la condition 1').fill('2');
-    await pickTarget(page, condition(form, 1), printType.name);
+    await pickTarget(page, condition(form, 1), printCategory.name);
     await form.getByRole('button', { name: 'Ajouter une condition' }).click();
     await expect(condition(form, 2).getByRole('combobox')).toBeFocused();
-    await pickTarget(page, condition(form, 2), stickerType.name);
+    await pickTarget(page, condition(form, 2), stickerCategory.name);
     await expect(form.getByTestId('discount-rule-summary')).toHaveCount(0);
     await form.getByRole('spinbutton', { name: 'Prix', exact: true }).fill('15');
     await form.getByRole('button', { name: /^Période/ }).click();
@@ -29,13 +29,13 @@ test('create "2 prints and 1 sticker for 15 €", start it today and delete it',
     await fillDate(form.getByRole('group', { name: /^Fin/ }), event.startDate);
     await expect(form.getByTestId('discount-rule-pricing')).toContainText('Prix normal 34,00');
     await expect(form.getByTestId('discount-rule-pricing')).toContainText('économie 19,00');
-    await expect(form.getByTestId('discount-rule-summary')).toHaveText(`2 ${printType.name} et 1 ${stickerType.name} → pour 15,00 €`);
+    await expect(form.getByTestId('discount-rule-summary')).toHaveText(`2 ${printCategory.name} et 1 ${stickerCategory.name} → pour 15,00 €`);
     await form.getByRole('button', { name: 'Créer la remise' }).click();
 
     await expect(page.getByTestId('toast')).toContainText(`Remise « ${name} » créée.`);
     const item = page.getByTestId(`discount-rule-${name}`);
-    await expect(item).toContainText(`2 × ${printType.name}`);
-    await expect(item).toContainText(`1 × ${stickerType.name}`);
+    await expect(item).toContainText(`2 × ${printCategory.name}`);
+    await expect(item).toContainText(`1 × ${stickerCategory.name}`);
     await expect(item).toContainText('pour 15,00');
     await expect(item).toContainText('19,00');
 

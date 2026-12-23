@@ -11,7 +11,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class DesignPayload
 {
     /**
-     * @param list<string> $gabaritIds
+     * @param list<string> $formatIds
      */
     public function __construct(
         #[Assert\NotBlank(message: 'design.name.required')]
@@ -20,14 +20,14 @@ final readonly class DesignPayload
         #[Assert\Ulid(message: 'collection.invalid')]
         public ?string $collectionId = null,
         public ?string $notes = null,
-        #[Assert\All([new Assert\Ulid(message: 'template.invalid')])]
-        public array $gabaritIds = [],
+        #[Assert\All([new Assert\Ulid(message: 'format.invalid')])]
+        public array $formatIds = [],
     ) {
     }
 
     public function toCreate(): CreateDesign
     {
-        return new CreateDesign($this->name, $this->collectionId, $this->notes, $this->gabaritIds);
+        return new CreateDesign($this->name, $this->collectionId, $this->notes, $this->formatIds);
     }
 
     public function toUpdate(string $designId): UpdateDesign

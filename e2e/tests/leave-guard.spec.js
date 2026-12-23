@@ -1,7 +1,7 @@
 import { test, expect } from './support/test.js';
 import { fillDate } from './support/date.js';
 import { unique } from './support/unique.js';
-import { createType } from './support/api.js';
+import { createCategory } from './support/api.js';
 
 const DISCARD = 'Abandonner la saisie ?';
 
@@ -43,17 +43,17 @@ test('the back button asks before dropping a dirty order form, and refusing keep
     expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
 
-test('a link click asks before dropping a dirty declination form outside a modal, and refusing keeps the page and the form', async ({ page, request }) => {
-    const gabarit = unique('Carte');
-    const type = await createType(request, unique('Carte'));
-    const created = await request.post('/api/gabarits', { data: { name: gabarit, typeId: type.id, sellingPrice: 250, adaptations: [] } });
+test('a link click asks before dropping a dirty rendition form outside a modal, and refusing keeps the page and the form', async ({ page, request }) => {
+    const format = unique('Carte');
+    const category = await createCategory(request, unique('Carte'));
+    const created = await request.post('/api/formats', { data: { name: format, categoryId: category.id, sellingPrice: 250, adaptations: [] } });
     const design = await (await request.post('/api/designs', { data: { name: unique('Clairière'), collectionId: null, notes: '' } })).json();
-    const declined = await request.post(`/api/designs/${design.id}/declinations`, { data: { gabaritId: (await created.json()).id } });
+    const declined = await request.post(`/api/designs/${design.id}/renditions`, { data: { formatId: (await created.json()).id } });
     expect(declined.status()).toBe(201);
 
     await page.goto(`/designs/${design.id}`);
     await page.evaluate(() => { window.__sameDocument = true; });
-    const card = page.getByRole('article', { name: gabarit });
+    const card = page.getByRole('article', { name: format });
     await card.getByRole('button', { name: /Modifier le produit/ }).click();
     const field = card.getByLabel('Nom du produit');
     await field.fill('Brouillon');

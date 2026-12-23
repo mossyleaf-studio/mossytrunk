@@ -50,7 +50,7 @@ final readonly class CoverRuleDiscountsHandler
         foreach ($order->lines() as $line) {
             $product = $products[(string) $line->productId()] ?? null;
             if (null !== $product) {
-                $items[] = new OrderedItem(new SellableItem($product->id(), $line->variant(), $line->productName(), $line->unitPrice(), Money::zero(), $product->type()->id()), $line->quantity());
+                $items[] = new OrderedItem(new SellableItem($product->id(), $line->variant(), $line->productName(), $line->unitPrice(), Money::zero(), $product->category()->id()), $line->quantity());
             }
         }
 

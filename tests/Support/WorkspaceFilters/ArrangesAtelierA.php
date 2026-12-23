@@ -24,8 +24,8 @@ use App\Commission\Domain\SellerDetails;
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\CreateDesign\CreateDesignHandler;
-use App\Design\Application\CreateGabarit\CreateGabarit;
-use App\Design\Application\CreateGabarit\CreateGabaritHandler;
+use App\Design\Application\CreateFormat\CreateFormat;
+use App\Design\Application\CreateFormat\CreateFormatHandler;
 use App\Design\Application\DeclineDesign\DeclineDesignHandler;
 use App\Design\Application\ValidateDesign\ValidateDesignHandler;
 use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
@@ -51,9 +51,9 @@ use App\Planning\Application\PlanDesignRelease\PlanDesignReleaseHandler;
 use App\Planning\Application\PlanRestock\PlanRestock;
 use App\Planning\Application\PlanRestock\PlanRestockHandler;
 use App\Planning\Domain\PlannedStep;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
 use App\Product\Domain\ProductKind;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
 use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
@@ -90,13 +90,13 @@ trait ArrangesAtelierA
     {
         self::actAsMemberOf('Atelier A');
         $container = self::getContainer();
-        $type = $container->get(CreateProductTypeHandler::class)('Print');
-        $product = self::createProduct('Forêt', 1_500, 400, typeId: (string) $type->id(), reference: 'FOR');
-        $free = self::createProduct('Bruyère', 800, typeId: (string) $type->id());
+        $category = $container->get(CreateCategoryHandler::class)('Print');
+        $product = self::createProduct('Forêt', 1_500, 400, categoryId: (string) $category->id(), reference: 'FOR');
+        $free = self::createProduct('Bruyère', 800, categoryId: (string) $category->id());
         $event = (string) $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
         $rule = (string) $container->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('2 prints', 2_500, DiscountRules::product($product, 2)));
         $order = (string) $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 15:00'), [new RequestedLine($product, null, 1)]))->id();
-        $sleeve = (string) $container->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, typeId: (string) $container->get(CreateProductTypeHandler::class)('Pochette')->id(), kind: ProductKind::Supply));
+        $sleeve = (string) $container->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, categoryId: (string) $container->get(CreateCategoryHandler::class)('Pochette')->id(), kind: ProductKind::Supply));
         $container->get(OfferSuppliesHandler::class)((string) $container->get(SalesChannelRepository::class)->main()->id(), [$sleeve]);
         $container->get(AddOrderSuppliesHandler::class)(new AddOrderSupplies([$order], [new RequestedLine($sleeve, null, 3)]));
         $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 16:00'), [new RequestedLine($product, null, 2)]));
@@ -105,8 +105,8 @@ trait ArrangesAtelierA
         $collection = (string) $container->get(CreateCollectionHandler::class)('Automne', null);
         $design = (string) $container->get(CreateDesignHandler::class)(new CreateDesign('Feuilles', $collection));
         $container->get(CreateDesignHandler::class)(new CreateDesign('Seule', null));
-        $gabarit = (string) $container->get(CreateGabaritHandler::class)(new CreateGabarit('Affiche', (string) $type->id(), 2_000))->id();
-        $container->get(DeclineDesignHandler::class)($design, $gabarit);
+        $format = (string) $container->get(CreateFormatHandler::class)(new CreateFormat('Affiche', (string) $category->id(), 2_000))->id();
+        $container->get(DeclineDesignHandler::class)($design, $format);
         $container->get(ValidateDesignHandler::class)($design);
         $container->get(PlanDesignReleaseHandler::class)(new PlanDesignRelease($design, null, $event, [new PlannedStep('Print', 2)]));
         $container->get(DefinePlanningSettingsHandler::class)(new DefinePlanningSettings([], 3));
@@ -143,7 +143,7 @@ trait ArrangesAtelierA
         $entityManager->persist($unlinked);
         $entityManager->flush();
         $entityManager->getConnection()->executeStatement("UPDATE service_connection SET token_expires_at = '2030-01-01' WHERE service = 'sumup'");
-        $declined = $entityManager->getConnection()->fetchOne('SELECT product_id FROM design_declination WHERE product_id IS NOT NULL');
+        $declined = $entityManager->getConnection()->fetchOne('SELECT product_id FROM design_rendition WHERE product_id IS NOT NULL');
         self::assertIsString($declined);
         $connection = $container->get(DoctrineServiceConnectionRepository::class)->get('sumup');
         $orderReference = $container->get(DoctrineOrderRepository::class)->get(self::ulid($order))->reference();
@@ -152,12 +152,12 @@ trait ArrangesAtelierA
         $entityManager->clear();
 
         return new Arranged([
-            'type' => (string) $type->id(),
-            'typeCode' => $type->code(),
+            'category' => (string) $category->id(),
+            'categoryCode' => $category->code(),
             'item' => (string) $unlinked->id(),
             'connection' => (string) $connection->id(),
             'declined' => Ulid::fromString($declined)->toBase32(),
-        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'gabarit', 'customer', 'commission', 'invoiced'));
+        ] + compact('orderReference', 'mainChannel', 'product', 'free', 'sleeve', 'rule', 'release', 'check', 'event', 'order', 'channel', 'collection', 'design', 'supplier', 'restock', 'supplierOrder', 'format', 'customer', 'commission', 'invoiced'));
     }
 
     /**

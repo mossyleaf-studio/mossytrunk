@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Reporting\Presentation\Api;
 
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
-use App\Tests\Support\ProductTypesApi;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -21,7 +21,7 @@ final class ProductsAnalysisApiTest extends WebTestCase
         $client = self::signedInClient();
         $client->jsonRequest('POST', '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
         $event = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'typeId' => ProductTypesApi::create($client)]);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'categoryId' => CategoriesApi::create($client)]);
         $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
         $client->jsonRequest('POST', '/api/orders', ['placedAt' => '2026-07-10T12:00', 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => 2]]]);
         self::assertResponseStatusCodeSame(201);
@@ -42,6 +42,6 @@ final class ProductsAnalysisApiTest extends WebTestCase
             [3_000, 0, 0, 2, 0, 0, 1, 'too_few_orders', 'too_early'],
             [$row['gross'], $row['discount'], $row['cost'], $row['fullPriceUnits'], $row['discountedUnits'], $row['discountedGross'], $row['ordersSinceArrival'], $row['reason'], $row['verdict']],
         );
-        self::assertSame([150, null, null, 0], [Json::int($analysis, 'rules', 'enoughOrders'), Json::at($analysis, 'types', 0, 'averagePace'), Json::at($analysis, 'types', 0, 'averageUnitMargin'), Json::int($analysis, 'totals', 'discountedUnits')]);
+        self::assertSame([150, null, null, 0], [Json::int($analysis, 'rules', 'enoughOrders'), Json::at($analysis, 'categories', 0, 'averagePace'), Json::at($analysis, 'categories', 0, 'averageUnitMargin'), Json::int($analysis, 'totals', 'discountedUnits')]);
     }
 }

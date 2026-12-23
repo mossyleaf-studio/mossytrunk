@@ -7,7 +7,7 @@ import { QUADRANTS, formatRate } from '../../composables/useProductAnalysis.ts';
 import { formatCents } from '../../composables/useMoney.ts';
 
 const props = defineProps({
-    type: { type: Object, required: true },
+    category: { type: Object, required: true },
     rules: { type: Object, required: true },
     products: { type: Array, required: true },
     selectedId: { type: String, default: '' },
@@ -19,8 +19,8 @@ const titleId = useId();
 const HEADROOM = 1.25;
 const pace = (product) => product.per100Orders ?? 0;
 
-const xMax = computed(() => Math.max(...props.products.map(pace), props.type.popularFrom ?? 0, 1) * HEADROOM);
-const yMax = computed(() => Math.max(...props.products.map((product) => product.unitMargin), props.type.unitMarginFrom ?? 0, 1) * HEADROOM);
+const xMax = computed(() => Math.max(...props.products.map(pace), props.category.popularFrom ?? 0, 1) * HEADROOM);
+const yMax = computed(() => Math.max(...props.products.map((product) => product.unitMargin), props.category.unitMarginFrom ?? 0, 1) * HEADROOM);
 const yMin = computed(() => Math.min(...props.products.map((product) => product.unitMargin), 0));
 const left = (value) => `${(value / xMax.value) * 100}%`;
 const bottom = (value) => `${((value - yMin.value) / (yMax.value - yMin.value)) * 100}%`;
@@ -39,16 +39,16 @@ const describe = (product) => t('reports-matrix.dot', {
 
 <template>
     <section class="quadrant-panel" :aria-labelledby="titleId">
-        <h3 :id="titleId" class="quadrant-panel__title">{{ type.name }}</h3>
+        <h3 :id="titleId" class="quadrant-panel__title">{{ category.name }}</h3>
         <div class="quadrant-panel__chart">
             <p class="quadrant-panel__axis quadrant-panel__axis--y">{{ t('reports-matrix.axis.unitMargin') }}</p>
             <div class="quadrant-panel__frame">
                 <div class="quadrant-panel__plot">
                     <span v-for="quadrant in QUADRANTS" :key="quadrant" :class="['quadrant-panel__corner', `quadrant-panel__corner--${quadrant}`]">{{ t(`reports.analysis.quadrants.${quadrant}`) }}</span>
-                    <span v-if="type.popularFrom !== null" class="quadrant-panel__line quadrant-panel__line--x" :style="{ left: left(type.popularFrom) }" aria-hidden="true" />
-                    <span v-if="type.unitMarginFrom !== null" class="quadrant-panel__line quadrant-panel__line--y" :style="{ bottom: bottom(type.unitMarginFrom) }" aria-hidden="true" />
-                    <span v-if="type.unitMarginFrom !== null" class="quadrant-panel__tick quadrant-panel__tick--y" :style="{ bottom: bottom(type.unitMarginFrom) }"><span class="quadrant-panel__tick-word">{{ t('reports-matrix.limit') }}</span> {{ formatCents(type.unitMarginFrom) }}</span>
-                    <span v-if="type.popularFrom !== null" class="quadrant-panel__tick quadrant-panel__tick--x" :style="{ left: left(type.popularFrom) }"><span class="quadrant-panel__tick-word">{{ t('reports-matrix.limit') }}</span> {{ formatRate(type.popularFrom) }}</span>
+                    <span v-if="category.popularFrom !== null" class="quadrant-panel__line quadrant-panel__line--x" :style="{ left: left(category.popularFrom) }" aria-hidden="true" />
+                    <span v-if="category.unitMarginFrom !== null" class="quadrant-panel__line quadrant-panel__line--y" :style="{ bottom: bottom(category.unitMarginFrom) }" aria-hidden="true" />
+                    <span v-if="category.unitMarginFrom !== null" class="quadrant-panel__tick quadrant-panel__tick--y" :style="{ bottom: bottom(category.unitMarginFrom) }"><span class="quadrant-panel__tick-word">{{ t('reports-matrix.limit') }}</span> {{ formatCents(category.unitMarginFrom) }}</span>
+                    <span v-if="category.popularFrom !== null" class="quadrant-panel__tick quadrant-panel__tick--x" :style="{ left: left(category.popularFrom) }"><span class="quadrant-panel__tick-word">{{ t('reports-matrix.limit') }}</span> {{ formatRate(category.popularFrom) }}</span>
                     <RovingFocusGroup as="div" class="quadrant-panel__dots">
                         <ChartTip v-for="product in products" :key="product.id">
                             <RovingFocusItem as-child>
@@ -69,13 +69,13 @@ const describe = (product) => t('reports-matrix.dot', {
             <p class="quadrant-panel__axis quadrant-panel__axis--x">{{ t('reports-matrix.axis.pace') }}</p>
         </div>
         <ul class="quadrant-panel__limits">
-            <li v-if="type.popularFrom !== null" class="quadrant-panel__limit">
+            <li v-if="category.popularFrom !== null" class="quadrant-panel__limit">
                 <span class="quadrant-panel__key quadrant-panel__key--x" aria-hidden="true" />
-                {{ t('reports-matrix.lines.pace', { limit: formatRate(type.popularFrom), percent: rules.popularPercent, type: type.name, average: formatRate(type.averagePace) }) }}
+                {{ t('reports-matrix.lines.pace', { limit: formatRate(category.popularFrom), percent: rules.popularPercent, category: category.name, average: formatRate(category.averagePace) }) }}
             </li>
-            <li v-if="type.unitMarginFrom !== null" class="quadrant-panel__limit">
+            <li v-if="category.unitMarginFrom !== null" class="quadrant-panel__limit">
                 <span class="quadrant-panel__key quadrant-panel__key--y" aria-hidden="true" />
-                {{ t('reports-matrix.lines.unitMargin', { limit: formatCents(type.unitMarginFrom), percent: rules.profitablePercent, average: formatCents(type.averageUnitMargin) }) }}
+                {{ t('reports-matrix.lines.unitMargin', { limit: formatCents(category.unitMarginFrom), percent: rules.profitablePercent, average: formatCents(category.averageUnitMargin) }) }}
             </li>
         </ul>
         <ul class="quadrant-panel__counts">

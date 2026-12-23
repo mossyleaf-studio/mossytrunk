@@ -12,7 +12,7 @@ export default async ({ page, shot, fillDate }) => {
         await page.getByRole('button', { name: 'Nouvelle remise' }).click();
         return page.getByRole('dialog', { name: 'Nouvelle remise' }).locator('form');
     };
-    const pickType = async (form, name) => {
+    const pickCategory = async (form, name) => {
         await form.getByRole('combobox', { name: /^Types et produits de la condition 1/ }).fill(name);
         await page.getByRole('option', { name, exact: true }).click();
         await page.keyboard.press('Escape');
@@ -32,7 +32,7 @@ export default async ({ page, shot, fillDate }) => {
     let form = await openForm();
     await form.getByLabel('Nom').fill(upcoming);
     await form.getByLabel('Quantité de la condition 1').fill('2');
-    await pickType(form, 'Sticker');
+    await pickCategory(form, 'Sticker');
     await form.getByRole('group', { name: "Type d'action" }).getByRole('button', { name: 'Remise en €' }).click();
     await form.getByRole('spinbutton', { name: 'Montant', exact: true }).fill('1');
     await startOn(form, 30);
@@ -66,7 +66,7 @@ export default async ({ page, shot, fillDate }) => {
     const passed = 'Verify Passé';
     form = await openForm();
     await form.getByLabel('Nom').fill(passed);
-    await pickType(form, 'Sticker');
+    await pickCategory(form, 'Sticker');
     await form.getByRole('group', { name: "Type d'action" }).getByRole('button', { name: 'Remise en €' }).click();
     await form.getByRole('spinbutton', { name: 'Montant', exact: true }).fill('1');
     await startOn(form, -10);

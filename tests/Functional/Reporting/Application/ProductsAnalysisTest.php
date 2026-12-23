@@ -9,7 +9,7 @@ use App\Order\Domain\Basket;
 use App\Order\Domain\EventReference;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
-use App\Product\Application\CreateProductType\CreateProductTypeHandler;
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
 use App\Reporting\Application\ProductsAnalysis\GetProductsAnalysisHandler;
@@ -44,19 +44,19 @@ final class ProductsAnalysisTest extends KernelTestCase
     {
         $workspace = self::actAsMemberOf()->workspace();
         $container = self::getContainer();
-        $stickers = (string) $container->get(CreateProductTypeHandler::class)('Sticker')->id();
-        $prints = (string) $container->get(CreateProductTypeHandler::class)('Print')->id();
+        $stickers = (string) $container->get(CreateCategoryHandler::class)('Sticker')->id();
+        $prints = (string) $container->get(CreateCategoryHandler::class)('Print')->id();
         $ids = [
-            'mousse' => self::createProduct('Mousse', 300, 50, typeId: $stickers),
-            'print' => self::createProduct('Forêt', 1_000, 200, typeId: $prints),
-            'holo' => self::createProduct('Holo', 300, 150, typeId: $stickers),
-            'lichen' => self::createProduct('Lichen', 300, 50, typeId: $stickers),
-            'fougere' => self::createProduct('Fougère', 300, 50, typeId: $stickers),
-            'nouveau' => self::createProduct('Nouveau', 300, 50, typeId: $stickers),
-            'dormant' => self::createProduct('Dormant', 300, 50, typeId: $stickers),
-            'archived' => self::createProduct('Ancien', 300, 50, typeId: $stickers),
+            'mousse' => self::createProduct('Mousse', 300, 50, categoryId: $stickers),
+            'print' => self::createProduct('Forêt', 1_000, 200, categoryId: $prints),
+            'holo' => self::createProduct('Holo', 300, 150, categoryId: $stickers),
+            'lichen' => self::createProduct('Lichen', 300, 50, categoryId: $stickers),
+            'fougere' => self::createProduct('Fougère', 300, 50, categoryId: $stickers),
+            'nouveau' => self::createProduct('Nouveau', 300, 50, categoryId: $stickers),
+            'dormant' => self::createProduct('Dormant', 300, 50, categoryId: $stickers),
+            'archived' => self::createProduct('Ancien', 300, 50, categoryId: $stickers),
         ];
-        self::createProduct('Fantôme', 300, 50, typeId: $stickers);
+        self::createProduct('Fantôme', 300, 50, categoryId: $stickers);
         $repository = $container->get(ProductRepository::class);
         $this->products = array_map(static fn (string $id): Product => $repository->get(Ulid::fromString($id)), $ids);
         $this->products['archived']->archive(BusinessTime::at('2026-11-01'));
@@ -97,7 +97,7 @@ final class ProductsAnalysisTest extends KernelTestCase
         self::assertSame([['Expo', '2026-07-09', '2026-07-10', 160], ['Marché', '2026-09-26', '2026-09-26', 40]], array_map(static fn (array $event): array => [$event['name'], $event['from'], $event['to'], $event['orders']], $analysis->events));
         self::assertSame($analysis->events[0], $analysis->busiestEvent);
         self::assertSame(['enoughOrders' => 150, 'popularPercent' => 70, 'profitablePercent' => 85, 'classAPercent' => 80, 'classBPercent' => 95], $analysis->rules);
-        self::assertSame([['Print', 1, 2.9, 2.0, 800, 680], ['Sticker', 5, 9.1, 6.4, 224, 190]], array_map(static fn (array $type): array => [$type['name'], $type['judged'], $type['averagePace'], $type['popularFrom'], $type['averageUnitMargin'], $type['unitMarginFrom']], $analysis->types));
+        self::assertSame([['Print', 1, 2.9, 2.0, 800, 680], ['Sticker', 5, 9.1, 6.4, 224, 190]], array_map(static fn (array $category): array => [$category['name'], $category['judged'], $category['averagePace'], $category['popularFrom'], $category['averageUnitMargin'], $category['unitMarginFrom']], $analysis->categories));
         self::assertSame(
             [
                 ['Sticker Mousse', 40, 9_940, 249, '2026-07-01', 204, 19.6, 'A', 'star', 9_940, 20, 102, 'low', [30, 8], 2, 'restock'],

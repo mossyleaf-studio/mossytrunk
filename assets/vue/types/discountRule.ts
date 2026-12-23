@@ -1,5 +1,5 @@
 export interface DiscountRuleTarget {
-    kind: 'type' | 'product';
+    kind: 'category' | 'product';
     id: string;
     name: string;
     variant: string | null;

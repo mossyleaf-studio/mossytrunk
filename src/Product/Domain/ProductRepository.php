@@ -28,7 +28,7 @@ interface ProductRepository
     /**
      * @return list<Product>
      */
-    public function ofType(ProductType $type): array;
+    public function ofType(Category $category): array;
 
     /**
      * @param list<Ulid> $ids

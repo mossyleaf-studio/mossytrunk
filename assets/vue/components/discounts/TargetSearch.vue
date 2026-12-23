@@ -17,13 +17,13 @@ import {
     useFilter,
 } from 'reka-ui';
 import TargetChip from './TargetChip.vue';
-import TypeMark from '../ui/TypeMark.vue';
+import CategoryMark from '../ui/CategoryMark.vue';
 import { pickTargets, targetKey } from '../../composables/discountTargets.ts';
 import { rowKey } from '../../composables/useRowKey.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },
-    types: { type: Array, required: true },
+    categories: { type: Array, required: true },
     label: { type: String, required: true },
     invalidAt: { type: Function, default: () => false },
 });
@@ -41,8 +41,8 @@ const picked = computed({
 const held = computed(() => new Set(picked.value));
 const { contains } = useFilter({ sensitivity: 'base' });
 const matches = (text) => contains(text, search.value);
-const offeredTypes = computed(() => props.types.filter((type) => (!type.archived || held.value.has(`type:${type.id}`)) && matches(type.name)));
-const offeredProducts = computed(() => props.products.filter((product) => (!product.archived || held.value.has(`product:${product.id}`)) && matches(`${product.displayName} ${product.typeName}`)));
+const offeredCategories = computed(() => props.categories.filter((category) => (!category.archived || held.value.has(`category:${category.id}`)) && matches(category.name)));
+const offeredProducts = computed(() => props.products.filter((product) => (!product.archived || held.value.has(`product:${product.id}`)) && matches(`${product.displayName} ${product.categoryName}`)));
 </script>
 
 <template>
@@ -53,7 +53,7 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
                 :key="rowKey(target)"
                 v-model="targets[position]"
                 :products="products"
-                :types="types"
+                :categories="categories"
                 :invalid="invalidAt(position)"
                 @remove="targets.splice(position, 1)"
             />
@@ -63,10 +63,10 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
             <ComboboxContent class="popover target-search__content" position="popper" :side-offset="4">
                 <ComboboxViewport class="target-search__viewport">
                     <ComboboxEmpty class="target-search__empty">{{ t('ui.combobox.empty') }}</ComboboxEmpty>
-                    <ComboboxGroup v-if="offeredTypes.length">
-                        <ComboboxLabel class="eyebrow target-search__group">{{ t('discounts.form.types') }}</ComboboxLabel>
-                        <ComboboxItem v-for="type in offeredTypes" :key="type.id" :value="`type:${type.id}`" class="popover__item">
-                            <span class="target-search__option"><TypeMark :color="type.color" /> {{ type.name }}</span>
+                    <ComboboxGroup v-if="offeredCategories.length">
+                        <ComboboxLabel class="eyebrow target-search__group">{{ t('discounts.form.categories') }}</ComboboxLabel>
+                        <ComboboxItem v-for="category in offeredCategories" :key="category.id" :value="`category:${category.id}`" class="popover__item">
+                            <span class="target-search__option"><CategoryMark :color="category.color" /> {{ category.name }}</span>
                             <ComboboxItemIndicator class="popover__indicator"><Check size="0.875rem" aria-hidden="true" /></ComboboxItemIndicator>
                         </ComboboxItem>
                     </ComboboxGroup>
@@ -74,7 +74,7 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
                         <ComboboxLabel class="eyebrow target-search__group">{{ t('discounts.form.products') }}</ComboboxLabel>
                         <ComboboxItem v-for="product in offeredProducts" :key="product.id" :value="`product:${product.id}`" class="popover__item">
                             <span class="target-search__option"><Tag size="0.875rem" aria-hidden="true" /> {{ product.displayName }}</span>
-                            <span class="target-search__type">{{ product.typeName }}</span>
+                            <span class="target-search__category">{{ product.categoryName }}</span>
                             <ComboboxItemIndicator class="popover__indicator"><Check size="0.875rem" aria-hidden="true" /></ComboboxItemIndicator>
                         </ComboboxItem>
                     </ComboboxGroup>
@@ -96,5 +96,5 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
 .target-search__group { padding: var(--space-2) var(--space-3) var(--space-1); }
 .target-search__empty { padding: var(--space-2) var(--space-3); color: var(--color-muted); font-size: var(--font-size-md); }
 .target-search__option { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; margin-right: auto; }
-.target-search__type { color: var(--color-muted); font-size: var(--font-size-sm); }
+.target-search__category { color: var(--color-muted); font-size: var(--font-size-sm); }
 </style>

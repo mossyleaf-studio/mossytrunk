@@ -18,9 +18,9 @@ final readonly class OwnTransactionRoutes implements LoaderInterface
     {
     }
 
-    public function load(mixed $resource, ?string $type = null): mixed
+    public function load(mixed $resource, ?string $category = null): mixed
     {
-        $loaded = $this->routes->load($resource, $type);
+        $loaded = $this->routes->load($resource, $category);
         if ($loaded instanceof RouteCollection) {
             foreach ($loaded as $route) {
                 if ($this->managesItsOwn($route->getDefault('_controller'))) {
@@ -32,9 +32,9 @@ final readonly class OwnTransactionRoutes implements LoaderInterface
         return $loaded;
     }
 
-    public function supports(mixed $resource, ?string $type = null): bool
+    public function supports(mixed $resource, ?string $category = null): bool
     {
-        return $this->routes->supports($resource, $type);
+        return $this->routes->supports($resource, $category);
     }
 
     public function getResolver(): LoaderResolverInterface

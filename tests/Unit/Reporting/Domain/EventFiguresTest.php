@@ -19,8 +19,8 @@ use App\Shared\Domain\Money;
 use App\Shared\Domain\UrssafContribution;
 use App\Tests\Support\Costs;
 use App\Tests\Support\RecordedSales;
+use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
-use App\Tests\Support\TestProductType;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
@@ -45,9 +45,9 @@ final class EventFiguresTest extends TestCase
         $event->addExpense('Train', Money::cents(5_000), TestMoment::get());
         $ref = new EventReference($event->id(), $event->name(), $event->period());
 
-        $sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestProductType::get(), TestMoment::get()), 100);
-        $tshirt = Costs::bought(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestProductType::get(), TestMoment::get(), ['S', 'M']), 800);
-        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(1_500), TestProductType::get(), TestMoment::get());
+        $sticker = Costs::bought(Product::create(TestWorkspace::get(), 'STK', 'Sticker', Money::cents(400), TestCategory::get(), TestMoment::get()), 100);
+        $tshirt = Costs::bought(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestCategory::get(), TestMoment::get(), ['S', 'M']), 800);
+        $print = Product::create(TestWorkspace::get(), 'PRT', 'Print', Money::cents(1_500), TestCategory::get(), TestMoment::get());
         $at = new \DateTimeImmutable('2026-07-10 14:00', new \DateTimeZone('Europe/Paris'));
 
         $orders = [

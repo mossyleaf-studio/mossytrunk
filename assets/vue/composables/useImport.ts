@@ -90,8 +90,8 @@ function summary(report: ImportReport): string {
     if (report.productsCreated > 0) {
         parts.push(t('import.summary.productsCreated', report.productsCreated));
     }
-    if (report.typesCreated > 0) {
-        parts.push(t('import.summary.typesCreated', report.typesCreated));
+    if (report.categoriesCreated > 0) {
+        parts.push(t('import.summary.categoriesCreated', report.categoriesCreated));
     }
     if (report.feesUpdated > 0) {
         parts.push(t('import.summary.feesUpdated', report.feesUpdated));

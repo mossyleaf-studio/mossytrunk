@@ -1,7 +1,7 @@
 import { test, expect } from './support/test.js';
 import { rowAction } from './support/rowActions.js';
 import { expectAccessible } from './support/accessibility.js';
-import { createEvent, createProduct, createType } from './support/api.js';
+import { createEvent, createProduct, createCategory } from './support/api.js';
 import { unique } from './support/unique.js';
 
 test('product page', async ({ page, request }) => {
@@ -22,8 +22,8 @@ test('event page', async ({ page, request }) => {
     await expectAccessible(page, 'event detail');
 });
 
-test('product form and its type select', async ({ page, request }) => {
-    const type = await createType(request, unique('Textile'));
+test('product form and its category select', async ({ page, request }) => {
+    const category = await createCategory(request, unique('Textile'));
 
     await page.goto('/products');
     await page.getByRole('button', { name: 'Nouveau produit' }).click();
@@ -31,9 +31,9 @@ test('product form and its type select', async ({ page, request }) => {
     await expect(dialog).toBeVisible();
     await expectAccessible(page, 'product form');
 
-    await dialog.getByRole('combobox', { name: 'Type' }).click();
-    await expect(page.getByRole('option', { name: type.name })).toBeVisible();
-    await expectAccessible(page, 'product form type select');
+    await dialog.getByRole('combobox', { name: 'Catégorie' }).click();
+    await expect(page.getByRole('option', { name: category.name })).toBeVisible();
+    await expectAccessible(page, 'product form category select');
 });
 
 test('order modal and its product combobox', async ({ page, request }) => {

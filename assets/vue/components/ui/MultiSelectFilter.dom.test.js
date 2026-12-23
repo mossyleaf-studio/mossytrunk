@@ -25,7 +25,7 @@ async function mount(initial = []) {
     createApp({
         render: () => h(MultiSelectFilter, {
             label: 'Type',
-            allLabel: 'Tous les types',
+            allLabel: 'Toutes les catégories',
             options,
             resultLabel: '5 produits',
             modelValue: model.value,

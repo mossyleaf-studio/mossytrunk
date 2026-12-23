@@ -10,7 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class DiscountTargetPayload
 {
     public function __construct(
-        #[Assert\Choice(choices: [TargetDefinition::PRODUCT, TargetDefinition::TYPE], message: 'discount.condition.kind.invalid')]
+        #[Assert\Choice(choices: [TargetDefinition::PRODUCT, TargetDefinition::CATEGORY], message: 'discount.condition.kind.invalid')]
         public string $kind = TargetDefinition::PRODUCT,
         #[Assert\NotBlank(message: 'discount.condition.target.required')]
         #[Assert\Ulid(message: 'discount.condition.target.invalid')]

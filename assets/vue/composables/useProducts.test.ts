@@ -9,13 +9,13 @@ const { useReferenceSuggestion } = await import('./useReferenceSuggestion.ts');
 
 describe('designProduct', () => {
     it('creates a design when no design is attached', () => {
-        useProductDesign().designProduct('p1', { gabaritId: 'g1', designId: null });
-        expect(api.post).toHaveBeenLastCalledWith('/api/products/p1/design', { gabaritId: 'g1' });
+        useProductDesign().designProduct('p1', { formatId: 'g1', designId: null });
+        expect(api.post).toHaveBeenLastCalledWith('/api/products/p1/design', { formatId: 'g1' });
     });
 
     it('attaches even when no design is chosen yet, so the API refuses it', () => {
-        useProductDesign().designProduct('p1', { gabaritId: 'g1', designId: '' });
-        expect(api.post).toHaveBeenLastCalledWith('/api/products/p1/attach-design', { designId: '', gabaritId: 'g1' });
+        useProductDesign().designProduct('p1', { formatId: 'g1', designId: '' });
+        expect(api.post).toHaveBeenLastCalledWith('/api/products/p1/attach-design', { designId: '', formatId: 'g1' });
     });
 });
 
@@ -25,9 +25,9 @@ describe('suggestReference', () => {
         expect(api.peek).not.toHaveBeenCalled();
     });
 
-    it('asks for the reference of a name and a type', async () => {
+    it('asks for the reference of a name and a category', async () => {
         expect(await useReferenceSuggestion().suggestReference('Aurore', null)).toBe('REF-1');
-        expect(api.peek).toHaveBeenLastCalledWith('/api/products/reference-suggestion?name=Aurore&typeId=');
+        expect(api.peek).toHaveBeenLastCalledWith('/api/products/reference-suggestion?name=Aurore&categoryId=');
     });
 });
 

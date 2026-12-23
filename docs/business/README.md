@@ -18,11 +18,11 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | [discounts.md](discounts.md) | Discount rules (conditions, action, validity) and the automatic calculation |
 | [event-report.md](event-report.md) | Profitability of an event: Dépenses, Commandes, URSSAF 12.8 %, Total |
 | [dashboard.md](dashboard.md) | Results per month and per year |
-| [product-reports.md](product-reports.md) | Product report: best sellers with units sold at full price or discounted; per-product verdicts with their reason (ABC class, quadrant in its type, stock cover) |
+| [product-reports.md](product-reports.md) | Product report: best sellers with units sold at full price or discounted; per-product verdicts with their reason (ABC class, quadrant in its category, stock cover) |
 | [stock.md](stock.md) | Stock per sellable item in FIFO lots, low stock, inventory after an event and missing orders |
 | [references.md](references.md) | Reference formats per kind (orders, supplier orders, products): tags, numbering, renumbering existing items |
 | [supplier-orders.md](supplier-orders.md) | Suppliers, supplier orders, reception into stock at the real unit cost |
-| [designs.md](designs.md) | Designs and collections declined onto gabarits, validated into products |
+| [designs.md](designs.md) | Designs and collections declined onto formats, validated into products |
 | [planning.md](planning.md) | Release planning of collections and designs: backward chain of dated steps, event ready-by margin, restocks, Planning page |
 | [commissions.md](commissions.md) | Custom work: customers (private persons and businesses) with their legal details, commissions with their lines, payment |
 | [accounting.md](accounting.md) | URSSAF declarations per month or quarter, yearly Artiste-auteur declaration of commissions, CSV export of orders |
@@ -38,7 +38,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Espace de travail | `Identity\Domain\Workspace` | One business and all its data |
 | Utilisateur | `Identity\Domain\User` | Person signing in with their mossyleaf account |
 | Produit | `Product\Domain\Product` | Real item sold; unique reference |
-| Type de produit | `Product\Domain\ProductType` | Print, Sticker…; product shown as « {type} {nom} » |
+| Catégorie | `Product\Domain\Category` | Print, Sticker…; product shown as « {category} {nom} » |
 | Variante | `Product::$variants` (strings) | Colour, size, design…; none = *produit unique* |
 | Article vendable | `Shared\Domain\SellableItem` | Validated (product ULID, variant) tuple + prices at sale time |
 | Marché / salon (événement) | `Event\Domain\Event` | Convention/market with an inclusive day period and a location |
@@ -46,8 +46,8 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Don | `Event\Domain\Donation` | Money given at an event without a sale (donation box, support): raises its result, not its turnover nor URSSAF |
 | Commande | `Order\Domain\Order` | A sale during an event |
 | Ligne de commande | `Order\Domain\OrderLine` | Quantity of one tuple, with name/price/cost snapshots |
-| Remise | `Discount\Domain\DiscountRule` | Conditions (quantity of a type or product) + action (prix fixe, remise en € ou en %) + validity period |
-| Condition | `Discount\Domain\DiscountCondition` | `quantity × product` or `quantity × type` |
+| Remise | `Discount\Domain\DiscountRule` | Conditions (quantity of a category or product) + action (prix fixe, remise en € ou en %) + validity period |
+| Condition | `Discount\Domain\DiscountCondition` | `quantity × product` or `quantity × category` |
 | Remise appliquée | `Shared\Domain\AppliedDiscount` | `{label, amount, ruleId}` snapshot stored on an order |
 | Sous-total / Total | `RecordedFigures::subtotal()` / `total()` | Before / after discounts |
 | Coût d'achat | `RecordedFigures::costOfGoods()` | Σ line costs (units taken from stock, oldest lot first) |
@@ -60,9 +60,9 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | Commission | `Commission\Domain\Commission` | Custom work of one customer, with its lines, paid or not; never an order |
 | Fournisseur | `Purchasing\Domain\Supplier` | Who products are bought from |
 | Commande fournisseur | `Purchasing\Domain\SupplierOrder` | Purchase from a supplier: ordered, then received into stock |
-| Gabarit | `Design\Domain\Gabarit` | Generic support (tirage 15×15, sticker brillant…) with default prices and adaptations |
+| Format | `Design\Domain\Format` | Generic support (tirage 15×15, sticker brillant…) with default prices and adaptations |
 | Design / Collection | `Design\Domain\Design`, `DesignCollection` | Illustration being worked on (« sur l'établi »), alone or in a collection; « sorti de l'atelier » once validated |
-| Déclinaison | `Design\Domain\Declination` | A design on a gabarit; becomes a product on validation |
+| Déclinaison | `Design\Domain\Rendition` | A design on a format; becomes a product on validation |
 | Sortie / étape de sortie | `Planning\Domain\Release`, `PlanningSettings`, `ScheduledStep` | Release date or event of a collection or design, with its dated steps; the workspace's planning settings pre-fill the steps and set the default ready-by margin |
 | Déclaration URSSAF | `Accounting\Domain\UrssafDeclaration` | A month or quarter marked declared, with the turnover declared |
 | Déclaration Artiste-auteur | `Accounting\Domain\ArtistAuthorDeclaration` | A calendar year of commissions marked declared, with the gross amount declared |
@@ -75,7 +75,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 
 ## Cross-cutting conventions
 
-- **Workspaces**: every product, type, event, order and discount belongs to one workspace; users only ever see and change the data of their own workspace, and uniqueness rules apply within a workspace (see [accounts.md](accounts.md)).
+- **Workspaces**: every product, category, event, order and discount belongs to one workspace; users only ever see and change the data of their own workspace, and uniqueness rules apply within a workspace (see [accounts.md](accounts.md)).
 - **Money** is integer cents (`Shared\Domain\Money`); a decimal amount typed or read in euros becomes cents through `Money::fromDecimal`, which parses its digits and rounds half a cent up, never through a float; the API exchanges cents; the UI shows `12,50 €`.
 - **Dates**: business time zone is Europe/Paris (`DateRange::TIMEZONE`). Events are whole days; orders are stored with their time zone.
 - **Identifiers**: ULIDs everywhere (`symfony/uid`, stored as PostgreSQL `uuid`).

@@ -80,7 +80,7 @@ export default async ({ page, shot }) => {
         await page.getByText(/^Résultat \d{4}$/).first().waitFor();
         await page.getByText('Détail par mois').first().waitFor();
         await page.getByText('Meilleures ventes').first().waitFor();
-        await page.getByText('Types', { exact: true }).first().waitFor();
+        await page.getByText('Catégories', { exact: true }).first().waitFor();
         await button('Afficher les 12 mois').click();
         await shot('dashboard-all-months');
         await page.getByRole('region', { name: 'À traiter', exact: true }).waitFor();
@@ -185,7 +185,7 @@ export default async ({ page, shot }) => {
 
     await step('designs', async () => {
         await visit('designs', '/designs', 'Créations');
-        await dialog('designs-gabarits', button('Gabarits'), /abarit/);
+        await dialog('designs-formats', button('Formats'), /abarit/);
         await dialog('designs-new-collection', button('Nouvelle collection'), 'Nouvelle collection');
         await dialog('designs-new-design', button('Nouveau design'), 'Nouveau design');
         await page.getByRole('link', { name: /Voir|Ouvrir/ }).first().waitFor({ timeout: 2000 }).catch(() => {});
@@ -223,9 +223,9 @@ export default async ({ page, shot }) => {
         await page.goto('/products?search=Brume');
         await page.getByRole('link', { name: 'Sticker Brume' }).first().waitFor();
     });
-    await step('products-types', async () => {
+    await step('products-categories', async () => {
         await page.goto('/products');
-        await dialog('products-types', button('Types de produit'), /Types de produit/);
+        await dialog('products-categories', button('Catégories'), /Catégories/);
     });
     await step('product-detail', async () => {
         await page.goto('/products?search=Brume');
@@ -322,7 +322,7 @@ export default async ({ page, shot }) => {
         await inline('product-price-past', button('Ajouter un prix passé'), /Depuis le/);
         await dialog('product-channel-price', page.getByRole('button', { name: 'Modifier le prix Boutique Etsy' }), /prix/i);
         await button('Créer son design').click();
-        await page.getByText('Gabarit de ce produit').waitFor();
+        await page.getByText('Format de ce produit').waitFor();
         await page.getByRole('button', { name: 'Créer le design' }).waitFor();
         await shot('product-design-create');
     });
