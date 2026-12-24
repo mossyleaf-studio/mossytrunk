@@ -8,6 +8,7 @@ use App\Product\Application\OfferedVariants;
 use App\Product\Domain\Category;
 use App\Product\Domain\Product;
 use App\Product\Domain\VariantCombinations;
+use App\Product\Domain\VariantLengths;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\VariantLabel;
 
@@ -50,6 +51,7 @@ final readonly class ProductBatchPatch
 
     private function changeVariants(Product $product): void
     {
+        VariantLengths::assertFit($this->command->addVariants, [...$product->category()->variants(), ...$product->variants()]);
         $combinations = VariantCombinations::of($product->variants(), $product->category()->variants());
         foreach ($this->command->removeVariants as $variant) {
             $combinations = $combinations->removing(trim($variant));
@@ -57,6 +59,7 @@ final readonly class ProductBatchPatch
         foreach ($this->command->addVariants as $variant) {
             $combinations = $combinations->adding($variant);
         }
+        VariantLengths::assertStorable($combinations->labels());
         if ($combinations->labels() !== $product->variants()) {
             $product->replaceVariants($combinations->labels());
         }

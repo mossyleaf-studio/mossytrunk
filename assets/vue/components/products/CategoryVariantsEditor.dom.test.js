@@ -67,10 +67,10 @@ describe('CategoryVariantsEditor', () => {
         await nextTick();
 
         expect(host.textContent).toContain('products.categories.variants.duplicate');
-        expect(editor.value.commit()).toBe(false);
+        expect(await editor.value.commit()).toBe(false);
         await nextTick();
         expect(host.textContent).toContain('products.categories.variants.duplicate');
-        expect(editor.value.commit()).toBe(true);
+        expect(await editor.value.commit()).toBe(true);
         expect(variants.value).toEqual(['Nuit']);
         expect(input.scrollIntoView).toHaveBeenCalledOnce();
     });
@@ -82,23 +82,6 @@ describe('CategoryVariantsEditor', () => {
         await type(input, '');
 
         expect(host.querySelector('[role="alert"]')).toBeNull();
-        expect(variants.value).toEqual(['Nuit']);
-    });
-
-    it('keeps the typed variant and refuses the submit while a rename is being saved', async () => {
-        const { editor, variants, input } = await mount({ rename: () => new Promise(() => {}) });
-        host.querySelector('button[aria-label="products.categories.variants.rename"]').click();
-        await nextTick();
-        const renaming = host.querySelector('.category-variants__rename');
-        renaming.value = 'Soir';
-        renaming.dispatchEvent(new Event('input'));
-        renaming.dispatchEvent(new Event('blur'));
-
-        await type(input, 'Jour');
-
-        expect(editor.value.commit()).toBe(false);
-        await nextTick();
-        expect(input.value).toBe('Jour');
         expect(variants.value).toEqual(['Nuit']);
     });
 

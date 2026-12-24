@@ -10,6 +10,10 @@ use App\Shared\Domain\Exception\VariantSeparatorRefused;
 
 final class VariantLabel
 {
+    public const int MAX_LENGTH = 100;
+
+    public const int MAX_LABEL_LENGTH = 255;
+
     private const string SEPARATOR = ' · ';
 
     public static function clean(string $label): string

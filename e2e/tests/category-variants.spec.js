@@ -228,3 +228,48 @@ test('the message of a duplicate that stops the submit is not under the buttons'
         return element.contains(document.elementFromPoint(box.x + 4, box.y + box.height / 2));
     })).toBe(true);
 });
+
+test('a rename typed and not validated is saved with the category, with its usual price, and a refused one keeps the form open', async ({ page, request }) => {
+    const print = unique('Print');
+    await createCategory(request, print, { variants: ['A4', 'A5'], usualPrices: { A4: 900, A5: 700 } });
+    const saved = async () => (await (await request.get('/api/categories')).json()).find((candidate) => candidate.name === print);
+
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Catégories' }).click();
+    const categories = page.getByRole('dialog', { name: 'Catégories' });
+    const open = () => categories.getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
+    const edit = page.getByRole('dialog', { name: 'Modifier la catégorie' });
+    const save = edit.getByRole('button', { name: 'Enregistrer la catégorie' });
+
+    await open();
+    await edit.getByRole('button', { name: 'Renommer A4', exact: true }).click();
+    await edit.getByRole('textbox', { name: 'Nouveau nom de A4' }).fill('a5');
+    await save.click();
+    await expect(edit.getByRole('alert')).toContainText('a5');
+    await expect(edit.getByRole('textbox', { name: 'Nouveau nom de A4' })).toHaveValue('a5');
+    expect((await saved()).usualPrices).toEqual({ A4: 900, A5: 700 });
+
+    await edit.getByRole('textbox', { name: 'Nouveau nom de A4' }).fill('A44');
+    await save.click();
+    await expect(edit).toHaveCount(0);
+    expect(await saved()).toMatchObject({ variants: ['A44', 'A5'], usualPrices: { A44: 900, A5: 700 } });
+
+    await open();
+    await edit.getByRole('button', { name: 'Renommer A44', exact: true }).click();
+    await edit.getByRole('textbox', { name: 'Nouveau nom de A44' }).fill('A · 9');
+    await page.keyboard.press('Enter');
+    await expect(edit.getByRole('alert')).toContainText('·');
+    await expect(edit.getByRole('textbox', { name: 'Nouveau nom de A44' })).toHaveValue('A · 9');
+    await edit.getByRole('textbox', { name: 'Nouveau nom de A44' }).press('Escape');
+    await save.click();
+    await expect(edit).toHaveCount(0);
+    expect(await saved()).toMatchObject({ variants: ['A44', 'A5'], usualPrices: { A44: 900, A5: 700 } });
+
+    await open();
+    await edit.getByRole('button', { name: 'Renommer A5', exact: true }).click();
+    await edit.getByRole('textbox', { name: 'Nouveau nom de A5' }).fill('A55');
+    await save.focus();
+    await page.keyboard.press('Enter');
+    await expect(edit).toHaveCount(0);
+    expect(await saved()).toMatchObject({ variants: ['A44', 'A55'], usualPrices: { A44: 900, A55: 700 } });
+});

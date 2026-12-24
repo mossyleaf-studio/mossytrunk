@@ -6,6 +6,7 @@ namespace App\Integration\Application\ImportSales;
 
 use App\Integration\Application\ExternalLine;
 use App\Integration\Application\LinePrices;
+use App\Product\Application\FittedVariant;
 use App\Product\Domain\Exception\InvalidProduct;
 use App\Product\Domain\Product;
 use App\Shared\Domain\SellableItem;
@@ -19,7 +20,7 @@ final readonly class ExternalItemVariantResolver
 
     public function matchWithVariant(ExternalItemResolutionContext $context, ?Product $product, string $name, string $variant, ExternalLine $line): ?SellableItem
     {
-        $known = $product?->variantNamed($variant);
+        $known = null === $product ? null : self::held($product, $variant);
         if (null !== $product && null !== $known) {
             return $this->sold($context, $product, $known, $line);
         }
@@ -56,7 +57,7 @@ final readonly class ExternalItemVariantResolver
         if (!$product->hasVariants()) {
             return $this->sold($context, $product, null, $line);
         }
-        $known = $product->variantNamed($variant);
+        $known = self::held($product, $variant);
 
         return null === $known ? null : $this->sold($context, $product, $known, $line);
     }
@@ -89,5 +90,10 @@ final readonly class ExternalItemVariantResolver
         } catch (InvalidProduct) {
             return null;
         }
+    }
+
+    private static function held(Product $product, string $variant): ?string
+    {
+        return $product->variantNamed($variant) ?? $product->variantNamed(FittedVariant::of($variant, $product->category()->variants()));
     }
 }

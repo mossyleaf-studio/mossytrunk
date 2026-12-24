@@ -63,20 +63,31 @@ const renamesEverywhere = computed(() => props.category !== null && savedVariant
 
 const pricedFormats = computed(() => (form.variants.length ? form.variants : ['']));
 
+function movePrice(from, to) {
+    if (form.usualPrices[from] === undefined) return;
+    const { [from]: price, ...others } = form.usualPrices;
+    form.usualPrices = { ...others, [to]: price };
+}
+
 async function renameSaved(from, to) {
-    if (form.usualPrices[from] !== undefined) {
-        const { [from]: price, ...others } = form.usualPrices;
-        form.usualPrices = { ...others, [to]: price };
+    if (!savedVariants.value.includes(from)) {
+        movePrice(from, to);
+        return;
     }
-    if (!savedVariants.value.includes(from)) return;
     await renameVariant(props.category.id, from, to);
+    movePrice(from, to);
     savedVariants.value = savedVariants.value.map((variant) => (variant === from ? to : variant));
     toast.success(t('products.toast.variantRenamed', { from, to }));
     emit('renamed');
 }
 
+let committing = false;
+
 async function onSubmit() {
-    if (!variantsEditor.value.commit()) return;
+    if (committing) return;
+    committing = true;
+    const committed = await variantsEditor.value.commit().finally(() => (committing = false));
+    if (!committed) return;
     await run(async () => {
         const usualPrices = Object.fromEntries(pricedFormats.value.map((format) => [format, form.usualPrices[format] ?? null]).filter(([, price]) => price !== null));
         await props.submit({ ...form, usualPrices });
