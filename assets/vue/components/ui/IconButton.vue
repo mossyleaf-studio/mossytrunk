@@ -29,7 +29,7 @@ defineProps({
             </button>
         </TooltipTrigger>
         <TooltipPortal>
-            <TooltipContent class="icon-button__tooltip" side="top" :side-offset="4">
+            <TooltipContent class="icon-button__tooltip" side="top" :side-offset="4" @escape-key-down="open = false">
                 {{ label }}
                 <TooltipArrow class="icon-button__arrow" :width="8" :height="4" />
             </TooltipContent>
