@@ -26,6 +26,7 @@ const newLabel = ref('');
 const { saving, errors: saveErrors, run } = useFormSubmit('save', { byField: false });
 const error = ref(null);
 const renameInput = ref(null);
+const list = ref(null);
 
 const taken = (label, except = null) => variants.value.some((variant) => variant !== except && sameVariant(variant, label));
 
@@ -83,6 +84,13 @@ function stopRenaming() {
     error.value = null;
 }
 
+async function cancelRenaming() {
+    const index = variants.value.indexOf(editing.value);
+    stopRenaming();
+    await nextTick();
+    list.value.children[index].querySelector('.category-variants__edit').focus();
+}
+
 async function confirmRenaming() {
     if (editing.value === null || saving.value) return;
     const from = editing.value;
@@ -107,7 +115,7 @@ async function confirmRenaming() {
 
 <template>
     <div class="category-variants">
-        <ol v-if="variants.length" class="category-variants__list">
+        <ol v-if="variants.length" ref="list" class="category-variants__list">
             <li v-for="(variant, index) in variants" :key="variant" :class="['category-variants__row', { 'category-variants__row--archived': isArchived(variant) }]">
                 <template v-if="editing === variant">
                     <input
@@ -119,11 +127,11 @@ async function confirmRenaming() {
                         :aria-label="t('products.categories.variants.newLabel', { variant })"
                         :disabled="saving"
                         @keydown.enter.prevent="confirmRenaming"
-                        @keydown.esc.prevent.stop="stopRenaming"
+                        @keydown.esc.prevent.stop="cancelRenaming"
                         @blur="confirmRenaming"
                     >
                     <IconButton :icon="Check" :label="t('products.categories.variants.confirmRename', { variant })" :disabled="saving" @click="confirmRenaming" />
-                    <IconButton :icon="X" :label="t('common.cancel')" :disabled="saving" @mousedown.prevent @click="stopRenaming" />
+                    <IconButton :icon="X" :label="t('common.cancel')" :disabled="saving" @mousedown.prevent @click="cancelRenaming" />
                 </template>
                 <template v-else>
                     <span class="category-variants__label">{{ variant }} <StatusBadge v-if="isArchived(variant)" :icon="Archive">{{ t('products.categories.variants.archived') }}</StatusBadge></span>
@@ -131,7 +139,7 @@ async function confirmRenaming() {
                         <IconButton :icon="ChevronUp" :label="t('products.categories.variants.moveUp', { variant })" :disabled="index === 0" @click="move(index, -1)" />
                         <IconButton :icon="ChevronDown" :label="t('products.categories.variants.moveDown', { variant })" :disabled="index === variants.length - 1" @click="move(index, 1)" />
                     </template>
-                    <IconButton :icon="Pencil" :label="t('products.categories.variants.rename', { variant })" @click="startRenaming(variant)" />
+                    <IconButton class="category-variants__edit" :icon="Pencil" :label="t('products.categories.variants.rename', { variant })" @click="startRenaming(variant)" />
                     <IconButton
                         :icon="isArchived(variant) ? ArchiveRestore : Archive"
                         :label="t(isArchived(variant) ? 'products.categories.variants.restore' : 'products.categories.variants.archive', { variant })"

@@ -1,0 +1,106 @@
+import { defineComponent, h, ref } from 'vue';
+import { X } from '@lucide/vue';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import CategoryVariantsEditor from '../products/CategoryVariantsEditor.vue';
+import BaseColorPicker from './BaseColorPicker.vue';
+import BaseCombobox from './BaseCombobox.vue';
+import BaseDatePicker from './BaseDatePicker.vue';
+import BaseDateRangePicker from './BaseDateRangePicker.vue';
+import BaseModal from './BaseModal.vue';
+import BaseSelect from './BaseSelect.vue';
+import CreatableSelect from './CreatableSelect.vue';
+import IconButton from './IconButton.vue';
+import MultiSelectFilter from './MultiSelectFilter.vue';
+import RowActions from './RowActions.vue';
+import { focus, popIn, pressEscape, question, settle, unmountModal } from './modalHarness.js';
+
+vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
+
+afterEach(unmountModal);
+
+const act = (run) => async (element) => {
+    run(element);
+    await settle();
+    await settle();
+};
+const press = (key) => act((element) => element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })));
+const click = act((element) => element.click());
+const hover = act(() => document.querySelector('.icon-button').dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' })));
+
+const options = [{ value: 'a', label: 'Print' }, { value: 'b', label: 'Sticker' }];
+const datePicker = () => h(BaseDatePicker, { modelValue: '2026-12-24' });
+const dateRange = () => h(BaseDateRangePicker, { start: '2026-12-24', end: '2026-12-26' });
+const calendarButton = '[aria-label="Ouvrir le calendrier"]';
+
+const Nested = defineComponent(() => {
+    const open = ref(false);
+    return () => [
+        h('button', { type: 'button', class: 'nested', onClick: () => { open.value = true; } }),
+        h(BaseModal, { title: 'Détail', stacked: true, open: open.value, 'onUpdate:open': (value) => { open.value = value; } }),
+    ];
+});
+
+const LAYERS = [
+    ['a select list', () => h(BaseSelect, { options, modelValue: 'a' }), '.select', press('Enter'), '[role="listbox"]'],
+    ['a combobox list', () => h(BaseCombobox, { options, modelValue: 'a' }), '.combobox__input', press('ArrowDown'), '[role="listbox"]'],
+    ['a date calendar', datePicker, calendarButton, click, '.date-picker__content'],
+    ['a date range calendar', dateRange, calendarButton, click, '.date-picker__content'],
+    ['a menu', () => h(RowActions, { name: 'Poster', items: [{ label: 'Modifier', run: () => {} }] }), '[aria-haspopup="menu"]', press('Enter'), '[role="menu"]'],
+    ['a popover', () => h(MultiSelectFilter, { label: 'Type', allLabel: 'Tous', resultLabel: '2', options, modelValue: [] }), '.multi-select__trigger', click, '.multi-select__content'],
+    ['a colour picker', () => h(BaseColorPicker, { label: 'Couleur', modelValue: '#336699' }), '.color-picker', click, '.color-picker__content'],
+    ['a tooltip', () => [h('input', { class: 'beside' }), h(IconButton, { icon: X, label: 'Retirer' })], '.beside', hover, '.icon-button__tooltip'],
+    ['a nested pop-in', () => h(Nested), '.nested', click, '.modal--stacked'],
+];
+
+const FIELDS = [
+    ...LAYERS.map(([name, content, field]) => [`the field of ${name}`, content, field]),
+    ['a date segment', datePicker, '.date-picker__segment'],
+    ['a date range segment', dateRange, '.date-picker__segment'],
+    ['a field of its own that keeps Escape', () => h('input', { class: 'own', onKeydown: (event) => event.preventDefault() }), '.own'],
+];
+
+const creatable = () => h(CreatableSelect, { options, create: async () => ({ id: 'c' }), label: 'Fournisseur', placeholder: 'Choisir', createLabel: 'Nouveau', nameLabel: 'Nom' });
+const renamable = () => h(CategoryVariantsEditor, { modelValue: ['A5', 'A6'], rename: async () => {} });
+
+describe('Escape in a BaseModal', () => {
+    it.each(LAYERS)('closes %s first, then the pop-in', async (_name, content, field, reveal, layer) => {
+        const open = await popIn(content);
+        const opener = focus(field);
+        await reveal(opener);
+        expect(document.querySelector(layer)).not.toBeNull();
+
+        await pressEscape();
+
+        expect(document.querySelector(layer)).toBeNull();
+        expect(open.value).toBe(true);
+        expect(document.activeElement).toBe(opener);
+
+        await pressEscape();
+
+        expect(open.value).toBe(false);
+    });
+
+    it.each(FIELDS)('closes the pop-in from %s with nothing open', async (_name, content, field) => {
+        const open = await popIn(content);
+
+        await pressEscape(focus(field));
+
+        expect(question()).toBeNull();
+        expect(open.value).toBe(false);
+    });
+
+    it.each([
+        ['a new name', creatable, '.creatable-select__pick > .icon-button', '.creatable-select__create input'],
+        ['a new name, from its buttons', creatable, '.creatable-select__pick > .icon-button', '.creatable-select__create .button'],
+        ['a rename', renamable, '[aria-label="Renommer A6"]', '.category-variants__rename'],
+    ])('cancels %s and keeps the pop-in open', async (_name, content, opener, focused) => {
+        const open = await popIn(content);
+        await click(focus(opener));
+
+        await pressEscape(focus(focused));
+
+        expect(document.querySelector(focused)).toBeNull();
+        expect(open.value).toBe(true);
+        expect(document.activeElement).toBe(document.querySelector(opener));
+    });
+});
