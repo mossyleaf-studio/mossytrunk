@@ -25,11 +25,14 @@ final readonly class PlanningCalendar
 
         $restDay = null === $settings ? PlanningSettings::DEFAULT_REST_DAY : $settings->restDay();
 
+        $commissions = CommissionSchedule::of($this->plans->all(), $restDay);
+
         return new PlanningDay(
             $this->clock->now(),
             $settings?->readyDaysBefore() ?? PlanningSettings::DEFAULT_READY_DAYS_BEFORE,
             $restDay,
-            CommissionSchedule::of($this->plans->all(), $restDay)->taken(),
+            $commissions,
+            $commissions->taken(),
         );
     }
 }

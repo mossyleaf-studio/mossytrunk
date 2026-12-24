@@ -8,7 +8,6 @@ use App\Planning\Application\CommissionWork\PlannedCommission;
 use App\Planning\Application\PlanningCalendar;
 use App\Planning\Domain\CommissionEffort;
 use App\Planning\Domain\CommissionPlan;
-use App\Planning\Domain\CommissionPlanRepository;
 use App\Planning\Domain\CommissionSchedule;
 use App\Planning\Domain\PlanningSettingsRepository;
 use App\Shared\Domain\BusinessTime;
@@ -18,7 +17,6 @@ final readonly class ShowCommissionWorkHandler
 {
     public function __construct(
         private PlannedCommission $commissions,
-        private CommissionPlanRepository $plans,
         private PlanningSettingsRepository $settings,
         private PlanningCalendar $calendar,
     ) {
@@ -34,7 +32,7 @@ final readonly class ShowCommissionWorkHandler
         }
 
         return new CommissionWorkView(
-            null === $plan ? null : $this->item($plan, CommissionSchedule::of($this->plans->all(), $day->restDay)),
+            null === $plan ? null : $this->item($plan, $day->commissions),
             $this->settings->current()?->commissionMargin() ?? CommissionEffort::DEFAULT_MARGIN,
             BusinessTime::day($start),
         );

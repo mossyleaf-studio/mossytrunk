@@ -9,10 +9,11 @@ use App\Shared\Domain\BusinessTime;
 final readonly class CommissionSchedule
 {
     /**
+     * @param list<CommissionPlan>              $plans
      * @param array<string, array<string, int>> $days  half days by day, by commission
      * @param array<string, int>                $taken
      */
-    private function __construct(private array $days, private array $taken)
+    private function __construct(private array $plans, private array $days, private array $taken)
     {
     }
 
@@ -30,7 +31,15 @@ final readonly class CommissionSchedule
             $taken += $own;
         }
 
-        return new self($days, $taken);
+        return new self($plans, $days, $taken);
+    }
+
+    /**
+     * @return list<CommissionPlan>
+     */
+    public function plans(): array
+    {
+        return $this->plans;
     }
 
     /**

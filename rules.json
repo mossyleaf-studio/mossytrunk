@@ -914,9 +914,6 @@
             "reason": "a list, a report or a publication reads through a SQL port (O21), not by loading every aggregate of a repository: the files below load a small setup table or are still to be converted",
             "allow": [
                 "src/Planning/Application/CommissionWork/CommissionRescheduling.php",
-                "src/Planning/Application/CommissionWork/Show/ShowCommissionWorkHandler.php",
-                "src/Planning/Application/CommissionWork/Tick/TickCommissionWorkHandler.php",
-                "src/Planning/Application/GetPlanning/CommissionItems.php",
                 "src/Planning/Application/PlanningCalendar.php",
                 "src/Accounting/Application/GetUrssafOverview/GetUrssafOverviewHandler.php",
                 "src/Commission/Application/ListCustomers/ListCustomersHandler.php",
@@ -944,9 +941,6 @@
             ],
             "allowReasons": {
                 "src/Planning/Application/CommissionWork/CommissionRescheduling.php": "every release may move when a commission is planned (planning R31), and its days depend on every other commission (R29)",
-                "src/Planning/Application/CommissionWork/Show/ShowCommissionWorkHandler.php": "the days of one commission depend on every other planned one of the workspace (planning R29), a few dozen a year",
-                "src/Planning/Application/CommissionWork/Tick/TickCommissionWorkHandler.php": "the days of one commission depend on every other planned one of the workspace (planning R29), a few dozen a year",
-                "src/Planning/Application/GetPlanning/CommissionItems.php": "the days of one commission depend on every other planned one of the workspace (planning R29), a few dozen a year",
                 "src/Planning/Application/PlanningCalendar.php": "the days of one commission depend on every other planned one of the workspace (planning R29), a few dozen a year",
                 "src/Accounting/Application/GetUrssafOverview/GetUrssafOverviewHandler.php": "reads the workspace's URSSAF declarations, one per period: a small per-workspace table",
                 "src/Design/Application/ListDesigns/ListDesignsHandler.php": "lists every design and collection of the workspace for the designs page",
