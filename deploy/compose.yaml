@@ -8,7 +8,7 @@ services:
     env_file: .env
     networks: [default, converter]
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@database:5432/${POSTGRES_DB:-app}?serverVersion=18&charset=utf8
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_MAJOR:-18}&charset=utf8
       SENTRY_RELEASE: ${TAG:-latest}
       SYMFONY_TRUSTED_PROXIES: ${TRUSTED_PROXIES:-private_ranges}
       SYMFONY_TRUSTED_HEADERS: x-forwarded-for,x-forwarded-host,x-forwarded-proto,x-forwarded-port
@@ -31,19 +31,30 @@ services:
     networks: [converter]
 
   database:
-    image: postgres:18-alpine
+    image: postgres:${POSTGRES_MAJOR:-18}-alpine
     restart: unless-stopped
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ "$$PG_MAJOR" != 18 ] && [ -z "$$POSTGRES_UPGRADING" ] && [ -f /mnt/database_18/18/docker/PG_VERSION ] && [ ! -f /var/lib/postgresql/.upgraded ]; then
+            echo "The data is still in PostgreSQL 18: remove POSTGRES_MAJOR from .env, then upgrade with deploy/upgrade-postgres.sh (README.md)." >&2
+            exit 1
+        fi
+        exec docker-entrypoint.sh postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_UPGRADING: ${POSTGRES_UPGRADING:-}
     healthcheck:
-      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
       timeout: 5s
       retries: 10
       start_period: 30s
     volumes:
-      - database_data:/var/lib/postgresql:rw
+      - database_data${POSTGRES_MAJOR:+_${POSTGRES_MAJOR}}:/var/lib/postgresql:rw
+      - database_data:/mnt/database_18:ro
 
 networks:
   converter:
@@ -51,4 +62,5 @@ networks:
 
 volumes:
   database_data:
+  database_data_19:
   app_share:

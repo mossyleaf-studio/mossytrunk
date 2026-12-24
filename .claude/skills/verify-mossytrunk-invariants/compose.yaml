@@ -12,13 +12,13 @@ services:
       APP_ENV: test
       APP_DEBUG: 0
       COMPOSER_CACHE_DIR: /work/vendor/.composer-cache
-      DATABASE_URL: postgresql://app:app@database:5432/app?serverVersion=18&charset=utf8
+      DATABASE_URL: postgresql://app:app@database:5432/app?serverVersion=19&charset=utf8
     volumes:
       - ../../..:/repo:ro
       - vendor:/work/vendor
 
   database:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     command: [postgres, -c, fsync=off, -c, synchronous_commit=off, -c, full_page_writes=off]
     environment:
       POSTGRES_DB: app

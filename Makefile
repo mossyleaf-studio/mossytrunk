@@ -7,7 +7,7 @@ MUTATION = mutation-changed
 lint-js:
 	npm run lint
 rules-test:
-	python3 -m unittest tests/test_rules.py tests/test_changed_lines.py tests/test_check.py tests/test_gate.py
+	python3 -m unittest tests/test_rules.py tests/test_changed_lines.py tests/test_check.py tests/test_gate.py tests/test_upgrade_postgres.py
 E2E_SERVICES = php-e2e oidc
 E2E_ENV = -e TEST_TOKEN=1
 E2E_RESET = $(DC) --profile e2e restart php-e2e && \
