@@ -53,9 +53,7 @@ final readonly class RecordedFigures
         $suppliesCost = Money::sum(array_map(static fn (OrderSupply $supply): Money => $supply->cost(), $supplies));
         $channelCosts = Money::sum(array_map(static fn (OrderCharge $charge): Money => $charge->amount, $charges))->add($billing->postage);
 
-        if (array_any([$subtotal, $total, $costOfGoods, $suppliesCost, $channelCosts], static fn (Money $amount): bool => $amount->amount() > self::LARGEST_STORED_AMOUNT)) {
-            throw new OrderAmountTooLarge();
-        }
+        self::requireStorable($subtotal, $total, $costOfGoods, $suppliesCost, $channelCosts);
 
         return new self(
             $subtotal,
@@ -66,6 +64,13 @@ final readonly class RecordedFigures
             $channelCosts,
             array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $charges),
         );
+    }
+
+    public static function requireStorable(Money ...$amounts): void
+    {
+        if (array_any($amounts, static fn (Money $amount): bool => $amount->amount() > self::LARGEST_STORED_AMOUNT)) {
+            throw new OrderAmountTooLarge();
+        }
     }
 
     public function subtotal(): Money

@@ -34,6 +34,18 @@ final class OrderAmountLimitApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    public function testAnOverLimitOrderWithADiscountIsRefused(): void
+    {
+        $client = self::signedInClient();
+        $this->create($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
+        $print = $this->create($client, '/api/products', ['name' => 'Print', 'sellingPrice' => 1_234_500, 'categoryId' => CategoriesApi::create($client)]);
+        $gift = $this->create($client, '/api/discount-rules', ['name' => 'Cadeau', 'manual' => true, 'conditions' => [], 'action' => ['kind' => 'percentOff', 'value' => 10_000]]);
+
+        $client->jsonRequest('POST', '/api/orders', ['placedAt' => '2026-07-10T15:30', 'lines' => [['productId' => $print, 'quantity' => 9_999]], 'discountRuleIds' => [$gift]]);
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testAQuantityOverAMillionIsReportedOnItsLine(): void
     {
         $client = self::signedInClient();
