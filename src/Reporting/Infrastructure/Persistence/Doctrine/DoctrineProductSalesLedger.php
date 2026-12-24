@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Reporting\Infrastructure\Persistence\Doctrine;
 
+use App\Product\Domain\ProductKind;
 use App\Reporting\Application\ProductSalesLedger;
+use App\Reporting\Domain\ArticleTotals;
 use App\Reporting\Domain\ProductSales;
 use App\Shared\Application\WorkspaceContext;
 use App\Shared\Domain\DateRange;
@@ -38,6 +40,34 @@ final readonly class DoctrineProductSalesLedger implements ProductSalesLedger
             'l.product_id IS NOT NULL AND o.placed_at >= :from AND o.placed_at < :until',
             ['from' => $from, 'until' => $until],
             ['from' => Types::DATETIMETZ_IMMUTABLE, 'until' => Types::DATETIMETZ_IMMUTABLE],
+        );
+    }
+
+    public function articleTotals(DateRange $period): ArticleTotals
+    {
+        [$from, $until] = SalePeriodBounds::of($period);
+        [$row] = $this->connection->fetchAllAssociative(
+            <<<'SQL'
+                SELECT COUNT(DISTINCT o.id) AS orders,
+                    COALESCE(SUM(l.unit_price_cents * l.quantity), 0) AS gross,
+                    COALESCE(SUM(l.unit_price_cents * l.quantity - l.discount_cents), 0) AS revenue,
+                    COALESCE(SUM(l.cost_cents), 0) AS cost,
+                    COALESCE(SUM(l.unit_price_cents * l.quantity - l.discount_cents) FILTER (WHERE l.cost_cents IS NULL), 0) AS unknown_cost_revenue
+                FROM order_line l
+                JOIN "order" o ON o.id = l.order_id
+                JOIN product p ON p.id = l.product_id
+                WHERE o.workspace_id = :workspace AND o.status = 'open' AND p.kind = :article AND o.placed_at >= :from AND o.placed_at < :until
+                SQL,
+            ['workspace' => $this->workspace->current()->id()->toRfc4122(), 'article' => ProductKind::Article->value, 'from' => $from, 'until' => $until],
+            ['from' => Types::DATETIMETZ_IMMUTABLE, 'until' => Types::DATETIMETZ_IMMUTABLE],
+        );
+
+        return new ArticleTotals(
+            SqlValue::int($row['orders']),
+            Money::cents(SqlValue::int($row['gross'])),
+            Money::cents(SqlValue::int($row['revenue'])),
+            Money::cents(SqlValue::int($row['cost'])),
+            Money::cents(SqlValue::int($row['unknown_cost_revenue'])),
         );
     }
 

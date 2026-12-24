@@ -10,6 +10,7 @@ const signedFormatter = perLocaleFormat({ style: 'currency', currency: CURRENCY,
 const wholeFormatter = perLocaleFormat({ style: 'currency', currency: CURRENCY, maximumFractionDigits: 0 });
 const symbolFormatter = perLocaleFormat({ style: 'currency', currency: CURRENCY, currencyDisplay: 'narrowSymbol' });
 const rateFormatter = perLocaleFormat({ maximumFractionDigits: 6 });
+const pointsFormatter = perLocaleFormat({ maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 const percentFormatters = new Map<number, () => Intl.NumberFormat>();
 
 const withTrueMinus = (text: string): string => text.replace('-', '−');
@@ -25,6 +26,8 @@ export function formatWholeCents(cents: number | null | undefined): string {
 export function formatSignedCents(cents: number | null | undefined): string {
     return withTrueMinus(signedFormatter().format((cents ?? 0) / 100));
 }
+
+export const formatSignedPoints = (points: number): string => withTrueMinus(pointsFormatter().format(points));
 
 export const formatRate = (rate: number): string => rateFormatter().format(rate);
 

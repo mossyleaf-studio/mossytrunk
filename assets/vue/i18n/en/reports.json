@@ -6,8 +6,6 @@
         "all": "Since the start",
         "year": "Year {year}"
     },
-    "summary": "{revenue} cashed for {units} items sold.",
-    "summaryDiscounted": "None was discounted. | {count} was discounted, giving {discount} away in discounts. | {count} were discounted, giving {discount} away in discounts.",
     "summaryEmpty": "No sales in this period.",
     "palmares": {
         "title": "Best sellers",

@@ -2,6 +2,8 @@ declare module '@lucide/vue' {
     import type { FunctionalComponent, SVGAttributes } from 'vue';
 
     export type LucideIcon = FunctionalComponent<SVGAttributes & { size?: number | string; strokeWidth?: number | string }>;
+    export const ArrowDown: LucideIcon;
+    export const ArrowUp: LucideIcon;
     export const Ban: LucideIcon;
     export const Check: LucideIcon;
     export const ChevronDown: LucideIcon;
@@ -9,6 +11,7 @@ declare module '@lucide/vue' {
     export const CircleCheck: LucideIcon;
     export const Eye: LucideIcon;
     export const Hourglass: LucideIcon;
+    export const Minus: LucideIcon;
     export const PackagePlus: LucideIcon;
     export const Pencil: LucideIcon;
     export const Plus: LucideIcon;

@@ -1,6 +1,8 @@
-export default async ({ page, shot, choose }) => {
+export default async ({ page, shot, widths, choose }) => {
     page.setDefaultTimeout(30000);
-    const summary = async () => (await page.locator('.product-reports__summary').textContent()).trim();
+    const oneLine = async (locator) => (await locator.first().innerText()).replace(/\s+/g, ' ').trim();
+    const summary = async () => oneLine(page.locator('.sales-overview__figures, .product-reports__empty'));
+    const categoryTotal = async () => oneLine(page.locator('.sales-by-category__total'));
     const settled = async () => {
         await page.waitForLoadState('networkidle');
         await page.locator('.product-reports:not(.product-reports--busy)').waitFor();
@@ -18,6 +20,10 @@ export default async ({ page, shot, choose }) => {
     await settled();
     await shot('report-default-period');
     console.log(`proof: 12 derniers mois: ${await summary()}`);
+    console.log(`proof: total des catégories: ${await categoryTotal()}`);
+    await page.getByRole('region', { name: "Vue d'ensemble" }).getByRole('button', { name: /Comment c.est calculé/ }).click();
+    await seen(/Panier moyen : /);
+    await widths('report-overview');
 
     await choose(period, /^Année \d{4}$/);
     await settled();
@@ -27,6 +33,7 @@ export default async ({ page, shot, choose }) => {
     await settled();
     await shot('report-period-all');
     console.log(`proof: depuis le début: ${await summary()}`);
+    console.log(`proof: depuis le début, total des catégories: ${await categoryTotal()}`);
 
     await view('Palmarès');
     await page.getByRole('radio', { name: 'Articles vendus' }).or(page.getByRole('button', { name: 'Articles vendus' })).first().click();

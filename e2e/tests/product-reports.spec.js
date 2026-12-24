@@ -431,6 +431,31 @@ test.describe('views on the analysis', () => {
     });
 });
 
+test('the overview gives the figures of the period against the previous one, readable at every width', async ({ page, request }) => {
+    const before = await createEvent(request, { startDate: '2040-03-14' });
+    const after = await createEvent(request, { startDate: `${YEAR}-03-14` });
+    const product = await createProduct(request, { name: unique('Carte'), sellingPrice: 500 });
+    await restock(request, product, { quantity: 20, totalPaid: 2_000 });
+    await placeOrder(request, `${before.startDate}T10:00`, [{ product, quantity: 1 }]);
+    await placeOrder(request, `${after.startDate}T10:00`, [{ product, quantity: 3 }]);
+
+    await page.goto(`/reports/products?period=${YEAR}`);
+    const overview = page.getByRole('region', { name: "Vue d'ensemble" });
+    const figure = (name) => overview.locator('dl > div').filter({ has: page.getByRole('term').filter({ hasText: name }) });
+    await expect(figure('Marge')).toContainText('12,00');
+    await expect(figure('Marge')).toContainText('+8,00');
+    await expect(figure('Panier moyen')).toContainText('+10,00');
+    await expect(overview.getByRole('link', { name: 'Résultat net au tableau de bord' })).toHaveAttribute('href', '/dashboard');
+    await expect(overview.getByRole('row').filter({ hasText: 'Total' })).toContainText('15,00');
+
+    for (const width of [1440, 1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(page.getByRole('group', { name: 'Vue' })).toBeVisible();
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        if (width > 390) expect((await page.getByRole('group', { name: 'Vue' }).boundingBox()).y).toBeLessThan(900);
+    }
+});
+
 for (const width of [390, 1280]) {
     test(`the first column of a report table stays put under its header at ${width} wide`, async ({ page, request }) => {
         test.slow();
@@ -443,7 +468,7 @@ for (const width of [390, 1280]) {
 
         for (const view of ['events', 'decisions']) {
             await page.goto(`/reports/products?period=${YEAR}&view=${view}`);
-            const scroller = page.locator('.data-table__scroll--wide');
+            const scroller = page.locator('.product-reports__wide .data-table__scroll--wide');
             const header = scroller.locator('thead tr > :first-child');
             const cell = scroller.locator('tbody tr > :first-child').first();
             await header.evaluate((corner) => corner.scrollIntoView({ block: 'center' }));
@@ -488,11 +513,11 @@ test('a phone table that barely overflows settles on one layout', async ({ page,
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/reports/products?period=${YEAR}&view=events`);
-    await expect(page.locator('.data-table__scroll')).toBeVisible();
+    await expect(page.locator('.product-reports__wide .data-table__scroll')).toBeVisible();
 
     for (let width = 300; width <= 460; width += 8) {
         await page.setViewportSize({ width, height: 844 });
-        const changes = await page.locator('.data-table__scroll').evaluate(async (scroller) => {
+        const changes = await page.locator('.product-reports__wide .data-table__scroll').evaluate(async (scroller) => {
             const frames = async (count) => {
                 for (let i = 0; i < count; i++) await new Promise((done) => requestAnimationFrame(done));
             };

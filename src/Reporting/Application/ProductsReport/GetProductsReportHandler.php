@@ -38,6 +38,7 @@ final readonly class GetProductsReportHandler
             }
             $rows[] = self::row($product, $sold[$key]);
         }
+        $totals = $this->sales->articleTotals($range);
         usort($rows, static fn (array $a, array $b): int => [$b['revenue'], $a['name']] <=> [$a['revenue'], $b['name']]);
 
         return new ProductsReportView(
@@ -51,8 +52,34 @@ final readonly class GetProductsReportHandler
                 'revenue' => array_sum(array_column($rows, 'revenue')),
                 'discount' => array_sum(array_column($rows, 'discount')),
                 'margin' => array_sum(array_column($rows, 'margin')),
+                'orders' => $totals->orders,
+                'unknownCostRevenue' => $totals->unknownCostRevenue->amount(),
             ],
+            CategoryBreakdown::of($rows),
+            $this->previous($period),
         );
+    }
+
+    /**
+     * @return array{from: string, to: string, orders: int, gross: int, revenue: int, discount: int, margin: int}|null
+     */
+    private function previous(string $period): ?array
+    {
+        $range = $this->periods->previous($period);
+        if (null === $range) {
+            return null;
+        }
+        $totals = $this->sales->articleTotals($range);
+
+        return 0 === $totals->orders ? null : [
+            'from' => $range->start()->format('Y-m-d'),
+            'to' => $range->end()->format('Y-m-d'),
+            'orders' => $totals->orders,
+            'gross' => $totals->gross->amount(),
+            'revenue' => $totals->revenue->amount(),
+            'discount' => $totals->discount()->amount(),
+            'margin' => $totals->margin()->amount(),
+        ];
     }
 
     /**

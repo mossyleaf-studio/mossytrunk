@@ -11,9 +11,9 @@ import ProductDecisions from '../components/reports/ProductDecisions.vue';
 import ProductPalmares from '../components/reports/ProductPalmares.vue';
 import ProductSheet from '../components/reports/ProductSheet.vue';
 import QuadrantMatrix from '../components/reports/QuadrantMatrix.vue';
+import SalesOverview from '../components/reports/SalesOverview.vue';
 import StockCover from '../components/reports/StockCover.vue';
 import type { ReportedProduct } from '../types/productReport.ts';
-import { formatCents } from '../composables/useMoney.ts';
 import { LAST_TWELVE_MONTHS, SINCE_THE_START, VIEWS, useProductReports } from '../composables/useProductReports.ts';
 import { useProductReportFilters } from '../composables/useProductReportFilters.ts';
 import { useSheetFocus } from '../composables/useSheetFocus.ts';
@@ -49,10 +49,8 @@ onMounted(loadAll);
         </template>
 
         <div v-if="report" :class="['product-reports', { 'product-reports--busy': busy }]" :aria-busy="busy">
-            <p class="product-reports__summary">
-                <template v-if="report.totals.units > 0">{{ t('reports.summary', { revenue: formatCents(report.totals.revenue), units: report.totals.units }) }} {{ t('reports.summaryDiscounted', { count: report.totals.discountedUnits, discount: formatCents(report.totals.discount) }, report.totals.discountedUnits) }}</template>
-                <template v-else>{{ t('reports.summaryEmpty') }}</template>
-            </p>
+            <SalesOverview v-if="report.totals.units > 0" :report="report" :sleeping="analysis?.totals.sleepingStock ?? null" />
+            <p v-else class="product-reports__empty">{{ t('reports.summaryEmpty') }}</p>
 
             <ChoiceGroup v-model="view" class="product-reports__views" :aria-label="t('reports.views.label')">
                 <ToggleGroupItem v-for="key in VIEWS" :key="key" :value="key" class="product-reports__view">{{ t(`reports.views.${key}`) }}</ToggleGroupItem>
@@ -80,7 +78,7 @@ onMounted(loadAll);
 .product-reports { display: flex; flex-direction: column; gap: var(--space-5); transition: opacity var(--transition); }
 .product-reports--busy { opacity: 0.55; }
 .product-reports__period { min-width: 11rem; }
-.product-reports__summary { max-width: 46rem; margin: 0; font-family: var(--font-display); font-size: var(--font-size-2xl); line-height: 1.3; color: var(--color-ink); }
+.product-reports__empty { margin: 0; font-family: var(--font-display); font-size: var(--font-size-2xl); line-height: 1.3; color: var(--color-ink); }
 
 .product-reports__views { display: flex; flex-wrap: wrap; gap: var(--space-4); border-bottom: 0.0625rem solid var(--color-border); }
 
