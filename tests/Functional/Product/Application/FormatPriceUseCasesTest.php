@@ -119,9 +119,9 @@ final class FormatPriceUseCasesTest extends KernelTestCase
 
     public function testARenamedFormatKeepsItsPrice(): void
     {
-        self::getContainer()->get(RenameCategoryVariantHandler::class)($this->category, '8x8', '9x9');
+        self::getContainer()->get(RenameCategoryVariantHandler::class)($this->category, '15x15', '9x9');
 
-        self::assertSame(['15x15' => 500, '9x9' => 300], $this->pricesOf('Print Forêt'));
+        self::assertSame(['9x9' => 500, '8x8' => 300], $this->pricesOf('Print Forêt'));
     }
 
     public function testFormatsNamedByNumbersKeepTheirOwnPrices(): void
