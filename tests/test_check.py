@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "bin"))
 import check
+from tests.test_upgrade_postgres import UpgradePostgresTest
 
 
 class CheckTest(unittest.TestCase):

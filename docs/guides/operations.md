@@ -10,6 +10,32 @@ make deploy          # run the release tag's image (published by CI) on the serv
 
 Quotes and invoices need the `gotenberg` service for their PDF: `make up` does not start it, run `docker compose up -d gotenberg` (tests and e2e use `FakePdfConverter`). The dev image needs `ext-gd` (`make build` after pulling a `Dockerfile` change).
 
+## PostgreSQL version
+
+Development, tests, e2e, CI and the verify skills run PostgreSQL 19. Production picks its version from `POSTGRES_MAJOR` in the server's `.env` (18 without it): [upgrading it](../../deploy/README.md#upgrade-to-postgresql-19).
+
+A development volume made by PostgreSQL 18 does not start on 19: `make up` fails and `docker compose logs database` shows the image's message about old databases. The data is still there. To keep it, from the main checkout:
+
+```bash
+docker compose down
+docker run -d --name mossytrunk-pg18 -v mossytrunk_database_data:/var/lib/postgresql postgres:18-alpine
+docker exec mossytrunk-pg18 sh -c 'until pg_isready -h 127.0.0.1 -U app; do sleep 1; done'
+docker exec mossytrunk-pg18 pg_dump -U app -Fc app > app-pg18.dump
+docker stop mossytrunk-pg18 && docker rm mossytrunk-pg18
+docker run --rm -i postgres:18-alpine pg_restore -f /dev/null < app-pg18.dump && echo OK
+```
+
+Continue only if it printed `OK` and none of the commands above failed: the next block deletes the 18 data, and `app-pg18.dump` is then the only copy.
+
+```bash
+docker volume rm mossytrunk_database_data
+docker compose up -d --wait database
+docker compose exec -T database pg_restore -U app -d app --exit-on-error < app-pg18.dump
+make up
+```
+
+To start over instead: `docker compose down`, `docker volume rm mossytrunk_database_data` (deletes the data), `make up db fixtures`. A `verify-mossytrunk` stack left from before is cleared by `.claude/skills/verify-mossytrunk/verify down`.
+
 ## Known vulnerabilities
 
 A new vulnerability in a locked dependency shows up in one of these places:
