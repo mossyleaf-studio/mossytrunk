@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Order\Domain;
 
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\Money;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Embeddable]
@@ -29,6 +30,7 @@ final class OrderDiscountLedger
      */
     public function sharedOnto(array $lines): void
     {
+        RecordedFigures::requireStorable(Money::sum(array_map(static fn (OrderLine $line): Money => $line->total(), $lines)));
         $this->appliedDiscounts = DiscountShares::onto($lines, $this->appliedDiscounts);
     }
 

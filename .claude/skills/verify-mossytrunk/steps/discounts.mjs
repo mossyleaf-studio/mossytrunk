@@ -61,6 +61,7 @@ export default async ({ page, shot, fillDate }) => {
     await rule(upcoming).getByRole('switch').click();
     await toast(/Cette remise commence aujourd'hui/);
     await shot('discount-stop-refused');
+    await toasts.filter({ hasText: /commence aujourd'hui/ }).getByRole('button', { name: 'Fermer' }).click();
     await isOn(upcoming).waitFor();
 
     const passed = 'Verify Passé';

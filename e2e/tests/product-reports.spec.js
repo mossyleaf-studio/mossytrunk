@@ -45,7 +45,7 @@ test('the product report ranks what sold and opens its decision sheet', async ({
 for (const width of [1440, 1280, 1024, 390]) {
     test(`the palmarès with its sheet open does not overflow at ${width} wide`, async ({ page, request }) => {
         const event = await createEvent(request);
-        const product = await createProduct(request, { name: unique(width === 390 ? 'Carte Wanderlustkalender' : 'Carte'), sellingPrice: 500 });
+        const product = await createProduct(request, { name: unique(width === 390 ? 'Aquarelle originale Wanderlustkalender' : 'Carte'), sellingPrice: 500 });
         await restock(request, product, { quantity: 20, totalPaid: 2_000 });
         await request.post('/api/orders', { data: { placedAt: `${event.startDate}T10:00`, lines: [{ productId: product.id, variant: null, quantity: 3 }] } });
         await page.setViewportSize({ width, height: 900 });
@@ -62,9 +62,33 @@ for (const width of [1440, 1280, 1024, 390]) {
         expect(await name.evaluate((span) => span.clientWidth > 0 && span.scrollWidth <= span.clientWidth)).toBe(true);
         const [units, rate] = await palmares.locator('.palmares__head :is(.palmares__units, .palmares__rate)').evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().left));
         expect(units).toBeLessThan(rate);
-        if (width > 640) {
-            const rowUnits = await palmares.locator('.palmares__row .palmares__units').first().evaluate((span) => span.getBoundingClientRect().left);
-            expect(Math.abs(rowUnits - units)).toBeLessThan(2);
+        const rowUnits = await palmares.locator('.palmares__row .palmares__units').first().evaluate((span) => span.getBoundingClientRect().left);
+        expect(Math.abs(rowUnits - units)).toBeLessThan(2);
+        const brokenWords = await name.evaluate((button) => [...button.textContent.matchAll(/\S+/g)].filter((word) => {
+            const range = document.createRange();
+            range.setStart(button.firstChild, word.index);
+            range.setEnd(button.firstChild, word.index + word[0].length);
+            return range.getClientRects().length > 1;
+        }).map((word) => word[0]));
+        expect(brokenWords).toEqual([]);
+        const cutHeaders = (region) => region.locator('.palmares__head th:visible').evaluateAll((cells) => cells.filter((cell) => !cell.matches('.palmares__rank') && cell.scrollWidth > cell.clientWidth).map((cell) => cell.textContent));
+        expect(await cutHeaders(palmares)).toEqual([]);
+        if (width === 390) {
+            await palmares.getByRole('button', { name: 'Articles vendus', exact: true }).click();
+            expect(await cutHeaders(palmares)).toEqual([]);
+            await page.context().addCookies([{ name: 'locale', value: 'en', url: page.url() }]);
+            await page.reload();
+            const english = page.getByRole('region', { name: 'Best sellers' });
+            await english.getByRole('button', { name: 'Items sold', exact: true }).click();
+            expect(await cutHeaders(english)).toEqual([]);
+            await page.setViewportSize({ width, height: 400 });
+            const headTop = await english.evaluate((region) => {
+                const row = region.querySelector('.palmares__row:last-child');
+                document.body.style.paddingBottom = '100vh';
+                window.scrollBy(0, row.getBoundingClientRect().top - 10);
+                return region.querySelector('.palmares__head').getBoundingClientRect().top;
+            });
+            expect(Math.abs(headTop)).toBeLessThan(2);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });

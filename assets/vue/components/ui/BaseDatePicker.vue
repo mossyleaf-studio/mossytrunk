@@ -75,7 +75,7 @@ function clear(event) {
         </DatePickerField>
 
         <DatePickerContent class="popover date-picker__content" :side-offset="4" align="start">
-            <DatePickerCalendar v-slot="{ weekDays, grid }" @update:model-value="open = false">
+            <DatePickerCalendar v-slot="{ weekDays, grid }" :calendar-label="t('ui.datePicker.calendar')" @update:model-value="open = false">
                 <DatePickerHeader class="date-picker__header">
                     <DatePickerPrev class="date-picker__nav" :aria-label="t('ui.datePicker.previousMonth')"><ChevronLeft size="1rem" aria-hidden="true" /></DatePickerPrev>
                     <DatePickerHeading class="date-picker__heading" />
