@@ -27,9 +27,9 @@ final readonly class BatchProductsPayload
         public bool $changeCategory = false,
         #[Assert\Ulid(message: 'category.invalid')]
         public ?string $categoryId = null,
-        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])])]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\NotBlank(message: 'variant.blank')])])]
         public array $addVariants = [],
-        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\Type('string')])])]
+        #[BoundedList(Limit::LIST_ENTRIES)]
         public array $removeVariants = [],
         #[Assert\PositiveOrZero(message: 'product.lowStock.negative')]
         #[Assert\LessThanOrEqual(Limit::QUANTITY, message: 'quantity.tooLarge')]

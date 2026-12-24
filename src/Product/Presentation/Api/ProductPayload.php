@@ -26,7 +26,7 @@ final readonly class ProductPayload
         #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
         #[Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')]
         public ?int $sellingPrice = null,
-        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')]), new Assert\Unique(message: 'variant.duplicate')])]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\NotBlank(message: 'variant.blank')]), new Assert\Unique(message: 'variant.duplicate')])]
         public array $variants = [],
         #[Assert\NotBlank(message: 'category.required')]
         #[Assert\Ulid(message: 'category.invalid')]
@@ -40,7 +40,7 @@ final readonly class ProductPayload
         public array $channelPrices = [],
         #[Assert\Choice(callback: [self::class, 'kinds'], message: 'product.kind.invalid')]
         public string $kind = 'article',
-        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\Type('int'), new Assert\PositiveOrZero(message: 'sellingPrice.negative'), new Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')])])]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\PositiveOrZero(message: 'sellingPrice.negative'), new Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')])])]
         public array $formatPrices = [],
     ) {
     }

@@ -25,7 +25,7 @@ final readonly class DesignPayload
         public ?string $notes = null,
         #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\Ulid(message: 'category.invalid')])])]
         public array $categoryIds = [],
-        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank'), new Assert\Length(max: 100)])])]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\NotBlank(message: 'variant.blank'), new Assert\Length(max: 100)])])]
         public array $variants = [],
     ) {
     }

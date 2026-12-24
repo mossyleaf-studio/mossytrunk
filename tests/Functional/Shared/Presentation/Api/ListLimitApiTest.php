@@ -111,6 +111,76 @@ final class ListLimitApiTest extends WebTestCase
         self::assertSame([], Json::decode((string) $client->getResponse()->getContent()));
     }
 
+    /**
+     * @param array<string, mixed> $body
+     */
+    #[DataProvider('refusedEntries')]
+    public function testEveryEntryOfABoundedListIsStillChecked(string $method, string $url, array $body, string $path): void
+    {
+        $client = self::signedInClient();
+
+        self::assertContains($path, $this->paths($client, $method, $url, $body));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, array<string, mixed>, string}>
+     */
+    public static function refusedEntries(): iterable
+    {
+        $tooLong = str_repeat('a', 101);
+        foreach (['design' => ['POST', '/api/designs', 'variants'], 'category' => ['POST', '/api/categories', 'variants'], 'revised category' => ['PUT', '/api/categories/{ulid}', 'variants'], 'archived' => ['PUT', '/api/categories/{ulid}', 'archivedVariants']] as $name => [$method, $url, $field]) {
+            yield "$name variant that is no text" => [$method, $url, [$field => [5]], $field.'[0]'];
+            yield "$name variant too long" => [$method, $url, [$field => [$tooLong]], $field.'[0]'];
+            yield "$name variant left blank" => [$method, $url, [$field => ['']], $field.'[0]'];
+        }
+        yield 'added variant that is no text' => ['POST', '/api/products/batch', ['addVariants' => [5]], 'addVariants[0]'];
+        yield 'product variant that is no text' => ['POST', '/api/products', ['variants' => [5]], 'variants[0]'];
+        yield 'usual price that is no integer' => ['POST', '/api/categories', ['usualPrices' => ['A4' => '12']], 'usualPrices[A4]'];
+        yield 'revised usual price that is no integer' => ['PUT', '/api/categories/{ulid}', ['usualPrices' => ['A4' => '12']], 'usualPrices[A4]'];
+        yield 'negative usual price' => ['POST', '/api/categories', ['usualPrices' => ['A4' => -1]], 'usualPrices[A4]'];
+        yield 'negative revised usual price' => ['PUT', '/api/categories/{ulid}', ['usualPrices' => ['A4' => -1]], 'usualPrices[A4]'];
+        yield 'negative format price' => ['POST', '/api/products', ['formatPrices' => ['A4' => -1]], 'formatPrices[A4]'];
+        yield 'format price that is no integer' => ['POST', '/api/products', ['formatPrices' => ['A4' => '12']], 'formatPrices[A4]'];
+        yield 'missing format price among 500' => ['POST', '/api/products', ['formatPrices' => array_fill_keys(array_map(static fn (int $i): string => "k$i", range(1, 500)), null)], 'formatPrices[k500]'];
+        yield 'missing received quantity among 1000' => ['PUT', '/api/supplier-orders/{ulid}', ['receivedOn' => '2026-07-02', 'lines' => array_fill(0, 1_000, ['productId' => 'nope'])], 'lines[999].received'];
+    }
+
+    public function testAHundredCharactersAreAVariant(): void
+    {
+        $client = self::signedInClient();
+        $variant = str_repeat('a', 100);
+
+        foreach ([['POST', '/api/designs', 'variants'], ['POST', '/api/categories', 'variants'], ['PUT', '/api/categories/{ulid}', 'variants'], ['PUT', '/api/categories/{ulid}', 'archivedVariants']] as [$method, $url, $field]) {
+            self::assertNotContains($field.'[0]', $this->paths($client, $method, $url, [$field => [$variant]]));
+        }
+    }
+
+    public function testAnEmptyReceptionDateAsksForNoReceivedQuantity(): void
+    {
+        $client = self::signedInClient();
+
+        self::assertNotContains('lines[0].received', $this->paths($client, 'PUT', '/api/supplier-orders/{ulid}', ['receivedOn' => '', 'lines' => [['productId' => 'nope']]]));
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     *
+     * @return list<string>
+     */
+    private function paths(KernelBrowser $client, string $method, string $url, array $body): array
+    {
+        $client->jsonRequest($method, str_replace('{ulid}', (string) new Ulid(), $url), $body);
+        self::assertResponseStatusCodeSame(422, (string) $client->getResponse()->getContent());
+
+        $paths = [];
+        foreach (Json::array(Json::decode((string) $client->getResponse()->getContent()), 'violations') as $violation) {
+            self::assertIsArray($violation);
+            $paths[] = Json::string($violation, 'propertyPath');
+        }
+
+        return $paths;
+    }
+
     private function product(KernelBrowser $client): string
     {
         $client->jsonRequest('POST', '/api/products', ['name' => 'Print', 'sellingPrice' => 100, 'categoryId' => CategoriesApi::create($client)]);
