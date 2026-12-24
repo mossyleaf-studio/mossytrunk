@@ -54,10 +54,10 @@ const tip = (column, units) => (units === null
                 <p class="event-heat__how">{{ t('reports-events.how.total') }}</p>
             </FormDisclosure>
 
-            <DataTable fit dense :items="ranked">
+            <DataTable fit dense pin-first :items="ranked">
                 <template #head>
                     <tr>
-                        <th scope="col" class="event-heat__sticky">{{ t('reports-events.product') }}</th>
+                        <th scope="col">{{ t('reports-events.product') }}</th>
                         <th v-for="column in columns" :key="column.key" scope="col" class="event-heat__event">
                             <a v-if="column.event" :href="`/events/${column.event.id}`" class="event-heat__link">{{ column.event.name }}</a>
                             <span v-else class="event-heat__off">{{ t('reports-events.offEvent') }}</span>
@@ -71,8 +71,8 @@ const tip = (column, units) => (units === null
                     </tr>
                 </template>
                 <template #default="{ rows }">
-                    <tr v-for="product in rows" :key="product.id" :class="['event-heat__row', { 'event-heat__row--selected': product.id === selectedId }]">
-                        <th scope="row" class="event-heat__sticky">
+                    <tr v-for="product in rows" :key="product.id" :class="{ 'data-table__row--selected': product.id === selectedId }">
+                        <th scope="row">
                             <button
                                 type="button"
                                 class="event-heat__product"
@@ -110,10 +110,6 @@ const tip = (column, units) => (units === null
 .event-heat__how { max-width: 48rem; margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 .event-heat__swatch { width: 1.25rem; height: 0.75rem; border-radius: var(--radius-sm); }
 .event-heat__dash { color: var(--color-muted); }
-
-.event-heat__sticky { position: sticky; left: 0; z-index: 1; background: var(--color-surface); box-shadow: inset -0.0625rem 0 0 var(--color-border); }
-.event-heat__row:hover .event-heat__sticky { background: var(--color-hover); }
-.event-heat__row--selected .event-heat__sticky { box-shadow: inset 0.125rem 0 0 var(--color-accent), inset -0.0625rem 0 0 var(--color-border); }
 
 .event-heat .event-heat__event { text-align: right; vertical-align: bottom; }
 .event-heat__event--total { color: var(--color-ink); }
