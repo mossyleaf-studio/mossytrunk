@@ -13,7 +13,8 @@ final class ReleaseShift
      */
     public static function dayKeeping(Release $release, array $starts, int $designs, ?int $restDay, TakenDays $taken): \DateTimeImmutable
     {
-        for ($day = $release->releaseDay(null); !self::keeps($release, $day, $starts, $designs, $restDay, $taken); $day = $day->modify('+1 day')) {
+        $from = $release->releaseDay(null);
+        for ($day = $from; !self::keeps($release, $day, $starts, $designs, $restDay, $taken) || ($day > $from && (int) $day->format('N') === $restDay); $day = $day->modify('+1 day')) {
         }
 
         return $day;

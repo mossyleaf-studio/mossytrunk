@@ -61,6 +61,14 @@ export default async ({ page, shot, widths }) => {
     await work.getByRole('button', { name: 'Enregistrer le travail' }).click();
     await toast(/Travail de « Verify fresque.* » enregistré\./);
     await widths('commission-work');
+    const plannedCommission = page.url();
+    await page.goto('/planning');
+    await page.getByRole('group', { name: /^Verify fresque/ }).waitFor();
+    const later = page.getByRole('button', { name: /^Plus tard/ });
+    if ((await later.count()) && (await later.getAttribute('data-state')) === 'closed') await later.click();
+    await page.locator('li.agenda-row').filter({ hasText: 'Verify fresque' }).waitFor();
+    await widths('planning-commission');
+    await page.goto(plannedCommission);
     await page.getByRole('checkbox', { name: 'Travail terminé' }).click();
     await page.getByRole('checkbox', { name: 'Travail terminé', checked: true }).waitFor();
     await page.getByRole('button', { name: 'Retirer du planning' }).click();

@@ -31,6 +31,15 @@ final class CommissionReleaseTest extends TestCase
         self::assertSame('2026-07-10', ReleaseShift::dayKeeping($release, [], 1, null, $taken)->format('Y-m-d'));
     }
 
+    public function testAMovedReleaseSkipsTheRestDayAndAnUnmovedOneStaysOnIt(): void
+    {
+        $release = $this->release([new PlannedStep('Dessin', 2)]);
+        $taken = new TakenDays(['2026-07-08' => 2]);
+
+        self::assertSame('2026-07-12', ReleaseShift::dayKeeping($release, ['Dessin' => '2026-07-08'], 1, 6, $taken)->format('Y-m-d'));
+        self::assertSame('2026-07-10', ReleaseShift::dayKeeping($release, [], 1, 5, $taken)->format('Y-m-d'));
+    }
+
     public function testAStepBeforeAFinishedOneDoesNotHoldTheReleaseBack(): void
     {
         $release = $this->release([new PlannedStep('Croquis', 1), new PlannedStep('Dessin', 1, done: true, pinnedStart: '2026-07-07', pinnedEnd: '2026-07-07'), new PlannedStep('Photos', 1)]);

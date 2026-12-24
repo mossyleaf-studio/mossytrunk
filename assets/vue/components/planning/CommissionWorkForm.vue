@@ -34,13 +34,16 @@ const complete = computed(() => Number.isFinite(days.value) && Number.isInteger(
 const payload = (): CommissionWorkPayload => ({ days: days.value, margin: margin.value, startDay: startDay.value, deliveryDay: deliveryDay.value || null });
 
 const stale = ref(true);
-const { result, error } = useDebouncedQuery<CommissionWorkPreview>([days, margin, startDay, deliveryDay], () => preview(payload()), {
+const { result, error, invalidate } = useDebouncedQuery<CommissionWorkPreview>([days, margin, startDay, deliveryDay], () => preview(payload()), {
     delay: PREVIEW_DELAY,
     immediate: true,
     enabled: () => complete.value,
     onSettled: () => { stale.value = false; },
 });
-watch([days, margin, startDay, deliveryDay], () => { stale.value = true; });
+watch([days, margin, startDay, deliveryDay], () => {
+    invalidate();
+    stale.value = true;
+});
 
 const dirty = ref(false);
 const { settle } = useFormDirty(dirty, () => [days.value, margin.value, startDay.value, deliveryDay.value]);
@@ -89,7 +92,7 @@ const onSubmit = () => run(async () => {
 </template>
 
 <style scoped>
-.commission-work-form .form-lock { display: flex; flex-direction: column; gap: var(--space-4); }
+.commission-work-form { display: flex; flex-direction: column; gap: var(--space-4); }
 .commission-work-form__planned { margin: 0; color: var(--color-ink); font-weight: 600; }
 .commission-work-form__hint { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
 </style>
