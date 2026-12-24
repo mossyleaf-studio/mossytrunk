@@ -65,7 +65,7 @@ watch(() => change.value.target, (targetId) => {
                 <FormField as="group" :label="t('products.channelPrice.source')" :error="errors['channelPrice.sourceChannelId']">
                     <BaseSelect v-model="change.source" :options="sourceOptions" :aria-label="t('products.channelPrice.source')" class="control--medium" />
                 </FormField>
-                <FormField as="group" :label="t('products.channelPrice.adjustment')" :hint="t('products.channelPrice.adjustmentHint')">
+                <FormField as="group" :label="t('products.channelPrice.adjustment')" :hint="t('products.channelPrice.adjustmentHint')" :error="errors['channelPrice.adjustment']">
                     <div class="batch-channel-price__adjustment">
                         <BaseNumberField
                             v-model="change.adjustment"

@@ -12,6 +12,7 @@ import { firstError } from '../composables/loadErrors.ts';
 import { useEvent } from '../composables/useEvents.ts';
 import { useStock } from '../composables/useStock.ts';
 import { useMutation } from '../composables/useMutation.ts';
+import { ApiError } from '../composables/http.ts';
 import { useStockCountDraft } from '../composables/useStockCountDraft.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import BackLink from '../components/ui/BackLink.vue';
@@ -31,6 +32,7 @@ const counts = reactive<Record<string, number | null>>({});
 const search = ref('');
 const soldOnly = ref(true);
 const saved = ref(false);
+const lineErrors = ref<Record<string, string | undefined>>({});
 
 const draft = useStockCountDraft(props.eventId, counts);
 const keyOf = (line: StockSheetLine) => `${line.productId}|${line.variant ?? ''}`;
@@ -43,8 +45,16 @@ const visible = computed(() => {
 });
 
 async function onSubmit() {
-    const payload = counted.value.map((line) => ({ productId: line.productId, variant: line.variant, counted: counts[keyOf(line)] }));
-    if (!(await run(() => takeStockCheck(props.eventId, payload), t('stock.check.saved', payload.length)))) return;
+    const sent = counted.value;
+    const payload = sent.map((line) => ({ productId: line.productId, variant: line.variant, counted: counts[keyOf(line)] }));
+    lineErrors.value = {};
+    const take = () => takeStockCheck(props.eventId, payload).catch((error: ApiError) => {
+        lineErrors.value = Object.fromEntries(sent.map((line, index) => [keyOf(line), error.fieldErrors[`items[${index}].counted`]]));
+        const refused = sent.find((line) => lineErrors.value[keyOf(line)]);
+        if (!refused) throw error;
+        throw new ApiError(t('stock.check.refusedLine', { label: refused.label, message: lineErrors.value[keyOf(refused)] }), error.status);
+    });
+    if (!(await run(take, t('stock.check.saved', payload.length)))) return;
     saved.value = true;
     draft.forget();
     leaveAfterSave(`/events/${props.eventId}`);
@@ -76,7 +86,7 @@ onMounted(async () => {
                 <label class="stock-check-page__sold-only"><BaseSwitch v-model="soldOnly" /> {{ t('stock.check.soldOnly') }}</label>
                 <span class="stock-check-page__count">{{ t('stock.check.counted', counted.length) }}</span>
             </div>
-            <StockCountTable :lines="visible" :counts="counts" :key-of="keyOf" @update-count="updateCount" />
+            <StockCountTable :lines="visible" :counts="counts" :key-of="keyOf" :errors="lineErrors" @update-count="updateCount" />
         </BaseCard>
     </AppLayout>
 </template>

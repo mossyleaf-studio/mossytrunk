@@ -1,6 +1,7 @@
 import { test, expect } from './support/test.js';
 import { addSumUp, createProduct } from './support/api.js';
 import { unique } from './support/unique.js';
+import { SIZES, expectReadableDraftLine } from './support/layout.js';
 import { choose } from './support/select.js';
 
 test('import SumUp orders: one error for uncovered dates, no duplicates on re-import', async ({ page, request }) => {
@@ -153,4 +154,24 @@ test('the catalogue goes to SumUp as a CSV, and SumUp\'s catalogue links its ite
     });
     await expect(page.getByTestId('toast').last()).toContainText('Catalogue SumUp importé');
     await expect(page.getByTestId('toast').last()).toContainText('sur 2');
+});
+
+test('on a phone the split dialog reads the largest quantity and line total', async ({ page, request }) => {
+    await addSumUp(request);
+    const sticker = await createProduct(request, { name: unique('Sticker'), sellingPrice: 2_147 });
+    await request.post('/api/events', { data: { name: 'Salon de printemps 2030', location: 'Lyon', startDate: '2030-03-14', endDate: '2030-03-15' } });
+    await request.post('/api/services/sumup/import');
+    await page.setViewportSize(SIZES.phone);
+
+    await page.goto('/orders');
+    await choose(page, page.getByRole('combobox', { name: 'Événement' }), 'Salon de printemps 2030');
+    await page.getByRole('row').filter({ hasText: 'TFAKE0006' }).getByRole('link', { name: /^CMD-/ }).click();
+    await page.getByRole('button', { name: /^Répartir / }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Répartir en plusieurs produits' });
+    await choose(page, dialog.getByRole('combobox', { name: 'Produit' }), `${sticker.displayName} — 21,47 €`);
+    await dialog.getByLabel('Quantité', { exact: true }).fill('1000000');
+    await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
+
+    const line = dialog.getByRole('listitem').filter({ hasText: sticker.name });
+    await expectReadableDraftLine(line, line.getByText('21 470 000,00 €'));
 });
