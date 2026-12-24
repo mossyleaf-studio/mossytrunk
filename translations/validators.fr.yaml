@@ -63,6 +63,8 @@ restock.ordered.required: "L'état de commande est obligatoire."
 supplier_order.invalid: 'Commande fournisseur invalide.'
 supply.required: 'Choisissez une fourniture.'
 quantity.atLeastOne: 'La quantité doit être d''au moins 1.'
+bulk.tooLarge: 'Trop de changements à la fois : le nombre d’éléments choisis multiplié par le nombre de lignes à appliquer ne peut pas dépasser {{ limit }}.'
+list.tooLong: 'Cette liste ne peut pas contenir plus de {{ limit }} éléments.'
 quantity.tooLarge: 'La quantité ne peut pas dépasser 1 000 000.'
 sellingPrice.negative: 'Le prix de vente ne peut pas être négatif.'
 sellingPrice.required: 'Le prix de vente est obligatoire.'

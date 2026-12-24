@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Planning\Presentation\Api;
 
 use App\Planning\Domain\PlannedStep;
+use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class ReleasePayload
@@ -16,7 +18,7 @@ final readonly class ReleasePayload
         public ?\DateTimeImmutable $day = null,
         #[Assert\Ulid(message: 'event.invalid')]
         public ?string $eventId = null,
-        #[Assert\Valid]
+        #[BoundedList(Limit::LIST_ENTRIES)]
         public array $steps = [],
     ) {
     }

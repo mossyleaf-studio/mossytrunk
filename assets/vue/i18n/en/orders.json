@@ -70,6 +70,7 @@
         "quantity": "Qty",
         "unitPrice": "Unit price",
         "total": "Total",
+        "unknownProduct": "No product",
         "unknownProductHint": "Amount typed on the terminal without a product: it counts in the turnover, not in the stock.",
         "identify": "Identify {label}",
         "split": "Split {label}",

@@ -134,6 +134,20 @@ final class CategoryApiTest extends WebTestCase
         self::assertSame('La variante « a3 » existe déjà pour cette catégorie.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
     }
 
+    public function testAFormatWithAHiddenCharacterIsRefusedAndTheDashboardStillAnswers(): void
+    {
+        $client = self::signedInClient();
+        $print = CategoriesApi::create($client, 'Print', ['A4']);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'categoryId' => $print, 'variants' => ['A4']]);
+
+        $client->jsonRequest('POST', "/api/categories/$print/variant-renaming", ['from' => 'A4', 'to' => "n\0ul"], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Une variante ne peut pas contenir de caractère invisible (tabulation, saut de ligne…).', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+        $client->jsonRequest('GET', '/api/dashboard');
+        self::assertResponseIsSuccessful();
+    }
+
     public function testRenamingNeedsBothVariants(): void
     {
         $client = self::signedInClient();

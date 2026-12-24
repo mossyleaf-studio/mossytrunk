@@ -70,6 +70,7 @@
         "quantity": "Qté",
         "unitPrice": "Prix unitaire",
         "total": "Total",
+        "unknownProduct": "Sans produit",
         "unknownProductHint": "Montant saisi sur le terminal sans produit : il compte dans le chiffre d'affaires, pas dans le stock.",
         "identify": "Identifier {label}",
         "split": "Répartir {label}",

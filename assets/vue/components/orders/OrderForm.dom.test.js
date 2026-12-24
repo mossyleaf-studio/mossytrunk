@@ -5,6 +5,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import OrderForm from './OrderForm.vue';
 import { nowForInput } from '../../composables/useDate.ts';
 
+const query = vi.fn(async () => ({ discounts: [], subtotal: 0, total: 0 }));
+vi.mock('../../composables/useApi.ts', () => ({ useApi: () => ({ query }) }));
+vi.mock('./OrderLinePicker.vue', () => ({
+    default: defineComponent({
+        emits: ['add'],
+        setup: (props, { emit }) => () => h('button', { type: 'button', 'data-test': 'add', onClick: () => emit('add', { productId: `p${query.mock.calls.length}`, quantity: 1 }) }),
+    }),
+}));
+vi.mock('./OrderDraftLines.vue', () => ({
+    default: defineComponent({
+        props: { lines: { type: Array, required: true } },
+        setup: (props) => () => h('output', props.lines.length),
+    }),
+}));
 vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
 vi.mock('../ui/BaseSelect.vue', () => ({
     default: defineComponent({
@@ -29,13 +43,13 @@ const channels = [
 let host;
 let events;
 
-const mountForm = async () => {
+const mountForm = async (submit = async () => ({})) => {
     host = document.createElement('div');
     document.body.append(host);
     events = ref([covering, other]);
     const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
     createApp({
-        render: () => h(TooltipProvider, null, () => h(OrderForm, { products: [], channels, events: events.value, submit: async () => ({}) })),
+        render: () => h(TooltipProvider, null, () => h(OrderForm, { products: [], channels, events: events.value, submit })),
     }).use(i18n).mount(host);
     await nextTick();
 };
@@ -87,5 +101,36 @@ describe('OrderForm event', () => {
         await nextTick();
 
         expect(select('orders.form.event').value).toBe('covering');
+    });
+});
+
+describe('OrderForm refused lines', () => {
+    const refusal = 'too many lines';
+    const refused = () => Object.assign(new Error('invalid'), { fieldErrors: { lines: refusal } });
+    const alerts = () => [...host.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent.trim());
+    const add = () => host.querySelector('[data-test="add"]').click();
+
+    it('says why once, at the top, for the preview and the save, until a preview is accepted', async () => {
+        query.mockRejectedValue(refused());
+        await mountForm(async () => { throw refused(); });
+        add();
+        await vi.waitFor(() => expect(alerts()).toEqual([refusal]));
+
+        host.querySelector('form').dispatchEvent(new Event('submit'));
+        await vi.waitFor(() => expect(alerts()).toEqual([refusal]));
+        expect(host.querySelector('output').textContent).toBe('1');
+        expect(host.querySelector('.form-field--invalid')).toBeNull();
+
+        query.mockResolvedValue({ discounts: [], subtotal: 0, total: 0 });
+        add();
+        await vi.waitFor(() => expect(alerts()).toEqual([]));
+    });
+
+    it('shows the refusal of the save when the preview was accepted', async () => {
+        await mountForm(async () => { throw refused(); });
+        add();
+        host.querySelector('form').dispatchEvent(new Event('submit'));
+
+        await vi.waitFor(() => expect(alerts()).toEqual([refusal]));
     });
 });
