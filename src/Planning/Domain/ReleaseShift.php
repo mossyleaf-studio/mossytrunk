@@ -14,7 +14,8 @@ final class ReleaseShift
     public static function dayKeeping(Release $release, array $starts, int $designs, ?int $restDay, TakenDays $taken): \DateTimeImmutable
     {
         $from = $release->releaseDay(null);
-        for ($day = $from; !self::keeps($release, $day, $starts, $designs, $restDay, $taken) || ($day > $from && (int) $day->format('N') === $restDay); $day = $day->modify('+1 day')) {
+        for ($walked = 1, $day = $from; !self::keeps($release, $day, $starts, $designs, $restDay, $taken) || ($day > $from && (int) $day->format('N') === $restDay); ++$walked, $day = $day->modify('+1 day')) {
+            SearchBound::check($walked, SearchBound::RELEASE_DAYS);
         }
 
         return $day;

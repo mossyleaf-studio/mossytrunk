@@ -120,6 +120,19 @@ class Release
         return array_map(static fn (PlannedStep $step): PlannedStep => isset($dates[$step->label]) ? $step->pinned(...$dates[$step->label]) : $step, $this->steps);
     }
 
+    /**
+     * @param list<ScheduledStep> $placed
+     */
+    public function place(array $placed, \DateTimeImmutable $lastDay): void
+    {
+        $byLabel = array_column($placed, null, 'label');
+        $this->steps = array_map(static function (PlannedStep $step) use ($byLabel, $lastDay): PlannedStep {
+            $on = $byLabel[$step->label] ?? null;
+
+            return null === $on ? $step : $step->placed(BusinessTime::day($on->start), BusinessTime::day($on->end), BusinessTime::day($lastDay));
+        }, $this->steps);
+    }
+
     public function id(): Ulid
     {
         return $this->id;

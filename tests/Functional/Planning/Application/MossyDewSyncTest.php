@@ -16,6 +16,7 @@ use App\Planning\Application\ChooseMossyDewProject\ChooseMossyDewProjectHandler;
 use App\Planning\Application\MossyDew\RemoteTask;
 use App\Planning\Application\PlanDesignRelease\PlanDesignRelease;
 use App\Planning\Application\PlanDesignRelease\PlanDesignReleaseHandler;
+use App\Planning\Application\ReplanLate\Apply\ReplanLateHandler;
 use App\Planning\Application\ReplanRelease\ReplanRelease;
 use App\Planning\Application\ReplanRelease\ReplanReleaseHandler;
 use App\Planning\Application\TickReleaseStep\TickReleaseStepHandler;
@@ -201,6 +202,20 @@ final class MossyDewSyncTest extends KernelTestCase
         self::sync();
 
         self::assertSame(['2026-11-03'], array_values(array_map(static fn (RemoteTask $task): ?string => $task->content->plannedOn, self::remoteTasks('mdp_alice'))));
+    }
+
+    public function testTheTasksFollowTheDatesOfLateWorkPlannedAgain(): void
+    {
+        self::linkMossyDew($this->user, 'mdp_alice');
+        $release = self::releaseOfCollection('Forêt', '2026-11-20', null, [new PlannedStep('Croquis', 2)]);
+        self::sync();
+
+        self::mockTime('2026-11-25 10:00');
+        self::getContainer()->get(ReplanLateHandler::class)([$release => null]);
+        self::sync();
+
+        $task = self::remoteTasks('mdp_alice')['Croquis · Collection Forêt'];
+        self::assertSame(['2026-11-25', '2026-11-26'], [$task->content->plannedOn, $task->content->dueOn]);
     }
 
     public function testATaskThatDidNotChangeIsNotSentAgain(): void

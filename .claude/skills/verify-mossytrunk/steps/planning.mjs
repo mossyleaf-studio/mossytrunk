@@ -1,4 +1,4 @@
-export default async ({ page, shot, choose }) => {
+export default async ({ page, shot, choose, widths }) => {
     page.setDefaultTimeout(30000);
     const toast = async (text) => {
         const found = page.getByTestId('toast').filter({ hasText: text }).first();
@@ -80,6 +80,33 @@ export default async ({ page, shot, choose }) => {
     await page.getByText(/Prêt le/).first().waitFor();
     await page.getByText('Commander chez Atelier Textile').first().waitFor();
     await shot('planning-event-preparation');
+
+    const day = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10);
+    await page.evaluate(async (releaseDay) => {
+        const post = async (url, data) => {
+            const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+            if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+            return response.json();
+        };
+        const { id } = await post('/api/design-collections', { name: 'Verify retard' });
+        await post(`/api/design-collections/${id}/release`, { day: releaseDay, steps: [{ label: 'Verify croquis', days: 2 }, { label: 'Verify encrage', days: 1 }] });
+    }, day);
+    await page.goto('/dashboard');
+    await page.getByText(/en retard de plus de 3 jours/).first().waitFor();
+    await widths('dashboard-overdue');
+    await page.goto('/planning');
+    const overdue = page.getByRole('region', { name: 'Plus de 3 jours de retard' });
+    await overdue.getByRole('link', { name: 'Verify retard' }).waitFor();
+    await widths('planning-overdue');
+    await overdue.getByRole('button', { name: 'Replanifier : Verify retard' }).click();
+    const replan = page.getByRole('dialog', { name: 'Replanifier le travail en retard' });
+    await replan.getByText(/Sortie :/).waitFor();
+    await widths('planning-overdue-replan');
+    await replan.getByRole('button', { name: 'Enregistrer le nouveau planning' }).click();
+    await toast('Planning mis à jour.');
+    await overdue.waitFor({ state: 'detached' });
+    await widths('planning-overdue-replanned');
+    console.log('proof: late release Verify retard planned again');
 
     await page.goto('/planning');
     await page.getByRole('heading', { name: 'Planning', exact: true }).first().waitFor();

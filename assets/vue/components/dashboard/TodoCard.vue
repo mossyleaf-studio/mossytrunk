@@ -18,7 +18,7 @@ const relativeDay = useRelativeDay();
 const rows = computed(() => todoRows(props.planning, props.dashboard));
 const today = computed(() => props.planning?.today);
 
-const ICONS = { commission: Brush, step: CalendarClock, restock: Truck, more: CalendarClock, cost: TriangleAlert, stock: PackageMinus };
+const ICONS = { overdue: TriangleAlert, commission: Brush, step: CalendarClock, restock: Truck, more: CalendarClock, cost: TriangleAlert, stock: PackageMinus };
 const tone = (row) => (row.late ? 'danger' : 'warning');
 const eventName = (item) => item.event?.name;
 
@@ -35,7 +35,13 @@ function stockSentence({ out, low }) {
             <li v-for="row in rows" :key="row.key" :class="['todo-card__row', `todo-card__row--${tone(row)}`]">
                 <component :is="ICONS[row.kind]" class="todo-card__icon" size="1rem" aria-hidden="true" />
 
-                <template v-if="row.kind === 'step'">
+                <template v-if="row.kind === 'overdue'">
+                    <span class="todo-card__sentence">{{ t('dashboard.todo.overdue', row.count) }}</span>
+                    <span class="todo-card__context">{{ t('dashboard.todo.overdueContext') }}</span>
+                    <a class="todo-card__link" href="/planning" :aria-label="t('dashboard.todo.seePlanning')">{{ t('dashboard.todo.planningLink') }}</a>
+                </template>
+
+                <template v-else-if="row.kind === 'step'">
                     <span class="todo-card__sentence">{{ row.item.label }}</span>
                     <span class="todo-card__context">
                         <template v-if="row.late">{{ t('dashboard.todo.late') }} · </template>{{ row.item.owner.name }} → {{ eventName(row.item) ?? t('planning.timeline.releaseOn', { day: formatDate(row.item.release.day) }) }} ·

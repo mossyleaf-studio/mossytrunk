@@ -1,4 +1,4 @@
-import type { CommissionWork, CommissionWorkPayload, CommissionWorkPreview } from '../types/planning.ts';
+import type { CommissionWork, CommissionWorkPayload, CommissionWorkPreview } from '../types/commissionWork.ts';
 import type { Ref } from 'vue';
 import { useApi } from './useApi.ts';
 

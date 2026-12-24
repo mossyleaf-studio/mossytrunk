@@ -1,3 +1,4 @@
+import type { OverdueItem } from './lateWork.ts';
 export type StepState = 'done' | 'late' | 'ongoing' | 'waiting' | 'upcoming';
 
 export interface ReleaseOwner {
@@ -70,38 +71,6 @@ export interface CommissionItem {
 
 export type AgendaItem = StepItem | RestockItem | CommissionItem;
 
-export interface CommissionWork {
-    plan: {
-        days: number;
-        margin: number;
-        plannedDays: number;
-        startDay: string;
-        deliveryDay: string | null;
-        start: string;
-        end: string;
-        afterDelivery: boolean;
-        done: boolean;
-    } | null;
-    defaultMargin: number;
-    defaultStart: string;
-}
-
-export interface CommissionWorkPayload {
-    days: number;
-    margin: number;
-    startDay: string;
-    deliveryDay: string | null;
-}
-
-export interface CommissionWorkPreview {
-    plannedDays: number;
-    start: string;
-    end: string;
-    afterDelivery: boolean;
-    moved: (ReleaseOwner & { from: string; to: string })[];
-    tight: (ReleaseOwner & { event: string })[];
-}
-
 export interface PlanningEvent {
     id: string;
     name: string;
@@ -123,6 +92,7 @@ export interface Planning {
     releases: Release[];
     restocks: Restock[];
     commissions: CommissionItem[];
+    overdue: OverdueItem[];
 }
 
 export type DesignRelease = { release: Release; inherited: true } | { release: Release | null; inherited: false };

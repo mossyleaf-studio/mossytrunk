@@ -322,6 +322,8 @@
         "assets/vue/components/commission/CommissionDocuments.vue": "the two documents of a commission, quote and invoice, each with its own actions",
         "assets/vue/components/commission/IssuedInvoices.vue": "the replaced invoices of one commission, inside the row of its invoice",
         "assets/vue/components/dashboard/BestSellers.vue": "the first products of the year per kind, capped by the dashboard",
+        "assets/vue/components/planning/OverdueAlert.vue": "the few items overdue, each a block with its late steps and actions",
+        "assets/vue/components/planning/ReplanLateForm.vue": "the late releases of one request, each a block with its old and new day",
         "assets/vue/components/dashboard/TodoCard.vue": "capped to a few rows, the rest is one line linking to the planning",
         "assets/vue/components/designs/DesignIndex.vue": "the navigation between collections, not data",
         "assets/vue/components/layout/SidebarNav.vue": "the navigation of the app",
@@ -360,6 +362,7 @@
         "DbalPublicationLock::acquire": "takes an advisory lock keyed on the current workspace, it reads no data"
     },
     "layeredRefusals": {
+        "ReleaseMomentNotChosen": "the handler applies every release of the request or none when one has no choice",
         "ChannelNameTaken": "the handler looks the name up among the channels of the workspace",
         "DiscountNotRunning": "the handler loads the rule and judges it on today's date",
         "EmailAlreadyUsed": "sign-in looks the email up among the stored users",
@@ -460,42 +463,6 @@
     "mutationTimeouts": {
         "src/Discount/Domain/DiscountCalculator.php": {
             "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever"
-        },
-        "src/Planning/Domain/BackwardHalfDays.php": {
-            "LogicalNot": "with no half day ever counted, the walk back through the calendar never ends",
-            "GreaterThanOrEqualToNegotiation": "with no half day ever counted, the walk back through the calendar never ends",
-            "LogicalAndAllSubExprNegation": "with no half day ever counted, the walk back through the calendar never ends",
-            "LogicalAndNegation": "with no half day ever counted, the walk back through the calendar never ends",
-            "LogicalOr": "with no half day ever counted, the walk back through the calendar never ends",
-            "LogicalOrNegation": "with no half day ever counted, the walk back through the calendar never ends"
-        },
-        "src/Planning/Domain/CommissionSchedule.php": {
-            "NotIdentical": "with no day ever free, the walk through the calendar never ends",
-            "LogicalNot": "with no day ever free, the walk through the calendar never ends",
-            "LogicalAndAllSubExprNegation": "with no day ever free, the walk through the calendar never ends",
-            "LogicalAndNegation": "with no day ever free, the walk through the calendar never ends"
-        },
-        "src/Planning/Domain/ReleaseShift.php": {
-            "UnwrapArrayReverse": "the search for a release day keeping every step left never finds one",
-            "Break_": "the search for a release day keeping every step left never finds one",
-            "LessThan": "the search for a release day keeping every step left never finds one",
-            "LogicalAnd": "the search for a release day keeping every step left never finds one",
-            "TrueValue": "the search for a release day keeping every step left never finds one",
-            "Identical": "the search for a release day keeping every step left never finds one",
-            "LogicalAndNegation": "the search for a release day keeping every step left never finds one",
-            "LogicalOrAllSubExprNegation": "the search for a release day keeping every step left never finds one"
-        },
-        "src/Planning/Application/CommissionWork/CommissionRescheduling.php": {
-            "NotIdentical": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
-            "DecrementInteger": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
-            "GreaterThanOrEqualTo": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
-            "GreaterThanOrEqualToNegotiation": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
-            "LogicalAndAllSubExprNegation": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
-            "UnwrapArrayMap": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
-            "MethodCallRemoval": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
-            "LogicalNot": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
-            "LogicalAndNegation": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
-            "Ternary": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends"
         }
     },
     "mutationEscapes": {},
@@ -1205,7 +1172,7 @@
                 "src/Accounting/Domain/DeclarationPeriod.php",
                 "src/Reporting/Domain/SalesTarget.php",
                 "src/Reporting/Domain/Analysis/Exposure.php",
-                "src/Planning/Domain/BackwardHalfDays.php",
+                "src/Planning/Domain/HalfDayWalk.php",
                 "src/Stock/Domain/LotRevision.php"
             ],
             "reason": "intdiv truncates toward zero and loses a cent on negative amounts: split money through CostAllocation (CostAllocation and Money own it; the other files divide non-negative counts)"

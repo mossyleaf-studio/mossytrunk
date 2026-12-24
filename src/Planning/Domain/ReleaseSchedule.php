@@ -15,19 +15,47 @@ final class ReleaseSchedule
      */
     public static function endingOn(\DateTimeImmutable $lastDay, array $steps, int $designs, ?int $restDay, TakenDays $taken = new TakenDays()): array
     {
-        $halfDays = new BackwardHalfDays(BusinessTime::midnightOf($lastDay), $restDay, $taken);
+        $halfDays = HalfDayWalk::backwardFrom(BusinessTime::midnightOf($lastDay), $restDay, $taken);
+        $last = BusinessTime::day($lastDay);
+        $nextPlaced = $last;
         $schedule = [];
         foreach (array_reverse($steps) as $step) {
-            $halves = StepDuration::halves($step->days) * ($step->perDesign ? max(1, $designs) : 1);
+            $halves = self::halves($step, $designs);
             if (null === $step->pinnedStart && null !== $step->pinnedEnd) {
                 $halfDays->endBy(BusinessTime::at($step->pinnedEnd));
             }
             [$start, $end] = $halfDays->take($halves, !$step->waiting);
-            if (null !== $step->pinnedStart && null !== $step->pinnedEnd && $step->pinnedEnd <= BusinessTime::day($lastDay) && [BusinessTime::day($start), BusinessTime::day($end)] !== [$step->pinnedStart, $step->pinnedEnd]) {
-                [$start, $end] = [BusinessTime::at($step->pinnedStart), BusinessTime::at($step->pinnedEnd)];
-                $halfDays->restartBefore($start);
+            $kept = $step->done ? $step->pinnedEnd <= $last : $step->placedFor === $last && $step->pinnedEnd <= $nextPlaced;
+            if (null !== $step->pinnedStart && null !== $step->pinnedEnd && $kept) {
+                if (!$step->done) {
+                    $nextPlaced = $step->pinnedStart;
+                }
+                if ([BusinessTime::day($start), BusinessTime::day($end)] !== [$step->pinnedStart, $step->pinnedEnd]) {
+                    [$start, $end] = [BusinessTime::at($step->pinnedStart), BusinessTime::at($step->pinnedEnd)];
+                    $halfDays->restartBefore($start);
+                }
             }
             array_unshift($schedule, new ScheduledStep($step->label, $step->days, $step->perDesign, $step->waiting, $halves / 2, $step->done, $start, $end));
+        }
+
+        return $schedule;
+    }
+
+    /**
+     * @param list<PlannedStep> $steps
+     *
+     * @return list<ScheduledStep> the steps left to do, one after the other
+     */
+    public static function startingOn(\DateTimeImmutable $firstDay, array $steps, int $designs, ?int $restDay, TakenDays $taken = new TakenDays()): array
+    {
+        $halfDays = HalfDayWalk::forwardFrom(BusinessTime::midnightOf($firstDay), $restDay, $taken);
+        $schedule = [];
+        foreach ($steps as $step) {
+            if (!$step->done) {
+                $halves = self::halves($step, $designs);
+                [$start, $end] = $halfDays->take($halves, !$step->waiting);
+                $schedule[] = new ScheduledStep($step->label, $step->days, $step->perDesign, $step->waiting, $halves / 2, false, $start, $end);
+            }
         }
 
         return $schedule;
@@ -47,5 +75,10 @@ final class ReleaseSchedule
         }
 
         return false;
+    }
+
+    private static function halves(PlannedStep $step, int $designs): int
+    {
+        return StepDuration::halves($step->days) * ($step->perDesign ? max(1, $designs) : 1);
     }
 }

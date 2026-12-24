@@ -57,6 +57,7 @@ products.atLeastOne: 'Ajoutez au moins un produit.'
 products.selectAtLeastOne: 'Sélectionnez au moins un produit.'
 orders.selectAtLeastOne: 'Sélectionnez au moins une commande.'
 release.done.required: "L'état de l'étape est obligatoire."
+release.invalid: 'Sortie invalide.'
 release.step.required: "L'étape est obligatoire."
 restock.ordered.required: "L'état de commande est obligatoire."
 supplier_order.invalid: 'Commande fournisseur invalide.'

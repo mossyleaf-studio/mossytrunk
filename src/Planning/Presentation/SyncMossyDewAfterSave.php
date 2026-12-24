@@ -15,7 +15,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 final readonly class SyncMossyDewAfterSave
 {
     private const array PLANNING_OPENED = ['planning', 'api_planning_show'];
-    private const array SAVES_NOTHING = ['api_mossydew_projects', 'api_orders_preview', 'api_commission_work_preview'];
+    private const array SAVES_NOTHING = ['api_mossydew_projects', 'api_orders_preview', 'api_commission_work_preview', 'api_late_releases_preview'];
     private const int SYNC_TIME_LIMIT_SECONDS = 300;
 
     public function __construct(

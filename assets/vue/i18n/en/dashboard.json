@@ -88,7 +88,9 @@
             "article": "See the articles to restock",
             "supply": "See the supplies to restock"
         },
-        "commissionLink": "See the commission →"
+        "commissionLink": "See the commission →",
+        "overdue": "{count} item more than 3 days late | {count} items more than 3 days late",
+        "overdueContext": "to tick or to plan again"
     },
     "commissionCount": "{count} commission | {count} commissions"
 }

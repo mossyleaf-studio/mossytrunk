@@ -143,6 +143,8 @@ planning:
     release_already_planned: 'La sortie de « {name} » est déjà planifiée.'
     restock_from_another_supplier: 'Ce réassort doit être commandé chez {supplier}.'
     restock_without_event: 'Choisissez l''événement pour lequel préparer ce réassort.'
+    release_moment_not_chosen: 'Choisissez l’événement ou la date de « {name} ».'
+    search_out_of_bounds: 'Le planning ne peut pas être calculé : une étape ou une estimation est beaucoup trop longue.'
     past_restock_target: 'Cet événement a déjà commencé : préparez le réassort pour un événement à venir.'
     estimate_out_of_range: 'L''estimation doit être comprise entre une demi-journée et {max} jours.'
     estimate_not_in_half_days: 'L''estimation doit être un nombre entier de jours ou de demi-journées.'

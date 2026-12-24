@@ -1,0 +1,14 @@
+import type { OverdueItem, ReplanChoice, ReplanPreview } from '../types/lateWork.ts';
+import { useApi } from './useApi.ts';
+
+export function useLateWork() {
+    const api = useApi();
+
+    return {
+        preview: (releases: ReplanChoice[]) => api.query<ReplanPreview>('/api/late-releases/preview', { releases }),
+        replan: (releases: ReplanChoice[]) => api.post('/api/late-releases', { releases }),
+        tickSteps: async (item: OverdueItem, labels: string[]) => {
+            for (const step of labels) await api.put(`/api/releases/${item.id}/steps`, { step, done: true });
+        },
+    };
+}

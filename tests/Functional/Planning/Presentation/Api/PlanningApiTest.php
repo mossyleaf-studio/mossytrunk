@@ -51,6 +51,30 @@ final class PlanningApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testLateReleasesArePreviewedThenPlannedAgain(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/design-collections', ['name' => 'Sous-bois']);
+        $collectionId = Json::string(self::body($client), 'id');
+        $client->jsonRequest('POST', "/api/design-collections/$collectionId/release", ['day' => '2020-01-10', 'steps' => [['label' => 'Dessins', 'days' => 1]]]);
+        $releaseId = Json::string(self::body($client), 'id');
+
+        $client->jsonRequest('GET', '/api/planning');
+        self::assertSame($releaseId, Json::at(self::body($client), 'overdue', 0, 'id'));
+
+        $client->jsonRequest('POST', '/api/late-releases/preview', ['releases' => [['id' => $releaseId]]]);
+        self::assertResponseIsSuccessful();
+        $to = Json::string(self::body($client), 'releases', 0, 'to');
+
+        $client->jsonRequest('POST', '/api/late-releases', ['releases' => [['id' => $releaseId]]]);
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('GET', '/api/planning');
+        self::assertSame([$to, []], [Json::at(self::body($client), 'releases', 0, 'day'), Json::at(self::body($client), 'overdue')]);
+
+        $client->jsonRequest('POST', '/api/late-releases', ['releases' => [['id' => '']]]);
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testThePlanningTellsTodayAndTheUpcomingEvents(): void
     {
         $client = self::signedInClient();
