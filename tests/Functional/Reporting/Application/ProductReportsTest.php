@@ -110,6 +110,7 @@ final class ProductReportsTest extends KernelTestCase
             [['Print', 3, 2_500, 1_300], ['Sticker', 4, 1_200, 1_200]],
             array_map(static fn (array $category): array => [$category['name'], $category['units'], $category['revenue'], $category['margin']], $report->categories),
         );
+        self::assertSame($report->totals['margin'], array_sum(array_column($report->products, 'margin')));
         self::assertSame(['from' => '2029-01-01', 'to' => '2029-12-31', 'orders' => 1, 'gross' => 600, 'revenue' => 600, 'discount' => 0, 'margin' => 600], $report->previous);
         self::assertNull($container->get(GetProductsReportHandler::class)('2029')->previous);
         self::assertNull($container->get(GetProductsReportHandler::class)('all')->previous);
