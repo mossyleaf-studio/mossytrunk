@@ -18,14 +18,14 @@ Encore
         splitChunks.cacheGroups = {
             ...splitChunks.cacheGroups,
             ui: {
-                test: /[\\/]assets[\\/]vue[\\/](components[\\/]ui|layouts)[\\/]/,
+                test: /[\\/]assets[\\/]vue[\\/]presentation[\\/](components[\\/]ui|layouts)[\\/]/,
                 name: 'ui',
                 chunks: 'all',
                 enforce: true,
                 priority: 20,
             },
             sharedComponents: {
-                test: /[\\/]assets[\\/]vue[\\/](components|composables)[\\/]/,
+                test: /[\\/]assets[\\/]vue[\\/](presentation[\\/]components|composables)[\\/]/,
                 name: 'shared-components',
                 chunks: 'async',
                 minChunks: 2,

@@ -48,13 +48,13 @@ def rule_silent_mutation(path, text, config):
 
 
 def rule_toast_outside_mutation(path, text, config):
-    if not path.startswith("assets/vue/pages/") or not path.endswith(SCRIPTS):
+    if not path.startswith("assets/vue/presentation/pages/") or not path.endswith(SCRIPTS):
         return
     yield from scan(text, TOAST_OUTSIDE_MUTATION, "show the success toast through useMutation, not in the page")
 
 
 def rule_sequential_writes(path, text, config):
-    if not path.startswith("assets/vue/pages/") or not path.endswith(SCRIPTS):
+    if not path.startswith("assets/vue/presentation/pages/") or not path.endswith(SCRIPTS):
         return
     yield from scan(
         text,
@@ -69,7 +69,7 @@ HEADER_ICON_ONLY = re.compile(r"<IconButton\b|<ConfirmButton\b[^>]*\s:icon=")
 
 
 def rule_page_header(path, text, config):
-    if not path.startswith("assets/vue/pages/") or not path.endswith(".vue"):
+    if not path.startswith("assets/vue/presentation/pages/") or not path.endswith(".vue"):
         return
     found = HEADER_ACTIONS.search(text)
     if not found:
@@ -284,8 +284,8 @@ def rule_accent_border(root, files, config):
 
 
 def rule_data_table(root, files, config):
-    flagged = [(path, line_of(text, text.index("<table"))) for path, text in files if path.startswith("assets/vue/") and path.endswith(".vue") and path != "assets/vue/components/ui/DataTable.vue" and "<table" in text]
-    yield from allowed_files(config, "dataTable", flagged, "tables go through components/ui/DataTable.vue, which carries the row height, the sticky header, the pagination and the empty cells: no <table> elsewhere")
+    flagged = [(path, line_of(text, text.index("<table"))) for path, text in files if path.startswith("assets/vue/") and path.endswith(".vue") and path != "assets/vue/presentation/components/ui/DataTable.vue" and "<table" in text]
+    yield from allowed_files(config, "dataTable", flagged, "tables go through presentation/components/ui/DataTable.vue, which carries the row height, the sticky header, the pagination and the empty cells: no <table> elsewhere")
 
 
 LIST_ROWS = re.compile(r"<li\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*?\sv-for=")
@@ -293,7 +293,7 @@ LIST_ROWS = re.compile(r"<li\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*?\sv-for=")
 
 def rule_plain_list(root, files, config):
     flagged = [(path, line_of(text, row.start())) for path, text in files if path.startswith("assets/vue/") and path.endswith(".vue") and (row := LIST_ROWS.search(text))]
-    yield from allowed_files(config, "plainList", flagged, "a list goes through components/ui/DataTable.vue, which paginates by itself above 20 rows; a list that has a reason not to (editable lines, navigation, a timeline, a few fixed entries) says it in rules.json plainList")
+    yield from allowed_files(config, "plainList", flagged, "a list goes through presentation/components/ui/DataTable.vue, which paginates by itself above 20 rows; a list that has a reason not to (editable lines, navigation, a timeline, a few fixed entries) says it in rules.json plainList")
 
 
 def rule_form_dirty(root, files, config):
@@ -469,7 +469,7 @@ def rule_converted_folder(root, files, config):
 
 def rule_typed_pages(root, files, config):
     for path, text in files:
-        if re.match(r"assets/vue/pages/[^/]+\.vue$", path) and 'lang="ts"' not in text:
+        if re.match(r"assets/vue/presentation/pages/[^/]+\.vue$", path) and 'lang="ts"' not in text:
             yield path, 1, 'write the page with <script setup lang="ts">'
 
 

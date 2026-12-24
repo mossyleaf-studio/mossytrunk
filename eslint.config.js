@@ -48,11 +48,11 @@ const attemptGuard = {
 };
 
 const bareAttempt = {
-    'assets/vue/components/settings/AppearanceSettings.vue': 'saves the theme in one call with no list to reload; the swatches stay clickable while it saves',
+    'assets/vue/presentation/components/settings/AppearanceSettings.vue': 'saves the theme in one call with no list to reload; the swatches stay clickable while it saves',
 };
 
 const formReset = {
-    'assets/vue/components/products/ProductForm.vue': 'follows the kind chosen by the page only while creating, before anything is typed',
+    'assets/vue/presentation/components/products/ProductForm.vue': 'follows the kind chosen by the page only while creating, before anything is typed',
 };
 
 const moneyRounding = 'Round money through composables/cents.ts (roundHalfAwayFromZero, toCents, prorate, equally), as PHP does.';
@@ -66,9 +66,9 @@ const nonMoneyRounding = {
     'assets/vue/composables/useRelativeDay.ts': 'whole days between two dates',
     'assets/vue/composables/useDate.ts': 'whole days between two dates',
     'assets/vue/composables/usePagination.ts': 'page count',
-    'assets/vue/components/reports/EventHeat.vue': 'heat level of a rate',
+    'assets/vue/presentation/components/reports/EventHeat.vue': 'heat level of a rate',
     'assets/vue/composables/exportPeriods.ts': 'first month of a quarter',
-    'assets/vue/pages/OrderCheckPage.vue': 'progress percentage',
+    'assets/vue/presentation/pages/OrderCheckPage.vue': 'progress percentage',
 };
 
 const rawNetwork = {
@@ -85,7 +85,7 @@ const indexKeyedRowGuard = [{
 const queryStateGuard = { patterns: [{ group: ['**/useQueryState.ts'], message: 'URL state belongs to pages (or a composable they own): pass the value to the component with v-model.' }] };
 
 const queryStateInComponents = {
-    'assets/vue/components/ui/DataTable.vue': 'remembers its own page size and page in the URL for any table it renders',
+    'assets/vue/presentation/components/ui/DataTable.vue': 'remembers its own page size and page in the URL for any table it renders',
 };
 
 const networkGlobals = ['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: 'Send requests through useApi (composables/http.ts adds error wrapping and a timeout).' }));
@@ -179,19 +179,19 @@ export default [
         rules: { 'no-restricted-properties': ['error', ...moneyRoundingGuard] },
     },
     {
-        files: ['assets/vue/pages/**/*.{js,ts,vue}'],
+        files: ['assets/vue/presentation/pages/**/*.{js,ts,vue}'],
         rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['**/useImport.ts'], message: 'Pages go through useServiceImporters.' }] }] },
     },
     {
-        files: ['assets/vue/components/**/*.vue'],
+        files: ['assets/vue/presentation/components/**/*.vue'],
         rules: { 'vue/no-restricted-syntax': ['error', ...indexKeyedRowGuard] },
     },
     {
-        files: ['assets/vue/components/**/*.vue'],
+        files: ['assets/vue/presentation/components/**/*.vue'],
         rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, formResetGuard, attemptGuard] },
     },
     {
-        files: ['assets/vue/components/**/*.{js,ts,vue}'],
+        files: ['assets/vue/presentation/components/**/*.{js,ts,vue}'],
         rules: { 'no-restricted-imports': ['error', queryStateGuard] },
     },
     {
