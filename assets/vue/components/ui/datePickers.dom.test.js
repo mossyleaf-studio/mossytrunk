@@ -128,6 +128,13 @@ describe.each([
         expect(values()).toEqual(names.map(() => empty));
     });
 
+    it('say a filled hour on the 24-hour clock, without an English day period', async () => {
+        mount(BaseDatePicker, { modelValue: '2026-12-10T16:05' }, { withTime: true }, locale);
+        await settle();
+
+        expect(values()[labels().indexOf(names[3])]).toBe('16');
+    });
+
     it('are named in both halves of a range, and say their value once filled', async () => {
         mount(BaseDateRangePicker, { start: '2026-12-10', end: '' }, {}, locale);
         await settle();
