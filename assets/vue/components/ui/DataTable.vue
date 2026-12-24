@@ -24,11 +24,15 @@ const pagination = usePagination(
 );
 const scroller = ref<HTMLElement | null>(null);
 const wide = ref(false);
-const measure = () => { wide.value = scroller.value !== null && scroller.value.scrollWidth > scroller.value.clientWidth; };
+const measure = () => {
+    const element = scroller.value;
+    wide.value = element !== null && element.scrollWidth > element.clientWidth;
+    element?.style.setProperty('--data-table-pinned', `${element.querySelector<HTMLElement>('tr > :first-child')?.offsetWidth ?? 0}px`);
+};
 const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
 watch(scroller, (element) => {
     observer?.disconnect();
-    if (element) [element, element.firstElementChild].forEach((node) => node && observer?.observe(node));
+    if (element) [element, element.firstElementChild, element.querySelector('tr > :first-child')].forEach((node) => node && observer?.observe(node));
 }, { flush: 'post' });
 onBeforeUnmount(() => observer?.disconnect());
 const showPagination = computed(() => !props.error && pagination.total.value > Math.min(PAGE_SIZES[0], props.pageSize));
@@ -139,6 +143,9 @@ const showPagination = computed(() => !props.error && pagination.total.value > M
 
 :where(.data-table--pin-first .data-table__scroll--wide) :deep(tr) { background: var(--color-surface); }
 
+.data-table--pin-first .data-table__scroll--wide { scroll-padding-left: var(--data-table-pinned); }
+.data-table--pin-first .data-table__scroll--wide :deep(tr > :first-child *) { scroll-margin-left: calc(-1 * var(--data-table-pinned)); }
+
 .data-table--pin-first .data-table__scroll--wide :deep(tr:not(.data-table__band) > :first-child) {
     position: sticky;
     left: 0;
@@ -156,6 +163,6 @@ const showPagination = computed(() => !props.error && pagination.total.value > M
 .data-table--pin-first .data-table__scroll--wide :deep(.data-table__row--selected > :first-child) { box-shadow: inset 0.125rem 0 0 var(--color-accent), inset -0.0625rem 0 0 var(--color-border); }
 
 @media (width < 40rem) {
-    .data-table--pin-first .data-table__scroll--wide :deep(tr > :first-child > *) { min-width: 0; max-width: 8rem; overflow-wrap: anywhere; }
+    .data-table--pin-first :deep(tr > :first-child > *) { min-width: 6rem; max-width: 8rem; overflow-wrap: break-word; }
 }
 </style>

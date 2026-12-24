@@ -461,9 +461,49 @@ for (const width of [390, 1280]) {
             }
 
             expect(await header.evaluate((corner) => corner.closest('.data-table__scroll').clientWidth - corner.offsetWidth - corner.nextElementSibling.offsetWidth)).toBeGreaterThanOrEqual(0);
+            if (width === 390) {
+                expect(await cell.locator('button').evaluate((button) => button.offsetWidth)).toBeGreaterThanOrEqual(96);
+            }
+
+            const control = scroller.locator('tbody tr > :nth-child(2) [tabindex]').first();
+            await control.focus();
+            const edge = await header.evaluate((corner) => corner.getBoundingClientRect().right);
+            expect(await control.evaluate((element) => element.getBoundingClientRect().left)).toBeGreaterThanOrEqual(edge - 1);
+            await scroller.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
+            await cell.locator('button').focus();
+            expect(await scroller.evaluate((element) => element.scrollWidth - element.clientWidth - element.scrollLeft)).toBeLessThan(2);
 
             await cell.hover();
             await expect.poll(() => cell.evaluate((element) => getComputedStyle(element).backgroundColor === getComputedStyle(element.parentElement).backgroundColor)).toBe(true);
         }
     });
 }
+
+test('a phone table that barely overflows settles on one layout', async ({ page, request }) => {
+    const product = await createProduct(request, { name: 'Mentali Keychain', sellingPrice: 500 });
+    await restock(request, product, { quantity: 20, totalPaid: 2_000 });
+    for (const startDate of [`${YEAR}-07-02`, `${YEAR}-07-09`]) {
+        await createEvent(request, { name: `Japan Expo ${startDate.slice(-2)}`, startDate });
+        await placeOrder(request, `${startDate}T10:00`, [{ product }]);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/reports/products?period=${YEAR}&view=events`);
+    await expect(page.locator('.data-table__scroll')).toBeVisible();
+
+    for (let width = 300; width <= 460; width += 8) {
+        await page.setViewportSize({ width, height: 844 });
+        const changes = await page.locator('.data-table__scroll').evaluate(async (scroller) => {
+            const frames = async (count) => {
+                for (let i = 0; i < count; i++) await new Promise((done) => requestAnimationFrame(done));
+            };
+            await frames(5);
+            let seen = 0;
+            const observer = new MutationObserver((records) => { seen += records.length; });
+            observer.observe(scroller, { attributes: true, attributeFilter: ['class'] });
+            await frames(10);
+            observer.disconnect();
+            return seen;
+        });
+        expect(changes, `at ${width} wide`).toBe(0);
+    }
+});
