@@ -7,11 +7,11 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
-
 sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
 import rules
 import rules_local
 from tests.test_rules_labels import DialogWordingRuleTest, GoneLabelsRuleTest
+from tests.test_rules_docs import DocsReferencesRuleTest
 from tests.test_rules_selects import SelectValuesRuleTest
 from tests.test_rules_ui import UiComponentRulesTest
 

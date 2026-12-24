@@ -11,7 +11,7 @@ has its **prices** and its **orders**. They are managed on their own page, **Can
 | `main` | The **main channel**, one per workspace: its prices are the products' **selling prices** |
 
 Model: `src/Sales/Domain/` — `SalesChannel`, `ChannelKind`, `PriceAdjustment`; `Product\Domain\ChannelPrice` (a product's
-own price on a channel, kept by the channel's id; its foreign key is declared in `DeclaredForeignKeys`); `Order::$channel`.
+own price on a channel, kept by the channel's id; its foreign key is declared in `DeclaredForeignKeys`); `Order::$channelId`.
 
 ## Rules
 

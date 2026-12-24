@@ -105,6 +105,19 @@ class GoneLabelsRuleTest(unittest.TestCase):
             "Toast \"Produit « Verify Ortie » archivé.\"",
         ))
 
+    def test_a_loose_template_of_the_branch_excuses_no_filled_in_quote(self):
+        before = {"added": "Client « {name} » ajouté.", "ratio": "{ratio} de {turnover}"}
+        after = {"added": "Client « {name} » enregistré.", "ratio": "{ratio} de {turnover}"}
+
+        self.assertEqual([1, 2], self.lines(
+            before, after,
+            "Toast \"Client « Atelier de Verify » ajouté.\"",
+            "await toast(/Client « Verify Atelier » ajouté\\./);",
+        ))
+
+    def test_a_message_with_one_word_of_its_own_matches_no_sentence(self):
+        self.assertEqual([], self.lines({"pages": "{count} page"}, {}, "test('returns to the login page', async () => {});", path=SPEC))
+
     def test_only_the_reworded_plural_form_is_gone(self):
         before = {"counted": "{count} article compté | {count} articles comptés"}
         after = {"counted": "{count} article vérifié | {count} articles comptés"}
@@ -175,6 +188,12 @@ class GoneLabelsRuleTest(unittest.TestCase):
         before = "shared:\n    not_found: '{subject, select, order {La commande n''existe plus.} other {Cet élément n''existe plus.}}'\n"
         after = "shared:\n    not_found: '{subject, select, order {La commande a disparu.} other {Cet élément n''existe plus.}}'\n"
         found = self.scan({YAML: before}, {YAML: after}, {MAP: "\"La commande n'existe plus.\"\n\"Cet élément n'existe plus.\""})
+
+        self.assertEqual([(MAP, 1)], [(path, line) for path, line, _ in found])
+
+    def test_a_typed_yaml_parameter_is_filled_in(self):
+        before = "shared:\n    dated: 'La facture est datée du {date, date, short}.'\n"
+        found = self.scan({YAML: before}, {YAML: "shared: {}\n"}, {MAP: "\"La facture est datée du 3 mai 2026.\""})
 
         self.assertEqual([(MAP, 1)], [(path, line) for path, line, _ in found])
 

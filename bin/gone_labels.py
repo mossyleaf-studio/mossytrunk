@@ -6,7 +6,7 @@ import subprocess
 
 MESSAGES = ("assets/vue/i18n/fr", "translations")
 MENTIONING = (".claude/skills/verify-mossytrunk", "e2e/tests")
-PARAM = re.compile(r"\{\{ *\w+ *\}\}|\{\w+\}|%\w+%")
+PARAM = re.compile(r"\{\{ *\w+ *\}\}|\{\w+(?:,[^{}]*)?\}|%\w+%")
 ICU_CHOICE = re.compile(r"\{\s*(\w+)\s*,\s*(?:select|plural|selectordinal)\s*,")
 ICU_CASE = re.compile(r"\s*=?\w+\s*\{")
 YAML_ENTRY = re.compile(r"^( *)([\w.-]+):(.*)$")
@@ -136,6 +136,8 @@ def quotes(line):
             yield normalise(unescape(found.group(1)))
     for quoted in guillemets(line):
         yield normalise(quoted)
+    for found in REGEX.finditer(line):
+        yield normalise(unescape(found.group(1).strip("^$")))
 
 
 def regexes(line):
@@ -152,7 +154,7 @@ def words(text):
 
 
 class Wordings:
-    def __init__(self, forms, literal_words):
+    def __init__(self, forms):
         self.forms = set(forms)
         self.text = "\n".join(self.forms)
         self.masked = PARAM.sub("\0", self.text)
@@ -160,7 +162,7 @@ class Wordings:
         self.templates = [
             (re.compile(".+?".join(map(re.escape, PARAM.split(form.rstrip("."))))), form)
             for form in self.forms
-            if PARAM.search(form) and len(LETTERS.findall(PARAM.sub(" ", form))) >= literal_words
+            if PARAM.search(form) and len(words(form)) > 1
         ]
 
     def holding(self, quote, text):
@@ -211,7 +213,7 @@ def rule_gone_labels(root, files, config):
                 keys[form] = key
     if not keys:
         return
-    gone, kept = Wordings(keys, 2), Wordings(kept, 1)
+    gone, kept = Wordings(keys), Wordings(kept)
     for path, text in tree_texts(root, MENTIONING):
         for number, line in enumerate(text.split("\n"), 1):
             if path.endswith((".yaml", ".yml")):
