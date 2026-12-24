@@ -49,9 +49,7 @@ final class UniqueConstraintViolationTest extends WebTestCase
     public function testAViolationRaisedWhenTheResponseIsCommittedAlsoAnswers409(): void
     {
         $client = self::signedInClient();
-        $this->failOnResponse($client, $this->violation('supplier_workspace_name'));
-
-        $client->jsonRequest('GET', '/api/suppliers', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->jsonRequest('GET', '/api/suppliers', server: ['HTTP_ACCEPT_LANGUAGE' => 'en', FailOnResponse::FAILURE => $this->violation('supplier_workspace_name')]);
 
         self::assertResponseStatusCodeSame(409);
         self::assertSame('A supplier with this name already exists.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
@@ -60,9 +58,9 @@ final class UniqueConstraintViolationTest extends WebTestCase
     public function testAViolationWrappedInAnotherExceptionStillAnswers409(): void
     {
         $client = self::signedInClient();
-        $this->failOnResponse($client, new \RuntimeException('flush failed', 0, $this->violation('supplier_workspace_name')));
+        $failure = new \RuntimeException('flush failed', 0, $this->violation('supplier_workspace_name'));
 
-        $client->jsonRequest('GET', '/api/suppliers', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->jsonRequest('GET', '/api/suppliers', server: ['HTTP_ACCEPT_LANGUAGE' => 'en', FailOnResponse::FAILURE => $failure]);
 
         self::assertResponseStatusCodeSame(409);
     }
@@ -70,9 +68,7 @@ final class UniqueConstraintViolationTest extends WebTestCase
     public function testAConstraintWithoutAMessageFallsBackToTheGenericDetail(): void
     {
         $client = self::signedInClient();
-        $this->failOnResponse($client, $this->violation('unknown_constraint'));
-
-        $client->jsonRequest('GET', '/api/suppliers', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $client->jsonRequest('GET', '/api/suppliers', server: ['HTTP_ACCEPT_LANGUAGE' => 'en', FailOnResponse::FAILURE => $this->violation('unknown_constraint')]);
 
         self::assertResponseStatusCodeSame(409);
         self::assertSame('This item already exists: reload the page and try again.', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
@@ -84,12 +80,6 @@ final class UniqueConstraintViolationTest extends WebTestCase
         };
 
         return new UniqueConstraintViolationException($driver, null);
-    }
-
-    private function failOnResponse(KernelBrowser $client, \Throwable $failure): void
-    {
-        $client->disableReboot();
-        self::getContainer()->get(FailOnResponse::class)->failure = $failure;
     }
 
     private function competeForSupplierName(KernelBrowser $client, string $name): void
