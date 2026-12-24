@@ -18,3 +18,4 @@ docs
 Dockerfile
 compose*.yaml
 public/build-e2e
+public/verify/build

@@ -24,6 +24,7 @@ Every page shares one frame (left menu, account block, language). Sign-in goes t
 
 ## How to get to it (user POV)
 
+- Ports below are those of a run with no ticket; for a ticket, use your own (SKILL.md, "Verify a ticket").
 - Any address on `http://localhost:21010`; signed out, the browser goes to `http://localhost:21012/mossyleaf/authorize?...&redirect_uri=http%3A%2F%2Flocalhost%3A21010%2Flogin%2Fcheck`.
 - Menu entries in the left column; the account block sits at the bottom.
 - `/login` directly: redirects to the mock unless a failure is being shown.
@@ -43,7 +44,7 @@ Preconditions:
 - **Switch back.** `await page.getByRole('button', { name: /^Account / }).click(); await page.getByRole('menuitemradio', { name: 'Français' }).click()`. The menu reads "Commandes".
 - **Phone menu.** Resize to 390 wide and reload. `await page.setViewportSize({ width: 390, height: 844 })`. The menu is a strip under the header whose `scrollWidth` exceeds its `clientWidth`.
 - **Unknown page.** `await page.goto('/no-such-page')`. Status 404 (expect one console error in the browser log).
-- **Sign out.** Open the account button, click "Se déconnecter". `await page.getByRole('button', { name: /^Compte / }).click(); await Promise.all([page.waitForURL(/localhost:21012|\/login/, { waitUntil: 'commit' }), page.getByRole('menuitem', { name: 'Se déconnecter' }).click({ noWaitAfter: true })])` then `await page.locator('input[name="username"]').waitFor()`. The mock's form shows; the `load` event can hang, hence `noWaitAfter` and `commit`.
+- **Sign out.** Open the account button, click "Se déconnecter". `await page.getByRole('button', { name: /^Compte / }).click(); await Promise.all([page.waitForURL(new RegExp(`localhost:${ports[2]}|/login`), { waitUntil: 'commit' }), page.getByRole('menuitem', { name: 'Se déconnecter' }).click({ noWaitAfter: true })])` then `await page.locator('input[name="username"]').waitFor()`. The mock's form shows; the `load` event can hang, hence `noWaitAfter` and `commit`.
 - **Failed sign-in page.** `await page.goto('/login/check?state=forged&code=forged')`. Heading "Connexion", the intro "MossyTrunk utilise votre compte mossyleaf…", an alert with the reason and the link "Se connecter avec mossyleaf".
 - **Retry, then sign in as `autre`.** Click the link, fill `username` with `autre`, click "Sign-in". `await page.getByRole('link', { name: 'Se connecter avec mossyleaf' }).click()`, `await page.locator('input[name="username"]').fill('autre')`, `await page.getByRole('button', { name: 'Sign-in' }).click()`. The URL is `/dashboard`, the account block shows "Autre atelier" and `autre@mossytrunk.local`; `/products` has no "Sticker Brume".
 - **Signed-out page returns to itself.** Sign out, open `/products`, sign in as `demo`. `await page.goto('/products')` then the mock form. The mock's `authorize` address shows, then the URL ends on `/products` with "Sticker Brume" listed.
