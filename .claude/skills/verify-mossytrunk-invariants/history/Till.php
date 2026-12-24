@@ -118,8 +118,9 @@ final class Till
     private function overDiscounted(int $number, Order $order): ?string
     {
         foreach ($order->lines() as $line) {
-            if (Recorded::discountOf($line)->greaterThan($line->total())) {
-                return "order {$number}: {$line->label()} sold for {$line->total()->amount()} cents carries {Recorded::discountOf($line)->amount()} cents of discounts";
+            $discount = Recorded::discountOf($line);
+            if ($discount->greaterThan($line->total())) {
+                return "order {$number}: {$line->label()} sold for {$line->total()->amount()} cents carries {$discount->amount()} cents of discounts";
             }
         }
 
