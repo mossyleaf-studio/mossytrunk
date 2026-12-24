@@ -39,7 +39,11 @@ final readonly class RenameProductsVariant
                 $this->discountTargets->variantRenamed($category, [], $from, $to, VariantSide::Option, $formats);
             }
             $this->discountTargets->variantRenamed(null, $renamed[$id], $from, $to, VariantSide::Option, $formats);
-            $this->relabelling->relabel($renamed[$id], $from, $to, VariantSide::Option, null !== VariantLabel::find($formats, $from));
+            if (null === VariantLabel::find($formats, $from)) {
+                $this->relabelling->relabel($renamed[$id], $from, $to, VariantSide::Option);
+            } else {
+                $this->relabelling->relabelCombinedOption($renamed[$id], $from, $to);
+            }
         }
     }
 

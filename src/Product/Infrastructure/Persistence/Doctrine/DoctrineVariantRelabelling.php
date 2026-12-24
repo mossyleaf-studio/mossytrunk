@@ -33,7 +33,7 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
     {
     }
 
-    public function relabel(array $productIds, string $from, string $to, VariantSide $side, bool $aloneIsFormat): void
+    public function relabel(array $productIds, string $from, string $to, VariantSide $side): void
     {
         if ([] === $productIds) {
             return;
@@ -41,8 +41,15 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
         $labels = ['from' => $from, 'to' => $to];
         match ($side) {
             VariantSide::Format => $this->apply($productIds, [...$labels, 'prefix' => VariantLabel::formatPrefix($from)], self::FORMAT_MATCHES, self::FORMAT_RENAMED),
-            VariantSide::Option => $this->apply($productIds, [...$labels, 'suffix' => VariantLabel::optionSuffix($from)], $aloneIsFormat ? self::COMBINED_OPTION_MATCHES : self::OPTION_MATCHES, self::OPTION_RENAMED),
+            VariantSide::Option => $this->apply($productIds, [...$labels, 'suffix' => VariantLabel::optionSuffix($from)], self::OPTION_MATCHES, self::OPTION_RENAMED),
         };
+    }
+
+    public function relabelCombinedOption(array $productIds, string $from, string $to): void
+    {
+        if ([] !== $productIds) {
+            $this->apply($productIds, ['from' => $from, 'to' => $to, 'suffix' => VariantLabel::optionSuffix($from)], self::COMBINED_OPTION_MATCHES, self::OPTION_RENAMED);
+        }
     }
 
     public function move(Ulid $productId, ?string $from, string $to): void

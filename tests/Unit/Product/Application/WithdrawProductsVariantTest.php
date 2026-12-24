@@ -31,11 +31,12 @@ final class WithdrawProductsVariantTest extends TestCase
 {
     public function testAVariantOnceSoldOrStockedStays(): void
     {
-        $history = self::createStub(VariantHistory::class);
-        $history->method('holds')->willReturn(true);
         $category = Category::create(TestWorkspace::get(), 'Print', 'PRI');
         $products = self::createStub(ProductRepository::class);
-        $products->method('getMany')->willReturn([Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(500), $category, TestMoment::get(), ['Vert'])]);
+        $product = Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(500), $category, TestMoment::get(), ['Vert']);
+        $products->method('getMany')->willReturn([$product]);
+        $history = $this->createMock(VariantHistory::class);
+        $history->expects(self::once())->method('holds')->with([$product->id()], 'Vert', false)->willReturn(true);
         $stock = new VariantStock(self::createStub(StockRepository::class), self::createStub(StockCheckRepository::class), new MovedTakings(self::createStub(StockRepository::class), self::createStub(OrderRepository::class)));
 
         $this->expectExceptionObject(new VariantSoldOrStocked('Vert'));

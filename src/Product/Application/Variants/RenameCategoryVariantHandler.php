@@ -47,7 +47,7 @@ final readonly class RenameCategoryVariantHandler
         $this->designs->variantRenamed($category, $current, $to);
         $this->discountTargets->variantRenamed($category, $productIds, $current, $to, VariantSide::Format);
 
-        $this->relabelling->relabel($productIds, $current, $to, VariantSide::Format, false);
+        $this->relabelling->relabel($productIds, $current, $to, VariantSide::Format);
         $this->transaction->saveChanges();
     }
 }
