@@ -4,6 +4,8 @@ import json
 import os
 import re
 
+from gone_labels import block_end, leaves, rule_gone_labels
+
 MAX_PARAMS = 7
 MAX_PUBLIC_METHODS = 5
 MAX_PORT_METHODS = 6
@@ -673,14 +675,6 @@ DIALOG_BARE_WORDS = {"ok", "oui", "yes", "valider", "confirmer", "confirmer ?", 
 DIALOG_DOUBTS = ("êtes-vous sûr", "etes-vous sur", "are you sure")
 
 
-def wordings_of(value, prefix=""):
-    if isinstance(value, dict):
-        for name, child in value.items():
-            yield from wordings_of(child, prefix + "." + name if prefix else name)
-    elif isinstance(value, str):
-        yield prefix, value
-
-
 def rule_dialog_wording(root, files, config):
     base = os.path.join(root, "assets/vue/i18n")
     if not os.path.isdir(base):
@@ -691,7 +685,7 @@ def rule_dialog_wording(root, files, config):
             if not name.endswith(".json"):
                 continue
             with open(os.path.join(folder, name), encoding="utf-8") as handle:
-                entries = list(wordings_of(json.load(handle)))
+                entries = list(leaves(json.load(handle)))
             for key, value in entries:
                 text = value.strip().lower()
                 if text in DIALOG_BARE_WORDS or any(doubt in text for doubt in DIALOG_DOUBTS):
@@ -858,27 +852,18 @@ YAML_LINE = re.compile(r"^( *)([\w.]+):(.*)$")
 LITERAL = re.compile(r"^'(\w+)'$")
 
 
-def closing_brace(text, start):
-    depth = 1
-    for position in range(start, len(text)):
-        depth += {"{": 1, "}": -1}.get(text[position], 0)
-        if not depth:
-            return position
-    return len(text)
-
-
 def select_cases(value):
     selects = []
     for found in SELECT.finditer(value):
         cases = set()
         selects.append((found.group(1), cases))
-        position, end = found.end(), closing_brace(value, found.end())
+        position, end = found.end(), block_end(value, found.end())
         while True:
             case = re.compile(r"\s*(\w+)\s*\{").match(value, position)
             if not case or case.end() > end:
                 break
             cases.add(case.group(1))
-            position = closing_brace(value, case.end()) + 1
+            position = block_end(value, case.end()) + 1
     return selects
 
 
@@ -1170,4 +1155,5 @@ PER_REPO = {
     "workspace-reader-rows": rule_workspace_reader_rows,
     "workspace-sql": rule_workspace_sql,
     "select-values": rule_select_values,
+    "gone-labels": rule_gone_labels,
 }
