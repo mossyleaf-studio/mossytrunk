@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
+import BaseNumberField from '../ui/BaseNumberField.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
@@ -22,6 +23,7 @@ const { t } = useI18n();
 const steps = ref(props.settings.steps.map((step) => ({ ...step })));
 const readyDaysBefore = ref(props.settings.readyDaysBefore);
 const restDay = ref(props.settings.restDay ?? '');
+const commissionMargin = ref(props.settings.commissionMargin);
 const weekday = new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', timeZone: 'UTC' });
 const restDays = computed(() => [
     { value: '', label: t('settings.planning.noRestDay') },
@@ -29,13 +31,16 @@ const restDays = computed(() => [
 ]);
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
 const dirty = ref(false);
-const { settle } = useFormDirty(dirty, () => [steps.value, readyDaysBefore.value, restDay.value]);
+const { settle } = useFormDirty(dirty, () => [steps.value, readyDaysBefore.value, restDay.value, commissionMargin.value]);
 
 const onSubmit = () => run(async () => {
     if (!Number.isInteger(readyDaysBefore.value)) {
         throw new Error(t('settings.planning.marginRequired'));
     }
-    await props.submit({ steps: steps.value, readyDaysBefore: readyDaysBefore.value, restDay: restDay.value === '' ? null : restDay.value });
+    if (!Number.isInteger(commissionMargin.value)) {
+        throw new Error(t('settings.planning.commissionMarginRequired'));
+    }
+    await props.submit({ commissionMargin: commissionMargin.value, steps: steps.value, readyDaysBefore: readyDaysBefore.value, restDay: restDay.value === '' ? null : restDay.value });
     settle();
     emit('saved');
 });
@@ -60,6 +65,9 @@ const onSubmit = () => run(async () => {
             <FormSection>
                 <FormField :label="t('settings.planning.restDay')" :hint="t('settings.planning.restDayHint')">
                     <BaseSelect v-model="restDay" :options="restDays" class="planning-settings-form__rest-day" />
+                </FormField>
+                <FormField as="group" :label="t('settings.planning.commissionMargin')" :hint="t('settings.planning.commissionMarginHint')">
+                    <BaseNumberField v-model="commissionMargin" :min="0" :label="t('settings.planning.commissionMargin')" class="planning-settings-form__rest-day" />
                 </FormField>
             </FormSection>
             <FormSection :title="t('settings.planning.steps')" :description="t('settings.planning.stepsHint')">

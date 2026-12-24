@@ -41,6 +41,8 @@ use App\Order\Infrastructure\Persistence\Doctrine\DoctrineOrderSummaries;
 use App\Planning\Application\GetEventPreparation\GetEventPreparationHandler;
 use App\Planning\Application\GetPlanning\GetPlanningHandler;
 use App\Planning\Domain\MossyDewLink;
+use App\Planning\Infrastructure\Persistence\Doctrine\DoctrineCommissionNames;
+use App\Planning\Infrastructure\Persistence\Doctrine\DoctrineCommissionPlanRepository;
 use App\Planning\Infrastructure\Persistence\Doctrine\DoctrineMossyDewLinkRepository;
 use App\Planning\Infrastructure\Persistence\Doctrine\DoctrinePlanningSettingsRepository;
 use App\Planning\Infrastructure\Persistence\Doctrine\DoctrineReleaseRepository;
@@ -174,6 +176,9 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineOrderRepository::using' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->using(self::ulid($w('sleeve')))];
         yield 'DoctrineOrderRepository::withRuleDiscounts' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->withRuleDiscounts()];
         yield 'DoctrineOrderSummaries::list' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderSummaries::class)->list()];
+        yield 'DoctrineCommissionNames::of' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionNames::class)->of([self::ulid($w('commission'))])];
+        yield 'DoctrineCommissionPlanRepository::ofCommission' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCommissionPlanRepository::class)->ofCommission(self::ulid($w('commission')))];
+        yield 'DoctrineCommissionPlanRepository::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineCommissionPlanRepository::class)->all()];
         yield 'DoctrineReleaseRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineReleaseRepository::class)->get(self::ulid($w('release')))];
         yield 'DoctrineReleaseRepository::find' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineReleaseRepository::class)->find(self::ulid($w('release')))];
         yield 'DoctrineReleaseRepository::ofCollection' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineReleaseRepository::class)->ofCollection(self::ulid($w('collection')))];
@@ -276,6 +281,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'ListDesignsHandler::__invoke, standalone designs' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(ListDesignsHandler::class)()->standalone];
         yield 'GetDesignHandler::__invoke' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(GetDesignHandler::class)($w('design'))];
         yield 'GetPlanningHandler::__invoke, releases' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetPlanningHandler::class)()->releases];
+        yield 'GetPlanningHandler::__invoke, commissions' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetPlanningHandler::class)()->commissions];
         yield 'GetPlanningHandler::__invoke, restocks' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetPlanningHandler::class)()->restocks];
         yield 'GetPlanningHandler::__invoke, events' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetPlanningHandler::class)()->events];
         yield 'ListStockChecksHandler::__invoke' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(ListStockChecksHandler::class)($w('event'))];

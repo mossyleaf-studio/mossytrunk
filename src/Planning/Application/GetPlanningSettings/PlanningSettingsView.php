@@ -13,6 +13,7 @@ final readonly class PlanningSettingsView
         public array $steps,
         public int $readyDaysBefore,
         public ?int $restDay,
+        public int $commissionMargin,
     ) {
     }
 }

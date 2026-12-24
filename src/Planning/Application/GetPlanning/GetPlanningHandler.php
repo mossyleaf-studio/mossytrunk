@@ -13,6 +13,7 @@ use App\Planning\Application\ReleaseViews;
 use App\Planning\Application\RestockView;
 use App\Planning\Application\RestockViews;
 use App\Planning\Domain\Agenda;
+use App\Planning\Domain\AgendaCommission;
 use App\Planning\Domain\AgendaEntry;
 use App\Planning\Domain\AgendaRestock;
 use App\Planning\Domain\AgendaStep;
@@ -24,6 +25,7 @@ use App\Shared\Domain\BusinessTime;
  * @phpstan-import-type StepItem from PlanningView
  * @phpstan-import-type RestockItem from PlanningView
  * @phpstan-import-type EventItem from PlanningView
+ * @phpstan-import-type CommissionItem from PlanningView
  */
 final readonly class GetPlanningHandler
 {
@@ -34,6 +36,7 @@ final readonly class GetPlanningHandler
         private PlanningCalendar $calendar,
         private ReleaseViews $releaseViews,
         private RestockViews $restockViews,
+        private CommissionItems $commissionItems,
     ) {
     }
 
@@ -45,8 +48,9 @@ final readonly class GetPlanningHandler
         usort($releases, static fn (ReleaseView $a, ReleaseView $b): int => $a->day <=> $b->day);
         $restocks = $this->restockViews->of($this->restocks->notPastOn($today), $day);
         usort($restocks, static fn (RestockView $a, RestockView $b): int => [$a->orderBy, $a->day] <=> [$b->orderBy, $b->day]);
+        $commissions = $this->commissionItems->on($day);
         $agenda = Agenda::of(
-            array_merge([], ...array_map(static fn (ReleaseView $release): array => $release->agenda(), $releases)),
+            array_merge($commissions->agenda, ...array_map(static fn (ReleaseView $release): array => $release->agenda(), $releases)),
             array_map(static fn (RestockView $restock) => $restock->agenda(), $restocks),
             $today,
         );
@@ -56,12 +60,13 @@ final readonly class GetPlanningHandler
         return new PlanningView(
             BusinessTime::day($today),
             $this->upcomingEvents($day),
-            self::itemsOf($agenda->late, $byRelease, $byRestock, $today),
-            self::itemsOf($agenda->thisWeek, $byRelease, $byRestock, $today),
-            self::itemsOf($agenda->later, $byRelease, $byRestock, $today),
-            self::itemsOf($agenda->waiting, $byRelease, $byRestock, $today),
+            self::itemsOf($agenda->late, $byRelease, $byRestock, $commissions, $today),
+            self::itemsOf($agenda->thisWeek, $byRelease, $byRestock, $commissions, $today),
+            self::itemsOf($agenda->later, $byRelease, $byRestock, $commissions, $today),
+            self::itemsOf($agenda->waiting, $byRelease, $byRestock, $commissions, $today),
             $releases,
             $restocks,
+            array_values($commissions->items),
         );
     }
 
@@ -70,15 +75,16 @@ final readonly class GetPlanningHandler
      * @param array<string, ReleaseView> $byRelease
      * @param array<string, RestockView> $byRestock
      *
-     * @return list<StepItem|RestockItem>
+     * @return list<StepItem|RestockItem|CommissionItem>
      */
-    private static function itemsOf(array $entries, array $byRelease, array $byRestock, \DateTimeImmutable $today): array
+    private static function itemsOf(array $entries, array $byRelease, array $byRestock, Commissions $commissions, \DateTimeImmutable $today): array
     {
         $items = [];
         foreach ($entries as $entry) {
             $items[] = match (true) {
                 $entry instanceof AgendaStep => self::stepItem($entry, $byRelease[(string) $entry->releaseId], $today),
                 $entry instanceof AgendaRestock => $byRestock[(string) $entry->restockId]->item(),
+                $entry instanceof AgendaCommission => $commissions->items[(string) $entry->commissionId],
                 default => throw new \LogicException(),
             };
         }

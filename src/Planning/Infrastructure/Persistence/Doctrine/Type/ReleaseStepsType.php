@@ -25,7 +25,7 @@ class ReleaseStepsType extends JsonType
      */
     public function convertToPHPValue(mixed $value, AbstractPlatform $platform): ?array
     {
-        /** @var list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool}>|null $decoded */
+        /** @var list<array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool, pinnedStart?: string, pinnedEnd?: string}>|null $decoded */
         $decoded = parent::convertToPHPValue($value, $platform);
 
         return null === $decoded ? null : array_map(PlannedStep::fromStored(...), $decoded);

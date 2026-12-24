@@ -73,7 +73,10 @@
         "steps": "Release steps",
         "stepsHint": "The steps of your work before a release, in order, with their duration. They pre-fill each new release, which you can then adjust.",
         "save": "Save",
-        "saved": "Planning settings saved."
+        "saved": "Planning settings saved.",
+        "commissionMargin": "Commission margin (%)",
+        "commissionMarginHint": "Added to the estimate of each commission, rounded down to a whole day.",
+        "commissionMarginRequired": "Give the commission margin in percent."
     },
     "references": {
         "title": "References",

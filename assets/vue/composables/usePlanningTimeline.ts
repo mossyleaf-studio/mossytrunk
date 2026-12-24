@@ -1,31 +1,13 @@
 import { t } from '../i18n/index.js';
-import type { Planning, PlanningEvent, Release, Restock } from '../types/planning.ts';
+import type { CommissionItem, Planning, PlanningEvent, Release, Restock } from '../types/planning.ts';
+import { place, rangeOf, type Range, type TimelineItem } from './timelineMarks.ts';
 import { formatDate, formatDateSpan, formatDayMonth } from './useDate.ts';
 import { ownerUrl } from './usePlanning.ts';
 import { addDays, daysBetween } from './useRelativeDay.ts';
 
-const MIN_WEEKS = 6;
 const RESTOCK_TONES: Record<string, string> = { late: 'late', upcoming: 'upcoming', done: 'done' };
 
-interface Range {
-    start: string;
-    weeks: number;
-    days: number;
-}
-
-interface Mark {
-    shape: 'segment' | 'diamond' | 'flag' | 'bar';
-    tone: string;
-    text?: string;
-    waiting?: boolean;
-    parts: string[];
-}
-
-export interface TimelineItem extends Mark {
-    from: number;
-    span: number;
-    label: string;
-}
+export type { TimelineItem };
 
 export interface TimelineRow {
     key: string;
@@ -41,31 +23,6 @@ export interface TimelineLane {
     name: string;
     day: string;
     rows: TimelineRow[];
-}
-
-const mondayOf = (day: string) => addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
-const latest = (days: string[]) => days.reduce((last, day) => (day > last ? day : last));
-
-function rangeOf(planning: Planning, releases: Release[]): Range {
-    const start = addDays(mondayOf(planning.today), -7);
-    const last = latest([
-        planning.today,
-        ...planning.events.map((event) => event.end),
-        ...releases.map((release) => release.day),
-        ...planning.restocks.flatMap((restock) => [restock.orderBy, restock.readyBy, restock.day]),
-    ]);
-    const weeks = Math.max(MIN_WEEKS, daysBetween(start, mondayOf(last)) / 7 + 1);
-
-    return { start, weeks, days: weeks * 7 };
-}
-
-function place(range: Range, from: string, to: string, item: Mark): TimelineItem[] {
-    const first = Math.max(0, daysBetween(range.start, from));
-    const end = item.tone === 'late' ? Math.max(0, daysBetween(range.start, to)) : daysBetween(range.start, to);
-    if (end < 0) return [];
-    const parts = item.parts.filter(Boolean);
-
-    return [{ ...item, parts, from: first, span: end - first + 1, label: parts.join(' · ') }];
 }
 
 const stepItems = (range: Range, release: Release) => release.steps.flatMap((step) => place(range, step.start, step.end, {
@@ -91,7 +48,7 @@ const releaseRow = (range: Range, release: Release, head = false): TimelineRow =
     head,
     label: release.owner.name,
     href: ownerUrl(release.owner),
-    meta: head ? t('planning.timeline.releaseOn', { day: formatDate(release.day) }) : null,
+    meta: [head ? t('planning.timeline.releaseOn', { day: formatDate(release.day) }) : null, release.tight ? t('planning.timeline.tight') : null].filter(Boolean).join(' · ') || null,
     items: stepItems(range, release),
 });
 
@@ -111,6 +68,24 @@ function eventLane(range: Range, event: PlanningEvent, releases: Release[], rest
 
     return { key: event.id, name: event.name, day: event.start, rows };
 }
+
+const commissionLane = (range: Range, commission: CommissionItem): TimelineLane => {
+    const meta = `${t('planning.commission.tag')} · ${commission.customer}`;
+    const items = place(range, commission.start, commission.end, {
+        shape: 'segment',
+        tone: commission.state,
+        commission: true,
+        text: t('planning.commission.tag'),
+        parts: [commission.title, meta, formatDateSpan(commission.start, commission.end), t(`planning.states.${commission.state}`), commission.afterDelivery ? t('planning.commission.afterDelivery') : ''],
+    });
+
+    return {
+        key: commission.id,
+        name: commission.title,
+        day: commission.start,
+        rows: [{ key: commission.id, head: true, label: commission.title, href: `/commissions/${commission.id}`, meta, items }],
+    };
+};
 
 const legacyRestockLane = (range: Range, restock: Restock): TimelineLane => {
     const target = t('planning.restock.item.target', { day: formatDate(restock.day) });
@@ -133,6 +108,7 @@ export function timelineOf(planning: Planning) {
         ...planning.events.map((event) => eventLane(range, event, releases.filter((release) => onEvent(release, event)), planning.restocks.filter((restock) => onEvent(restock, event)))),
         ...releases.filter((release) => !events.has(release.event?.id)).map((release) => ({ key: release.id, name: release.owner.name, day: release.day, rows: [releaseRow(range, release, true)] })),
         ...planning.restocks.filter((restock) => !events.has(restock.event?.id)).map((restock) => legacyRestockLane(range, restock)),
+        ...planning.commissions.filter((commission) => !commission.done || commission.end >= planning.today).map((commission) => commissionLane(range, commission)),
     ].sort((a, b) => a.day.localeCompare(b.day));
 
     return {

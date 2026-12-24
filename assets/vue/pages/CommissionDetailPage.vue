@@ -11,6 +11,7 @@ import BaseModal from '../components/ui/BaseModal.vue';
 import MoneyAmount from '../components/ui/MoneyAmount.vue';
 import CommissionDocuments from '../components/commission/CommissionDocuments.vue';
 import CommissionForm from '../components/commission/CommissionForm.vue';
+import CommissionWorkCard from '../components/planning/CommissionWorkCard.vue';
 import PaymentBadge from '../components/commission/PaymentBadge.vue';
 import PaymentForm from '../components/commission/PaymentForm.vue';
 import { firstError } from '../composables/loadErrors.ts';
@@ -142,6 +143,8 @@ onMounted(reload);
                     </template>
                                 </DataTable>
             </BaseCard>
+
+            <CommissionWorkCard :commission-id="commission.id" :title="commission.title" />
 
             <CommissionDocuments :commission-id="commission.id" :documents="commission.documents" :invoices="commission.invoices" :quote="commission.quote" :paid="paid" :reload="load" />
         </div>

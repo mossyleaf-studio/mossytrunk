@@ -87,7 +87,8 @@
         "seeLowOnStock": {
             "article": "See the articles to restock",
             "supply": "See the supplies to restock"
-        }
+        },
+        "commissionLink": "See the commission →"
     },
     "commissionCount": "{count} commission | {count} commissions"
 }

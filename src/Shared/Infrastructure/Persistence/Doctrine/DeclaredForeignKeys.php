@@ -19,6 +19,7 @@ final class DeclaredForeignKeys
         ['release_plan', 'collection_id', 'design_collection', 'CASCADE', 'FK_90ADEB6A514956FD', 'UNIQ_90ADEB6A514956FD'],
         ['release_plan', 'design_id', 'design', 'CASCADE', 'FK_90ADEB6AE41DC9B2', 'UNIQ_90ADEB6AE41DC9B2'],
         ['release_plan', 'event_id', 'event', null, 'FK_90ADEB6A71F7E88B', 'IDX_90ADEB6A71F7E88B'],
+        ['commission_plan', 'commission_id', 'commission', 'CASCADE', 'FK_commission_plan_commission', 'UNIQ_98CB9C9F202D1EB2'],
         ['mossydew_link', 'user_id', 'app_user', 'CASCADE', 'FK_mossydew_link_user', 'mossydew_link_user'],
         ['restock', 'supplier_id', 'supplier', null, 'FK_33B621E82ADD6D8C', 'IDX_33B621E82ADD6D8C'],
         ['restock', 'event_id', 'event', null, 'FK_33B621E871F7E88B', 'IDX_33B621E871F7E88B'],
