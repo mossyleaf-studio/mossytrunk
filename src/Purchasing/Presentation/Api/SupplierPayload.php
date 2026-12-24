@@ -6,6 +6,7 @@ namespace App\Purchasing\Presentation\Api;
 
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
 use App\Purchasing\Application\UpdateSupplier\UpdateSupplier;
+use App\Shared\Domain\Limit;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class SupplierPayload
@@ -17,6 +18,7 @@ final readonly class SupplierPayload
         #[Assert\Length(max: 255)]
         public ?string $contact = null,
         public ?string $notes = null,
+        #[Assert\LessThanOrEqual(Limit::DAYS, message: 'count.tooLarge')]
         public ?int $leadDays = null,
     ) {
     }

@@ -29,6 +29,8 @@ own price on a channel, kept by the channel's id; its foreign key is declared in
 | C10 | A channel **offers supplies** (only supplies): those are the supplies its orders can use (O17). Deleting the supply or the channel forgets the offer | `SalesChannel::offerSupplies()` (`NotASupply`), `offers()` | `OrderSuppliesTest`, `OrderApiTest` |
 | C11 | A channel has **costs per order** (taxes, commissions, packaging fees): a label (at most 100 characters, `CostLabel`, also the label of a fee reported by a service) and a fixed amount in cents or a percentage of the order total in basis points (at most 10000, i.e. 100 %), never negative. They are charged on its orders as a snapshot (O18) | `SalesChannel::addCost()`, `reviseCost()`, `removeCost()`, `ChannelCost::rate()`, `Rate` | `ChannelCostTest`, `RateTest`, `SalesChannelApiTest` |
 
+Channel prices, price adjustments and channel costs have a largest value: [orders.md](orders.md) O26.
+
 ## Use cases & API
 
 | Use case | Endpoint |

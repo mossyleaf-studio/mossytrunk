@@ -26,16 +26,16 @@ final readonly class CoveredUnits
     }
 
     /**
-     * @param list<array{productId: Ulid, variant: ?string}> $units
+     * @param list<self> $covers
      *
      * @return list<self>
      */
-    public static function tally(array $units): array
+    public static function tally(array $covers): array
     {
         $tallied = [];
-        foreach ($units as $unit) {
-            $key = new ItemKey($unit['productId'], $unit['variant'])->signature();
-            $tallied[$key] = new self($unit['productId'], $unit['variant'], ($tallied[$key]->quantity ?? 0) + 1);
+        foreach ($covers as $cover) {
+            $key = new ItemKey($cover->productId, $cover->variant)->signature();
+            $tallied[$key] = new self($cover->productId, $cover->variant, ($tallied[$key]->quantity ?? 0) + $cover->quantity);
         }
 
         return array_values($tallied);

@@ -16,12 +16,12 @@ final class CoveredUnitsTest extends TestCase
         $product = new Ulid();
 
         $tallied = CoveredUnits::tally([
-            ['productId' => $product, 'variant' => 'Rouge'],
-            ['productId' => $product, 'variant' => 'rouge '],
-            ['productId' => $product, 'variant' => null],
+            new CoveredUnits($product, 'Rouge', 2),
+            new CoveredUnits($product, 'rouge ', 1),
+            new CoveredUnits($product, null, 1),
         ]);
 
-        self::assertSame([2, 1], array_map(static fn (CoveredUnits $cover): int => $cover->quantity, $tallied));
+        self::assertSame([3, 1], array_map(static fn (CoveredUnits $cover): int => $cover->quantity, $tallied));
     }
 
     public function testCoversTheItemOfTheSameKeyOnly(): void

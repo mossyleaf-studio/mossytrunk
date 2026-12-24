@@ -41,5 +41,5 @@ async function add() {
 </template>
 
 <style scoped>
-.order-line-picker__quantity { flex: 0 0 6.5rem; }
+.order-line-picker__quantity { flex: 0 0 9.5rem; }
 </style>

@@ -85,6 +85,8 @@ The client is the port `Planning\Application\MossyDew` (`MossyDewAccount`, `Moss
 
 Releases, restocks and the settings are scoped to the workspace (see [accounts.md](accounts.md)).
 
+The ready-by margin and restock lead times have a largest value: [orders.md](orders.md) O26.
+
 ## Use cases & API
 
 | Use case | Endpoint |

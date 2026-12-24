@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Product\Presentation\Api;
 
 use App\Product\Domain\ProductKind;
+use App\Shared\Domain\Limit;
 use App\Shared\Domain\Reference;
 use App\Stock\Domain\ProductStockSetting;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -22,6 +23,7 @@ final readonly class ProductPayload
         #[Assert\Length(max: 255)]
         public string $name = '',
         #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
+        #[Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')]
         public ?int $sellingPrice = null,
         #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])]
         #[Assert\Unique(message: 'variant.duplicate')]
@@ -30,6 +32,7 @@ final readonly class ProductPayload
         #[Assert\Ulid(message: 'category.invalid')]
         public ?string $categoryId = null,
         #[Assert\PositiveOrZero(message: 'product.lowStock.negative')]
+        #[Assert\LessThanOrEqual(Limit::QUANTITY, message: 'quantity.tooLarge')]
         public int $lowStockThreshold = ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD,
         #[Assert\Length(max: Reference::MAX_LENGTH, maxMessage: 'product.reference.tooLong')]
         public ?string $reference = null,
@@ -37,7 +40,7 @@ final readonly class ProductPayload
         public array $channelPrices = [],
         #[Assert\Choice(callback: [self::class, 'kinds'], message: 'product.kind.invalid')]
         public string $kind = 'article',
-        #[Assert\All([new Assert\Type('int'), new Assert\PositiveOrZero(message: 'sellingPrice.negative')])]
+        #[Assert\All([new Assert\Type('int'), new Assert\PositiveOrZero(message: 'sellingPrice.negative'), new Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')])]
         public array $formatPrices = [],
     ) {
     }

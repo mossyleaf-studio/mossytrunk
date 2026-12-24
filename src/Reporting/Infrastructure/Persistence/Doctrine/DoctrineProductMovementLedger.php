@@ -61,7 +61,7 @@ final readonly class DoctrineProductMovementLedger implements ProductMovementLed
             fn (array $row): ProductMovement => $this->movement($row, 'loss', '/events/', SqlValue::string($row['event_name'])),
             $this->rows(
                 <<<'SQL'
-                    SELECT c.event_id AS link_id, c.checked_at AS at, l.variant, -(l.expected - l.counted) AS quantity, l.loss_cost_cents AS cost, e.name AS event_name
+                    SELECT c.event_id AS link_id, c.checked_at AS at, l.variant, -(l.expected::bigint - l.counted) AS quantity, l.loss_cost_cents AS cost, e.name AS event_name
                     FROM stock_check_line l
                     JOIN stock_check c ON c.id = l.check_id
                     JOIN event e ON e.id = c.event_id

@@ -3,7 +3,7 @@ import { pickOption } from './support/multiSelect.js';
 import { fillDate } from './support/date.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
-import { SIZES, expectNothingUnderSelectionBar } from './support/layout.js';
+import { SIZES, expectNothingUnderSelectionBar, expectReadableDraftLine } from './support/layout.js';
 import { createDiscountRule, createEvent, createProduct, placeOrder } from './support/api.js';
 
 test('place an order with automatic bundle discount', async ({ page, request }) => {
@@ -465,3 +465,34 @@ test('on a phone the selection bar never covers the control being tabbed to', as
     await expect(page.getByRole('region', { name: 'Sélection' })).toBeVisible();
     await expectNothingUnderSelectionBar(page, 30);
 });
+
+for (const width of [390, 1280, 1440]) {
+    test(`reads the largest quantity and line total of a new order at ${width}px`, async ({ page, request }) => {
+        await page.setViewportSize({ width, height: 900 });
+        const event = await createEvent(request);
+        const sticker = await createProduct(request, { name: unique('Sticker'), sellingPrice: 2_147 });
+        const rule = await createDiscountRule(request, {
+            name: unique('Gros lot'),
+            conditions: [{ quantity: 2, targets: [{ kind: 'product', id: sticker.id }] }],
+            action: { kind: 'percentOff', value: 100 },
+        });
+
+        await page.goto('/orders');
+        await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Nouvelle commande' });
+        const form = dialog.locator('form');
+        await fillDate(form.getByRole('group', { name: 'Date', exact: true }), `${event.startDate}T14:30`);
+        await choose(page, form.getByRole('combobox', { name: 'Produit' }), `${sticker.name} — 21,47 €`);
+        const added = form.getByLabel('Quantité', { exact: true });
+        await added.fill('1000000');
+        await added.press('Enter');
+        await added.fill('1000000');
+        await added.blur();
+
+        const line = form.getByRole('listitem').filter({ hasText: sticker.name });
+        await expect(form.getByText(rule.name)).toBeVisible();
+        await expectReadableDraftLine(line, line.getByText('21 470 000,00 €'), [added]);
+        expect(await form.evaluate((element) => element.parentElement.scrollWidth - element.parentElement.clientWidth)).toBe(0);
+        await expect(form.getByTestId('order-form-total')).toBeInViewport({ ratio: 1 });
+    });
+}

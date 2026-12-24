@@ -49,10 +49,10 @@ final readonly class DoctrineProductSalesLedger implements ProductSalesLedger
         [$row] = $this->connection->fetchAllAssociative(
             <<<'SQL'
                 SELECT COUNT(DISTINCT o.id) AS orders,
-                    COALESCE(SUM(l.unit_price_cents * l.quantity), 0) AS gross,
-                    COALESCE(SUM(l.unit_price_cents * l.quantity - l.discount_cents), 0) AS revenue,
+                    COALESCE(SUM(l.unit_price_cents::bigint * l.quantity), 0) AS gross,
+                    COALESCE(SUM(l.unit_price_cents::bigint * l.quantity - l.discount_cents), 0) AS revenue,
                     COALESCE(SUM(l.cost_cents), 0) AS cost,
-                    COALESCE(SUM(l.unit_price_cents * l.quantity - l.discount_cents) FILTER (WHERE l.cost_cents IS NULL), 0) AS unknown_cost_revenue
+                    COALESCE(SUM(l.unit_price_cents::bigint * l.quantity - l.discount_cents) FILTER (WHERE l.cost_cents IS NULL), 0) AS unknown_cost_revenue
                 FROM order_line l
                 JOIN "order" o ON o.id = l.order_id
                 JOIN product p ON p.id = l.product_id
@@ -107,11 +107,11 @@ final readonly class DoctrineProductSalesLedger implements ProductSalesLedger
             <<<SQL
                 SELECT l.product_id AS product_id, {$variant} AS variant,
                     (ARRAY_AGG(l.product_name ORDER BY o.placed_at DESC, l.id))[1] AS product_name,
-                    SUM(l.quantity) AS quantity, SUM(l.unit_price_cents * l.quantity) AS gross,
-                    SUM(l.unit_price_cents * l.quantity - l.discount_cents) AS sales,
+                    SUM(l.quantity) AS quantity, SUM(l.unit_price_cents::bigint * l.quantity) AS gross,
+                    SUM(l.unit_price_cents::bigint * l.quantity - l.discount_cents) AS sales,
                     SUM(COALESCE(l.cost_cents, 0)) AS cost, BOOL_OR(l.cost_cents IS NULL) AS unknown_cost, BOOL_OR(l.outside_catalogue) AS outside_catalogue,
                     SUM(CASE WHEN l.discount_cents > 0 THEN l.quantity ELSE 0 END) AS discounted_units,
-                    SUM(CASE WHEN l.discount_cents > 0 THEN l.unit_price_cents * l.quantity ELSE 0 END) AS discounted_gross
+                    SUM(CASE WHEN l.discount_cents > 0 THEN l.unit_price_cents::bigint * l.quantity ELSE 0 END) AS discounted_gross
                 FROM order_line l
                 JOIN "order" o ON o.id = l.order_id
                 WHERE o.workspace_id = :workspace AND o.status = 'open' AND {$condition}

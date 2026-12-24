@@ -26,7 +26,8 @@
         "searchLabel": "Search for an item",
         "soldOnly": "Only items sold at the event (and supplies)",
         "counted": "{count} item counted | {count} items counted",
-        "saved": "Stock check saved: {count} item counted. | Stock check saved: {count} items counted."
+        "saved": "Stock check saved: {count} item counted. | Stock check saved: {count} items counted.",
+        "refusedLine": "{label}: {message}"
     },
     "count": {
         "empty": "No items.",

@@ -6,6 +6,7 @@ namespace App\Order\Domain;
 
 use App\Order\Domain\Exception\OrderAmountTooLarge;
 use App\Shared\Domain\AppliedDiscount;
+use App\Shared\Domain\Limit;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OrderCharge;
 use Doctrine\DBAL\Types\Types;
@@ -14,8 +15,6 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Embeddable]
 final readonly class RecordedFigures
 {
-    private const int LARGEST_STORED_AMOUNT = 2_147_483_647;
-
     /**
      * @param list<array{label: string, amount: int}> $channelCharges
      */
@@ -68,7 +67,7 @@ final readonly class RecordedFigures
 
     public static function requireStorable(Money ...$amounts): void
     {
-        if (array_any($amounts, static fn (Money $amount): bool => $amount->amount() > self::LARGEST_STORED_AMOUNT)) {
+        if (array_any($amounts, static fn (Money $amount): bool => $amount->amount() > Limit::AMOUNT)) {
             throw new OrderAmountTooLarge();
         }
     }
