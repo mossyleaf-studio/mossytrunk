@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Product\Presentation\Api;
 
+use App\Product\Domain\CategoryRepository;
+use App\Product\Domain\ProductRepository;
 use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class ProductApiTest extends WebTestCase
 {
@@ -106,6 +110,71 @@ final class ProductApiTest extends WebTestCase
         $client->jsonRequest('GET', '/api/products');
         $products = Json::decode((string) $client->getResponse()->getContent());
         self::assertSame([['Mug', ['Lichen']]], array_map(static fn (mixed $product): array => [Json::at($product, 'name'), Json::at($product, 'variants')], $products));
+    }
+
+    public function testANewVariantLongerThanOneHundredCharactersIsRefused(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client);
+        $limit = str_repeat('é', 100);
+        $held = $limit.' · '.str_repeat('o', 100);
+        $client->jsonRequest('POST', '/api/categories', ['name' => 'Poster', 'variants' => [$limit]]);
+        $poster = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $product = ['name' => 'Mousse', 'sellingPrice' => 500, 'categoryId' => $category];
+
+        $client->jsonRequest('POST', '/api/products', [...$product, 'variants' => [$limit.'é']]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('100', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+        $client->jsonRequest('POST', '/api/products', [...$product, 'name' => 'Combo', 'categoryId' => $poster, 'variants' => [$held]]);
+        self::assertResponseStatusCodeSame(201);
+        $client->jsonRequest('POST', '/api/products', [...$product, 'variants' => [$limit]]);
+        self::assertResponseStatusCodeSame(201);
+        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+
+        $client->jsonRequest('PUT', "/api/products/$id", [...$product, 'variants' => [$limit, $limit.'x']]);
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'addVariants' => [$limit.'x']]);
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('GET', "/api/products/$id");
+        self::assertSame([$limit], Json::at(Json::decode((string) $client->getResponse()->getContent()), 'product', 'variants'));
+    }
+
+    public function testAFormatAndVariantTogetherHoldTwoHundredAndFiftyFiveCharacters(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client, 'Poster', ['A4']);
+        $held = str_repeat('o', 200);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 500, 'categoryId' => $category, 'variants' => ['A4']]);
+        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($id))->replaceVariants([$held]);
+        self::getContainer()->get(CategoryRepository::class)->get(Ulid::fromString($category))->defineVariants(['A4', str_repeat('f', 53), str_repeat('f', 52)]);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'addVariants' => [str_repeat('f', 53)]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('255', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+        $client->jsonRequest('PUT', "/api/products/$id", ['name' => 'Mousse', 'sellingPrice' => 500, 'categoryId' => $category, 'variants' => [str_repeat('f', 53).' · '.$held]]);
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'addVariants' => [str_repeat('f', 52)]]);
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testALongFormatTheCategoryAlreadyHoldsCanBeSold(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client, 'Poster', ['A4']);
+        $long = str_repeat('f', 150);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 500, 'categoryId' => $category, 'variants' => ['A4']]);
+        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        self::getContainer()->get(CategoryRepository::class)->get(Ulid::fromString($category))->defineVariants(['A4', $long]);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $client->jsonRequest('PUT', "/api/products/$id", ['name' => 'Mousse', 'sellingPrice' => 500, 'categoryId' => $category, 'variants' => ['A4', $long]]);
+        self::assertResponseIsSuccessful();
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Lichen', 'sellingPrice' => 500, 'categoryId' => $category, 'variants' => ['A4']]);
+        $other = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$other], 'addVariants' => [$long]]);
+        self::assertResponseIsSuccessful();
     }
 
     public function testInvalidPayloadReturnsViolationsAndACategoryIsRequired(): void
