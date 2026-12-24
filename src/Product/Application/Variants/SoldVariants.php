@@ -37,6 +37,7 @@ final readonly class SoldVariants
     {
         foreach ($products as $product) {
             [$category, $held] = $former[(string) $product->id()];
+            $this->respell($product, $held);
             ($this->firstVariant)($product, $held, $category, $product->category());
         }
         $this->stock->followVariantsOf($products);

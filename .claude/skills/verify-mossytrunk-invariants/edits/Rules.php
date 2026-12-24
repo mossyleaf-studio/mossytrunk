@@ -19,6 +19,10 @@ final class Rules
             if (\count(array_unique($held)) < \count($held)) {
                 return "{$product} has two stock items for one label: ".json_encode($rows);
             }
+            $misspelled = array_diff($rows, $after->products[$product]['labels'] ?: [null]);
+            if ([] !== $misspelled) {
+                return "{$product} holds stock spelled ".json_encode(array_values($misspelled)).', it sells '.json_encode($after->products[$product]['labels']);
+            }
         }
 
         return null;

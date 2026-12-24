@@ -16,12 +16,12 @@ final class Steps
         'tick format', 'untick format', 'tick variant', 'untick variant',
         'first variant', 'first format', 'last variant', 'last format',
         'change category',
-        'batch add format', 'batch add variant', 'batch remove format', 'batch remove variant',
+        'batch add format', 'batch add variant', 'batch remove format', 'batch remove variant', 'batch swap',
     ];
 
     private const array FORMATS = ['Prints' => ['15x15', 'A4', '8x8', 'a4'], 'Tailles' => ['38', '40', '42'], 'Stickers' => ['8x8', '38']];
     private const array VARIANTS = ['vert', 'bleu', 'Vert', '8x8', '38'];
-    private const array WEIGHTS = ['restock' => 8, 'sale' => 2, 'count' => 2, 'add format' => 3, 'rename format' => 2, 'remove format' => 2, 'add variant' => 2, 'rename variant' => 3, 'remove variant' => 2, 'tick' => 6, 'untick' => 2, 'category' => 3, 'batch add' => 3, 'batch remove' => 3];
+    private const array WEIGHTS = ['restock' => 8, 'sale' => 2, 'count' => 2, 'add format' => 3, 'rename format' => 2, 'remove format' => 2, 'add variant' => 2, 'rename variant' => 3, 'remove variant' => 2, 'tick' => 6, 'untick' => 2, 'category' => 3, 'batch add' => 3, 'batch remove' => 3, 'batch swap' => 3];
 
     /** @var array<string, true> */
     public array $accepted = [];
@@ -112,6 +112,7 @@ final class Steps
             'untick' => [$word, $own, mt_rand(0, 5)],
             'category' => [$word, $own, $pick(['Prints', 'Tailles', 'Stickers'])],
             'batch add', 'batch remove' => [$word, $label, $products],
+            'batch swap' => [$word, $label, 1 === mt_rand(0, 1) ? mb_strtoupper($label) : $pick(self::VARIANTS), $products],
         };
     }
 
@@ -163,7 +164,7 @@ final class Steps
             'rename variant' => ['variant', ['Lichen print', 'Lichen taille'], self::picked($this->designVariants, $step[1]), $step[2]],
             default => null,
         };
-        $mayDrop = \in_array($word, ['untick', 'category', 'batch remove'], true) || ('tick' === $word && $lost);
+        $mayDrop = \in_array($word, ['untick', 'category', 'batch remove', 'batch swap'], true) || ('tick' === $word && $lost);
         $keeps = \in_array($word, ['add format', 'rename format', 'remove format', 'add variant', 'rename variant'], true);
 
         return Rules::afterEdit($before, $after, $renaming, $mayDrop, $keeps);
@@ -209,7 +210,7 @@ final class Steps
             $this->accepted[$word] = true;
         }
 
-        if (\in_array($word, ['add variant', 'rename variant', 'remove variant'], true)) {
+        if (\in_array($word, ['add variant', 'rename variant', 'remove variant', 'batch swap'], true)) {
             $this->accepted[$word] = true;
         }
 
@@ -271,11 +272,23 @@ final class Steps
             case 'untick':
             case 'category':
                 return $this->productForm($step, $state->products[$step[1]], $state);
+            case 'batch swap':
+                return ['POST', '/api/products/batch', ['productIds' => $this->ids($step[3]), 'removeVariants' => [$step[1]], 'addVariants' => [$step[2]]]];
             default:
                 $change = ['batch add' => 'addVariants', 'batch remove' => 'removeVariants'][$word];
 
-                return ['POST', '/api/products/batch', ['productIds' => array_map(fn (string $name): string => $this->shop->products[$name], $step[2]), $change => [$step[1]]]];
+                return ['POST', '/api/products/batch', ['productIds' => $this->ids($step[2]), $change => [$step[1]]]];
         }
+    }
+
+    /**
+     * @param list<string> $names
+     *
+     * @return list<string>
+     */
+    private function ids(array $names): array
+    {
+        return array_map(fn (string $name): string => $this->shop->products[$name], $names);
     }
 
     /**
