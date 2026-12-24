@@ -117,7 +117,8 @@ import json, os, sys
 with open(os.environ["CALLS"], "a") as calls:
     calls.write(" ".join(sys.argv[1:]) + "\\n")
 if sys.argv[1] == "ps":
-    print(os.environ.get("OWNER", ""))
+    of_code = any(argument.startswith("label=com.docker.compose.service=") for argument in sys.argv)
+    print(os.environ.get("CODE_OWNER" if of_code else "OWNER", ""))
 if sys.argv[1:3] == ["compose", "config"]:
     ports = [os.environ[name] for name in ("HTTP_PORT", "DEV_SERVER_PORT", "OIDC_PORT", "POSTGRES_PORT")]
     ports += [os.environ["VERIFY_PORT_%d" % n] for n in range(1, 5) if "VERIFY_PORT_%d" % n in os.environ]
@@ -172,6 +173,19 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertIn("runs from %s, not from your worktree %s" % (self.root, VERIFY.parents[3]), error)
         self.assertNotIn("psql", calls)
+
+    def test_without_a_ticket_a_shared_stack_serving_another_worktree_is_refused_with_both_folders(self):
+        for command in ("run", "reset", "sql", "doctor", "down"):
+            with self.subTest(command=command):
+                code, error, calls = self.verify(command, CODE_OWNER=str(self.root))
+                self.assertEqual(1, code)
+                self.assertIn("runs from %s, not from your worktree %s" % (self.root, VERIFY.parents[3]), error)
+                self.assertNotIn(" exec ", calls)
+                self.assertNotIn(" down ", calls)
+
+    def test_a_database_container_kept_from_another_worktree_does_not_block_the_one_serving_yours(self):
+        code, error, _ = self.verify("sql", "select 1", OWNER=str(self.root), CODE_OWNER=str(VERIFY.parents[3]))
+        self.assertEqual((0, ""), (code, error))
 
 
 if __name__ == "__main__":

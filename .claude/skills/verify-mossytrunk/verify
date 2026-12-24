@@ -55,11 +55,17 @@ console() {
   fi
 }
 
+owners() {
+  docker ps -a --filter "label=com.docker.compose.project=$PROJECT" "$@" --format '{{.Label "com.docker.compose.project.working_dir"}}'
+}
+
 own_stack() {
-  local owner
+  local owner found=""
+  [ -n "$TICKET" ] || found="$(owners --filter label=com.docker.compose.service=php && owners --filter label=com.docker.compose.service=node)"
+  [ -n "$found" ] || found="$(owners)"
   while IFS= read -r owner; do
     [ -z "$owner" ] || [ "$owner" -ef "$ROOT" ] || die "stack $PROJECT runs from $owner, not from your worktree $ROOT"
-  done <<<"$(docker ps -a --filter "label=com.docker.compose.project=$PROJECT" --format '{{.Label "com.docker.compose.project.working_dir"}}' | sort -u)"
+  done <<<"$found"
 }
 
 guard() {
@@ -73,7 +79,10 @@ published = {str(p["published"]) for s in c["services"].values() for p in s.get(
 bad = (published - allowed) | (published & {"8080", "8081", "8092", "5433"})
 sys.exit("verify: ports outside the verify block: %s" % sorted(bad) if bad else 0)
 ' "$PROJECT" "$HTTP_PORT" "$DEV_SERVER_PORT" "$OIDC_PORT" "$POSTGRES_PORT" ${TICKET:+$((base + 4)) $((base + 5)) $((base + 6)) $((base + 7))}
-  [ -z "$TICKET" ] || own_stack
+  case "$1" in
+    up|start-services) [ -z "$TICKET" ] || own_stack ;;
+    *) own_stack ;;
+  esac
 }
 
 drop_unless_published() {
@@ -117,7 +126,6 @@ up() {
 }
 
 doctor() {
-  own_stack
   echo "project: $PROJECT  address: $APP  database: $DATABASE  ports: app $APP_PORT, assets $DEV_SERVER_PORT, oidc $OIDC_PORT, postgres $POSTGRES_PORT"
   dc ps --format '{{.Service}} {{.State}} {{.Health}}'
   [[ "$(dc port "$SERVER" "$SERVER_PORT")" == *":$APP_PORT" ]] || die "$APP is not served by $SERVER of $PROJECT (run: verify up)"
@@ -153,7 +161,7 @@ down() {
 }
 
 case "${1:-}" in
-  up|doctor|run|reset|sql|down|start-services) guard ;;
+  up|doctor|run|reset|sql|down|start-services) guard "$1" ;;
   *) die "usage: verify up | doctor | reset | run <steps.mjs> | sql '<query>' | down" ;;
 esac
 command="$1"

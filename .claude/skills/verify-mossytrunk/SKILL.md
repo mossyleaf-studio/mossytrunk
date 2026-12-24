@@ -84,7 +84,7 @@ Every helper is executable and runs from anywhere in the repo:
 | `widths.mjs` | the layout check behind `widths(name)` |
 | `steps/<feature>.mjs` | one journey per feature file, the recipe of its "Driving it with verify" section; `steps/tour.mjs` opens every page and dialog |
 
-With no ticket given, only one verify stack runs at a time: the project name and the ports are fixed, so a second `verify up` drives the same stack. To work next to another reviewer, see "Verify a ticket".
+With no ticket given, only one verify stack runs at a time: the project name and the ports are fixed. `verify up` takes that stack over for your worktree; when it serves another worktree, `run`, `reset`, `sql`, `doctor` and `down` refuse and name both folders. To work next to another reviewer, see "Verify a ticket".
 
 ## Evidence
 
