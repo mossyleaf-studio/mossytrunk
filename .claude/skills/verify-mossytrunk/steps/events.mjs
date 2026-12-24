@@ -131,7 +131,7 @@ export default async ({ page, shot }) => {
     await shot('event-stock-check-after');
     console.log(`proof: stock check ${counted.label}|${counted.expected}|${counted.expected - 1}|1`);
 
-    const banner = page.getByRole('alert').locator('li').first();
+    const banner = page.getByRole('alert').getByRole('row').filter({ has: page.getByRole('button', { name: /Classer l.écart/ }) }).first();
     await banner.waitFor();
     console.log(`proof: dismissing ${(await banner.textContent()).trim()}`);
     await shot('event-discrepancy-before');

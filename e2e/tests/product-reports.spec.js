@@ -16,10 +16,10 @@ test('the product report ranks what sold and opens its decision sheet', async ({
     await expect(palmares.getByRole('heading')).toHaveCount(0);
     await palmares.getByRole('searchbox', { name: 'Rechercher un produit' }).fill(product.name);
     const select = palmares.getByRole('button', { name: `Voir le détail de ${product.displayName}` });
-    const row = palmares.getByRole('row').filter({ has: select });
+    const row = palmares.getByRole('row').filter({ hasText: product.displayName });
     await expect(row).toContainText('15,00');
     await expect(select).toHaveAttribute('aria-pressed', 'false');
-    const cells = await row.locator('span').evaluateAll((spans) => spans.filter((span) => span.children.length === 0 && span.textContent.trim() !== '').map((span) => { const box = span.getBoundingClientRect(); return box.top + box.height / 2; }));
+    const cells = await row.locator('td, button').evaluateAll((parts) => parts.filter((part) => part.textContent.trim() !== '').map((part) => { const box = part.getBoundingClientRect(); return box.top + box.height / 2; }));
     expect(cells.length).toBeGreaterThanOrEqual(3);
     expect(Math.max(...cells) - Math.min(...cells)).toBeLessThan(4);
     await select.click();
