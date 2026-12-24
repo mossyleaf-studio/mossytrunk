@@ -5,7 +5,7 @@ import '@hotwired/turbo';
 import './stimulus_bootstrap.js';
 import './progress-bar.js';
 import { t } from './vue/i18n/index.js';
-import { ApiError } from './vue/composables/http.ts';
+import { ApiError } from './vue/infrastructure/http.ts';
 import { useToast } from './vue/composables/useToast.ts';
 import { capture, startMonitoring } from './vue/monitoring/index.ts';
 import '@fontsource/patua-one/400.css';

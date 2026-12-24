@@ -2,7 +2,7 @@ import { ref, type Ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import { useServiceImporters } from './useServiceImporters.ts';
 
-vi.mock('./useApi.ts', () => ({ useApi: () => ({ load: vi.fn(), post: vi.fn(), put: vi.fn() }) }));
+vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({ load: vi.fn(), post: vi.fn(), put: vi.fn() }) }));
 vi.mock('./useToast.ts', () => ({ useToast: () => ({ success: vi.fn(), warning: vi.fn() }) }));
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 

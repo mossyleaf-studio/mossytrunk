@@ -4,7 +4,7 @@ import { createApp, nextTick, reactive } from 'vue';
 type Counts = Record<string, number | null>;
 
 let workspace: string | undefined;
-vi.mock('./useSession.ts', () => ({ useSession: () => ({ workspace }) }));
+vi.mock('../infrastructure/useSession.ts', () => ({ useSession: () => ({ workspace }) }));
 
 const { useStockCountDraft } = await import('./useStockCountDraft.ts');
 

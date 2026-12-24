@@ -5,7 +5,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import ProductPicker from '../products/ProductPicker.vue';
 import PurchaseLineField from './PurchaseLineField.vue';
-import { lineLabel } from '../../../composables/supplierOrderLines.ts';
+import { lineLabel } from '../../../domain/supplierOrderLines.ts';
 
 const { t } = useI18n();
 

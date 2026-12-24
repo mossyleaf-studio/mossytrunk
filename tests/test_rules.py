@@ -699,10 +699,10 @@ class LocalRulesTest(unittest.TestCase):
 
     def test_a_new_js_file_in_a_converted_folder_is_rejected(self):
         folder = "assets/vue/composables/"
-        self.assertEqual([folder + "new.js"], self.converted([folder + "cents.ts", folder + "new.js"]))
-        self.assertEqual([folder + "new.test.js"], self.converted([folder + "cents.ts", folder + "new.test.js"]))
-        self.assertEqual([], self.converted([folder + "cents.ts", folder + "cents.test.ts"]))
-        self.assertEqual([], self.converted(["assets/vue/presentation/pages/new.js", folder + "cents.ts"]))
+        self.assertEqual([folder + "new.js"], self.converted([folder + "useMoney.ts", folder + "new.js"]))
+        self.assertEqual([folder + "new.test.js"], self.converted([folder + "useMoney.ts", folder + "new.test.js"]))
+        self.assertEqual([], self.converted([folder + "useMoney.ts", folder + "cents.test.ts"]))
+        self.assertEqual([], self.converted(["assets/vue/presentation/pages/new.js", folder + "useMoney.ts"]))
 
     def typed_pages(self, files):
         return [path for path, _, _ in rules_local.PER_REPO["typed-pages"](".", files, {})]

@@ -15,8 +15,8 @@ import { useCommissionWork } from '../../composables/useCommissionWork.ts';
 import { useLateWork } from '../../composables/useLateWork.ts';
 import { agendaOf, usePlanning, useReleaseActions } from '../../composables/usePlanning.ts';
 import { useSaved } from '../../composables/useSaved.ts';
-import type { OverdueItem } from '../../types/lateWork.ts';
-import type { Restock } from '../../types/planning.ts';
+import type { OverdueItem } from '../../domain/lateWork.ts';
+import type { Restock } from '../../domain/planning.ts';
 import { useMutation } from '../../composables/useMutation.ts';
 
 const { planning, loadError, load, cancelRestock, tickRestock } = usePlanning();

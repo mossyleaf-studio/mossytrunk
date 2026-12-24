@@ -13,7 +13,7 @@ import { useCommissionWork } from '../../../composables/useCommissionWork.ts';
 import { formatDate, formatDateSpan, formatDays } from '../../../composables/useDate.ts';
 import { useMutation } from '../../../composables/useMutation.ts';
 import { useSaved } from '../../../composables/useSaved.ts';
-import type { CommissionWork } from '../../../types/commissionWork.ts';
+import type { CommissionWork } from '../../../domain/commissionWork.ts';
 
 const props = defineProps<{ commissionId: string; title: string }>();
 const { t } = useI18n();

@@ -1,7 +1,7 @@
 import { ref } from 'vue';
-import type { ArtistAuthorOverview, ArtistAuthorYear } from '../types/accounting.ts';
-import { isArtistAuthorOverview } from './payloadGuards.ts';
-import { useApi } from './useApi.ts';
+import type { ArtistAuthorOverview, ArtistAuthorYear } from '../domain/accounting.ts';
+import { isArtistAuthorOverview } from '../infrastructure/payloadGuards.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 export function defaultArtistYear(years: ArtistAuthorYear[]) {
     return years.findLast((year) => year.status === 'due' || year.status === 'changed') ?? years[0];

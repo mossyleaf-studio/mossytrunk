@@ -22,8 +22,8 @@ import { useMutation } from '../../composables/useMutation.ts';
 import { leaveAfterSave } from '../../composables/useNavigation.ts';
 import { listUrl } from '../../composables/useQueryState.ts';
 import { useSaved } from '../../composables/useSaved.ts';
-import type { Commission, CommissionPayload } from '../../types/commission.ts';
-import type { CustomerPayload } from '../../types/customer.ts';
+import type { Commission, CommissionPayload } from '../../domain/commission.ts';
+import type { CustomerPayload } from '../../domain/customer.ts';
 
 const { t } = useI18n();
 

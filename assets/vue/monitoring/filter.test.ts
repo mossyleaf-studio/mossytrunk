@@ -1,6 +1,6 @@
 import type { Breadcrumb, ErrorEvent } from '@sentry/vue';
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../composables/http.ts';
+import { ApiError } from '../infrastructure/http.ts';
 import { beforeBreadcrumb, beforeSend } from './filter.ts';
 
 vi.mock('../../progress-bar.js', () => ({ begin: vi.fn(), end: vi.fn() }));

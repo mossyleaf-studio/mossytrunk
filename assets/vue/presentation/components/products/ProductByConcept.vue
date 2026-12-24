@@ -8,9 +8,9 @@ import ProductDesign from './ProductDesign.vue';
 import ProductMovements from './ProductMovements.vue';
 import ProductPriceTable from './ProductPriceTable.vue';
 import ProductSoldTable from './ProductSoldTable.vue';
-import type { SalesChannel } from '../../../types/channel.ts';
-import type { ProductDetail, ProductPriceRow } from '../../../types/product.ts';
-import { mainChannelOf } from '../../../composables/useChannelPrices.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
+import type { ProductDetail, ProductPriceRow } from '../../../domain/product.ts';
+import { mainChannelOf } from '../../../domain/useChannelPrices.ts';
 
 const props = defineProps<{
     detail: ProductDetail;

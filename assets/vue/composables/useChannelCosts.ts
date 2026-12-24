@@ -1,4 +1,4 @@
-import type { ChannelCost } from '../types/channel.ts';
+import type { ChannelCost } from '../domain/channel.ts';
 import { formatCents, formatPercent } from './useMoney.ts';
 
 export const COST_KINDS = { fixed: 'fixed', percent: 'percent' };

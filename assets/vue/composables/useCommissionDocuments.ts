@@ -1,5 +1,5 @@
-import { useApi } from './useApi.ts';
-import type { DocumentKind } from '../types/commission.ts';
+import { useApi } from '../infrastructure/useApi.ts';
+import type { DocumentKind } from '../domain/commission.ts';
 
 export const invoiceNumber = (number: number) => String(number).padStart(4, '0');
 

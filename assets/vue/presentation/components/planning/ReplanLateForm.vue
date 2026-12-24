@@ -11,7 +11,7 @@ import { useFormDirty } from '../../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
 import { useLateWork } from '../../../composables/useLateWork.ts';
 import { ownerUrl } from '../../../composables/usePlanning.ts';
-import type { ReplanItem, ReplanOption, ReplanPreview } from '../../../types/lateWork.ts';
+import type { ReplanItem, ReplanOption, ReplanPreview } from '../../../domain/lateWork.ts';
 
 const props = defineProps<{ releaseIds: string[] }>();
 const emit = defineEmits<{ saved: []; cancel: [] }>();

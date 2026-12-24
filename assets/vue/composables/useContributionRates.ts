@@ -1,6 +1,6 @@
 import { ref } from 'vue';
-import type { ContributionYear } from '../types/accounting.ts';
-import { useApi } from './useApi.ts';
+import type { ContributionYear } from '../domain/accounting.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 const RATES_URL = '/api/accounting/contribution-rates';
 

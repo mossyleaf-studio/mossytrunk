@@ -11,7 +11,7 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormDirty } from '../../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import type { Customer, CustomerKind, CustomerPayload } from '../../../types/customer.ts';
+import type { Customer, CustomerKind, CustomerPayload } from '../../../domain/customer.ts';
 
 const { t } = useI18n();
 

@@ -9,7 +9,7 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormDirty } from '../../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import type { DocumentSettings, DocumentSettingsPayload } from '../../../types/documentSettings.ts';
+import type { DocumentSettings, DocumentSettingsPayload } from '../../../domain/documentSettings.ts';
 
 const props = defineProps<{ settings: DocumentSettings; submit: (payload: DocumentSettingsPayload) => Promise<unknown> }>();
 const emit = defineEmits<{ saved: [] }>();

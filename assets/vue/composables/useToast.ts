@@ -1,5 +1,5 @@
 import { reactive } from 'vue';
-import type { ErrorLink } from './http.ts';
+import type { ErrorLink } from '../infrastructure/http.ts';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 

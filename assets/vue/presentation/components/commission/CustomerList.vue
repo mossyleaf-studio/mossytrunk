@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import DataTable from '../ui/DataTable.vue';
 import IconButton from '../ui/IconButton.vue';
-import type { Customer } from '../../../types/customer.ts';
+import type { Customer } from '../../../domain/customer.ts';
 
 const { t } = useI18n();
 

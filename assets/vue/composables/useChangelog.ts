@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { useApi } from './useApi.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 export interface ReleaseItem {
     scope: string | null;

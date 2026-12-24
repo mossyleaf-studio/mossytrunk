@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createImporter } from './useImport.ts';
 
-vi.mock('./useApi.ts', () => ({ useApi: vi.fn() }));
+vi.mock('../infrastructure/useApi.ts', () => ({ useApi: vi.fn() }));
 vi.mock('./useToast.ts', () => ({ useToast: vi.fn() }));
 vi.mock('../i18n/index.js', () => ({ t: (key: string, value: unknown) => `${key}:${typeof value === 'object' ? (value as { parts: string }).parts : value}` }));
 

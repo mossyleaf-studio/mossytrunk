@@ -1,11 +1,11 @@
 import { t } from '../i18n/index.js';
-import type { Product, ProductFormat } from '../types/product.ts';
-import type { DiscountTarget, RuleAction } from './discountTargets.ts';
-import { prorate } from './cents.ts';
+import type { Product, ProductFormat } from '../domain/product.ts';
+import type { DiscountTarget, RuleAction } from '../domain/discountRule.ts';
+import { prorate } from '../domain/cents.ts';
 import { formatCents, formatPercent, formatSignedCents } from './useMoney.ts';
 import { formatDate, localDay } from './useDate.ts';
-import { hasFormat } from './variantLabel.ts';
-import { sameVariant } from './useVariantStock.ts';
+import { hasFormat } from '../domain/variantLabel.ts';
+import { sameVariant } from '../domain/variantLabel.ts';
 
 type PricedProduct = Pick<Product, 'id' | 'categoryId' | 'collectionId' | 'variants'> & { sellingPrice: number; priceHistory?: { price: number; sinceDay: string; format?: string | null }[]; formats?: ProductFormat[] };
 type PricedTarget = { kind: string; id: string } & Partial<Pick<DiscountTarget, 'variant' | 'collectionId'>>;

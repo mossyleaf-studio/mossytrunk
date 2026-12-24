@@ -6,7 +6,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import SelectionBar from '../ui/SelectionBar.vue';
 import SupplierOrderGroup from './SupplierOrderGroup.vue';
 import SupplierOrderLineRows from './SupplierOrderLineRows.vue';
-import { balanceOf, lineKey, moveLines, moveToNewGroup, removeLine, ungroup } from '../../../composables/supplierOrderGroups.ts';
+import { balanceOf, lineKey, moveLines, moveToNewGroup, removeLine, ungroup } from '../../../domain/supplierOrderGroups.ts';
 
 const { t } = useI18n();
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
-import { toCents } from './cents.ts';
+import { toCents } from '../domain/cents.ts';
 import { useProductFilters } from './useProductFilters.ts';
 
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));

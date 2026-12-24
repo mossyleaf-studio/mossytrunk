@@ -12,7 +12,7 @@ import OrderLinePicker from './OrderLinePicker.vue';
 import { useDraftLines } from '../../../composables/useOrderDraft.ts';
 import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
 import { formatCents } from '../../../composables/useMoney.ts';
-import { priceOn } from '../../../composables/useChannelPrices.ts';
+import { priceOn } from '../../../domain/useChannelPrices.ts';
 import { useFormDirty } from '../../../composables/useFormDirty.ts';
 
 const props = defineProps({

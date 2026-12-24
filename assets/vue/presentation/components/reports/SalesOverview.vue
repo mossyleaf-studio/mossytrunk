@@ -9,7 +9,7 @@ import SalesByCategory from './SalesByCategory.vue';
 import { useKeyFigures } from '../../../composables/useKeyFigures.ts';
 import { formatCents } from '../../../composables/useMoney.ts';
 import { formatDateSpan } from '../../../composables/useDate.ts';
-import type { ProductsAnalysis, ProductsReport } from '../../../types/productReport.ts';
+import type { ProductsAnalysis, ProductsReport } from '../../../domain/productReport.ts';
 
 const props = defineProps<{ report: ProductsReport; sleeping: ProductsAnalysis['totals']['sleepingStock'] }>();
 const { t } = useI18n();

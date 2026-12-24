@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.js';
-import type { ImportReport } from '../types/serviceImport.ts';
-import type { CatalogueImportReport, PublishedCatalogue, PublishedReferences, Service } from '../types/service.ts';
+import type { ImportReport } from '../domain/serviceImport.ts';
+import type { CatalogueImportReport, PublishedCatalogue, PublishedReferences, Service } from '../domain/service.ts';
 
 const CONNECTION_OUTCOMES: Record<string, 'success' | 'error'> = {
     connected: 'success',

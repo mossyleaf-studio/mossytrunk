@@ -1,6 +1,6 @@
-import type { CommissionWork, CommissionWorkPayload, CommissionWorkPreview } from '../types/commissionWork.ts';
+import type { CommissionWork, CommissionWorkPayload, CommissionWorkPreview } from '../domain/commissionWork.ts';
 import type { Ref } from 'vue';
-import { useApi } from './useApi.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 export function plannedDays(days: number, margin: number): number {
     const halves = days * 2;

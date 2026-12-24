@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue';
-import type { AgendaGroup, AgendaItem, CommissionItem, DesignRelease, Planning, Release, ReleaseOwner, Restock, RestockItem, StepItem } from '../types/planning.ts';
-import { useApi } from './useApi.ts';
+import type { AgendaGroup, AgendaItem, CommissionItem, DesignRelease, Planning, Release, ReleaseOwner, Restock, RestockItem, StepItem } from '../domain/planning.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 import { useMutation } from './useMutation.ts';
 import { useSaved } from './useSaved.ts';
 import { useToast } from './useToast.ts';

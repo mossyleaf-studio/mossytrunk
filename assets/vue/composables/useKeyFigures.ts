@@ -1,9 +1,9 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { roundHalfAwayFromZero } from './cents.ts';
-import { ratio, salesChanges } from './salesOverview.ts';
+import { roundHalfAwayFromZero } from '../domain/cents.ts';
+import { ratio, salesChanges } from '../domain/salesOverview.ts';
 import { formatCents, formatPercent, formatSignedCents, formatSignedPoints } from './useMoney.ts';
-import type { ProductsAnalysis, ProductsReport } from '../types/productReport.ts';
+import type { ProductsAnalysis, ProductsReport } from '../domain/productReport.ts';
 
 interface Change {
     value: number;

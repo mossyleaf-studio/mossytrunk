@@ -1,6 +1,6 @@
 import type { Ref } from 'vue';
-import type { OrderCheckItem } from '../types/order.ts';
-import { useApi } from './useApi.ts';
+import type { OrderCheckItem } from '../domain/order.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 export function useOrderCheck(eventId: string) {
     const api = useApi();

@@ -12,7 +12,7 @@ import CustomerList from '../components/commission/CustomerList.vue';
 import { useCustomers } from '../../composables/useCustomers.ts';
 import { useMutation } from '../../composables/useMutation.ts';
 import { useSaved } from '../../composables/useSaved.ts';
-import type { Customer, CustomerPayload } from '../../types/customer.ts';
+import type { Customer, CustomerPayload } from '../../domain/customer.ts';
 
 const { t } = useI18n();
 const { customers, loadError, load, save, remove } = useCustomers();

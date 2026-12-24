@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseCard from '../ui/BaseCard.vue';
-import type { Product, ProductStockItem } from '../../../types/product.ts';
+import type { Product, ProductStockItem } from '../../../domain/product.ts';
 
 const props = defineProps<{ product: Product }>();
 const { t } = useI18n();

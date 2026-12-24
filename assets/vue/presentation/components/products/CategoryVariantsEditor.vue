@@ -9,7 +9,7 @@ import StatusBadge from '../ui/StatusBadge.vue';
 import { useDirtyReport } from '../../../composables/dirtyForms.ts';
 import { holdActive } from '../../../composables/holdFocus.ts';
 import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import { sameVariant } from '../../../composables/useVariantStock.ts';
+import { sameVariant } from '../../../domain/variantLabel.ts';
 
 const props = defineProps({
     rename: { type: Function, required: true },

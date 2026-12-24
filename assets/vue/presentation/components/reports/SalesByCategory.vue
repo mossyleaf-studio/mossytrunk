@@ -3,8 +3,8 @@ import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatPercent } from '../../../composables/useMoney.ts';
-import { ratio } from '../../../composables/salesOverview.ts';
-import type { ProductsReport } from '../../../types/productReport.ts';
+import { ratio } from '../../../domain/salesOverview.ts';
+import type { ProductsReport } from '../../../domain/productReport.ts';
 
 defineProps<{ categories: ProductsReport['categories']; totals: ProductsReport['totals'] }>();
 const { t, n } = useI18n();

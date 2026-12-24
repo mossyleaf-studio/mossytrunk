@@ -1,0 +1,32 @@
+import type { Currency, SupplierOrderPayload } from './supplierOrder.ts';
+import type { PriceGroup } from './supplierOrderGroups.ts';
+import type { SupplierOrderFormLine } from './supplierOrder.ts';
+import { effectivePrices } from './supplierOrderGroups.ts';
+
+export interface SupplierOrderForm {
+    supplierId: string;
+    orderedOn: string;
+    receivedOn: string | null;
+    supplierReference: string;
+    lines: SupplierOrderFormLine[];
+    groups: PriceGroup[];
+    discount: number | null;
+    deliveryFees: number | null;
+    currency: Currency;
+    exchangeRate: number | null;
+}
+
+export function toPayload(form: SupplierOrderForm, { received, discount }: { received: boolean; discount: number }): SupplierOrderPayload {
+    const prices = effectivePrices(form.lines, form.groups);
+    return {
+        supplierId: form.supplierId,
+        orderedOn: form.orderedOn,
+        receivedOn: received ? form.receivedOn : null,
+        supplierReference: form.supplierReference.trim() || null,
+        lines: form.lines.map(({ productId, variant, quantity, received: got, group }, index) => ({ productId, variant, quantity: quantity ?? 0, totalPrice: prices[index] ?? 0, received: received ? got : null, group })),
+        discount,
+        deliveryFees: form.deliveryFees ?? 0,
+        currency: form.currency,
+        exchangeRate: form.currency === 'USD' ? form.exchangeRate ?? 0 : 1,
+    };
+}

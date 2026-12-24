@@ -25,7 +25,7 @@ import StatusBadge from '../components/ui/StatusBadge.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import Notice from '../components/ui/Notice.vue';
 import { formatCents } from '../../composables/useMoney.ts';
-import type { OrderDiscount, OrderLine, OrderSupply } from '../../types/order.ts';
+import type { OrderDiscount, OrderLine, OrderSupply } from '../../domain/order.ts';
 import { useOrder } from '../../composables/useOrders.ts';
 import { useProducts } from '../../composables/useProducts.ts';
 import { manualRulesOn, useDiscountRules } from '../../composables/useDiscountRules.ts';

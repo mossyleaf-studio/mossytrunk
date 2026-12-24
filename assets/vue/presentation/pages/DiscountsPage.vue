@@ -11,7 +11,7 @@ import BaseModal from '../components/ui/BaseModal.vue';
 import LoadFailure from '../components/ui/LoadFailure.vue';
 import DiscountRuleForm from '../components/discounts/DiscountRuleForm.vue';
 import DiscountRuleList from '../components/discounts/DiscountRuleList.vue';
-import type { DiscountRule } from '../../types/discountRule.ts';
+import type { DiscountRule } from '../../domain/discountRule.ts';
 import { useDiscountRules } from '../../composables/useDiscountRules.ts';
 import { useProducts } from '../../composables/useProducts.ts';
 import { useCategories } from '../../composables/useCategories.ts';

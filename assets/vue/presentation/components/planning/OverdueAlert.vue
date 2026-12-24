@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import { ownerUrl } from '../../../composables/usePlanning.ts';
-import type { OverdueItem, OverdueKind } from '../../../types/lateWork.ts';
+import type { OverdueItem, OverdueKind } from '../../../domain/lateWork.ts';
 
 const props = defineProps<{ items: OverdueItem[]; busy: boolean }>();
 const emit = defineEmits<{

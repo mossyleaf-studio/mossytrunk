@@ -1,6 +1,6 @@
 import { computed, type Ref } from 'vue';
-import type { SalesChannel } from '../types/channel.ts';
-import type { OrderSummary } from '../types/order.ts';
+import type { SalesChannel } from '../domain/channel.ts';
+import type { OrderSummary } from '../domain/order.ts';
 import { formatDay, formatNumericDay, formatTime } from './useDate.ts';
 import { queryFlag, queryList, queryText } from './useQueryState.ts';
 import { t } from '../i18n/index.js';

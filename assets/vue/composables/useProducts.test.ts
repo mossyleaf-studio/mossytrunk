@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const api = { post: vi.fn(() => Promise.resolve({})), load: vi.fn(() => Promise.resolve()), peek: vi.fn(() => Promise.resolve({ reference: 'REF-1' })) };
-vi.mock('./useApi.ts', () => ({ useApi: () => api }));
+vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => api }));
 
 const { useProducts } = await import('./useProducts.ts');
-const { useProductDesign } = await import('./useProductDesign.ts');
-const { useReferenceSuggestion } = await import('./useReferenceSuggestion.ts');
+const { useProductDesign } = await import('../infrastructure/useProductDesign.ts');
+const { useReferenceSuggestion } = await import('../infrastructure/useReferenceSuggestion.ts');
 
 describe('designProduct', () => {
     it('creates a design when no design is attached', () => {

@@ -6,7 +6,7 @@ import OrderForm from './OrderForm.vue';
 import { nowForInput } from '../../../composables/useDate.ts';
 
 const query = vi.fn(async () => ({ discounts: [], subtotal: 0, total: 0 }));
-vi.mock('../../../composables/useApi.ts', () => ({ useApi: () => ({ query }) }));
+vi.mock('../../../infrastructure/useApi.ts', () => ({ useApi: () => ({ query }) }));
 vi.mock('./OrderLinePicker.vue', () => ({
     default: defineComponent({
         emits: ['add'],

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
-import type { Design, DesignBoard } from '../types/design.ts';
+import type { Design, DesignBoard } from '../domain/design.ts';
 import { useDesignFilters } from './useDesignFilters.ts';
 
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));

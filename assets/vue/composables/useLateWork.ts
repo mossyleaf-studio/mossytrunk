@@ -1,5 +1,5 @@
-import type { OverdueItem, ReplanChoice, ReplanPreview } from '../types/lateWork.ts';
-import { useApi } from './useApi.ts';
+import type { OverdueItem, ReplanChoice, ReplanPreview } from '../domain/lateWork.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 export function useLateWork() {
     const api = useApi();

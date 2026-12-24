@@ -2,9 +2,9 @@ import { computed, ref, watch } from 'vue';
 import { queryFlag, queryList, queryText } from './useQueryState.ts';
 import { toggleIds } from './useCheckedRange.ts';
 import { normalize } from './useSearch.ts';
-import { holds, partsOf } from './variantLabel.ts';
+import { holds, partsOf } from '../domain/variantLabel.ts';
 import { t } from '../i18n/index.js';
-import type { Product, Category } from '../types/product.ts';
+import type { Product, Category } from '../domain/product.ts';
 
 const MISSING_COST_PARAM = 'purchase-price';
 const STOCK_PARAM = 'stock';

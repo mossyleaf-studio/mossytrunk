@@ -1,5 +1,5 @@
 import { ref, type Ref } from 'vue';
-import type { CatalogueImportReport, Service } from '../types/service.ts';
+import type { CatalogueImportReport, Service } from '../domain/service.ts';
 import { catalogueImportedMessage, cataloguePublishedMessage, catalogueUnprotectedMessage, referencesPublishedMessage } from './connectedServiceMessages.ts';
 import { useToast } from './useToast.ts';
 import type { Importer } from './useServiceImporters.ts';

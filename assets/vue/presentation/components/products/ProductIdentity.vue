@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import StatusBadge from '../ui/StatusBadge.vue';
-import type { Product } from '../../../types/product.ts';
+import type { Product } from '../../../domain/product.ts';
 
 defineProps<{ product: Product }>();
 const { t } = useI18n();

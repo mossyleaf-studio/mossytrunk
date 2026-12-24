@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef } from 'vue';
-import type { Product } from '../types/product.ts';
-import { isProducts } from './payloadGuards.ts';
-import { useApi } from './useApi.ts';
+import type { Product } from '../domain/product.ts';
+import { isProducts } from '../infrastructure/payloadGuards.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 export function useProducts() {
     const api = useApi();

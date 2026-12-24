@@ -1,6 +1,6 @@
 import { computed, shallowRef, watch, type Ref } from 'vue';
-import type { Service } from '../types/service.ts';
-import { useApi } from './useApi.ts';
+import type { Service } from '../domain/service.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 import { createImporter } from './useImport.ts';
 import { useToast } from './useToast.ts';
 

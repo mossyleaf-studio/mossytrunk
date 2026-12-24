@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { useCombinations } from './useCombinations.ts';
-import { holds, hasFormat } from './variantLabel.ts';
+import { holds, hasFormat } from '../domain/variantLabel.ts';
 
 describe('useCombinations', () => {
     it('sells every combination of the formats and the variants, and lets one be unticked', () => {

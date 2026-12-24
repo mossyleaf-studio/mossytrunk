@@ -18,12 +18,12 @@ import VariantsInput from './VariantsInput.vue';
 import { useCombinations } from '../../../composables/useCombinations.ts';
 import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
 import { useCategories } from '../../../composables/useCategories.ts';
-import { useReferenceSuggestion } from '../../../composables/useReferenceSuggestion.ts';
+import { useReferenceSuggestion } from '../../../infrastructure/useReferenceSuggestion.ts';
 import { useSuggestion } from '../../../composables/useSuggestion.ts';
 import { formatCents } from '../../../composables/useMoney.ts';
-import { mainChannelOf, otherChannelsOf } from '../../../composables/useChannelPrices.ts';
-import { hasFormat } from '../../../composables/variantLabel.ts';
-import { sameVariant } from '../../../composables/useVariantStock.ts';
+import { mainChannelOf, otherChannelsOf } from '../../../domain/useChannelPrices.ts';
+import { hasFormat } from '../../../domain/variantLabel.ts';
+import { sameVariant } from '../../../domain/variantLabel.ts';
 import { useFormDirty } from '../../../composables/useFormDirty.ts';
 
 const props = defineProps({

@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
-import { sameVariant } from './useVariantStock.ts';
-import { compose, partsOf, split } from './variantLabel.ts';
+import { sameVariant } from '../domain/variantLabel.ts';
+import { compose, partsOf, split } from '../domain/variantLabel.ts';
 
 const within = (list: string[], label: string): boolean => list.some((other) => sameVariant(other, label));
 

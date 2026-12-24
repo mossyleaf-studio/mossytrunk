@@ -1,4 +1,4 @@
-import type { Planning, Release } from '../types/planning.ts';
+import type { Planning, Release } from '../domain/planning.ts';
 import { addDays, daysBetween } from './useRelativeDay.ts';
 
 const MIN_WEEKS = 6;

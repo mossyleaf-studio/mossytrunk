@@ -1,6 +1,6 @@
 import { computed } from 'vue';
 import { t } from '../i18n/index.js';
-import type { Category } from '../types/product.ts';
+import type { Category } from '../domain/product.ts';
 import { useCategories } from './useCategories.ts';
 
 export const CATEGORY_COLORS = [

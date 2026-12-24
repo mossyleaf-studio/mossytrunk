@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue';
-import type { Design, DesignBoard, Validation } from '../types/design.ts';
-import { useApi } from './useApi.ts';
+import type { Design, DesignBoard, Validation } from '../domain/design.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 type Payload = Record<string, unknown>;
 

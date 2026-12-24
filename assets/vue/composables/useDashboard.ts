@@ -1,6 +1,6 @@
 import { ref } from 'vue';
-import type { Dashboard } from '../types/dashboard.ts';
-import { useApi } from './useApi.ts';
+import type { Dashboard } from '../domain/dashboard.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 import { formatMonth } from './useDate.ts';
 
 export function monthName(month: number): string {

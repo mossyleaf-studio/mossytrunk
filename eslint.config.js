@@ -55,24 +55,24 @@ const formReset = {
     'assets/vue/presentation/components/products/ProductForm.vue': 'follows the kind chosen by the page only while creating, before anything is typed',
 };
 
-const moneyRounding = 'Round money through composables/cents.ts (roundHalfAwayFromZero, toCents, prorate, equally), as PHP does.';
+const moneyRounding = 'Round money through domain/cents.ts (roundHalfAwayFromZero, toCents, prorate, equally), as PHP does.';
 const moneyRoundingGuard = [
     ...['round', 'floor', 'ceil'].map((property) => ({ object: 'Math', property, message: moneyRounding })),
     { property: 'toFixed', message: moneyRounding },
 ];
 
 const nonMoneyRounding = {
-    'assets/vue/composables/cents.ts': 'the one place money is rounded',
+    'assets/vue/domain/cents.ts': 'the one place money is rounded',
     'assets/vue/composables/useRelativeDay.ts': 'whole days between two dates',
     'assets/vue/composables/useDate.ts': 'whole days between two dates',
     'assets/vue/composables/usePagination.ts': 'page count',
     'assets/vue/presentation/components/reports/EventHeat.vue': 'heat level of a rate',
-    'assets/vue/composables/exportPeriods.ts': 'first month of a quarter',
+    'assets/vue/domain/exportPeriods.ts': 'first month of a quarter',
     'assets/vue/presentation/pages/OrderCheckPage.vue': 'progress percentage',
 };
 
 const rawNetwork = {
-    'assets/vue/composables/http.ts': 'the one place requests are sent, with error wrapping and a timeout',
+    'assets/vue/infrastructure/http.ts': 'the one place requests are sent, with error wrapping and a timeout',
 };
 
 const inputLike = '^(input|select|textarea|Base(Select|NumberField|MoneyField|Combobox|DatePicker|DateRangePicker|Checkbox|Switch|TagsInput)|ConditionEditor|TargetRow|ProductPicker|VariantChoice)$';
@@ -82,14 +82,59 @@ const indexKeyedRowGuard = [{
     message: 'A row that holds inputs needs a stable :key (composables/useRowKey.js rowKey), never its v-for index: removing a middle row would leave the local state on the wrong row.',
 }];
 
-const queryStateGuard = { patterns: [{ group: ['**/useQueryState.ts'], message: 'URL state belongs to pages (or a composable they own): pass the value to the component with v-model.' }] };
+const queryStateGuard = { group: ['**/useQueryState.ts'], message: 'URL state belongs to pages (or a composable they own): pass the value to the component with v-model.' };
 
 const queryStateInComponents = {
     'assets/vue/presentation/components/ui/DataTable.vue': 'remembers its own page size and page in the URL for any table it renders',
 };
 
-const networkGlobals = ['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: 'Send requests through useApi (composables/http.ts adds error wrapping and a timeout).' }));
-const storageGlobals = ['localStorage', 'sessionStorage'].map((name) => ({ name, message: 'Read and write browser storage through composables/storage.ts, which keys every entry by workspace.' }));
+export const importExceptions = {
+    'assets/vue/presentation/components/events/OrderRecap.vue': { modules: ['../../../infrastructure/storage.ts'], reason: 'keeps the closed state of the recap itself, until #629' },
+    'assets/vue/presentation/components/layout/AccountMenu.vue': { modules: ['../../../infrastructure/useSession.ts'], reason: 'shows the signed-in user, until a later ticket' },
+    'assets/vue/presentation/pages/SettingsPage.vue': { modules: ['../../infrastructure/useSession.ts'], reason: 'reads the signed-in user, until a later ticket' },
+    'assets/vue/presentation/pages/ProductDetailPage.vue': {
+        modules: ['../../infrastructure/useSession.ts', '../../infrastructure/useProductCrud.ts', '../../infrastructure/useProductDesign.ts', '../../infrastructure/useProductPrices.ts'],
+        reason: 'calls the product endpoints and reads the signed-in user, until #634',
+    },
+    'assets/vue/presentation/pages/ProductsPage.vue': { modules: ['../../infrastructure/useProductBatch.ts', '../../infrastructure/useProductCrud.ts'], reason: 'calls the product endpoints, until #634' },
+    'assets/vue/presentation/pages/ChannelDetailPage.vue': { modules: ['../../infrastructure/useProductBatch.ts'], reason: 'prices products in batch, until #633 or #634' },
+    'assets/vue/presentation/components/products/ProductForm.vue': { modules: ['../../../infrastructure/useReferenceSuggestion.ts'], reason: 'asks for a reference suggestion, until #634' },
+    'assets/vue/presentation/components/purchasing/NewProductModal.vue': { modules: ['../../../infrastructure/useProductCrud.ts'], reason: 'creates a product, until #634' },
+    'assets/vue/presentation/pages/StockCheckPage.vue': { modules: ['../../infrastructure/http.ts'], reason: 'tells an ApiError apart, until #635' },
+    'assets/vue/presentation/pages/StockCheckPage.dom.test.js': { modules: ['../../infrastructure/http.ts'], reason: 'throws the ApiError the page tells apart, until #635' },
+    'assets/vue/infrastructure/http.ts': { modules: ['../../progress-bar.js', '../composables/useNavigation.ts', '../i18n/index.js'], reason: 'drives the progress bar, navigates and translates, until #631' },
+    'assets/vue/infrastructure/responseCache.ts': { modules: ['../i18n/index.js'], reason: 'translates, until #631' },
+    'assets/vue/domain/todoRows.ts': { modules: ['../composables/usePlanning.ts'], reason: 'reads the agenda of the planning, until #637' },
+};
+
+const directions = {
+    presentation: { regex: '/infrastructure(/|$)', message: 'Presentation imports application (composables/), domain/ and i18n/, never infrastructure/.' },
+    application: { regex: '/presentation(/|$)', message: 'Application imports infrastructure/, domain/ and i18n/, never presentation/.' },
+    infrastructure: { regex: '^\\.\\./(?!domain/)', message: 'Infrastructure imports domain/, its own folder and packages only.' },
+    domain: { regex: '^(?!\\./)', message: 'Domain imports domain/ only.' },
+    domainTest: { regex: '^(?!\\./|vitest$|\\.\\./\\.\\./\\.\\./tests/Fixtures/)', message: 'Domain imports domain/ only, and its tests vitest and tests/Fixtures/.' },
+};
+
+const directionOf = (path) => {
+    const folder = path.split('/')[2];
+    if (folder === 'composables') return directions.application;
+    if (folder === 'domain' && path.includes('.test.')) return directions.domainTest;
+    return directions[folder];
+};
+
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const importGuard = (path) => {
+    const allowed = importExceptions[path]?.modules;
+    const { regex, message } = directionOf(path);
+    const patterns = [{ regex: allowed ? `^(?!(?:${allowed.map(escaped).join('|')})$).*?(?:${regex})` : regex, message }];
+    if (path.startsWith('assets/vue/presentation/pages/')) patterns.push({ group: ['**/useImport.ts'], message: 'Pages go through useServiceImporters.' });
+    if (path.startsWith('assets/vue/presentation/components/') && !(path in queryStateInComponents)) patterns.push(queryStateGuard);
+    return { 'no-restricted-imports': ['error', { patterns }] };
+};
+
+const networkGlobals = ['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: 'Send requests through useApi (infrastructure/http.ts adds error wrapping and a timeout).' }));
+const storageGlobals = ['localStorage', 'sessionStorage'].map((name) => ({ name, message: 'Read and write browser storage through infrastructure/storage.ts, which keys every entry by workspace.' }));
 
 const currentTimeGuard = {
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
@@ -101,7 +146,7 @@ const currentTime = {
 };
 
 const rawStorage = {
-    'assets/vue/composables/storage.ts': 'the one place browser storage is read and written, keyed by workspace',
+    'assets/vue/infrastructure/storage.ts': 'the one place browser storage is read and written, keyed by workspace',
 };
 
 export default [
@@ -179,10 +224,6 @@ export default [
         rules: { 'no-restricted-properties': ['error', ...moneyRoundingGuard] },
     },
     {
-        files: ['assets/vue/presentation/pages/**/*.{js,ts,vue}'],
-        rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['**/useImport.ts'], message: 'Pages go through useServiceImporters.' }] }] },
-    },
-    {
         files: ['assets/vue/presentation/components/**/*.vue'],
         rules: { 'vue/no-restricted-syntax': ['error', ...indexKeyedRowGuard] },
     },
@@ -191,18 +232,22 @@ export default [
         rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, formResetGuard, attemptGuard] },
     },
     {
-        files: ['assets/vue/presentation/components/**/*.{js,ts,vue}'],
-        rules: { 'no-restricted-imports': ['error', queryStateGuard] },
-    },
-    {
-        files: ['assets/vue/composables/**/*.{js,ts}'],
+        files: ['assets/vue/{composables,infrastructure}/**/*.{js,ts}'],
         rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, loadFailureGuard, membersGuard] },
     },
     ...Object.keys({ ...unreportedLoad, ...wideComposables }).map((file) => ({
         files: [file],
         rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, ...(file in unreportedLoad ? [] : [loadFailureGuard]), ...(file in wideComposables ? [] : [membersGuard])] },
     })),
-    ...Object.keys(queryStateInComponents).map((file) => ({ files: [file], rules: { 'no-restricted-imports': 'off' } })),
+    ...['presentation/', 'presentation/pages/', 'presentation/components/', 'composables/', 'application/', 'infrastructure/', 'domain/'].map((folder) => ({
+        files: [`assets/vue/${folder}**/*.{js,ts,vue}`],
+        rules: importGuard(`assets/vue/${folder}`),
+    })),
+    {
+        files: ['assets/vue/domain/**/*.test.{js,ts}'],
+        rules: importGuard('assets/vue/domain/x.test.ts'),
+    },
+    ...Object.keys({ ...queryStateInComponents, ...importExceptions }).map((file) => ({ files: [file], rules: importGuard(file) })),
     ...Object.keys(nonMoneyRounding).map((file) => ({ files: [file], rules: { 'no-restricted-properties': 'off' } })),
     ...Object.keys(rawNetwork).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...storageGlobals] } })),
     ...Object.keys(rawStorage).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...networkGlobals] } })),
@@ -210,7 +255,7 @@ export default [
     ...Object.keys(bareAttempt).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, formResetGuard] } })),
     ...Object.keys(currentTime).map((file) => ({ files: [file], rules: { 'no-restricted-syntax': ['error', staleAnswerGuard] } })),
     {
-        files: ['assets/vue/composables/responseCache.ts'],
+        files: ['assets/vue/infrastructure/responseCache.ts'],
         rules: { 'no-restricted-syntax': 'off' },
     },
 ];

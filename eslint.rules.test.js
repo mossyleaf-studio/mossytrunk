@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
+import { importExceptions } from './eslint.config.js';
 
 const lint = async (code, filePath) => {
     const [result] = await new ESLint().lintText(code, { filePath });
@@ -20,7 +22,7 @@ describe('stale answer guard', { timeout: 60000 }, () => {
     });
 
     it('lets responseCache assign its own awaited answers', async () => {
-        const messages = await lint('const target = {};\nasync function go(fresh) { target.value = await fresh(); }\n', 'assets/vue/composables/responseCache.ts');
+        const messages = await lint('const target = {};\nasync function go(fresh) { target.value = await fresh(); }\n', 'assets/vue/infrastructure/responseCache.ts');
 
         expect(messages).toHaveLength(0);
     });
@@ -76,7 +78,7 @@ describe('money rounding guard', { timeout: 60000 }, () => {
         expect(messages).toHaveLength(0);
     });
 
-    it.each(['assets/vue/composables/cents.ts', 'assets/vue/composables/usePagination.ts', 'assets/vue/presentation/pages/OrderCheckPage.vue'])('lets %s round for its own reason', async (filePath) => {
+    it.each(['assets/vue/domain/cents.ts', 'assets/vue/composables/usePagination.ts', 'assets/vue/presentation/pages/OrderCheckPage.vue'])('lets %s round for its own reason', async (filePath) => {
         const code = filePath.endsWith('.vue') ? '<script setup>\nexport const f = (x) => Math.round(x);\n</script>\n' : 'export const f = (x) => Math.round(x);\n';
         const messages = await lintRounding(code, filePath);
 
@@ -103,7 +105,7 @@ describe('raw network guard', { timeout: 60000 }, () => {
     });
 
     it('lets http.ts send requests', async () => {
-        const messages = await lintNetwork('export const f = () => fetch("/a");\n', 'assets/vue/composables/http.ts');
+        const messages = await lintNetwork('export const f = () => fetch("/a");\n', 'assets/vue/infrastructure/http.ts');
 
         expect(messages).toHaveLength(0);
     });
@@ -128,12 +130,12 @@ describe('storage guard', { timeout: 60000 }, () => {
     });
 
     it('lets storage.ts reach the browser storage but not the network', async () => {
-        expect(await lintStorage('export const f = () => localStorage.getItem("a");\n', 'assets/vue/composables/storage.ts')).toHaveLength(0);
-        expect(await lintStorage('export const f = () => fetch("/a");\n', 'assets/vue/composables/storage.ts')).toHaveLength(1);
+        expect(await lintStorage('export const f = () => localStorage.getItem("a");\n', 'assets/vue/infrastructure/storage.ts')).toHaveLength(0);
+        expect(await lintStorage('export const f = () => fetch("/a");\n', 'assets/vue/infrastructure/storage.ts')).toHaveLength(1);
     });
 
     it('keeps refusing storage in http.ts', async () => {
-        expect(await lintStorage('export const f = () => localStorage.getItem("a");\n', 'assets/vue/composables/http.ts')).toHaveLength(1);
+        expect(await lintStorage('export const f = () => localStorage.getItem("a");\n', 'assets/vue/infrastructure/http.ts')).toHaveLength(1);
     });
 });
 
@@ -386,5 +388,98 @@ describe('composable members guard', { timeout: 60000 }, () => {
         const messages = await lint('export function useProductFilters(api, items) { return api.load("/api/x", items); }\n', 'assets/vue/composables/useProductFilters.ts');
 
         expect(messages).toHaveLength(1);
+    });
+});
+
+const restrictedImports = async (code, filePath) => {
+    const [result] = await new ESLint().lintText(code, { filePath });
+    return result.messages.filter((message) => message.ruleId === 'no-restricted-imports').map((message) => message.message);
+};
+
+const source = (path, statement) => {
+    const code = `${statement}\n`;
+    return path.endsWith('.vue') ? `<script setup${path.includes('Typed') ? ' lang="ts"' : ''}>\n${code}</script>\n<template><p /></template>\n` : code;
+};
+
+const forms = (module) => [`import { a } from '${module}';\nexport const f = a;`, `export { a } from '${module}';`, `export * from '${module}';`];
+
+describe('import direction guard', { timeout: 60000 }, () => {
+    it.each([
+        ['assets/vue/presentation/pages/Some.vue', '../../infrastructure/useApi.ts', 'never infrastructure/'],
+        ['assets/vue/presentation/components/ui/Some.js', '../../../infrastructure/storage.ts', 'never infrastructure/'],
+        ['assets/vue/presentation/layouts/Typed.vue', '../../infrastructure/useSession.ts', 'never infrastructure/'],
+        ['assets/vue/presentation/components/ui/DataTable.vue', '../../../infrastructure/storage.ts', 'never infrastructure/'],
+        ['assets/vue/application/some.ts', '../presentation/pages/Some.vue', 'never presentation/'],
+        ['assets/vue/composables/some.ts', '../presentation/components/ui/Some.vue', 'never presentation/'],
+        ['assets/vue/infrastructure/some.ts', '../application/some.ts', 'Infrastructure imports'],
+        ['assets/vue/infrastructure/some.ts', '../composables/useMoney.ts', 'Infrastructure imports'],
+        ['assets/vue/infrastructure/some.ts', '../presentation/pages/Some.vue', 'Infrastructure imports'],
+        ['assets/vue/infrastructure/some.js', '../i18n/index.js', 'Infrastructure imports'],
+        ['assets/vue/infrastructure/some.ts', '../../progress-bar.js', 'Infrastructure imports'],
+        ['assets/vue/domain/some.ts', 'vue', 'Domain imports'],
+        ['assets/vue/domain/some.ts', '../i18n/index.js', 'Domain imports'],
+        ['assets/vue/domain/some.js', '../infrastructure/http.ts', 'Domain imports'],
+        ['assets/vue/domain/some.ts', 'vitest', 'Domain imports'],
+        ['assets/vue/domain/some.test.ts', 'vue', 'Domain imports'],
+    ])('refuses %s importing %s', async (path, module, message) => {
+        for (const statement of forms(module)) {
+            expect(await restrictedImports(source(path, statement), path)).toEqual([expect.stringContaining(message)]);
+        }
+    });
+
+    it.each(['assets/vue/presentation/pages/Some.ts', 'assets/vue/infrastructure/some.ts', 'assets/vue/domain/some.ts'])('refuses a type import in %s', async (path) => {
+        const module = path.includes('presentation') ? '../../infrastructure/useApi.ts' : '../composables/useMoney.ts';
+
+        expect(await restrictedImports(`import type { A } from '${module}';\nexport const f = (a: A) => a;\n`, path)).toHaveLength(1);
+    });
+
+    it.each([
+        ['assets/vue/presentation/pages/Some.js', ['../../composables/useMoney.ts', '../../domain/cents.ts', '../../i18n/index.js']],
+        ['assets/vue/composables/some.ts', ['../infrastructure/useApi.ts', '../domain/cents.ts', '../i18n/index.js']],
+        ['assets/vue/infrastructure/some.ts', ['../domain/cents.ts', './http.ts', 'vue']],
+        ['assets/vue/domain/some.ts', ['./cents.ts']],
+        ['assets/vue/domain/some.test.ts', ['./cents.ts', 'vitest', '../../../tests/Fixtures/some.json']],
+    ])('accepts the allowed imports of %s', async (path, modules) => {
+        for (const module of modules) {
+            expect(await restrictedImports(`export * from '${module}';\n`, path)).toEqual([]);
+        }
+    });
+
+    it('keeps the page and component guards next to the direction', async () => {
+        const both = (folder) => `export * from '${folder}composables/useImport.ts';\nexport * from '${folder}composables/useQueryState.ts';\nexport * from '${folder}infrastructure/http.ts';\n`;
+
+        expect(await restrictedImports(both('../../'), 'assets/vue/presentation/pages/Some.js')).toHaveLength(2);
+        expect(await restrictedImports(both('../../../'), 'assets/vue/presentation/components/ui/Some.js')).toHaveLength(2);
+        expect(await restrictedImports(both('../../../'), 'assets/vue/presentation/components/ui/DataTable.vue.js')).toHaveLength(2);
+        expect(await restrictedImports(source('Some.vue', both('../../')), 'assets/vue/presentation/pages/ProductsPage.vue')).toHaveLength(2);
+    });
+});
+
+describe('import exceptions', { timeout: 60000 }, () => {
+    it.each(Object.entries(importExceptions))('%s still needs exactly its listed imports', async (file, { modules, reason }) => {
+        const unlisted = file.replace(/([^/]+)$/, 'Unlisted$1');
+        const refused = (await restrictedImports(readFileSync(file, 'utf8'), unlisted)).map((message) => message.split("'")[1]);
+
+        expect([...new Set(refused)].sort()).toEqual([...modules].sort());
+        expect(reason).not.toBe('');
+    });
+
+    it.each(Object.keys(importExceptions))('%s may import nothing else in a wrong direction', async (file) => {
+        const module = file.includes('/presentation/') ? '../../infrastructure/useApiHarness.ts' : '../presentation/pages/Some.vue';
+
+        expect(await restrictedImports(source(file, `export * from '${module}';`), file)).toHaveLength(1);
+        expect(await restrictedImports(source(file, importExceptions[file].modules.map((allowed) => `export * from '${allowed}';`).join('\n')), file)).toEqual([]);
+    });
+});
+
+describe('infrastructure composable guards', { timeout: 60000 }, () => {
+    it('refuses a load without a failure ref', async () => {
+        expect(await lint('export const useThing = (api, thing) => api.load("/api/things", thing);\n', 'assets/vue/infrastructure/useThing.js')).toHaveLength(1);
+    });
+
+    it('refuses a composable returning more than 10 members', async () => {
+        const members = Array.from({ length: 11 }, (_, index) => `m${index}`).join(', ');
+
+        expect(await lint(`export const useThing = () => ({ ${members} });\n`, 'assets/vue/infrastructure/useThing.js')).toHaveLength(1);
     });
 });

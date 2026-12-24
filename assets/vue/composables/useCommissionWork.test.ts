@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 const calls: unknown[][] = [];
 const record = (method: string) => (...args: unknown[]) => calls.push([method, ...args]);
-vi.mock('./useApi.ts', () => ({ useApi: () => ({ load: record('load'), query: record('query'), put: record('put'), del: record('del') }) }));
+vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({ load: record('load'), query: record('query'), put: record('put'), del: record('del') }) }));
 
 const { plannedDays, useCommissionWork } = await import('./useCommissionWork.ts');
 

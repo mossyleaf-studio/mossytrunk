@@ -13,7 +13,7 @@ import BaseSwitch from '../components/ui/BaseSwitch.vue';
 import ListToolbar from '../components/ui/ListToolbar.vue';
 import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
-import type { DesignCollection } from '../../types/design.ts';
+import type { DesignCollection } from '../../domain/design.ts';
 import { DESIGN_STATUSES, useDesignFilters } from '../../composables/useDesignFilters.ts';
 import { useDesignBoard } from '../../composables/useDesigns.ts';
 import { firstError } from '../../composables/loadErrors.ts';
