@@ -31,6 +31,7 @@
     transition: color var(--transition), background var(--transition);
 }
 
+.date-picker__clear + .date-picker__trigger { margin-left: 0; }
 .date-picker__trigger:hover { color: var(--color-ink); background: var(--color-bg); }
 
 .date-picker__content {

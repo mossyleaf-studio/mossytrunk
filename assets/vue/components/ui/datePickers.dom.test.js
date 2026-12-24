@@ -19,7 +19,7 @@ const settle = async () => {
 
 const calendar = () => document.querySelector('.date-picker__content');
 
-async function openCalendar(Picker, values, props = {}) {
+function mount(Picker, values, props = {}) {
     const model = reactive(values);
     const listeners = Object.fromEntries(Object.keys(values).map((name) => [`onUpdate:${name}`, (value) => { model[name] = value; }]));
     const host = document.createElement('div');
@@ -27,7 +27,15 @@ async function openCalendar(Picker, values, props = {}) {
     app = createApp({ render: () => h(Picker, { ...props, ...model, ...listeners }) })
         .use(createI18n({ legacy: false, locale: 'fr', messages: { fr: { ui } } }));
     app.mount(host);
-    host.querySelector('button').click();
+    return model;
+}
+
+const button = (label) => document.querySelector(`button[aria-label="${label}"]`);
+const segments = () => [...document.querySelectorAll('.date-picker__segment')];
+
+async function openCalendar(...args) {
+    const model = mount(...args);
+    button('Ouvrir le calendrier').click();
     await settle();
     expect(calendar()).not.toBeNull();
     return model;
@@ -50,6 +58,29 @@ describe('BaseDatePicker', () => {
 
         expect(model.modelValue).toBe(expected);
         expect(calendar()).toBeNull();
+    });
+});
+
+describe('a clearable BaseDatePicker', () => {
+    it.each([['given', '2026-12-10'], ['picked', '']])('empties a date %s and goes back to its first segment', async (_case, initial) => {
+        const model = mount(BaseDatePicker, { modelValue: initial }, { clearable: true });
+        model.modelValue = '2026-12-10';
+        await settle();
+
+        button('Effacer la date').click();
+        await settle();
+
+        expect(model.modelValue).toBe('');
+        expect(segments().every((segment) => 'placeholder' in segment.dataset)).toBe(true);
+        expect(document.activeElement).toBe(segments()[0]);
+        expect(button('Effacer la date')).toBeNull();
+    });
+
+    it.each([['the date is empty', '', { clearable: true }], ['the date is required', '2026-12-10', {}]])('has no cross when %s', async (_case, modelValue, props) => {
+        mount(BaseDatePicker, { modelValue }, props);
+        await settle();
+
+        expect(button('Effacer la date')).toBeNull();
     });
 });
 

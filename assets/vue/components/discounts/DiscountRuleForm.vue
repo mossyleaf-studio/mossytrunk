@@ -134,10 +134,10 @@ useFormDirty(dirty, () => form);
             <FormDisclosure v-model:open="periodOpen" :title="t('discounts.form.period')" :summary="periodSummary">
                 <FormRow>
                     <FormField as="group" optional :label="t('discounts.form.startsOn')" :error="errors.startsOn">
-                        <BaseDatePicker v-model="form.startsOn" :aria-label="t('discounts.form.validFrom')" />
+                        <BaseDatePicker v-model="form.startsOn" clearable :aria-label="t('discounts.form.validFrom')" />
                     </FormField>
                     <FormField as="group" optional :label="t('discounts.form.endsOn')" :error="errors.endsOn">
-                        <BaseDatePicker v-model="form.endsOn" :aria-label="t('discounts.form.validUntil')" />
+                        <BaseDatePicker v-model="form.endsOn" clearable :aria-label="t('discounts.form.validUntil')" />
                     </FormField>
                 </FormRow>
             </FormDisclosure>

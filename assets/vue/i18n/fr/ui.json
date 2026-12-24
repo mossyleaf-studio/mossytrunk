@@ -6,6 +6,7 @@
     },
     "datePicker": {
         "open": "Ouvrir le calendrier",
+        "clear": "Effacer la date",
         "previousMonth": "Mois précédent",
         "nextMonth": "Mois suivant"
     },

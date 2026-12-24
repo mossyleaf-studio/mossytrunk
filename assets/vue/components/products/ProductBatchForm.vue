@@ -104,7 +104,7 @@ useFormDirty(dirty, () => form);
                                 </PopoverPortal>
                             </PopoverRoot>
                         </template>
-                        <BaseDatePicker v-model="form.priceSince" :aria-label="t('products.batch.priceSince')" />
+                        <BaseDatePicker v-model="form.priceSince" clearable :aria-label="t('products.batch.priceSince')" />
                     </FormField>
                 </FormRow>
                 <FormRow :tracks="channelPriceable ? '1 1 1' : '1 1'">
