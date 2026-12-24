@@ -141,8 +141,10 @@ test('a quote is attached, downloaded, replaced and removed', async ({ page }) =
     await page.getByRole('button', { name: 'Nouvelle commission' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle commission' });
     await form.getByRole('button', { name: 'Nouveau client' }).click();
-    await form.getByLabel('Nom du nouveau client').fill(unique('Noa'));
+    const customer = unique('Noa');
+    await form.getByLabel('Nom du nouveau client').fill(customer);
     await form.getByRole('button', { name: 'Créer' }).click();
+    await expect(form.getByRole('combobox', { name: 'Client' })).toContainText(customer);
     await form.getByLabel('Intitulé').fill(title);
     await form.getByLabel('Désignation').fill('Fresque');
     await form.getByRole('spinbutton', { name: 'Prix unitaire' }).pressSequentially('45');
@@ -185,8 +187,10 @@ test('the work of a commission is planned, shown on the planning, ticked and tak
     await page.getByRole('button', { name: 'Nouvelle commission' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle commission' });
     await form.getByRole('button', { name: 'Nouveau client' }).click();
-    await form.getByLabel('Nom du nouveau client').fill(unique('Noa'));
+    const customer = unique('Noa');
+    await form.getByLabel('Nom du nouveau client').fill(customer);
     await form.getByRole('button', { name: 'Créer' }).click();
+    await expect(form.getByRole('combobox', { name: 'Client' })).toContainText(customer);
     await form.getByLabel('Intitulé').fill(title);
     await form.getByLabel('Désignation').fill('Portrait');
     await form.getByRole('spinbutton', { name: 'Prix unitaire' }).pressSequentially('45');
