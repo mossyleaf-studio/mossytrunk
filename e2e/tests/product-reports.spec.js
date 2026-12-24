@@ -468,7 +468,7 @@ for (const width of [390, 1280]) {
 
         for (const view of ['events', 'decisions']) {
             await page.goto(`/reports/products?period=${YEAR}&view=${view}`);
-            const scroller = page.locator('.data-table__scroll--wide');
+            const scroller = page.locator('.product-reports__wide .data-table__scroll--wide');
             const header = scroller.locator('thead tr > :first-child');
             const cell = scroller.locator('tbody tr > :first-child').first();
             await header.evaluate((corner) => corner.scrollIntoView({ block: 'center' }));
@@ -513,11 +513,11 @@ test('a phone table that barely overflows settles on one layout', async ({ page,
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/reports/products?period=${YEAR}&view=events`);
-    await expect(page.locator('.data-table__scroll')).toBeVisible();
+    await expect(page.locator('.product-reports__wide .data-table__scroll')).toBeVisible();
 
     for (let width = 300; width <= 460; width += 8) {
         await page.setViewportSize({ width, height: 844 });
-        const changes = await page.locator('.data-table__scroll').evaluate(async (scroller) => {
+        const changes = await page.locator('.product-reports__wide .data-table__scroll').evaluate(async (scroller) => {
             const frames = async (count) => {
                 for (let i = 0; i < count; i++) await new Promise((done) => requestAnimationFrame(done));
             };
