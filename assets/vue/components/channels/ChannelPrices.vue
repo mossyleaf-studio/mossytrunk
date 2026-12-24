@@ -1,6 +1,7 @@
 <script setup>
 import { Pencil } from '@lucide/vue';
 import { computed } from 'vue';
+import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
@@ -30,7 +31,7 @@ const nameOf = ({ product, format }) => (format ? `${product.displayName} — ${
                 <th scope="col">{{ t('channels.prices.product') }}</th>
                 <th v-if="!channel.main" scope="col" class="data-table__cell--number">{{ t('channels.prices.mainPrice', { main: main.name }) }}</th>
                 <th scope="col" class="data-table__cell--number">{{ t('channels.prices.price', { channel: channel.name }) }}</th>
-                <th scope="col" class="data-table__cell--actions"><span class="visually-hidden">{{ t('channels.prices.actions') }}</span></th>
+                <th scope="col" class="data-table__cell--actions"><VisuallyHidden>{{ t('channels.prices.actions') }}</VisuallyHidden></th>
             </tr>
         </template>
         <template #default="{ rows: page }">

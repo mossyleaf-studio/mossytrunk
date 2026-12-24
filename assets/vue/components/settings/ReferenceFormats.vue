@@ -1,5 +1,6 @@
 <script setup>
 import { Pencil } from '@lucide/vue';
+import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import IconButton from '../ui/IconButton.vue';
@@ -19,7 +20,7 @@ const emit = defineEmits(['edit']);
                 <th>{{ t('settings.references.columns.element') }}</th>
                 <th>{{ t('settings.references.columns.format') }}</th>
                 <th>{{ t('settings.references.example') }}</th>
-                <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('settings.references.columns.actions') }}</span></th>
+                <th class="data-table__cell--actions"><VisuallyHidden>{{ t('settings.references.columns.actions') }}</VisuallyHidden></th>
             </tr>
         </template>
         <template #default="{ rows }">

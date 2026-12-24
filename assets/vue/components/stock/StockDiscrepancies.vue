@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { PackageSearch } from '@lucide/vue';
+import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import Callout from '../ui/Callout.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
@@ -38,7 +39,7 @@ const missedSales = computed(() => open.value.reduce((sum, line) => sum + line.m
                         <th>{{ t('stock.discrepancies.article') }}</th>
                         <th class="data-table__cell--number">{{ t('stock.discrepancies.missing') }}</th>
                         <th>{{ t('stock.discrepancies.checkedOn') }}</th>
-                        <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('stock.discrepancies.actions') }}</span></th>
+                        <th class="data-table__cell--actions"><VisuallyHidden>{{ t('stock.discrepancies.actions') }}</VisuallyHidden></th>
                     </tr>
                 </template>
                 <template #default="{ rows }">

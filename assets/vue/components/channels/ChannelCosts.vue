@@ -1,5 +1,6 @@
 <script setup>
 import { Pencil, Trash2 } from '@lucide/vue';
+import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import DataTable from '../ui/DataTable.vue';
@@ -21,7 +22,7 @@ const { t } = useI18n();
             <tr>
                 <th>{{ t('channels.costs.label') }}</th>
                 <th class="data-table__cell--number">{{ t('channels.costs.amount') }}</th>
-                <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('channels.costs.actions') }}</span></th>
+                <th class="data-table__cell--actions"><VisuallyHidden>{{ t('channels.costs.actions') }}</VisuallyHidden></th>
             </tr>
         </template>
         <template #default="{ rows }">

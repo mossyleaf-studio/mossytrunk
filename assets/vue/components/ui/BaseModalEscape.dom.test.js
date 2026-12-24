@@ -112,4 +112,19 @@ describe('Escape in a BaseModal', () => {
         expect(open.value).toBe(true);
         expect(document.activeElement).toBe(document.querySelector(opener));
     });
+
+    it('closes a list with no option opened by the pointer, and leaves the focus on its field', async () => {
+        const open = await popIn(() => [h('button', { type: 'button', class: 'before' }), h(BaseSelect, { options: [] })]);
+        focus('.before');
+        const field = document.querySelector('.select');
+        field.hasPointerCapture = () => false;
+        await act((element) => element.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, cancelable: true, pointerType: 'mouse' })))(field);
+        expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+
+        await pressEscape();
+
+        expect(document.querySelector('[role="listbox"]')).toBeNull();
+        expect(open.value).toBe(true);
+        expect(document.activeElement).toBe(field);
+    });
 });
