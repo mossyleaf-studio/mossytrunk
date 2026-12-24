@@ -1,12 +1,11 @@
 <script setup>
-import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronRight, TriangleAlert } from '@lucide/vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
-import { readStored, writeStored } from '../../../infrastructure/storage.ts';
+import { useRememberedChoice } from '../../../application/useRememberedChoice.ts';
 
 defineProps({
     groups: { type: Array, required: true },
@@ -15,9 +14,7 @@ defineProps({
 
 const { t } = useI18n();
 
-const STORAGE_KEY = 'mossytrunk.orderRecap.visible';
-const visible = ref(readStored('localStorage', STORAGE_KEY, true));
-watch(visible, (value) => writeStored('localStorage', STORAGE_KEY, value));
+const visible = useRememberedChoice('mossytrunk.orderRecap.visible', true);
 </script>
 
 <template>

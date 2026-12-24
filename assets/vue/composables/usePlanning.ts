@@ -1,9 +1,9 @@
 import { ref, type Ref } from 'vue';
 import type { AgendaGroup, AgendaItem, CommissionItem, DesignRelease, Planning, Release, ReleaseOwner, Restock, RestockItem, StepItem } from '../domain/planning.ts';
 import { useApi } from '../infrastructure/useApi.ts';
-import { useMutation } from './useMutation.ts';
-import { useSaved } from './useSaved.ts';
-import { useToast } from './useToast.ts';
+import { useMutation } from '../application/useMutation.ts';
+import { useSaved } from '../application/useSaved.ts';
+import { useToast } from '../application/useToast.ts';
 import { t } from '../i18n/index.js';
 
 type Payload = Record<string, unknown>;

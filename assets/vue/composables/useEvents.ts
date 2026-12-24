@@ -2,7 +2,7 @@ import { computed, ref } from 'vue';
 import type { EventReport } from '../domain/eventReport.ts';
 import type { EventDetail, EventSummary, SalesTarget } from '../domain/event.ts';
 import type { EventPreparation } from '../domain/planning.ts';
-import { firstError } from './loadErrors.ts';
+import { firstError } from '../application/loadErrors.ts';
 import { useApi } from '../infrastructure/useApi.ts';
 
 type Payload = Record<string, unknown>;

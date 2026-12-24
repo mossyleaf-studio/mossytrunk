@@ -7,8 +7,8 @@ import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import ListToolbar from '../ui/ListToolbar.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatCents, formatRatio } from '../../../composables/useMoney.ts';
-import { normalize } from '../../../composables/useSearch.ts';
+import { formatCents, formatRatio } from '../../../i18n/useMoney.ts';
+import { normalize } from '../../composables/useSearch.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },

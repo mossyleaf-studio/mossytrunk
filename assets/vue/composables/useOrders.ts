@@ -4,7 +4,7 @@ import type { Order, OrderSummary, PlacedOrder } from '../domain/order.ts';
 import type { SalesChannel } from '../domain/channel.ts';
 import { isOrder, isOrderSummaries } from '../infrastructure/payloadGuards.ts';
 import { useApi } from '../infrastructure/useApi.ts';
-import { queryText } from './useQueryState.ts';
+import { queryText } from '../application/useQueryState.ts';
 
 type Payload = Record<string, unknown>;
 

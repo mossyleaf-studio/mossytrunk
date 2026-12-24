@@ -10,8 +10,8 @@ import FormField from '../ui/FormField.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import VariantPicker from '../products/VariantPicker.vue';
-import { useFormFrom } from '../../../composables/useFormFrom.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormFrom } from '../../composables/useFormFrom.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useCategories } from '../../../composables/useCategories.ts';
 
 const props = defineProps({

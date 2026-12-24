@@ -1,7 +1,7 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
 import { Check } from '@lucide/vue';
-import { formatWholeCents } from '../../../composables/useMoney.ts';
+import { formatWholeCents } from '../../../i18n/useMoney.ts';
 import { periodLabel, periodShortLabel, periodStatusLabel } from '../../../composables/useAccounting.ts';
 
 defineProps({

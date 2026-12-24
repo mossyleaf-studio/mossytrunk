@@ -24,19 +24,19 @@ import PaymentMethod from '../components/orders/PaymentMethod.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import Notice from '../components/ui/Notice.vue';
-import { formatCents } from '../../composables/useMoney.ts';
+import { formatCents } from '../../i18n/useMoney.ts';
 import type { OrderDiscount, OrderLine, OrderSupply } from '../../domain/order.ts';
 import { useOrder } from '../../composables/useOrders.ts';
 import { useProducts } from '../../composables/useProducts.ts';
 import { manualRulesOn, useDiscountRules } from '../../composables/useDiscountRules.ts';
 import { useSalesChannels } from '../../composables/useSalesChannels.ts';
-import { useModalTarget } from '../../composables/useModalTarget.ts';
-import { useMutation } from '../../composables/useMutation.ts';
-import { useSaved } from '../../composables/useSaved.ts';
-import { formatDate, formatDateTime } from '../../composables/useDate.ts';
-import { leaveAfterSave } from '../../composables/useNavigation.ts';
-import { firstError } from '../../composables/loadErrors.ts';
-import { listUrl } from '../../composables/useQueryState.ts';
+import { useModalTarget } from '../composables/useModalTarget.ts';
+import { useMutation } from '../../application/useMutation.ts';
+import { useSaved } from '../../application/useSaved.ts';
+import { formatDate, formatDateTime } from '../../i18n/useDate.ts';
+import { leaveAfterSave } from '../../application/useNavigation.ts';
+import { firstError } from '../../application/loadErrors.ts';
+import { listUrl } from '../../application/useQueryState.ts';
 
 const props = defineProps<{ orderId: string }>();
 

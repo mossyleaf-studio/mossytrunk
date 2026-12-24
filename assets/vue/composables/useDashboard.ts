@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import type { Dashboard } from '../domain/dashboard.ts';
 import { useApi } from '../infrastructure/useApi.ts';
-import { formatMonth } from './useDate.ts';
+import { formatMonth } from '../i18n/useDate.ts';
 
 export function monthName(month: number): string {
     return formatMonth(`2000-${String(month).padStart(2, '0')}`);

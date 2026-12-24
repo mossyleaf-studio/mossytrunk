@@ -6,9 +6,9 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import FieldError from '../ui/FieldError.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { useDirtyReport } from '../../../composables/dirtyForms.ts';
-import { holdActive } from '../../../composables/holdFocus.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useDirtyReport } from '../../../application/dirtyForms.ts';
+import { holdActive } from '../../composables/holdFocus.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
 
 const props = defineProps({

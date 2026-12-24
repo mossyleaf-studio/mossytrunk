@@ -111,8 +111,8 @@ class LocalRulesTest(unittest.TestCase):
     def test_a_page_shows_its_success_toast_through_use_mutation(self):
         self.assertEqual(1, len(self.scan("toast-outside-mutation", "assets/vue/presentation/pages/ProductsPage.vue", "    toast.success(t('x'));\n")))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/presentation/pages/ProductsPage.vue", "    const archive = useMutation(archiveProduct, t('x'));\n"))
-        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useMutation.ts", "    if (message) toast.success(message);\n"))
-        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useSaved.ts", "        toast.success(message);\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/application/useMutation.ts", "    if (message) toast.success(message);\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/application/useSaved.ts", "        toast.success(message);\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/presentation/pages/ProductsPage.vue", "    await done(t('x'));\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/presentation/pages/ProductsPage.vue", "    await run(() => archive(id), t('x'));\n"))
 
@@ -698,11 +698,11 @@ class LocalRulesTest(unittest.TestCase):
         return [path for path, _, _ in rules_local.PER_REPO["converted-folder"](".", files, {})]
 
     def test_a_new_js_file_in_a_converted_folder_is_rejected(self):
-        folder = "assets/vue/composables/"
-        self.assertEqual([folder + "new.js"], self.converted([folder + "useMoney.ts", folder + "new.js"]))
-        self.assertEqual([folder + "new.test.js"], self.converted([folder + "useMoney.ts", folder + "new.test.js"]))
-        self.assertEqual([], self.converted([folder + "useMoney.ts", folder + "cents.test.ts"]))
-        self.assertEqual([], self.converted(["assets/vue/presentation/pages/new.js", folder + "useMoney.ts"]))
+        for folder in ["assets/vue/%s/" % name for name in ("application", "composables", "presentation/composables", "i18n")]:
+            self.assertEqual([folder + "new.js"], self.converted([folder + "useThing.ts", folder + "new.js"]))
+            self.assertEqual([folder + "new.test.js"], self.converted([folder + "useThing.ts", folder + "new.test.js"]))
+            self.assertEqual([], self.converted([folder + "useThing.ts", folder + "cents.test.ts"]))
+        self.assertEqual([], self.converted(["assets/vue/presentation/pages/new.js", "assets/vue/i18n/useMoney.ts"]))
 
     def typed_pages(self, files):
         return [path for path, _, _ in rules_local.PER_REPO["typed-pages"](".", files, {})]
@@ -1195,7 +1195,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.repo("restricted", [("assets/vue/presentation/pages/StockCheckPage.vue", code)], config)))
         self.assertEqual(1, len(self.repo("restricted", [("assets/vue/presentation/components/stock/Form.vue", "busy.value = false;\n")], config)))
         self.assertEqual([], self.repo("restricted", [("assets/vue/presentation/pages/OrderCheckPage.vue", code)], config))
-        self.assertEqual([], self.repo("restricted", [("assets/vue/composables/useFormSubmit.ts", code)], config))
+        self.assertEqual([], self.repo("restricted", [("assets/vue/presentation/composables/useFormSubmit.ts", code)], config))
         self.assertEqual([], self.repo("restricted", [("assets/vue/presentation/pages/StockCheckPage.vue", "const { run, busy } = useMutation();\n")], config))
 
     def test_a_sort_comparing_one_key_must_break_ties(self):

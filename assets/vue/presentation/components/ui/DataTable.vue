@@ -3,8 +3,8 @@ import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue
 import { useI18n } from 'vue-i18n';
 import LoadFailure from './LoadFailure.vue';
 import TablePagination from './TablePagination.vue';
-import { PAGE_SIZES, usePagination } from '../../../composables/usePagination.ts';
-import { queryNumber } from '../../../composables/useQueryState.ts';
+import { PAGE_SIZES, usePagination } from '../../composables/usePagination.ts';
+import { queryNumber } from '../../../application/useQueryState.ts';
 
 const props = withDefaults(defineProps<{
     items: Row[];

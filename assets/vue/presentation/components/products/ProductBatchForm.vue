@@ -19,10 +19,10 @@ import PriceFormatSelect from './PriceFormatSelect.vue';
 import VariantPicker from './VariantPicker.vue';
 import VariantsInput from './VariantsInput.vue';
 import { NO_FORMAT, UNCHANGED, channelPriceChangePayload, emptyChannelPriceChange, mainChannelOf } from '../../../domain/useChannelPrices.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useCategories } from '../../../composables/useCategories.ts';
 import { holds, partsOf } from '../../../domain/variantLabel.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     count: { type: Number, required: true },

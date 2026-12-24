@@ -360,7 +360,11 @@
     "mockedErrors": {
         "e2e/tests/products.spec.js": 1
     },
-    "formDirty": {
+    "jsInConvertedFolder": {
+    "assets/vue/i18n/index.js": "builds the vue-i18n instance: converted by #621",
+    "assets/vue/i18n/locale.js": "reads the language of the page: converted by #621"
+  },
+  "formDirty": {
         "assets/vue/presentation/components/layout/AccountMenu.vue": "the sign-out form: one hidden token, nothing to type"
     },
     "plainList": {

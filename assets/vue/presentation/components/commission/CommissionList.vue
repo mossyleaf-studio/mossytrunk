@@ -5,7 +5,7 @@ import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import PaymentBadge from './PaymentBadge.vue';
-import { formatDate } from '../../../composables/useDate.ts';
+import { formatDate } from '../../../i18n/useDate.ts';
 import type { CommissionSummary } from '../../../domain/commission.ts';
 
 const { t } = useI18n();

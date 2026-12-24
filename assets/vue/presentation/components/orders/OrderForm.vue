@@ -21,9 +21,9 @@ import OrderDraftLines from './OrderDraftLines.vue';
 import OrderLinePicker from './OrderLinePicker.vue';
 import OrderTotals from './OrderTotals.vue';
 import { useOrderDraft } from '../../../composables/useOrderDraft.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { manualRulesOn } from '../../../composables/useDiscountRules.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = withDefaults(defineProps<{
     products: Product[];

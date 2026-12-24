@@ -3,7 +3,7 @@ import { computed, nextTick, watch } from 'vue';
 import { X } from '@lucide/vue';
 import { TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText, TagsInputRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { useDirtyReport } from '../../../composables/dirtyForms.ts';
+import { useDirtyReport } from '../../../application/dirtyForms.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
 
 defineProps({

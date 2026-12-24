@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import Callout from '../ui/Callout.vue';
 import BaseModal from '../ui/BaseModal.vue';
-import { useMutation } from '../../../composables/useMutation.ts';
-import { useToast } from '../../../composables/useToast.ts';
+import { useMutation } from '../../../application/useMutation.ts';
+import { useToast } from '../../../application/useToast.ts';
 import type { DocumentKind } from '../../../domain/commission.ts';
 import type { TemplatePreview } from '../../../domain/documentSettings.ts';
 

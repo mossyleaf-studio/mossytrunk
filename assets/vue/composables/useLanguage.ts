@@ -1,5 +1,5 @@
 import { useApi } from '../infrastructure/useApi.ts';
-import { visit } from './useNavigation.ts';
+import { visit } from '../application/useNavigation.ts';
 import { useSession } from '../infrastructure/useSession.ts';
 
 const ONE_YEAR = 60 * 60 * 24 * 365;

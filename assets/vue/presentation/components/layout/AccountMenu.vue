@@ -14,7 +14,7 @@ import {
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { LANGUAGES, currentLanguage } from '../../../i18n/locale.js';
-import { initials } from '../../../composables/initials.ts';
+import { initials } from '../../composables/initials.ts';
 import { useLanguage } from '../../../composables/useLanguage.ts';
 import { useSession } from '../../../infrastructure/useSession.ts';
 

@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatCents } from '../../../composables/useMoney.ts';
+import { formatCents } from '../../../i18n/useMoney.ts';
 import { priceOn } from '../../../domain/useChannelPrices.ts';
 import { MAX_QUANTITY } from '../../../composables/useOrderDraft.ts';
 

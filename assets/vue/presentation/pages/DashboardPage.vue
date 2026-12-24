@@ -13,11 +13,11 @@ import TodoCard from '../components/dashboard/TodoCard.vue';
 import ResultBars from '../components/reporting/ResultBars.vue';
 import ResultReceipt from '../components/reporting/ResultReceipt.vue';
 import { monthName, useDashboard } from '../../composables/useDashboard.ts';
-import { resultGroups } from '../../composables/useResultLines.ts';
-import { useCategoryColors } from '../../composables/useCategoryColor.ts';
-import { formatDate } from '../../composables/useDate.ts';
-import { formatContributionRate } from '../../composables/useMoney.ts';
-import { firstError } from '../../composables/loadErrors.ts';
+import { resultGroups } from '../composables/useResultLines.ts';
+import { useCategoryColors } from '../composables/useCategoryColor.ts';
+import { formatDate } from '../../i18n/useDate.ts';
+import { formatContributionRate } from '../../i18n/useMoney.ts';
+import { firstError } from '../../application/loadErrors.ts';
 import { usePlanning } from '../../composables/usePlanning.ts';
 
 const { t } = useI18n();

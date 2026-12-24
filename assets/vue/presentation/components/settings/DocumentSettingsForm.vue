@@ -7,8 +7,8 @@ import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import type { DocumentSettings, DocumentSettingsPayload } from '../../../domain/documentSettings.ts';
 
 const props = defineProps<{ settings: DocumentSettings; submit: (payload: DocumentSettingsPayload) => Promise<unknown> }>();

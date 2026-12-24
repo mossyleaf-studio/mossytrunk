@@ -5,9 +5,9 @@ import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { formatDate } from '../../../composables/useDate.ts';
+import { formatDate } from '../../../i18n/useDate.ts';
 import { SUPPLIER_ORDER_STATUSES } from '../../../composables/useSupplierOrders.ts';
-import { unbroken } from '../../../composables/unbroken.ts';
+import { unbroken } from '../../composables/unbroken.ts';
 
 const { t } = useI18n();
 

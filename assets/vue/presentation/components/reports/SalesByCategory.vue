@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatPercent } from '../../../composables/useMoney.ts';
+import { formatPercent } from '../../../i18n/useMoney.ts';
 import { ratio } from '../../../domain/salesOverview.ts';
 import type { ProductsReport } from '../../../domain/productReport.ts';
 

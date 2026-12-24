@@ -12,10 +12,10 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatDate } from '../../../composables/useDate.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import { formatSignedCents } from '../../../composables/useMoney.ts';
+import { formatDate } from '../../../i18n/useDate.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { formatSignedCents } from '../../../i18n/useMoney.ts';
 
 const props = defineProps({
     history: { type: Array, required: true },

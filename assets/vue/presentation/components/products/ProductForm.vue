@@ -15,16 +15,16 @@ import FormSection from '../ui/FormSection.vue';
 import CategorySelect from './CategorySelect.vue';
 import VariantPicker from './VariantPicker.vue';
 import VariantsInput from './VariantsInput.vue';
-import { useCombinations } from '../../../composables/useCombinations.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useCombinations } from '../../../application/useCombinations.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useCategories } from '../../../composables/useCategories.ts';
 import { useReferenceSuggestion } from '../../../infrastructure/useReferenceSuggestion.ts';
-import { useSuggestion } from '../../../composables/useSuggestion.ts';
-import { formatCents } from '../../../composables/useMoney.ts';
+import { useSuggestion } from '../../../application/useSuggestion.ts';
+import { formatCents } from '../../../i18n/useMoney.ts';
 import { mainChannelOf, otherChannelsOf } from '../../../domain/useChannelPrices.ts';
 import { hasFormat } from '../../../domain/variantLabel.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     product: { type: Object, default: null },

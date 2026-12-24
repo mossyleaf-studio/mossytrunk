@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseSelect from '../ui/BaseSelect.vue';
-import { DESIGN_SCOPES } from '../../../composables/useDesignFilters.ts';
+import { DESIGN_SCOPES } from '../../composables/useDesignFilters.ts';
 
 const props = defineProps({
     shelves: { type: Array, required: true },

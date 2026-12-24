@@ -1,12 +1,12 @@
 import './leave-guard.js';
-import { installCommitBeforeClick } from './vue/composables/commitBeforeClick.ts';
+import { installCommitBeforeClick } from './vue/presentation/composables/commitBeforeClick.ts';
 import { registerVueControllerComponents } from '@symfony/ux-vue';
 import '@hotwired/turbo';
 import './stimulus_bootstrap.js';
 import './progress-bar.js';
 import { t } from './vue/i18n/index.js';
 import { ApiError } from './vue/infrastructure/http.ts';
-import { useToast } from './vue/composables/useToast.ts';
+import { useToast } from './vue/application/useToast.ts';
 import { capture, startMonitoring } from './vue/monitoring/index.ts';
 import '@fontsource/patua-one/400.css';
 import '@fontsource-variable/inter/wght.css';

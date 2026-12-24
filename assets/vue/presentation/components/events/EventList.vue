@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatDateSpan, fromToday } from '../../../composables/useDate.ts';
+import { formatDateSpan, fromToday } from '../../../i18n/useDate.ts';
 
 defineProps({
     events: { type: Array, required: true },

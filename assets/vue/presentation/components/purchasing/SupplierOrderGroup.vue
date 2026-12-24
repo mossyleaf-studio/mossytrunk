@@ -4,7 +4,7 @@ import { Ungroup } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import IconButton from '../ui/IconButton.vue';
-import { formatCents } from '../../../composables/useMoney.ts';
+import { formatCents } from '../../../i18n/useMoney.ts';
 
 const { t } = useI18n();
 

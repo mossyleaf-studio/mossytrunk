@@ -1,6 +1,6 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
-import { classTone } from '../../../composables/useProductAnalysis.ts';
+import { classTone } from '../../composables/useProductAnalysis.ts';
 
 defineProps({
     abcClass: { type: String, required: true },

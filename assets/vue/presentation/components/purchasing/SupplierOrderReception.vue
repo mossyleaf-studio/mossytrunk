@@ -11,7 +11,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import QuantityGap from '../ui/QuantityGap.vue';
 import ReceptionCount from './ReceptionCount.vue';
 import { inEuros, prorate } from '../../../domain/cents.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const { t } = useI18n();
 

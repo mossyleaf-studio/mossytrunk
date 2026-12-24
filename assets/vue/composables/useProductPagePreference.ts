@@ -1,5 +1,5 @@
 import { useApi } from '../infrastructure/useApi.ts';
-import { forgetVisitedPages } from './useNavigation.ts';
+import { forgetVisitedPages } from '../application/useNavigation.ts';
 import { updateSession, useSession } from '../infrastructure/useSession.ts';
 
 export function useProductPagePreference() {

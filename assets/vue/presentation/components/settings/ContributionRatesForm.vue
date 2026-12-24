@@ -6,8 +6,8 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import { toBasisPoints } from '../../../domain/cents.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import type { ContributionYear } from '../../../domain/accounting.ts';
 
 const props = defineProps<{ years: ContributionYear[]; submit: (years: ContributionYear[]) => Promise<unknown> }>();

@@ -11,7 +11,7 @@ import StatusBadge from '../ui/StatusBadge.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
 import { targetColor, targetLabel } from '../../../composables/discountTargets.ts';
 import { describeAction, describePeriod, describeRange, pricingDay, regularPrice, savingOn } from '../../../composables/useRulePrice.ts';
-import { formatDate } from '../../../composables/useDate.ts';
+import { formatDate } from '../../../i18n/useDate.ts';
 
 const props = defineProps({
     rules: { type: Array, required: true },

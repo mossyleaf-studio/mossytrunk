@@ -3,7 +3,7 @@ import { createI18n } from 'vue-i18n';
 import { TooltipProvider } from 'reka-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import OrderForm from './OrderForm.vue';
-import { nowForInput } from '../../../composables/useDate.ts';
+import { nowForInput } from '../../../domain/days.ts';
 
 const query = vi.fn(async () => ({ discounts: [], subtotal: 0, total: 0 }));
 vi.mock('../../../infrastructure/useApi.ts', () => ({ useApi: () => ({ query }) }));

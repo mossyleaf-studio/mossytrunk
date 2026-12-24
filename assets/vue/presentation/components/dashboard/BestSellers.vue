@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CategoryMark from '../ui/CategoryMark.vue';
-import { formatCents } from '../../../composables/useMoney.ts';
+import { formatCents } from '../../../i18n/useMoney.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },

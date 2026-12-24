@@ -15,17 +15,17 @@ import MergeSupplierOrderForm from '../components/purchasing/MergeSupplierOrderF
 import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderReception from '../components/purchasing/SupplierOrderReception.vue';
 import type { SupplierOrder, SupplierOrderPayload } from '../../domain/supplierOrder.ts';
-import { formatDate, formatDateTime } from '../../composables/useDate.ts';
-import { formatCents, formatRate } from '../../composables/useMoney.ts';
-import { leaveAfterSave } from '../../composables/useNavigation.ts';
-import { firstError } from '../../composables/loadErrors.ts';
-import { listUrl } from '../../composables/useQueryState.ts';
+import { formatDate, formatDateTime } from '../../i18n/useDate.ts';
+import { formatCents, formatRate } from '../../i18n/useMoney.ts';
+import { leaveAfterSave } from '../../application/useNavigation.ts';
+import { firstError } from '../../application/loadErrors.ts';
+import { listUrl } from '../../application/useQueryState.ts';
 import { useProducts } from '../../composables/useProducts.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { SUPPLIER_ORDER_STATUSES, useSupplierOrders } from '../../composables/useSupplierOrders.ts';
 import { useSuppliers } from '../../composables/useSuppliers.ts';
-import { useSaved } from '../../composables/useSaved.ts';
-import { useMutation } from '../../composables/useMutation.ts';
+import { useSaved } from '../../application/useSaved.ts';
+import { useMutation } from '../../application/useMutation.ts';
 
 const { t } = useI18n();
 

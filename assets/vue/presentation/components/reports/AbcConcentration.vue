@@ -6,8 +6,8 @@ import BaseCard from '../ui/BaseCard.vue';
 import ChartTip from '../ui/ChartTip.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
-import { CLASSES, classTone } from '../../../composables/useProductAnalysis.ts';
-import { formatCents, formatPercent, formatRatio } from '../../../composables/useMoney.ts';
+import { CLASSES, classTone } from '../../composables/useProductAnalysis.ts';
+import { formatCents, formatPercent, formatRatio } from '../../../i18n/useMoney.ts';
 
 const props = defineProps({
     analysis: { type: Object, required: true },

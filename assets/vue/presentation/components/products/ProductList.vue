@@ -13,12 +13,12 @@ import SortableHeader from '../ui/SortableHeader.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import StockBadge from './StockBadge.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
-import { useCheckedRange } from '../../../composables/useCheckedRange.ts';
-import { useSort } from '../../../composables/useSort.ts';
-import { localDay } from '../../../composables/useDate.ts';
+import { useCheckedRange } from '../../composables/useCheckedRange.ts';
+import { useSort } from '../../composables/useSort.ts';
+import { localDay } from '../../../domain/days.ts';
 import { variantStock } from '../../../domain/useVariantStock.ts';
 import { mainChannelOf, severalPrices } from '../../../domain/useChannelPrices.ts';
-import { formatCents } from '../../../composables/useMoney.ts';
+import { formatCents } from '../../../i18n/useMoney.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },
