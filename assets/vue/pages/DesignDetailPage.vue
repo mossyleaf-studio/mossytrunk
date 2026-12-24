@@ -39,8 +39,8 @@ async function createCollection(name: string) {
     return created;
 }
 const failure = firstError(designError, boardError, releaseError);
-const releases = useReleaseActions({ reload: loadRelease });
-const { run } = useMutation({ reload: () => load() });
+const { run, busy } = useMutation({ reload: () => load() });
+const releases = useReleaseActions({ reload: loadRelease, busy });
 const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const editOpen = ref(false);

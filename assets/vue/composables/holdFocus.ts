@@ -80,9 +80,9 @@ export function holdActive() {
 }
 
 export const vKeepFocus = {
-    beforeUnmount(root: HTMLElement) {
+    beforeUnmount(root: HTMLElement, binding?: { value?: boolean }) {
         const active = document.activeElement;
-        if (active instanceof HTMLElement && root.contains(active)) {
+        if (binding?.value !== false && active instanceof HTMLElement && root.contains(active)) {
             const restore = holdFocus(active);
             void nextTick(restore);
         }

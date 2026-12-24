@@ -9,6 +9,7 @@ defineProps({
     loading: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     href: { type: String, default: null },
+    keepFocus: { type: Boolean, default: true },
 });
 </script>
 
@@ -16,7 +17,7 @@ defineProps({
     <a v-if="href" :href="href" :class="['button', `button--${variant}`]"><Trash2 v-if="variant === 'delete'" size="1rem" aria-hidden="true" /><slot /></a>
     <button
         v-else
-        v-keep-focus
+        v-keep-focus="keepFocus"
         :type="type"
         :class="['button', `button--${variant}`, { 'button--loading': loading }]"
         :aria-disabled="disabled || loading || undefined"

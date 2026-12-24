@@ -40,7 +40,7 @@ onMounted(load);
 <template>
     <BaseCard :title="t('planning.commission.heading')">
         <template v-if="work" #actions>
-            <BaseButton variant="secondary" @click="open = true">{{ t(work.plan ? 'planning.commission.edit' : 'planning.commission.plan') }}</BaseButton>
+            <BaseButton variant="secondary" :keep-focus="false" @click="open = true">{{ t(work.plan ? 'planning.commission.edit' : 'planning.commission.plan') }}</BaseButton>
         </template>
         <LoadFailure v-if="loadError" :error="loadError" @retry="load" />
         <div v-else-if="work?.plan" class="commission-work">

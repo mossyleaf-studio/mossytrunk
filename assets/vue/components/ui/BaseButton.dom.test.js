@@ -42,6 +42,19 @@ describe('a button its own action removes', () => {
     });
 });
 
+describe('a button that opts out of keeping focus', () => {
+    it('leaves focus on the page when it is replaced, so the focus check reports it', async () => {
+        const replaced = ref(false);
+        mount(() => h(BaseButton, { key: replaced.value ? 'edit' : 'plan', keepFocus: false }, () => 'Planifier'));
+        document.querySelector('button').focus();
+
+        replaced.value = true;
+        await new Promise((resolve) => setTimeout(resolve));
+
+        expect(document.activeElement).toBe(document.body);
+    });
+});
+
 describe('BaseCheckbox', () => {
     it('announces itself unavailable and ignores the tick while a save runs', async () => {
         const tick = vi.fn();
