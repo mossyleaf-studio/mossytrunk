@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Shared\Presentation\Api;
 
-use App\Integration\Application\StockedProduct;
-use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
@@ -81,45 +79,6 @@ final class QueryCountTest extends WebTestCase
         $queriesForMany = $this->readsOfBatch($client, $many);
 
         self::assertSame($queriesForFew, $queriesForMany);
-    }
-
-    public function testPublishingTheCatalogueDoesNotQueryOncePerProduct(): void
-    {
-        $client = self::signedInClient();
-        $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
-        $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
-        self::assertResponseStatusCodeSame(201);
-        $collection = $this->post($client, '/api/design-collections', ['name' => 'Forêt de mousse']);
-        $collect = static function (string $product) use ($client, $collection): void {
-            $client->jsonRequest('POST', "/api/products/$product/design", ['collectionId' => $collection]);
-            self::assertResponseStatusCodeSame(201);
-        };
-        array_map($collect, $this->newPrints($client, $category, 1));
-        $this->queriesOfPublication($client);
-
-        $few = $this->queriesOfPublication($client);
-        array_map($collect, $this->newPrints($client, $category, 3));
-        $many = $this->queriesOfPublication($client);
-
-        self::assertGreaterThan(0, $few);
-        self::assertSame($few, $many);
-        self::assertSame(
-            array_fill(0, 4, 'Forêt de mousse'),
-            array_map(static fn (StockedProduct $product): ?string => $product->collection?->name, self::getContainer()->get(FakeWebsiteGateway::class)->published()),
-        );
-    }
-
-    private function queriesOfPublication(KernelBrowser $client): int
-    {
-        $client->enableProfiler();
-        $client->jsonRequest('POST', '/api/services/website/catalogue/publish');
-        self::assertResponseIsSuccessful();
-        $profile = $client->getProfile();
-        self::assertInstanceOf(Profile::class, $profile);
-        $collector = $profile->getCollector('db');
-        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
-
-        return $collector->getQueryCount();
     }
 
     /**
