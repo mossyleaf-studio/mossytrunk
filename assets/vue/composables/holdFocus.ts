@@ -28,8 +28,8 @@ export function holdFocus(element: HTMLElement) {
     function giveBack(leaving?: EventTarget | null) {
         const active = document.activeElement;
         const left = (node: Node) => leaving instanceof Node && leaving.contains(node);
-        if (active && active !== document.body && active !== popIn && !left(active)) return;
         const gone = (node: Element) => !node.isConnected || node.closest('[class*="-leave-active"]') !== null;
+        if (active && active !== document.body && active !== popIn && !left(active) && !gone(active)) return;
         const open = (control: HTMLElement) => usable(control) && !gone(control) && control !== popIn;
         const nearest = (controls: HTMLElement[], position: number) => {
             for (let distance = 0; distance < controls.length + position; distance += 1) {

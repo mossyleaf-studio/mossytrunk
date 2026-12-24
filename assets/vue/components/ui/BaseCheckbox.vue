@@ -1,6 +1,7 @@
 <script setup>
 import { Check } from '@lucide/vue';
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui';
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 defineProps({ unavailable: { type: Boolean, default: false } });
@@ -8,7 +9,7 @@ defineProps({ unavailable: { type: Boolean, default: false } });
 
 <template>
     <CheckboxRoot as-child>
-        <button type="button" class="checkbox" :aria-disabled="unavailable || undefined" @click.capture="ignoreWhenUnavailable">
+        <button v-keep-focus type="button" class="checkbox" :aria-disabled="unavailable || undefined" @click.capture="ignoreWhenUnavailable">
             <CheckboxIndicator class="checkbox__indicator">
                 <Check size="0.75rem" :stroke-width="3" aria-hidden="true" />
             </CheckboxIndicator>

@@ -71,6 +71,15 @@ describe('holdFocus', () => {
         expect(lose('delete-one', () => byId('one').classList.add('lines-leave-active'))).toBe('delete-two');
     });
 
+    it('leaves the button that still has focus in a row fading out', () => {
+        page(ROWS);
+        byId('delete-one').focus();
+        const giveBack = holdFocus(byId('delete-one'));
+        byId('one').classList.add('lines-leave-active');
+        giveBack();
+        expect(document.activeElement?.id).toBe('delete-two');
+    });
+
     it('takes the pop-in itself holding focus for a loss', () => {
         page(`<div id="panel" tabindex="-1">${ROWS}</div>`);
         byId('panel').setAttribute('role', 'dialog');
