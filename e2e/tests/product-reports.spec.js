@@ -71,8 +71,23 @@ for (const width of [1440, 1280, 1024, 390]) {
             return range.getClientRects().length > 1;
         }).map((word) => word[0]));
         expect(brokenWords).toEqual([]);
-        const cutHeaders = await palmares.locator('.palmares__head th:visible').evaluateAll((cells) => cells.filter((cell) => !cell.matches('.palmares__rank') && cell.scrollWidth > cell.clientWidth).map((cell) => cell.textContent));
-        expect(cutHeaders).toEqual([]);
+        const cutHeaders = (region) => region.locator('.palmares__head th:visible').evaluateAll((cells) => cells.filter((cell) => !cell.matches('.palmares__rank') && cell.scrollWidth > cell.clientWidth).map((cell) => cell.textContent));
+        expect(await cutHeaders(palmares)).toEqual([]);
+        if (width === 390) {
+            await palmares.getByRole('button', { name: 'Articles vendus', exact: true }).click();
+            expect(await cutHeaders(palmares)).toEqual([]);
+            await page.context().addCookies([{ name: 'locale', value: 'en', url: page.url() }]);
+            await page.reload();
+            const english = page.getByRole('region', { name: 'Best sellers' });
+            await english.getByRole('button', { name: 'Items sold', exact: true }).click();
+            expect(await cutHeaders(english)).toEqual([]);
+            const headTop = await english.evaluate((region) => {
+                const row = region.querySelector('.palmares__row:last-child');
+                window.scrollBy(0, row.getBoundingClientRect().top - 100);
+                return region.querySelector('.palmares__head').getBoundingClientRect().top;
+            });
+            expect(headTop).toBeGreaterThanOrEqual(0);
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
 }
