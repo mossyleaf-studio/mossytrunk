@@ -81,12 +81,14 @@ for (const width of [1440, 1280, 1024, 390]) {
             const english = page.getByRole('region', { name: 'Best sellers' });
             await english.getByRole('button', { name: 'Items sold', exact: true }).click();
             expect(await cutHeaders(english)).toEqual([]);
+            await page.setViewportSize({ width, height: 400 });
             const headTop = await english.evaluate((region) => {
                 const row = region.querySelector('.palmares__row:last-child');
-                window.scrollBy(0, row.getBoundingClientRect().top - 100);
+                document.body.style.paddingBottom = '100vh';
+                window.scrollBy(0, row.getBoundingClientRect().top - 10);
                 return region.querySelector('.palmares__head').getBoundingClientRect().top;
             });
-            expect(headTop).toBeGreaterThanOrEqual(0);
+            expect(Math.abs(headTop)).toBeLessThan(2);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
