@@ -65,11 +65,11 @@ final readonly class DiscountTargetUpkeep
      * @param list<Ulid>   $productIds
      * @param list<string> $formats
      */
-    public function usesVariant(Category $category, array $productIds, string $variant, array $formats = []): bool
+    public function usesVariant(Category $category, array $productIds, string $variant, VariantSide $side, array $formats = []): bool
     {
         $scope = new TargetScope($category->id(), $productIds, $formats);
 
-        return array_any($this->targetingCategoryOrProducts($category, $productIds), static fn (DiscountRule $rule): bool => $rule->usesVariant($scope, $variant));
+        return array_any($this->targetingCategoryOrProducts($category, $productIds), static fn (DiscountRule $rule): bool => $rule->usesVariant($scope, $variant, $side));
     }
 
     /**

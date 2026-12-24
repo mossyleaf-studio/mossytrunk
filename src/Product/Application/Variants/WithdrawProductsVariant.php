@@ -11,6 +11,7 @@ use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
 use App\Product\Domain\VariantCombinations;
 use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\VariantSide;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class WithdrawProductsVariant
@@ -53,7 +54,7 @@ final readonly class WithdrawProductsVariant
     private function assertUntargeted(array $products, string $option): void
     {
         foreach ($products as $product) {
-            if ($this->discountTargets->usesVariant($product->category(), [$product->id()], $option, $product->category()->variants())) {
+            if ($this->discountTargets->usesVariant($product->category(), [$product->id()], $option, VariantSide::Option, $product->category()->variants())) {
                 throw new VariantInUse($option);
             }
         }

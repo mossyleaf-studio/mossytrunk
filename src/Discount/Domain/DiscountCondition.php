@@ -141,9 +141,12 @@ class DiscountCondition
         }
     }
 
-    public function usesVariant(TargetScope $scope, string $variant): bool
+    public function usesVariant(TargetScope $scope, string $variant, VariantSide $side): bool
     {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $scope->reaches($target) && null !== $target->variant() && VariantLabel::contains($target->variant(), $variant, []));
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $scope->reaches($target) && null !== $target->variant() && match ($side) {
+            VariantSide::Format => VariantLabel::hasFormat($target->variant(), $variant),
+            VariantSide::Option => VariantLabel::hasOption($target->variant(), $variant, []),
+        });
     }
 
     public function name(TargetNames $names): string
