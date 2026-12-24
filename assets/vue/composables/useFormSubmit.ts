@@ -1,4 +1,5 @@
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
+import { holdActive } from './holdFocus.ts';
 import type { ErrorLink } from './http.ts';
 import { useToast } from './useToast.ts';
 
@@ -21,6 +22,7 @@ export function useFormSubmit(fallbackField = 'form', { byField = true }: { byFi
 
     async function run(action: () => Promise<unknown> | unknown): Promise<boolean> {
         if (saving.value) return false;
+        const giveBack = holdActive();
         saving.value = true;
         errors.value = {};
         try {
@@ -33,6 +35,7 @@ export function useFormSubmit(fallbackField = 'form', { byField = true }: { byFi
             return false;
         } finally {
             saving.value = false;
+            if (giveBack) void nextTick(giveBack);
         }
     }
 

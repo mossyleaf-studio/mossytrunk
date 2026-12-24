@@ -1,5 +1,7 @@
 <script setup>
 import { ref } from 'vue';
+import { vKeepFocus } from '../../composables/holdFocus.ts';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 import { useMutationBusy } from '../../composables/useMutation.ts';
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 
@@ -24,7 +26,7 @@ defineProps({
 <template>
     <TooltipRoot :open="open" @update:open="toggle">
         <TooltipTrigger as-child>
-            <button ref="button" type="button" :class="['icon-button', `icon-button--${variant}`]" :aria-label="label" v-bind="$attrs" :disabled="busy || $attrs.disabled">
+            <button ref="button" v-keep-focus type="button" :class="['icon-button', `icon-button--${variant}`]" :aria-label="label" v-bind="$attrs" :disabled="undefined" :aria-disabled="busy || $attrs.disabled || undefined" @click.capture="ignoreWhenUnavailable">
                 <component :is="icon" size="1.0625rem" :stroke-width="1.75" aria-hidden="true" />
             </button>
         </TooltipTrigger>
@@ -54,7 +56,7 @@ defineProps({
 
 .icon-button:hover { color: var(--color-ink); background: var(--color-bg); border-color: var(--color-border); }
 .icon-button--danger:hover { color: var(--color-danger); background: var(--color-danger-soft); border-color: transparent; }
-.icon-button:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
+.icon-button:disabled, .icon-button[aria-disabled="true"] { opacity: 0.35; cursor: default; color: var(--color-muted); background: none; border-color: transparent; }
 </style>
 
 <style>

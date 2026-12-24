@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Order\Presentation\Api;
 
 use App\Order\Application\RequestedLine;
+use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class SplitOrderLinePayload
@@ -15,9 +17,9 @@ final readonly class SplitOrderLinePayload
      */
     public function __construct(
         #[Assert\Count(min: 1, minMessage: 'products.atLeastOne')]
-        #[Assert\Valid]
+        #[BoundedList(Limit::LIST_ENTRIES)]
         public array $lines = [],
-        #[Assert\All([new Assert\Ulid()])]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\Ulid()])])]
         public array $alongWith = [],
     ) {
     }

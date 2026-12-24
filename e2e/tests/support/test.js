@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import { sessionOfLane, urlOfLane } from './account.js';
+import { watchFocus } from './focus.js';
 
 export const test = base.extend({
     laneURL: [
@@ -14,6 +15,11 @@ export const test = base.extend({
         },
         { scope: 'worker' },
     ],
+    context: async ({ context }, use) => {
+        const focus = await watchFocus(context);
+        await use(context);
+        await focus.expectKept();
+    },
     baseURL: async ({ laneURL }, use) => use(laneURL),
     storageState: async ({ laneSession }, use) => use(laneSession),
     baselineDatabase: [

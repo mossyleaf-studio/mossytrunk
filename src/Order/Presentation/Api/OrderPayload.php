@@ -6,6 +6,8 @@ namespace App\Order\Presentation\Api;
 
 use App\Order\Application\RequestedLine;
 use App\Shared\Domain\BusinessTime;
+use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class OrderPayload
@@ -19,9 +21,9 @@ final readonly class OrderPayload
         #[Assert\AtLeastOneOf([new Assert\DateTime('Y-m-d\TH:i'), new Assert\DateTime('Y-m-d\TH:i:s')], message: 'date.invalid', includeInternalMessages: false)]
         public string $placedAt = '',
         #[Assert\Count(min: 1, minMessage: 'products.atLeastOne')]
-        #[Assert\Valid]
+        #[BoundedList(Limit::LIST_ENTRIES)]
         public array $lines = [],
-        #[Assert\All([new Assert\Ulid()])]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\Ulid()])])]
         public array $discountRuleIds = [],
         #[Assert\Ulid]
         public ?string $channelId = null,

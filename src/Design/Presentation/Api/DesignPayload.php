@@ -6,6 +6,8 @@ namespace App\Design\Presentation\Api;
 
 use App\Design\Application\CreateDesign\CreateDesign;
 use App\Design\Application\UpdateDesign\UpdateDesign;
+use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class DesignPayload
@@ -21,9 +23,9 @@ final readonly class DesignPayload
         #[Assert\Ulid(message: 'collection.invalid')]
         public ?string $collectionId = null,
         public ?string $notes = null,
-        #[Assert\All([new Assert\Ulid(message: 'category.invalid')])]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\Ulid(message: 'category.invalid')])])]
         public array $categoryIds = [],
-        #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank'), new Assert\Length(max: 100)])]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\NotBlank(message: 'variant.blank'), new Assert\Length(max: 100)])])]
         public array $variants = [],
     ) {
     }

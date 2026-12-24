@@ -9,7 +9,9 @@ import {
     AlertDialogRoot,
     AlertDialogTitle,
 } from 'reka-ui';
+import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { holdActive } from '../../composables/holdFocus.ts';
 import BaseButton from './BaseButton.vue';
 
 const { t } = useI18n();
@@ -23,14 +25,27 @@ defineProps({
     destructive: { type: Boolean, default: false },
 });
 const open = defineModel('open', { type: Boolean, required: true });
-const emit = defineEmits(['confirm', 'closeAutoFocus']);
+const emit = defineEmits(['confirm']);
+
+let giveBack = null;
+
+watch(open, (value) => {
+    if (!value) return;
+    giveBack = holdActive();
+}, { immediate: true, flush: 'sync' });
+
+function restoreOpener(event) {
+    if (!giveBack) return;
+    event.preventDefault();
+    giveBack(event.target);
+}
 </script>
 
 <template>
     <AlertDialogRoot v-model:open="open">
         <AlertDialogPortal>
             <AlertDialogOverlay class="modal modal--dialog modal--alert">
-                <AlertDialogContent class="modal__panel" @close-auto-focus="emit('closeAutoFocus', $event)">
+                <AlertDialogContent class="modal__panel" @close-auto-focus="restoreOpener">
                     <AlertDialogTitle class="modal__title">{{ title }}</AlertDialogTitle>
                     <p v-if="consequence" class="confirm-dialog__consequence">{{ consequence }}</p>
                     <AlertDialogDescription class="confirm-dialog__message">{{ message }}</AlertDialogDescription>

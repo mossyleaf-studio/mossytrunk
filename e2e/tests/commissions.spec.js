@@ -141,8 +141,10 @@ test('a quote is attached, downloaded, replaced and removed', async ({ page }) =
     await page.getByRole('button', { name: 'Nouvelle commission' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle commission' });
     await form.getByRole('button', { name: 'Nouveau client' }).click();
-    await form.getByLabel('Nom du nouveau client').fill(unique('Noa'));
+    const customer = unique('Noa');
+    await form.getByLabel('Nom du nouveau client').fill(customer);
     await form.getByRole('button', { name: 'Créer' }).click();
+    await expect(form.getByRole('combobox', { name: 'Client' })).toContainText(customer);
     await form.getByLabel('Intitulé').fill(title);
     await form.getByLabel('Désignation').fill('Fresque');
     await form.getByRole('spinbutton', { name: 'Prix unitaire' }).pressSequentially('45');
@@ -156,7 +158,10 @@ test('a quote is attached, downloaded, replaced and removed', async ({ page }) =
     await picker.setInputFiles({ ...pdf(''), buffer: Buffer.alloc(5 * 1024 * 1024 + 1, '%PDF-') });
     await closeToast(page, 'Le fichier est trop volumineux : 5 Mo au maximum.');
 
-    await picker.setInputFiles(pdf('first'));
+    const attaching = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Joindre un devis' }).press('Enter');
+    await (await attaching).setFiles(pdf('first'));
+    await expect(page.getByRole('link', { name: 'Télécharger le devis' })).toBeFocused();
     await closeToast(page, 'Devis joint.');
     const download = page.waitForEvent('download');
     await page.getByRole('link', { name: 'Télécharger le devis' }).click();
@@ -182,8 +187,10 @@ test('the work of a commission is planned, shown on the planning, ticked and tak
     await page.getByRole('button', { name: 'Nouvelle commission' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle commission' });
     await form.getByRole('button', { name: 'Nouveau client' }).click();
-    await form.getByLabel('Nom du nouveau client').fill(unique('Noa'));
+    const customer = unique('Noa');
+    await form.getByLabel('Nom du nouveau client').fill(customer);
     await form.getByRole('button', { name: 'Créer' }).click();
+    await expect(form.getByRole('combobox', { name: 'Client' })).toContainText(customer);
     await form.getByLabel('Intitulé').fill(title);
     await form.getByLabel('Désignation').fill('Portrait');
     await form.getByRole('spinbutton', { name: 'Prix unitaire' }).pressSequentially('45');
@@ -197,7 +204,18 @@ test('the work of a commission is planned, shown on the planning, ticked and tak
     await work.getByRole('spinbutton', { name: 'Jours estimés' }).press('Tab');
     await expect(work.getByText('3 jours estimés, 4 jours prévus')).toBeVisible();
     await expect(work.getByRole('heading', { name: 'Ce qui va changer' })).toBeVisible();
+    let reload;
+    const held = new Promise((resolve) => { reload = resolve; });
+    await page.route('**/api/commissions/*/work', async (route) => {
+        if (route.request().method() === 'GET') await held;
+        const { 'x-refresh': _, ...headers } = route.request().headers();
+        await route.fallback({ headers });
+    });
     await work.getByRole('button', { name: 'Enregistrer le travail' }).click();
+    await expect(work).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Planifier le travail' })).toBeFocused();
+    reload();
+    await expect(page.getByRole('button', { name: "Modifier le travail" })).toBeFocused();
     await closeToast(page, `Travail de « ${title} » enregistré.`);
     await expect(page.getByRole('main').getByText('3 jours estimés, 4 jours prévus')).toBeVisible();
     await expectCleanLayout(page, new URL(page.url()).pathname);
@@ -212,8 +230,16 @@ test('the work of a commission is planned, shown on the planning, ticked and tak
     await page.goto(commissionUrl);
     await page.getByRole('checkbox', { name: 'Travail terminé' }).click();
     await expect(page.getByRole('checkbox', { name: 'Travail terminé' })).toBeChecked();
+    let remove;
+    const removal = new Promise((resolve) => { remove = resolve; });
+    await page.route('**/api/commissions/*/work', async (route) => {
+        if (route.request().method() === 'DELETE') await removal;
+        await route.fallback();
+    });
     await page.getByRole('button', { name: 'Retirer du planning' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer du planning' }).click();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    remove();
     await closeToast(page, `Travail de « ${title} » retiré du planning.`);
     await expect(page.getByRole('button', { name: 'Planifier le travail' })).toBeVisible();
 });

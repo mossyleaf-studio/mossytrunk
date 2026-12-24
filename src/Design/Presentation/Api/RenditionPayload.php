@@ -6,6 +6,7 @@ namespace App\Design\Presentation\Api;
 
 use App\Design\Application\AdjustRendition\AdjustRendition;
 use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class RenditionPayload
@@ -17,8 +18,7 @@ final readonly class RenditionPayload
         #[Assert\NotBlank(message: 'product.name.required')]
         #[Assert\Length(max: 255)]
         public string $productName = '',
-        #[Assert\NotBlank(message: 'sellingPrice.required')]
-        #[Assert\All([new Assert\NotNull(message: 'sellingPrice.required'), new Assert\Type('int'), new Assert\PositiveOrZero(message: 'sellingPrice.negative'), new Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')])]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\NotBlank(message: 'sellingPrice.required'), new Assert\All([new Assert\NotNull(message: 'sellingPrice.required'), new Assert\PositiveOrZero(message: 'sellingPrice.negative'), new Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')])])]
         public array $formatPrices = [],
     ) {
     }

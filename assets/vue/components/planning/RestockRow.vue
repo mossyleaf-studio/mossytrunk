@@ -24,7 +24,7 @@ const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 
 <template>
     <li class="restock-row">
-        <BaseCheckbox :model-value="restock.ordered" :aria-label="t('planning.restock.item.ordered')" :disabled="busy" @update:model-value="emit('tick', restock, $event)" />
+        <BaseCheckbox :model-value="restock.ordered" :aria-label="t('planning.restock.item.ordered')" :unavailable="busy || undefined" @update:model-value="emit('tick', restock, $event)" />
         <span class="restock-row__what">
             <span class="restock-row__label">{{ t('planning.restock.item.title', { supplier: restock.supplier.name }) }}</span>
             <span v-if="restock.note" class="restock-row__meta">· {{ restock.note }}</span>

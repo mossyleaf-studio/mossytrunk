@@ -7,6 +7,7 @@ import FieldError from '../ui/FieldError.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { useDirtyReport } from '../../composables/dirtyForms.ts';
+import { holdActive } from '../../composables/holdFocus.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { sameVariant } from '../../composables/useVariantStock.ts';
 
@@ -73,10 +74,13 @@ function commit() {
 
 defineExpose({ commit });
 
-function move(index, offset) {
+async function move(index, offset) {
+    const giveBack = holdActive();
     const reordered = [...variants.value];
     [reordered[index], reordered[index + offset]] = [reordered[index + offset], reordered[index]];
     variants.value = reordered;
+    await nextTick();
+    giveBack?.();
 }
 
 const isArchived = (variant) => archived.value.includes(variant);

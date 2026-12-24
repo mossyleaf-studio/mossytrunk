@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Planning\Presentation\Api;
 
-use Symfony\Component\Validator\Constraints as Assert;
+use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 
 final readonly class LateReleasesPayload
 {
@@ -12,7 +13,7 @@ final readonly class LateReleasesPayload
      * @param list<LateReleasePayload> $releases
      */
     public function __construct(
-        #[Assert\Valid]
+        #[BoundedList(Limit::LIST_ENTRIES)]
         public array $releases = [],
     ) {
     }

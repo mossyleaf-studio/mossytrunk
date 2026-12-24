@@ -42,7 +42,7 @@ Line quantities and prices, discount, delivery fees, exchange rate, received qua
 |---|---|
 | `ListSuppliers` / `CreateSupplier` / `UpdateSupplier` | `GET /api/suppliers`, `POST /api/suppliers`, `PUT /api/suppliers/{id}` `{name, contact, notes, leadDays}` |
 | `ListSupplierOrders` / `GetSupplierOrder` | `GET /api/supplier-orders`, `GET /api/supplier-orders/{id}` (each line also returns `group`, `null` when ungrouped) |
-| `PlaceSupplierOrder` / `ReviseSupplierOrder` | `POST /api/supplier-orders`, `PUT /api/supplier-orders/{id}` `{supplierId, orderedOn, receivedOn?, supplierReference?, currency: EUR|USD, exchangeRate, discount, deliveryFees, restockId? (place only: links the restock in the same request, R10 of `planning.md`), lines: [{productId, variant, quantity, totalPrice, group?, received?}]}` (`received` required and `receivedOn` taken into account on a received order) |
+| `PlaceSupplierOrder` / `ReviseSupplierOrder` | `POST /api/supplier-orders`, `PUT /api/supplier-orders/{id}` `{supplierId, orderedOn, receivedOn?, supplierReference?, currency: EUR|USD, exchangeRate, discount, deliveryFees, restockId? (place only: links the restock in the same request, R10 of `planning.md`), lines: [{productId, variant, quantity, totalPrice, group?, received?}]}` (on `PUT` of a received order, `received` is required and `receivedOn` taken into account; `POST` refuses a `receivedOn` or a `received`: a reception is recorded after the order is created) |
 | `DeleteSupplierOrder` | `DELETE /api/supplier-orders/{id}` (422 once received) |
 | `ReceiveSupplierOrder` | `POST /api/supplier-orders/{id}/reception` `{lines: [{lineId, received}]}` |
 | `MergeSupplierOrders` | `POST /api/supplier-orders/{id}/merge` `{orderId}` (the given order joins `{id}`) |
