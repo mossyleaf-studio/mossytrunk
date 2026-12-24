@@ -51,7 +51,7 @@ test('an event header holds one primary, a Plus menu used with the keyboard and 
     await expect(more).toBeFocused();
 });
 
-test('a success toast is a status that leaves by itself, an error toast is an alert that stays', async ({ page, request }) => {
+test('a success toast leaves by itself, an error toast stays', async ({ page, request }) => {
     const product = await createProduct(request);
     const reason = 'Ce produit ne peut pas être archivé.';
     await page.clock.install();
@@ -61,7 +61,6 @@ test('a success toast is a status that leaves by itself, an error toast is an al
     await rowAction(page, product.displayName, 'Archiver');
 
     const error = page.getByTestId('toast').filter({ hasText: reason });
-    await expect(error).toHaveAttribute('role', 'alert');
     await expect(error.locator('.toast__icon')).toBeVisible();
     expect((await error.boundingBox()).width).toBeLessThanOrEqual(320);
     await page.clock.fastForward(10_000);
@@ -73,7 +72,6 @@ test('a success toast is a status that leaves by itself, an error toast is an al
     await page.unroute(`**/api/products/${product.id}/archive`);
     await rowAction(page, product.displayName, 'Archiver');
     const success = page.getByTestId('toast').filter({ hasText: 'archivé' });
-    await expect(success).toHaveAttribute('role', 'status');
     await page.clock.fastForward(10_000);
     await expect(success).toHaveCount(0);
 });

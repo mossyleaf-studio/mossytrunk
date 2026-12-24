@@ -17,7 +17,7 @@ const announcements = (message) => [...document.querySelectorAll('[role="alert"]
     .filter((region) => !region.closest('[aria-hidden="true"]') && region.textContent.includes(message));
 
 describe('ToastHost', () => {
-    it.each(['success', 'error'])('announces a toast of type %s to screen readers once', async (type) => {
+    it.each([['success', 'polite'], ['error', 'assertive']])('announces a toast of type %s to screen readers once, %s', async (type, urgency) => {
         const host = document.createElement('div');
         document.body.append(host);
         const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { ui, common: { close: 'Fermer' } } } });
@@ -28,5 +28,6 @@ describe('ToastHost', () => {
 
         await vi.waitFor(() => expect(document.querySelector('[aria-live]')?.textContent).toContain('Produit enregistré'));
         expect(announcements('Produit enregistré')).toHaveLength(1);
+        expect(announcements('Produit enregistré')[0].getAttribute('aria-live')).toBe(urgency);
     });
 });
