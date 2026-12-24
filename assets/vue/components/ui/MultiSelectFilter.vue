@@ -1,7 +1,7 @@
 <script setup>
 import { computed, watch } from 'vue';
 import { Check, ChevronDown, Minus } from '@lucide/vue';
-import { ListboxContent, ListboxItem, ListboxRoot, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
+import { ListboxContent, ListboxItem, ListboxRoot, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
 import CategoryMark from './CategoryMark.vue';
@@ -33,7 +33,7 @@ const clear = () => { model.value = []; };
         <PopoverTrigger :class="['control', 'multi-select__trigger', { 'multi-select__trigger--picked': picked > 0 }]">
             <span class="multi-select__label">{{ label }}</span>
             <span v-if="picked > 0" class="multi-select__badge" aria-hidden="true">{{ picked }}</span>
-            <span v-if="picked > 0" class="visually-hidden">, {{ t('ui.filter.selected', picked) }}</span>
+            <VisuallyHidden v-if="picked > 0">, {{ t('ui.filter.selected', picked) }}</VisuallyHidden>
             <ChevronDown class="multi-select__chevron" size="1rem" aria-hidden="true" />
         </PopoverTrigger>
         <PopoverPortal>

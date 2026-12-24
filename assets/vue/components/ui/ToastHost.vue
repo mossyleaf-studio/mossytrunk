@@ -23,7 +23,6 @@ function onOpenChange(id, open) {
             :key="toast.id"
             :duration="toast.duration"
             :type="toast.type === 'error' ? 'foreground' : 'background'"
-            :role="toast.type === 'error' ? 'alert' : 'status'"
             :class="['toast', `toast--${toast.type}`]"
             data-test="toast"
             @update:open="onOpenChange(toast.id, $event)"

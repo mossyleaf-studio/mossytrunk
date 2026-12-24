@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import type { SalesChannel } from '../../types/channel.ts';
@@ -18,7 +19,7 @@ const label = computed(() => [t('products.detail.editChannelPrice', { channel: p
 <template>
     <span class="product-price">
         <button type="button" :class="['product-price__amount', { 'product-price__amount--followed': !channel.main && !own }]" @click="emit('edit', channel, format)">
-            <MoneyAmount :cents="price" /> <span class="visually-hidden">{{ label }}</span>
+            <MoneyAmount :cents="price" /> <VisuallyHidden>{{ label }}</VisuallyHidden>
         </button>
         <span v-if="!channel.main" :class="['product-price__source', { 'product-price__source--own': own }]">
             {{ own ? t('products.sheet.ownPrice') : t('products.sheet.follows', { channel: main }) }}

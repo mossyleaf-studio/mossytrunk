@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Pencil, Trash2 } from '@lucide/vue';
+import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import DataTable from '../ui/DataTable.vue';
@@ -21,7 +22,7 @@ const emit = defineEmits<{ edit: [customer: Customer]; remove: [customer: Custom
                 <th>{{ t('commissions.kind') }}</th>
                 <th>{{ t('commissions.email') }}</th>
                 <th>{{ t('commissions.phone') }}</th>
-                <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('commissions.actions') }}</span></th>
+                <th class="data-table__cell--actions"><VisuallyHidden>{{ t('commissions.actions') }}</VisuallyHidden></th>
             </tr>
         </template>
         <template #default="{ rows }">

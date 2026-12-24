@@ -41,11 +41,15 @@ const selected = computed({
         model.value = items.value.find((option) => option.itemValue === itemValue)?.value ?? '';
     },
 });
+
+function focusPressed(event: PointerEvent) {
+    (event.currentTarget as HTMLElement).focus();
+}
 </script>
 
 <template>
     <SelectRoot v-model="selected">
-        <SelectTrigger :class="['control', 'select', `select--${size}`]" v-bind="$attrs">
+        <SelectTrigger :class="['control', 'select', `select--${size}`]" v-bind="$attrs" @pointerdown="focusPressed">
             <SelectValue class="select__value" :placeholder="placeholder ?? t('common.choose')" />
             <ChevronDown class="select__chevron" size="1rem" aria-hidden="true" />
         </SelectTrigger>
