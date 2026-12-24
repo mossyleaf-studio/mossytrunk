@@ -24,6 +24,24 @@ export interface ReportedProduct {
     onHand: number;
 }
 
+export interface CategorySales {
+    id: string;
+    name: string;
+    units: number;
+    revenue: Cents;
+    margin: Cents;
+}
+
+export interface PreviousSales {
+    from: string;
+    to: string;
+    orders: number;
+    gross: Cents;
+    revenue: Cents;
+    discount: Cents;
+    margin: Cents;
+}
+
 export interface ProductsReport {
     period: ReportPeriod;
     years: number[];
@@ -35,7 +53,11 @@ export interface ProductsReport {
         revenue: Cents;
         discount: Cents;
         margin: Cents;
+        orders: number;
+        unknownCostRevenue: Cents;
     };
+    categories: CategorySales[];
+    previous: PreviousSales | null;
 }
 
 export interface AnalysisEvent {
@@ -94,5 +116,6 @@ export interface ProductsAnalysis {
         revenue: Cents;
         margin: Cents;
         onHand: number;
+        sleepingStock: { cost: Cents; stockCost: Cents } | null;
     };
 }

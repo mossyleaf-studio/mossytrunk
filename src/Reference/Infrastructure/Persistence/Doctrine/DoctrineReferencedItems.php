@@ -43,7 +43,7 @@ abstract readonly class DoctrineReferencedItems implements ReferencedItems
 
     public function oldestFirst(): array
     {
-        $items = $this->items()->orderBy('i.'.$this->momentField(), 'ASC')->addOrderBy('i.id', 'ASC')->getQuery()->toIterable();
+        $items = $this->items()->orderBy('i.'.$this->momentField())->addOrderBy('i.id')->getQuery()->toIterable();
 
         return array_values(array_filter(iterator_to_array($items, false), static fn (mixed $item): bool => $item instanceof Referenced));
     }

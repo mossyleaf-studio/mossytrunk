@@ -83,6 +83,16 @@ final class ErrorEventFilterTest extends TestCase
         self::assertSame('broken invariant', $event->getExceptions()[0]->getValue());
     }
 
+    public function testItSendsACapturedRecordWithoutItsLogContext(): void
+    {
+        $event = Event::createEvent();
+        $event->setExtra(['monolog.channel' => 'app', 'monolog.message' => 'Sync failed', 'monolog.context' => ['email' => 'someone@example.com'], 'monolog.extra' => ['token' => 'abc']]);
+
+        (new ErrorEventFilter())($event);
+
+        self::assertSame(['monolog.channel' => 'app', 'monolog.message' => 'Sync failed'], $event->getExtra());
+    }
+
     public function testItKeepsAnEventWithoutException(): void
     {
         $event = Event::createEvent();

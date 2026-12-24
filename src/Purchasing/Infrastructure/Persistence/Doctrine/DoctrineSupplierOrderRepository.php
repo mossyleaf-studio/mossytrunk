@@ -54,9 +54,9 @@ final readonly class DoctrineSupplierOrderRepository implements SupplierOrderRep
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 's', 'l')->from(SupplierOrder::class, 'o'), 'o')
             ->join('o.supplier', 's')
             ->leftJoin('o.lines', 'l')
-            ->orderBy('o.orderedOn', 'DESC')
-            ->addOrderBy('o.reference', 'DESC')
-            ->addOrderBy('o.id', 'ASC')
+            ->orderBy('o.orderedOn', \SortDirection::Descending)
+            ->addOrderBy('o.reference', \SortDirection::Descending)
+            ->addOrderBy('o.id')
             ->getQuery()
             ->getResult();
     }

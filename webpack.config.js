@@ -42,6 +42,7 @@ Encore
     })
     .configureDevServerOptions((options) => {
         options.allowedHosts = 'all';
+        options.allowedOrigins = 'all';
         options.client = { webSocketURL: { hostname: 'localhost', port: Number(process.env.DEV_SERVER_PORT ?? 8081) } };
     })
     .configureMiniCssExtractPlugin(() => {}, (options) => {
@@ -69,7 +70,7 @@ Encore
     .enableVersioning(Encore.isProduction())
 
     .configureBabel((config) => {
-        config.plugins.push(['polyfill-corejs3', { method: 'usage-global', version: '3.49' }]);
+        config.plugins.push(['polyfill-corejs3', { method: 'usage-global', version: '3.52' }]);
     })
 
 ;

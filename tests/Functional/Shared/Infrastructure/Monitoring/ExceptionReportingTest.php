@@ -84,7 +84,7 @@ final class ExceptionReportingTest extends WebTestCase
         $this->requestHealthFailingWith($client, new \RuntimeException('boom'));
 
         self::assertResponseStatusCodeSame(500);
-        self::assertNull(SentrySdk::getCurrentHub()->getClient()?->getOptions()->getDsn());
+        self::assertNull(SentrySdk::getClient()->getOptions()->getDsn());
     }
 
     /**

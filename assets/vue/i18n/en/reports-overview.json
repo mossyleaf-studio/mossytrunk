@@ -1,0 +1,42 @@
+{
+    "title": "Overview",
+    "figures": {
+        "margin": "Margin",
+        "revenue": "Cashed",
+        "basket": "Average basket",
+        "discounts": "Discounts",
+        "sleeping": "Sleeping stock"
+    },
+    "details": {
+        "marginRate": "Margin rate: {share}",
+        "orders": "{count} order | {count} orders",
+        "articles": "Items per order: {count}",
+        "fullPrice": "{share} of the full price",
+        "discountedUnits": "{share} of the items sold discounted",
+        "stockCost": "{share} of the stock's cost"
+    },
+    "points": "{points} pt",
+    "compared": "Changes against the previous period: {period}.",
+    "beforeCharges": "Margin before URSSAF, channel costs, supplies and event expenses.",
+    "netResult": "Net result on the dashboard",
+    "unknownCost": "The margin is overstated: {revenue} cashed on units whose buying cost is unknown.",
+    "withoutCost": "Products without a cost",
+    "categories": {
+        "category": "Category",
+        "units": "Sold",
+        "revenue": "Cashed",
+        "revenueShare": "Share of cashed",
+        "margin": "Margin",
+        "marginShare": "Share of margin",
+        "marginRate": "Margin rate",
+        "total": "Total"
+    },
+    "how": {
+        "margin": "Margin: what was cashed after discounts minus the buying cost of the units sold. Its rate compares it with what was cashed.",
+        "revenue": "Cashed: the price of the items sold after their share of discounts, without refunded orders and without supplies.",
+        "basket": "Average basket: what was cashed divided by the number of orders holding at least one item.",
+        "discounts": "Discounts: the difference between the full price and what was cashed. A unit is discounted when its order line carries a share of a discount.",
+        "sleeping": "Sleeping stock: the buying cost of the units in stock of the products to discontinue, against that of the whole stock. Only when the period reaches today.",
+        "comparison": "The previous period is the same one a year earlier, stopped at the same day for the current year. No comparison since the start, or without a sale in the previous period."
+    }
+}

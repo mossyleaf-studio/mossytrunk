@@ -1,9 +1,14 @@
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
+import check
 import crap_changed
 import gate
 
@@ -54,6 +59,31 @@ class GateTest(unittest.TestCase):
         self.assertEqual({"a": False, "b": None, "c": True}, results)
         self.assertEqual(["a", "c"], sorted(ran))
 
+    def test_a_failed_step_asks_the_journeys_to_stop(self):
+        stop = self.root / "stop"
+        with mock.patch.object(gate, "STOP", stop), mock.patch.object(check, "run", lambda step: step[0] == "rules"):
+            self.assertTrue(gate.run_step(("rules", ["make"])))
+            self.assertFalse(stop.exists())
+            self.assertFalse(gate.run_step(("phpunit", ["make"])))
+            self.assertTrue(stop.exists())
+
+    @unittest.skipUnless(shutil.which("lockf"), "the journeys only run on a Mac")
+    def test_the_journeys_left_are_not_replayed_once_a_step_failed(self):
+        self.write("verify", '#!/bin/sh\necho "$@" >> "$CALLS"\n[ "$2" != a.mjs ] || touch "$STOP_AFTER_A"\n')
+        (self.root / "verify").chmod(0o755)
+        stop, calls = self.root / "stop", self.root / "calls"
+
+        def replay(stop_after_a):
+            calls.write_text("")
+            command = ["make", "journeys", "VERIFY=%s/verify" % self.root, "JOURNEYS=a.mjs b.mjs", "STOP=%s" % stop]
+            env = {**os.environ, "TMPDIR": str(self.root), "CALLS": str(calls), "STOP_AFTER_A": str(stop_after_a)}
+            result = subprocess.run(command, cwd=Path(__file__).parents[1], env=env, capture_output=True, text=True)
+            return result.returncode, calls.read_text().splitlines(), "\nstopped: " in result.stdout
+
+        self.assertEqual((0, ["up", "reset", "run a.mjs", "reset", "run b.mjs", "down"], False), replay(self.root / "other"))
+        self.assertEqual((0, ["up", "reset", "run a.mjs", "down"], True), replay(stop))
+        self.assertEqual((0, [], True), replay(stop))
+
     def test_changed_front_code_is_typed_tested_and_built(self):
         commands = self.commands("assets/vue/a.ts", "assets/styles/a.css")
         self.assertEqual(["rules", "typecheck", "vitest", "assets"], list(commands))
@@ -64,7 +94,7 @@ class GateTest(unittest.TestCase):
     def test_only_the_changed_specs_and_journeys_run(self):
         commands = self.commands("e2e/tests/orders.spec.js", "e2e/tests/stock.spec.js", "e2e/tests/support/api.js", STEPS + "orders.mjs", STEPS + "tour.mjs")
         self.assertEqual("PLAYWRIGHT_ARGS=tests/orders.spec.js tests/stock.spec.js", commands["e2e"][-1])
-        self.assertEqual("JOURNEYS=%sorders.mjs %stour.mjs" % (STEPS, STEPS), commands["journeys"][-1])
+        self.assertEqual(["JOURNEYS=%sorders.mjs %stour.mjs" % (STEPS, STEPS), "STOP=var/check/stop"], commands["journeys"][-2:])
         self.assertEqual(["rules"], list(self.commands("e2e/tests/support/api.js", ".claude/skills/verify-mossytrunk/drive.mjs")))
 
     def test_the_stock_and_order_promises_run_when_their_code_changed(self):
