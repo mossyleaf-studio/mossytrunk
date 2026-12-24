@@ -1,4 +1,5 @@
 <script setup>
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { computed, toRef } from 'vue';
 import { Archive, ArchiveRestore, FolderInput, PackagePlus, Pencil, Trash2 } from '@lucide/vue';
 import { VisuallyHidden } from 'reka-ui';
@@ -81,7 +82,7 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
     <EmptyState v-if="products.length === 0 && !error">
         <template v-if="filtered">
             {{ t('products.list.noMatch') }}
-            <BaseButton variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
+            <BaseButton v-keep-focus variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
         </template>
         <template v-else>{{ t('products.list.empty') }}</template>
     </EmptyState>

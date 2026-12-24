@@ -28,8 +28,8 @@ import { CheckboxIndicator, CheckboxRoot } from 'reka-ui';
     transition: background var(--transition), border-color var(--transition);
 }
 
-.checkbox:hover:not([data-disabled]) { border-color: var(--color-ink); }
+.checkbox:hover:not([data-disabled], [aria-disabled="true"]) { border-color: var(--color-ink); }
 .checkbox[data-state="checked"] { background: var(--color-accent); border-color: var(--color-accent); }
-.checkbox[data-disabled] { opacity: 0.6; cursor: not-allowed; }
+.checkbox[data-disabled], .checkbox[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
 .checkbox__indicator { display: inline-flex; }
 </style>

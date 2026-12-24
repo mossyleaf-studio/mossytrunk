@@ -1,0 +1,77 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { holdFocus, openerOf } from './holdFocus.ts';
+import { ignoreWhenUnavailable } from './unavailableClick.ts';
+
+const byId = (id: string) => document.getElementById(id) as HTMLElement;
+
+function page(html: string) {
+    document.body.innerHTML = html;
+}
+
+const ROWS = '<main><button id="outside">Ajouter</button><ul><li id="one"><button id="edit-one">Modifier</button><button id="delete-one">Supprimer</button></li><li id="two"><button id="edit-two">Modifier</button><button id="delete-two">Supprimer</button></li></ul></main>';
+
+function lose(id: string, change: () => void) {
+    byId(id).focus();
+    const giveBack = holdFocus(byId(id));
+    change();
+    (document.activeElement as HTMLElement).blur();
+    giveBack();
+    return document.activeElement?.id;
+}
+
+afterEach(() => { document.body.innerHTML = ''; });
+
+describe('holdFocus', () => {
+    it('gives focus back to the control that still stands', () => {
+        page(ROWS);
+        expect(lose('delete-one', () => {})).toBe('delete-one');
+    });
+
+    it('goes to the same button of the next row when its row is gone', () => {
+        page(ROWS);
+        expect(lose('delete-one', () => byId('one').remove())).toBe('delete-two');
+    });
+
+    it('goes to the previous row when the last one is gone', () => {
+        page(ROWS);
+        expect(lose('delete-two', () => byId('two').remove())).toBe('delete-one');
+    });
+
+    it('goes to the nearest control of the block around when no row is left', () => {
+        page(ROWS);
+        expect(lose('delete-one', () => document.querySelector('ul')?.remove())).toBe('outside');
+    });
+
+    it('goes to the control that took the place of the one used', () => {
+        page('<div><button id="plan">Planifier</button></div>');
+        expect(lose('plan', () => byId('plan').replaceWith(Object.assign(document.createElement('button'), { id: 'edit' })))).toBe('edit');
+    });
+
+    it('never moves focus the user has put on another control', () => {
+        page(ROWS);
+        const giveBack = holdFocus(byId('delete-one'));
+        byId('outside').focus();
+        giveBack();
+        expect(document.activeElement?.id).toBe('outside');
+    });
+
+    it('takes a menu item for the button that opened its menu', () => {
+        page('<button id="actions">Actions</button><div role="menu" aria-labelledby="actions"><button id="item">Supprimer</button></div>');
+        expect(openerOf(byId('item'))?.id).toBe('actions');
+    });
+});
+
+describe('ignoreWhenUnavailable', () => {
+    it('stops the click of a button that only looks disabled, form submission included', () => {
+        const form = document.createElement('form');
+        form.innerHTML = '<button id="save" aria-disabled="true">Enregistrer</button>';
+        document.body.append(form);
+        let submits = 0;
+        let clicks = 0;
+        form.addEventListener('submit', (event) => { event.preventDefault(); submits += 1; });
+        byId('save').addEventListener('click', ignoreWhenUnavailable, true);
+        byId('save').addEventListener('click', () => { clicks += 1; });
+        byId('save').click();
+        expect([submits, clicks]).toEqual([0, 0]);
+    });
+});

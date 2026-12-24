@@ -52,7 +52,7 @@ onMounted(load);
             <p v-if="work.plan.deliveryDay">{{ t('planning.commission.deliveryOn', { day: formatDate(work.plan.deliveryDay) }) }}</p>
             <StatusBadge v-if="work.plan.afterDelivery" tone="danger">{{ t('planning.commission.afterDelivery') }}</StatusBadge>
             <label class="commission-work__done">
-                <BaseCheckbox :model-value="work.plan.done" :disabled="busy" @update:model-value="onTick" />
+                <BaseCheckbox :model-value="work.plan.done" :aria-disabled="busy || undefined" @update:model-value="onTick" />
                 {{ t('planning.commission.done') }}
             </label>
             <ConfirmButton

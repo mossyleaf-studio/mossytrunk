@@ -1,4 +1,5 @@
 <script setup>
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { computed } from 'vue';
 import { Pause } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -27,7 +28,7 @@ const categoriesOf = (design) => design.renditions.map((rendition) => rendition.
 <template>
     <EmptyState v-if="entries.length === 0">
         {{ empty ?? t('designs.rows.empty') }}
-        <BaseButton v-if="resettable" variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
+        <BaseButton v-keep-focus v-if="resettable" variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
     </EmptyState>
     <DataTable v-else fit fixed class="design-rows" :items="entries">
         <template #head>
@@ -40,7 +41,7 @@ const categoriesOf = (design) => design.renditions.map((rendition) => rendition.
         <template #default="{ rows }">
             <template v-for="({ design, section }, index) in rows" :key="`${section.key}-${design.id}`">
                 <tr v-if="opens(rows, index)" class="data-table__band">
-                    <td colspan="3"><button type="button" class="design-rows__band" @click="emit('open', section.key)">{{ section.name }}</button></td>
+                    <td colspan="3"><button v-keep-focus type="button" class="design-rows__band" @click="emit('open', section.key)">{{ section.name }}</button></td>
                 </tr>
                 <tr>
                     <td class="data-table__cell--truncate"><a :href="`/designs/${design.id}`" class="design-rows__name" :title="design.name">{{ design.name }}</a></td>

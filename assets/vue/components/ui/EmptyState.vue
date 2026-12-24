@@ -1,4 +1,5 @@
 <script setup>
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 defineProps({
     action: { type: String, default: null },
 });
@@ -8,7 +9,7 @@ const emit = defineEmits(['action']);
 <template>
     <p class="empty-state">
         <slot />
-        <button v-if="action" type="button" class="empty-state__action" @click="emit('action')">{{ action }}</button>
+        <button v-keep-focus v-if="action" type="button" class="empty-state__action" @click="emit('action')">{{ action }}</button>
     </p>
 </template>
 

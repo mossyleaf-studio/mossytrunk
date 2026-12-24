@@ -4,7 +4,7 @@ const focusedNumberField = () => {
 };
 
 const clickedAction = (event: Event) =>
-    event.target instanceof Element ? event.target.closest<HTMLElement>('button:not(:disabled), a[href]') : null;
+    event.target instanceof Element ? event.target.closest<HTMLElement>('button:not(:disabled, [aria-disabled="true"]), a[href]') : null;
 
 export function commitTypedNumber(): void {
     const field = focusedNumberField();

@@ -14,7 +14,6 @@ defineProps({
 });
 const { t } = useI18n();
 
-const trigger = ref(null);
 const asking = ref(null);
 const open = ref(false);
 
@@ -26,21 +25,15 @@ function choose(item) {
     asking.value = item;
     open.value = true;
 }
-
-function refocus(event) {
-    event.preventDefault();
-    const anchor = trigger.value?.$el;
-    (anchor?.nodeType === Node.TEXT_NODE ? anchor.nextElementSibling : anchor)?.focus();
-}
 </script>
 
 <template>
     <DropdownMenuRoot>
         <DropdownMenuTrigger as-child>
-            <BaseButton v-if="label" ref="trigger" variant="secondary" :aria-label="t('ui.rowActions.labelled', { label, name })" aria-haspopup="menu">
+            <BaseButton v-if="label" variant="secondary" :aria-label="t('ui.rowActions.labelled', { label, name })" aria-haspopup="menu">
                 {{ label }} <ChevronDown size="1rem" aria-hidden="true" />
             </BaseButton>
-            <IconButton v-else ref="trigger" :icon="MoreHorizontal" :label="t('ui.rowActions.label', { name })" aria-haspopup="menu" />
+            <IconButton v-else :icon="MoreHorizontal" :label="t('ui.rowActions.label', { name })" aria-haspopup="menu" />
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
             <DropdownMenuContent class="popover row-actions__content" align="end" :side-offset="4">
@@ -62,7 +55,6 @@ function refocus(event) {
         :confirm-label="asking.confirmLabel"
         :destructive="asking.destructive"
         @confirm="asking.run()"
-        @close-auto-focus="refocus"
     />
 </template>
 

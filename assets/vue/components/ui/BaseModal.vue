@@ -4,6 +4,7 @@ import { X } from '@lucide/vue';
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { commitTypedNumber } from '../../composables/commitBeforeClick.ts';
+import { holdFocus, openerOf } from '../../composables/holdFocus.ts';
 import { provideModalDirty } from '../../composables/dirtyForms.ts';
 import ConfirmDialog from './ConfirmDialog.vue';
 
@@ -21,14 +22,13 @@ const open = defineModel('open', { type: Boolean, required: true });
 
 const dirty = provideModalDirty();
 const discarding = ref(false);
-let trigger = null;
+let giveBack = null;
 
-function triggerOf(active) {
-    const menu = active?.closest('[role="menu"]');
-    return menu ? document.getElementById(menu.getAttribute('aria-labelledby')) ?? active : active;
-}
-
-watch(open, (value) => { if (value) trigger = triggerOf(document.activeElement); }, { immediate: true, flush: 'sync' });
+watch(open, (value) => {
+    if (!value) return;
+    const opener = openerOf(document.activeElement);
+    giveBack = opener && holdFocus(opener);
+}, { immediate: true, flush: 'sync' });
 
 async function requestOpen(value) {
     if (!value) {
@@ -43,7 +43,7 @@ async function requestOpen(value) {
 }
 
 const FIELD = '.modal__body :is(input:not([type="hidden"], [aria-hidden="true"]), textarea, [role="combobox"]):not(:disabled)';
-const SUBMIT = '.modal__body button[type="submit"]:not(:disabled)';
+const SUBMIT = '.modal__body button[type="submit"]:not(:disabled, [aria-disabled="true"])';
 
 function focusFirstField(event) {
     event.preventDefault();
@@ -52,9 +52,9 @@ function focusFirstField(event) {
 }
 
 function restoreTrigger(event) {
-    if (!trigger?.isConnected) return;
+    if (!giveBack) return;
     event.preventDefault();
-    trigger.focus();
+    giveBack(document.activeElement?.closest('[role="alertdialog"]') ?? event.target);
 }
 
 function closeIfFieldKeptEscape(event) {

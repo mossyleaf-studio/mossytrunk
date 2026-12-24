@@ -41,6 +41,7 @@ const setChecked = (id: string, checked: boolean) => {
 };
 
 async function onToggle(order: OrderCheckItem) {
+    if (saving.value.has(order.id)) return;
     const checked = !order.checked;
     setChecked(order.id, checked);
     saving.value = new Set([...saving.value, order.id]);

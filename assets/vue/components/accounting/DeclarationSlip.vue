@@ -1,4 +1,5 @@
 <script setup>
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { computed } from 'vue';
 import { I18nT, useI18n } from 'vue-i18n';
 import { CircleCheck } from '@lucide/vue';
@@ -81,7 +82,7 @@ const over = computed(() => !['current', 'upcoming', 'inactive'].includes(props.
                 :message="t('accounting.slip.withdrawMessage')"
                 @confirm="emit('withdraw', period)"
             />
-            <BaseButton v-if="declarable" :loading="saving" @click="emit('declare', period)">
+            <BaseButton v-keep-focus v-if="declarable" :loading="saving" @click="emit('declare', period)">
                 {{ t('accounting.slip.declare', period.orderCount) }}
             </BaseButton>
         </footer>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ArrowRight, Brush, Clock, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -43,7 +44,7 @@ const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.sta
 </script>
 
 <template>
-    <li :class="['agenda-row', `agenda-row--${item.state}`]">
+    <li v-keep-focus :class="['agenda-row', `agenda-row--${item.state}`]">
         <BaseCheckbox v-if="restock" :model-value="item.ordered" :aria-label="t('planning.restock.item.ordered')" @update:model-value="emit('tick', item, $event)" />
         <BaseCheckbox v-else :model-value="item.done" :aria-label="commission ? item.title : item.label" @update:model-value="emit('tick', item, $event)" />
 
