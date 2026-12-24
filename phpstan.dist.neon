@@ -10,7 +10,3 @@ parameters:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
     doctrine:
         objectManagerLoader: tests/object-manager.php
-    ignoreErrors:
-        -
-            identifier: method.unused
-            path: src/Kernel.php

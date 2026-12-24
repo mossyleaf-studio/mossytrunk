@@ -28,7 +28,7 @@ runs:
 
     - id: image-lookup
       if: inputs.lookup-only == 'true'
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: /tmp/dev-image.tar.zst
         key: ${{ steps.keys.outputs.image }}
@@ -36,7 +36,7 @@ runs:
 
     - id: deps-lookup
       if: inputs.lookup-only == 'true'
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: |
           vendor
@@ -63,7 +63,7 @@ runs:
 
     - id: image
       if: inputs.lookup-only != 'true' && inputs.php == 'true'
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: /tmp/dev-image.tar.zst
         key: ${{ steps.keys.outputs.image }}
@@ -88,7 +88,7 @@ runs:
       run: echo "name=$(docker compose config --format json | jq -r .services.php.image)" >> "$GITHUB_OUTPUT"
 
     - if: inputs.lookup-only != 'true' && inputs.php == 'true' && steps.image.outputs.cache-hit != 'true'
-      uses: docker/build-push-action@v6
+      uses: docker/build-push-action@v7
       with:
         context: .
         target: dev
@@ -104,7 +104,7 @@ runs:
 
     - name: Restore vendor and node_modules
       if: inputs.lookup-only != 'true'
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: |
           vendor

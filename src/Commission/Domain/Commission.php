@@ -50,7 +50,7 @@ class Commission
 
     /** @var Collection<int, CommissionLine> */
     #[ORM\OneToMany(targetEntity: CommissionLine::class, mappedBy: 'commission', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $lines;
 
     /**

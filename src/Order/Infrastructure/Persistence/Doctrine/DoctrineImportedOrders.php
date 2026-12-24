@@ -43,8 +43,8 @@ final readonly class DoctrineImportedOrders implements ImportedOrders
             ->join('o.importedSales', 'i')
             ->andWhere('i.source = :source')
             ->setParameter('source', $source)
-            ->orderBy('o.placedAt', 'DESC')
-            ->addOrderBy('o.id', 'ASC')
+            ->orderBy('o.placedAt', \SortDirection::Descending)
+            ->addOrderBy('o.id')
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -69,8 +69,8 @@ final readonly class DoctrineImportedOrders implements ImportedOrders
         }
 
         $query = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o')->from(Order::class, 'o'), 'o')
-            ->orderBy('o.placedAt', 'DESC')
-            ->addOrderBy('o.id', 'ASC')
+            ->orderBy('o.placedAt', \SortDirection::Descending)
+            ->addOrderBy('o.id')
             ->andWhere('o.id IN (SELECT IDENTITY(s.order) FROM '.ImportedSale::class.' s WHERE s.source = :source AND s.externalId IN (:ids))')
             ->setParameter('source', $source)
             ->setParameter('ids', $externalIds, ArrayParameterType::STRING)

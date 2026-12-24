@@ -55,5 +55,9 @@ when@prod:
                 formatter: monolog.formatter.json
             sentry:
                 type: service
-                id: Sentry\Monolog\Handler
-                channels: ["!request", "!php", "!deprecation", "!console", "!messenger"]
+                id: Sentry\Monolog\LogToSentryIssueHandler
+                channels: &sentry_channels ["!request", "!php", "!deprecation", "!console", "!messenger"]
+            sentry_exceptions:
+                type: service
+                id: Sentry\Monolog\ExceptionToSentryIssueHandler
+                channels: *sentry_channels

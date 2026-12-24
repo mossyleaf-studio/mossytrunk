@@ -693,7 +693,7 @@
         },
         {
             "paths": ["src/*"],
-            "pattern": "#\\[ORM\\\\OrderBy\\((?![^\\n]*'id' => '\\w+'\\]\\)\\])|->(?:orderBy|addOrderBy)\\((?![^)\\n]*\\.id')[^)\\n]*\\)\\s*(?:;|->(?!addOrderBy))|orderBy: \\[(?![^\\]\\n]*'id' => '\\w+'\\])|findBy\\([^\\n]*\\], \\[(?![^\\]\\n]*'id' => '\\w+'\\])|ORDER BY (?![^\\n]*(?:\\bid|_id)\\b)",
+            "pattern": "#\\[ORM\\\\OrderBy\\((?![^\\n]*'id' => [^\\]\\n]+\\]\\)\\])|->(?:orderBy|addOrderBy)\\((?![^)\\n]*\\.id')[^)\\n]*\\)\\s*(?:;|->(?!addOrderBy))|orderBy: \\[(?![^\\]\\n]*'id' => [^\\]\\n]+\\])|findBy\\([^\\n]*\\], \\[(?![^\\]\\n]*'id' => [^\\]\\n]+\\])|ORDER BY (?![^\\n]*(?:\\bid|_id)\\b)",
             "reason": "two rows can share the value an ordering sorts on, so it ends with the id of its rows and a read never changes order between two runs",
             "allow": [
                 "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php"

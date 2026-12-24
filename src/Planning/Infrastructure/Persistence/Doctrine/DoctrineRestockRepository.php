@@ -49,7 +49,7 @@ final readonly class DoctrineRestockRepository implements RestockRepository
 
     public function ofEvent(Ulid $eventId): array
     {
-        return $this->query()->andWhere('r.eventId = :event')->setParameter('event', $eventId, UlidType::NAME)->orderBy('r.leadDays', 'DESC')->addOrderBy('r.id')->getQuery()->getResult();
+        return $this->query()->andWhere('r.eventId = :event')->setParameter('event', $eventId, UlidType::NAME)->orderBy('r.leadDays', \SortDirection::Descending)->addOrderBy('r.id')->getQuery()->getResult();
     }
 
     private function query(): QueryBuilder

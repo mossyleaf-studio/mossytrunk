@@ -54,12 +54,12 @@ class Order implements Referenced
 
     /** @var Collection<int, OrderLine> */
     #[ORM\OneToMany(targetEntity: OrderLine::class, mappedBy: 'order', cascade: ['persist', 'refresh'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     private Collection $lines;
 
     /** @var Collection<int, OrderSupply> */
     #[ORM\OneToMany(targetEntity: OrderSupply::class, mappedBy: 'order', cascade: ['persist', 'refresh'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     private Collection $supplies;
 
     #[ORM\Column(length: 32)]
@@ -67,7 +67,7 @@ class Order implements Referenced
 
     /** @var Collection<int, ImportedSale> */
     #[ORM\OneToMany(targetEntity: ImportedSale::class, mappedBy: 'order', cascade: ['persist', 'refresh'])]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     private Collection $importedSales;
 
     #[ORM\Column(length: 16, nullable: true, enumType: PaymentMethod::class)]

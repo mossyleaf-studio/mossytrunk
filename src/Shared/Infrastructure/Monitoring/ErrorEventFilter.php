@@ -16,6 +16,8 @@ final readonly class ErrorEventFilter
 {
     private const array SCRUBBED_REQUEST_PARTS = ['headers', 'cookies', 'data', 'query_string', 'env'];
 
+    private const array SCRUBBED_EXTRAS = ['monolog.context', 'monolog.extra'];
+
     public function __construct(private ExceptionMessageScrubber $scrubber = new ExceptionMessageScrubber())
     {
     }
@@ -27,6 +29,7 @@ final readonly class ErrorEventFilter
         }
 
         $event->setUser(null);
+        $event->setExtra(array_diff_key($event->getExtra(), array_flip(self::SCRUBBED_EXTRAS)));
         $request = array_diff_key($event->getRequest(), array_flip(self::SCRUBBED_REQUEST_PARTS));
         if (isset($request['url']) && is_string($request['url'])) {
             $request['url'] = strtok($request['url'], '?');
