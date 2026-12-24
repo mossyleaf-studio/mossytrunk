@@ -41,7 +41,7 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
                 @update:model-value="emit('quantity', line.key, $event ?? 0)"
             />
             <MoneyAmount class="order-draft-lines__total" :cents="priceOf(line) * line.quantity" />
-            <IconButton :icon="X" variant="danger" :label="t('orders.draft.remove', { line: label(line) })" @click="emit('remove', line.key)" />
+            <IconButton class="order-draft-lines__remove" :icon="X" variant="danger" :label="t('orders.draft.remove', { line: label(line) })" @click="emit('remove', line.key)" />
         </li>
     </TransitionGroup>
 </template>
@@ -68,7 +68,9 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
 @container form (max-width: 30rem) {
     .order-draft-lines { grid-template-columns: minmax(0, 1fr) auto 2rem; column-gap: var(--space-2); }
     .order-draft-lines__line { row-gap: var(--space-1); }
-    .order-draft-lines__label { grid-column: 1 / -1; }
+    .order-draft-lines__label { grid-column: 1 / 3; grid-row: 1; }
+    .order-draft-lines__line :deep(.order-draft-lines__remove) { grid-column: 3; grid-row: 1; }
+    .order-draft-lines__total { grid-column: 2 / -1; grid-row: 2; }
     .order-draft-lines__quantity { max-width: 9.5rem; }
 }
 

@@ -12,7 +12,7 @@ import { firstError } from '../composables/loadErrors.ts';
 import { useEvent } from '../composables/useEvents.ts';
 import { useStock } from '../composables/useStock.ts';
 import { useMutation } from '../composables/useMutation.ts';
-import type { ApiError } from '../composables/http.ts';
+import { ApiError } from '../composables/http.ts';
 import { useStockCountDraft } from '../composables/useStockCountDraft.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import BackLink from '../components/ui/BackLink.vue';
@@ -50,7 +50,9 @@ async function onSubmit() {
     lineErrors.value = {};
     const take = () => takeStockCheck(props.eventId, payload).catch((error: ApiError) => {
         lineErrors.value = Object.fromEntries(sent.map((line, index) => [keyOf(line), error.fieldErrors[`items[${index}].counted`]]));
-        throw error;
+        const refused = sent.find((line) => lineErrors.value[keyOf(line)]);
+        if (!refused) throw error;
+        throw new ApiError(t('stock.check.refusedLine', { label: refused.label, message: lineErrors.value[keyOf(refused)] }), error.status);
     });
     if (!(await run(take, t('stock.check.saved', payload.length)))) return;
     saved.value = true;

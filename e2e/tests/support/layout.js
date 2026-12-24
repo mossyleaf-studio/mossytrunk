@@ -50,6 +50,20 @@ export async function expectCleanLayout(page, path) {
     }
 }
 
+export async function expectReadableDraftLine(line, total, otherInputs = []) {
+    await expect(total).toBeVisible();
+    for (const field of [line.locator('input'), ...otherInputs]) {
+        expect(await field.evaluate((input) => input.scrollWidth - input.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    const boxes = await Promise.all([line.locator('input'), total, line.getByRole('button', { name: /^Supprimer/ })].map((locator) => locator.boundingBox()));
+    for (const [index, box] of boxes.entries()) {
+        for (const other of boxes.slice(index + 1)) {
+            expect(box.x + box.width <= other.x || other.x + other.width <= box.x || box.y + box.height <= other.y || other.y + other.height <= box.y).toBe(true);
+        }
+    }
+    expect(await total.evaluate((span) => span.scrollWidth - span.clientWidth)).toBeLessThanOrEqual(0);
+}
+
 export async function expectNothingUnderSelectionBar(page, steps) {
     const underBar = () => page.evaluate(() => {
         const bar = document.querySelector('.selection-bar');

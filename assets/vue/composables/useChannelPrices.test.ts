@@ -15,6 +15,10 @@ describe('derived channel price', () => {
 });
 
 describe('other channel price modes', () => {
+    it.each(['fixed', 'selling_price'])('leaves behind the adjustment typed before switching to %s', (mode) => {
+        expect(channelPriceChangePayload({ ...derived('percent', 20_000), mode })?.adjustment).toBe(0);
+    });
+
     it('keeps the fixed price', () => {
         expect(previewChannelPrice({ sellingPrice: 900 }, { ...derived('cents', 0), mode: 'fixed', price: 750 }, null)).toBe(750);
     });

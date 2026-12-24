@@ -144,12 +144,14 @@ async function validate() {
                 </template>
                 <template #default="{ rows }">
                     <tr v-for="{ line, gap: lineGap, unitCost, error } in rows" :key="line.id">
-                        <td>{{ line.label }}</td>
+                        <td>
+                            {{ line.label }}
+                            <FieldError v-if="error">{{ error }}</FieldError>
+                        </td>
                         <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
                         <td class="data-table__cell--number">
                             <QuantityGap :gap="lineGap" surplus="success" />
                             {{ counts[line.id] }}
-                            <FieldError v-if="error">{{ error }}</FieldError>
                         </td>
                         <td class="data-table__cell--number">
                             <MoneyAmount v-if="unitCost !== null" :cents="unitCost" />

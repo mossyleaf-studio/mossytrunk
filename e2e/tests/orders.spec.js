@@ -3,7 +3,7 @@ import { pickOption } from './support/multiSelect.js';
 import { fillDate } from './support/date.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
-import { SIZES, expectNothingUnderSelectionBar } from './support/layout.js';
+import { SIZES, expectNothingUnderSelectionBar, expectReadableDraftLine } from './support/layout.js';
 import { createDiscountRule, createEvent, createProduct, placeOrder } from './support/api.js';
 
 test('place an order with automatic bundle discount', async ({ page, request }) => {
@@ -490,20 +490,8 @@ for (const width of [390, 1280, 1440]) {
         await added.blur();
 
         const line = form.getByRole('listitem').filter({ hasText: sticker.name });
-        const quantity = line.locator('input');
-        const total = line.getByText('21 470 000,00 €');
-        await expect(total).toBeVisible();
         await expect(form.getByText(rule.name)).toBeVisible();
-        for (const field of [quantity, added]) {
-            expect(await field.evaluate((input) => input.scrollWidth - input.clientWidth)).toBeLessThanOrEqual(0);
-        }
-        const boxes = await Promise.all([quantity, total, line.getByRole('button', { name: /^Supprimer/ })].map((locator) => locator.boundingBox()));
-        for (const [index, box] of boxes.entries()) {
-            for (const other of boxes.slice(index + 1)) {
-                expect(box.x + box.width <= other.x || other.x + other.width <= box.x || box.y + box.height <= other.y || other.y + other.height <= box.y).toBe(true);
-            }
-        }
-        expect(await total.evaluate((span) => span.scrollWidth - span.clientWidth)).toBeLessThanOrEqual(0);
+        await expectReadableDraftLine(line, line.getByText('21 470 000,00 €'), [added]);
         expect(await form.evaluate((element) => element.parentElement.scrollWidth - element.parentElement.clientWidth)).toBe(0);
         await expect(form.getByTestId('order-form-total')).toBeInViewport({ ratio: 1 });
     });
