@@ -100,8 +100,9 @@ export default async ({ page, shot }) => {
     const tick = page.getByRole('checkbox', { name: /^Commande .* vérifiée$/, checked: false }).first();
     const tickName = await tick.getAttribute('aria-label');
     await shot('event-order-check-before');
+    const ticked = page.waitForResponse((response) => response.url().endsWith('/check') && response.request().method() === 'PUT');
     await tick.click();
-    await page.getByRole('checkbox', { name: tickName, checked: true }).waitFor();
+    await ticked;
     await page.reload();
     await page.getByRole('checkbox', { name: tickName, checked: true }).waitFor();
     await shot('event-order-check-after');
