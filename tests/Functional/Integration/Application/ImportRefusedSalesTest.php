@@ -8,9 +8,11 @@ use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ConnectionOpening;
 use App\Integration\Application\ExternalLine;
 use App\Integration\Application\ExternalSale;
+use App\Integration\Application\ImportSales\ImportRuns;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Application\ImportSales\RefusedSale;
 use App\Integration\Application\ImportSales\SaleAttempts;
+use App\Integration\Application\ImportSales\SaleOutcome;
 use App\Integration\Application\ImportSales\ServiceSales;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
@@ -23,7 +25,6 @@ use App\Shared\Domain\Money;
 use App\Tests\Support\ExternalSales;
 use App\Tests\Support\ImportsSumUpSales;
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -136,14 +137,13 @@ final class ImportRefusedSalesTest extends KernelTestCase
         self::assertSame(['ONE', 'TWO'], array_map(static fn (RefusedSale $sale): string => $sale->reference, $attempts->refused()));
     }
 
-    public function testAnAcceptedAttemptLeavesNoTransactionOpen(): void
+    public function testAnAcceptedAttemptLeavesNoSavepointOpen(): void
     {
         $connection = self::getContainer()->get(Connection::class);
-        $level = $connection->getTransactionNestingLevel();
-
         self::getContainer()->get(IsolatedChange::class)->attempt(static function (): void {});
+        $this->expectException(\Doctrine\DBAL\Exception::class);
 
-        self::assertSame($level, $connection->getTransactionNestingLevel());
+        $connection->rollbackSavepoint('isolated_change');
     }
 
     public function testRefusedAttemptsLeaveNoSavepointHoldingALock(): void
@@ -169,17 +169,41 @@ final class ImportRefusedSalesTest extends KernelTestCase
         }
 
         self::assertSame($held, $locks());
+        self::assertSame(2, $connection->fetchOne('SELECT count(*) FROM written'));
     }
 
-    public function testALongImportForgetsTheSalesItHasKept(): void
+    public function testALongImportForgetsTheSalesItHasKeptEveryHundred(): void
     {
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
-        $this->willSell(...array_map(static fn (int $i): ExternalSale => self::sale('S'.$i, '2030-03-14 10:00', 0, 'Badge'), range(1, 101)));
+        $this->willSell(...array_map(static fn (int $i): ExternalSale => self::sale('S'.$i, '2030-03-14 10:00', 0, 'Badge'), range(1, 201)));
+        $isolated = new class(self::getContainer()->get(IsolatedChange::class)) implements IsolatedChange {
+            public int $forgotten = 0;
 
-        $report = $this->import();
+            public function __construct(private readonly IsolatedChange $real)
+            {
+            }
 
-        self::assertSame([101, 1], [$report->ordersImported, $report->productsCreated]);
-        self::assertLessThan(100, self::getContainer()->get(EntityManagerInterface::class)->getUnitOfWork()->size());
+            public function attempt(callable $change): ?DomainException
+            {
+                return $this->real->attempt($change);
+            }
+
+            public function forgetHeld(): void
+            {
+                ++$this->forgotten;
+                $this->real->forgetHeld();
+            }
+        };
+        $opened = self::getContainer()->get(ConnectionOpening::class)->ofService('sumup');
+        $serviceSales = self::getContainer()->get(ServiceSales::class);
+        $attempts = new SaleAttempts($isolated);
+        $fetched = $serviceSales->settle($opened, $serviceSales->read($opened), $attempts);
+        $run = self::getContainer()->get(ImportRuns::class)->start($fetched, $opened->connector);
+
+        $outcomes = array_map(static fn (ExternalSale $sale): SaleOutcome => $run->attempt($sale, $attempts), array_values($fetched->toImport));
+
+        self::assertSame([2, 201], [$isolated->forgotten, \count(array_keys($outcomes, SaleOutcome::Imported, true))]);
+        self::assertSame(1, $run->growth()->createdCount());
     }
 
     public function testEveryUnknownLineOfAWaitingSaleIsKeptToBeLinked(): void

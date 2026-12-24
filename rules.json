@@ -518,6 +518,9 @@
         }
     },
     "mutationEscapes": {
+        "src/Integration/Application/ImportSales/ImportRun.php": {
+            "Increment: if (0 === --$this->accepted % self::SALES_HELD_AT_MOST) {": "counting down reaches the same multiples"
+        },
         "src/Integration/Presentation/Api/RefusedSaleNormalizer.php": {
             "TrueValue: return [RefusedSale::class => false];": "only tells the serializer it may cache the choice of this normalizer"
         }
