@@ -69,6 +69,8 @@ const visibleRows = computed(() => (props.collapsible && !showAll.value ? props.
 
 <style scoped>
 .results-table__row--empty { color: var(--color-subtle); }
+.results-table :deep(.data-table th),
+.results-table :deep(.data-table td) { padding-inline: var(--space-3); }
 .results-table__result { font-weight: 600; }
 .results-table__toggle { margin-top: var(--space-2); }
 </style>

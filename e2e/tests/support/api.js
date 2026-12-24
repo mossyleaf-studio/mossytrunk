@@ -125,6 +125,10 @@ export async function createWorstCase(request) {
     const order = await post(request, '/api/orders', { placedAt: `${daysFromNow(-30)}T10:00`, note: LONG_NAME, eventId: past.id, lines: [...lines, { productId: watercolour.id, variant: null, quantity: 120 }] });
     await post(request, '/api/orders', { placedAt: `${daysFromNow(-10)}T11:00`, note: LONG_NAME, channelId: channel.id, lines });
     await post(request, `/api/events/${past.id}/stock-checks`, { items: [{ productId: product.id, variant: LONG_NAME, counted: 50 }] });
+    await post(request, `/api/events/${past.id}/expenses`, { label: LONG_NAME, amount: 1_200_000 });
+    const earlier = await post(request, '/api/events', { name: LONG_NAME, location: LONG_NAME, startDate: daysFromNow(-60), endDate: daysFromNow(-59) });
+    await post(request, `/api/events/${earlier.id}/expenses`, { label: LONG_NAME, amount: 2_800_000, sharedOverEvents: 2 });
+    await post(request, '/api/orders', { placedAt: `${daysFromNow(-60)}T10:00`, eventId: earlier.id, lines: [{ productId: watercolour.id, variant: null, quantity: 1_000 }] });
 
     const supplier = await post(request, '/api/suppliers', { name: LONG_NAME, leadDays: 7 });
     const supplierOrder = await post(request, '/api/supplier-orders', { supplierId: supplier.id, supplierReference: LONG_NAME, orderedOn: daysFromNow(-5), lines: [{ productId: product.id, variant: 'A5', quantity: 500, totalPrice: 123_456 }] });
@@ -140,6 +144,8 @@ export async function createWorstCase(request) {
     await addSumUp(request);
 
     return {
+        supplier: LONG_NAME,
+        supplierOrderId: supplierOrder.id,
         product: `/products/${product.id}`,
         'upcoming event': `/events/${upcoming.id}`,
         'past event': `/events/${past.id}`,

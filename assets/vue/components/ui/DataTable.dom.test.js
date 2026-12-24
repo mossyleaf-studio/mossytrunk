@@ -1,6 +1,6 @@
 import { createApp, h, nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import common from '../../i18n/fr/common.json';
 import ui from '../../i18n/fr/ui.json';
 import DataTable from './DataTable.vue';
@@ -9,15 +9,21 @@ let app;
 
 afterEach(() => {
     app.unmount();
+    vi.restoreAllMocks();
     document.body.innerHTML = '';
 });
 
-function mount(count, props = {}) {
+function overflow(scrollWidth, clientWidth) {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(scrollWidth);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(clientWidth);
+}
+
+function mount(count, props = {}, cell = (row) => h('td', row)) {
     const items = Array.from({ length: count }, (_, index) => `ligne ${index + 1}`);
     const host = document.createElement('div');
     document.body.append(host);
     app = createApp({
-        render: () => h(DataTable, { items, ...props }, { default: ({ rows }) => rows.map((row) => h('tr', { key: row }, [h('td', row)])) }),
+        render: () => h(DataTable, { items, ...props }, { default: ({ rows }) => rows.map((row) => h('tr', { key: row }, [cell(row)])) }),
     }).use(createI18n({ legacy: false, locale: 'fr', messages: { fr: { common, ui } } }));
     app.mount(host);
 }
@@ -43,6 +49,33 @@ describe('DataTable', () => {
         await nextTick();
 
         expect(rows()).toEqual(['ligne 21']);
+    });
+
+    it('lets the keyboard reach a table that scrolls sideways and holds nothing to focus', async () => {
+        overflow(800, 300);
+        mount(1);
+        await nextTick();
+
+        const area = document.querySelector('.data-table__scroll');
+        expect(area.getAttribute('tabindex')).toBe('0');
+        expect(area.getAttribute('role')).toBe('group');
+        expect(area.getAttribute('aria-label')).toBe('Tableau à faire défiler');
+    });
+
+    it('adds no tab stop to a table that fits', async () => {
+        overflow(300, 300);
+        mount(1);
+        await nextTick();
+
+        expect(document.querySelector('.data-table__scroll').hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('adds no tab stop to a table that holds something to focus', async () => {
+        overflow(800, 300);
+        mount(1, {}, () => h('td', [h('a', { href: '/' }, 'voir')]));
+        await nextTick();
+
+        expect(document.querySelector('.data-table__scroll').hasAttribute('tabindex')).toBe(false);
     });
 
     it('paginates sooner when asked for a smaller page', () => {

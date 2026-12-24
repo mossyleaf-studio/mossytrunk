@@ -60,7 +60,7 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
 }
 
 .order-draft-lines__line:first-child { border-top: 0.0625rem solid var(--color-border); }
-.order-draft-lines__label { display: flex; flex-direction: column; min-width: 0; }
+.order-draft-lines__label { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .order-draft-lines__name { color: var(--color-ink); font-size: var(--font-size-md); }
 .order-draft-lines__detail { color: var(--color-muted); font-size: var(--font-size-sm); }
 .order-draft-lines__total { min-width: 5.5rem; text-align: right; white-space: nowrap; }

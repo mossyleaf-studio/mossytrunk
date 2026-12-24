@@ -25,4 +25,5 @@ const chosen = computed({
 
 <style scoped>
 .variant-choice { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.variant-choice .chip { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 </style>

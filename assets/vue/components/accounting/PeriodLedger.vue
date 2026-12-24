@@ -45,6 +45,7 @@ const { t } = useI18n();
     width: 100%;
     height: 100%;
     padding: var(--space-2);
+    container-type: inline-size;
     border: 0.0625rem solid var(--color-border);
     border-top: 0.25rem solid var(--color-border-strong);
     background: var(--color-surface);
@@ -67,7 +68,7 @@ const { t } = useI18n();
 .period-ledger__cell--inactive { color: var(--color-subtle); }
 
 .period-ledger__label { font-size: var(--font-size-sm); color: var(--color-muted); text-transform: capitalize; }
-.period-ledger__amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.period-ledger__amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: min(1em, 22cqi); }
 .period-ledger__status { display: inline-flex; align-items: center; gap: 0.125rem; font-size: var(--font-size-2xs); color: var(--color-muted); }
 .period-ledger__cell--declared .period-ledger__status { color: var(--color-accent-strong); }
 .period-ledger__cell--late .period-ledger__status { color: var(--color-danger); }

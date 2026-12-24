@@ -213,18 +213,19 @@ async function validate() {
 }
 
 .reception__step--done .reception__step-mark { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-surface); }
-.reception__step-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reception__step-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .reception__step-delta { font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
 .reception__step-delta--more { color: var(--color-warning); }
 .reception__step-delta--less { color: var(--color-danger); }
 
 .reception__panel { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .reception__progress { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
-.reception__label { margin: calc(-1 * var(--space-3)) 0 0; font-family: var(--font-display); font-size: 1.75rem; font-weight: 400; line-height: 1.2; }
+.reception__label { margin: calc(-1 * var(--space-3)) 0 0; font-family: var(--font-display); font-size: 1.75rem; font-weight: 400; line-height: 1.2; overflow-wrap: anywhere; }
 
 .reception__figures { display: flex; gap: var(--space-6); margin: 0; }
 .reception__figures dt { color: var(--color-muted); font-size: var(--font-size-sm); }
 .reception__figures dd { margin: 0; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.reception__panel td { overflow-wrap: anywhere; }
 .reception__planned { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
 
 .reception__hint { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }

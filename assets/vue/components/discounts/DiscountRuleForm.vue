@@ -163,7 +163,7 @@ useFormDirty(dirty, () => form);
 .discount-rule-form__value { display: flex; align-items: center; gap: var(--space-2); max-width: 11rem; }
 .discount-rule-form__unit { color: var(--color-muted); }
 .discount-rule-form__fact { margin: 0; font-size: var(--font-size-md); color: var(--color-muted); }
-.discount-rule-form__summary { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-bg); color: var(--color-muted); font-size: var(--font-size-md); }
+.discount-rule-form__summary { overflow-wrap: anywhere; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-bg); color: var(--color-muted); font-size: var(--font-size-md); }
 
 .discount-rule-form__application { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .discount-rule-form__switch { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-md); cursor: pointer; }

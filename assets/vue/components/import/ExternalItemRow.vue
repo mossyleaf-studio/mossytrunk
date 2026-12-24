@@ -41,8 +41,8 @@ function onSaved(item) {
 <style scoped>
 .external-item { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 0.0625rem solid var(--color-border); }
 .external-item__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.external-item__source { display: flex; flex-direction: column; min-width: 0; }
-.external-item__title { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.external-item__source { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.external-item__title { font-weight: 600; }
 .external-item__variation { color: var(--color-muted); font-size: var(--font-size-md); }
 .external-item__target { color: var(--color-text); font-size: var(--font-size-md); }
 .external-item__target--missing { color: var(--color-warning); }

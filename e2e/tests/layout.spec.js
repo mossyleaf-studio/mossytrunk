@@ -1,7 +1,8 @@
 import { test, expect } from './support/test.js';
-import { expectCleanLayout, SIZES } from './support/layout.js';
-import { createEvent, createProduct, createCategory, createWorstCase, placeOrder } from './support/api.js';
+import { expectCleanLayout, expectCleanWidths, SIZES } from './support/layout.js';
+import { createEvent, createProduct, createCategory, createWorstCase, placeOrder, LONG_NAME } from './support/api.js';
 import { unique } from './support/unique.js';
+import { measureLayout } from './support/measure.js';
 import { expectAccessible } from './support/accessibility.js';
 
 const PAGES = ['/dashboard', '/events', '/planning', '/products', '/designs', '/orders', '/supplier-orders', '/channels', '/commissions', '/customers', '/discounts', '/reports/products', '/accounting', '/settings'];
@@ -22,6 +23,69 @@ for (const name of DETAIL_PAGES) {
         await expectCleanLayout(page, paths[name]);
     });
 }
+
+test('nothing is cut off in the new order pop-in', async ({ page, request }) => {
+    await createWorstCase(request);
+    await page.goto('/orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('combobox', { name: 'Produit' }).fill(LONG_NAME);
+    await page.getByRole('option', { name: new RegExp(LONG_NAME) }).first().click();
+    await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await expect(dialog.getByRole('alert').filter({ hasText: 'Choisissez une variante' })).toBeVisible();
+    await dialog.getByRole('radio', { name: LONG_NAME }).or(dialog.getByRole('button', { name: LONG_NAME, exact: true })).click();
+    await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await expect(dialog.getByRole('listitem')).toHaveCount(1);
+    await dialog.getByRole('combobox', { name: 'Produit' }).fill(LONG_NAME);
+    await page.getByRole('option', { name: new RegExp(LONG_NAME) }).first().click();
+    await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await expect(dialog.getByRole('alert').filter({ hasText: 'Choisissez une variante' })).toBeVisible();
+    await expectCleanWidths(page, '/orders');
+});
+
+test('nothing is cut off in the discount pop-in', async ({ page, request }) => {
+    await createWorstCase(request);
+    await page.goto('/discounts');
+    await page.getByRole('button', { name: `Modifier ${LONG_NAME}` }).click();
+    await expect(page.getByRole('dialog')).toContainText(LONG_NAME);
+    await page.waitForLoadState('networkidle');
+    await expectCleanWidths(page, '/discounts');
+});
+
+test('a long supplier name reads in full in the supplier order pop-in', async ({ page, request }) => {
+    const { supplier, supplierOrderId } = await createWorstCase(request);
+    await page.setViewportSize(SIZES.phone);
+    await page.goto(`/supplier-orders/${supplierOrderId}`);
+    await page.getByRole('button', { name: 'Modifier', exact: true }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText(LONG_NAME);
+    await expectCleanWidths(page, '/supplier-orders/:id', []);
+    await page.setViewportSize(SIZES.phone);
+    await dialog.getByRole('combobox', { name: 'Fournisseur' }).click();
+    const option = page.getByRole('option', { name: supplier }).getByText(supplier);
+    expect(await option.evaluate((text) => text.scrollWidth - text.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('the receipt of the dashboard holds its hints in English on a phone', async ({ page, request }) => {
+    await createWorstCase(request);
+    await request.put('/api/me/language', { data: { language: 'en' } });
+    await page.setViewportSize(SIZES.phone);
+    await page.goto('/dashboard');
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByText('12.17%').first()).toBeVisible();
+    expect((await page.evaluate(measureLayout)).filter((fault) => /receipt/.test(fault.element))).toEqual([]);
+});
+
+test('a table that scrolls sideways scrolls with the keyboard', async ({ page, request }) => {
+    await createWorstCase(request);
+    await page.setViewportSize(SIZES.phone);
+    await page.goto('/reports/products');
+    await page.waitForLoadState('networkidle');
+    const area = page.getByRole('group', { name: 'Tableau à faire défiler' }).first();
+    await area.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => area.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+});
 
 const scrollsVertically = () => [...document.querySelectorAll('body *')]
     .filter((element) => !element.closest('.app-layout__sidebar, [role="dialog"], [role="alertdialog"], textarea, select') && ['auto', 'scroll'].includes(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight + 1)

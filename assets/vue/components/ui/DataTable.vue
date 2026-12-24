@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="Row">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import LoadFailure from './LoadFailure.vue';
 import TablePagination from './TablePagination.vue';
 import { PAGE_SIZES, usePagination } from '../../composables/usePagination.ts';
@@ -22,11 +23,14 @@ const pagination = usePagination(
     props.pageSize,
     props.rememberPage ? { page: queryNumber('page', 1), pageSize: queryNumber('perPage', props.pageSize) } : undefined,
 );
+const { t } = useI18n();
 const scroller = ref<HTMLElement | null>(null);
 const wide = ref(false);
+const unreachable = ref(false);
 const measure = () => {
     const element = scroller.value;
     wide.value = element !== null && element.scrollWidth > element.clientWidth;
+    unreachable.value = wide.value && !element?.querySelector('a[href], button:not(:disabled), input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])');
     element?.style.setProperty('--data-table-pinned', `${element.querySelector<HTMLElement>('tr > :first-child')?.offsetWidth ?? 0}px`);
 };
 const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
@@ -34,6 +38,8 @@ watch(scroller, (element) => {
     observer?.disconnect();
     if (element) [element, element.firstElementChild, element.querySelector('tr > :first-child')].forEach((node) => node && observer?.observe(node));
 }, { flush: 'post' });
+onMounted(measure);
+onUpdated(measure);
 onBeforeUnmount(() => observer?.disconnect());
 const showPagination = computed(() => !props.error && pagination.total.value > Math.min(PAGE_SIZES[0], props.pageSize));
 </script>
@@ -41,7 +47,7 @@ const showPagination = computed(() => !props.error && pagination.total.value > M
 <template>
     <div :class="['data-table', { 'data-table--dense': dense, 'data-table--fit': fit, 'data-table--fixed': fixed, 'data-table--pin-first': pinFirst }]">
         <LoadFailure v-if="error" :error="error" @retry="emit('retry')" />
-        <div v-else ref="scroller" :class="['data-table__scroll', { 'data-table__scroll--wide': wide }]">
+        <div v-else ref="scroller" :class="['data-table__scroll', { 'data-table__scroll--wide': wide }]" v-bind="unreachable ? { tabindex: 0, role: 'group', 'aria-label': t('ui.table.scrollable') } : {}">
             <table class="data-table__table">
                 <thead class="data-table__head"><slot name="head" /></thead>
                 <tbody class="data-table__body">
@@ -138,6 +144,10 @@ const showPagination = computed(() => !props.error && pagination.total.value > M
 
 .data-table :deep(.data-table__name) { font-size: var(--font-size-md); font-weight: 500; }
 .data-table :deep(.data-table__code) { color: var(--color-muted); font-size: var(--font-size-2xs); letter-spacing: 0.02rem; }
+
+@media (width >= 80rem) {
+    .data-table :deep(td) { overflow-wrap: anywhere; }
+}
 
 .data-table__foot :deep(td) { font-weight: 700; border-bottom: none; }
 

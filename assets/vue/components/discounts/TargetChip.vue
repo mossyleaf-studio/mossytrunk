@@ -70,7 +70,7 @@ const collectionOptions = computed(() => [
 
 .target-chip--invalid { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); }
 .target-chip__tag { flex-shrink: 0; color: var(--color-muted); }
-.target-chip__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.target-chip__label { min-width: 0; overflow-wrap: anywhere; }
 .target-chip__kind { color: var(--color-muted); font-size: var(--font-size-sm); }
 
 .target-chip__button {

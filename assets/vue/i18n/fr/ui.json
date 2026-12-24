@@ -1,4 +1,7 @@
 {
+    "table": {
+        "scrollable": "Tableau à faire défiler"
+    },
     "combobox": {
         "placeholder": "Rechercher…",
         "empty": "Aucun résultat.",

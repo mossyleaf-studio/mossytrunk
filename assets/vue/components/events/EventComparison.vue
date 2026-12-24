@@ -5,6 +5,7 @@ import { PackageSearch } from '@lucide/vue';
 import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import SortableHeader from '../ui/SortableHeader.vue';
+import SortButton from '../ui/SortButton.vue';
 import KeptShareTrack from '../reporting/KeptShareTrack.vue';
 import { prorate } from '../../composables/cents.ts';
 import { formatDate } from '../../composables/useDate.ts';
@@ -48,8 +49,12 @@ const headers = [
     <DataTable remember-page :items="sorted" class="event-comparison">
         <template #head>
             <tr>
-                <SortableHeader :sort="ariaSort('name')" @sort="sortBy('name')">{{ t('events.comparison.event') }}</SortableHeader>
-                <SortableHeader :sort="ariaSort('startDate')" @sort="sortBy('startDate')">{{ t('events.comparison.date') }}</SortableHeader>
+                <th :aria-sort="ariaSort('name') === 'none' ? ariaSort('startDate') : ariaSort('name')">
+                    <span class="event-comparison__sorts">
+                        <SortButton :sort="ariaSort('name')" @sort="sortBy('name')">{{ t('events.comparison.event') }}</SortButton>
+                        <SortButton :sort="ariaSort('startDate')" @sort="sortBy('startDate')">{{ t('events.comparison.date') }}</SortButton>
+                    </span>
+                </th>
                 <SortableHeader :sort="ariaSort('days')" numeric @sort="sortBy('days')">{{ t('events.comparison.days') }}</SortableHeader>
                 <SortableHeader v-for="header in headers" :key="header.key" :sort="ariaSort(header.key)" numeric @sort="sortBy(header.key)">{{ t(header.label) }}</SortableHeader>
             </tr>
@@ -68,8 +73,8 @@ const headers = [
                         />
                     </span>
                     <span class="data-table__code" :title="event.location">{{ event.location }}</span>
+                    <span class="event-comparison__date">{{ formatDate(event.startDate) }}</span>
                 </td>
-                <td class="event-comparison__date">{{ formatDate(event.startDate) }}</td>
                 <td class="data-table__cell--number">{{ event.days }}</td>
                 <td class="data-table__cell--number">{{ event.orderCount }}</td>
                 <td class="data-table__cell--number"><MoneyAmount :cents="event.turnover" /></td>
@@ -88,11 +93,16 @@ const headers = [
 </template>
 
 <style scoped>
-.event-comparison__event { --column-max: 14rem; min-width: 10rem; }
+.event-comparison__event { --column-max: 11rem; min-width: 10rem; }
+.event-comparison__sorts { display: flex; flex-wrap: wrap; column-gap: var(--space-3); }
+.event-comparison :deep(th),
+.event-comparison :deep(td) { padding: var(--space-1) 0.375rem; }
+.event-comparison :deep(th button) { white-space: normal; text-align: left; }
+.event-comparison :deep(th.data-table__cell--number button) { text-align: right; }
 .event-comparison__title { display: flex; align-items: center; gap: var(--space-1); }
-.event-comparison__date { white-space: nowrap; }
+.event-comparison__date { display: block; color: var(--color-muted); font-size: var(--font-size-xs); white-space: nowrap; }
 .event-comparison__result { font-weight: 600; }
-.event-comparison__margin { display: inline-flex; align-items: center; gap: var(--space-2); }
+.event-comparison__margin { display: inline-flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); }
 .event-comparison__track { width: 3rem; height: 0.375rem; }
 .event-comparison__missing { flex: none; color: var(--color-warning); }
 </style>

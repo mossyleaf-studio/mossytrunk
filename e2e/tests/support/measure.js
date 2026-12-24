@@ -79,6 +79,7 @@ export function measureLayout() {
                     const first = visible[0];
                     const readable = Math.min(first.right, frame.right) - Math.max(first.left, frame.left);
                     if (!clamped) once('cut', `${Math.round(Math.max(...visible.map((rect) => rect.right)) - frame.right)}px past the box that hides it`);
+                    else if (element.closest('[role=dialog], [role=alertdialog]') && !element.closest('[role=combobox]')) once('ellipsis', 'ends in … in a pop-in: let it wrap');
                     else if (!titled) once('ellipsis', 'ends in … and no title holds the full text');
                     else if (readable < Math.min(24, first.width)) once('collapsed', `only ${Math.max(0, Math.round(readable))}px of it show`);
                     reported = true;
@@ -164,6 +165,15 @@ export function measureLayout() {
             right = Math.min(right, frame.right);
         }
         if (!scrolls && (box.right > right + 1 || box.left < left - 1)) report('cut', element, element.innerText || element.getAttribute('aria-label'), `${Math.round(box.left)}-${Math.round(box.right)} in ${Math.round(left)}-${Math.round(right)}`);
+    }
+
+    for (const scroller of roots.flatMap((start) => [start, ...start.querySelectorAll('*')])) {
+        if (scroller.matches('input, textarea, select') || !/auto|scroll/.test(styleOf(scroller).overflowX) || scroller.scrollWidth <= scroller.clientWidth + 1 || !shown(scroller)) continue;
+        const table = scroller.querySelector(':scope > table');
+        const forbidden = table
+            ? screen >= 1280 || Boolean(scroller.closest('.data-table--fit') && table.querySelector('td.data-table__cell--actions button'))
+            : dialogs.length > 0;
+        if (forbidden) report('sideways', scroller, scroller.innerText, `needs ${scroller.scrollWidth}px, has ${scroller.clientWidth}px`);
     }
 
     return [...faults.values()];
