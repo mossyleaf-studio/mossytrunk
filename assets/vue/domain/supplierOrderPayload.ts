@@ -1,5 +1,6 @@
 import type { Currency, SupplierOrderPayload } from './supplierOrder.ts';
-import type { PriceGroup, SupplierOrderFormLine } from './supplierOrderGroups.ts';
+import type { PriceGroup } from './supplierOrderGroups.ts';
+import type { SupplierOrderFormLine } from './supplierOrder.ts';
 import { effectivePrices } from './supplierOrderGroups.ts';
 
 export interface SupplierOrderForm {

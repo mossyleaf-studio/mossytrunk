@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PriceGroup } from './supplierOrderGroups.ts';
 import { balanceOf, effectivePrices, groupLines, moveLines, moveToNewGroup, removeLine, ungroup } from './supplierOrderGroups.ts';
-import type { SupplierOrderFormLine } from './supplierOrderGroups.ts';
+import type { SupplierOrderFormLine } from './supplierOrder.ts';
 
 const line = (overrides: Partial<SupplierOrderFormLine> = {}): SupplierOrderFormLine => ({ productId: 'p', variant: null, label: 'P', quantity: 5, totalPrice: null, received: null, group: 'g', ...overrides });
 const faune = (price: number | null = 10_000): PriceGroup[] => [{ id: 'g', price }];

@@ -59,3 +59,13 @@ export interface SupplierOrderPayload {
     currency: Currency;
     exchangeRate: number;
 }
+
+export interface SupplierOrderFormLine {
+    productId: string;
+    variant: string | null;
+    label: string;
+    quantity: number | null;
+    totalPrice: number | null;
+    received: number | null;
+    group: string | null;
+}

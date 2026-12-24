@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import { readStored, writeStored } from '../infrastructure/storage.ts';
 import type { SupplierOrderForm } from '../domain/supplierOrderPayload.ts';
-import type { SupplierOrderFormLine } from '../domain/supplierOrderGroups.ts';
+import type { SupplierOrderFormLine } from '../domain/supplierOrder.ts';
 import { BY_DISCOUNT } from './useSupplierOrderPricing.ts';
 
 const DRAFT_KEY = 'mossytrunk.supplier-order-draft';

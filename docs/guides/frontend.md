@@ -8,7 +8,7 @@ Read it before touching anything in `assets/vue/`, `templates/` or `assets/style
 
 ## Layers
 
-`assets/vue/` has four layers, and ESLint (`eslint.config.js`, cases in `eslint.rules.test.js`) refuses an import in the wrong direction, `import type` and `export … from` included:
+`assets/vue/` has four layers, and ESLint (`eslint.config.js` and its tests) refuses an import in the wrong direction, `import type` and `export … from` included:
 
 | Layer | Holds | May import |
 |---|---|---|

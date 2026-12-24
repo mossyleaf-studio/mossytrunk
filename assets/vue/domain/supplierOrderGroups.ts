@@ -1,14 +1,5 @@
 import { proportionally } from './cents.ts';
-
-export interface SupplierOrderFormLine {
-    productId: string;
-    variant: string | null;
-    label: string;
-    quantity: number | null;
-    totalPrice: number | null;
-    received: number | null;
-    group: string | null;
-}
+import type { SupplierOrderFormLine } from './supplierOrder.ts';
 
 export interface PriceGroup {
     id: string;
