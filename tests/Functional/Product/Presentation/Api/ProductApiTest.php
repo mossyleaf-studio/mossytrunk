@@ -133,7 +133,7 @@ final class ProductApiTest extends WebTestCase
 
         $client->jsonRequest('PUT', "/api/products/$id", [...$product, 'variants' => [$limit, $limit.'x']]);
         self::assertResponseStatusCodeSame(422);
-        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'addVariants' => [str_repeat('v', 300)]]);
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'addVariants' => [$limit.'x']]);
         self::assertResponseStatusCodeSame(422);
         $client->jsonRequest('GET', "/api/products/$id");
         self::assertSame([$limit], Json::at(Json::decode((string) $client->getResponse()->getContent()), 'product', 'variants'));

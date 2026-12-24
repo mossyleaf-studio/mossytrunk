@@ -30,7 +30,7 @@ final class VariantLengths
      */
     public static function assertStorable(array $labels): void
     {
-        if (array_any($labels, static fn (string $label): bool => mb_strlen(trim($label)) > VariantLabel::MAX_LABEL_LENGTH)) {
+        if (array_any($labels, static fn (string $label): bool => mb_strlen($label) > VariantLabel::MAX_LABEL_LENGTH)) {
             throw new VariantLabelTooLong();
         }
     }
