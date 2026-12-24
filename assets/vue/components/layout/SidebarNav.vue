@@ -15,6 +15,11 @@ const groups = [
             { href: '/events', label: 'layout.nav.events', icon: CalendarDays },
             { href: '/discounts', label: 'layout.nav.discounts', icon: Percent },
             { href: '/channels', label: 'layout.nav.channels', icon: Store },
+        ],
+    },
+    {
+        label: 'layout.nav.customWork',
+        links: [
             { href: '/commissions', label: 'layout.nav.commissions', icon: PenTool },
             { href: '/customers', label: 'layout.nav.customers', icon: Users },
         ],
