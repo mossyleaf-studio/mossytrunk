@@ -102,6 +102,24 @@ class GateTest(unittest.TestCase):
             self.assertIn("invariants", self.commands(path))
         self.assertNotIn("invariants", self.commands("src/Design/Domain/Design.php", "tests/Unit/Stock/Domain/StockItemTest.php"))
 
+    def test_the_invariants_run_when_a_variant_or_format_edit_changed(self):
+        for path in (
+            "src/Product/Application/Variants/SoldVariants.php",
+            "src/Product/Application/UpdateCategory/UpdateCategoryHandler.php",
+            "src/Product/Application/UpdateProduct/UpdateProductHandler.php",
+            "src/Product/Application/BatchUpdateProducts/ProductBatchPatch.php",
+            "src/Product/Domain/FormatPrices.php",
+            "src/Product/Application/OfferedVariants.php",
+            "src/Product/Application/CategoryFormats.php",
+            "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php",
+            "src/Shared/Domain/VariantLabel.php",
+            "src/Design/Application/AddDesignVariant/AddDesignVariantHandler.php",
+            "src/Design/Application/RenameDesignVariant/RenameDesignVariantHandler.php",
+            "src/Design/Application/RemoveDesignVariant/RemoveDesignVariantHandler.php",
+        ):
+            self.assertIn("invariants", self.commands(path), path)
+        self.assertNotIn("invariants", self.commands("src/Product/Application/ListProducts/ListProductsHandler.php", "src/Design/Domain/Design.php"))
+
     def test_the_crap_limits_are_read_for_the_changed_classes_only(self):
         report = "\n".join((
             "   12.00  complexity  4  coverage  20.00%  App\\Order\\Domain\\Order::total",

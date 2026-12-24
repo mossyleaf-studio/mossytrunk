@@ -1,6 +1,6 @@
 ---
 name: verify-mossytrunk-invariants
-description: "Checks mossytrunk's promises on stock and order figures: two requests at the same moment lose nothing, the stock adds up over any history, an order records what its lines add up to. Use before and after a change to src/Stock/Domain, src/Order/Domain, src/Purchasing/Domain, src/Discount/Domain, src/Stock/Application, src/Order/Application, src/Purchasing/Application, src/Product/Application/MoveVariant or src/Integration/Application/ImportSales, to a migration, or to transactions and locks."
+description: "Checks mossytrunk's promises on stock and order figures: two requests at the same moment lose nothing, the stock adds up over any history, an order records what its lines add up to, and editing variants and formats loses no stock, price or label. Use before and after a change to src/Stock/Domain, src/Order/Domain, src/Purchasing/Domain, src/Discount/Domain, src/Stock/Application, src/Order/Application, src/Purchasing/Application, src/Product/Application/MoveVariant src/Integration/Application/ImportSales, src/Product/Domain, src/Product/Application/Variants, UpdateCategory, UpdateProduct, BatchUpdateProducts, OfferedVariants or CategoryFormats, DoctrineVariantRelabelling, src/Shared/Domain/VariantLabel, or the add, rename and remove of a design variant in src/Design/Application, to a migration, or to transactions and locks."
 ---
 
 # mossytrunk invariants
@@ -9,15 +9,17 @@ description: "Checks mossytrunk's promises on stock and order figures: two reque
 sh .claude/skills/verify-mossytrunk-invariants/check.sh
 ```
 
-About 45 seconds on an idle machine, three minutes when other Docker stacks are busy. The first run also fetches the PHP packages. It needs Docker only: it starts its own Postgres with no published port, removes it at the end and keeps one volume (`formal-mossytrunk_vendor`). It reads the project and writes nothing in it. It ends with `PASS` (exit 0) or `FAIL` (exit 1).
+About two minutes, five when other Docker stacks are busy. The first run also fetches the PHP packages. It needs Docker only: it starts its own Postgres with no published port, removes it at the end and keeps one volume (`formal-mossytrunk_vendor`). It reads the project and writes nothing in it. It ends with `PASS` (exit 0) or `FAIL` (exit 1).
 
 Run part of it:
 
 ```
-sh check.sh history                                     the histories only, 10 seconds
+sh check.sh history                                     the stock and order histories only, 10 seconds
+sh check.sh edits                                       the variant and format edits only, under a minute
 sh check.sh overlap                                     the pairs of requests only
 sh check.sh overlap "place an order" "import a new sale"   one pair, explained step by step
 SEED=7 HISTORIES=50000 sh check.sh history              other histories, or more of them
+SEED=7 HISTORIES=8000 sh check.sh edits                 the same for the edits (1800 by default, LANES=6)
 ```
 
 First see what moved in the covered code since the sync commit `1987c671` (see the coverage record below):
@@ -36,6 +38,10 @@ git log --oneline 1987c671.. -- src migrations config
 | **What was paid for the stock is the cost of the units sold plus the cost of those left, to the cent, the oldest lot first.** Otherwise every margin and result is wrong. | `StockItem::withdraw`, `StockLot::consume`, `Money::prorate` | same |
 | **Deleting an order leaves the stock as if it had never been placed** (K7). Otherwise correcting a mistake makes a new one. For an order that an inventory counted afterwards, the units on hand are compared, not the lots: the count's correction lot is sized by what the shelf held (K20). The count stays after the order was merged into another (sell, count, merge, delete), after units were merged into its line after the count (those go back, the counted ones stay: sell, count, sell, merge into the line, delete) after its return lot followed a variant move (sell, refund, count, move, delete), and a gap it shaped is recomputed: the inventory's line grows by its units and later orders of the event that took stock are explained by it (sell, count, sell, delete the first), a classed line gets the units a deleted order explained back (sell, count, sell, class the gap, delete the second), a refunded order's return kept by a later inventory narrows that inventory's gap (sell, count, refund, count, sell, delete the first), and an order taken on an item that an inventory of the item it was moved onto counted gives its units back (sell, count the other item, move, delete). | `SaleStock::cancelSale`, `WithdrawalCancellation`, `StockItem::cancelWithdrawal`, `cancelReturnOf` | same |
 | **An order records what its lines add up to** (O20, O21), **an imported order's total is what the service charged (I8), and linking, splitting, merging or moving keeps its total.** Otherwise the turnover declared is not the one sold. | `Order`, `OrderLine`, `DiscountShares`, `CostAllocation`, `AppliedDiscount` | `history/OrderFiguresTest` |
+| **An edit of variants or formats makes no unit appear or disappear, unless a rule says so** (K1, P22, P27, D13): a label still sold keeps its units, a renamed one carries them, the first variant or format takes over what was held, a product without labels left keeps them all, a combination that is gone gives them to its format or its variant when still sold alone; only a label taken off takes its units with it. A restock, a sale or a count changes its own item and nothing else. Otherwise the shops sell units that are gone, or lose those on the shelf. | `SoldVariants`, `FirstVariantMove`, `RecombinedProducts`, `VariantStock::followVariants`, `VariantCombinations` | `edits/`: real requests on a real Postgres |
+| **After every step, each unit in stock has a label its product sells, one item per label ignoring case.** Otherwise units are there but cannot be sold or counted. | same, `DoctrineVariantRelabelling`, `VariantLabel` | same |
+| **A format that stays keeps its price, price history and channel prices** (P29); a first format, or a variant that becomes a format, gets those of the product; the last format leaves those of the cheapest. Otherwise the shops charge a wrong price and margins are wrong. | `FormatPrices`, `CategoryFormats`, `OfferedVariants` | same |
+| **A refused edit changes nothing, and no edit makes the app fail.** Otherwise half an edit stays. | `RequestTransaction`, the edit handlers | same |
 
 ## How each check works
 
@@ -43,10 +49,13 @@ git log --oneline 1987c671.. -- src migrations config
 
 **history.** Random short histories run on the real classes, with lists in memory for the repositories. 5000 histories a test, always the same ones for a given seed. Eight fixed sequences (sell, count, merge, delete; the same with supplies; sell, count, sell, merge into the line, delete; sell, refund, count, move, delete; sell, count, sell, delete the first; sell, count, sell, class the gap, delete the second; sell, count, refund, count, sell, delete the first; sell, count the other item, move, delete) hold what a random history cannot reach, because it skips deleting an order an inventory counted. A failing history is shortened before it is printed.
 
+**edits.** Random histories of restocks, sales, counts and every variant and format edit (add, rename, remove a format of a category or a variant of a design; tick and untick on a product without a design, as the product form composes its labels; change its category; batch add and remove), played as signed-in requests on the real app and Postgres, because renames are raw SQL. The shop: categories with formats `15x15`/`A4`, `38`/`40` and none, a second channel with its own prices, two products without a design and a design in two categories. After each accepted step the units and prices are compared with what the rules give from the state read before it (`edits/Rules.php` calls none of the classes under test); after a refused one, the whole database with the one before. The run fails when a kind of step of `Steps::KINDS` is never accepted. Sales happen at one event and counts at another, so that no count explains a sale (K14).
+
 ## Reading a failure
 
 - `pairs that did not break before` : your change lets two requests hurt each other. Explain the pair with the command above. It prints the steps, then each figure expected and got.
 - `pairs that no longer break` : you mended them. Take their lines out of `overlap/known.txt`.
+- `History 99 of seed …` under `edits:` : each line is the step, then the request it sent (`refused 422` when the app refused it). Replay them in order on the shop above.
 - `History 99 of seed …` : numbered steps to replay, then what is wrong. `place 3 Lyon sticker 2` is order 3, two stickers at the Lyon event (`null` for an online sale). `print 4 841` is four prints paid 841 cents. A lot `2/5` has two units left of five.
 - `MENDED` : a known finding below is gone. Do what the message says.
 - `Order has public methods this check does not know` : add the method to the right list in `OrderFiguresTest`, and to `Till::apply` if it changes an order.
@@ -62,7 +71,7 @@ Never loosen a promise or add a line to `known.txt` to get a pass. Only the owne
 ## When a change is intended
 
 1. A new write request: add it to `Shop::calls()`, run, and read every new broken pair. A pair that breaks means the request misses the lock: mend the code, not `known.txt`.
-2. A new way to change stock or an order: add a step to `Shelf::apply()` or `Till::apply()` and to the history generator of the test.
+2. A new way to change stock or an order: add a step to `Shelf::apply()` or `Till::apply()` and to the history generator of the test. A new way to edit variants or formats: a step in `edits/Steps.php` (`WEIGHTS`, `step()`, `call()`, `KINDS`) and its rule in `edits/Rules.php`.
 3. A changed rule in `docs/business/`: change the promise in the test and in the table above.
 4. See the check fail once: break the new code on purpose, run, restore.
 5. Move the coverage record forward.
@@ -113,6 +122,15 @@ And what serializes them, in `src/Shared/Infrastructure/Persistence/Doctrine/`: 
 - `src/Order/Domain/OrderLine.php`, `OrderSupply.php`, `OrderMerge.php` (`canAbsorb`, `absorb`), `DiscountShares.php`, `Basket.php`, `ImportedReceipt.php`, `ImportedSales.php`.
 - `src/Shared/Domain/CostAllocation.php`, `AppliedDiscount.php`, `Money.php`; `src/Stock/Domain/LotRevision.php` (`newCostOf`).
 
+**edits** (`edits/`): checked at **`9df3657a`** (main, 2026-12-24), with its two fixes below. `src/Product/Application/Variants/`, `UpdateCategory/`, `UpdateProduct/`, `BatchUpdateProducts/`, `OfferedVariants.php`, `CategoryFormats.php`; `src/Product/Domain/` (`VariantCombinations`, `ProductVariants`, `Category`, `ProductPrices`, `FormatPrices`, `PriceHistory`); `DoctrineVariantRelabelling.php`; `src/Shared/Domain/VariantLabel.php`; `AddDesignVariant/`, `RenameDesignVariant/`, `RemoveDesignVariant/` of `src/Design/Application/`; `src/Stock/Application/VariantStock.php::followVariants`; `RequestTransaction`.
+
+| Old defect put back | What failed |
+| --- | --- |
+| #582: `VariantStock::follow` drops its `partStillSold` branch | units, after a restock and a batch removal of the last variant |
+| #584: `FormatPrices::spread` copies `$base` without `$baseChannels` | channel prices, after a product without formats moves to a category with formats |
+
+Found by it and fixed: a label typed again in another case left its stock under the old spelling, and the next sale opened a second item; a format renamed to the name of a variant made it a format without the product's channel price.
+
 Each check was seen failing on a broken copy of the code (the first three at `1987c671`, the others when the checks were written):
 
 | Break | What failed |
@@ -136,6 +154,7 @@ None at the moment.
 
 - Two requests at a time, one stop point, one user, one workspace, one small shop. Three requests at once are not tried.
 - Postgres at its default isolation, as in production. A request is stopped between statements, not inside one.
+- The edits: up to 14 steps, on the shop above. Not in them: past orders' labels, discounts and costs after an edit, supplier orders, refunding, deleting or merging orders, moving a variant (`StockHistoryTest`), imports, archiving, attaching a product to a design, deleting a product or a category. Product edits send no channel price and no price for a new format.
 - The histories: up to 12 steps, 5 items, 2 events, 2 parcels; up to 3 orders and 8 changes each.
 - Costs are checked while the stock stays positive: below zero the cost is an estimate (K4, K5), so there is no exact sum to hold.
 - The 2 cents of tolerance on an imported discount (I8) are allowed.

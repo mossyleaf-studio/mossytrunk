@@ -60,6 +60,21 @@ final class VariantCombinationsUseCasesTest extends KernelTestCase
         self::assertSame(['15x15', '8x8'], array_column(self::getContainer()->get(ListCategoriesHandler::class)(), 'variants', 'name')['Print'], 'a typed variant is not added to the category');
     }
 
+    public function testAVariantRetypedInAnotherCaseKeepsItsStockAsOneItem(): void
+    {
+        $forest = self::createProduct('Forêt', 1_500, 300, ['15x15 · vert'], $this->print);
+        self::getContainer()->get(RestockHandler::class)(new Restock($forest, '15x15 · vert', 5, 1_500));
+        $order = $this->order($forest, '15x15 · vert');
+        $this->clear();
+
+        $this->update($forest, ['15x15 · Vert']);
+        $this->order($forest, '15x15 · Vert');
+        $this->clear();
+
+        self::assertSame(['15x15 · Vert' => 3], array_filter($this->stock($forest)));
+        self::assertSame(['Print Forêt — 15x15 · Vert'], array_column(self::getContainer()->get(GetOrderHandler::class)($order)->lines, 'label'));
+    }
+
     public function testAProductWithoutVariantMovesToItsFirstOne(): void
     {
         $stickers = (string) self::getContainer()->get(CreateCategoryHandler::class)('Sticker')->id();

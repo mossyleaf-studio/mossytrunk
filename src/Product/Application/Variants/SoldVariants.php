@@ -12,6 +12,7 @@ final readonly class SoldVariants
 {
     public function __construct(
         private FirstVariantMove $firstVariant,
+        private VariantRelabelling $relabelling,
         private VariantStock $stock,
     ) {
     }
@@ -23,6 +24,7 @@ final readonly class SoldVariants
     {
         $held = $product->variants();
         $product->replaceVariants($category->spellSold($variants));
+        $this->respell($product, $held);
         ($this->firstVariant)($product, $held, $product->category(), $category);
         $this->stock->followVariants($product);
     }
@@ -38,5 +40,18 @@ final readonly class SoldVariants
             ($this->firstVariant)($product, $held, $category, $product->category());
         }
         $this->stock->followVariantsOf($products);
+    }
+
+    /**
+     * @param list<string> $held
+     */
+    private function respell(Product $product, array $held): void
+    {
+        foreach ($held as $label) {
+            $spelled = $product->variantNamed($label);
+            if (null !== $spelled && $spelled !== $label) {
+                $this->relabelling->move($product->id(), $label, $spelled);
+            }
+        }
     }
 }

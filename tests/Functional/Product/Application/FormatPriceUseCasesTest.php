@@ -152,6 +152,19 @@ final class FormatPriceUseCasesTest extends KernelTestCase
         ], $this->view('Tee Forêt')->formats);
     }
 
+    public function testAFormatRenamedLikeAVariantGivesThatVariantThePricesOfItsProduct(): void
+    {
+        $channel = (string) self::getContainer()->get(CreateChannelHandler::class)('Stand', ChannelKind::Market, null);
+        $category = (string) self::getContainer()->get(CreateCategoryHandler::class)('Tee')->id();
+        $tee = (string) self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Forêt', 2_000, ['S'], $category));
+        self::getContainer()->get(SetChannelPriceHandler::class)($tee, $channel, 2_500, '');
+        self::getContainer()->get(UpdateCategoryHandler::class)($category, 'Tee', '#5b7f3a', variants: ['XL']);
+
+        self::getContainer()->get(RenameCategoryVariantHandler::class)($category, 'XL', 'S');
+
+        self::assertSame([['name' => 'S', 'price' => 2_000, 'channelPrices' => [$channel => 2_500]]], $this->view('Tee Forêt')->formats);
+    }
+
     public function testAnImportKeepsALabelThatIsNoFormatAtTheSalesPrice(): void
     {
         self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
