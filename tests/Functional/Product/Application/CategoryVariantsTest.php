@@ -25,6 +25,8 @@ use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
 use App\Product\Application\ListCategories\ListCategoriesHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
+use App\Product\Application\MoveVariant\MoveVariant;
+use App\Product\Application\MoveVariant\MoveVariantHandler;
 use App\Product\Application\UpdateCategory\UpdateCategoryHandler;
 use App\Product\Application\Variants\RenameCategoryVariantHandler;
 use App\Product\Domain\Exception\VariantInUse;
@@ -116,6 +118,27 @@ final class CategoryVariantsTest extends KernelTestCase
         self::getContainer()->get(RenameCategoryVariantHandler::class)($this->print, 'A4', $format);
 
         self::assertSame(255, $connection->fetchOne('SELECT char_length(variant) FROM order_line'));
+    }
+
+    public function testARenameKeepsALongLabelOnTheDiscountTargetingAProduct(): void
+    {
+        $forest = self::createProduct('Forêt', 1_500, 300, ['A4 · Rose'], $this->print);
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('Rose', 1_000, DiscountRules::product($forest, 1, 'A4 · Rose')));
+
+        self::getContainer()->get(RenameCategoryVariantHandler::class)($this->print, 'A4', str_repeat('x', 100));
+
+        self::assertSame(['Print Forêt · '.str_repeat('x', 100).' · Rose'], DiscountRules::names(self::getContainer()->get(ListDiscountRulesHandler::class)()[0]));
+    }
+
+    public function testAMoveKeepsALongLabelOnTheDiscountTargetingAProduct(): void
+    {
+        $forest = self::createProduct('Forêt', 1_500, 300, ['A4 · Rose'], $this->print);
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('Rose', 1_000, DiscountRules::product($forest, 1, 'A4 · Rose')));
+        $long = 'A4 · '.str_repeat('y', 150);
+
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($forest, 'A4 · Rose', null, 'Lichen', $long));
+
+        self::assertSame(['Print Lichen · '.$long], DiscountRules::names(self::getContainer()->get(ListDiscountRulesHandler::class)()[0]));
     }
 
     public function testRenamingAVariantRenamesTheSuppliesUsedByOrders(): void

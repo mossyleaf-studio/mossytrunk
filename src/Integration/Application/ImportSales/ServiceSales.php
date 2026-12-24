@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Integration\Application\ImportSales;
 
-use App\Integration\Application\AddedConnection;
 use App\Integration\Application\OpenedConnection;
 use App\Order\Domain\ImportedOrders;
 
@@ -15,7 +14,6 @@ final readonly class ServiceSales
         private ImportedOrders $orders,
         private SaleFees $saleFees,
         private SaleCancellations $cancellations,
-        private AddedConnection $addedConnections,
     ) {
     }
 
@@ -36,7 +34,6 @@ final readonly class ServiceSales
 
         return new FetchedSales(
             $opened->connector->describe(),
-            $this->addedConnections->of($opened->connector),
             $sales,
             array_diff_key($sales, $alreadyImported),
             \count($alreadyImported),

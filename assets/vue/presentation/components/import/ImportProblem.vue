@@ -36,6 +36,7 @@ const { t } = useI18n();
 .import-problem__close {
     display: inline-flex;
     flex-shrink: 0;
+    align-self: flex-start;
     align-items: center;
     justify-content: center;
     border: none;

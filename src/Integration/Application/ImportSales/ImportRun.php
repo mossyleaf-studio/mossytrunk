@@ -10,6 +10,10 @@ use App\Integration\Application\SalesConnector;
 
 final class ImportRun
 {
+    private const int SALES_HELD_AT_MOST = 100;
+
+    private int $accepted = 0;
+
     private ?SalesImport $import = null;
 
     private ?ImportedCatalogue $catalogue = null;
@@ -35,9 +39,14 @@ final class ImportRun
         $accepted = $attempts->attempt([$sale], function () use ($sale, $import, &$outcome): void {
             $outcome = $this->importer->import($sale, $import);
         });
-        if ($accepted) {
-            $this->keep();
-        } else {
+        if (!$accepted) {
+            $this->discard();
+
+            return $outcome;
+        }
+        $this->keep();
+        if (0 === ++$this->accepted % self::SALES_HELD_AT_MOST) {
+            $attempts->forgetHeld();
             $this->discard();
         }
 

@@ -12,4 +12,6 @@ interface IsolatedChange
      * @param callable(): void $change
      */
     public function attempt(callable $change): ?DomainException;
+
+    public function forgetHeld(): void;
 }

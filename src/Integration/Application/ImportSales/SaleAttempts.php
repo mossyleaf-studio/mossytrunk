@@ -33,6 +33,11 @@ final class SaleAttempts
         return false;
     }
 
+    public function forgetHeld(): void
+    {
+        $this->isolated->forgetHeld();
+    }
+
     /**
      * @return list<RefusedSale>
      */

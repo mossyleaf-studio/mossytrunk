@@ -13,6 +13,8 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 final readonly class DoctrineIsolatedChange implements IsolatedChange
 {
+    private const string SAVEPOINT = 'isolated_change';
+
     /**
      * @param iterable<ForgottenWithRefusal> $memories
      */
@@ -27,24 +29,30 @@ final readonly class DoctrineIsolatedChange implements IsolatedChange
     public function attempt(callable $change): ?DomainException
     {
         $connection = $this->entityManager->getConnection();
-        $connection->beginTransaction();
+        $connection->createSavepoint(self::SAVEPOINT);
         try {
             $change();
             $this->transaction->saveChanges();
         } catch (\Throwable $failure) {
-            $connection->rollBack();
+            $connection->rollbackSavepoint(self::SAVEPOINT);
+            $connection->releaseSavepoint(self::SAVEPOINT);
             if (!$failure instanceof DomainException) {
                 throw $failure;
             }
-            $this->entityManager->clear();
-            foreach ($this->memories as $memory) {
-                $memory->reset();
-            }
+            $this->forgetHeld();
 
             return $failure;
         }
-        $connection->commit();
+        $connection->releaseSavepoint(self::SAVEPOINT);
 
         return null;
+    }
+
+    public function forgetHeld(): void
+    {
+        $this->entityManager->clear();
+        foreach ($this->memories as $memory) {
+            $memory->reset();
+        }
     }
 }

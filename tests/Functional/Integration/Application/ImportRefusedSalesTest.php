@@ -23,6 +23,7 @@ use App\Shared\Domain\Money;
 use App\Tests\Support\ExternalSales;
 use App\Tests\Support\ImportsSumUpSales;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -143,6 +144,42 @@ final class ImportRefusedSalesTest extends KernelTestCase
         self::getContainer()->get(IsolatedChange::class)->attempt(static function (): void {});
 
         self::assertSame($level, $connection->getTransactionNestingLevel());
+    }
+
+    public function testRefusedAttemptsLeaveNoSavepointHoldingALock(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $isolated = self::getContainer()->get(IsolatedChange::class);
+        $connection->executeStatement('CREATE TEMPORARY TABLE written (i int)');
+        $write = static function () use ($connection): void {
+            $connection->executeStatement('INSERT INTO written VALUES (1)');
+        };
+        $locks = static function () use ($connection, $write): mixed {
+            $write();
+
+            return $connection->fetchOne("SELECT count(*) FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'transactionid'");
+        };
+        $held = $locks();
+
+        for ($i = 0; $i < 5; ++$i) {
+            $isolated->attempt(static function () use ($write): void {
+                $write();
+                throw new class('refused') extends DomainException {};
+            });
+        }
+
+        self::assertSame($held, $locks());
+    }
+
+    public function testALongImportForgetsTheSalesItHasKept(): void
+    {
+        $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
+        $this->willSell(...array_map(static fn (int $i): ExternalSale => self::sale('S'.$i, '2030-03-14 10:00', 0, 'Badge'), range(1, 101)));
+
+        $report = $this->import();
+
+        self::assertSame([101, 1], [$report->ordersImported, $report->productsCreated]);
+        self::assertLessThan(100, self::getContainer()->get(EntityManagerInterface::class)->getUnitOfWork()->size());
     }
 
     public function testEveryUnknownLineOfAWaitingSaleIsKeptToBeLinked(): void
