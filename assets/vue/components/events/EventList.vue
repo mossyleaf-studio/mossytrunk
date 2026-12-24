@@ -49,4 +49,11 @@ const { t } = useI18n();
 .event-list__link:hover .event-list__name { text-decoration: underline; text-underline-offset: 0.1875rem; }
 .event-list__name { font-family: var(--font-display); font-size: var(--font-size-xl); line-height: 1.25; }
 .event-list__meta { color: var(--color-muted); font-size: var(--font-size-md); }
+
+@media (max-width: 40rem) {
+    .event-list.data-table :is(th, td) { padding-inline: var(--space-1); }
+    .event-list.data-table th { white-space: normal; }
+    .event-list__when { white-space: normal; }
+    .event-list__name { font-size: var(--font-size-lg); }
+}
 </style>
