@@ -93,6 +93,23 @@ test('the receipt of the dashboard holds its hints in English on a phone', async
     expect((await page.evaluate(measureLayout)).filter((fault) => /receipt/.test(fault.element))).toEqual([]);
 });
 
+test('a product name on the stock check keeps its words whole on a phone', async ({ page, request }) => {
+    const product = await createProduct(request, { name: 'Aquarelle Champignon Holographique', buyingPrice: 150 });
+    const event = await createEvent(request);
+    await page.setViewportSize(SIZES.phone);
+    await page.goto(`/events/${event.id}/stock-check`);
+    const broken = await page.getByRole('cell', { name: product.displayName }).evaluate((cell) => {
+        const text = cell.firstChild;
+        const range = document.createRange();
+        return [...text.textContent.matchAll(/\S+/g)].filter((word) => {
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            return range.getClientRects().length > 1;
+        }).map((word) => word[0]);
+    });
+    expect(broken).toEqual([]);
+});
+
 test('a table that scrolls sideways scrolls with the keyboard', async ({ page, request }) => {
     await createWorstCase(request);
     await page.setViewportSize(SIZES.phone);
