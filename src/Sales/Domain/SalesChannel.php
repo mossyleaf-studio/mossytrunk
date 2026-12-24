@@ -57,7 +57,7 @@ class SalesChannel
 
     /** @var Collection<int, ChannelCost> */
     #[ORM\OneToMany(targetEntity: ChannelCost::class, mappedBy: 'channel', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     private Collection $costs;
 
     private function __construct(Workspace $workspace, string $name, ChannelKind $kind, ?string $service, \DateTimeImmutable $now)

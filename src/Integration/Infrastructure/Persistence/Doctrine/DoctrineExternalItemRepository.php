@@ -36,8 +36,8 @@ final readonly class DoctrineExternalItemRepository implements ExternalItemRepos
             ->leftJoin('item.components', 'component')
             ->andWhere('item.service = :service')
             ->setParameter('service', $service)
-            ->orderBy('item.seenAt', 'DESC')
-            ->addOrderBy('item.id', 'ASC')
+            ->orderBy('item.seenAt', \SortDirection::Descending)
+            ->addOrderBy('item.id')
             ->getQuery()
             ->getResult();
     }

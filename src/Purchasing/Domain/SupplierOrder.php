@@ -71,7 +71,7 @@ class SupplierOrder implements Referenced
 
     /** @var Collection<int, SupplierOrderLine> */
     #[ORM\OneToMany(targetEntity: SupplierOrderLine::class, mappedBy: 'order', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $lines;
 
     /**

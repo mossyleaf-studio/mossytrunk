@@ -32,7 +32,7 @@ class DiscountCondition
 
     /** @var Collection<int, ConditionTarget> */
     #[ORM\OneToMany(targetEntity: ConditionTarget::class, mappedBy: 'condition', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     private Collection $targets;
 
     /**

@@ -1,4 +1,4 @@
-FROM dunglas/frankenphp:1-php8.5.12-bookworm AS base
+FROM dunglas/frankenphp:1-php8.5.14-trixie AS base
 
 RUN install-php-extensions pdo_pgsql intl zip gd opcache apcu
 
@@ -18,7 +18,7 @@ COPY composer.json composer.lock symfony.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-progress --no-interaction
 
 
-FROM node:22-alpine AS assets
+FROM node:26-alpine AS assets
 
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./

@@ -143,7 +143,7 @@ final readonly class DoctrineDesignRepository implements DesignRepository
             ->leftJoin('d.collection', 'c')
             ->leftJoin('d.renditions', 'x')
             ->leftJoin('x.category', 't')
-            ->orderBy('d.createdAt', 'DESC')
-            ->addOrderBy('d.id', 'ASC');
+            ->orderBy('d.createdAt', \SortDirection::Descending)
+            ->addOrderBy('d.id');
     }
 }

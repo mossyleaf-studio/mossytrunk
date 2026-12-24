@@ -133,8 +133,8 @@ final readonly class DoctrineProductRepository implements ProductRepository
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('p', 't', 'cp')->from(Product::class, 'p'), 'p')
             ->leftJoin('p.category', 't')
             ->leftJoin('p.channelPrices', 'cp')
-            ->orderBy('t.name', 'ASC')
-            ->addOrderBy('p.name', 'ASC')
-            ->addOrderBy('p.id', 'ASC');
+            ->orderBy('t.name')
+            ->addOrderBy('p.name')
+            ->addOrderBy('p.id');
     }
 }
