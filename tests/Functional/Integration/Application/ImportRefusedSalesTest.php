@@ -15,14 +15,15 @@ use App\Integration\Application\ImportSales\ServiceSales;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Order\Application\MergeOrders\MergeOrdersHandler;
-use App\Order\Domain\Exception\NegativeShippingCost;
 use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Shared\Application\IsolatedChange;
+use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Money;
 use App\Tests\Support\ExternalSales;
 use App\Tests\Support\ImportsSumUpSales;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class ImportRefusedSalesTest extends KernelTestCase
@@ -108,20 +109,22 @@ final class ImportRefusedSalesTest extends KernelTestCase
         self::assertSame([1, 0], [$this->import()->ordersAlreadyImported, $report->itemsToLink]);
     }
 
-    public function testEverySaleOfARefusedMergedOrderIsReported(): void
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testEverySaleOfARefusedMergedOrderIsReported(bool $fee): void
     {
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
         $at = new \DateTimeImmutable('2030-03-14 10:00');
         $lines = [new ExternalLine('badge', 'Badge', Money::cents(500), 1)];
-        $cancelled = static fn (string $code, ?Money $fee): ExternalSale => new ExternalSale($code, $code, $at, $lines, Money::cents(500), Money::zero(), fee: $fee, cancelledAt: $at);
+        $changed = static fn (string $code): ExternalSale => new ExternalSale($code, $code, $at, $lines, Money::cents(500), Money::zero(), fee: $fee ? Money::cents(10) : null, cancelledAt: $fee ? null : $at);
         $this->willSell(ExternalSales::sumUp('ONE', $at, Money::cents(500), $lines), ExternalSales::sumUp('TWO', $at, Money::cents(500), $lines));
         $this->import();
         $orders = self::ordersBySale();
         self::getContainer()->get(MergeOrdersHandler::class)($orders['ONE']->id, $orders['TWO']->id);
         self::getContainer()->get('doctrine')->getManager()->clear();
-        $this->willSell($cancelled('ONE', Money::cents(-1)), $cancelled('TWO', Money::cents(-1)));
+        $this->willSell($changed('ONE'), $changed('TWO'));
         $refusing = self::createStub(IsolatedChange::class);
-        $refusing->method('attempt')->willReturn(new NegativeShippingCost());
+        $refusing->method('attempt')->willReturn(new class('refused') extends DomainException {});
         $attempts = new SaleAttempts($refusing);
         $opened = self::getContainer()->get(ConnectionOpening::class)->ofService('sumup');
         $serviceSales = self::getContainer()->get(ServiceSales::class);

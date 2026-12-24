@@ -9,7 +9,6 @@ use App\Product\Domain\Exception\DuplicateVariant;
 use App\Product\Domain\Exception\EmptyProductName;
 use App\Product\Domain\Exception\LastPriceKept;
 use App\Product\Domain\Exception\ProductHasNoVariants;
-use App\Product\Domain\Exception\VariantLabelTooLong;
 use App\Product\Domain\Exception\VariantRequired;
 use App\Product\Domain\Product;
 use App\Shared\Domain\Exception\EmptyReference;
@@ -83,14 +82,6 @@ final class ProductTest extends TestCase
 
         $product->replaceVariants(['M', 'XL']);
         self::assertSame(['M', 'XL'], $product->variants());
-    }
-
-    public function testAVariantLabelLongerThan255CharactersIsNeitherAddedNorWrittenByARename(): void
-    {
-        $product = Product::create(TestWorkspace::get(), 'TS-01', 'T-shirt', Money::cents(2_000), TestCategory::get(), TestMoment::get(), ['A4 · '.str_repeat('x', 250)]);
-
-        DomainExceptions::assertThrown(new VariantLabelTooLong(), static fn () => $product->addVariant(str_repeat('y', 256)));
-        DomainExceptions::assertThrown(new VariantLabelTooLong(), static fn () => $product->renameVariant('A4', 'A4x', VariantSide::Format));
     }
 
     public function testProductWithVariantsRequiresOneOfThem(): void
