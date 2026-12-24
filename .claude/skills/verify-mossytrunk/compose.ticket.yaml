@@ -16,7 +16,7 @@ services:
         condition: service_started
     environment:
       ACCOUNTS_URL: http://localhost:${OIDC_PORT}/mossyleaf
-      ASSETS_DIR: build-verify
+      ASSETS_DIR: verify/build
       VERIFY_DATABASES: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/app_verify
     volumes:
       - ${APP_SOURCE:-./}:/app
@@ -32,5 +32,5 @@ services:
       - "host.docker.internal:host-gateway"
   node:
     environment:
-      ASSETS_DIR: build-verify
+      ASSETS_DIR: verify/build
     command: sh -c "{ [ -d node_modules ] && ! [ package-lock.json -nt node_modules ]; } || npm ci --no-audit --no-fund && npm run hot"

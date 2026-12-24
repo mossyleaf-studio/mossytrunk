@@ -19,7 +19,7 @@ VERIFY_TICKET=662 VERIFY_REVIEWER=2 .claude/skills/verify-mossytrunk/verify up
 
 - The stack is the ticket's, `mossytrunk-ticket-<N>`, on ports `10000 + 10 × N` and up: +1 dev assets, +2 sign-in mock, +3 Postgres. A stack that already runs is used; `up` only starts what is missing.
 - One server, `php-verify`, serves every reviewer: reviewer R has the address on port +3+R and the database `app_verifyR`. Nobody waits for anybody, and `reset` or a journey changes your database only.
-- The dev server writes to `public/build-verify`, so `make journeys` or `make gate` in the same worktree do not disturb you.
+- The dev server writes to `public/verify/build`, so `make journeys` or `make gate` in the same worktree do not disturb you.
 - Your evidence is in `.claude/verify-evidence/ticket-<N>/reviewer-<R>/`.
 - `down` drops your database and leaves the stack running; a later `up` gives fresh fixtures. The stack ends with the ticket: `docker compose -p mossytrunk-ticket-<N> down -v --remove-orphans`.
 - After a new commit or migration, run `up` again: it migrates and reloads your database.
@@ -41,7 +41,7 @@ First run installs PHP and JS dependencies into the worktree (`vendor/`, `node_m
 .claude/skills/verify-mossytrunk/verify doctor
 ```
 
-Read-only. Checks the four containers, that `/login` redirects to the OIDC mock on port 21012 with `redirect_uri` on port 21010, that the dev assets are served on 21011 and `public/build/entrypoints.json` (`public/build-verify/` for a ticket) points to them, and that the fixtures are loaded. Run it first, and whenever a page looks unstyled or blank. If it fails, run `verify up` again.
+Read-only. Checks the four containers, that `/login` redirects to the OIDC mock on port 21012 with `redirect_uri` on port 21010, that the dev assets are served on 21011 and `public/build/entrypoints.json` (`public/verify/build/` for a ticket) points to them, and that the fixtures are loaded. Run it first, and whenever a page looks unstyled or blank. If it fails, run `verify up` again.
 
 ## Drive
 

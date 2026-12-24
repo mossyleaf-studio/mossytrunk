@@ -17,7 +17,7 @@ if [ -n "$TICKET" ]; then
   base=$((10000 + 10 * TICKET))
   PROJECT="mossytrunk-ticket-$TICKET"
   export HTTP_PORT="$base" DEV_SERVER_PORT="$((base + 1))" OIDC_PORT="$((base + 2))" POSTGRES_PORT="$((base + 3))"
-  export ASSETS_DIR=build-verify
+  export ASSETS_DIR=verify/build
   export VERIFY_PORT_1=$((base + 4)) VERIFY_PORT_2=$((base + 5)) VERIFY_PORT_3=$((base + 6)) VERIFY_PORT_4=$((base + 7))
   export COMPOSE_FILE="compose.yaml:compose.override.yaml:.claude/skills/verify-mossytrunk/compose.ticket.yaml"
   SERVER=php-verify
@@ -85,14 +85,14 @@ start_services() {
   [ -d e2e/node_modules ] || dc run --rm --no-deps playwright npm ci --no-audit --no-fund || die "e2e dependencies did not install"
   if [ -n "$TICKET" ]; then
     dc up -d --wait --no-recreate database oidc gotenberg || die "database, sign-in mock or gotenberg did not start"
-    dc up -d --wait --no-deps --no-recreate php-verify || die "the app server php-verify did not start"
+    dc up -d --wait --no-deps php-verify || die "the app server php-verify did not start"
     dc up -d --no-deps node || die "the asset server did not start"
   else
     dc up -d --wait php database oidc || die "app, database or sign-in mock did not start"
     dc up -d node gotenberg || die "the asset server or gotenberg did not start"
   fi
   local tries=0
-  until [ -f "public/$ASSETS_DIR/entrypoints.json" ] && curl -sf -o /dev/null "http://localhost:$DEV_SERVER_PORT/$ASSETS_DIR/entrypoints.json"; do
+  until [ -f "public/$ASSETS_DIR/entrypoints.json" ] && curl -sf -o /dev/null "http://localhost:$DEV_SERVER_PORT/$ASSETS_DIR/runtime.js"; do
     dc ps --status exited --services | grep -qx node && die "node container exited: $(dc logs --tail 20 node)"
     [ $((tries += 1)) -le 200 ] || die "the asset server serves nothing after 10 minutes: $(dc logs --tail 20 node)"
     sleep 3
@@ -118,7 +118,7 @@ doctor() {
   [ "$(curl -s -o /dev/null -w '%{http_code}' "$APP/login")" = 302 ] || die "app does not answer 302 on /login"
   location="$(curl -s -o /dev/null -w '%{redirect_url}' "$APP/login")"
   case "$location" in "http://localhost:$OIDC_PORT/mossyleaf/authorize?"*"redirect_uri=http%3A%2F%2Flocalhost%3A$APP_PORT%2Flogin%2Fcheck"*) echo "sign-in redirect follows the ports";; *) die "sign-in redirect is off: $location";; esac
-  curl -sf -o /dev/null "http://localhost:$DEV_SERVER_PORT/$ASSETS_DIR/entrypoints.json" || die "dev assets not served on $DEV_SERVER_PORT"
+  curl -sf -o /dev/null "http://localhost:$DEV_SERVER_PORT/$ASSETS_DIR/runtime.js" || die "dev assets not served on $DEV_SERVER_PORT"
   grep -q "localhost:$DEV_SERVER_PORT" "public/$ASSETS_DIR/entrypoints.json" || die "entrypoints.json points to another dev server"
   [ "$(sql "select count(*) from app_user where email = 'demo@mossytrunk.local'")" = 1 ] || die "fixtures missing (run: verify up)"
   echo "doctor ok"
