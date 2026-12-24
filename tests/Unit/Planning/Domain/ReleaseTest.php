@@ -39,8 +39,6 @@ final class ReleaseTest extends TestCase
         self::assertSame($collectionId, $release->collectionId());
         self::assertNull($release->designId());
         self::assertNull($release->eventId());
-        self::assertSame(TestWorkspace::get(), $release->workspace());
-        self::assertSame('2026-07-09', $release->day()?->format('Y-m-d'));
         self::assertSame('2026-07-09 00:00', $release->releaseDay(null)->format('Y-m-d H:i'));
         self::assertEquals([
             new PlannedStep('Dessin', 3, perDesign: false, waiting: false, done: false),
@@ -58,7 +56,6 @@ final class ReleaseTest extends TestCase
         self::assertSame($designId, $release->designId());
         self::assertNull($release->collectionId());
         self::assertSame($event->id(), $release->eventId());
-        self::assertNull($release->day());
         self::assertSame('2026-07-09', $release->releaseDay(self::daysOf($event))->format('Y-m-d'));
 
         $event->reschedule(DateRange::fromDates(BusinessTime::at('2026-08-01'), BusinessTime::at('2026-08-02')));
@@ -125,7 +122,6 @@ final class ReleaseTest extends TestCase
 
         $release->schedule(null, $event->id());
 
-        self::assertNull($release->day());
         self::assertSame($event->id(), $release->eventId());
         self::assertSame('2026-09-05', $release->releaseDay(self::daysOf($event))->format('Y-m-d'));
     }

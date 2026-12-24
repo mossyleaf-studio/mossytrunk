@@ -292,9 +292,4 @@ class SupplierOrder implements Referenced
     {
         return $this->book()->sorted();
     }
-
-    public function workspace(): Workspace
-    {
-        return $this->workspace;
-    }
 }

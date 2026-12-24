@@ -29,7 +29,7 @@ EOF
 | `read(file, from, to)` | the lines from `from` to `to` (1-based, inclusive) |
 | `sql(query)` | rows as objects, from the dev database, in a read-only transaction (a write fails) |
 | `console(...args)` | `{ code, out, err }` of `bin/console` in the `php` container |
-| `phpstan(...paths)` | `[{ file, line, message, identifier }]`, empty when clean |
+| `phpstan(...paths)` | `[{ file, line, message, identifier }]`, empty when clean; with `paths`, no unused-method report (`shipmonk.deadMethod`), since callers may be outside them |
 | `phpunit(...args)` | `{ passed, failures: [{ test, message, details }], err }` against the test database (`make db-test` first after a migration) |
 | `sh(command, args)` | `{ code, out, err }` of any command, without a shell |
 

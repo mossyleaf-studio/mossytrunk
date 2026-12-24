@@ -63,7 +63,6 @@ final class SupplierOrderTest extends TestCase
         self::assertSame(SupplierOrderStatus::Ordered, $order->status());
         self::assertSame(3_000, $order->total()->amount());
         self::assertSame(120, $order->orderedUnits());
-        self::assertSame(TestWorkspace::get(), $order->workspace());
         self::assertSame(20, $order->lines()[0]->plannedUnitCost()->amount());
         self::assertSame('CMF-1', $order->reference());
     }

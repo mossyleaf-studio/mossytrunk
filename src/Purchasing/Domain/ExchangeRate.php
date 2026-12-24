@@ -48,11 +48,6 @@ final readonly class ExchangeRate
         return $this->currency;
     }
 
-    public function micros(): int
-    {
-        return $this->exchangeRateMicros;
-    }
-
     public function rate(): float
     {
         return $this->exchangeRateMicros / self::PAR;

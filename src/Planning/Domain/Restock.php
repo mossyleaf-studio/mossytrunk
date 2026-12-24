@@ -104,11 +104,6 @@ class Restock
         return $this->id;
     }
 
-    public function workspace(): Workspace
-    {
-        return $this->workspace;
-    }
-
     public function supplierId(): Ulid
     {
         return $this->supplierId;

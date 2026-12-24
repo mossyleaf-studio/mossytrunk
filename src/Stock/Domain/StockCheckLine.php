@@ -200,11 +200,6 @@ class StockCheckLine
         return $this->lossCost;
     }
 
-    public function unexplained(): int
-    {
-        return $this->unexplained;
-    }
-
     public function isSupply(): bool
     {
         return $this->supply;

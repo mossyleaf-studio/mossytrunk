@@ -255,9 +255,4 @@ class StockItem
     {
         return $this->onHand;
     }
-
-    public function workspace(): Workspace
-    {
-        return $this->workspace;
-    }
 }

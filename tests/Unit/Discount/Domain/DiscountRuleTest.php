@@ -433,7 +433,7 @@ final class DiscountRuleTest extends TestCase
 
     private function nameOf(DiscountCondition $condition): string
     {
-        return $condition->name(DiscountTargets::names(...$this->subjects));
+        return implode(' / ', array_map(fn ($target): string => $target->name(DiscountTargets::names(...$this->subjects)), $condition->targets()));
     }
 
     /**

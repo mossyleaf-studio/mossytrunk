@@ -69,11 +69,6 @@ class ImportedSale
         return $this->source === $source && $this->externalId === $externalId;
     }
 
-    public function source(): string
-    {
-        return $this->source;
-    }
-
     public function externalId(): string
     {
         return $this->externalId;
@@ -82,11 +77,6 @@ class ImportedSale
     public function reference(): string
     {
         return $this->reference;
-    }
-
-    public function paymentMethod(): ?PaymentMethod
-    {
-        return $this->paymentMethod;
     }
 
     public function fee(): ?Money

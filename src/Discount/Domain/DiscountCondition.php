@@ -146,11 +146,6 @@ class DiscountCondition
         return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $scope->reaches($target) && null !== $target->variant() && VariantLabel::contains($target->variant(), $variant, []));
     }
 
-    public function name(TargetNames $names): string
-    {
-        return implode(' / ', array_map(static fn (ConditionTarget $target): string => $target->name($names), $this->targets()));
-    }
-
     public function quantity(): int
     {
         return $this->quantity;

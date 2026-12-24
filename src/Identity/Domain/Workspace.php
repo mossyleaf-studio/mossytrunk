@@ -83,11 +83,6 @@ class Workspace
         return $this->contributionRates;
     }
 
-    public function isInvited(): bool
-    {
-        return $this->invited;
-    }
-
     public function id(): Ulid
     {
         return $this->id;

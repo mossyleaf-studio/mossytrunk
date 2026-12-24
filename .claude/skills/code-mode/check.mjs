@@ -16,6 +16,11 @@ assert.deepEqual(phpstanErrors(JSON.stringify({
     { file: 'src/A.php', line: 3, message: 'Bad.', identifier: 'x.y' },
 ]);
 
+assert.deepEqual(phpstanErrors(JSON.stringify({
+    files: { '/app/src/A.php': { messages: [{ message: 'Unused A::b', line: 3, identifier: 'shipmonk.deadMethod' }] } },
+    errors: [],
+}), true), []);
+
 assert.deepEqual(matchesOf([
     JSON.stringify({ type: 'begin', data: {} }),
     JSON.stringify({ type: 'match', data: { path: { text: 'src/A.php' }, line_number: 7, lines: { text: 'new A();\n' } } }),

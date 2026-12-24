@@ -149,11 +149,6 @@ class Release
         return $this->id;
     }
 
-    public function workspace(): Workspace
-    {
-        return $this->workspace;
-    }
-
     public function collectionId(): ?Ulid
     {
         return $this->subject->collectionId();
@@ -162,11 +157,6 @@ class Release
     public function designId(): ?Ulid
     {
         return $this->subject->designId();
-    }
-
-    public function day(): ?\DateTimeImmutable
-    {
-        return $this->day;
     }
 
     public function eventId(): ?Ulid
