@@ -56,3 +56,5 @@ The work of a commission is planned on its page and comes before designs: see [p
 | CM24 | PDFs are made by the Gotenberg service. Without it the app works; generating and previewing say it is unavailable | `GotenbergPdfConverter` | `GotenbergPdfConverterTest`, `CommissionPdfApiTest` |
 
 Legal content of an invoice: [service-public, invoicing](https://entreprendre.service-public.gouv.fr/vosdroits/F23208). Electronic invoices are not built.
+
+Line quantities and unit prices have a largest value: [orders.md](orders.md) O26.

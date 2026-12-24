@@ -11,9 +11,8 @@ import { normalize } from '../composables/useSearch.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { useEvent } from '../composables/useEvents.ts';
 import { useStock } from '../composables/useStock.ts';
-import { useFormSubmit } from '../composables/useFormSubmit.ts';
-import { useToast } from '../composables/useToast.ts';
-import FormError from '../components/ui/FormError.vue';
+import { useMutation } from '../composables/useMutation.ts';
+import type { ApiError } from '../composables/http.ts';
 import { useStockCountDraft } from '../composables/useStockCountDraft.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import BackLink from '../components/ui/BackLink.vue';
@@ -22,8 +21,7 @@ const props = defineProps<{ eventId: string }>();
 
 const { event, loadError: eventError, load } = useEvent(props.eventId);
 const { stockSheet, stockChecks, takeStockCheck } = useStock();
-const { run, saving, errors } = useFormSubmit();
-const toast = useToast();
+const { run, busy } = useMutation();
 const { t } = useI18n();
 
 const sheet = ref<StockSheetLine[]>([]);
@@ -49,10 +47,12 @@ const visible = computed(() => {
 async function onSubmit() {
     const sent = counted.value;
     const payload = sent.map((line) => ({ productId: line.productId, variant: line.variant, counted: counts[keyOf(line)] }));
-    const accepted = await run(() => takeStockCheck(props.eventId, payload));
-    lineErrors.value = Object.fromEntries(sent.map((line, index) => [keyOf(line), errors.value[`items[${index}].counted`]]));
-    if (!accepted) return;
-    toast.success(t('stock.check.saved', payload.length));
+    lineErrors.value = {};
+    const take = () => takeStockCheck(props.eventId, payload).catch((error: ApiError) => {
+        lineErrors.value = Object.fromEntries(sent.map((line, index) => [keyOf(line), error.fieldErrors[`items[${index}].counted`]]));
+        throw error;
+    });
+    if (!(await run(take, t('stock.check.saved', payload.length)))) return;
     saved.value = true;
     draft.forget();
     leaveAfterSave(`/events/${props.eventId}`);
@@ -72,12 +72,10 @@ onMounted(async () => {
     <AppLayout :title="t('stock.check.title')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="`/events/${eventId}`">{{ event?.name ?? t('stock.check.eventFallback') }}</BackLink></template>
         <template #actions>
-            <BaseButton :loading="saving" :disabled="saved || counted.length === 0" @click="onSubmit">{{ t('stock.check.save') }}</BaseButton>
+            <BaseButton :loading="busy" :disabled="saved || counted.length === 0" @click="onSubmit">{{ t('stock.check.save') }}</BaseButton>
         </template>
 
         <BaseCard v-if="!sheetError">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
-            <FormError v-else-if="Object.keys(errors).length">{{ t('ui.form.errorSummary', { count: Object.keys(errors).length }, Object.keys(errors).length) }}</FormError>
             <p class="stock-check-page__intro">
                 {{ t('stock.check.intro') }}
             </p>

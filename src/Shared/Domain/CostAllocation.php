@@ -23,10 +23,10 @@ final class CostAllocation
         $shares = [];
         $remainders = [];
         foreach ($weights as $index => $weight) {
-            $exact = $amount->amount() * $weight->amount();
-            if (!\is_int($exact)) {
+            if (abs($amount->amount()) > intdiv(\PHP_INT_MAX, max(1, abs($weight->amount())))) {
                 throw new AmountOutOfRange();
             }
+            $exact = $amount->amount() * $weight->amount();
             $shares[$index] = self::floorDiv($exact, $total);
             $remainders[$index] = $exact - $shares[$index] * $total;
         }

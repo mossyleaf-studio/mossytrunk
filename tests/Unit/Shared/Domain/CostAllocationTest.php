@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Shared\Domain;
 
 use App\Shared\Domain\CostAllocation;
+use App\Shared\Domain\Exception\AmountOutOfRange;
 use App\Shared\Domain\Money;
 use App\Tests\Support\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -51,6 +52,13 @@ final class CostAllocationTest extends TestCase
     public function testEqualSharesMatchTheSharedFixture(int $amount, int $parts, array $expected): void
     {
         self::assertSame($expected, self::cents(CostAllocation::equally(Money::cents($amount), $parts)));
+    }
+
+    public function testSharesWhoseArithmeticOverflowsAreRefused(): void
+    {
+        $this->expectException(AmountOutOfRange::class);
+
+        CostAllocation::proportionally(Money::cents(4_294_967_294), [Money::cents(4_294_967_294)]);
     }
 
     /**

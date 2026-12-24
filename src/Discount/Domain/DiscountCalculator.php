@@ -117,7 +117,7 @@ final class DiscountCalculator
 
         $times = \PHP_INT_MAX;
         foreach ($perLine as $index => $units) {
-            $times = min($times, intdiv($left[$index], $units));
+            $times = min($times, (int) floor($left[$index] / $units));
         }
 
         return $times;

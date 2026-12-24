@@ -9,8 +9,10 @@ use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Infrastructure\Monitoring\ErrorEventFilter;
 use App\Shared\Infrastructure\Persistence\Doctrine\RequestTransaction;
 use App\Shared\Presentation\Api\DomainExceptionListener;
+use App\Shared\Presentation\Api\NumericOverflowListener;
 use App\Shared\Presentation\Api\UniqueConstraintViolationListener;
 use App\Tests\Support\DriverFailure;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use PHPUnit\Framework\TestCase;
 use Sentry\Event;
@@ -55,6 +57,7 @@ final class ErrorEventFilterGuardTest extends TestCase
         return [
             DomainExceptionListener::class => [new NegativeAmount('price'), new NotFound('product', '01J')],
             UniqueConstraintViolationListener::class => [new UniqueConstraintViolationException(new DriverFailure(self::DUPLICATE, '23505'), null)],
+            NumericOverflowListener::class => [new DriverException(new DriverFailure('value "3000000000" is out of range for type integer', '22003'), null)],
             RequestTransaction::class => [],
         ];
     }

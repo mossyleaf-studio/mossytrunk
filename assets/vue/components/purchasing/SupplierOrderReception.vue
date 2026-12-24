@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
-import { Check, TriangleAlert } from '@lucide/vue';
+import { Check } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import type { SupplierOrder, SupplierOrderLine } from '../../types/supplierOrder.ts';
 import BaseButton from '../ui/BaseButton.vue';
-import BaseNumberField from '../ui/BaseNumberField.vue';
 import FieldError from '../ui/FieldError.vue';
 import DataTable from '../ui/DataTable.vue';
 import FormError from '../ui/FormError.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import QuantityGap from '../ui/QuantityGap.vue';
-import StatusBadge from '../ui/StatusBadge.vue';
+import ReceptionCount from './ReceptionCount.vue';
 import { inEuros, prorate } from '../../composables/cents.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
@@ -123,17 +122,7 @@ async function validate() {
                 </div>
             </dl>
 
-            <div class="reception__count">
-                <BaseButton variant="secondary" @click="conform">{{ t('purchasing.reception.allArrived', { count: current.orderedQuantity }) }}</BaseButton>
-                <span class="reception__or">{{ t('purchasing.reception.or') }}</span>
-                <label class="reception__received">
-                    <span>{{ t('purchasing.reception.receivedQuantity') }}</span>
-                    <BaseNumberField :key="current.id" v-model="counts[current.id]" :min="0" :label="t('purchasing.reception.receivedQuantity')" @keydown.enter.prevent="next" />
-                </label>
-                <StatusBadge v-if="gap(current) > 0" tone="warning" :icon="TriangleAlert" class="reception__verdict">{{ t('purchasing.reception.more', { count: gap(current) }) }}</StatusBadge>
-                <StatusBadge v-else-if="gap(current) < 0" tone="danger" class="reception__verdict">{{ t('purchasing.reception.less', { count: -gap(current) }) }}</StatusBadge>
-                <StatusBadge v-else-if="delta(current) === 0" tone="success" class="reception__verdict">{{ t('purchasing.reception.conform') }}</StatusBadge>
-            </div>
+            <ReceptionCount :key="current.id" v-model="counts[current.id]" :ordered="current.orderedQuantity" @conform="conform" @next="next" />
             <p v-if="counted(current) && counts[current.id] === 0" class="reception__hint">{{ t('purchasing.reception.nothingHint') }}</p>
 
             <div class="actions-row">
@@ -235,11 +224,6 @@ async function validate() {
 .reception__figures dt { color: var(--color-muted); font-size: var(--font-size-sm); }
 .reception__figures dd { margin: 0; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .reception__planned { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
-
-.reception__count { display: flex; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-4); border-radius: var(--radius); background: var(--color-bg); }
-.reception__or { padding-bottom: var(--space-2); color: var(--color-muted); }
-.reception__received { display: flex; flex-direction: column; gap: var(--space-1); width: 9rem; font-size: var(--font-size-md); }
-.reception__verdict { margin-bottom: var(--space-2); }
 
 .reception__hint { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .reception__muted { color: var(--color-subtle); }

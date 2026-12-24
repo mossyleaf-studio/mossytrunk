@@ -8,7 +8,6 @@ use App\Discount\Domain\BasketLine;
 use App\Discount\Domain\ConditionSpec;
 use App\Discount\Domain\DiscountCalculator;
 use App\Discount\Domain\DiscountRule;
-use App\Discount\Domain\Exception\DuplicateConditionTarget;
 use App\Discount\Domain\TargetSpec;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\DiscountAction;
@@ -48,10 +47,7 @@ final class DiscountCalculatorEquivalenceTest extends TestCase
             }
             $rules = [];
             for ($i = $this->random->getInt(1, 4); $i > 0; --$i) {
-                $rule = $this->randomRule($products, $categories, $collection);
-                if (null !== $rule) {
-                    $rules[] = $rule;
-                }
+                $rules[] = $this->randomRule($products, $categories, $collection);
             }
 
             $expected = new UnitByUnitDiscountCalculator()->calculate($basket, $rules, TestMoment::get());
@@ -85,29 +81,28 @@ final class DiscountCalculatorEquivalenceTest extends TestCase
      * @param list<Ulid> $products
      * @param list<Ulid> $categories
      */
-    private function randomRule(array $products, array $categories, Ulid $collection): ?DiscountRule
+    private function randomRule(array $products, array $categories, Ulid $collection): DiscountRule
     {
-        $conditions = [];
-        for ($i = $this->random->getInt(1, 3); $i > 0; --$i) {
-            $targets = match ($this->random->getInt(0, 3)) {
-                0 => [TargetSpec::product($products[$this->random->getInt(0, 3)], 'P', $this->oneOf([null, 'A3']))],
-                1 => [TargetSpec::category($categories[$this->random->getInt(0, 1)], 'C', $this->oneOf([null, 'A4']))],
-                2 => [TargetSpec::category($categories[$this->random->getInt(0, 1)], 'C', null, $collection, 'Collection')],
-                default => [TargetSpec::product($products[0], 'P'), TargetSpec::category($categories[1], 'C')],
-            };
-            $conditions[] = new ConditionSpec($this->random->getInt(1, 5), $targets);
-        }
+        $targets = [
+            [TargetSpec::product($products[0], 'P', 'A3')],
+            [TargetSpec::product($products[1], 'P')],
+            [TargetSpec::product($products[2], 'P')],
+            [TargetSpec::category($categories[0], 'C', 'A4')],
+            [TargetSpec::category($categories[1], 'C')],
+            [TargetSpec::category($categories[0], 'C', null, $collection, 'Collection')],
+            [TargetSpec::product($products[3], 'P'), TargetSpec::category($categories[0], 'C')],
+        ];
+        $conditions = array_map(
+            fn (int $index): ConditionSpec => new ConditionSpec($this->random->getInt(1, 5), $targets[$index]),
+            $this->random->pickArrayKeys($targets, $this->random->getInt(1, 3)),
+        );
         $action = match ($this->random->getInt(0, 2)) {
             0 => DiscountAction::fixedPrice(Money::cents($this->random->getInt(1, 3_000))),
             1 => DiscountAction::amountOff(Money::cents($this->random->getInt(1, 800))),
             default => DiscountAction::percentOff($this->oneOf([1, 333, 1_500, 3_333, 5_000, 10_000])),
         };
 
-        try {
-            return DiscountRule::create(TestWorkspace::get(), $this->oneOf(['A', 'B', 'C']), $conditions, $action);
-        } catch (DuplicateConditionTarget) {
-            return null;
-        }
+        return DiscountRule::create(TestWorkspace::get(), $this->oneOf(['A', 'B', 'C']), $conditions, $action);
     }
 
     /**
