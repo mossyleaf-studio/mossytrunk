@@ -40,6 +40,12 @@ for (const [title, body] of SILENT) {
     });
 }
 
+test('the layout check reads what is scrolled out of the window', async ({ page }) => {
+    await page.setContent(sample(`<div style="width: 100px; overflow: hidden"><p>${LONG}</p></div><div style="width: 50px; overflow: hidden"><button style="width: 200px"></button></div><div style="height: 3000px"></div>`));
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    expect((await page.evaluate(measureLayout)).map((fault) => `${fault.kind} ${fault.element}`)).toEqual(['cut p', 'cut button']);
+});
+
 test('the layout check reads the pop-in and not the page behind it', async ({ page }) => {
     await page.setContent(sample(`<div style="width: 50px; overflow: hidden">${LONG}</div><div role="dialog" style="position: fixed; top: 100px; width: 50px; overflow: hidden"><p class="pop-in__line">${LONG}</p></div>`));
     expect((await page.evaluate(measureLayout)).map((fault) => fault.element)).toEqual(['p.pop-in__line']);

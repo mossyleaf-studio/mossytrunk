@@ -121,7 +121,7 @@ export function measureLayout() {
             const range = document.createRange();
             range.selectNodeContents(node);
             const rects = [...range.getClientRects()].filter((rect) => rect.width > 0.5 && rect.height > 0.5);
-            if (!rects.length || rects.every((rect) => rect.right <= 0 || rect.bottom <= 0)) continue;
+            if (!rects.length || rects.every((rect) => rect.right + window.scrollX <= 0 || rect.bottom + window.scrollY <= 0)) continue;
             const lines = rects.reduce((tops, rect) => (tops.some((top) => Math.abs(top - rect.top) < rect.height / 2) ? tops : [...tops, rect.top]), []).length;
             if (lines >= 3 && text.length / lines < 5) report('collapsed', element, text, `${text.length} characters run down ${lines} lines`);
             const visible = inspect(element, text, rects);
@@ -147,7 +147,7 @@ export function measureLayout() {
 
     for (const element of roots.flatMap((start) => [...start.querySelectorAll('button, a[href], input, select, textarea, h1, h2')])) {
         const box = element.getBoundingClientRect();
-        if (box.width < 2 || box.height < 2 || box.right < 0 || box.bottom < 0 || !shown(element)) continue;
+        if (box.width < 2 || box.height < 2 || box.right + window.scrollX < 0 || box.bottom + window.scrollY < 0 || !shown(element)) continue;
         let left = 0;
         let right = screen;
         let scrolls = faults.has(`cut ${name(element)}`) || faults.has(`spills ${name(element)}`);

@@ -124,6 +124,7 @@ export async function createWorstCase(request) {
     const lines = [{ productId: product.id, variant: LONG_NAME, quantity: 1 }, { productId: product.id, variant: 'A5', quantity: 120 }];
     const order = await post(request, '/api/orders', { placedAt: `${daysFromNow(-30)}T10:00`, note: LONG_NAME, eventId: past.id, lines: [...lines, { productId: watercolour.id, variant: null, quantity: 120 }] });
     await post(request, '/api/orders', { placedAt: `${daysFromNow(-10)}T11:00`, note: LONG_NAME, channelId: channel.id, lines });
+    await post(request, `/api/events/${past.id}/stock-checks`, { items: [{ productId: product.id, variant: LONG_NAME, counted: 50 }] });
 
     const supplier = await post(request, '/api/suppliers', { name: LONG_NAME, leadDays: 7 });
     const supplierOrder = await post(request, '/api/supplier-orders', { supplierId: supplier.id, supplierReference: LONG_NAME, orderedOn: daysFromNow(-5), lines: [{ productId: product.id, variant: 'A5', quantity: 500, totalPrice: 123_456 }] });
