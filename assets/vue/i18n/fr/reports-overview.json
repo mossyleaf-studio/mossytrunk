@@ -8,9 +8,9 @@
         "sleeping": "Stock qui dort"
     },
     "details": {
-        "marginRate": "Taux de marge : {share}",
+        "marginRate": "Taux de marge : {share}",
         "orders": "{count} commande | {count} commandes",
-        "articles": "Articles par commande : {count}",
+        "articles": "Articles par commande : {count}",
         "fullPrice": "{share} du plein tarif",
         "discountedUnits": "{share} des articles vendus remisés",
         "stockCost": "{share} du coût du stock"

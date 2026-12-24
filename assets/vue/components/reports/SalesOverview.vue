@@ -49,6 +49,6 @@ const compared = computed(() => (props.report.previous ? formatDateSpan(props.re
 .sales-overview__figure { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .sales-overview__label { color: var(--color-muted); font-size: var(--font-size-sm); }
 .sales-overview__value { margin: 0; color: var(--color-ink); font-family: var(--font-display); font-size: var(--font-size-2xl); line-height: 1.2; }
-.sales-overview__detail { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
+.sales-overview__detail { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); text-wrap: balance; }
 .sales-overview__note, .sales-overview__how { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); line-height: 1.5; }
 </style>
