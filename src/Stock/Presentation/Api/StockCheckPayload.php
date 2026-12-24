@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Stock\Presentation\Api;
 
+use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use App\Stock\Application\TakeStockCheck\CountedItem;
 use App\Stock\Application\TakeStockCheck\TakeStockCheck;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -15,7 +17,7 @@ final readonly class StockCheckPayload
      */
     public function __construct(
         #[Assert\Count(min: 1, minMessage: 'stockCheck.items.atLeastOne')]
-        #[Assert\Valid]
+        #[BoundedList(Limit::SELECTION)]
         public array $items = [],
     ) {
     }

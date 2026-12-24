@@ -94,7 +94,7 @@ const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds
                     </template>
                     <BaseSelect v-model="draft.eventId.value" :options="eventOptions" :placeholder="t('orders.form.noEvent')" :aria-label="t('orders.form.event')" />
                 </FormField>
-                <FormField as="group" :label="t('orders.form.items')" :aside="itemsAside">
+                <FormField as="group" :label="t('orders.form.items')" :aside="itemsAside" :error="errors.lines">
                     <OrderLinePicker :products="products" @add="draft.add" />
                     <OrderDraftLines
                         :lines="draft.lines"

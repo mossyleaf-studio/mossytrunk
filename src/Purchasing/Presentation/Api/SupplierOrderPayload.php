@@ -10,11 +10,14 @@ use App\Purchasing\Domain\Currency;
 use App\Purchasing\Domain\ExchangeRate;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 final readonly class SupplierOrderPayload
 {
+    public const string REVISION = 'revision';
+
     /**
      * @param list<PurchaseLinePayload> $lines
      */
@@ -26,7 +29,7 @@ final readonly class SupplierOrderPayload
         #[Assert\Date(message: 'date.invalid')]
         public string $orderedOn = '',
         #[Assert\Count(min: 1, minMessage: 'products.atLeastOne')]
-        #[Assert\Valid]
+        #[BoundedList(Limit::PURCHASE_LINES)]
         public array $lines = [],
         #[Assert\PositiveOrZero(message: 'supplierOrder.discount.negative')]
         #[Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')]
@@ -48,10 +51,10 @@ final readonly class SupplierOrderPayload
     ) {
     }
 
-    #[Assert\Callback]
+    #[Assert\Callback(groups: [self::REVISION])]
     public function requireReceivedQuantities(ExecutionContextInterface $context): void
     {
-        if (null === $this->receivedOn || '' === $this->receivedOn) {
+        if (null === $this->receivedOn || '' === $this->receivedOn || \count($this->lines) > Limit::PURCHASE_LINES) {
             return;
         }
         foreach ($this->lines as $index => $line) {

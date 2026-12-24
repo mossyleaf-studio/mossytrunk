@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Discount\Presentation\Api;
 
 use App\Discount\Application\DiscountRuleDefinition;
+use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -17,7 +19,7 @@ final readonly class DiscountRulePayload
         #[Assert\NotBlank(message: 'name.required')]
         #[Assert\Length(max: 255)]
         public string $name = '',
-        #[Assert\Valid]
+        #[BoundedList(Limit::LIST_ENTRIES)]
         public array $conditions = [],
         #[Assert\Valid]
         public DiscountActionPayload $action = new DiscountActionPayload(),

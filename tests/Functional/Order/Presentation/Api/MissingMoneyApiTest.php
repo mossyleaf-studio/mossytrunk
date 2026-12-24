@@ -49,7 +49,7 @@ final class MissingMoneyApiTest extends WebTestCase
         yield 'restock' => ['POST', '/api/stock/restock', ['productId' => $ulid, 'quantity' => 1], 'totalPaid', self::PRICE_PAID];
         yield 'place supplier order' => ['POST', '/api/supplier-orders', self::supplierOrder(['quantity' => 1]), 'lines[0].totalPrice', self::PRICE_PAID];
         yield 'revise supplier order' => ['PUT', '/api/supplier-orders/{ulid}', self::supplierOrder(['quantity' => 1]), 'lines[0].totalPrice', self::PRICE_PAID];
-        yield 'received order line' => ['POST', '/api/supplier-orders', self::supplierOrder(['quantity' => 1, 'totalPrice' => 100], '2026-09-02'), 'lines[0].received', 'The received quantity is required.'];
+        yield 'received order line' => ['PUT', '/api/supplier-orders/{ulid}', self::supplierOrder(['quantity' => 1, 'totalPrice' => 100], '2026-09-02'), 'lines[0].received', 'The received quantity is required.'];
         yield 'record price' => ['POST', '/api/products/{ulid}/prices', ['since' => '2026-07-01'], 'price', self::SELLING_PRICE];
         yield 'amend price' => ['PUT', '/api/products/{ulid}/prices/{ulid}', ['since' => '2026-07-01'], 'price', self::SELLING_PRICE];
         yield 'channel price' => ['PUT', '/api/products/{ulid}/channel-prices/{ulid}', ['custom' => true], 'price', self::SELLING_PRICE];

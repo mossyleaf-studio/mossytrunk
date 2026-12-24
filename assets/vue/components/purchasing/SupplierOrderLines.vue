@@ -96,18 +96,18 @@ function dissolve(group) {
 
 <style scoped>
 .supplier-order-lines {
-    --supplier-order-tracks: 1.125rem minmax(0, 1fr) 6rem 6.5rem 2rem;
+    --supplier-order-tracks: 1.125rem minmax(0, 1fr) 9.5rem 10.5rem 2rem;
     --selection-bar-bottom: var(--form-actions-height);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
 }
 
-.supplier-order-lines--received { --supplier-order-tracks: 1.125rem minmax(0, 1fr) 6rem 6rem 6.5rem 2rem; }
+.supplier-order-lines--received { --supplier-order-tracks: 1.125rem minmax(0, 1fr) 9.5rem 9.5rem 10.5rem 2rem; }
 
 @media (max-width: 40rem) {
-    .supplier-order-lines { --supplier-order-tracks: 1.125rem minmax(0, 1fr) minmax(0, 1.5fr) 2rem; }
-    .supplier-order-lines--received { --supplier-order-tracks: 1.125rem repeat(2, minmax(0, 1fr)) minmax(0, 1.5fr) 2rem; }
+    .supplier-order-lines,
+    .supplier-order-lines--received { --supplier-order-tracks: 1.125rem minmax(0, 1fr) 2rem; }
 }
 
 .supplier-order-lines__empty { margin: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--color-bg); color: var(--color-muted); font-size: var(--font-size-md); }
