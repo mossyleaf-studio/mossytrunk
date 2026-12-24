@@ -50,7 +50,7 @@ function focusPressed(event: PointerEvent) {
 <template>
     <SelectRoot v-model="selected">
         <SelectTrigger :class="['control', 'select', `select--${size}`]" v-bind="$attrs" @pointerdown="focusPressed">
-            <SelectValue class="select__value" :placeholder="placeholder ?? t('common.choose')" />
+            <SelectValue class="select__value" :placeholder="placeholder ?? t('common.choose')" :title="options.find((option) => option.value === model)?.label" />
             <ChevronDown class="select__chevron" size="1rem" aria-hidden="true" />
         </SelectTrigger>
         <SelectPortal>

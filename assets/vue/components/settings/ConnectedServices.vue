@@ -177,7 +177,7 @@ function picked(service, event) {
     white-space: nowrap;
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 68.75rem) {
     .connected-services__row { grid-template-columns: 2.25rem minmax(0, 1fr); }
     .connected-services__actions { grid-column: 1 / -1; justify-content: flex-start; }
 }

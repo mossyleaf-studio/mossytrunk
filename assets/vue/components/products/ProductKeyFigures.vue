@@ -103,7 +103,7 @@ const designed = (designId: string) => emit('designed', designId);
 
 <style scoped>
 .product-page { display: flex; flex-direction: column; gap: var(--space-5); }
-.product-page__facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-4) var(--space-5); margin: 0; }
+.product-page__facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-4) var(--space-5); margin: 0; overflow-wrap: anywhere; }
 .product-page__facts :deep(dt) { color: var(--color-muted); font-size: var(--font-size-sm); }
 .product-page__facts :deep(dd) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .product-page__facts :deep(.product-page__muted), .product-page__muted { color: var(--color-muted); font-weight: 400; }

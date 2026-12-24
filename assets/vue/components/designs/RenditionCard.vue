@@ -105,7 +105,7 @@ async function onSubmit() {
 <style scoped>
 .rendition { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .rendition__header { display: flex; align-items: center; gap: var(--space-2); }
-.rendition__category { flex: 1; margin: 0; font-size: var(--font-size-lg); }
+.rendition__category { flex: 1; min-width: 0; overflow-wrap: anywhere; margin: 0; font-size: var(--font-size-lg); }
 .rendition__product-link { font-size: var(--font-size-md); white-space: nowrap; }
 .rendition__becomes { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-top: var(--space-3); border-top: 0.0625rem solid var(--color-border); }
 .rendition__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); min-width: 0; margin: 0; }

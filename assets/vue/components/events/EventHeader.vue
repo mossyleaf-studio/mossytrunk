@@ -15,5 +15,6 @@ defineProps({
 </template>
 
 <style scoped>
-.event-header__item { display: inline-flex; align-items: center; gap: var(--space-2); margin-right: var(--space-5); }
+.event-header__item { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; margin-right: var(--space-5); overflow-wrap: anywhere; }
+.event-header__item svg { flex: none; }
 </style>

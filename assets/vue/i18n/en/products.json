@@ -98,7 +98,7 @@
         "sales": "Sales {year}",
         "actions": "Actions",
         "stockDetail": "{variant}: {count}",
-        "stockHistory": "Stock history of {name}",
+        "stockHistory": "Stock history of {name}: {count}",
         "unknownCost": "Unknown buying cost: restock this product",
         "sold": "{count} sold",
         "restock": "Restock {name}",

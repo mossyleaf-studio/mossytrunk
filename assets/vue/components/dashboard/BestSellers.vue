@@ -29,7 +29,7 @@ const groups = computed(() => [
             <h3 :id="`best-sellers-${group.key}`" class="best-sellers__heading">{{ t(group.title) }}</h3>
             <ol class="best-sellers__list">
                 <li v-for="row in group.rows" :key="row.key" class="best-sellers__item">
-                    <span class="best-sellers__name"><CategoryMark :color="row.color" />{{ row.name }}</span>
+                    <span class="best-sellers__name" :title="row.name"><CategoryMark :color="row.color" /><span class="best-sellers__label">{{ row.name }}</span></span>
                     <span class="best-sellers__quantity">{{ t('dashboard.bestSellers.sold', row.quantity) }}</span>
                     <span class="best-sellers__sales">{{ formatCents(row.sales) }}</span>
                     <span class="best-sellers__bar" :style="{ width: row.share, background: row.color }" aria-hidden="true" />
@@ -53,7 +53,8 @@ const groups = computed(() => [
     row-gap: 0.1875rem;
 }
 
-.best-sellers__name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.best-sellers__name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; white-space: nowrap; }
+.best-sellers__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .best-sellers__quantity { color: var(--color-muted); font-size: var(--font-size-md); font-variant-numeric: tabular-nums; }
 .best-sellers__sales { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .best-sellers__bar { grid-column: 1 / -1; height: 0.25rem; border-radius: 0.125rem; background: var(--color-border-strong); }

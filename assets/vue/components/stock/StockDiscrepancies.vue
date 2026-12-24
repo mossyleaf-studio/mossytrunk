@@ -65,7 +65,7 @@ const missedSales = computed(() => open.value.reduce((sum, line) => sum + line.m
 
 <style scoped>
 .stock-discrepancies__icon { flex: none; color: var(--color-warning); }
-.stock-discrepancies__content { flex: 1; }
+.stock-discrepancies__content { flex: 1; min-width: 0; }
 .stock-discrepancies__title { margin: 0; color: var(--color-warning); font-size: 1rem; }
 .stock-discrepancies__hint { margin: var(--space-1) 0 var(--space-2); color: var(--color-text); font-size: var(--font-size-md); }
 .stock-discrepancies__content .data-table th { background: none; }

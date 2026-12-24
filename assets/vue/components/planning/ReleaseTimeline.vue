@@ -61,11 +61,13 @@ const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 's
 <style scoped>
 .release-timeline { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .release-timeline__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.release-timeline__release { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-ink); font-weight: 600; }
+.release-timeline__release { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; margin: 0; color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
+.release-timeline__release svg { flex: none; }
 .release-timeline__event { color: var(--color-muted); font-weight: 400; }
 .release-timeline__actions { display: flex; align-items: center; gap: var(--space-3); }
 .release-timeline__steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .release-timeline__step { display: grid; grid-template-columns: 1.5rem minmax(10rem, 1fr) 14rem 7rem; align-items: center; gap: var(--space-3); min-height: 3rem; padding: var(--space-2) 0; border-top: 0.0625rem solid var(--color-border); }
+.release-timeline__label { min-width: 0; overflow-wrap: anywhere; }
 .release-timeline__step--done .release-timeline__label { color: var(--color-muted); }
 .release-timeline__hint { color: var(--color-muted); font-size: var(--font-size-sm); }
 .release-timeline__step :deep(.status-badge) { justify-self: start; }
