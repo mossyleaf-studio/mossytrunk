@@ -58,6 +58,10 @@ final class PlanningApiTest extends WebTestCase
         $collectionId = Json::string(self::body($client), 'id');
         $client->jsonRequest('POST', "/api/design-collections/$collectionId/release", ['day' => '2020-01-10', 'steps' => [['label' => 'Dessins', 'days' => 1]]]);
         $releaseId = Json::string(self::body($client), 'id');
+        $client->jsonRequest('POST', '/api/design-collections', ['name' => 'Rivière']);
+        $otherCollectionId = Json::string(self::body($client), 'id');
+        $client->jsonRequest('POST', "/api/design-collections/$otherCollectionId/release", ['day' => '2020-02-10', 'steps' => [['label' => 'Dessins', 'days' => 1]]]);
+        $otherId = Json::string(self::body($client), 'id');
 
         $client->jsonRequest('GET', '/api/planning');
         self::assertSame($releaseId, Json::at(self::body($client), 'overdue', 0, 'id'));
@@ -66,10 +70,10 @@ final class PlanningApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $to = Json::string(self::body($client), 'releases', 0, 'to');
 
-        $client->jsonRequest('POST', '/api/late-releases', ['releases' => [['id' => $releaseId]]]);
+        $client->jsonRequest('POST', '/api/late-releases', ['releases' => [['id' => $releaseId], ['id' => $otherId]]]);
         self::assertResponseStatusCodeSame(204);
         $client->jsonRequest('GET', '/api/planning');
-        self::assertSame([$to, []], [Json::at(self::body($client), 'releases', 0, 'day'), Json::at(self::body($client), 'overdue')]);
+        self::assertSame([$to, $to, []], [Json::at(self::body($client), 'releases', 0, 'day'), Json::at(self::body($client), 'releases', 1, 'day'), Json::at(self::body($client), 'overdue')]);
 
         $client->jsonRequest('POST', '/api/late-releases', ['releases' => [['id' => '']]]);
         self::assertResponseStatusCodeSame(422);

@@ -155,6 +155,7 @@ final class LateWorkTest extends KernelTestCase
 
     public function testEveryLateItemOfAKindIsListed(): void
     {
+        $this->tick($this->plan('Été', '2026-11-05', null, [new PlannedStep('Dessin', 1)]), 'Dessin');
         $this->plan('Sous-bois', '2026-11-07', null, [new PlannedStep('Dessin', 1)]);
         $this->plan('Rivière', '2026-11-07', null, [new PlannedStep('Dessin', 1)]);
         $this->save($this->input($this->commission('Portrait'), 1, '2026-11-03', 0));
