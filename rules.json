@@ -1040,7 +1040,8 @@
             ],
             "allowReasons": {
                 "src/Design/Application/CreateDesign/CreateDesignHandler.php": "one category lookup per category picked for one design: a handful",
-                "src/Integration/Application/ImportSales/SaleFees.php": "the call is a label formatter, not a query",
+                "src/Integration/Application/ImportSales/SaleCancellations.php": "each cancellation is applied alone, the order is read by id from the identity map unless a refusal cleared it",
+                "src/Integration/Application/ImportSales/SaleFees.php": "each fee is applied alone: a label formatter, and an order read by id from the identity map unless a refusal cleared it",
                 "src/Integration/Application/LinkExternalItem/LinkExternalItemHandler.php": "one product lookup per line of one external item: a handful",
                 "src/Order/Application/AddOrderSupplies/AddOrderSuppliesHandler.php": "one product lookup per supply added to one order: a handful",
                 "src/Order/Application/OrderPricing.php": "one product lookup per line of the order being priced",
