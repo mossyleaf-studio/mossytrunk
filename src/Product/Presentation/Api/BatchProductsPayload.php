@@ -50,6 +50,14 @@ final readonly class BatchProductsPayload
         }
     }
 
+    #[Assert\Callback]
+    public function limitWrites(ExecutionContextInterface $context): void
+    {
+        if (\count($this->productIds) * (\count($this->addVariants) + \count($this->removeVariants)) > Limit::BULK_WRITES) {
+            $context->buildViolation('bulk.tooLarge')->setParameter('{{ limit }}', (string) Limit::BULK_WRITES)->atPath([] === $this->addVariants ? 'removeVariants' : 'addVariants')->addViolation();
+        }
+    }
+
     public function toCommand(): BatchUpdateProducts
     {
         return new BatchUpdateProducts($this->productIds, $this->sellingPrice, $this->changeCategory, $this->categoryId, $this->addVariants, $this->removeVariants, $this->lowStockThreshold, $this->channelPrice?->toChange(), null === $this->priceSince || '' === $this->priceSince ? null : $this->priceSince, $this->priceFormat);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SalesChannel } from '../../types/channel.ts';
 import type { DiscountRule } from '../../types/discountRule.ts';
@@ -57,6 +57,12 @@ const unitCount = computed(() => draft.lines.reduce((sum, line) => sum + (line.q
 const itemsAside = computed(() => (draft.lines.length ? `${t('orders.form.itemsCount', draft.lines.length)} · ${t('orders.form.unitsCount', unitCount.value)}` : undefined));
 const offeredDiscounts = computed(() => manualRulesOn(props.discountRules, draft.placedAt.value?.slice(0, 10) ?? ''));
 
+const form = ref<HTMLFormElement | null>(null);
+watch(() => draft.preview.value, (preview) => {
+    if (preview) delete errors.value.lines;
+});
+const shownErrors = computed(() => (errors.value.lines ? { ...errors.value, form: errors.value.lines } : errors.value));
+
 async function onSubmit() {
     if (draft.lines.length === 0) {
         errors.value = { form: t('orders.form.noLines') };
@@ -68,6 +74,10 @@ async function onSubmit() {
         settle();
         emit('placed', order);
     });
+    if (errors.value.lines) {
+        await nextTick();
+        form.value?.scrollIntoView?.();
+    }
 }
 
 const dirty = defineModel<boolean>('dirty', { default: false });
@@ -75,9 +85,10 @@ const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds
 </script>
 
 <template>
-    <form class="order-form" novalidate @submit.prevent="onSubmit">
+    <form ref="form" class="order-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormErrors :errors="errors" />
+            <FormErrors :errors="shownErrors" />
+            <FormError v-if="draft.previewError.value && draft.previewError.value !== errors.lines">{{ draft.previewError.value }}</FormError>
 
             <FormSection>
                 <FormRow>
@@ -94,7 +105,7 @@ const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds
                     </template>
                     <BaseSelect v-model="draft.eventId.value" :options="eventOptions" :placeholder="t('orders.form.noEvent')" :aria-label="t('orders.form.event')" />
                 </FormField>
-                <FormField as="group" :label="t('orders.form.items')" :aside="itemsAside" :error="errors.lines">
+                <FormField as="group" :label="t('orders.form.items')" :aside="itemsAside">
                     <OrderLinePicker :products="products" @add="draft.add" />
                     <OrderDraftLines
                         :lines="draft.lines"
@@ -112,8 +123,6 @@ const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds
                     <textarea v-model="draft.note.value" rows="2" :placeholder="t('orders.form.notePlaceholder')" />
                 </FormField>
             </FormSection>
-
-            <FormError v-if="draft.previewError.value">{{ draft.previewError.value }}</FormError>
 
             <OrderTotals
                 v-if="draft.preview.value?.discounts.length"

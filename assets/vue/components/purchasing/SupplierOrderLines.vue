@@ -105,7 +105,7 @@ function dissolve(group) {
 
 .supplier-order-lines--received { --supplier-order-tracks: 1.125rem minmax(0, 1fr) 9.5rem 9.5rem 10.5rem 2rem; }
 
-@media (max-width: 40rem) {
+@media (max-width: 56rem) {
     .supplier-order-lines,
     .supplier-order-lines--received { --supplier-order-tracks: 1.125rem minmax(0, 1fr) 2rem; }
 }

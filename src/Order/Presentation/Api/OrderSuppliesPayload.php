@@ -8,6 +8,7 @@ use App\Order\Application\AddOrderSupplies\AddOrderSupplies;
 use App\Shared\Domain\Limit;
 use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 final readonly class OrderSuppliesPayload
 {
@@ -23,6 +24,14 @@ final readonly class OrderSuppliesPayload
         #[BoundedList(Limit::LIST_ENTRIES)]
         public array $supplies = [],
     ) {
+    }
+
+    #[Assert\Callback]
+    public function limitWrites(ExecutionContextInterface $context): void
+    {
+        if (\count($this->orderIds) * \count($this->supplies) > Limit::BULK_WRITES) {
+            $context->buildViolation('bulk.tooLarge')->setParameter('{{ limit }}', (string) Limit::BULK_WRITES)->atPath('supplies')->addViolation();
+        }
     }
 
     public function toCommand(): AddOrderSupplies

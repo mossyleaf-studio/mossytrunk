@@ -94,7 +94,7 @@ const summary = computed(() => t('purchasing.form.group.summary', {
 .supplier-order-group__price :deep(.control) { min-height: 2rem; padding-block: 0; }
 .supplier-order-group--red .supplier-order-group__price :deep(.control) { border-color: var(--color-danger); }
 
-@media (max-width: 40rem) {
+@media (max-width: 56rem) {
     .supplier-order-group__footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); row-gap: var(--space-2); }
     .supplier-order-group__count { grid-area: 1 / 1 / 2 / -1; }
     .supplier-order-group__label { grid-area: 2 / 1; }

@@ -65,10 +65,13 @@ test('the largest received quantity and paid amount are read in full', async ({ 
 });
 
 async function expectReadInFull(page, fields) {
-    for (const width of [390, 1280, 1440]) {
+    for (const width of [390, 641, 768, 897, 1280, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         for (const field of fields) {
             await expect.poll(() => field.evaluate((input) => input.scrollWidth - input.clientWidth), { message: `field at ${width}` }).toBeLessThanOrEqual(0);
+        }
+        for (const label of await fields[0].page().locator('.supplier-order-rows__label').all()) {
+            expect((await label.boundingBox()).width, `product name at ${width}`).toBeGreaterThan(100);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     }

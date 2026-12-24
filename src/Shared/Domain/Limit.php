@@ -14,4 +14,5 @@ final class Limit
     public const int LIST_ENTRIES = 500;
     public const int PURCHASE_LINES = 1_000;
     public const int SELECTION = 10_000;
+    public const int BULK_WRITES = 10_000;
 }

@@ -83,6 +83,30 @@ final class ListLimitApiTest extends WebTestCase
         yield 'channel supplies' => ['PUT', '/api/sales-channels/{ulid}/supplies', ['supplyIds' => $many('nope', 500)], 'supplyIds', 500];
     }
 
+    /**
+     * @param array<string, mixed> $body
+     */
+    #[DataProvider('overlargeProducts')]
+    public function testTooManyWritesAtOnceAreRefused(string $url, array $body, string $path): void
+    {
+        $client = self::signedInClient();
+
+        self::assertContains($path, $this->paths($client, 'POST', $url, $body));
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, mixed>, string}>
+     */
+    public static function overlargeProducts(): iterable
+    {
+        $ids = array_map(static fn (): string => (string) new Ulid(), range(1, 101));
+        $names = array_map(static fn (int $i): string => "v$i", range(1, 100));
+
+        yield 'supplies on orders' => ['/api/orders/supplies', ['orderIds' => $ids, 'supplies' => array_fill(0, 100, ['supplyId' => 'nope'])], 'supplies'];
+        yield 'added variants on products' => ['/api/products/batch', ['productIds' => $ids, 'addVariants' => $names], 'addVariants'];
+        yield 'removed variants on products' => ['/api/products/batch', ['productIds' => $ids, 'removeVariants' => $names], 'removeVariants'];
+    }
+
     public function testFiveHundredLinesAreAccepted(): void
     {
         $client = self::signedInClient();
