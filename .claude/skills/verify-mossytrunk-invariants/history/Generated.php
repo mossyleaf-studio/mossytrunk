@@ -11,25 +11,29 @@ final class Generated
         return (int) (getenv('SEED') ?: 20261211);
     }
 
-    public static function count(): int
+    public static function count(int $default = 5_000): int
     {
-        return (int) (getenv('HISTORIES') ?: 5_000);
+        return (int) (getenv('HISTORIES') ?: $default);
     }
 
     /**
-     * @param callable(): list<array<mixed>>              $generate
-     * @param callable(list<array<mixed>>): (string|null) $judge
+     * @param callable(): list<array<mixed>>                             $generate
+     * @param callable(list<array<mixed>>): (string|null)                $judge
+     * @param (callable(list<array<mixed>>): list<array<mixed>>)|null    $narrate
      */
-    public static function firstFailure(callable $generate, callable $judge): ?string
+    public static function firstFailure(callable $generate, callable $judge, ?int $count = null, int $lane = 0, int $lanes = 1, ?callable $narrate = null): ?string
     {
         mt_srand(self::seed());
-        for ($number = 1; $number <= self::count(); ++$number) {
-            $steps = $generate();
-            $problem = $judge($steps);
+        $histories = [];
+        for ($number = 1; $number <= ($count ?? self::count()); ++$number) {
+            $histories[$number] = $generate();
+        }
+        foreach ($histories as $number => $steps) {
+            $problem = ($number - 1) % $lanes === $lane ? $judge($steps) : null;
             if (null !== $problem) {
                 [$steps, $problem] = self::shrunk($steps, $problem, $judge);
 
-                return self::told($number, $steps, $problem);
+                return self::told($number, null === $narrate ? $steps : $narrate($steps), $problem);
             }
         }
 
