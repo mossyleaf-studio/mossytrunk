@@ -33,7 +33,7 @@ async function onSubmit() {
             <FormErrors :errors="errors" />
             <p v-if="message" class="document-date-form__message">{{ message }}</p>
             <FormField as="group" :label="label" :error="errors.issuedOn">
-                <BaseDatePicker v-model="form.issuedOn" />
+                <BaseDatePicker required v-model="form.issuedOn" />
             </FormField>
             <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>

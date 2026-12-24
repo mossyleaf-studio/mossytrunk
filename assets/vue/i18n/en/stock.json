@@ -41,11 +41,13 @@
     "discrepancies": {
         "title": "Probable missing order: {count} item (≈ {amount} in sales) | Probable missing order: {count} items (≈ {amount} in sales)",
         "hint": "The stock check found fewer items than expected. Add the order forgotten during the event — stock will not be deducted twice — or dismiss the difference (breakage, loss, gift).",
-        "line": "{label}: {count} missing",
-        "checkedAt": "stock check of {date}",
         "dismiss": "Dismiss the difference",
         "dismissMessage": "It will no longer be flagged as a missing order.",
-        "dismissTitle": "Dismiss the difference on {label}?"
+        "dismissTitle": "Dismiss the difference on {label}?",
+        "article": "Item",
+        "missing": "Missing",
+        "checkedOn": "Stock check of",
+        "actions": "Actions"
     },
     "potential": {
         "title": "Stock left to sell",

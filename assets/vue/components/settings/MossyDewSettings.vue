@@ -10,6 +10,7 @@ import FormField from '../ui/FormField.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { useMossyDew } from '../../composables/useMossyDew.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useMutation } from '../../composables/useMutation.ts';
 import { formatDateTime } from '../../composables/useDate.ts';
@@ -20,6 +21,7 @@ const { link, projects, loadError, projectsError } = mossyDew;
 const { run, busy } = useMutation({ reload: () => mossyDew.load() });
 const token = ref('');
 const { saving, errors, run: submit } = useFormSubmit();
+useFormDirty(ref(false), () => token.value);
 const options = computed(() => projects.value === null
     ? [{ value: link.value?.projectId ?? '', label: t('settings.mossydew.loadingProjects') }]
     : projects.value.map((project) => ({ value: project.id, label: project.name })));

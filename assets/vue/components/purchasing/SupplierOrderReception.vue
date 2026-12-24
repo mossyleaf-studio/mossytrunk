@@ -143,7 +143,7 @@ async function validate() {
 
         <section v-else class="reception__panel" :aria-label="t('purchasing.reception.review')">
             <h3 class="reception__label">{{ t('purchasing.reception.reviewTitle') }}</h3>
-            <DataTable fit>
+            <DataTable fit :items="review">
                 <template #head>
                     <tr>
                         <th>{{ t('purchasing.reception.product') }}</th>
@@ -152,18 +152,20 @@ async function validate() {
                         <th class="data-table__cell--number">{{ t('purchasing.reception.realUnitCost') }}</th>
                     </tr>
                 </template>
-                <tr v-for="{ line, gap: lineGap, unitCost } in review" :key="line.id">
-                    <td>{{ line.label }}</td>
-                    <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
-                    <td class="data-table__cell--number">
-                        <QuantityGap :gap="lineGap" surplus="success" />
-                        {{ counts[line.id] }}
-                    </td>
-                    <td class="data-table__cell--number">
-                        <MoneyAmount v-if="unitCost !== null" :cents="unitCost" />
-                        <span v-else class="reception__muted">{{ t('purchasing.reception.nothingReceived') }}</span>
-                    </td>
-                </tr>
+                <template #default="{ rows }">
+                    <tr v-for="{ line, gap: lineGap, unitCost } in rows" :key="line.id">
+                        <td>{{ line.label }}</td>
+                        <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
+                        <td class="data-table__cell--number">
+                            <QuantityGap :gap="lineGap" surplus="success" />
+                            {{ counts[line.id] }}
+                        </td>
+                        <td class="data-table__cell--number">
+                            <MoneyAmount v-if="unitCost !== null" :cents="unitCost" />
+                            <span v-else class="reception__muted">{{ t('purchasing.reception.nothingReceived') }}</span>
+                        </td>
+                    </tr>
+                </template>
             </DataTable>
             <p class="reception__hint">{{ t('purchasing.reception.reviewHint') }}</p>
             <FormError v-if="errors.form">{{ errors.form }}</FormError>

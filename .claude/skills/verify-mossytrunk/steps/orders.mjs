@@ -152,7 +152,7 @@ export default async ({ page, shot, fillDate, choose }) => {
         await shot(`order-A-supply-${quantity}-filled`);
         await dialog.getByRole('button', { name: 'Ajouter la fourniture', exact: true }).click();
         await toast(/Fourniture ajoutée\./);
-        await supplies.getByText(new RegExp(`${quantity} × Pochette`)).waitFor();
+        await supplies.getByRole('row').filter({ hasText: 'Pochette' }).getByRole('cell', { name: String(quantity), exact: true }).waitFor();
     };
     await addSupply(2);
     await shot('order-A-supply-added');

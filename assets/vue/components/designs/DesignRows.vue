@@ -19,16 +19,17 @@ const emit = defineEmits(['reset', 'open']);
 
 const { t } = useI18n();
 const sections = computed(() => props.groups ?? [{ key: '', name: null, designs: props.designs }]);
-const isEmpty = computed(() => sections.value.every((section) => section.designs.length === 0));
+const entries = computed(() => sections.value.flatMap((section) => section.designs.map((design) => ({ design, section }))));
+const opens = (rows, index) => props.groups !== null && rows[index - 1]?.section.key !== rows[index].section.key;
 const categoriesOf = (design) => design.renditions.map((rendition) => rendition.category.name).join(', ');
 </script>
 
 <template>
-    <EmptyState v-if="isEmpty">
+    <EmptyState v-if="entries.length === 0">
         {{ empty ?? t('designs.rows.empty') }}
         <BaseButton v-if="resettable" variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
     </EmptyState>
-    <DataTable v-else fit fixed class="design-rows">
+    <DataTable v-else fit fixed class="design-rows" :items="entries">
         <template #head>
             <tr>
                 <th class="design-rows__col-name">{{ t('designs.rows.name') }}</th>
@@ -36,21 +37,23 @@ const categoriesOf = (design) => design.renditions.map((rendition) => rendition.
                 <th class="design-rows__col-status">{{ t('designs.rows.status') }}</th>
             </tr>
         </template>
-        <template v-for="section in sections" :key="section.key">
-            <tr v-if="groups" class="data-table__band">
-                <td colspan="3"><button type="button" class="design-rows__band" @click="emit('open', section.key)">{{ section.name }}</button></td>
-            </tr>
-            <tr v-for="design in section.designs" :key="design.id">
-                <td class="data-table__cell--truncate"><a :href="`/designs/${design.id}`" class="design-rows__name" :title="design.name">{{ design.name }}</a></td>
-                <td class="data-table__cell--truncate design-rows__categories" :title="categoriesOf(design)">{{ categoriesOf(design) }}</td>
-                <td>
-                    <StatusBadge v-if="isValidated(design)" tone="success">{{ t('designs.validatedOn', { date: formatDate(design.validatedAt) }) }}</StatusBadge>
-                    <StatusBadge v-else-if="!design.current" tone="neutral" :icon="Pause">{{ t('designs.setAside') }}</StatusBadge>
-                    <StatusBadge v-else-if="design.renditions.length === 0" tone="neutral">{{ t('designs.notDeclined') }}</StatusBadge>
-                    <StatusBadge v-else-if="design.readyToValidate" tone="success">{{ t('designs.rows.ready') }}</StatusBadge>
-                    <StatusBadge v-else tone="warning">{{ t('designs.onBench') }}</StatusBadge>
-                </td>
-            </tr>
+        <template #default="{ rows }">
+            <template v-for="({ design, section }, index) in rows" :key="`${section.key}-${design.id}`">
+                <tr v-if="opens(rows, index)" class="data-table__band">
+                    <td colspan="3"><button type="button" class="design-rows__band" @click="emit('open', section.key)">{{ section.name }}</button></td>
+                </tr>
+                <tr>
+                    <td class="data-table__cell--truncate"><a :href="`/designs/${design.id}`" class="design-rows__name" :title="design.name">{{ design.name }}</a></td>
+                    <td class="data-table__cell--truncate design-rows__categories" :title="categoriesOf(design)">{{ categoriesOf(design) }}</td>
+                    <td>
+                        <StatusBadge v-if="isValidated(design)" tone="success">{{ t('designs.validatedOn', { date: formatDate(design.validatedAt) }) }}</StatusBadge>
+                        <StatusBadge v-else-if="!design.current" tone="neutral" :icon="Pause">{{ t('designs.setAside') }}</StatusBadge>
+                        <StatusBadge v-else-if="design.renditions.length === 0" tone="neutral">{{ t('designs.notDeclined') }}</StatusBadge>
+                        <StatusBadge v-else-if="design.readyToValidate" tone="success">{{ t('designs.rows.ready') }}</StatusBadge>
+                        <StatusBadge v-else tone="warning">{{ t('designs.onBench') }}</StatusBadge>
+                    </td>
+                </tr>
+            </template>
         </template>
     </DataTable>
 </template>

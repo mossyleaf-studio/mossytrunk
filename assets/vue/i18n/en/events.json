@@ -56,7 +56,9 @@
         "empty": "No events.",
         "ongoing": "Ongoing",
         "committedExpenses": "Committed expenses",
-        "result": "Result"
+        "result": "Result",
+        "when": "When",
+        "event": "Event"
     },
     "report": {
         "committedExpenses": "Committed expenses",

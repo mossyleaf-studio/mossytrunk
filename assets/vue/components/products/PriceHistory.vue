@@ -63,7 +63,7 @@ async function onSubmit() {
                             <BaseMoneyField v-model="form.price" class="control--short" />
                         </FormField>
                         <FormField as="group" :label="t('products.prices.since')" :error="errors.since">
-                            <BaseDatePicker v-model="form.since" :aria-label="t('products.prices.since')" />
+                            <BaseDatePicker required v-model="form.since" :aria-label="t('products.prices.since')" />
                         </FormField>
                     </FormSection>
                     <FormActions>
@@ -101,7 +101,7 @@ async function onSubmit() {
                     <BaseMoneyField v-model="form.price" class="control--short" />
                 </FormField>
                 <FormField as="group" :label="t('products.prices.since')" :error="errors.since">
-                    <BaseDatePicker v-model="form.since" :aria-label="t('products.prices.since')" />
+                    <BaseDatePicker required v-model="form.since" :aria-label="t('products.prices.since')" />
                 </FormField>
             </FormSection>
             <FormActions>

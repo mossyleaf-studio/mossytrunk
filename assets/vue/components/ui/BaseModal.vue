@@ -4,6 +4,7 @@ import { X } from '@lucide/vue';
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { commitTypedNumber } from '../../composables/commitBeforeClick.ts';
+import { provideModalDirty } from '../../composables/dirtyForms.ts';
 import ConfirmDialog from './ConfirmDialog.vue';
 
 const { t } = useI18n();
@@ -15,10 +16,10 @@ const props = defineProps({
     context: { type: String, default: undefined },
     focusField: { type: Boolean, default: true },
     stacked: { type: Boolean, default: false },
-    dirty: { type: Boolean, default: false },
 });
 const open = defineModel('open', { type: Boolean, required: true });
 
+const dirty = provideModalDirty();
 const discarding = ref(false);
 let trigger = null;
 
@@ -34,7 +35,7 @@ async function requestOpen(value) {
         commitTypedNumber();
         await nextTick();
     }
-    if (!value && props.dirty) {
+    if (!value && dirty.value) {
         discarding.value = true;
         return;
     }
@@ -61,7 +62,7 @@ function closeFromDateSegment(event) {
 }
 
 function keepWhenDirty(event) {
-    if (props.dirty) event.preventDefault();
+    if (dirty.value) event.preventDefault();
 }
 </script>
 

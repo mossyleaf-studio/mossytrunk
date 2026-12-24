@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
 import rules
 import rules_local
+from tests.test_rules_ui import UiComponentRulesTest
 
 
 class StaticLintRulesTest(unittest.TestCase):
@@ -444,33 +445,6 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo("src/Integration/Infrastructure/Connector/Etsy/EtsyListingsApi.php", "return $this->http->get($app, $token, $url);\n"))
         self.assertEqual([], self.restricted_in_repo("tests/Support/FakeGateway.php", call))
 
-    def test_a_paginated_table_says_when_its_load_failed(self):
-        path = "assets/vue/components/notes/NoteList.vue"
-        bare = '<DataTable remember-page dense v-else :items="notes">\n</DataTable>\n'
-        guarded = '<DataTable remember-page :error="error" :items="notes" @retry="emit(\'retry\')">\n</DataTable>\n'
-        self.assertEqual(1, len(self.restricted_in_repo(path, bare)))
-        self.assertEqual([], self.restricted_in_repo(path, guarded))
-        self.assertEqual([], self.restricted_in_repo(path, "<DataTable fit dense>\n</DataTable>\n"))
-        self.assertEqual([], self.restricted_in_repo("assets/vue/components/orders/OrderLines.vue", bare))
-        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
-        entry = next(entry for entry in config["restricted"] if "DataTable" in entry["pattern"])
-        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
-        self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
-
-    def test_a_modal_holding_a_form_passes_its_dirty_state(self):
-        path = "assets/vue/pages/NotesPage.vue"
-        bare = '<BaseModal v-model:open="noteOpen" :title="t(\'note\')">\n    <NoteForm v-model:dirty="dirty.noteOpen" />\n</BaseModal>\n'
-        guarded = bare.replace('v-model:open="noteOpen"', 'v-model:open="noteOpen" :dirty="dirty.noteOpen"')
-        self.assertEqual(1, len(self.restricted_in_repo(path, bare)))
-        self.assertEqual([], self.restricted_in_repo(path, guarded))
-        self.assertEqual([], self.restricted_in_repo("assets/vue/pages/SupplierOrdersPage.vue", bare))
-        self.assertEqual([], self.restricted_in_repo(path, '<BaseModal v-model:open="listOpen">\n    <StockHistory />\n</BaseModal>\n'))
-        wrapped = '<BaseModal v-model:open="categoriesOpen" :title="t(\'types\')">\n    <Transition>\n        <div>\n            <TypeForm />\n        </div>\n    </Transition>\n</BaseModal>\n'
-        self.assertEqual(1, len(self.restricted_in_repo(path, wrapped)))
-        self.assertEqual([], self.restricted_in_repo(path, wrapped.replace('v-model:open="categoriesOpen"', 'v-model:open="categoriesOpen" :dirty="dirty"')))
-        self.assertEqual(1, len(self.restricted_in_repo(path, wrapped.replace('TypeForm', 'SupplierManager'))))
-        self.assertEqual([], self.restricted_in_repo(path, '<BaseModal v-model:open="a"><Plain /></BaseModal>\n<BaseModal v-model:open="b" :dirty="d"><NoteForm /></BaseModal>\n'))
-
     def test_a_repository_reads_through_the_workspace_scope(self):
         find = "return $this->entityManager->find(Product::class, $id);\n"
         path = "src/Product/Infrastructure/Persistence/Doctrine/DoctrineProductRepository.php"
@@ -806,19 +780,6 @@ class LocalRulesTest(unittest.TestCase):
     def styled(self, rule, css, config=None, path="assets/vue/components/a/A.vue"):
         return self.vue(rule, "<template><div /></template>\n<style scoped>\n%s</style>\n" % css, config, path)
 
-    def test_a_form_component_reports_its_unsaved_input(self):
-        form = "assets/vue/components/a/AForm.vue"
-        composable = ("assets/vue/composables/useDraft.ts", "export function useDraft() { useFormDirty(dirty, source); }\n")
-
-        def scan(text, config=None):
-            return list(rules_local.PER_REPO["form-dirty"](".", [(form, text), composable], config or {}))
-
-        self.assertEqual(1, len(scan("<script setup>\nconst name = ref('');\n</script>\n")))
-        self.assertEqual([], scan("<script setup>\nuseFormDirty(dirty, () => name.value);\n</script>\n"))
-        self.assertEqual([], scan("<script setup>\nconst draft = useDraft();\n</script>\n"))
-        self.assertEqual([], scan("<template />\n", {"formDirty": {form: "reason"}}))
-        self.assertEqual(1, len(scan("useFormDirty(a, b)\n", {"formDirty": {form: "reason"}})))
-
     def test_no_browser_test_is_added_that_mocks_an_error_answer(self):
         def scan(specs, limits=None):
             with tempfile.TemporaryDirectory() as root:
@@ -884,14 +845,6 @@ class LocalRulesTest(unittest.TestCase):
         path = "assets/vue/components/a/A.vue"
         self.assertEqual([], self.styled("accent-border", ".a--next { border-color: var(--color-accent); }\n", {"accentBorder": {path: "the next lot"}}))
         self.assertEqual(1, len(self.styled("accent-border", ".a { color: red; }\n", {"accentBorder": {path: "the next lot"}})))
-
-    def test_tables_go_through_data_table(self):
-        self.assertEqual(1, len(self.vue("data-table", "<template><table /></template>")))
-        self.assertEqual([], self.vue("data-table", "<template><table /></template>", path="assets/vue/components/ui/DataTable.vue"))
-        self.assertEqual([], self.vue("data-table", "<template><DataTable /></template>"))
-        path = "assets/vue/components/a/A.vue"
-        self.assertEqual([], self.vue("data-table", "<template><table /></template>", {"dataTable": {path: "editable lines"}}))
-        self.assertEqual(1, len(self.vue("data-table", "<template><div /></template>", {"dataTable": {path: "editable lines"}})))
 
     def merge_keys(self, body):
         files = [("src/Order/Domain/Order.php", "class Order {\n    private function mergeObstacleWith(self $other): ?string\n    {\n%s    }\n}\n" % body)]

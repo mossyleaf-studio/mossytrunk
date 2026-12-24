@@ -6,13 +6,13 @@ Which products earn, which to restock, reprice or drop, read over a period, in s
 
 - `period`: select "Période": "12 derniers mois", "Depuis le début", "Année {n}"; summary line "{n} encaissés pour {m} articles vendus…"; empty "Aucune vente sur cette période."
 - `views`: switch "Vue": Palmarès, Décisions, Concentration, Matrice, Stock, Événements (choice kept in the address).
-- `palmares`: full-width ranked list, one line per product, two when the list is narrow (sheet open, small screen: the bar and figure go under the name) (rank, name, "Vendus", "Remisés", bar, figure under the ranking's header), toolbar with "Rechercher un produit", the segmented "Classer par" (Encaissé, Articles vendus, Remises, Marge) and the legend at the right, no placeholder box before a product is picked, "Afficher les N produits" / "Afficher les 15 premiers", hover tooltip (Plein tarif, Remises, Encaissé, Marge, En stock); click a bar to open the sheet.
+- `palmares`: full-width ranked table, one row per product (rank, "Produit", "Vendus", "Remisés", bar, figure under the ranking's header; the bar is left out when the table is narrow: sheet open, small screen), 20 rows a page, toolbar with "Rechercher un produit", the segmented "Classer par" (Encaissé, Articles vendus, Remises, Marge) and the legend at the right, no placeholder box before a product is picked, hover tooltip (Plein tarif, Remises, Encaissé, Marge, En stock); click a row to open the sheet.
 - `decisions`: toolbar with the search and "{n} produits" on the right; a search that hides every product shows "Aucun produit ne correspond aux filtres." with "Effacer les filtres"; blank cells (no dash); verdict pills carry an icon; verdict tiles "Tous", "À réassortir", "À arrêter", "Prix à revoir", "À surveiller", "À garder", "Trop tôt"; table Produit, Verdict, Classe, Quadrant, Vendus, Rythme, Marge, Stock, Tient, Par événement; search; text "Comment c'est calculé".
 - `concentration`: curve "Marge cumulée" with the sentence "N produits sur M apportent X % de la marge", bars Marge and Produits.
-- `matrix`: scatter per category: pace against margin per unit with the limit lines, quadrants Vedette, Cheval de trait, Énigme, Poids mort; "Hors matrice".
-- `stock`: bars "Vendus sur la période" and "Encore en stock", "Classer par" (Stock le plus court, Stock le plus long, Unités en stock), "tient N commandes".
-- `events`: heat table products by events with the legend "Teinte : unités vendues pour 100 commandes", "—" when the product was not on sale.
-- `sheet`: side sheet "Pourquoi ce verdict" (Temps en vente, Rythme, Marge par unité, Part de la marge, Stock), "D'où vient la marge", "Où il s'est vendu", "Page du produit", "Fermer le détail".
+- `matrix`: scatter per category: pace against margin per unit with the limit lines, quadrants Vedette, Cheval de trait, Énigme, Poids mort; "Hors matrice": table Produit, Catégorie, Vendus, Verdict.
+- `stock`: table Produit, Vendus, En stock, bars ("Vendus sur la période", "Encore en stock"; left out below 64rem), "Le stock tient", 20 rows a page, "Classer par" (Stock le plus court, Stock le plus long, Unités en stock), "tient N commandes".
+- `events`: heat table products by events with the legend "Teinte : unités vendues pour 100 commandes", "—" when the product was not on sale, 20 rows a page.
+- `sheet`: side sheet "Pourquoi ce verdict" (Temps en vente, Rythme, Marge par unité, Part de la marge, Stock), "D'où vient la marge", "Où il s'est vendu" (table Événement, bar, Vendus), "Page du produit", "Fermer le détail".
 
 ## How to get to it (user POV)
 
@@ -40,4 +40,4 @@ Preconditions:
 - Verdicts need enough orders: the fixture may show many "Trop tôt".
 - The six views are one toggle group (`.product-reports__view`), not ARIA tabs: the steps file clicks them by their text.
 - Fixture dates follow today, so `demo` and `volume` usually have sales in the current year only ("Période" offers "12 derniers mois", "Année {current}", "Depuis le début"). Not driven for that reason: the past-period notices ("Cette période est terminée : choisissez une période qui va jusqu'à aujourd'hui…" in Décisions, Matrice and the sheet, "Le stock se lit à aujourd'hui…" in Stock). They need an earlier year of orders (early January, or an order dated last year added through "Nouvelle commande"); then choose "Année {last year}".
-- Also not driven: the matrix hover and the other sort orders of Stock, the "Afficher les N produits" expander, tooltip contents, the empty "Aucune vente sur cette période." (a workspace without orders: `VERIFY_ACCOUNT=autre` has only a few products).
+- Also not driven: the matrix hover and the other sort orders of Stock, the pages of the tables (above 20 products), tooltip contents, the empty "Aucune vente sur cette période." (a workspace without orders: `VERIFY_ACCOUNT=autre` has only a few products).

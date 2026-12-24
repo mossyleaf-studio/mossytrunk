@@ -15,14 +15,15 @@ test('the product report ranks what sold and opens its decision sheet', async ({
     await expect(palmares.getByRole('group', { name: 'Classer par' })).toBeVisible();
     await expect(palmares.getByRole('heading')).toHaveCount(0);
     await palmares.getByRole('searchbox', { name: 'Rechercher un produit' }).fill(product.name);
-    const row = palmares.getByRole('button', { name: `Voir le détail de ${product.displayName}` });
+    const select = palmares.getByRole('button', { name: `Voir le détail de ${product.displayName}` });
+    const row = palmares.getByRole('row').filter({ has: select });
     await expect(row).toContainText('15,00');
-    await expect(row).toHaveAttribute('aria-pressed', 'false');
+    await expect(select).toHaveAttribute('aria-pressed', 'false');
     const cells = await row.locator('span').evaluateAll((spans) => spans.filter((span) => span.children.length === 0 && span.textContent.trim() !== '').map((span) => { const box = span.getBoundingClientRect(); return box.top + box.height / 2; }));
     expect(cells.length).toBeGreaterThanOrEqual(3);
     expect(Math.max(...cells) - Math.min(...cells)).toBeLessThan(4);
-    await row.click();
-    await expect(row).toHaveAttribute('aria-pressed', 'true');
+    await select.click();
+    await expect(select).toHaveAttribute('aria-pressed', 'true');
 
     await expect(page).toHaveURL(/product=/);
     const sheet = page.getByRole('article', { name: product.displayName });
@@ -59,7 +60,7 @@ for (const width of [1440, 1280, 1024, 390]) {
         expect(box.x + box.width).toBeLessThanOrEqual(width);
         const name = palmares.locator('.palmares__name').filter({ hasText: product.displayName });
         expect(await name.evaluate((span) => span.clientWidth > 0 && span.scrollWidth <= span.clientWidth)).toBe(true);
-        const [units, rate] = await palmares.locator('.palmares__head span').evaluateAll((spans) => spans.filter((span) => span.textContent.trim() !== '').map((span) => span.getBoundingClientRect().left));
+        const [units, rate] = await palmares.locator('.palmares__head :is(.palmares__units, .palmares__rate)').evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().left));
         expect(units).toBeLessThan(rate);
         if (width > 640) {
             const rowUnits = await palmares.locator('.palmares__row .palmares__units').first().evaluate((span) => span.getBoundingClientRect().left);
@@ -92,7 +93,7 @@ test('the report tells what sold at full price from what sold discounted', async
     const palmares = page.getByRole('region', { name: 'Palmarès' });
     await palmares.getByRole('searchbox', { name: 'Rechercher un produit' }).fill(product.name);
     await palmares.getByRole('button', { name: 'Articles vendus', exact: true }).click();
-    const palmaresRow = palmares.getByRole('button', { name: `Voir le détail de ${product.displayName}` });
+    const palmaresRow = palmares.getByRole('row').filter({ has: page.getByRole('button', { name: `Voir le détail de ${product.displayName}` }) });
     await expect(palmaresRow).toContainText(/\b5\b/);
     await expect(palmaresRow.locator('.palmares__rate')).not.toBeEmpty();
     await expect(palmares.getByText('Au plein tarif')).toBeVisible();
@@ -191,12 +192,12 @@ test.describe('decision sheet', () => {
         await expect(receipt).toContainText(money(row.unitMargin));
 
         const where = sheet.getByRole('region', { name: "Où il s'est vendu" });
-        await expect(where.getByRole('listitem').filter({ hasText: expo.name })).toContainText('50');
+        await expect(where.getByRole('row').filter({ hasText: expo.name })).toContainText('50');
 
         await page.goto(`/reports/products?period=${YEAR}&view=decisions&product=${late.id}`);
         const lateSheet = page.getByRole('article', { name: late.name });
         await expect(lateSheet).toContainText('Trop tôt');
-        await expect(lateSheet.getByRole('region', { name: "Où il s'est vendu" }).getByRole('listitem').filter({ hasText: expo.name })).toContainText('—');
+        await expect(lateSheet.getByRole('region', { name: "Où il s'est vendu" }).getByRole('row').filter({ hasText: expo.name })).toContainText('—');
 
         await page.goto(`/reports/products?period=${PAST_YEAR}&view=decisions&product=${cheap.id}`);
         const pastSheet = page.getByRole('article', { name: cheap.name });
@@ -351,7 +352,7 @@ test.describe('views on the analysis', () => {
             await expect(apart).toContainText('Trop tôt');
             await expect(select(apart, unsold)).toBeVisible();
             await expect(apart).toContainText('À arrêter');
-            await expect(select(apart, unsold)).toHaveAccessibleDescription(/0 vendu/);
+            await expect(apart.getByRole('row').filter({ has: select(page, unsold) }).getByRole('cell').nth(2)).toHaveText('0');
             for (const product of [star, cheap, pricey, rare]) await expect(select(apart, product)).toHaveCount(0);
 
             await select(panel, cheap).click();
@@ -372,25 +373,22 @@ test.describe('views on the analysis', () => {
             await openHow(view);
             await expect(view).toContainText(`l'événement le plus chargé de la période, ${expo.name}`);
             await expect(view).toContainText('20 en stock × 160 commandes ÷ 10 vendus = 320 commandes');
-            const item = (product) => view.getByRole('listitem').filter({ has: select(page, product) });
+            const item = (product) => view.getByRole('row').filter({ has: select(page, product) });
             await expect(item(star)).toContainText('Épuisé');
-            await expect(item(star)).toContainText('80 vendus');
-            await expect(item(star)).toContainText('0 en stock');
-            await expect(item(pricey)).toContainText('10 vendus');
-            await expect(item(pricey)).toContainText('20 en stock');
+            const figures = async (product) => (await item(product).getByRole('cell').allTextContents()).slice(1, 3).map((text) => text.trim());
+            expect(await figures(star)).toEqual(['80', '0']);
+            expect(await figures(pricey)).toEqual(['10', '20']);
             await expect(item(pricey)).toContainText('tient 320 commandes');
             await expect(item(rare)).toContainText('tient 640 commandes');
-            await expect(item(unsold)).toContainText('10 en stock');
+            expect(await figures(unsold)).toEqual(['0', '10']);
             await expect(item(unsold)).not.toContainText('tient');
-            await expect(select(page, star)).toHaveAccessibleDescription(/Épuisé/);
-            await expect(select(page, pricey)).toHaveAccessibleDescription(/tient 320 commandes/);
-            await expect(view.getByRole('listitem').first()).toContainText('Épuisé');
+            await expect(view.getByRole('row').nth(1)).toContainText('Épuisé');
 
             await view.getByRole('group', { name: 'Classer par' }).getByRole('button', { name: 'Unités en stock' }).click();
             await expect(page).toHaveURL(/stockSort=onHand/);
-            await expect(view.getByRole('listitem').first()).toContainText(cheap.name);
+            await expect(view.getByRole('row').nth(1)).toContainText(cheap.name);
             await page.reload();
-            await expect(view.getByRole('listitem').first()).toContainText(cheap.name);
+            await expect(view.getByRole('row').nth(1)).toContainText(cheap.name);
 
             await select(view, pricey).click();
             await expect(page).toHaveURL(/product=/);

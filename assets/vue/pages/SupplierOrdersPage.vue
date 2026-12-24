@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import ListToolbar from '../components/ui/ListToolbar.vue';
 import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
 import SupplierManager from '../components/purchasing/SupplierManager.vue';
@@ -96,12 +96,12 @@ onMounted(async () => {
             <SupplierOrderList :orders="visible" :filtered="orders.length > 0" :error="listError ?? undefined" @retry="reloadList" @reset="status = 'all'" />
         </BaseCard>
 
-        <FormModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="large">
+        <BaseModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="large">
             <SupplierOrderForm :products="products" :suppliers="suppliers" :supplier-id="restockSupplier" :save-supplier="saveAndReload" :submit="place" :reload-products="loadProducts" @saved="onOrderSaved" @cancel="formOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="suppliersOpen" size="lg" :title="t('purchasing.page.suppliers')">
+        </BaseModal>
+        <BaseModal v-model:open="suppliersOpen" size="lg" :title="t('purchasing.page.suppliers')">
             <SupplierManager :suppliers="suppliers" :save="saveSupplier" @saved="onSupplierSaved" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

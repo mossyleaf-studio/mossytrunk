@@ -16,7 +16,7 @@ const { t } = useI18n();
 
 <template>
     <EmptyState v-if="costs.length === 0" :action="t('channels.costs.add')" @action="emit('add')">{{ t('channels.costs.empty') }}</EmptyState>
-    <DataTable v-else fit>
+    <DataTable v-else fit :items="costs">
         <template #head>
             <tr>
                 <th>{{ t('channels.costs.label') }}</th>
@@ -24,20 +24,22 @@ const { t } = useI18n();
                 <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('channels.costs.actions') }}</span></th>
             </tr>
         </template>
-        <tr v-for="cost in costs" :key="cost.id">
-            <td>{{ cost.label }}</td>
-            <td class="data-table__cell--number">{{ formatCostAmount(cost) }}</td>
-            <td class="data-table__cell--actions">
-                <IconButton :icon="Pencil" :label="t('channels.costs.edit', { label: cost.label })" @click="emit('edit', cost)" />
-                <ConfirmButton
-                    destructive
-                    :icon="Trash2"
-                    :label="t('channels.costs.remove', { label: cost.label })"
-                    :confirm-label="t('channels.costs.removeConfirm')"
-                    :message="t('channels.costs.removeMessage')"
-                    @confirm="emit('remove', cost)"
-                />
-            </td>
-        </tr>
+        <template #default="{ rows }">
+            <tr v-for="cost in rows" :key="cost.id">
+                <td>{{ cost.label }}</td>
+                <td class="data-table__cell--number">{{ formatCostAmount(cost) }}</td>
+                <td class="data-table__cell--actions">
+                    <IconButton :icon="Pencil" :label="t('channels.costs.edit', { label: cost.label })" @click="emit('edit', cost)" />
+                    <ConfirmButton
+                        destructive
+                        :icon="Trash2"
+                        :label="t('channels.costs.remove', { label: cost.label })"
+                        :confirm-label="t('channels.costs.removeConfirm')"
+                        :message="t('channels.costs.removeMessage')"
+                        @confirm="emit('remove', cost)"
+                    />
+                </td>
+            </tr>
+        </template>
     </DataTable>
 </template>

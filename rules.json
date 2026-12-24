@@ -252,7 +252,7 @@
         "tests/Unit/Purchasing/Domain/SupplierOrderTest.php": 533,
         "tests/Unit/Stock/Domain/StockCheckTest.php": 499,
         "tests/Unit/Stock/Domain/StockItemTest.php": 523,
-        "tests/test_rules.py": 1526
+        "tests/test_rules.py": 1479
     },
     "claudeMdMaxBytes": 20000,
     "fileLimitReasons": {
@@ -312,6 +312,44 @@
     },
     "mockedErrors": {
         "e2e/tests/products.spec.js": 1
+    },
+    "formDirty": {
+        "assets/vue/components/layout/AccountMenu.vue": "the sign-out form: one hidden token, nothing to type"
+    },
+    "plainList": {
+        "assets/vue/components/accounting/PeriodLedger.vue": "the 4 or 12 periods of one year, a row of tiles that selects one",
+        "assets/vue/components/channels/SalesChannels.vue": "a few channels, each described by a sentence (its kind, its service, its costs)",
+        "assets/vue/components/commission/CommissionDocuments.vue": "the two documents of a commission, quote and invoice, each with its own actions",
+        "assets/vue/components/commission/IssuedInvoices.vue": "the replaced invoices of one commission, inside the row of its invoice",
+        "assets/vue/components/dashboard/BestSellers.vue": "the first products of the year per kind, capped by the dashboard",
+        "assets/vue/components/dashboard/TodoCard.vue": "capped to a few rows, the rest is one line linking to the planning",
+        "assets/vue/components/designs/DesignIndex.vue": "the navigation between collections, not data",
+        "assets/vue/components/layout/SidebarNav.vue": "the navigation of the app",
+        "assets/vue/components/orders/OrderDraftLines.vue": "editable lines in a form: a second page would hide what is about to be saved",
+        "assets/vue/components/orders/OrderToCheck.vue": "the lines of one order, inside its card",
+        "assets/vue/components/orders/SupplyForm.vue": "editable lines in a form: a second page would hide what is about to be saved",
+        "assets/vue/components/planning/ReleaseTimeline.vue": "the steps of one release drawn as a timeline",
+        "assets/vue/components/planning/StepListEditor.vue": "editable rows in a form: a second page would hide what is about to be saved",
+        "assets/vue/components/products/BatchChannelPrice.vue": "a preview of three products at most",
+        "assets/vue/components/products/CategoryVariantsEditor.vue": "editable rows in a form: a second page would hide what is about to be saved",
+        "assets/vue/components/products/PriceHistory.vue": "the price changes drawn as a timeline, each edited in place, in a pop-in that scrolls",
+        "assets/vue/components/products/ProductAttention.vue": "the few warnings of one product, a sentence each",
+        "assets/vue/components/purchasing/SupplierOrderReception.vue": "editable lines in a form: a second page would hide what is about to be saved",
+        "assets/vue/components/reports/AbcConcentration.vue": "the three classes of the key of a chart",
+        "assets/vue/components/reports/ProductDecisions.vue": "the explanation of the verdicts, not data",
+        "assets/vue/components/reports/QuadrantMatrix.vue": "the names of the four quadrants",
+        "assets/vue/components/reports/QuadrantPanel.vue": "the count of the four quadrants",
+        "assets/vue/components/reports/SheetChecks.vue": "the fixed checks behind one verdict",
+        "assets/vue/components/settings/ConnectedServices.vue": "the few services the app knows, each described by a block",
+        "assets/vue/components/settings/DocumentTemplates.vue": "the two document templates",
+        "assets/vue/components/settings/ReferenceTokens.vue": "the tokens a reference format accepts, in a sentence",
+        "assets/vue/components/settings/ServicePicker.vue": "the few services the app knows, as buttons",
+        "assets/vue/components/settings/SettingsSections.vue": "the navigation of the settings page",
+        "assets/vue/components/stock/LotStrip.vue": "the lots of one item drawn as a strip, above the table that lists them",
+        "assets/vue/components/ui/EditableList.vue": "the suppliers edited in place next to their form, in a pop-in that scrolls",
+        "assets/vue/components/ui/FilterTags.vue": "the active filters, as removable tags",
+        "assets/vue/pages/ChangelogPage.vue": "the sentences of a release note, folded by release",
+        "assets/vue/pages/OrderCheckPage.vue": "each order is a card to tick with its own lines, in one pass: « à vérifier seulement » shortens it"
     },
     "dataTable": {
         "assets/vue/components/purchasing/SupplierOrderLineRows.vue": "editable lines in a form, not a read-only table of data"
@@ -710,12 +748,38 @@
             "allowReasons": {}
         },
         {
+            "paths": ["assets/vue/*.vue"],
+            "pattern": "<DataTable\\b(?![^>]*:items\\b)",
+            "reason": "a table is given its rows as :items, so it paginates by itself above 20",
+            "allow": [],
+            "allowReasons": {}
+        },
+        {
             "paths": [
                 "assets/vue/**/*.vue"
             ],
             "pattern": "<DataTable\\b(?![^>]*:error\\b)[^>]*:items\\b",
             "reason": "a paginated table must take :error and emit retry, so a failed load shows a notice with a retry instead of an empty list",
             "allow": [
+                "assets/vue/components/channels/ChannelCosts.vue",
+                "assets/vue/components/designs/DesignRows.vue",
+                "assets/vue/components/discounts/DiscountRuleList.vue",
+                "assets/vue/components/events/EventList.vue",
+                "assets/vue/components/orders/OrderSupplies.vue",
+                "assets/vue/components/products/CategoryList.vue",
+                "assets/vue/components/products/ProductPriceTable.vue",
+                "assets/vue/components/products/ProductSoldTable.vue",
+                "assets/vue/components/purchasing/SupplierOrderReception.vue",
+                "assets/vue/components/reporting/ResultBars.vue",
+                "assets/vue/components/reports/EventHeat.vue",
+                "assets/vue/components/reports/ProductPalmares.vue",
+                "assets/vue/components/reports/QuadrantMatrix.vue",
+                "assets/vue/components/reports/SheetEvents.vue",
+                "assets/vue/components/reports/StockCover.vue",
+                "assets/vue/components/settings/ReferenceFormats.vue",
+                "assets/vue/components/stock/StockDiscrepancies.vue",
+                "assets/vue/pages/CommissionDetailPage.vue",
+                "assets/vue/pages/SupplierOrderDetailPage.vue",
                 "assets/vue/components/channels/ChannelPrices.vue",
                 "assets/vue/components/dashboard/ResultsTable.vue",
                 "assets/vue/components/events/DonationList.vue",
@@ -727,6 +791,25 @@
                 "assets/vue/components/stock/StockCountTable.vue"
             ],
             "allowReasons": {
+                "assets/vue/components/channels/ChannelCosts.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/designs/DesignRows.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/discounts/DiscountRuleList.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/events/EventList.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/orders/OrderSupplies.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/products/CategoryList.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/products/ProductPriceTable.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/products/ProductSoldTable.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/purchasing/SupplierOrderReception.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/reporting/ResultBars.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/reports/EventHeat.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/reports/ProductPalmares.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/reports/QuadrantMatrix.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/reports/SheetEvents.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/reports/StockCover.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/settings/ReferenceFormats.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/components/stock/StockDiscrepancies.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/pages/CommissionDetailPage.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/pages/SupplierOrderDetailPage.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
                 "assets/vue/components/channels/ChannelPrices.vue": "the products of one channel the page already loaded: a channel that failed to load never reaches this table",
                 "assets/vue/components/dashboard/ResultsTable.vue": "a report table that takes the rows its page computed; its failed load is not yet reported there",
                 "assets/vue/components/events/DonationList.vue": "the donations of one event the page already loaded: an event that failed to load never reaches this table",
@@ -743,10 +826,12 @@
             "pattern": "<td\\b[^>]*>(?:(?!</td>)[\\s\\S])*?(?:(?<=>)\\s*—\\s*<|'—')",
             "reason": "an empty table cell is blank, never a dash: a dash reads as a value and a 0,00 € as an amount",
             "allow": [
-                "assets/vue/components/reports/EventHeat.vue"
+                "assets/vue/components/reports/EventHeat.vue",
+                "assets/vue/components/reports/SheetEvents.vue"
             ],
             "allowReasons": {
-                "assets/vue/components/reports/EventHeat.vue": "a heat map tells « not on sale at that event » (—) from « none sold » (0)"
+                "assets/vue/components/reports/EventHeat.vue": "a heat map tells « not on sale at that event » (—) from « none sold » (0)",
+                "assets/vue/components/reports/SheetEvents.vue": "the sales of a product per event tell « not on sale at that event » (—) from « none sold » (0), and a note under the table says so"
             }
         },
         {
@@ -796,16 +881,35 @@
             "reason": "a fake that remembers calls or canned answers is shared by every e2e test of its lane (the php-e2e worker is never restarted): it implements ResetInterface so that the e2e rollback (RollbackController) clears it, and is wired with autoconfigure: false so that it is not also reset after every request"
         },
         {
-            "paths": ["assets/vue/**/*.vue"],
-            "pattern": "<BaseModal\\b(?![^>]*:dirty)[^>]*>(?:(?!</BaseModal>)[\\s\\S])*?<\\w+(?:Form|Manager)\\b",
-            "reason": "a modal holding a form must pass :dirty (the form's v-model:dirty), so closing it by accident asks before dropping what was typed",
+            "paths": [
+                "assets/vue/*"
+            ],
+            "pattern": "import\\s*\\{[^}]*\\b(?:Alert)?Dialog[A-Z]\\w*[^}]*\\}\\s*from 'reka-ui'|<dialog\\b|(?<!\\[)role=\\\"(?:alert)?dialog\\\"",
+            "reason": "a pop-in is components/ui/BaseModal.vue, a confirmation ConfirmDialog.vue: BaseModal asks before dropping what a form inside it holds, a second pop-in would not",
             "allow": [
-                "assets/vue/pages/SupplierOrdersPage.vue"
+                "assets/vue/components/ui/BaseModal.vue",
+                "assets/vue/components/ui/ConfirmDialog.vue"
             ],
             "allowReasons": {
-                "assets/vue/pages/SupplierOrdersPage.vue": "the new supplier order form keeps its own draft (useSupplierOrderDraft) and restores it when the modal reopens: closing it loses nothing"
+                "assets/vue/components/ui/BaseModal.vue": "the pop-in itself",
+                "assets/vue/components/ui/ConfirmDialog.vue": "the confirmation itself"
             }
-          },
+        },
+        {
+            "paths": [
+                "assets/vue/*"
+            ],
+            "pattern": "import\\s*\\{[^}]*\\b(?:Date|Calendar|RangeCalendar|MonthPicker|YearPicker)[A-Z]\\w*[^}]*\\}\\s*from 'reka-ui'|type=\\\"(?:date|datetime-local|month|week)\\\"",
+            "reason": "a date is components/ui/BaseDatePicker.vue, a period BaseDateRangePicker.vue: they close once the choice is complete and give a date that is not required its cross",
+            "allow": [
+                "assets/vue/components/ui/BaseDatePicker.vue",
+                "assets/vue/components/ui/BaseDateRangePicker.vue"
+            ],
+            "allowReasons": {
+                "assets/vue/components/ui/BaseDatePicker.vue": "the date field itself",
+                "assets/vue/components/ui/BaseDateRangePicker.vue": "the period field itself"
+            }
+        },
           {
             "paths": [
                 "src/*/Application/*"

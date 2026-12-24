@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BackButton from '../ui/BackButton.vue';
-import FormModal from '../ui/FormModal.vue';
+import BaseModal from '../ui/BaseModal.vue';
 import ServiceForm from './ServiceForm.vue';
 import ServicePicker from './ServicePicker.vue';
 
@@ -40,7 +40,7 @@ function onSaved() {
 </script>
 
 <template>
-    <FormModal v-model:open="open" :context="(editing ?? service)?.label" :title="title">
+    <BaseModal v-model:open="open" :context="(editing ?? service)?.label" :title="title">
         <Transition name="step" mode="out-in">
             <ServicePicker v-if="!service" key="picker" :services="services" @choose="service = $event" />
             <div v-else :key="service.key" class="service-modal__step">
@@ -48,7 +48,7 @@ function onSaved() {
                 <ServiceForm :service="service" :submit="submit" @saved="onSaved" @cancel="open = false" />
             </div>
         </Transition>
-    </FormModal>
+    </BaseModal>
 </template>
 
 <style scoped>

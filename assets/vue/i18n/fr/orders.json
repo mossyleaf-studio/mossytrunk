@@ -180,7 +180,9 @@
         "removeConfirm": "Retirer la fourniture",
         "submit": "Ajouter la fourniture",
         "cost": "coût {amount}",
-        "addShort": "Ajouter"
+        "addShort": "Ajouter",
+        "costColumn": "Coût",
+        "actions": "Actions"
     },
     "postage": {
         "edit": "Modifier l'affranchissement",

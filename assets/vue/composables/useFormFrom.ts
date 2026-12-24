@@ -1,5 +1,5 @@
-import { computed, onUnmounted, reactive, ref, watch } from 'vue';
-import { trackDirty } from './dirtyForms.ts';
+import { computed, reactive, ref, watch } from 'vue';
+import { useDirtyReport } from './dirtyForms.ts';
 
 export function useFormFrom<Source, Form extends object>(source: () => Source, read: (source: Source) => Form) {
     const initial = read(source());
@@ -7,9 +7,7 @@ export function useFormFrom<Source, Form extends object>(source: () => Source, r
     const baseline = ref(JSON.stringify(initial));
     const dirty = computed(() => JSON.stringify(form) !== baseline.value);
 
-    const id = Symbol('form');
-    watch(dirty, (value) => trackDirty(id, value));
-    onUnmounted(() => trackDirty(id, false));
+    watch(dirty, useDirtyReport());
 
     watch(source, (next) => {
         const fresh = read(next);

@@ -1,36 +1,36 @@
-<script setup>
+<script setup lang="ts" generic="Row">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import LoadFailure from './LoadFailure.vue';
 import TablePagination from './TablePagination.vue';
 import { PAGE_SIZES, usePagination } from '../../composables/usePagination.ts';
 import { queryNumber } from '../../composables/useQueryState.ts';
 
-const props = defineProps({
-    items: { type: Array, default: null },
-    pageSize: { type: Number, default: 20 },
-    rememberPage: { type: Boolean, default: false },
-    dense: { type: Boolean, default: false },
-    fit: { type: Boolean, default: false },
-    fixed: { type: Boolean, default: false },
-    error: { type: Error, default: null },
-});
-const emit = defineEmits(['retry']);
+const props = withDefaults(defineProps<{
+    items: Row[];
+    pageSize?: number;
+    rememberPage?: boolean;
+    dense?: boolean;
+    fit?: boolean;
+    fixed?: boolean;
+    error?: Error | null;
+}>(), { pageSize: 20, error: null });
+const emit = defineEmits<{ retry: [] }>();
+defineSlots<{ head?(): unknown; default(props: { rows: Row[] }): unknown; foot?(): unknown }>();
 const pagination = usePagination(
-    computed(() => props.items ?? []),
+    computed(() => props.items),
     props.pageSize,
     props.rememberPage ? { page: queryNumber('page', 1), pageSize: queryNumber('perPage', props.pageSize) } : undefined,
 );
-const paginated = computed(() => props.items !== null);
-const scroller = ref(null);
+const scroller = ref<HTMLElement | null>(null);
 const wide = ref(false);
 const measure = () => { wide.value = scroller.value !== null && scroller.value.scrollWidth > scroller.value.clientWidth; };
 const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
 watch(scroller, (element) => {
     observer?.disconnect();
-    if (element) [element, element.firstElementChild].forEach((node) => observer?.observe(node));
+    if (element) [element, element.firstElementChild].forEach((node) => node && observer?.observe(node));
 }, { flush: 'post' });
 onBeforeUnmount(() => observer?.disconnect());
-const showPagination = computed(() => !props.error && paginated.value && pagination.total.value > Math.min(PAGE_SIZES[0], props.pageSize));
+const showPagination = computed(() => !props.error && pagination.total.value > Math.min(PAGE_SIZES[0], props.pageSize));
 </script>
 
 <template>
@@ -40,8 +40,7 @@ const showPagination = computed(() => !props.error && paginated.value && paginat
             <table class="data-table__table">
                 <thead class="data-table__head"><slot name="head" /></thead>
                 <tbody class="data-table__body">
-                    <slot v-if="paginated" :rows="pagination.pageItems.value" />
-                    <slot v-else />
+                    <slot :rows="pagination.pageItems.value" />
                 </tbody>
                 <tfoot v-if="$slots.foot" class="data-table__foot"><slot name="foot" /></tfoot>
             </table>

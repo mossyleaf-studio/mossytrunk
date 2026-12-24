@@ -24,8 +24,6 @@
             "units": "Vendus",
             "discounted": "Remisés"
         },
-        "showAll": "Afficher les {count} produits",
-        "showLess": "Afficher les 15 premiers",
         "select": "Voir le détail de {name}",
         "units": "{count} vendu | {count} vendus",
         "tooltip": {

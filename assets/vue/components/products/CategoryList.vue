@@ -16,7 +16,7 @@ const activeVariants = (category) => category.variants.filter((variant) => !cate
 </script>
 
 <template>
-    <DataTable fit class="category-list">
+    <DataTable fit class="category-list" :items="categories">
         <template #head>
             <tr class="category-list__head">
                 <th>{{ t('products.categories.name') }}</th>
@@ -25,26 +25,28 @@ const activeVariants = (category) => category.variants.filter((variant) => !cate
                 <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('products.list.actions') }}</span></th>
             </tr>
         </template>
-        <tr v-for="category in categories" :key="category.id" :class="['category-list__row', { 'category-list__row--archived': category.archived }]">
-            <td class="category-list__title"><span class="category-list__name"><CategoryMark :color="category.color" />{{ category.name }}</span></td>
-            <td class="category-list__code">{{ category.code }}</td>
-            <td class="data-table__cell--truncate category-list__variants" :title="activeVariants(category).join(' · ')">{{ activeVariants(category).join(' · ') }}</td>
-            <td class="data-table__cell--actions">
-                <IconButton v-if="category.archived" :icon="ArchiveRestore" :label="t('products.categories.restore', { name: category.name })" @click="emit('restore', category)" />
-                <template v-else>
-                    <IconButton :icon="Pencil" :label="t('products.categories.edit', { name: category.name })" @click="emit('edit', category)" />
-                    <IconButton :icon="Archive" :label="t('products.categories.archive', { name: category.name })" @click="emit('archive', category)" />
-                </template>
-                <ConfirmButton
-                    destructive
-                    :icon="Trash2"
-                    :label="t('products.categories.remove', { name: category.name })"
-                    :confirm-label="t('products.categories.removeConfirm')"
-                    :message="t('products.categories.removeMessage')"
-                    @confirm="emit('remove', category)"
-                />
-            </td>
-        </tr>
+        <template #default="{ rows }">
+            <tr v-for="category in rows" :key="category.id" :class="['category-list__row', { 'category-list__row--archived': category.archived }]">
+                <td class="category-list__title"><span class="category-list__name"><CategoryMark :color="category.color" />{{ category.name }}</span></td>
+                <td class="category-list__code">{{ category.code }}</td>
+                <td class="data-table__cell--truncate category-list__variants" :title="activeVariants(category).join(' · ')">{{ activeVariants(category).join(' · ') }}</td>
+                <td class="data-table__cell--actions">
+                    <IconButton v-if="category.archived" :icon="ArchiveRestore" :label="t('products.categories.restore', { name: category.name })" @click="emit('restore', category)" />
+                    <template v-else>
+                        <IconButton :icon="Pencil" :label="t('products.categories.edit', { name: category.name })" @click="emit('edit', category)" />
+                        <IconButton :icon="Archive" :label="t('products.categories.archive', { name: category.name })" @click="emit('archive', category)" />
+                    </template>
+                    <ConfirmButton
+                        destructive
+                        :icon="Trash2"
+                        :label="t('products.categories.remove', { name: category.name })"
+                        :confirm-label="t('products.categories.removeConfirm')"
+                        :message="t('products.categories.removeMessage')"
+                        @confirm="emit('remove', category)"
+                    />
+                </td>
+            </tr>
+        </template>
     </DataTable>
 </template>
 

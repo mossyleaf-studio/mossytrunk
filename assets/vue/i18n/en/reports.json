@@ -24,8 +24,6 @@
             "units": "Sold",
             "discounted": "Discounted"
         },
-        "showAll": "Show all {count} products",
-        "showLess": "Show the first 15",
         "select": "See the details of {name}",
         "units": "{count} sold | {count} sold",
         "tooltip": {

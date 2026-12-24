@@ -5,7 +5,7 @@ import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import DataTable from '../components/ui/DataTable.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import MoneyAmount from '../components/ui/MoneyAmount.vue';
 import QuantityGap from '../components/ui/QuantityGap.vue';
@@ -125,7 +125,7 @@ onMounted(reload);
             <SupplierOrderReception v-if="receiving" :order="order" :submit="submitReception" @received="onReceived" @cancel="receiving = false" />
 
             <BaseCard v-else>
-                <DataTable fit>
+                <DataTable fit :items="order.lines">
                     <template #head>
                         <tr>
                             <th>{{ t('purchasing.detail.product') }}</th>
@@ -138,32 +138,34 @@ onMounted(reload);
                             <th class="data-table__cell--number">{{ t(shared ? 'purchasing.detail.totalCost' : 'purchasing.detail.total') }}</th>
                         </tr>
                     </template>
-                    <tr v-for="line in order.lines" :key="line.id">
-                        <td>{{ line.label }}</td>
-                        <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
-                        <td v-if="received" class="data-table__cell--number">
-                            <template v-if="line.receivedQuantity !== null">
-                                <QuantityGap :gap="line.receivedQuantity - line.orderedQuantity" surplus="success" class="supplier-order-page__gap" />
-                                {{ line.receivedQuantity }}
-                            </template>
-                        </td>
-                        <td class="data-table__cell--number">
-                            <template v-if="line.unitCost !== null">
-                                <MoneyAmount :cents="line.unitCost" />
-                                <span v-if="line.unitCost !== line.plannedUnitCost" class="supplier-order-page__planned">{{ t('purchasing.detail.planned') }} <MoneyAmount :cents="line.plannedUnitCost" /></span>
-                            </template>
-                            <span v-else-if="line.receivedQuantity === 0" class="supplier-order-page__muted">{{ t('purchasing.detail.nothingReceived') }}</span>
-                            <MoneyAmount v-else :cents="line.plannedUnitCost" />
-                        </td>
-                        <td v-if="shared" class="data-table__cell--number"><MoneyAmount :cents="line.totalPrice" :currency="order.currency" /></td>
-                        <td v-if="order.discount" class="data-table__cell--number supplier-order-page__share">
-                            <template v-if="line.discountShare">−<MoneyAmount :cents="line.discountShare" :currency="order.currency" /></template>
-                        </td>
-                        <td v-if="order.deliveryFees" class="data-table__cell--number supplier-order-page__share">
-                            <template v-if="line.feesShare">+<MoneyAmount :cents="line.feesShare" :currency="order.currency" /></template>
-                        </td>
-                        <td class="data-table__cell--number"><MoneyAmount :cents="line.landedCost" :currency="order.currency" /></td>
-                    </tr>
+                    <template #default="{ rows }">
+                        <tr v-for="line in rows" :key="line.id">
+                            <td>{{ line.label }}</td>
+                            <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
+                            <td v-if="received" class="data-table__cell--number">
+                                <template v-if="line.receivedQuantity !== null">
+                                    <QuantityGap :gap="line.receivedQuantity - line.orderedQuantity" surplus="success" class="supplier-order-page__gap" />
+                                    {{ line.receivedQuantity }}
+                                </template>
+                            </td>
+                            <td class="data-table__cell--number">
+                                <template v-if="line.unitCost !== null">
+                                    <MoneyAmount :cents="line.unitCost" />
+                                    <span v-if="line.unitCost !== line.plannedUnitCost" class="supplier-order-page__planned">{{ t('purchasing.detail.planned') }} <MoneyAmount :cents="line.plannedUnitCost" /></span>
+                                </template>
+                                <span v-else-if="line.receivedQuantity === 0" class="supplier-order-page__muted">{{ t('purchasing.detail.nothingReceived') }}</span>
+                                <MoneyAmount v-else :cents="line.plannedUnitCost" />
+                            </td>
+                            <td v-if="shared" class="data-table__cell--number"><MoneyAmount :cents="line.totalPrice" :currency="order.currency" /></td>
+                            <td v-if="order.discount" class="data-table__cell--number supplier-order-page__share">
+                                <template v-if="line.discountShare">−<MoneyAmount :cents="line.discountShare" :currency="order.currency" /></template>
+                            </td>
+                            <td v-if="order.deliveryFees" class="data-table__cell--number supplier-order-page__share">
+                                <template v-if="line.feesShare">+<MoneyAmount :cents="line.feesShare" :currency="order.currency" /></template>
+                            </td>
+                            <td class="data-table__cell--number"><MoneyAmount :cents="line.landedCost" :currency="order.currency" /></td>
+                        </tr>
+                    </template>
                     <template #foot>
                         <template v-if="shared">
                             <tr class="supplier-order-page__breakdown">
@@ -190,11 +192,11 @@ onMounted(reload);
                             <td :colspan="columnsBeforeTotal + 1" class="data-table__cell--number">{{ t('purchasing.detail.exchangeRate') }} 1 $ = {{ formatRate(order.exchangeRate) }} € · {{ t('purchasing.form.inEuros', { amount: formatCents(order.totalInEuros) }) }}</td>
                         </tr>
                     </template>
-                </DataTable>
+                                </DataTable>
             </BaseCard>
         </div>
 
-        <FormModal v-model:open="editOpen" :context="order?.reference" :title="t('purchasing.detail.editTitle')" variant="large">
+        <BaseModal v-model:open="editOpen" :context="order?.reference" :title="t('purchasing.detail.editTitle')" variant="large">
             <SupplierOrderForm
                 v-if="order"
                 :order="order"
@@ -206,10 +208,10 @@ onMounted(reload);
                 @saved="onSaved"
                 @cancel="editOpen = false"
             />
-        </FormModal>
-        <FormModal v-model:open="mergeOpen" :context="order?.reference" :title="t('purchasing.detail.mergeTitle')">
+        </BaseModal>
+        <BaseModal v-model:open="mergeOpen" :context="order?.reference" :title="t('purchasing.detail.mergeTitle')">
             <MergeSupplierOrderForm v-if="mergeOpen && order" :order="order" :orders="list" :submit="submitMerge" @merged="onMerged" @cancel="mergeOpen = false" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

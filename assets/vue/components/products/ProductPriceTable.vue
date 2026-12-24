@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import DataTable from '../ui/DataTable.vue';
-import FormModal from '../ui/FormModal.vue';
+import BaseModal from '../ui/BaseModal.vue';
 import PriceHistory from './PriceHistory.vue';
 import ProductPriceButton from './ProductPriceButton.vue';
 import type { SalesChannel } from '../../types/channel.ts';
@@ -46,7 +46,7 @@ const forward = (channel: SalesChannel, format: string | null) => emit('edit', c
         <template v-if="!formats" #actions>
             <BaseButton variant="link" :aria-label="t('products.sheet.historyTitle')" @click="openHistory(null)">{{ t('products.sheet.history') }}</BaseButton>
         </template>
-        <DataTable v-if="formats" fit class="product-prices">
+        <DataTable v-if="formats" fit class="product-prices" :items="priceRows">
             <template #head>
                 <tr>
                     <th>{{ t('products.sheet.format') }}</th>
@@ -56,28 +56,32 @@ const forward = (channel: SalesChannel, format: string | null) => emit('edit', c
                     </th>
                 </tr>
             </template>
-            <tr v-for="row in priceRows" :key="row.format ?? ''">
-                <td>
-                    <strong class="product-prices__format">{{ row.format }}</strong>
-                    <BaseButton variant="link" :aria-label="t('products.sheet.historyFor', { name: row.format })" @click="openHistory(row.format)">{{ t('products.sheet.history') }}</BaseButton>
-                </td>
-                <td v-for="channel in columns" :key="channel.id" class="data-table__cell--number">
-                    <ProductPriceButton :product="product" :channel="channel" :format="row.format" :main="main?.name ?? ''" @edit="forward" />
-                </td>
-            </tr>
+            <template #default="{ rows }">
+                <tr v-for="row in rows" :key="row.format ?? ''">
+                    <td>
+                        <strong class="product-prices__format">{{ row.format }}</strong>
+                        <BaseButton variant="link" :aria-label="t('products.sheet.historyFor', { name: row.format })" @click="openHistory(row.format)">{{ t('products.sheet.history') }}</BaseButton>
+                    </td>
+                    <td v-for="channel in columns" :key="channel.id" class="data-table__cell--number">
+                        <ProductPriceButton :product="product" :channel="channel" :format="row.format" :main="main?.name ?? ''" @edit="forward" />
+                    </td>
+                </tr>
+            </template>
         </DataTable>
-        <DataTable v-else fit class="product-prices">
-            <tr v-for="channel in columns" :key="channel.id">
-                <td>{{ channel.main ? t('products.sheet.mainInline', { channel: channel.name }) : channel.name }}</td>
-                <td class="data-table__cell--number">
-                    <ProductPriceButton :product="product" :channel="channel" :format="null" :main="main?.name ?? ''" @edit="forward" />
-                </td>
-            </tr>
+        <DataTable v-else fit class="product-prices" :items="columns">
+            <template #default="{ rows }">
+                <tr v-for="channel in rows" :key="channel.id">
+                    <td>{{ channel.main ? t('products.sheet.mainInline', { channel: channel.name }) : channel.name }}</td>
+                    <td class="data-table__cell--number">
+                        <ProductPriceButton :product="product" :channel="channel" :format="null" :main="main?.name ?? ''" @edit="forward" />
+                    </td>
+                </tr>
+            </template>
         </DataTable>
 
-        <FormModal v-model:open="historyOpen" :title="t('products.sheet.historyTitle')" :context="historyContext">
+        <BaseModal v-model:open="historyOpen" :title="t('products.sheet.historyTitle')" :context="historyContext">
             <PriceHistory v-if="historyRow" :history="historyRow.history" :save="savePrice(historyRow.format)" :forget="forgetPrice" @saved="emit('priceSaved')" />
-        </FormModal>
+        </BaseModal>
     </BaseCard>
 </template>
 

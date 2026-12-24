@@ -43,7 +43,7 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
 </script>
 
 <template>
-    <DataTable fixed class="discount-rule-list">
+    <DataTable fixed class="discount-rule-list" :items="rules">
         <template #head>
             <tr>
                 <th class="discount-rule-list__col-name">{{ title }}</th>
@@ -53,72 +53,74 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
                 <th class="discount-rule-list__col-actions data-table__cell--actions">{{ t('discounts.list.active') }}</th>
             </tr>
         </template>
-        <tr v-if="rules.length === 0">
-            <td colspan="5"><EmptyState>{{ t('discounts.list.empty') }}</EmptyState></td>
-        </tr>
-        <tr
-            v-for="rule in rules"
-            :key="rule.id"
-            :class="['discount-rule-list__row', { 'discount-rule-list__row--selected': rule.id === selectedId }]"
-            :data-test="`discount-rule-${rule.name}`"
-        >
-            <td>
-                <span class="discount-rule-list__name" :title="rule.name">{{ rule.name }}</span>
-                <span class="discount-rule-list__period">
-                    <CalendarRange size="0.875rem" aria-hidden="true" />
-                    {{ describePeriod(rule.startsOn, rule.endsOn) }}
-                    <StatusBadge v-if="rule.status === 'upcoming'">{{ t('discounts.status.upcoming') }}</StatusBadge>
-                </span>
-            </td>
-            <td>
-                <p class="discount-rule-list__deal">
-                    <span v-if="rule.manual" class="discount-rule-list__chip">{{ t('discounts.list.manual') }}</span>
-                    <template v-for="(condition, index) in rule.conditions" :key="conditionKey(condition)">
-                        <span v-if="index > 0" class="discount-rule-list__muted">+</span>
-                        <span class="discount-rule-list__chip">
-                            <strong class="discount-rule-list__quantity">{{ condition.quantity }} ×</strong>{{ ' ' }}
-                            <template v-for="(target, position) in condition.targets" :key="targetKey(target)">
-                                <span v-if="position > 0" class="discount-rule-list__muted">{{ t('discounts.list.or') }}</span>{{ ' ' }}
-                                <span class="discount-rule-list__target">
-                                    <CategoryMark :color="targetColor(target, categories, products)" />{{ ' ' }}
-                                    <span class="discount-rule-list__label" :title="targetLabel(target, categories, products)">{{ targetLabel(target, categories, products) }}</span>{{ ' ' }}
-                                </span>
-                            </template>
-                        </span>
+        <template #default="{ rows }">
+            <tr v-if="rules.length === 0">
+                <td colspan="5"><EmptyState>{{ t('discounts.list.empty') }}</EmptyState></td>
+            </tr>
+            <tr
+                v-for="rule in rows"
+                :key="rule.id"
+                :class="['discount-rule-list__row', { 'discount-rule-list__row--selected': rule.id === selectedId }]"
+                :data-test="`discount-rule-${rule.name}`"
+            >
+                <td>
+                    <span class="discount-rule-list__name" :title="rule.name">{{ rule.name }}</span>
+                    <span class="discount-rule-list__period">
+                        <CalendarRange size="0.875rem" aria-hidden="true" />
+                        {{ describePeriod(rule.startsOn, rule.endsOn) }}
+                        <StatusBadge v-if="rule.status === 'upcoming'">{{ t('discounts.status.upcoming') }}</StatusBadge>
+                    </span>
+                </td>
+                <td>
+                    <p class="discount-rule-list__deal">
+                        <span v-if="rule.manual" class="discount-rule-list__chip">{{ t('discounts.list.manual') }}</span>
+                        <template v-for="(condition, index) in rule.conditions" :key="conditionKey(condition)">
+                            <span v-if="index > 0" class="discount-rule-list__muted">+</span>
+                            <span class="discount-rule-list__chip">
+                                <strong class="discount-rule-list__quantity">{{ condition.quantity }} ×</strong>{{ ' ' }}
+                                <template v-for="(target, position) in condition.targets" :key="targetKey(target)">
+                                    <span v-if="position > 0" class="discount-rule-list__muted">{{ t('discounts.list.or') }}</span>{{ ' ' }}
+                                    <span class="discount-rule-list__target">
+                                        <CategoryMark :color="targetColor(target, categories, products)" />{{ ' ' }}
+                                        <span class="discount-rule-list__label" :title="targetLabel(target, categories, products)">{{ targetLabel(target, categories, products) }}</span>{{ ' ' }}
+                                    </span>
+                                </template>
+                            </span>
+                        </template>
+                        <span class="discount-rule-list__muted" aria-hidden="true">→</span>
+                        <span class="discount-rule-list__chip discount-rule-list__action">{{ describeAction(rule.action) }}</span>
+                    </p>
+                </td>
+                <td class="data-table__cell--number discount-rule-list__col-figure">
+                    <template v-if="savings.get(rule.id)">
+                        {{ savings.get(rule.id).regular }}
+                        <span v-if="savings.get(rule.id).day" class="discount-rule-list__priced-on">{{ t('discounts.list.pricedOn', { date: formatDate(savings.get(rule.id).day) }) }}</span>
                     </template>
-                    <span class="discount-rule-list__muted" aria-hidden="true">→</span>
-                    <span class="discount-rule-list__chip discount-rule-list__action">{{ describeAction(rule.action) }}</span>
-                </p>
-            </td>
-            <td class="data-table__cell--number discount-rule-list__col-figure">
-                <template v-if="savings.get(rule.id)">
-                    {{ savings.get(rule.id).regular }}
-                    <span v-if="savings.get(rule.id).day" class="discount-rule-list__priced-on">{{ t('discounts.list.pricedOn', { date: formatDate(savings.get(rule.id).day) }) }}</span>
-                </template>
-            </td>
-            <td class="data-table__cell--number discount-rule-list__col-figure discount-rule-list__saved">
-                <template v-if="savings.get(rule.id)">{{ savings.get(rule.id).saved }}</template>
-            </td>
-            <td class="data-table__cell--actions">
-                <BaseSwitch
-                    v-if="rule.status !== 'expired'"
-                    :model-value="rule.status === 'running'"
-                    :aria-label="t('discounts.list.active')"
-                    :title="rule.status === 'running' ? t('discounts.list.stop') : t('discounts.list.start')"
-                    @update:model-value="emit('toggle', rule, $event)"
-                />
-                <span v-else class="discount-rule-list__muted">{{ t('discounts.status.expired') }}</span>
-                <IconButton :icon="Pencil" :label="t('discounts.list.edit', { name: rule.name })" @click="emit('edit', rule)" />
-                <ConfirmButton
-                    destructive
-                    :icon="Trash2"
-                    :label="t('discounts.list.remove', { name: rule.name })"
-                    :confirm-label="t('discounts.list.removeConfirm')"
-                    :message="t('discounts.list.removeMessage')"
-                    @confirm="emit('remove', rule)"
-                />
-            </td>
-        </tr>
+                </td>
+                <td class="data-table__cell--number discount-rule-list__col-figure discount-rule-list__saved">
+                    <template v-if="savings.get(rule.id)">{{ savings.get(rule.id).saved }}</template>
+                </td>
+                <td class="data-table__cell--actions">
+                    <BaseSwitch
+                        v-if="rule.status !== 'expired'"
+                        :model-value="rule.status === 'running'"
+                        :aria-label="t('discounts.list.active')"
+                        :title="rule.status === 'running' ? t('discounts.list.stop') : t('discounts.list.start')"
+                        @update:model-value="emit('toggle', rule, $event)"
+                    />
+                    <span v-else class="discount-rule-list__muted">{{ t('discounts.status.expired') }}</span>
+                    <IconButton :icon="Pencil" :label="t('discounts.list.edit', { name: rule.name })" @click="emit('edit', rule)" />
+                    <ConfirmButton
+                        destructive
+                        :icon="Trash2"
+                        :label="t('discounts.list.remove', { name: rule.name })"
+                        :confirm-label="t('discounts.list.removeConfirm')"
+                        :message="t('discounts.list.removeMessage')"
+                        @confirm="emit('remove', rule)"
+                    />
+                </td>
+            </tr>
+        </template>
     </DataTable>
 </template>
 

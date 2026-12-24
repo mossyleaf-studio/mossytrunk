@@ -36,7 +36,7 @@ onMounted(load);
         <RadioCard value="event">{{ t('planning.form.onEvent') }}</RadioCard>
     </RadioGroupRoot>
     <FormField v-if="moment === 'day'" as="group" :label="dayLabel">
-        <BaseDatePicker v-model="day" />
+        <BaseDatePicker required v-model="day" />
     </FormField>
     <FormField v-else as="group" :label="t('planning.form.event')" :hint="eventOptions.length ? null : t('planning.form.noEvent')">
         <BaseSelect v-model="eventId" :options="eventOptions" :aria-label="t('planning.form.event')" />

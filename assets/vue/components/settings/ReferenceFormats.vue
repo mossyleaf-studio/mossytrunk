@@ -13,7 +13,7 @@ const emit = defineEmits(['edit']);
 </script>
 
 <template>
-    <DataTable>
+    <DataTable :items="formats">
         <template #head>
             <tr>
                 <th>{{ t('settings.references.columns.element') }}</th>
@@ -22,14 +22,16 @@ const emit = defineEmits(['edit']);
                 <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('settings.references.columns.actions') }}</span></th>
             </tr>
         </template>
-        <tr v-for="format in formats" :key="format.kind">
-            <td>{{ t(`settings.references.titles.${format.kind}`) }}</td>
-            <td><code class="reference-formats__template">{{ format.template }}</code></td>
-            <td class="reference-formats__example">{{ format.example }}</td>
-            <td class="data-table__cell--actions">
-                <IconButton :icon="Pencil" :label="t('settings.references.edit', { kind: t(`settings.references.kinds.${format.kind}`) })" @click="emit('edit', format)" />
-            </td>
-        </tr>
+        <template #default="{ rows }">
+            <tr v-for="format in rows" :key="format.kind">
+                <td>{{ t(`settings.references.titles.${format.kind}`) }}</td>
+                <td><code class="reference-formats__template">{{ format.template }}</code></td>
+                <td class="reference-formats__example">{{ format.example }}</td>
+                <td class="data-table__cell--actions">
+                    <IconButton :icon="Pencil" :label="t('settings.references.edit', { kind: t(`settings.references.kinds.${format.kind}`) })" @click="emit('edit', format)" />
+                </td>
+            </tr>
+        </template>
     </DataTable>
 </template>
 

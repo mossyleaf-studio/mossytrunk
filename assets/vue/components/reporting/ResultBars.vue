@@ -1,6 +1,7 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
 import KeptShareTrack from './KeptShareTrack.vue';
+import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatCents, formatRatio } from '../../composables/useMoney.ts';
 
@@ -19,20 +20,29 @@ const { t } = useI18n();
             <span class="result-bars__key result-bars__key--costs">{{ t('reporting.bars.costs') }}</span>
             <span class="result-bars__key-note">{{ t('reporting.bars.note') }}</span>
         </p>
-        <ul class="result-bars__list" :aria-label="label">
-            <li v-for="item in items" :key="item.id" class="result-bars__row">
-                <span class="result-bars__name">
-                    <a v-if="item.href" :href="item.href">{{ item.label }}</a>
-                    <template v-else>{{ item.label }}</template>
-                    <span v-if="item.meta" class="result-bars__meta">{{ item.meta }}</span>
-                </span>
-                <KeptShareTrack :result="item.value" :turnover="item.turnover" class="result-bars__track" />
-                <span class="result-bars__figures">
-                    <MoneyAmount :cents="item.value" signed class="result-bars__value" />
-                    <span class="result-bars__ratio">{{ t('reporting.bars.ratio', { ratio: formatRatio(item.value, item.turnover), turnover: formatCents(item.turnover) }) }}</span>
-                </span>
-            </li>
-        </ul>
+        <DataTable fit :items="items" role="group" :aria-label="label">
+            <template #head>
+                <tr>
+                    <th>{{ t('reporting.bars.name') }}</th>
+                    <th class="result-bars__col-track"><span class="visually-hidden">{{ t('reporting.bars.share') }}</span></th>
+                    <th class="data-table__cell--number">{{ t('reporting.bars.result') }}</th>
+                </tr>
+            </template>
+            <template #default="{ rows }">
+                <tr v-for="item in rows" :key="item.id">
+                    <td>
+                        <a v-if="item.href" :href="item.href">{{ item.label }}</a>
+                        <template v-else>{{ item.label }}</template>
+                        <span v-if="item.meta" class="result-bars__meta">{{ item.meta }}</span>
+                    </td>
+                    <td><KeptShareTrack :result="item.value" :turnover="item.turnover" class="result-bars__track" /></td>
+                    <td class="data-table__cell--number">
+                        <MoneyAmount :cents="item.value" signed class="result-bars__value" />
+                        <span class="result-bars__ratio">{{ t('reporting.bars.ratio', { ratio: formatRatio(item.value, item.turnover), turnover: formatCents(item.turnover) }) }}</span>
+                    </td>
+                </tr>
+            </template>
+        </DataTable>
     </div>
 </template>
 
@@ -52,31 +62,11 @@ const { t } = useI18n();
 .result-bars__key--kept::before { background: var(--color-accent); }
 .result-bars__key--costs::before { background: var(--color-border); }
 
-.result-bars__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.result-bars__meta { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
 
-.result-bars__row {
-    display: grid;
-    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 8.5rem;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) 0;
-    border-bottom: 0.0625rem solid var(--color-border);
-}
-
-.result-bars__row:last-child { border-bottom: none; }
-
-.result-bars__name { display: flex; flex-direction: column; min-width: 0; }
-.result-bars__name a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.result-bars__meta { color: var(--color-muted); font-size: var(--font-size-sm); }
-
+.result-bars__col-track { width: 40%; }
 .result-bars__track { height: 0.5rem; }
 
-.result-bars__figures { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .result-bars__value { font-weight: 600; }
-.result-bars__ratio { color: var(--color-muted); font-size: var(--font-size-sm); }
-
-@media (max-width: 40rem) {
-    .result-bars__row { grid-template-columns: minmax(0, 1fr) auto; }
-    .result-bars__track { grid-column: 1 / -1; grid-row: 2; }
-}
+.result-bars__ratio { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
 </style>

@@ -4,5 +4,10 @@
     "tooltip": {
         "fullPriceUnits": "{count} sold at full price | {count} sold at full price",
         "discountedUnits": "{count} sold discounted | {count} sold discounted"
+    },
+    "columns": {
+        "rank": "Rank",
+        "product": "Product",
+        "share": "Share"
     }
 }

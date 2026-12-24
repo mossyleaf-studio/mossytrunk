@@ -4,5 +4,10 @@
     "tooltip": {
         "fullPriceUnits": "{count} vendu au plein tarif | {count} vendus au plein tarif",
         "discountedUnits": "{count} vendu remisé | {count} vendus remisés"
+    },
+    "columns": {
+        "rank": "Rang",
+        "product": "Produit",
+        "share": "Part"
     }
 }

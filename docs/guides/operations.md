@@ -16,7 +16,7 @@ A new vulnerability in a locked dependency shows up in one of these places:
 
 | Where | What it sees | How it reaches you |
 |---|---|---|
-| Dependabot alert, in the repository's Security tab | Composer and npm packages, development ones included, once GitHub's advisory database has the vulnerability | by email, to those whose GitHub notification settings ask for it |
+| Dependabot alert, in the repository's Security tab | Composer and npm packages, development ones included, once GitHub's advisory database has the vulnerability | only there: nobody is emailed (Louis's choice) |
 | `audit.yml`, every day on `main` (`make audit-php` and `make audit-js`) | Composer packages, development ones included, from Packagist's database, which has advisories GitHub's lacks (the Twig ones of 21 December 2026); npm packages of production only | the run is red and names the package; GitHub emails whoever added the workflow, or last changed its `cron` line |
 | `PHP audit` and `JS audit` of a pull request | the same as `audit.yml` | the pull request is blocked, only when it changes `composer.lock` or `package-lock.json` |
 

@@ -68,7 +68,7 @@ async function onSubmit() {
                         <input v-model="form.title" type="text" maxlength="255">
                     </FormField>
                     <FormField as="group" :label="t('commissions.form.date')" :error="errors.date">
-                        <BaseDatePicker v-model="form.date" />
+                        <BaseDatePicker required v-model="form.date" />
                     </FormField>
                 </FormRow>
                 <FormField :label="t('commissions.form.note')" :error="errors.note" optional>

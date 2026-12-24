@@ -2,6 +2,7 @@
 import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseCard from '../ui/BaseCard.vue';
+import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
 import Notice from '../ui/Notice.vue';
@@ -53,22 +54,34 @@ const apart = computed(() => props.analysis.products.filter((product) => product
             <section v-if="apart.length > 0" class="quadrant-matrix__apart" :aria-labelledby="apartId">
                 <h3 :id="apartId" class="quadrant-matrix__subtitle">{{ t('reports-matrix.apart.title') }}</h3>
                 <p class="quadrant-matrix__lead">{{ t('reports-matrix.apart.lead') }}</p>
-                <ul class="quadrant-matrix__list">
-                    <li v-for="product in apart" :key="product.id" class="quadrant-matrix__item">
-                        <button
-                            type="button"
-                            :class="['quadrant-matrix__product', { 'quadrant-matrix__product--selected': product.id === selectedId }]"
-                            :aria-pressed="product.id === selectedId"
-                            :aria-label="t('reports.palmares.select', { name: product.name })"
-                            :aria-describedby="`${apartId}-${product.id}`"
-                            @click="emit('select', product)"
-                        >
-                            {{ product.name }}
-                            <span :id="`${apartId}-${product.id}`" class="quadrant-matrix__meta">{{ product.categoryName }} · {{ t('reports-matrix.apart.units', product.units) }}</span>
-                        </button>
-                        <VerdictBadge v-if="product.verdict !== null" :verdict="product.verdict" />
-                    </li>
-                </ul>
+                <DataTable fit :items="apart">
+                    <template #head>
+                        <tr>
+                            <th>{{ t('reports-matrix.apart.product') }}</th>
+                            <th>{{ t('reports-matrix.apart.category') }}</th>
+                            <th class="data-table__cell--number">{{ t('reports-matrix.apart.sold') }}</th>
+                            <th>{{ t('reports-matrix.apart.verdict') }}</th>
+                        </tr>
+                    </template>
+                    <template #default="{ rows }">
+                        <tr v-for="product in rows" :key="product.id">
+                            <td>
+                                <button
+                                    type="button"
+                                    :class="['quadrant-matrix__product', { 'quadrant-matrix__product--selected': product.id === selectedId }]"
+                                    :aria-pressed="product.id === selectedId"
+                                    :aria-label="t('reports.palmares.select', { name: product.name })"
+                                    @click="emit('select', product)"
+                                >
+                                    {{ product.name }}
+                                </button>
+                            </td>
+                            <td>{{ product.categoryName }}</td>
+                            <td class="data-table__cell--number">{{ product.units }}</td>
+                            <td><VerdictBadge v-if="product.verdict !== null" :verdict="product.verdict" /></td>
+                        </tr>
+                    </template>
+                </DataTable>
             </section>
         </div>
     </BaseCard>
@@ -90,28 +103,7 @@ const apart = computed(() => props.analysis.products.filter((product) => product
 .quadrant-matrix__apart { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-4); border-top: 0.0625rem solid var(--color-border); }
 .quadrant-matrix__subtitle { margin: 0; font-size: var(--font-size-md); }
 
-.quadrant-matrix__list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-    gap: var(--space-1) var(--space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.quadrant-matrix__item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-2) 0;
-    border-bottom: 0.0625rem solid var(--color-border);
-}
-
 .quadrant-matrix__product {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
     padding: 0;
     border: none;
     background: none;
@@ -125,5 +117,4 @@ const apart = computed(() => props.analysis.products.filter((product) => product
 .quadrant-matrix__product:hover,
 .quadrant-matrix__product--selected { color: var(--color-accent-strong); }
 
-.quadrant-matrix__meta { color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 400; }
 </style>

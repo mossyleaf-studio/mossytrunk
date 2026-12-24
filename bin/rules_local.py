@@ -286,14 +286,22 @@ def rule_data_table(root, files, config):
     yield from allowed_files(config, "dataTable", flagged, "tables go through components/ui/DataTable.vue, which carries the row height, the sticky header, the pagination and the empty cells: no <table> elsewhere")
 
 
+LIST_ROWS = re.compile(r"<li\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*?\sv-for=")
+
+
+def rule_plain_list(root, files, config):
+    flagged = [(path, line_of(text, row.start())) for path, text in files if path.startswith("assets/vue/") and path.endswith(".vue") and (row := LIST_ROWS.search(text))]
+    yield from allowed_files(config, "plainList", flagged, "a list goes through components/ui/DataTable.vue, which paginates by itself above 20 rows; a list that has a reason not to (editable lines, navigation, a timeline, a few fixed entries) says it in rules.json plainList")
+
+
 def rule_form_dirty(root, files, config):
     guards = {"useFormDirty"} | {
         os.path.splitext(os.path.basename(path))[0]
         for path, text in files
-        if path.startswith("assets/vue/composables/") and ".test." not in path and "useFormDirty(" in text
+        if path.startswith("assets/vue/composables/") and ".test." not in path and re.search(r"\buse(?:FormDirty|DirtyReport)\(", text)
     }
     guarded = re.compile(r"\b(?:%s)\s*\(" % "|".join(sorted(guards)))
-    flagged = [(path, 1) for path, text in files if path.startswith("assets/vue/") and path.endswith("Form.vue") and not guarded.search(text)]
+    flagged = [(path, 1) for path, text in files if path.startswith("assets/vue/") and (path.endswith("Form.vue") or "<form" in text) and not guarded.search(text)]
     yield from allowed_files(config, "formDirty", flagged, "a form reports its unsaved input: call useFormDirty, directly or through a composable that calls it")
 
 
@@ -863,6 +871,7 @@ PER_REPO = {
     "computed-default": rule_computed_default,
     "accent-border": rule_accent_border,
     "data-table": rule_data_table,
+    "plain-list": rule_plain_list,
     "form-dirty": rule_form_dirty,
     "mocked-errors": rule_mocked_errors,
     "merge-keys": rule_merge_keys,

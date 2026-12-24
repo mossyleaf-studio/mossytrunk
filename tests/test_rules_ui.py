@@ -1,0 +1,73 @@
+import json
+import os
+import sys
+import unittest
+from pathlib import Path
+
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
+import rules_local
+
+
+class UiComponentRulesTest(unittest.TestCase):
+    def restricted_in_repo(self, path, text):
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        return list(rules_local.PER_REPO["restricted"](".", [(path, text)], config))
+
+    def vue(self, rule, text, config=None, path="assets/vue/components/a/A.vue"):
+        return list(rules_local.PER_REPO[rule](".", [(path, text)], config or {}))
+
+    def test_a_paginated_table_says_when_its_load_failed(self):
+        path = "assets/vue/components/notes/NoteList.vue"
+        bare = '<DataTable remember-page dense v-else :items="notes">\n</DataTable>\n'
+        guarded = '<DataTable remember-page :error="error" :items="notes" @retry="emit(\'retry\')">\n</DataTable>\n'
+        self.assertEqual(1, len(self.restricted_in_repo(path, bare)))
+        self.assertEqual([], self.restricted_in_repo(path, guarded))
+        self.assertEqual([], self.restricted_in_repo("assets/vue/components/orders/OrderLines.vue", bare))
+        config = json.loads((Path(__file__).parents[1] / "rules.json").read_text(encoding="utf-8"))
+        entry = next(entry for entry in config["restricted"] if "DataTable" in entry["pattern"])
+        self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
+        self.assertTrue(all(os.path.isfile(Path(__file__).parents[1] / path) for path in entry["allow"]))
+
+    def test_a_pop_in_and_a_date_come_from_their_component(self):
+        path = "assets/vue/components/notes/NoteList.vue"
+        for own in ("import { DialogRoot } from 'reka-ui';\n", "import {\n    Label,\n    AlertDialogContent,\n} from 'reka-ui';\n", "<dialog open />\n", '<div role="dialog" />\n', "import { DatePickerRoot } from 'reka-ui';\n", "import { DateRangePickerRoot, Label } from 'reka-ui';\n", "import { CalendarRoot } from 'reka-ui';\n", '<input type="date">\n'):
+            self.assertEqual(1, len(self.restricted_in_repo(path, own)), own)
+        self.assertEqual([], self.restricted_in_repo(path, "import { CalendarDays } from '@lucide/vue';\nimport { Label } from 'reka-ui';\nimport BaseModal from '../ui/BaseModal.vue';\n"))
+        self.assertEqual([], self.restricted_in_repo("assets/vue/components/ui/BaseModal.vue", "import { DialogRoot } from 'reka-ui';\n"))
+        self.assertEqual([], self.restricted_in_repo("assets/vue/components/ui/BaseDatePicker.vue", "import { DatePickerRoot } from 'reka-ui';\n"))
+
+    def test_a_form_component_reports_its_unsaved_input(self):
+        form = "assets/vue/components/a/AForm.vue"
+        composable = ("assets/vue/composables/useDraft.ts", "export function useDraft() { useFormDirty(dirty, source); }\n")
+
+        def scan(text, config=None):
+            return list(rules_local.PER_REPO["form-dirty"](".", [(form, text), composable], config or {}))
+
+        self.assertEqual(1, len(scan("<script setup>\nconst name = ref('');\n</script>\n")))
+        self.assertEqual([], scan("<script setup>\nuseFormDirty(dirty, () => name.value);\n</script>\n"))
+        self.assertEqual([], scan("<script setup>\nconst draft = useDraft();\n</script>\n"))
+        self.assertEqual([], scan("<template />\n", {"formDirty": {form: "reason"}}))
+        history = [("assets/vue/components/a/PriceHistory.vue", "<template><form /></template>\n")]
+        self.assertEqual(1, len(list(rules_local.PER_REPO["form-dirty"](".", history, {}))))
+        self.assertEqual(1, len(scan("useFormDirty(a, b)\n", {"formDirty": {form: "reason"}})))
+
+    def test_tables_go_through_data_table(self):
+        self.assertEqual(1, len(self.vue("data-table", "<template><table /></template>")))
+        self.assertEqual([], self.vue("data-table", "<template><table /></template>", path="assets/vue/components/ui/DataTable.vue"))
+        self.assertEqual([], self.vue("data-table", "<template><DataTable /></template>"))
+        path = "assets/vue/components/a/A.vue"
+        self.assertEqual([], self.vue("data-table", "<template><table /></template>", {"dataTable": {path: "editable lines"}}))
+        self.assertEqual(1, len(self.vue("data-table", "<template><div /></template>", {"dataTable": {path: "editable lines"}})))
+
+    def test_a_list_goes_through_data_table_or_says_why(self):
+        rows = '<template><ul><li\n    :class="a > b ? c : d"\n    v-for="note in notes" /></ul></template>'
+        self.assertEqual(1, len(self.vue("plain-list", rows)))
+        self.assertEqual([], self.vue("plain-list", "<template><ul><li>One</li></ul><p v-for=\"a in b\" /></template>"))
+        path = "assets/vue/components/a/A.vue"
+        self.assertEqual([], self.vue("plain-list", rows, {"plainList": {path: "navigation"}}))
+        self.assertEqual(1, len(self.vue("plain-list", "<template><div /></template>", {"plainList": {path: "navigation"}})))
+
+    def test_a_table_is_given_its_rows(self):
+        path = "assets/vue/components/orders/OrderLines.vue"
+        self.assertEqual(1, len(self.restricted_in_repo(path, "<DataTable fit dense>\n</DataTable>\n")))

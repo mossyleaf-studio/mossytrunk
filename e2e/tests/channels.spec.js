@@ -108,7 +108,7 @@ test('a channel offers supplies that are added to its orders, one by one or in b
     await choose(page, dialog.getByRole('combobox', { name: 'Fourniture', exact: true }), sleeveName);
     await dialog.getByRole('spinbutton', { name: 'Quantité' }).fill('2');
     await dialog.getByRole('button', { name: 'Ajouter la fourniture', exact: true }).click();
-    await expect(supplies).toContainText(`2 × ${sleeveName}`);
+    await expect(supplies.getByRole('row').filter({ hasText: sleeveName }).getByRole('cell').nth(1)).toHaveText('2');
     await expect(supplies).toContainText('0,20');
 
     await page.goto(`/orders?event=${event.id}`);

@@ -4,7 +4,7 @@ import { Ban, Plus, Undo2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import NoteForm from '../components/orders/NoteForm.vue';
 import OrderNote from '../components/orders/OrderNote.vue';
 import GrantDiscountForm from '../components/orders/GrantDiscountForm.vue';
@@ -213,27 +213,27 @@ onMounted(reload);
             </div>
         </div>
 
-        <FormModal v-model:open="postageOpen" size="sm" :context="order?.reference" :title="t('orders.postage.title')">
+        <BaseModal v-model:open="postageOpen" size="sm" :context="order?.reference" :title="t('orders.postage.title')">
             <PostageForm v-if="postageOpen && order" :postage="order.postage" :submit="stamp" @saved="onPostageSaved" @cancel="postageOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="noteOpen" size="sm" :context="order?.reference" :title="t('orders.note.title')">
+        </BaseModal>
+        <BaseModal v-model:open="noteOpen" size="sm" :context="order?.reference" :title="t('orders.note.title')">
             <NoteForm v-if="noteOpen && order" :note="order.note ?? undefined" :submit="annotate" @saved="onNoteSaved" @cancel="noteOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="supplyOpen" size="md" :context="order?.reference" :title="t('orders.supplies.add')">
+        </BaseModal>
+        <BaseModal v-model:open="supplyOpen" size="md" :context="order?.reference" :title="t('orders.supplies.add')">
             <SupplyForm v-if="supplyOpen" :supplies="channelSupplies" :submit="addSupply" @saved="onSupplyAdded" @cancel="supplyOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="discountOpen" size="sm" :context="order?.reference" :title="t('orders.discounts.add')">
+        </BaseModal>
+        <BaseModal v-model:open="discountOpen" size="sm" :context="order?.reference" :title="t('orders.discounts.add')">
             <GrantDiscountForm v-if="discountOpen" :rules="offeredDiscounts" :submit="grantDiscount" @saved="onDiscountGranted" @cancel="discountOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="mergeOpen" size="md" :context="order?.reference" :title="t('orders.merge.title')">
+        </BaseModal>
+        <BaseModal v-model:open="mergeOpen" size="md" :context="order?.reference" :title="t('orders.merge.title')">
             <MergeOrderForm v-if="mergeOpen && order" :order="order" :candidates="candidates" :submit="mergeWith" @merged="onMerged" @cancel="mergeOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="splitOpen" size="md" :context="order?.reference" :title="t('orders.split.title')">
+        </BaseModal>
+        <BaseModal v-model:open="splitOpen" size="md" :context="order?.reference" :title="t('orders.split.title')">
             <SplitLineForm v-if="splitting" :line="splitting" :others="order?.lines.filter((line) => line.productId === null && !line.outsideCatalogue && line.id !== splitting?.id) ?? []" :products="products" :submit="submitSplit" @saved="onSplit" @cancel="splitting = null" />
-        </FormModal>
-        <FormModal v-model:open="identifyOpen" size="sm" :context="order?.reference" :title="t('orders.identify.title')">
+        </BaseModal>
+        <BaseModal v-model:open="identifyOpen" size="sm" :context="order?.reference" :title="t('orders.identify.title')">
             <IdentifyLineForm v-if="identifying" :line="identifying" :products="products" :submit="submitIdentify" @saved="onIdentified" @cancel="identifying = null" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 
