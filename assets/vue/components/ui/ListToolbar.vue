@@ -25,7 +25,7 @@ defineProps({
 .list-toolbar__total { color: var(--color-text); font-weight: 600; }
 .list-toolbar__count { margin-left: auto; color: var(--color-muted); font-size: var(--font-size-md); white-space: nowrap; }
 
-@media (min-width: 48rem) {
+@media (min-width: 70rem) {
     .list-toolbar { flex-wrap: nowrap; }
 }
 </style>

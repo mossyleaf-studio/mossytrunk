@@ -27,7 +27,7 @@ const { t } = useI18n();
         <template #default="{ rows }">
             <tr v-for="event in rows" :key="event.id">
                 <td :class="['event-list__when', { 'event-list__when--ongoing': event.timing === 'ongoing' }]">
-                    {{ event.timing === 'ongoing' ? t('events.list.ongoing') : fromToday(event.startDate) }}
+                    <span class="event-list__countdown">{{ event.timing === 'ongoing' ? t('events.list.ongoing') : fromToday(event.startDate) }}</span>
                 </td>
                 <td>
                     <a class="event-list__link" :href="`/events/${event.id}`">
@@ -44,6 +44,7 @@ const { t } = useI18n();
 
 <style scoped>
 .event-list__when { color: var(--color-muted); font-size: var(--font-size-md); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.event-list__countdown { display: inline-block; min-width: 7ch; }
 .event-list__when--ongoing { color: var(--color-accent-strong); font-weight: 600; }
 .event-list__link { display: flex; flex-direction: column; min-width: 0; padding: var(--space-2) 0; color: inherit; text-decoration: none; }
 .event-list__link:hover .event-list__name { text-decoration: underline; text-underline-offset: 0.1875rem; }

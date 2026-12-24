@@ -97,9 +97,9 @@ final readonly class DiscountConditions
         }
     }
 
-    public function usesVariant(TargetScope $scope, string $label): bool
+    public function usesVariant(TargetScope $scope, string $label, VariantSide $side): bool
     {
-        return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->usesVariant($scope, $label));
+        return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->usesVariant($scope, $label, $side));
     }
 
     /**

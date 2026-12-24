@@ -36,6 +36,8 @@ defineProps({
 }
 
 .card__title {
+    min-width: 0;
+    overflow-wrap: anywhere;
     margin: 0;
     color: var(--color-ink);
 }

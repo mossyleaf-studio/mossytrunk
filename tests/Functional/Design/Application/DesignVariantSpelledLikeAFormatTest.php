@@ -133,6 +133,29 @@ final class DesignVariantSpelledLikeAFormatTest extends KernelTestCase
         self::assertSame(['Carte Renard · 8x8', 'Carte · 8x8'], $names);
     }
 
+    public function testRemovingAVariantIgnoresTheDiscountsOnTheCombinationsOfTheFormatOfItsName(): void
+    {
+        $design = $this->sellingTheFormatAloneToo(combinedStock: 0);
+        $category = $this->product('Carte Renard')->categoryId;
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('Mat', 100, DiscountRules::category($category, 1, '8x8 · mat')));
+
+        self::getContainer()->get(RemoveDesignVariantHandler::class)($design, '8x8');
+        $this->clear();
+
+        self::assertSame([], $this->view($design)->variants);
+    }
+
+    public function testRemovingAFormatIgnoresTheDiscountsOnTheVariantOfItsName(): void
+    {
+        $category = self::createCategory('Mug', ['petit' => 500, 'mat' => 500]);
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('Mat', 100, DiscountRules::category($category, 1, 'petit · mat')));
+
+        self::getContainer()->get(UpdateCategoryHandler::class)($category, 'Mug', '#5b7f3a', null, ['petit']);
+        $this->expectExceptionObject(new VariantInUse('petit'));
+
+        self::getContainer()->get(UpdateCategoryHandler::class)($category, 'Mug', '#5b7f3a', null, []);
+    }
+
     public function testRemovingAVariantIgnoresTheDiscountsOnTheFormatOfItsName(): void
     {
         $design = $this->sellingTheFormatAloneToo(combinedStock: 0);

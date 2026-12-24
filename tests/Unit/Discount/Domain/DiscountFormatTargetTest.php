@@ -47,8 +47,8 @@ final class DiscountFormatTargetTest extends TestCase
     {
         $rule = $this->rule(DiscountTargets::on(1, $this->print, '15x15 · vert'), DiscountTargets::on(1, $this->forest, '15x15'));
 
-        self::assertTrue($rule->usesVariant(new TargetScope($this->print->id(), [$this->forest->id()]), '15x15'));
-        self::assertFalse($rule->usesVariant(new TargetScope($this->print->id(), [$this->forest->id()]), '8x8'));
+        self::assertTrue($rule->usesVariant(new TargetScope($this->print->id(), [$this->forest->id()]), '15x15', VariantSide::Format));
+        self::assertFalse($rule->usesVariant(new TargetScope($this->print->id(), [$this->forest->id()]), '8x8', VariantSide::Format));
         $rule->renameVariant(new TargetScope($this->print->id(), [$this->forest->id()]), '15x15', 'Carré', VariantSide::Format);
 
         self::assertSame(['Carré · vert', 'Carré'], array_map(static fn ($condition): ?string => $condition->targets()[0]->variant(), $rule->conditions()));
@@ -75,13 +75,27 @@ final class DiscountFormatTargetTest extends TestCase
         $withoutVariant = $this->rule(DiscountTargets::on(1, $this->print), DiscountTargets::on(1, $this->forest));
         $scope = new TargetScope($this->print->id(), [$this->forest->id()]);
 
-        self::assertTrue($onCategory->usesVariant(new TargetScope($this->print->id(), []), '8X8'));
-        self::assertFalse($onCategory->usesVariant($scope, '15x15'));
-        self::assertFalse($onCategory->usesVariant(new TargetScope($this->print->id(), [], ['8x8']), '8x8'));
-        self::assertTrue($onProduct->usesVariant($scope, 'Vert'));
-        self::assertFalse($onProduct->usesVariant($scope, '38'));
-        self::assertTrue($onProduct->usesVariant(new TargetScope($shirts->id(), []), '38'));
-        self::assertFalse($withoutVariant->usesVariant($scope, 'vert'));
+        self::assertTrue($onCategory->usesVariant(new TargetScope($this->print->id(), []), '8X8', VariantSide::Format));
+        self::assertFalse($onCategory->usesVariant($scope, '15x15', VariantSide::Format));
+        self::assertFalse($onCategory->usesVariant(new TargetScope($this->print->id(), [], ['8x8']), '8x8', VariantSide::Format));
+        self::assertTrue($onProduct->usesVariant($scope, 'Vert', VariantSide::Option));
+        self::assertFalse($onProduct->usesVariant($scope, '38', VariantSide::Option));
+        self::assertTrue($onProduct->usesVariant(new TargetScope($shirts->id(), []), '38', VariantSide::Option));
+        self::assertFalse($withoutVariant->usesVariant($scope, 'vert', VariantSide::Option));
+    }
+
+    public function testACombinationBlocksOnlyTheSideItNames(): void
+    {
+        $owl = Product::create(TestWorkspace::get(), 'PRI-HIB', 'Hibou', Money::cents(1_500), $this->print, TestMoment::get(), ['8x8 · mat', '15x15 · 8x8']);
+        $scope = new TargetScope(null, [$owl->id()]);
+        $matte = $this->rule(DiscountTargets::on(1, $owl, '8x8 · mat'));
+        $small = $this->rule(DiscountTargets::on(1, $owl, '15x15 · 8x8'));
+
+        self::assertFalse($matte->usesVariant($scope, '8X8', VariantSide::Option));
+        self::assertTrue($matte->usesVariant($scope, 'Mat', VariantSide::Option));
+        self::assertTrue($matte->usesVariant($scope, '8x8', VariantSide::Format));
+        self::assertFalse($small->usesVariant($scope, '8x8', VariantSide::Format));
+        self::assertTrue($small->usesVariant($scope, '15X15', VariantSide::Format));
     }
 
     public function testAFormatConditionFollowsAMoveToAProductSellingThatFormat(): void

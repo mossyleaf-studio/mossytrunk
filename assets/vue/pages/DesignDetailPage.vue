@@ -218,7 +218,7 @@ onMounted(reload);
 .design-page__variants { display: flex; flex-direction: column; gap: var(--space-2); }
 .design-page__variants p { margin: 0; }
 .design-page__bench { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font-weight: 600; }
-.design-page__inherited { margin: 0; color: var(--color-muted); }
+.design-page__inherited { margin: 0; color: var(--color-muted); overflow-wrap: anywhere; }
 
 @media (max-width: 68.75rem) {
     .design-page { grid-template-columns: minmax(0, 1fr); }

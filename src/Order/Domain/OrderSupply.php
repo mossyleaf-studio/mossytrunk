@@ -8,6 +8,7 @@ use App\Order\Domain\Exception\InvalidOrderQuantity;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\SellableItem;
+use App\Shared\Domain\VariantLabel;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -32,7 +33,7 @@ class OrderSupply
     private ItemKey $itemKey;
 
     #[ORM\Column(length: 255)]
-    private string $label;
+    private string $productName;
 
     #[ORM\Column]
     private int $quantity;
@@ -50,7 +51,7 @@ class OrderSupply
         $this->takings = Takings::at(new Ulid(), $quantity, $key);
         $this->order = $order;
         $this->itemKey = $key;
-        $this->label = $item->label();
+        $this->productName = $item->productName;
         $this->quantity = $this->takings->quantity();
         $this->cost = $cost;
     }
@@ -122,7 +123,7 @@ class OrderSupply
 
     public function label(): string
     {
-        return $this->label;
+        return VariantLabel::display($this->productName, $this->itemKey->variant);
     }
 
     public function quantity(): int
