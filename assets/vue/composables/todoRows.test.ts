@@ -30,7 +30,7 @@ describe('todoRows', () => {
     });
 
     it('puts one row for all the overdue work first, even with nothing left in the groups', () => {
-        const overdue = { kind: 'collection' as const, id: 'r', name: 'Sous-bois', detail: null, ownerId: 'c', daysLate: 6, steps: [] };
+        const overdue = { kind: 'collection' as const, id: 'r', name: 'Sous-bois', detail: null, event: null, ownerId: 'c', daysLate: 6, steps: [] };
 
         expect(todoRows({ ...planning([], [step('A')]), overdue: [overdue, overdue] }, null).map((row) => row.kind)).toEqual(['overdue', 'step']);
         expect(todoRows({ ...planning([]), overdue: [overdue] }, null)).toEqual([{ kind: 'overdue', key: 'overdue', late: true, count: 1 }]);
