@@ -96,7 +96,7 @@ const headers = [
 .event-comparison__event { --column-max: 11rem; min-width: 10rem; }
 .event-comparison__sorts { display: flex; flex-wrap: wrap; column-gap: var(--space-3); }
 .event-comparison :deep(th),
-.event-comparison :deep(td) { padding: var(--space-1) 0.375rem; }
+.event-comparison :deep(td) { padding: var(--space-1); }
 .event-comparison :deep(th button) { white-space: normal; text-align: left; }
 .event-comparison :deep(th.data-table__cell--number button) { text-align: right; }
 .event-comparison__title { display: flex; align-items: center; gap: var(--space-1); }

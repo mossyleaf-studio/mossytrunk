@@ -139,6 +139,9 @@ const expandable = computed(() => props.groups.some((group) => group.lines.some(
 
 @media (max-width: 30rem) {
     .receipt__line,
-    .receipt--expandable .receipt__line { grid-template-columns: 1rem minmax(0, 1fr) 1rem minmax(6.5rem, auto); column-gap: var(--space-1); }
+    .receipt--expandable .receipt__line { grid-template-columns: 1rem minmax(0, 1fr) 1rem 6.5rem; column-gap: var(--space-1); }
+
+    .receipt .receipt__line--subtotal,
+    .receipt .receipt__line--result { grid-template-columns: 1rem minmax(0, 1fr) 1rem 8.75rem; }
 }
 </style>
