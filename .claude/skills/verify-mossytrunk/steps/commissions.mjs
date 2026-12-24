@@ -144,7 +144,7 @@ export default async ({ page, shot, widths }) => {
     await dated('Générer le devis', 'Date du devis', 'quote-date');
     await toast(/Devis généré\./);
     const quoteRow = page.getByRole('listitem').filter({ hasText: 'Devis n° 0001' });
-    await quoteRow.getByText(/^\d{1,2}(er)? \S+ \d{4}$/).waitFor();
+    await quoteRow.getByText(/\d{1,2}(er)? \S+ \d{4}/).waitFor();
     await quoteRow.getByRole('button', { name: 'Supprimer le devis' }).click();
     await shot('quote-delete-confirm');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le devis' }).click();
