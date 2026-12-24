@@ -47,7 +47,7 @@ describe('SalesOverview', () => {
             'Marge25,00 €+19,00 €Taux de marge : 68 %−32,4 pt',
             'Encaissé37,00 €+31,00 €4 commandes',
             'Panier moyen9,25 €+3,25 €Articles par commande : 1,8',
-            'Remises5,00 €12 % du plein tarif29 % des articles vendus remisés+11,9 pt',
+            'Remises5,00 €12 % du plein tarif+11,9 pt29 % des articles vendus remisés',
             'Stock qui dort10,00 €12 % du coût du stock',
         ]);
         expect(marks()).toEqual([

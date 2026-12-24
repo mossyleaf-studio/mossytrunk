@@ -25,8 +25,10 @@ const compared = computed(() => (props.report.previous ? formatDateSpan(props.re
                     <dt class="sales-overview__label">{{ figure.label }}</dt>
                     <dd class="sales-overview__value tabular">{{ figure.value }}</dd>
                     <dd v-if="figure.change" class="sales-overview__detail"><ChangeMark v-bind="figure.change" /></dd>
-                    <dd v-for="detail in figure.details" :key="detail" class="sales-overview__detail">{{ detail }}</dd>
-                    <dd v-if="figure.detailChange" class="sales-overview__detail"><ChangeMark v-bind="figure.detailChange" /></dd>
+                    <template v-for="(detail, index) in figure.details" :key="detail">
+                        <dd class="sales-overview__detail">{{ detail }}</dd>
+                        <dd v-if="index === 0 && figure.detailChange" class="sales-overview__detail"><ChangeMark v-bind="figure.detailChange" /></dd>
+                    </template>
                 </div>
             </dl>
             <p v-if="compared" class="sales-overview__note">{{ t('reports-overview.compared', { period: compared }) }}</p>

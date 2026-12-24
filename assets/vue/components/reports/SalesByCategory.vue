@@ -15,7 +15,7 @@ const percent = (part: number, whole: number) => {
 </script>
 
 <template>
-    <DataTable :items="categories">
+    <DataTable :items="categories" dense>
         <template #head>
             <tr>
                 <th>{{ t('reports-overview.categories.category') }}</th>
