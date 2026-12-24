@@ -169,4 +169,11 @@ const share = (units) => `${(units / widest.value) * 100}%`;
     .stock-cover__col-cover { width: 7.5rem; }
     .stock-cover .stock-cover__table :is(th, td) { padding-inline: var(--space-2); }
 }
+
+@media (max-width: 40rem) {
+    .stock-cover__col-units { width: 3.25rem; }
+    .stock-cover__col-cover { width: 6.5rem; }
+    .stock-cover .stock-cover__table :is(th, td) { padding-inline: var(--space-1); }
+    .stock-cover .stock-cover__table th { white-space: normal; }
+}
 </style>

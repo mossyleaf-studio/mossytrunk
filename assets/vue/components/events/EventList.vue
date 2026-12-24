@@ -43,7 +43,7 @@ const { t } = useI18n();
 </template>
 
 <style scoped>
-.event-list__when { color: var(--color-muted); font-size: var(--font-size-md); font-variant-numeric: tabular-nums; }
+.event-list__when { color: var(--color-muted); font-size: var(--font-size-md); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .event-list__when--ongoing { color: var(--color-accent-strong); font-weight: 600; }
 .event-list__link { display: flex; flex-direction: column; min-width: 0; padding: var(--space-2) 0; color: inherit; text-decoration: none; }
 .event-list__link:hover .event-list__name { text-decoration: underline; text-underline-offset: 0.1875rem; }

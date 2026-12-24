@@ -4,8 +4,7 @@
         "costs": "Costs",
         "note": "of each event's turnover",
         "ratio": "{ratio} of {turnover}",
-        "name": "Event",
-        "share": "Share kept"
+        "name": "Event"
     },
     "receipt": {
         "ratio": "{ratio} of turnover",

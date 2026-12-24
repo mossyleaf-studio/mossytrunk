@@ -24,7 +24,6 @@ const { t } = useI18n();
             <template #head>
                 <tr>
                     <th>{{ t('reporting.bars.name') }}</th>
-                    <th class="result-bars__col-track"><span class="visually-hidden">{{ t('reporting.bars.share') }}</span></th>
                     <th class="data-table__cell--number">{{ t('reporting.bars.result') }}</th>
                 </tr>
             </template>
@@ -34,8 +33,8 @@ const { t } = useI18n();
                         <a v-if="item.href" :href="item.href">{{ item.label }}</a>
                         <template v-else>{{ item.label }}</template>
                         <span v-if="item.meta" class="result-bars__meta">{{ item.meta }}</span>
+                        <KeptShareTrack :result="item.value" :turnover="item.turnover" class="result-bars__track" />
                     </td>
-                    <td><KeptShareTrack :result="item.value" :turnover="item.turnover" class="result-bars__track" /></td>
                     <td class="data-table__cell--number">
                         <MoneyAmount :cents="item.value" signed class="result-bars__value" />
                         <span class="result-bars__ratio">{{ t('reporting.bars.ratio', { ratio: formatRatio(item.value, item.turnover), turnover: formatCents(item.turnover) }) }}</span>
@@ -64,8 +63,7 @@ const { t } = useI18n();
 
 .result-bars__meta { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
 
-.result-bars__col-track { width: 40%; }
-.result-bars__track { height: 0.5rem; }
+.result-bars__track { height: 0.5rem; margin: var(--space-1) 0 var(--space-2); }
 
 .result-bars__value { font-weight: 600; }
 .result-bars__ratio { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }

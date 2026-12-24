@@ -4,8 +4,7 @@
         "costs": "Coûts",
         "note": "sur le chiffre d'affaires de chaque événement",
         "ratio": "{ratio} de {turnover}",
-        "name": "Événement",
-        "share": "Part gardée"
+        "name": "Événement"
     },
     "receipt": {
         "ratio": "{ratio} du chiffre d'affaires",
