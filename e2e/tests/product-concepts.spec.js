@@ -162,3 +162,20 @@ test('on a phone the sections follow each other in one column, without sideways 
     }
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
 });
+
+test('the sold and price cards only scroll sideways when their table does not fit', async ({ page, request }) => {
+    const products = [await createFormatProduct(request), await createProduct(request, { name: unique('Original') })];
+    await switchOn(request);
+
+    for (const product of products) {
+        await page.goto(`/products/${product.id}`);
+        for (const width of [1440, 1280, 1024, 390]) {
+            await page.setViewportSize({ width, height: 844 });
+            for (const name of ['Ce qui est vendu', 'Prix']) {
+                const scroller = card(page, name).locator('.data-table__scroll');
+                await expect.poll(() => scroller.evaluate((node) => node.scrollWidth - node.clientWidth), { message: `${name} of ${product.displayName} at ${width}` }).toBe(0);
+            }
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+        }
+    }
+});
