@@ -7,6 +7,7 @@ namespace App\Stock\Domain;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\SellableItem;
+use App\Shared\Domain\VariantLabel;
 use App\Stock\Domain\Exception\NothingToResolve;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -29,7 +30,7 @@ class StockCheckLine
     private ItemKey $itemKey;
 
     #[ORM\Column(length: 255)]
-    private string $label;
+    private string $productName;
 
     #[ORM\Column]
     private int $expected;
@@ -52,12 +53,12 @@ class StockCheckLine
     #[ORM\Column(type: 'item_moves')]
     private ItemMoves $moves;
 
-    public function __construct(StockCheck $check, StockItem $item, string $label, StockCorrection $correction)
+    public function __construct(StockCheck $check, StockItem $item, string $productName, StockCorrection $correction)
     {
         $this->id = new Ulid();
         $this->check = $check;
         $this->itemKey = new ItemKey($item->product()->id(), $item->variant());
-        $this->label = $label;
+        $this->productName = $productName;
         $this->expected = $correction->expected;
         $this->counted = $correction->counted;
         $this->lossCost = $correction->lossCost;
@@ -131,7 +132,7 @@ class StockCheckLine
     {
         $this->moves = $this->moves->from($this->itemKey, $moment);
         $this->itemKey = $to;
-        $this->label = $item->label();
+        $this->productName = $item->productName;
         $this->supply = $supply;
     }
 
@@ -182,7 +183,7 @@ class StockCheckLine
 
     public function label(): string
     {
-        return $this->label;
+        return VariantLabel::display($this->productName, $this->itemKey->variant);
     }
 
     public function expected(): int

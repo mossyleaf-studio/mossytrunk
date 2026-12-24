@@ -132,9 +132,9 @@ class DiscountRule
         $this->upkeep()->renameVariant($scope, $from, $to, $side);
     }
 
-    public function usesVariant(TargetScope $scope, string $variant): bool
+    public function usesVariant(TargetScope $scope, string $variant, VariantSide $side): bool
     {
-        return $this->upkeep()->usesVariant($scope, $variant);
+        return $this->upkeep()->usesVariant($scope, $variant, $side);
     }
 
     public function startOn(\DateTimeImmutable $today): void
