@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { ToggleGroupItem } from 'reka-ui';
+import { ToggleGroupItem, VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import DataTable from '../ui/DataTable.vue';
@@ -62,11 +62,11 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
         <DataTable v-else fit fixed :items="ranked" class="palmares__table">
             <template #head>
                 <tr class="palmares__head">
-                    <th class="palmares__rank"><span class="visually-hidden">{{ t('reports-palmares.columns.rank') }}</span></th>
+                    <th class="palmares__rank"><VisuallyHidden>{{ t('reports-palmares.columns.rank') }}</VisuallyHidden></th>
                     <th class="palmares__product">{{ t('reports-palmares.columns.product') }}</th>
                     <th class="palmares__units">{{ t('reports.palmares.columns.units') }}</th>
                     <th class="palmares__rate">{{ t('reports.palmares.columns.discounted') }}</th>
-                    <th class="palmares__chart"><span class="visually-hidden">{{ t('reports-palmares.columns.share') }}</span></th>
+                    <th class="palmares__chart"><VisuallyHidden>{{ t('reports-palmares.columns.share') }}</VisuallyHidden></th>
                     <th class="palmares__figure">{{ t(`reports.palmares.sorts.${sort}`) }}</th>
                 </tr>
             </template>

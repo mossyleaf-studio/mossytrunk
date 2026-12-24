@@ -7,8 +7,10 @@ import CategoryVariantsEditor from './CategoryVariantsEditor.vue';
 vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
 
 let host;
+let app;
 
 afterEach(() => {
+    app.unmount();
     host.remove();
     document.body.innerHTML = '';
 });
@@ -19,9 +21,10 @@ describe('CategoryVariantsEditor', () => {
         host = document.createElement('div');
         document.body.append(host);
         const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
-        createApp({
+        app = createApp({
             render: () => h(TooltipProvider, null, () => h(CategoryVariantsEditor, { modelValue: ['Nuit'], rename: vi.fn(), persistRemove })),
-        }).use(i18n).mount(host);
+        }).use(i18n);
+        app.mount(host);
         await nextTick();
 
         host.querySelector('button[aria-label="products.categories.variants.remove"]').click();

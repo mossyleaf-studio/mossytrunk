@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import ChartTip from '../ui/ChartTip.vue';
 
@@ -24,7 +25,7 @@ const lines = computed(() => props.slots
                     <span v-else class="event-strip__bar" :style="{ height: height(slot.units) }" />
                 </span>
             </span>
-            <span class="visually-hidden">{{ lines.join(', ') }}</span>
+            <VisuallyHidden>{{ lines.join(', ') }}</VisuallyHidden>
         </span>
         <template #content>
             <span v-for="line in lines" :key="line">{{ line }}</span>

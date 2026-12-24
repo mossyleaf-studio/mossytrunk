@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 
@@ -24,7 +25,7 @@ const absent = computed(() => slots.value.some((slot) => slot.units === null));
             <template #head>
                 <tr>
                     <th>{{ t('reports-sheet.where.event') }}</th>
-                    <th class="sheet-events__col-track"><span class="visually-hidden">{{ t('reports-sheet.where.share') }}</span></th>
+                    <th class="sheet-events__col-track"><VisuallyHidden>{{ t('reports-sheet.where.share') }}</VisuallyHidden></th>
                     <th class="data-table__cell--number">{{ t('reports-sheet.where.sold') }}</th>
                 </tr>
             </template>

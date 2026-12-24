@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { ToggleGroupItem } from 'reka-ui';
+import { ToggleGroupItem, VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseCard from '../ui/BaseCard.vue';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
@@ -81,7 +81,7 @@ const share = (units) => `${(units / widest.value) * 100}%`;
                         <th class="stock-cover__col-name">{{ t('reports-stock.columns.product') }}</th>
                         <th class="stock-cover__col-units data-table__cell--number">{{ t('reports-stock.columns.sold') }}</th>
                         <th class="stock-cover__col-units data-table__cell--number">{{ t('reports-stock.columns.stock') }}</th>
-                        <th class="stock-cover__col-track"><span class="visually-hidden">{{ t('reports-stock.columns.share') }}</span></th>
+                        <th class="stock-cover__col-track"><VisuallyHidden>{{ t('reports-stock.columns.share') }}</VisuallyHidden></th>
                         <th class="stock-cover__col-cover data-table__cell--number">{{ t('reports-stock.columns.cover') }}</th>
                     </tr>
                 </template>
