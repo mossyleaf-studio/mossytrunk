@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { parseDate, parseDateTime } from '@internationalized/date';
 import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue';
 import {
@@ -29,6 +29,7 @@ const props = defineProps({
     withTime: { type: Boolean, default: false },
 });
 const model = defineModel({ type: String, default: '' });
+const open = ref(false);
 
 const date = computed({
     get: () => {
@@ -46,6 +47,8 @@ const date = computed({
 <template>
     <DatePickerRoot
         v-model="date"
+        v-model:open="open"
+        prevent-deselect
         :granularity="withTime ? 'minute' : 'day'"
         :hour-cycle="24"
         :week-starts-on="1"
@@ -62,7 +65,7 @@ const date = computed({
         </DatePickerField>
 
         <DatePickerContent class="popover date-picker__content" :side-offset="4" align="start">
-            <DatePickerCalendar v-slot="{ weekDays, grid }">
+            <DatePickerCalendar v-slot="{ weekDays, grid }" @update:model-value="open = false">
                 <DatePickerHeader class="date-picker__header">
                     <DatePickerPrev class="date-picker__nav" :aria-label="t('ui.datePicker.previousMonth')"><ChevronLeft size="1rem" aria-hidden="true" /></DatePickerPrev>
                     <DatePickerHeading class="date-picker__heading" />

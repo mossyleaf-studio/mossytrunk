@@ -222,7 +222,7 @@ test('pick a multi-day range from the calendar', async ({ page }) => {
     await fillDate(dates, start);
     await dates.getByRole('button', { name: 'Ouvrir le calendrier' }).click();
     await page.locator(`.date-picker__content [data-value="${end}"]`).click();
-    await page.keyboard.press('Escape');
+    await expect(page.locator('.date-picker__content')).toHaveCount(0);
     await form.getByRole('button', { name: "Créer l'événement" }).click();
 
     await expect(page.getByTestId('toast')).toContainText(`Événement « ${name} » créé.`);

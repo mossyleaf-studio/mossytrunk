@@ -43,7 +43,7 @@ const range = computed({
 </script>
 
 <template>
-    <DateRangePickerRoot v-model="range" :week-starts-on="1" fixed-weeks>
+    <DateRangePickerRoot v-model="range" :week-starts-on="1" fixed-weeks close-on-select>
         <DateRangePickerField v-slot="{ segments }" class="control date-picker__field" :data-invalid="invalid || undefined">
             <template v-for="item in segments.start" :key="`start-${item.part}`">
                 <DateRangePickerInput v-if="item.part === 'literal'" :part="item.part" type="start" class="date-picker__literal">{{ item.value }}</DateRangePickerInput>
