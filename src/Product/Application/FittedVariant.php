@@ -13,9 +13,6 @@ final class FittedVariant
      */
     public static function of(string $label, array $formats): string
     {
-        if (!VariantLabel::isCombination($label)) {
-            return self::shortened($label);
-        }
         [$format, $option] = VariantLabel::split($label, []);
         $known = VariantLabel::find($formats, (string) $format);
 

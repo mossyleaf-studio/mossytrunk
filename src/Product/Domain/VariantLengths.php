@@ -15,7 +15,7 @@ final class VariantLengths
      */
     public static function assertFit(array $labels, array $kept): void
     {
-        $known = [...$kept, ...self::parts($kept)];
+        $known = self::parts($kept);
         foreach (self::parts($labels) as $part) {
             if (mb_strlen($part) > VariantLabel::MAX_LENGTH && null === VariantLabel::find($known, $part)) {
                 throw new VariantTooLong();
@@ -30,7 +30,7 @@ final class VariantLengths
      */
     private static function parts(array $labels): array
     {
-        $parts = array_merge([], ...array_map(static fn (string $label): array => VariantLabel::split(trim($label), []), $labels));
+        $parts = array_merge([], ...array_map(static fn (string $label): array => VariantLabel::split($label, []), $labels));
 
         return array_values(array_map(trim(...), array_filter($parts, is_string(...))));
     }

@@ -14,7 +14,7 @@ final class VariantLengthsTest extends TestCase
     {
         $part = str_repeat('é', 100);
         $long = str_repeat('é', 101);
-        VariantLengths::assertFit([$part.' · '.$part, 'A4 · '.$long, $long], ['A4 · '.$long]);
+        VariantLengths::assertFit([$part.' · '.$part, '  '.$part.'  ', 'A4 · '.$long, $long], ['A4 · '.$long]);
 
         $this->expectException(VariantTooLong::class);
         VariantLengths::assertFit(['A4 · '.$long], ['A4']);

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Product\Presentation\Api;
 
+use App\Product\Domain\CategoryRepository;
 use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class ProductApiTest extends WebTestCase
 {
@@ -133,6 +136,24 @@ final class ProductApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         $client->jsonRequest('GET', "/api/products/$id");
         self::assertSame([$limit], Json::at(Json::decode((string) $client->getResponse()->getContent()), 'product', 'variants'));
+    }
+
+    public function testALongFormatTheCategoryAlreadyHoldsCanBeSold(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client, 'Poster', ['A4']);
+        $long = str_repeat('f', 150);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 500, 'categoryId' => $category, 'variants' => ['A4']]);
+        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        self::getContainer()->get(CategoryRepository::class)->get(Ulid::fromString($category))->defineVariants(['A4', $long]);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $client->jsonRequest('PUT', "/api/products/$id", ['name' => 'Mousse', 'sellingPrice' => 500, 'categoryId' => $category, 'variants' => ['A4', $long]]);
+        self::assertResponseIsSuccessful();
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Lichen', 'sellingPrice' => 500, 'categoryId' => $category, 'variants' => ['A4']]);
+        $other = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$other], 'addVariants' => [$long]]);
+        self::assertResponseIsSuccessful();
     }
 
     public function testInvalidPayloadReturnsViolationsAndACategoryIsRequired(): void

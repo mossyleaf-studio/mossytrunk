@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Integration\Application;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Product\Application\CreateCategory\CategoryCreator;
+use App\Product\Application\FittedVariant;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Domain\Money;
@@ -63,13 +64,15 @@ final class ImportLongVariantNamesTest extends KernelTestCase
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
         $held = str_repeat('b', 200);
         $print = self::createProduct('Print', 600, 0, ['A4']);
-        self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($print))->replaceVariants([$held]);
+        self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($print))->replaceVariants([FittedVariant::of($held, []), $held]);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         $this->willSell(['TX-HELD' => ['Print', $held]]);
 
         $this->import();
 
-        self::assertSame([$held], $this->variantsOf('Print'));
+        self::assertCount(2, $this->variantsOf('Print'));
+        $order = self::getContainer()->get(GetOrderHandler::class)(self::ordersBySale()['TX-HELD']->id);
+        self::assertSame('Print — '.$held, $order->lines[0]['label']);
     }
 
     /**
