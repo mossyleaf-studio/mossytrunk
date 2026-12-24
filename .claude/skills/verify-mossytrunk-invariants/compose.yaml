@@ -11,11 +11,12 @@ services:
     environment:
       APP_ENV: test
       APP_DEBUG: 0
-      COMPOSER_CACHE_DIR: /work/vendor/.composer-cache
+      COMPOSER_CACHE_DIR: /composer-cache
       DATABASE_URL: postgresql://app:app@database:5432/app?serverVersion=19&charset=utf8
     volumes:
       - ../../..:/repo:ro
       - vendor:/work/vendor
+      - composer-cache:/composer-cache
 
   database:
     image: postgres:19-alpine
@@ -33,3 +34,6 @@ services:
 
 volumes:
   vendor:
+  composer-cache:
+    name: formal-mossytrunk-composer
+    external: true
