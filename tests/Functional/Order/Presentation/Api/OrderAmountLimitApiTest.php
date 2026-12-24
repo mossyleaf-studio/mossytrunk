@@ -34,14 +34,29 @@ final class OrderAmountLimitApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
-    public function testAnAbsurdQuantityIsReportedOnItsLine(): void
+    public function testAQuantityOverAMillionIsReportedOnItsLine(): void
     {
         $client = self::signedInClient();
+        $line = static fn (int $quantity): array => ['placedAt' => '2026-07-10T15:30', 'lines' => [['productId' => 'nope', 'quantity' => $quantity]]];
+        $supply = static fn (int $quantity): array => ['orderIds' => [(string) new Ulid()], 'supplies' => [['supplyId' => 'nope', 'quantity' => $quantity]]];
 
-        $client->jsonRequest('POST', '/api/orders', ['placedAt' => '2026-07-10T15:30', 'lines' => [['productId' => (string) new Ulid(), 'quantity' => 1_000_001]]]);
+        self::assertSame(['lines[0].productId'], $this->violations($client, '/api/orders', $line(1_000_000)));
+        self::assertEqualsCanonicalizing(['lines[0].productId', 'lines[0].quantity'], $this->violations($client, '/api/orders', $line(1_000_001)));
+        self::assertSame(['supplies[0].supplyId'], $this->violations($client, '/api/orders/supplies', $supply(1_000_000)));
+        self::assertEqualsCanonicalizing(['supplies[0].supplyId', 'supplies[0].quantity'], $this->violations($client, '/api/orders/supplies', $supply(1_000_001)));
+    }
 
+    /**
+     * @param array<string, mixed> $body
+     *
+     * @return array<mixed>
+     */
+    private function violations(KernelBrowser $client, string $url, array $body): array
+    {
+        $client->jsonRequest('POST', $url, $body);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('lines[0].quantity', Json::at(Json::decode((string) $client->getResponse()->getContent()), 'violations', 0, 'propertyPath'));
+
+        return array_column(Json::array(Json::decode((string) $client->getResponse()->getContent()), 'violations'), 'propertyPath');
     }
 
     /**
