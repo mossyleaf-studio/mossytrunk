@@ -6,7 +6,7 @@ import { ToggleGroupItem } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDateRangePicker from '../ui/BaseDateRangePicker.vue';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
-import { exportPeriods } from '../../../composables/exportPeriods.ts';
+import { exportPeriods } from '../../../domain/exportPeriods.ts';
 import { formatDate, localDay } from '../../../composables/useDate.ts';
 
 const props = defineProps({

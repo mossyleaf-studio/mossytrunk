@@ -6,7 +6,7 @@ import BaseCard from '../ui/BaseCard.vue';
 import { formatDate } from '../../../composables/useDate.ts';
 import { dueOf, orderRestockUrl } from '../../../composables/usePlanning.ts';
 import { useRelativeDay } from '../../../composables/useRelativeDay.ts';
-import { todoRows } from '../../../composables/todoRows.ts';
+import { todoRows } from '../../../domain/todoRows.ts';
 
 const props = defineProps({
     planning: { type: Object, default: null },

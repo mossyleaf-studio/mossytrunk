@@ -1,5 +1,5 @@
 import { computed, ref, type Ref } from 'vue';
-import type { Service } from '../types/service.ts';
+import type { Service } from '../domain/service.ts';
 import { isReady } from './useServices.ts';
 import { useServiceImporters } from './useServiceImporters.ts';
 

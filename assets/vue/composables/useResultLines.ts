@@ -1,4 +1,4 @@
-import type { PeriodResult, SalesFigures } from '../types/dashboard.ts';
+import type { PeriodResult, SalesFigures } from '../domain/dashboard.ts';
 
 const MINUS = '−';
 const OPTIONAL_COSTS = ['supplies', 'consumedSupplies', 'channelCosts'] as const;

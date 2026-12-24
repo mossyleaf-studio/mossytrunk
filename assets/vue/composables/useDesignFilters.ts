@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue';
-import type { Design, DesignBoard, DesignCollection } from '../types/design.ts';
+import type { Design, DesignBoard, DesignCollection } from '../domain/design.ts';
 import { queryText } from './useQueryState.ts';
 import { normalize } from './useSearch.ts';
 

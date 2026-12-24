@@ -13,7 +13,7 @@ import ProductSheet from '../components/reports/ProductSheet.vue';
 import QuadrantMatrix from '../components/reports/QuadrantMatrix.vue';
 import SalesOverview from '../components/reports/SalesOverview.vue';
 import StockCover from '../components/reports/StockCover.vue';
-import type { ReportedProduct } from '../../types/productReport.ts';
+import type { ReportedProduct } from '../../domain/productReport.ts';
 import { LAST_TWELVE_MONTHS, SINCE_THE_START, VIEWS, useProductReports } from '../../composables/useProductReports.ts';
 import { useProductReportFilters } from '../../composables/useProductReportFilters.ts';
 import { useSheetFocus } from '../../composables/useSheetFocus.ts';

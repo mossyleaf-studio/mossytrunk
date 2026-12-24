@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef } from 'vue';
-import type { Service } from '../types/service.ts';
+import type { Service } from '../domain/service.ts';
 import type { Importer } from './useServiceImporters.ts';
 
 export function useServiceModal() {

@@ -1,6 +1,6 @@
 import { nextTick, ref } from 'vue';
 import { holdActive } from './holdFocus.ts';
-import type { ErrorLink } from './http.ts';
+import type { ErrorLink } from '../infrastructure/http.ts';
 import { useToast } from './useToast.ts';
 
 interface Failure {

@@ -14,7 +14,7 @@ import BackLink from '../components/ui/BackLink.vue';
 import MergeSupplierOrderForm from '../components/purchasing/MergeSupplierOrderForm.vue';
 import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderReception from '../components/purchasing/SupplierOrderReception.vue';
-import type { SupplierOrder, SupplierOrderPayload } from '../../types/supplierOrder.ts';
+import type { SupplierOrder, SupplierOrderPayload } from '../../domain/supplierOrder.ts';
 import { formatDate, formatDateTime } from '../../composables/useDate.ts';
 import { formatCents, formatRate } from '../../composables/useMoney.ts';
 import { leaveAfterSave } from '../../composables/useNavigation.ts';

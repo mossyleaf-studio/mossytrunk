@@ -9,7 +9,7 @@ import MossyDewSettings from './MossyDewSettings.vue';
 const api = vi.hoisted(() => ({ link: null, projects: null, put: null }));
 
 vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
-vi.mock('../../../composables/useApi.ts', () => ({
+vi.mock('../../../infrastructure/useApi.ts', () => ({
     useApi: () => ({
         load: async (_url, target) => { target.value = api.link; },
         query: () => api.projects,

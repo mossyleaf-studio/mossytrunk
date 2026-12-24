@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
-import { inEuros as convert, prorate } from './cents.ts';
-import { landedCosts } from './supplierOrderLines.ts';
-import { effectivePrices, type GroupedLine, type PriceGroup } from './supplierOrderGroups.ts';
+import { inEuros as convert, prorate } from '../domain/cents.ts';
+import { landedCosts } from '../domain/supplierOrderLines.ts';
+import { effectivePrices, type GroupedLine, type PriceGroup } from '../domain/supplierOrderGroups.ts';
 
 export const BY_DISCOUNT = 'discount';
 export const BY_PAID = 'paid';

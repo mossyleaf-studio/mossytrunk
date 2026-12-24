@@ -1,5 +1,5 @@
 import { useI18n } from 'vue-i18n';
-import type { Service } from '../types/service.ts';
+import type { Service } from '../domain/service.ts';
 import type { ConnectedServices } from './useConnectedServices.ts';
 import { useToast } from './useToast.ts';
 

@@ -1,7 +1,7 @@
 import { computed, reactive, ref } from 'vue';
-import type { OrderPreview } from '../types/order.ts';
-import { useApi } from './useApi.ts';
-import type { ApiError } from './http.ts';
+import type { OrderPreview } from '../domain/order.ts';
+import { useApi } from '../infrastructure/useApi.ts';
+import type { ApiError } from '../infrastructure/http.ts';
 import { useDebouncedQuery } from './useDebouncedQuery.ts';
 import { nowForInput } from './useDate.ts';
 

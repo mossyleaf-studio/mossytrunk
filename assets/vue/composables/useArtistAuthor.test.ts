@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Cents } from './cents.ts';
-import type { ArtistAuthorStatus } from '../types/accounting.ts';
+import type { Cents } from '../domain/cents.ts';
+import type { ArtistAuthorStatus } from '../domain/accounting.ts';
 
-vi.mock('./useApi.ts', () => ({ useApi: vi.fn() }));
+vi.mock('../infrastructure/useApi.ts', () => ({ useApi: vi.fn() }));
 
 const { defaultArtistYear } = await import('./useArtistAuthor.ts');
 

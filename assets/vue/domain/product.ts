@@ -1,0 +1,122 @@
+import type { Cents } from './cents.ts';
+
+export interface ProductStockItem {
+    variant: string | null;
+    onHand: number;
+    low: boolean;
+    negative: boolean;
+}
+
+export interface ProductFormat {
+    name: string;
+    price: Cents;
+    channelPrices: Record<string, Cents>;
+}
+
+export interface ProductPriceChange {
+    format: string | null;
+    price: Cents;
+    sinceDay: string;
+}
+
+export interface ProductPotential {
+    units: number;
+    turnover: Cents;
+    stockCost: Cents;
+    urssaf: Cents;
+    revenue: Cents;
+}
+
+export interface Product {
+    id: string;
+    reference: string;
+    name: string;
+    displayName: string;
+    categoryId: string;
+    categoryName: string;
+    sellingPrice: Cents;
+    buyingPrice: Cents;
+    variants: string[];
+    salesYear: number;
+    unitsSold: number;
+    sales: Cents;
+    lowStockThreshold: number;
+    onHand: number;
+    lowStock: boolean;
+    negativeStock: boolean;
+    stockUnitCost: Cents;
+    stock: ProductStockItem[];
+    activeVariants: string[];
+    archived: boolean;
+    archivedItself: boolean;
+    collectionId: string | null;
+    collectionName: string | null;
+    channelPrices: Record<string, Cents>;
+    priceHistory: ProductPriceChange[];
+    kind: string;
+    potential: ProductPotential;
+    formats: ProductFormat[];
+    designVariants: string[] | null;
+}
+
+export interface ProductMovement {
+    date: string;
+    kind: string;
+    variant: string | null;
+    quantity: number;
+    cost: Cents;
+    link: string | null;
+    label: string | null;
+}
+
+export interface ProductPriceHistoryEntry {
+    id: string;
+    format: string | null;
+    price: Cents;
+    since: string;
+    sinceDay: string;
+}
+
+export interface ProductPriceRow {
+    format: string | null;
+    suffix: string;
+    price: number;
+    margin: number | null;
+    history: ProductPriceHistoryEntry[];
+}
+
+export interface ProductDetail {
+    product: Product;
+    unitsSoldEver: number;
+    movements: ProductMovement[];
+    priceHistory: ProductPriceHistoryEntry[];
+    design: { id: string; name: string } | null;
+}
+
+export interface StockLot {
+    id: string;
+    receivedAt: string;
+    origin: string;
+    sourceId: string | null;
+    quantity: number;
+    remaining: number;
+    totalCost: Cents;
+    unitCost: Cents;
+}
+
+export interface StockHistoryItem extends ProductStockItem {
+    remainingValue: Cents;
+    lots: StockLot[];
+}
+
+export interface Category {
+    id: string;
+    name: string;
+    code: string;
+    color: string;
+    variants: string[];
+    prefixesNames: boolean;
+    archivedVariants: string[];
+    archived: boolean;
+    usualPrices: Record<string, Cents>;
+}

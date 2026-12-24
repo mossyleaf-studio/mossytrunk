@@ -1,7 +1,7 @@
 import { ref, type Ref } from 'vue';
-import type { SupplierOrder, SupplierOrderPayload } from '../types/supplierOrder.ts';
-import { isSupplierOrder, isSupplierOrders } from './payloadGuards.ts';
-import { useApi } from './useApi.ts';
+import type { SupplierOrder, SupplierOrderPayload } from '../domain/supplierOrder.ts';
+import { isSupplierOrder, isSupplierOrders } from '../infrastructure/payloadGuards.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 export const SUPPLIER_ORDER_STATUSES = {
     ordered: { label: 'purchasing.status.ordered', tone: 'warning' },

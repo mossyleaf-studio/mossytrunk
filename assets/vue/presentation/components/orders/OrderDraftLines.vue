@@ -6,7 +6,7 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatCents } from '../../../composables/useMoney.ts';
-import { priceOn } from '../../../composables/useChannelPrices.ts';
+import { priceOn } from '../../../domain/useChannelPrices.ts';
 import { MAX_QUANTITY } from '../../../composables/useOrderDraft.ts';
 
 const props = defineProps({

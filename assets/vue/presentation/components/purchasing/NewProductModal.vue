@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '../ui/BaseModal.vue';
 import ProductForm from '../products/ProductForm.vue';
-import { useProductCrud } from '../../../composables/useProductCrud.ts';
+import { useProductCrud } from '../../../infrastructure/useProductCrud.ts';
 import { useToast } from '../../../composables/useToast.ts';
 
 const props = defineProps({

@@ -6,7 +6,7 @@ import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
-import { readStored, writeStored } from '../../../composables/storage.ts';
+import { readStored, writeStored } from '../../../infrastructure/storage.ts';
 
 defineProps({
     groups: { type: Array, required: true },

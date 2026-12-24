@@ -7,7 +7,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import DataTable from '../ui/DataTable.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import type { Product } from '../../../types/product.ts';
+import type { Product } from '../../../domain/product.ts';
 
 const props = defineProps<{ product: Product }>();
 const emit = defineEmits<{ detail: [variant: string | null] }>();

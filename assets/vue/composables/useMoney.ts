@@ -1,8 +1,7 @@
 import { perLocale } from '../i18n/locale.js';
+import { CURRENCY } from '../domain/cents.ts';
 
 const perLocaleFormat = (options: Intl.NumberFormatOptions): (() => Intl.NumberFormat) => perLocale((locale: string) => new Intl.NumberFormat(locale, options));
-
-export const CURRENCY = 'EUR';
 
 const formatter = perLocaleFormat({ style: 'currency', currency: CURRENCY });
 const dollarFormatter = perLocaleFormat({ style: 'currency', currency: 'USD' });

@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseCard from '../ui/BaseCard.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import type { Product, ProductPriceRow } from '../../../types/product.ts';
+import type { Product, ProductPriceRow } from '../../../domain/product.ts';
 import { formatRatio } from '../../../composables/useMoney.ts';
 
 const props = defineProps<{ product: Product; priceRows: ProductPriceRow[]; channel: string }>();

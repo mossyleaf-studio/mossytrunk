@@ -12,7 +12,7 @@ import DeclarationSlip from '../components/accounting/DeclarationSlip.vue';
 import OrdersExport from '../components/accounting/OrdersExport.vue';
 import PeriodLedger from '../components/accounting/PeriodLedger.vue';
 import StockPotential from '../components/stock/StockPotential.vue';
-import type { DeclarationPeriod } from '../../types/accounting.ts';
+import type { DeclarationPeriod } from '../../domain/accounting.ts';
 import { periodLabel, periodOf, useAccounting } from '../../composables/useAccounting.ts';
 import { useArtistAuthor } from '../../composables/useArtistAuthor.ts';
 import { firstError } from '../../composables/loadErrors.ts';

@@ -7,9 +7,9 @@ import BaseSelect from '../ui/BaseSelect.vue';
 import FieldError from '../ui/FieldError.vue';
 import VariantPicker from '../products/VariantPicker.vue';
 import PurchaseLineField from './PurchaseLineField.vue';
-import { lineLabel } from '../../../composables/supplierOrderLines.ts';
+import { lineLabel } from '../../../domain/supplierOrderLines.ts';
 import { useCategories } from '../../../composables/useCategories.ts';
-import { sameVariant } from '../../../composables/useVariantStock.ts';
+import { sameVariant } from '../../../domain/variantLabel.ts';
 
 const { t } = useI18n();
 

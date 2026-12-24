@@ -3,7 +3,7 @@ import { computed, watch } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '../ui/EmptyState.vue';
-import { sameVariant } from '../../../composables/useVariantStock.ts';
+import { sameVariant } from '../../../domain/variantLabel.ts';
 
 const props = defineProps({
     options: { type: Array, required: true },

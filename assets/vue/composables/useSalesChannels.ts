@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue';
-import type { SalesChannel } from '../types/channel.ts';
-import { useApi } from './useApi.ts';
+import type { SalesChannel } from '../domain/channel.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 const CHANNELS_URL = '/api/sales-channels';
 

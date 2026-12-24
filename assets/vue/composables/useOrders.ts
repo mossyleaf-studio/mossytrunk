@@ -1,9 +1,9 @@
 import { computed, ref, shallowRef, type Ref } from 'vue';
 import { t } from '../i18n/index.js';
-import type { Order, OrderSummary, PlacedOrder } from '../types/order.ts';
-import type { SalesChannel } from '../types/channel.ts';
-import { isOrder, isOrderSummaries } from './payloadGuards.ts';
-import { useApi } from './useApi.ts';
+import type { Order, OrderSummary, PlacedOrder } from '../domain/order.ts';
+import type { SalesChannel } from '../domain/channel.ts';
+import { isOrder, isOrderSummaries } from '../infrastructure/payloadGuards.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 import { queryText } from './useQueryState.ts';
 
 type Payload = Record<string, unknown>;

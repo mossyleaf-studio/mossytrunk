@@ -5,10 +5,10 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
-import { toBasisPoints } from '../../../composables/cents.ts';
+import { toBasisPoints } from '../../../domain/cents.ts';
 import { useFormDirty } from '../../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import type { ContributionYear } from '../../../types/accounting.ts';
+import type { ContributionYear } from '../../../domain/accounting.ts';
 
 const props = defineProps<{ years: ContributionYear[]; submit: (years: ContributionYear[]) => Promise<unknown> }>();
 const emit = defineEmits<{ saved: [] }>();

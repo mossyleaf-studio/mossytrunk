@@ -1,5 +1,5 @@
 import { ref, watch, type Ref } from 'vue';
-import { readStored, writeStored } from './storage.ts';
+import { readStored, writeStored } from '../infrastructure/storage.ts';
 
 const LIST_URLS_KEY = 'mossytrunk.list-urls';
 

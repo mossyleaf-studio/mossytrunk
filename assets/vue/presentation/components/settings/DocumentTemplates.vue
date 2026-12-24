@@ -6,8 +6,8 @@ import Callout from '../ui/Callout.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { useMutation } from '../../../composables/useMutation.ts';
 import { useToast } from '../../../composables/useToast.ts';
-import type { DocumentKind } from '../../../types/commission.ts';
-import type { TemplatePreview } from '../../../types/documentSettings.ts';
+import type { DocumentKind } from '../../../domain/commission.ts';
+import type { TemplatePreview } from '../../../domain/documentSettings.ts';
 
 const props = defineProps<{
     templates: Record<DocumentKind, boolean>;

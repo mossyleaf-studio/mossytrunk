@@ -1,6 +1,6 @@
 import { ref } from 'vue';
-import { useApi } from './useApi.ts';
-import type { Customer, CustomerPayload } from '../types/customer.ts';
+import { useApi } from '../infrastructure/useApi.ts';
+import type { Customer, CustomerPayload } from '../domain/customer.ts';
 
 export function useCustomers() {
     const api = useApi();

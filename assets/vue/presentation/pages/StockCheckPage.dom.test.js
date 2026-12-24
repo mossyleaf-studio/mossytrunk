@@ -3,7 +3,7 @@ import { createI18n } from 'vue-i18n';
 import { TooltipProvider } from 'reka-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import StockCheckPage from './StockCheckPage.vue';
-import { ApiError } from '../../composables/http.ts';
+import { ApiError } from '../../infrastructure/http.ts';
 import { useToast } from '../../composables/useToast.ts';
 
 vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));

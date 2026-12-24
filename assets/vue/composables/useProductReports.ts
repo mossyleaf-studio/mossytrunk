@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
-import type { ProductsAnalysis, ProductsReport } from '../types/productReport.ts';
-import { useApi } from './useApi.ts';
+import type { ProductsAnalysis, ProductsReport } from '../domain/productReport.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 import { firstError } from './loadErrors.ts';
 import { queryText } from './useQueryState.ts';
 

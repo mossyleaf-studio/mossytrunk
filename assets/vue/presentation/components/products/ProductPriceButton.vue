@@ -3,9 +3,9 @@ import { computed } from 'vue';
 import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import type { SalesChannel } from '../../../types/channel.ts';
-import type { Product } from '../../../types/product.ts';
-import { ownPriceOn, priceOn } from '../../../composables/useChannelPrices.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
+import type { Product } from '../../../domain/product.ts';
+import { ownPriceOn, priceOn } from '../../../domain/useChannelPrices.ts';
 
 const props = defineProps<{ product: Product; channel: SalesChannel; format: string | null; main: string }>();
 const emit = defineEmits<{ edit: [channel: SalesChannel, format: string | null] }>();

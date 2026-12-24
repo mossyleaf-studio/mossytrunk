@@ -1,9 +1,9 @@
 import type { Ref } from 'vue';
 import { t } from '../i18n/index.js';
-import type { StockHistoryItem } from '../types/product.ts';
-import type { StockCheck, StockSheetLine } from '../types/stock.ts';
-import { isStockHistory } from './payloadGuards.ts';
-import { useApi } from './useApi.ts';
+import type { StockHistoryItem } from '../domain/product.ts';
+import type { StockCheck, StockSheetLine } from '../domain/stock.ts';
+import { isStockHistory } from '../infrastructure/payloadGuards.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 type Payload = Record<string, unknown>;
 

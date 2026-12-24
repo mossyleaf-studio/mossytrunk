@@ -1,8 +1,8 @@
 import { ref } from 'vue';
-import type { DeclarationPeriod, Periodicity, PeriodStatus, UrssafOverview } from '../types/accounting.ts';
-import type { ProductPotential } from '../types/product.ts';
+import type { DeclarationPeriod, Periodicity, PeriodStatus, UrssafOverview } from '../domain/accounting.ts';
+import type { ProductPotential } from '../domain/product.ts';
 import { firstError } from './loadErrors.ts';
-import { useApi } from './useApi.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 import { t } from '../i18n/index.js';
 import { capitalize, formatLongMonth, formatMonth } from './useDate.ts';
 

@@ -12,7 +12,7 @@ import IssuedInvoices from './IssuedInvoices.vue';
 import { invoiceNumber, useCommissionDocuments } from '../../../composables/useCommissionDocuments.ts';
 import { useMutation } from '../../../composables/useMutation.ts';
 import { useSaved } from '../../../composables/useSaved.ts';
-import type { DocumentKind, IssuedDocument, IssuedInvoice } from '../../../types/commission.ts';
+import type { DocumentKind, IssuedDocument, IssuedInvoice } from '../../../domain/commission.ts';
 
 const props = defineProps<{ commissionId: string; documents: DocumentKind[]; invoices: IssuedInvoice[]; quote: IssuedDocument | null; paid: boolean; reload: () => Promise<unknown> }>();
 

@@ -1,7 +1,7 @@
 import { ref, type Ref } from 'vue';
-import { useApi } from './useApi.ts';
-import { isCommission, isCommissionSummaries } from './payloadGuards.ts';
-import type { Commission, CommissionPayload, CommissionSummary } from '../types/commission.ts';
+import { useApi } from '../infrastructure/useApi.ts';
+import { isCommission, isCommissionSummaries } from '../infrastructure/payloadGuards.ts';
+import type { Commission, CommissionPayload, CommissionSummary } from '../domain/commission.ts';
 
 export function useCommissions() {
     const api = useApi();

@@ -1,7 +1,7 @@
 import { ref } from 'vue';
-import type { DocumentKind } from '../types/commission.ts';
-import type { DocumentSettings, DocumentSettingsPayload, TemplatePreview } from '../types/documentSettings.ts';
-import { useApi } from './useApi.ts';
+import type { DocumentKind } from '../domain/commission.ts';
+import type { DocumentSettings, DocumentSettingsPayload, TemplatePreview } from '../domain/documentSettings.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 const SETTINGS_URL = '/api/document-settings';
 

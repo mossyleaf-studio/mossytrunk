@@ -1,6 +1,6 @@
 import { ref } from 'vue';
-import type { PlanningSettings } from '../types/planning.ts';
-import { useApi } from './useApi.ts';
+import type { PlanningSettings } from '../domain/planning.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 const SETTINGS_URL = '/api/planning-settings';
 

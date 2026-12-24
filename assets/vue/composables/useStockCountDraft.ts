@@ -1,5 +1,5 @@
 import { onBeforeUnmount, watch } from 'vue';
-import { readStored, writeStored } from './storage.ts';
+import { readStored, writeStored } from '../infrastructure/storage.ts';
 
 const DRAFT_DELAY = 300;
 const DRAFT_VERSION = 1;

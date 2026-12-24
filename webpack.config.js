@@ -25,7 +25,7 @@ Encore
                 priority: 20,
             },
             sharedComponents: {
-                test: /[\\/]assets[\\/]vue[\\/](presentation[\\/]components|composables)[\\/]/,
+                test: /[\\/]assets[\\/]vue[\\/](presentation[\\/]components|composables|domain|infrastructure)[\\/]/,
                 name: 'shared-components',
                 chunks: 'async',
                 minChunks: 2,

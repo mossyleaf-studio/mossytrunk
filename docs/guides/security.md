@@ -8,7 +8,7 @@ Read it before touching sign-in, users, workspaces, workspace scoping or secrets
 - Dev and e2e use a mock OIDC server (`oidc` service, http://localhost:8092): type a fixture account (`demo`, `autre`, `volume`) or any name plus claims `{"email": "…"}` for a new account. PHPUnit uses `Tests\Support\FakeAccounts` (`https://accounts.test`).
 - Symfony Security stays out of the Domain: `Identity\Infrastructure\Security\SecurityUser` wraps the domain user (identifier = its ULID), `UserProvider` loads it. Session firewall with the `AccountsAuthenticator` (sessions stored in PostgreSQL table `sessions` by `PdoSessionHandler` on the Doctrine connection, so deploys keep users signed in; the session is saved after the request transaction ends, so a failed request rolls back its writes and keeps the session), remember-me always on, CSRF-protected logout on `/logout`.
 - `/login` only renders a page (Vue `LoginPage` with `AuthLayout`) when a sign-in failed: the reason and a retry button; the signed-in user is exposed to `AppLayout` through `#app-session` (`composables/useSession.ts`, with `accountsUrl` for the « Gérer mon compte mossyleaf » link).
-- The JSON API uses the session cookie: `/api` answers 401 when signed out (`composables/http.ts` then goes to `/login`) and `SameOriginGuard` rejects cross-site writes, on the decoded path like the router (`/%61pi/…` is `/api/…`).
+- The JSON API uses the session cookie: `/api` answers 401 when signed out (`infrastructure/http.ts` then goes to `/login`) and `SameOriginGuard` rejects cross-site writes, on the decoded path like the router (`/%61pi/…` is `/api/…`).
 
 ## Shared sign-in code
 

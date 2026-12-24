@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
-import type { CatalogueImportReport, PublishedCatalogue, PublishedReferences, Service } from '../types/service.ts';
-import type { ImportReport } from '../types/serviceImport.ts';
-import { useApi } from './useApi.ts';
+import type { CatalogueImportReport, PublishedCatalogue, PublishedReferences, Service } from '../domain/service.ts';
+import type { ImportReport } from '../domain/serviceImport.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 export const SALES_CONTEXTS = [
     { value: 'at_event', label: 'settings.salesContexts.atEvent.label', description: 'settings.salesContexts.atEvent.description' },

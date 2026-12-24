@@ -16,8 +16,8 @@ import CategoryMark from '../ui/CategoryMark.vue';
 import { useCheckedRange } from '../../../composables/useCheckedRange.ts';
 import { useSort } from '../../../composables/useSort.ts';
 import { localDay } from '../../../composables/useDate.ts';
-import { variantStock } from '../../../composables/useVariantStock.ts';
-import { mainChannelOf, severalPrices } from '../../../composables/useChannelPrices.ts';
+import { variantStock } from '../../../domain/useVariantStock.ts';
+import { mainChannelOf, severalPrices } from '../../../domain/useChannelPrices.ts';
 import { formatCents } from '../../../composables/useMoney.ts';
 
 const props = defineProps({

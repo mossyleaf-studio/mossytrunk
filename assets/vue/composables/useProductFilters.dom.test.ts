@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
-import { toCents } from './cents.ts';
+import { toCents } from '../domain/cents.ts';
 import { NO_COLLECTION, useProductFilters } from './useProductFilters.ts';
 
 type Filters = ReturnType<typeof useProductFilters>;

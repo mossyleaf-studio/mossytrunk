@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const put = vi.fn();
 const session = { textContent: '' };
 
-vi.mock('./useApi.ts', () => ({ useApi: () => ({ put }) }));
+vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({ put }) }));
 
 const { THEMES, useTheme } = await import('./useTheme.ts');
 

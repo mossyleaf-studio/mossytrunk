@@ -13,7 +13,7 @@ import SalesChannels from '../components/channels/SalesChannels.vue';
 import { useSalesChannels } from '../../composables/useSalesChannels.ts';
 import { useServices } from '../../composables/useServices.ts';
 import { useSaved } from '../../composables/useSaved.ts';
-import type { SalesChannel } from '../../types/channel.ts';
+import type { SalesChannel } from '../../domain/channel.ts';
 import { useMutation } from '../../composables/useMutation.ts';
 
 const { t } = useI18n();

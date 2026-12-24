@@ -1,6 +1,6 @@
 import { ref } from 'vue';
-import type { ReferenceFormat } from '../types/referenceFormat.ts';
-import { useApi } from './useApi.ts';
+import type { ReferenceFormat } from '../domain/referenceFormat.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 const FORMATS_URL = '/api/references/formats';
 

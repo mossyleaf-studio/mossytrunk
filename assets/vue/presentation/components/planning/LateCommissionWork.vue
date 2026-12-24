@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import CommissionWorkForm from './CommissionWorkForm.vue';
 import { useCommissionWork } from '../../../composables/useCommissionWork.ts';
-import type { CommissionWork } from '../../../types/commissionWork.ts';
+import type { CommissionWork } from '../../../domain/commissionWork.ts';
 
 const props = defineProps<{ commissionId: string }>();
 const emit = defineEmits<{ saved: []; cancel: [] }>();

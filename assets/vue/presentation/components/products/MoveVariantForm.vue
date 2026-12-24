@@ -12,7 +12,7 @@ import ProductPicker from './ProductPicker.vue';
 import VariantChoice from './VariantChoice.vue';
 import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
 import { useCategories } from '../../../composables/useCategories.ts';
-import { sameVariant } from '../../../composables/useVariantStock.ts';
+import { sameVariant } from '../../../domain/variantLabel.ts';
 import { useFormDirty } from '../../../composables/useFormDirty.ts';
 
 const props = defineProps({

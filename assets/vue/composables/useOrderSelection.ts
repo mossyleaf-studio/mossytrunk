@@ -1,7 +1,7 @@
 import { computed, ref, watch, type Ref, type WatchSource } from 'vue';
 import { t } from '../i18n/index.js';
-import type { SalesChannel } from '../types/channel.ts';
-import { sumChecked, type Totalled } from './orderTotals.ts';
+import type { SalesChannel } from '../domain/channel.ts';
+import { sumChecked, type Totalled } from '../domain/orderTotals.ts';
 import { useCheckedChannel } from './useOrders.ts';
 
 type OnChecked<Result> = (ids: string[]) => Promise<Result>;
