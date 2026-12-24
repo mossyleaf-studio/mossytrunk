@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
 import rules
 import rules_local
+from tests.test_rules_labels import DialogWordingRuleTest, GoneLabelsRuleTest
 from tests.test_rules_docs import DocsReferencesRuleTest
 from tests.test_rules_selects import SelectValuesRuleTest
 from tests.test_rules_ui import UiComponentRulesTest
@@ -561,24 +562,6 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.restricted_in_repo(path, refunding)))
         self.assertEqual([], self.restricted_in_repo(path, plain))
         self.assertEqual([], self.restricted_in_repo(path, plain + deleting + plain))
-
-    def dialog_wording(self, language_values):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            for language, values in language_values.items():
-                target = root / "assets/vue/i18n" / language / "ui.json"
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(json.dumps(values), encoding="utf-8")
-            return list(rules_local.PER_REPO["dialog-wording"](str(root), [], {}))
-
-    def test_a_dialog_wording_that_says_ok_or_asks_are_you_sure_is_rejected(self):
-        self.assertEqual(1, len(self.dialog_wording({"fr": {"confirm": {"action": " Confirmer ? "}}})))
-        self.assertEqual(1, len(self.dialog_wording({"en": {"count": {"ok": "OK"}}})))
-        self.assertEqual(1, len(self.dialog_wording({"fr": {"a": "Êtes-vous sûr de supprimer ?"}})))
-        self.assertEqual(1, len(self.dialog_wording({"en": {"a": "Are you sure you want to delete it?"}})))
-
-    def test_a_dialog_wording_with_a_verb_and_an_object_is_accepted(self):
-        self.assertEqual([], self.dialog_wording({"fr": {"a": "Supprimer la commande", "b": "Conforme"}, "en": {"a": "Delete the order", "b": "Matches"}}))
 
     def params(self, text, limits=None):
         files = [("src/Shop/Application/Service.php", text)]
