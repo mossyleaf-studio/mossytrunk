@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace MossytrunkInvariants\History;
 
-use App\Order\Domain\Basket;
-use App\Order\Domain\ChannelChargePolicy;
-use App\Order\Domain\ImportedReceipt;
 use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountTrigger;
 use App\Identity\Domain\Workspace;
+use App\Order\Domain\Basket;
+use App\Order\Domain\ChannelChargePolicy;
+use App\Order\Domain\ImportedReceipt;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderLine;
 use App\Order\Domain\OrderMerge;
 use App\Order\Domain\OrderSupply;
-use App\Product\Domain\Product;
 use App\Product\Domain\Category;
+use App\Product\Domain\Product;
 use App\Sales\Domain\SalesChannel;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\ChannelCostKind;
@@ -28,6 +28,7 @@ use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\SellableItem;
 use App\Stock\Domain\LotRevision;
+use App\Tests\Support\Recorded;
 use Symfony\Component\Uid\Ulid;
 
 final class Till
@@ -103,7 +104,7 @@ final class Till
             'cost of goods' => [$order->figures()->costOfGoods(), Money::sum(array_map(static fn (OrderLine $line): Money => $line->cost(), $order->lines()))],
             'supplies cost' => [$order->figures()->suppliesCost(), Money::sum(array_map(static fn (OrderSupply $supply): Money => $supply->cost(), $order->supplySet()->items()))],
             'channel costs' => [$order->figures()->channelCosts(), Money::sum(array_map(static fn ($charge): Money => $charge->amount, $order->figures()->channelCharges()))->add($order->billing()->postage())],
-            'discounts shared between the lines' => [Money::sum(array_map(static fn (OrderLine $line): Money => $line->discount(), $order->lines())), $discount],
+            'discounts shared between the lines' => [Money::sum(array_map(static fn (OrderLine $line): Money => Recorded::discountOf($line), $order->lines())), $discount],
         ];
         foreach ($figures as $name => [$recorded, $real]) {
             if (!$recorded->equals($real)) {
@@ -117,8 +118,8 @@ final class Till
     private function overDiscounted(int $number, Order $order): ?string
     {
         foreach ($order->lines() as $line) {
-            if ($line->discount()->greaterThan($line->total())) {
-                return "order {$number}: {$line->label()} sold for {$line->total()->amount()} cents carries {$line->discount()->amount()} cents of discounts";
+            if (Recorded::discountOf($line)->greaterThan($line->total())) {
+                return "order {$number}: {$line->label()} sold for {$line->total()->amount()} cents carries {Recorded::discountOf($line)->amount()} cents of discounts";
             }
         }
 

@@ -116,7 +116,7 @@ final class OrderTest extends TestCase
         ], [new AppliedDiscount('2 T-shirts', Money::cents(300), new Ulid(), covers: [new CoveredUnits($this->tshirt->id(), 'M', 1), new CoveredUnits($this->tshirt->id(), 'S', 1)])]), null, []);
         $coveringNothingLeft = Order::place('CMD-1', TestWorkspace::get(), $this->event, self::at('2026-07-10 15:00'), new Basket($basket, [new AppliedDiscount('Ancienne remise', Money::cents(200), new Ulid(), covers: [new CoveredUnits(new Ulid(), null, 1)])]), null, []);
 
-        self::assertSame([[320, 200], [150, 150, 0], [75, 125]], array_map(self::lineDiscounts(...), [$ruleAndManual, $coveredUnits, $coveringNothingLeft]));
+        self::assertSame([[320, 200], [150, 150, 0], [75, 125]], array_map(Recorded::discountsOf(...), [$ruleAndManual, $coveredUnits, $coveringNothingLeft]));
         self::assertSame(520, $ruleAndManual->figures()->discountTotal()->amount());
     }
 
@@ -130,7 +130,7 @@ final class OrderTest extends TestCase
 
         $order->discounts()->moveSales(new ItemKey($this->sticker->id(), null), $holo->sellable(null));
 
-        self::assertSame([200, 0], self::lineDiscounts($order));
+        self::assertSame([200, 0], Recorded::discountsOf($order));
         self::assertEquals([new CoveredUnits($holo->id(), null, 3)], $order->appliedDiscounts()[0]->covers);
     }
 
@@ -145,7 +145,7 @@ final class OrderTest extends TestCase
 
         self::assertTrue($order->discounts()->cover($calculated));
         self::assertFalse($order->discounts()->cover($calculated));
-        self::assertSame([320, 200], self::lineDiscounts($order));
+        self::assertSame([320, 200], Recorded::discountsOf($order));
         self::assertSame([200, 320], array_map(static fn (AppliedDiscount $discount): int => $discount->amount->amount(), $order->appliedDiscounts()));
     }
 
@@ -631,7 +631,7 @@ final class OrderTest extends TestCase
 
         $order->discounts()->moveSales(new ItemKey($this->sticker->id(), null), $holo->sellable(null));
 
-        self::assertSame([200], self::lineDiscounts($order));
+        self::assertSame([200], Recorded::discountsOf($order));
     }
 
     /**
@@ -729,13 +729,5 @@ final class OrderTest extends TestCase
 
         self::assertSame([[true, 1_000], [true, 200]], array_map(static fn ($line): array => [$line->sellsUnknownProduct(), $line->total()->amount()], $order->lines()));
         self::assertTrue($order->figures()->costOfGoods()->isZero());
-    }
-
-    /**
-     * @return list<int>
-     */
-    private static function lineDiscounts(Order $order): array
-    {
-        return array_map(static fn ($line): int => Recorded::discountOf($line)->amount(), $order->lines());
     }
 }

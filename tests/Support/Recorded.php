@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Support;
 
 use App\Identity\Domain\User;
+use App\Order\Domain\Order;
 use App\Order\Domain\OrderLifecycle;
 use App\Order\Domain\OrderLine;
 use App\Shared\Domain\Money;
@@ -16,6 +17,12 @@ final class Recorded
         $discount = (new \ReflectionProperty($line, 'discount'))->getValue($line);
 
         return $discount instanceof Money ? $discount : throw new \LogicException('An order line records its discount as money.');
+    }
+
+    /** @return list<int> */
+    public static function discountsOf(Order $order): array
+    {
+        return array_map(static fn (OrderLine $line): int => self::discountOf($line)->amount(), $order->lines());
     }
 
     public static function checkedAtOf(OrderLifecycle $lifecycle): ?\DateTimeImmutable
