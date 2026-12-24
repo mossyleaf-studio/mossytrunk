@@ -536,3 +536,17 @@ test('the planning page says when there is nothing to do', async ({ page }) => {
     await expect(page.getByRole('region', { name: 'Plus tard' })).toHaveCount(0);
     await expect(page.getByRole('region', { name: "Vue d'ensemble" })).toContainText('Aucun événement ni sortie à venir.');
 });
+
+test('when « Tout est fait » fails partway, the steps already ticked leave the late list', async ({ page, request }) => {
+    const collection = await createCollection(request);
+    await planRelease(request, { collectionId: collection.id, day: inDays(-20), steps: [{ label: 'Encrage', days: 1 }, { label: 'Vernis', days: 1 }] });
+    let puts = 0;
+    await page.route('**/api/releases/*/steps', (route) => (++puts === 2 ? route.fulfill({ status: 500 }) : route.continue()));
+
+    await page.goto('/planning');
+    const item = page.getByRole('region', { name: /Plus de 3 jours de retard/ }).getByRole('listitem').filter({ hasText: collection.name }).first();
+    await item.getByRole('button', { name: 'Tout est fait' }).click();
+
+    await expect(item).not.toContainText('Encrage');
+    await expect(item).toContainText('Vernis');
+});

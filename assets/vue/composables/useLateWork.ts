@@ -7,8 +7,13 @@ export function useLateWork() {
     return {
         preview: (releases: ReplanChoice[]) => api.query<ReplanPreview>('/api/late-releases/preview', { releases }),
         replan: (releases: ReplanChoice[]) => api.post('/api/late-releases', { releases }),
-        tickSteps: async (item: OverdueItem, labels: string[]) => {
-            for (const step of labels) await api.put(`/api/releases/${item.id}/steps`, { step, done: true });
+        tickSteps: async (item: OverdueItem, labels: string[], reload: () => Promise<unknown>) => {
+            try {
+                for (const step of labels) await api.put(`/api/releases/${item.id}/steps`, { step, done: true });
+            } catch (error) {
+                await reload();
+                throw error;
+            }
         },
     };
 }

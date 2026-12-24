@@ -15,6 +15,12 @@ async function createSupplier(request, data = {}) {
     return response.json();
 }
 
+async function planRestock(request, supplier, event, note) {
+    const response = await request.post('/api/restocks', { data: { supplierId: supplier.id, note, eventId: event.id, leadDays: 7 } });
+    expect(response.status()).toBe(201);
+    return response.json();
+}
+
 test('a supplier keeps its lead time', async ({ page, request }) => {
     const supplier = await createSupplier(request);
 
@@ -272,7 +278,8 @@ test('a restock needs an upcoming event and a lead time', async ({ page, request
     await leadTime.fill('4');
     await leadTime.press('Tab');
     await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
-    await expect(dialog.getByRole('group', { name: 'Événement' })).toContainText('Événement invalide.');
+    await expect(dialog.getByRole('group', { name: 'Événement' })).toContainText("Choisissez l'événement pour lequel préparer ce réassort.");
+    await expect(dialog.getByRole('group', { name: 'Événement' })).not.toContainText('facultatif', { ignoreCase: true });
 
     await dialog.getByRole('combobox', { name: 'Événement' }).click();
     await expect(page.getByRole('option', { name: ongoing.name, exact: true })).toHaveCount(0);
@@ -282,3 +289,31 @@ test('a restock needs an upcoming event and a lead time', async ({ page, request
     await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(dialog.getByRole('alert')).toContainText("Le délai de commande doit être d'au moins 1 jour.");
 });
+
+for (const language of ['fr-FR', 'en-US']) {
+    test.describe(language, () => {
+        test.use({ locale: language });
+
+        test(`no text of a restock row on an event page overflows its cell (${language})`, async ({ page, request }) => {
+            const supplier = await createSupplier(request, { leadDays: 7 });
+            const event = await createEvent(request, { startDate: `${new Date().getFullYear() + 2}-01-07` });
+            await planRestock(request, supplier, event, 'stickers holo');
+            const ordered = await planRestock(request, supplier, event, 'cartes postales');
+            expect((await request.put(`/api/restocks/${ordered.id}/ordered`, { data: { ordered: true } })).ok()).toBe(true);
+            await page.goto(`/events/${event.id}`);
+            await expect(page.locator('.restock-row')).toHaveCount(2);
+
+            for (const width of [390, 1280, 1440]) {
+                await page.setViewportSize({ width, height: 900 });
+                const overflowing = await page.evaluate(() => [...document.querySelectorAll('.restock-row')].flatMap((row) => [...row.children]
+                    .filter((cell) => {
+                        const box = cell.getBoundingClientRect();
+                        return [...cell.querySelectorAll('*'), cell].some((el) => el.getBoundingClientRect().right > box.right + 1 || (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1))
+                            || box.right > row.getBoundingClientRect().right + 1;
+                    })
+                    .map((cell) => cell.textContent.trim())));
+                expect(overflowing, `at ${width}px`).toEqual([]);
+            }
+        });
+    });
+}
