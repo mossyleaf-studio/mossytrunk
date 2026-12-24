@@ -1,4 +1,5 @@
 <script setup>
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import IconButton from './IconButton.vue';
@@ -21,7 +22,7 @@ const text = (tag) => t('ui.filter.tag', { filter: tag.filter, value: tag.label 
                 <span class="filter-tags__text">{{ text(tag) }}</span>
                 <IconButton class="filter-tags__remove" :icon="X" :label="t('ui.filter.remove', { label: text(tag) })" @click="emit('remove', tag)" />
             </li>
-            <li v-if="tags.length > 0"><button type="button" class="filter-tags__clear" @click="emit('clear')">{{ t('ui.filter.clearAll') }}</button></li>
+            <li v-if="tags.length > 0"><button v-keep-focus type="button" class="filter-tags__clear" @click="emit('clear')">{{ t('ui.filter.clearAll') }}</button></li>
         </ul>
     </div>
 </template>

@@ -7,6 +7,7 @@ namespace App\Product\Presentation\Api;
 use App\Product\Domain\ProductKind;
 use App\Shared\Domain\Limit;
 use App\Shared\Domain\Reference;
+use App\Shared\Presentation\Validation\BoundedList;
 use App\Stock\Domain\ProductStockSetting;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -25,8 +26,7 @@ final readonly class ProductPayload
         #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
         #[Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')]
         public ?int $sellingPrice = null,
-        #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])]
-        #[Assert\Unique(message: 'variant.duplicate')]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\NotBlank(message: 'variant.blank')]), new Assert\Unique(message: 'variant.duplicate')])]
         public array $variants = [],
         #[Assert\NotBlank(message: 'category.required')]
         #[Assert\Ulid(message: 'category.invalid')]
@@ -36,11 +36,11 @@ final readonly class ProductPayload
         public int $lowStockThreshold = ProductStockSetting::DEFAULT_LOW_STOCK_THRESHOLD,
         #[Assert\Length(max: Reference::MAX_LENGTH, maxMessage: 'product.reference.tooLong')]
         public ?string $reference = null,
-        #[Assert\Valid]
+        #[BoundedList(Limit::LIST_ENTRIES)]
         public array $channelPrices = [],
         #[Assert\Choice(callback: [self::class, 'kinds'], message: 'product.kind.invalid')]
         public string $kind = 'article',
-        #[Assert\All([new Assert\Type('int'), new Assert\PositiveOrZero(message: 'sellingPrice.negative'), new Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')])]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\PositiveOrZero(message: 'sellingPrice.negative'), new Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')])])]
         public array $formatPrices = [],
     ) {
     }
@@ -51,7 +51,7 @@ final readonly class ProductPayload
         if (ProductKind::Supply !== ProductKind::tryFrom($this->kind) && null === $this->sellingPrice && [] === $this->formatPrices) {
             $context->buildViolation('sellingPrice.required')->atPath('sellingPrice')->addViolation();
         }
-        foreach (ProductKind::Supply === ProductKind::tryFrom($this->kind) ? [] : array_keys($this->formatPrices, null, true) as $format) {
+        foreach (ProductKind::Supply === ProductKind::tryFrom($this->kind) || \count($this->formatPrices) > Limit::LIST_ENTRIES ? [] : array_keys($this->formatPrices, null, true) as $format) {
             $context->buildViolation('sellingPrice.required')->atPath(\sprintf('formatPrices[%s]', $format))->addViolation();
         }
     }

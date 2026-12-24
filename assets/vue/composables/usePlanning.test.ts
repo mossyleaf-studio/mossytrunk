@@ -50,4 +50,12 @@ describe('useReleaseActions', () => {
         expect(api.put).toHaveBeenCalledWith('/api/releases/r1/steps', { step: 'print', done: true });
         expect(reload).toHaveBeenCalledOnce();
     });
+
+    it('sends one write when a step is ticked twice during the save', async () => {
+        const releases = useReleaseActions({ reload: vi.fn() });
+
+        await Promise.all([releases.ticked({ id: 'r1' }, 'print', true), releases.ticked({ id: 'r1' }, 'print', false)]);
+
+        expect(api.put).toHaveBeenCalledOnce();
+    });
 });

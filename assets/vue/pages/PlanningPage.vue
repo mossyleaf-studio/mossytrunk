@@ -21,9 +21,9 @@ import { useMutation } from '../composables/useMutation.ts';
 
 const { planning, loadError, load, cancelRestock, tickRestock } = usePlanning();
 const { tickSteps } = useLateWork();
-const { tickedItem: onTick } = useReleaseActions({ reload: load });
 const { t } = useI18n();
 const { run, busy } = useMutation({ reload: load });
+const { tickedItem: onTick } = useReleaseActions({ reload: load, busy });
 const done = useSaved({ reload: load });
 
 const agenda = computed(() => {

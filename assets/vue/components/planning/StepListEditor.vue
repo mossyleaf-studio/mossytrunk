@@ -1,20 +1,25 @@
 <script setup>
 import { ArrowDown, ArrowUp, Plus, Trash2 } from '@lucide/vue';
+import { nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
+import { holdActive } from '../../composables/holdFocus.ts';
 import { rowKey } from '../../composables/useRowKey.ts';
 
 const steps = defineModel({ type: Array, required: true });
 const { t } = useI18n();
 
-function move(index, offset) {
+async function move(index, offset) {
+    const giveBack = holdActive();
     const next = [...steps.value];
     [next[index], next[index + offset]] = [next[index + offset], next[index]];
     steps.value = next;
+    await nextTick();
+    giveBack?.();
 }
 
 const remove = (index) => { steps.value = steps.value.filter((_, position) => position !== index); };

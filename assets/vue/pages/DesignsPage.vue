@@ -25,8 +25,8 @@ const { board, loadError: boardError, load, createDesign, saveCollection, remove
 const { activeCategories, load: loadCategories } = useCategories();
 const { planning, loadError: planningError, load: loadPlanning } = usePlanning();
 const failure = firstError(boardError, planningError);
-const releases = useReleaseActions({ reload: loadPlanning });
-const { run } = useMutation({ reload: () => load() });
+const { run, busy } = useMutation({ reload: () => load() });
+const releases = useReleaseActions({ reload: loadPlanning, busy });
 const { t } = useI18n();
 const modals = ref<InstanceType<typeof DesignsModals> | null>(null);
 const modalActions = { createDesign, saveCollection, load };

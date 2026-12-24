@@ -44,7 +44,7 @@ const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 's
         </header>
         <ol v-if="release.steps.length" class="release-timeline__steps">
             <li v-for="step in release.steps" :key="step.label" :class="['release-timeline__step', { 'release-timeline__step--done': step.done }]">
-                <BaseCheckbox :model-value="step.done" :aria-label="step.label" :disabled="readonly || busy" @update:model-value="emit('tick', step.label, $event)" />
+                <BaseCheckbox :model-value="step.done" :aria-label="step.label" :disabled="readonly" :unavailable="busy || undefined" @update:model-value="emit('tick', step.label, $event)" />
                 <span class="release-timeline__label">
                     {{ step.label }}
                     <span v-if="step.waiting" class="release-timeline__hint">{{ t('planning.timeline.waiting') }}</span>

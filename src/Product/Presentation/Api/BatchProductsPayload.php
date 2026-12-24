@@ -6,6 +6,7 @@ namespace App\Product\Presentation\Api;
 
 use App\Product\Application\BatchUpdateProducts\BatchUpdateProducts;
 use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -18,7 +19,7 @@ final readonly class BatchProductsPayload
      */
     public function __construct(
         #[Assert\Count(min: 1, minMessage: 'products.selectAtLeastOne')]
-        #[Assert\All([new Assert\Ulid()])]
+        #[BoundedList(Limit::SELECTION, [new Assert\All([new Assert\Ulid()])])]
         public array $productIds = [],
         #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
         #[Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')]
@@ -26,9 +27,9 @@ final readonly class BatchProductsPayload
         public bool $changeCategory = false,
         #[Assert\Ulid(message: 'category.invalid')]
         public ?string $categoryId = null,
-        #[Assert\All([new Assert\Type('string'), new Assert\NotBlank(message: 'variant.blank')])]
+        #[BoundedList(Limit::LIST_ENTRIES, [new Assert\All([new Assert\NotBlank(message: 'variant.blank')])])]
         public array $addVariants = [],
-        #[Assert\All([new Assert\Type('string')])]
+        #[BoundedList(Limit::LIST_ENTRIES)]
         public array $removeVariants = [],
         #[Assert\PositiveOrZero(message: 'product.lowStock.negative')]
         #[Assert\LessThanOrEqual(Limit::QUANTITY, message: 'quantity.tooLarge')]
@@ -46,6 +47,14 @@ final readonly class BatchProductsPayload
     {
         if ($this->changeCategory && (null === $this->categoryId || '' === trim($this->categoryId))) {
             $context->buildViolation('category.required')->atPath('categoryId')->addViolation();
+        }
+    }
+
+    #[Assert\Callback]
+    public function limitWrites(ExecutionContextInterface $context): void
+    {
+        if (\count($this->productIds) * (\count($this->addVariants) + \count($this->removeVariants)) > Limit::BULK_WRITES) {
+            $context->buildViolation('bulk.tooLarge')->setParameter('{{ limit }}', (string) Limit::BULK_WRITES)->atPath([] === $this->addVariants ? 'removeVariants' : 'addVariants')->addViolation();
         }
     }
 

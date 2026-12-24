@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ArrowRight, Brush, Clock, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -9,6 +10,7 @@ import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate, formatDays } from '../../composables/useDate.ts';
 import { dueOf, orderRestockUrl, ownerUrl } from '../../composables/usePlanning.ts';
 import { daysBetween, useRelativeDay } from '../../composables/useRelativeDay.ts';
+import { useMutationBusy } from '../../composables/useMutation.ts';
 
 const props = defineProps({
     item: { type: Object, required: true },
@@ -18,6 +20,7 @@ const props = defineProps({
 const emit = defineEmits(['tick', 'edit', 'cancel']);
 const { t } = useI18n();
 const relativeDay = useRelativeDay();
+const busy = useMutationBusy();
 
 const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', upcoming: 'neutral' };
 const ICONS = { waiting: Clock, upcoming: Clock };
@@ -43,9 +46,9 @@ const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.sta
 </script>
 
 <template>
-    <li :class="['agenda-row', `agenda-row--${item.state}`]">
-        <BaseCheckbox v-if="restock" :model-value="item.ordered" :aria-label="t('planning.restock.item.ordered')" @update:model-value="emit('tick', item, $event)" />
-        <BaseCheckbox v-else :model-value="item.done" :aria-label="commission ? item.title : item.label" @update:model-value="emit('tick', item, $event)" />
+    <li v-keep-focus :class="['agenda-row', `agenda-row--${item.state}`]">
+        <BaseCheckbox v-if="restock" :model-value="item.ordered" :aria-label="t('planning.restock.item.ordered')" :unavailable="busy || undefined" @update:model-value="emit('tick', item, $event)" />
+        <BaseCheckbox v-else :model-value="item.done" :aria-label="commission ? item.title : item.label" :unavailable="busy || undefined" @update:model-value="emit('tick', item, $event)" />
 
         <span class="agenda-row__what">
             <span v-if="restock" class="agenda-row__title">

@@ -234,6 +234,7 @@ purchasing:
     non_positive_ordered_quantity: 'La quantité commandée doit être d''au moins 1.'
     ordered_twice: '« {item} » figure deux fois dans la commande.'
     received_quantity_missing: 'Indiquez la quantité reçue pour « {item} ».'
+    reception_on_new_supplier_order: 'Une réception s’enregistre après la création de la commande fournisseur.'
     supplier_already_exists: 'Le fournisseur « {name} » existe déjà.'
     supplier_order_already_received: 'La commande {reference} est déjà réceptionnée : elle ne peut plus changer.'
     supplier_order_not_received: 'La commande {reference} n’est pas encore réceptionnée : elle n’a pas de date de réception.'

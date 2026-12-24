@@ -1,6 +1,7 @@
 import { computed, reactive, ref } from 'vue';
 import type { OrderPreview } from '../types/order.ts';
 import { useApi } from './useApi.ts';
+import type { ApiError } from './http.ts';
 import { useDebouncedQuery } from './useDebouncedQuery.ts';
 import { nowForInput } from './useDate.ts';
 
@@ -84,7 +85,7 @@ export function useOrderDraft(defaultChannelId: () => string = () => '') {
         () => (lines.length === 0 || !placedAt.value ? null : api.query<OrderPreview>('/api/orders/preview', payload())),
         { delay: 200, deep: true },
     );
-    const previewError = computed(() => error.value?.message ?? null);
+    const previewError = computed(() => (error.value as ApiError | null)?.fieldErrors?.lines ?? error.value?.message ?? null);
 
     return { placedAt, lines, discountRuleIds, channelId, eventId, note, preview, previewError, add, setQuantity, remove, reset, payload };
 }

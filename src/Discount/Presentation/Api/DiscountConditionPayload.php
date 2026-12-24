@@ -6,6 +6,7 @@ namespace App\Discount\Presentation\Api;
 
 use App\Discount\Application\ConditionDefinition;
 use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class DiscountConditionPayload
@@ -18,7 +19,7 @@ final readonly class DiscountConditionPayload
         #[Assert\LessThanOrEqual(Limit::QUANTITY, message: 'quantity.tooLarge')]
         public int $quantity = 1,
         #[Assert\Count(min: 1, minMessage: 'discount.condition.targets.atLeastOne')]
-        #[Assert\Valid]
+        #[BoundedList(Limit::LIST_ENTRIES)]
         public array $targets = [],
     ) {
     }
