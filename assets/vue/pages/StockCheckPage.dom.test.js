@@ -30,7 +30,6 @@ let host;
 
 afterEach(() => {
     host.remove();
-    localStorage.clear();
 });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve));
