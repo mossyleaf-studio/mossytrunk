@@ -7,6 +7,7 @@ export interface OverdueItem {
     id: string;
     name: string;
     detail: string | null;
+    event: string | null;
     ownerId: string | null;
     daysLate: number;
     steps: { label: string; daysLate: number }[];

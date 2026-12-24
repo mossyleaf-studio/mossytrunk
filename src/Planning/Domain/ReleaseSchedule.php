@@ -25,14 +25,13 @@ final class ReleaseSchedule
                 $halfDays->endBy(BusinessTime::at($step->pinnedEnd));
             }
             [$start, $end] = $halfDays->take($halves, !$step->waiting);
-            if (null !== $step->pinnedStart && null !== $step->pinnedEnd && self::keepsItsDays($step, $last, $nextPlaced)) {
-                if (!$step->done) {
-                    $nextPlaced = $step->pinnedStart;
-                }
-                if ([BusinessTime::day($start), BusinessTime::day($end)] !== [$step->pinnedStart, $step->pinnedEnd]) {
-                    [$start, $end] = [BusinessTime::at($step->pinnedStart), BusinessTime::at($step->pinnedEnd)];
-                    $halfDays->restartBefore($start);
-                }
+            $keeps = null !== $step->pinnedStart && null !== $step->pinnedEnd && self::keepsItsDays($step, $halves, $last, $nextPlaced);
+            if ($keeps && [BusinessTime::day($start), BusinessTime::day($end)] !== [$step->pinnedStart, $step->pinnedEnd]) {
+                [$start, $end] = [BusinessTime::at($step->pinnedStart), BusinessTime::at($step->pinnedEnd)];
+                $halfDays->restartBefore($start);
+            }
+            if (!$step->done) {
+                $nextPlaced = $keeps ? $step->pinnedStart : BusinessTime::day($start->modify('-1 day'));
             }
             array_unshift($schedule, new ScheduledStep($step->label, $step->days, $step->perDesign, $step->waiting, $halves / 2, $step->done, $start, $end));
         }
@@ -76,9 +75,9 @@ final class ReleaseSchedule
         return false;
     }
 
-    private static function keepsItsDays(PlannedStep $step, string $lastDay, string $nextPlaced): bool
+    private static function keepsItsDays(PlannedStep $step, int $halves, string $lastDay, string $nextPlaced): bool
     {
-        return $step->done ? $step->pinnedEnd <= $lastDay : $step->placedFor === $lastDay && $step->pinnedEnd <= $nextPlaced;
+        return $step->done ? $step->pinnedEnd <= $lastDay : $step->placedFor === $lastDay && $step->placedHalves === $halves && $step->pinnedEnd <= $nextPlaced;
     }
 
     private static function halves(PlannedStep $step, int $designs): int

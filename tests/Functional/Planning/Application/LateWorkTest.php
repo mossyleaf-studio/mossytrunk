@@ -69,6 +69,7 @@ final class LateWorkTest extends KernelTestCase
 
         $this->at('2026-11-08 10:00');
         self::assertSame([['commission', 'Portrait', 4], ['restock', 'Imprimerie', 4]], array_map(static fn (array $item): array => [$item['kind'], $item['name'], $item['daysLate']], $this->planning()->overdue));
+        self::assertSame([null, 'Salon'], array_column($this->planning()->overdue, 'event'));
 
         $this->at('2026-11-10 10:00');
         self::assertSame([['commission', 'Portrait', 6], ['restock', 'Imprimerie', 6]], array_map(static fn (array $item): array => [$item['kind'], $item['name'], $item['daysLate']], $this->planning()->overdue));
@@ -139,6 +140,20 @@ final class LateWorkTest extends KernelTestCase
         self::assertSame(['2026-11-13', '2026-11-17'], [$releases[$releaseId]->steps[0]['start'], $releases[$releaseId]->steps[0]['end']]);
         self::assertSame('2026-11-14', $releases[$plain]->day);
         self::assertSame([], $this->planning()->overdue);
+    }
+
+    public function testACommissionAfterReplanningWarnsThatTheReleaseNoLongerFits(): void
+    {
+        $eventId = $this->event('Salon', '2026-11-28');
+        $releaseId = $this->plan('Sous-bois', null, $eventId, [new PlannedStep('Dessin', 2), new PlannedStep('Photos', 2)]);
+        $this->at('2026-11-13 10:00');
+        $this->replan([$releaseId => null]);
+        self::assertFalse($this->planning()->releases[0]->tight);
+
+        $this->save($this->input($this->commission('Portrait'), 8, '2026-11-17', 0));
+
+        self::assertSame([['2026-11-12', '2026-11-13'], ['2026-11-14', '2026-11-15']], $this->dates());
+        self::assertTrue($this->planning()->releases[0]->tight);
     }
 
     public function testAPastReleaseIsOverdueWhileAStepIsLeft(): void

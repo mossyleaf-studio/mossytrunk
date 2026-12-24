@@ -28,6 +28,8 @@ const urlOf = (item: OverdueItem) => {
 };
 const nameOf = (item: OverdueItem) => (item.kind === 'restock' ? t('planning.restock.item.title', { supplier: item.name }) : item.name);
 const labelsOf = (item: OverdueItem) => item.steps.map((step) => step.label);
+const forEvent = (item: OverdueItem) => (item.event ? t('planning.agenda.for', { name: item.event }) : null);
+const restockName = (item: OverdueItem) => [item.name, forEvent(item), item.detail].filter(Boolean).join(', ');
 const lateBy = (days: number) => t('planning.overdue.daysLate', { n: days }, days);
 </script>
 
@@ -45,6 +47,7 @@ const lateBy = (days: number) => t('planning.overdue.daysLate', { n: days }, day
                         <span class="overdue__what">
                             <a v-if="urlOf(item)" class="overdue__name" :href="urlOf(item) ?? undefined">{{ nameOf(item) }}</a>
                             <span v-else class="overdue__name">{{ nameOf(item) }}</span>
+                            <span v-if="item.event" class="overdue__detail">{{ forEvent(item) }}</span>
                             <span v-if="item.detail" class="overdue__detail">{{ item.detail }}</span>
                             <span class="overdue__late">{{ lateBy(item.daysLate) }}</span>
                         </span>
@@ -58,8 +61,8 @@ const lateBy = (days: number) => t('planning.overdue.daysLate', { n: days }, day
                                 <BaseButton variant="secondary" :disabled="busy" :aria-label="t('planning.overdue.addDaysOf', { name: item.name })" @click="emit('addDays', item)">{{ t('planning.overdue.addDays') }}</BaseButton>
                             </template>
                             <template v-else>
-                                <BaseButton variant="secondary" :disabled="busy" :aria-label="t('planning.overdue.orderedOf', { name: item.name })" @click="emit('ordered', item)">{{ t('planning.restock.item.ordered') }}</BaseButton>
-                                <BaseButton variant="secondary" :disabled="busy" :aria-label="t('planning.restock.item.edit', { supplier: item.name })" @click="emit('editRestock', item)">{{ t('planning.overdue.edit') }}</BaseButton>
+                                <BaseButton variant="secondary" :disabled="busy" :aria-label="t('planning.overdue.orderedOf', { name: restockName(item) })" @click="emit('ordered', item)">{{ t('planning.restock.item.ordered') }}</BaseButton>
+                                <BaseButton variant="secondary" :disabled="busy" :aria-label="t('planning.restock.item.edit', { supplier: restockName(item) })" @click="emit('editRestock', item)">{{ t('planning.overdue.edit') }}</BaseButton>
                             </template>
                         </span>
                     </div>

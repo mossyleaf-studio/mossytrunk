@@ -50,7 +50,7 @@ final class OverdueWork
             }
             $daysLate = max(array_column($steps, 'daysLate'));
             if ($release->past || Lateness::alarming($daysLate)) {
-                $items[] = ['kind' => $release->owner['kind'], 'id' => $release->id, 'name' => $release->owner['name'], 'detail' => null, 'ownerId' => $release->owner['id'], 'daysLate' => $daysLate, 'steps' => $steps];
+                $items[] = ['kind' => $release->owner['kind'], 'id' => $release->id, 'name' => $release->owner['name'], 'detail' => null, 'event' => null, 'ownerId' => $release->owner['id'], 'daysLate' => $daysLate, 'steps' => $steps];
             }
         }
 
@@ -66,7 +66,7 @@ final class OverdueWork
         foreach ($commissions->items as $commission) {
             $daysLate = Lateness::days(BusinessTime::at($commission['end']), $today);
             if (StepState::Late->value === $commission['state'] && Lateness::alarming($daysLate)) {
-                $items[] = ['kind' => 'commission', 'id' => $commission['id'], 'name' => $commission['title'], 'detail' => $commission['customer'], 'ownerId' => null, 'daysLate' => $daysLate, 'steps' => []];
+                $items[] = ['kind' => 'commission', 'id' => $commission['id'], 'name' => $commission['title'], 'detail' => $commission['customer'], 'event' => null, 'ownerId' => null, 'daysLate' => $daysLate, 'steps' => []];
             }
         }
 
@@ -84,7 +84,7 @@ final class OverdueWork
         foreach ($restocks as $restock) {
             $daysLate = Lateness::days(BusinessTime::at($restock->orderBy), $today);
             if (StepState::Late->value === $restock->state && Lateness::alarming($daysLate)) {
-                $items[] = ['kind' => 'restock', 'id' => $restock->id, 'name' => $restock->supplier['name'], 'detail' => $restock->note, 'ownerId' => null, 'daysLate' => $daysLate, 'steps' => []];
+                $items[] = ['kind' => 'restock', 'id' => $restock->id, 'name' => $restock->supplier['name'], 'detail' => $restock->note, 'event' => $restock->event['name'], 'ownerId' => null, 'daysLate' => $daysLate, 'steps' => []];
             }
         }
 

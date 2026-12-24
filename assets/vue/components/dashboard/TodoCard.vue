@@ -107,7 +107,7 @@ function stockSentence({ out, low }) {
 .todo-card__row:first-child { border-top: none; }
 .todo-card__icon { flex: none; align-self: center; color: var(--color-warning); }
 .todo-card__row--danger .todo-card__icon { color: var(--color-danger); }
-.todo-card__sentence { color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
+.todo-card__sentence { max-width: calc(100% - 1rem - var(--space-3)); color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
 .todo-card__context { flex: 1 1 auto; min-width: 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .todo-card__link { flex: none; margin-left: auto; font-weight: 600; white-space: nowrap; }
 </style>
