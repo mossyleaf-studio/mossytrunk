@@ -1,44 +1,21 @@
-import { createApp, defineComponent, h, nextTick, reactive, ref } from 'vue';
-import { createI18n } from 'vue-i18n';
+import { defineComponent, h, reactive, ref } from 'vue';
 import { afterEach, describe, expect, it } from 'vitest';
-import common from '../../i18n/fr/common.json';
-import ui from '../../i18n/fr/ui.json';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import BaseDatePicker from './BaseDatePicker.vue';
-import BaseModal from './BaseModal.vue';
 import BaseMoneyField from './BaseMoneyField.vue';
 import BaseNumberField from './BaseNumberField.vue';
+import { focus, popIn, pressEscape, question, settle, unmountModal } from './modalHarness.js';
 
-let app;
-
-afterEach(() => {
-    app.unmount();
-    document.body.innerHTML = '';
-});
-
-const settle = async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await nextTick();
-};
+afterEach(unmountModal);
 
 async function mount(Field, initial) {
-    document.body.dataset.locale = 'fr';
-    const host = document.createElement('div');
-    document.body.append(host);
-    const open = ref(true);
     const form = reactive({ value: initial });
     const Form = defineComponent(() => {
         useFormDirty(ref(false), () => form);
         return () => h(Field, { modelValue: form.value, 'onUpdate:modelValue': (value) => { form.value = value; } });
     });
-    const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { common, ui } } });
-    app = createApp({
-        render: () => h(BaseModal, { title: 'Prix', open: open.value, 'onUpdate:open': (value) => { open.value = value; } }, () => h(Form)),
-    }).use(i18n);
-    app.mount(host);
-    await settle();
-    const input = document.querySelector('[role="spinbutton"]');
-    input.focus();
+    const open = await popIn(() => h(Form));
+    const input = focus('[role="spinbutton"]');
     return { open, form, input };
 }
 
@@ -46,14 +23,6 @@ const type = (input, text) => {
     input.value = text;
     input.dispatchEvent(new Event('input', { bubbles: true }));
 };
-
-const pressEscape = async (input) => {
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    await settle();
-    await settle();
-};
-
-const question = () => document.querySelector('[role="alertdialog"]');
 
 describe.each([
     ['BaseMoneyField', BaseMoneyField, 1250, '4,5', 450],
@@ -78,18 +47,21 @@ describe.each([
         expect(question()).toBeNull();
         expect(open.value).toBe(false);
     });
+
+    it('returns from the discard question with the input intact', async () => {
+        const { open, form, input } = await mount(Field, stored);
+        type(input, typed);
+        await pressEscape(input);
+
+        await pressEscape(question().querySelector('button'));
+
+        expect(question()).toBeNull();
+        expect(open.value).toBe(true);
+        expect(form.value).toBe(saved);
+    });
 });
 
 describe('BaseModal with a focused date segment', () => {
-    it('closes at once when nothing changed', async () => {
-        const { open, input } = await mount(BaseDatePicker, '2026-12-24');
-
-        await pressEscape(input);
-
-        expect(question()).toBeNull();
-        expect(open.value).toBe(false);
-    });
-
     it('asks before dropping a changed date', async () => {
         const { open, form, input } = await mount(BaseDatePicker, '2026-12-24');
         form.value = '2026-12-25';

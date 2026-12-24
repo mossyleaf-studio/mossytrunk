@@ -16,7 +16,7 @@ services:
       oidc:
         condition: service_started
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/${POSTGRES_DB:-app}?serverVersion=18&charset=utf8
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/${POSTGRES_DB:-app}?serverVersion=19&charset=utf8
       CADDY_SERVER_EXTRA_DIRECTIVES: 'header /build/* Cache-Control "no-cache"'
     volumes:
       - ${APP_SOURCE:-./}:/app
@@ -73,7 +73,7 @@ services:
       OIDC_TOKEN_URL: http://oidc:8080/mossyleaf/token
       OIDC_USERINFO_URL: http://oidc:8080/mossyleaf/userinfo
       OIDC_LOGOUT_URL: http://oidc:8080/mossyleaf/endsession
-      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/app_e2e?serverVersion=18&charset=utf8
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/app_e2e?serverVersion=19&charset=utf8
     volumes:
       - ${APP_SOURCE:-./}:/app
       - e2e_cache:/app/var/cache
@@ -98,14 +98,14 @@ services:
     networks: [converter]
 
   database:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     command: [postgres, -c, "fsync=${POSTGRES_FSYNC:-on}"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
       POSTGRES_USER: ${POSTGRES_USER:-app}
     healthcheck:
-      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
       interval: 10s
       timeout: 5s
       retries: 10

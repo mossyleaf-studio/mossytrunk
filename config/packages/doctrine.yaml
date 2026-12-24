@@ -2,7 +2,7 @@ doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
 
-        server_version: '18'
+        server_version: '19'
 
         types:
             applied_discounts: App\Shared\Infrastructure\Persistence\Doctrine\Type\AppliedDiscountsType

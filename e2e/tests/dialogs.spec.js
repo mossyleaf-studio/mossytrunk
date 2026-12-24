@@ -75,6 +75,37 @@ test('a dirty dialog ignores the backdrop and asks before Esc discards the input
     await expect(dialog).toHaveCount(0);
 });
 
+test('Esc closes what is open on top of a dialog first, then the dialog, even from a date field', async ({ page }) => {
+    await page.goto('/supplier-orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' });
+
+    const add = dialog.getByRole('button', { name: 'Nouveau fournisseur' });
+    await add.click();
+    await expect(dialog.getByRole('textbox', { name: 'Nom du nouveau fournisseur' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(add).toBeFocused();
+
+    const supplier = dialog.getByRole('combobox', { name: 'Fournisseur' });
+    await supplier.click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(supplier).toBeFocused();
+
+    const calendar = dialog.getByRole('button', { name: 'Ouvrir le calendrier' }).first();
+    await calendar.click();
+    await expect(page.locator('.date-picker__content')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.date-picker__content')).toHaveCount(0);
+    await expect(calendar).toBeFocused();
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole('group', { name: 'Commandée le' }).getByRole('spinbutton').first().focus();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+});
+
 test('a refused submission keeps the dialog open with the error under the field', async ({ page, request }) => {
     const { dialog } = await openExpense(page, request);
     await dialog.getByLabel('Montant').fill('10');

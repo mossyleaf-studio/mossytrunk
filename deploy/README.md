@@ -1,6 +1,6 @@
 # MossyTrunk — running on a server
 
-This folder is all a server needs: `compose.yaml` runs the app image (FrankenPHP, assets built in), a PostgreSQL 18 database and Gotenberg, which turns quotes and invoices into PDF. No source checkout, no PHP or Node on the host.
+This folder is all a server needs: `compose.yaml` runs the app image (FrankenPHP, assets built in), a PostgreSQL 19 database (18 on a server installed before it, until [upgraded](#upgrade-to-postgresql-19)) and Gotenberg, which turns quotes and invoices into PDF. No source checkout, no PHP or Node on the host.
 
 ## Prerequisites
 
@@ -29,6 +29,7 @@ Fill `.env`:
 | `APP_SECRET` | `openssl rand -hex 32` |
 | `APP_ENCRYPTION_KEY` | `openssl rand -base64 32` (encrypts the per-workspace API keys, e.g. SumUp, entered in the settings page) |
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` (`POSTGRES_DB` / `POSTGRES_USER` can stay `app`) |
+| `POSTGRES_MAJOR` | `19` on a new server (as in `.env.dist`). A server that already has PostgreSQL 18 data has no such line: only [the upgrade](#upgrade-to-postgresql-19) writes it |
 | `OIDC_CLIENT_SECRET` | Client secret of the `mossytrunk` application in mossyleaf accounts (`MOSSYTRUNK_CLIENT_SECRET` in its `.env`) |
 | `SENTRY_DSN` | Optional, empty = exception tracking off. The DSN of the project in GlitchTip (`glitchtip/README.md` of the server configuration repo (`duprat-cloud`, private)); the release reported is `TAG`, the environment `prod` |
 | `ACCOUNTS_URL` | Optional, defaults to `https://accounts.mossyleaf.studio`; the `OIDC_*_URL` endpoints derive from it (override `OIDC_TOKEN_URL`/`OIDC_USERINFO_URL` to reach Authentik through an internal URL) |
@@ -123,6 +124,37 @@ bin/smoke-prod https://mossytrunk.mossyleaf.studio
 ```
 
 It checks that `/health` answers 200, `/login` redirects to the mossyleaf accounts sign-in (`/application/o/authorize`, or another host than the app), `/` redirects to `/login`, and that every CSS and JS file listed in `/build/entrypoints.json` answers 200. It prints each check and retries the whole set for about 60 s (12 tries, 5 s apart; `SMOKE_TRIES` and `SMOKE_DELAY` override them) while the container migrates and warms up. On a persistent failure it names the failing check, exits 1 and prints `make deploy TAG=<previous v* tag>` to roll back. Its test (`python3 -m unittest tests/test_smoke_prod.py`, a stub server) is not part of `make rules-test`.
+
+## Upgrade to PostgreSQL 19
+
+A server whose `.env` has no `POSTGRES_MAJOR` runs PostgreSQL 18, and `make deploy` leaves it there. To move its data to 19, once, after a `make deploy` of a release that holds this section:
+
+```bash
+sh deploy/upgrade-postgres.sh upgrade     # from a dev machine, over ssh (DEPLOY_HOST, DEPLOY_DIR, REMOTE_DOCKER, same defaults as make deploy)
+```
+
+It pulls the 19 image, stops the app, counts the rows of every table, dumps the database to `before-19-<date>.dump` in the server's folder, restores it into a new volume (`database_data_19`), counts again, writes `POSTGRES_MAJOR=19` in `.env` and starts the app. The 18 volume (`database_data`) is only read. A step that fails, row counts that differ included, starts PostgreSQL 18 and the app again.
+
+**Downtime**: the app is down from its stop to the end, 20 seconds with the fixtures on a laptop; plan a few minutes.
+
+**Check the result**: the command prints the row count of every table and ends with `identical on PostgreSQL 19`, then `Upgraded to PostgreSQL 19`. Then:
+
+```bash
+bin/smoke-prod https://mossytrunk.mossyleaf.studio                        # from a dev machine
+docker compose exec -T database psql -U app app -c 'show server_version'  # on the server: 19.x
+```
+
+**Going back to 18**:
+
+```bash
+sh deploy/upgrade-postgres.sh rollback
+```
+
+**Everything written since the upgrade is lost**: 18 starts with the data it had when the app was stopped. The command first dumps the 19 database to `after-19-<date>.dump`, which is not restored anywhere. When that dump fails, the command says so and goes back anyway: those writes are then only in the `database_data_19` volume, which the next upgrade deletes.
+
+The command's test (`python3 -m unittest tests/test_upgrade_postgres.py`, a stub `docker`) is part of `make rules-test`.
+
+With `POSTGRES_MAJOR=19` set by hand while the data is still in 18, the `database` container refuses to start (and so does the app) instead of serving an empty database: remove the line. Once 19 has proved itself, delete the dumps; to drop the way back too, `docker run --rm -v mossytrunk_database_data:/old postgres:19-alpine rm -rf /old/18`.
 
 ## Operations
 

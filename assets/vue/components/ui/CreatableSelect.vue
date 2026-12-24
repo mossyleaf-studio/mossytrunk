@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Plus } from '@lucide/vue';
 import BaseButton from './BaseButton.vue';
@@ -25,6 +25,7 @@ const { t } = useI18n();
 const creating = ref(false);
 const newName = ref('');
 const error = ref(null);
+const picker = ref(null);
 const { saving, errors, run } = useFormSubmit('name');
 const vFocus = { mounted: (element) => element.focus() };
 
@@ -54,18 +55,20 @@ async function confirm() {
     }
 }
 
-function cancel() {
+async function cancel() {
     close();
+    await nextTick();
+    picker.value.querySelector('.icon-button').focus();
 }
 </script>
 
 <template>
     <div class="creatable-select">
-        <div v-if="!creating" class="creatable-select__pick">
+        <div v-if="!creating" ref="picker" class="creatable-select__pick">
             <BaseSelect v-model="model" :options="options" :placeholder="placeholder" :aria-label="label" />
             <IconButton :icon="Plus" :label="createLabel" @click="start" />
         </div>
-        <div v-else class="creatable-select__create">
+        <div v-else class="creatable-select__create" @keydown.esc.prevent.stop="cancel">
             <input
                 v-model="newName"
                 v-focus
@@ -74,7 +77,6 @@ function cancel() {
                 :placeholder="namePlaceholder"
                 :aria-label="nameLabel"
                 @keydown.enter.prevent="confirm"
-                @keydown.esc.prevent.stop="cancel"
             >
             <slot name="extra" />
             <div class="actions-row">
