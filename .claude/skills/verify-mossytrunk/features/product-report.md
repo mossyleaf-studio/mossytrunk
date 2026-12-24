@@ -12,6 +12,7 @@ Which products earn, which to restock, reprice or drop, read over a period, in s
 - `matrix`: scatter per category: pace against margin per unit with the limit lines, quadrants Vedette, Cheval de trait, Énigme, Poids mort; "Hors matrice": table Produit, Catégorie, Vendus, Verdict.
 - `stock`: table Produit, Vendus, En stock, bars ("Vendus sur la période", "Encore en stock"; left out below 64rem), "Le stock tient", 20 rows a page, "Classer par" (Stock le plus court, Stock le plus long, Unités en stock), "tient N commandes".
 - `events`: heat table products by events with the legend "Teinte : unités vendues pour 100 commandes", "—" when the product was not on sale, 20 rows a page.
+- Scrolled sideways, the tables of `decisions` and `events` keep the "Produit" column and its header in place.
 - `sheet`: side sheet "Pourquoi ce verdict" (Temps en vente, Rythme, Marge par unité, Part de la marge, Stock), "D'où vient la marge", "Où il s'est vendu" (table Événement, bar, Vendus), "Page du produit", "Fermer le détail".
 
 ## How to get to it (user POV)

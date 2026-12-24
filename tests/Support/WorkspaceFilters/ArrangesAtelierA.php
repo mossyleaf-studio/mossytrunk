@@ -132,10 +132,13 @@ trait ArrangesAtelierA
         $commission = (string) $container->get(CreateCommissionHandler::class)(new CreateCommission($customer, 'Portrait', new \DateTimeImmutable('2030-03-02'), null, [new CommissionItem('Portrait', 1, Money::cents(4_500))]))->id();
         $container->get(AttachDocumentHandler::class)($commission, DocumentKind::Quote, '%PDF-1.7');
         $container->get(DefineDocumentSettingsHandler::class)(new SellerDetails('Lou EI', '1 rue', '12345678900012', 'TVA', 'comptant'), 1);
-        $container->get(UploadTemplateHandler::class)(DocumentKind::Invoice, (string) file_get_contents(\dirname(__DIR__, 3).'/src/Commission/Infrastructure/Document/example.fr.docx'));
+        foreach (DocumentKind::cases() as $kind) {
+            $container->get(UploadTemplateHandler::class)($kind, (string) file_get_contents(\dirname(__DIR__, 3).'/src/Commission/Infrastructure/Document/example.fr.docx'));
+        }
         $invoiced = (string) $container->get(CreateCommissionHandler::class)(new CreateCommission((string) $container->get(CreateCustomerHandler::class)(new CreateCustomer(CustomerKind::Private, 'Noa', new ContactDetails(), new BillingAddress('1 rue', '59000', 'Lille'), new BusinessDetails()))->id(), 'Fresque', new \DateTimeImmutable('2030-03-02'), null, [new CommissionItem('Fresque', 1, Money::cents(4_500))]))->id();
         $container->get(MarkCommissionPaidHandler::class)($invoiced, new \DateTimeImmutable('2026-01-15'));
         $container->get(GenerateDocumentHandler::class)($invoiced, DocumentKind::Invoice);
+        $container->get(GenerateDocumentHandler::class)($invoiced, DocumentKind::Quote);
 
         $entityManager = $container->get(EntityManagerInterface::class);
         $workspace = $entityManager->getRepository(Workspace::class)->findOneBy(['name' => 'Atelier A']);

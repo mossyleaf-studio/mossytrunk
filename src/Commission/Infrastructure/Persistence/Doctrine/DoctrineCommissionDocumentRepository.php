@@ -74,6 +74,18 @@ final readonly class DoctrineCommissionDocumentRepository implements CommissionD
         return $invoices;
     }
 
+    public function highestQuoteNumber(): ?int
+    {
+        $number = $this->ofWorkspace()
+            ->select('MAX(d.number)')
+            ->andWhere('d.kind = :kind')
+            ->setParameter('kind', DocumentKind::Quote->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return null === $number ? null : (int) $number;
+    }
+
     public function lastInvoiceDay(?int $before = null): ?\DateTimeImmutable
     {
         $invoices = $this->invoices()->select('MAX(d.issuedOn)');

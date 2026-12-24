@@ -48,7 +48,7 @@ final class DocumentRulesTest extends TestCase
         self::assertSame(1, $settings->takeNumber(DocumentKind::Quote));
         self::assertSame(120, $settings->takeNumber(DocumentKind::Invoice));
         self::assertSame(121, $settings->takeNumber(DocumentKind::Invoice));
-        self::assertSame(2, $settings->takeNumber(DocumentKind::Quote));
+        self::assertSame(5, $settings->takeNumber(DocumentKind::Quote, 4));
     }
 
     public function testTheFirstNumberIsFixedOnceAnInvoiceIsIssued(): void
@@ -122,6 +122,16 @@ final class DocumentRulesTest extends TestCase
         self::assertSame('2026-03-04', $this->issuedOn(DocumentKind::Quote, '2026-03-04')->format('Y-m-d'));
     }
 
+    public function testANewQuoteFollowsTheHighestQuoteOfTheWorkspace(): void
+    {
+        self::assertSame(5, $this->quoteNumber(null));
+    }
+
+    public function testAQuoteGeneratedAgainKeepsItsNumber(): void
+    {
+        self::assertSame(2, $this->quoteNumber(CommissionDocument::generate(self::commission(), DocumentKind::Quote, '%PDF-1.7', new IssuedNumber(2, new \DateTimeImmutable()))));
+    }
+
     #[TestWith([null, '2026-03-05'])]
     #[TestWith(['2026-03-03', '2026-03-03'])]
     #[TestWith(['2026-03-07', '2026-03-07'])]
@@ -144,6 +154,17 @@ final class DocumentRulesTest extends TestCase
         $this->expectExceptionObject(new IssueDayAfterNextInvoice(BusinessTime::at('2026-03-07')));
 
         $this->reissued('2026-03-08');
+    }
+
+    private function quoteNumber(?CommissionDocument $current): int
+    {
+        $documents = $this->createStub(CommissionDocumentRepository::class);
+        $documents->method('find')->willReturn($current);
+        $documents->method('highestQuoteNumber')->willReturn(4);
+
+        return (new DocumentIssuer($documents, new MockClock()))
+            ->issue(self::commission(), DocumentKind::Quote, DocumentSettings::of(Workspace::create('Atelier', new \DateTimeImmutable())))
+            ->number;
     }
 
     private function reissued(?string $chosen): IssuedNumber

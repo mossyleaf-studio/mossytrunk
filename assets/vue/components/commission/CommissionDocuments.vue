@@ -6,15 +6,15 @@ import BaseCard from '../ui/BaseCard.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import DocumentDateForm from './DocumentDateForm.vue';
+import IssuedDocumentLabel from './IssuedDocumentLabel.vue';
 import IssuedInvoiceDownload from './IssuedInvoiceDownload.vue';
-import IssuedInvoiceLabel from './IssuedInvoiceLabel.vue';
 import IssuedInvoices from './IssuedInvoices.vue';
 import { invoiceNumber, useCommissionDocuments } from '../../composables/useCommissionDocuments.ts';
 import { useMutation } from '../../composables/useMutation.ts';
 import { useSaved } from '../../composables/useSaved.ts';
-import type { DocumentKind, IssuedInvoice } from '../../types/commission.ts';
+import type { DocumentKind, IssuedDocument, IssuedInvoice } from '../../types/commission.ts';
 
-const props = defineProps<{ commissionId: string; documents: DocumentKind[]; invoices: IssuedInvoice[]; quoteGenerated: boolean; paid: boolean; reload: () => Promise<unknown> }>();
+const props = defineProps<{ commissionId: string; documents: DocumentKind[]; invoices: IssuedInvoice[]; quote: IssuedDocument | null; paid: boolean; reload: () => Promise<unknown> }>();
 
 const { t } = useI18n();
 const { url, attach, detach, generate, regenerateInvoice } = useCommissionDocuments();
@@ -39,7 +39,8 @@ async function picked(kind: DocumentKind, event: Event) {
 const latestFirst = computed(() => [...props.invoices].reverse());
 const latest = computed(() => latestFirst.value[0]);
 const issued = (kind: DocumentKind) => kind === 'invoice' && latest.value !== undefined;
-const generated = (kind: DocumentKind) => issued(kind) || (kind === 'quote' && props.quoteGenerated);
+const generatedQuote = (kind: DocumentKind) => kind === 'quote' && props.quote !== null;
+const generated = (kind: DocumentKind) => issued(kind) || generatedQuote(kind);
 
 interface Generation {
     label: string;
@@ -94,10 +95,11 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
         <ul class="commission-documents">
             <li v-for="kind in kinds" :key="kind" class="commission-documents__row">
                 <div class="commission-documents__body">
-                    <IssuedInvoiceLabel v-if="issued(kind) && latest" :invoice="latest" />
+                    <IssuedDocumentLabel v-if="issued(kind) && latest" kind="invoice" :document="latest" />
+                    <IssuedDocumentLabel v-else-if="kind === 'quote' && quote" kind="quote" :document="quote" />
                     <p v-else class="commission-documents__name">{{ t(`commissions.documents.${kind}.name`) }}</p>
-                    <p v-if="documents.includes(kind)" class="commission-documents__state">{{ t('commissions.documents.attached') }}</p>
-                    <p v-else-if="!issued(kind)" class="commission-documents__state">{{ t('commissions.documents.missing') }}</p>
+                    <p v-if="documents.includes(kind) && !generatedQuote(kind)" class="commission-documents__state">{{ t('commissions.documents.attached') }}</p>
+                    <p v-else-if="!documents.includes(kind) && !issued(kind)" class="commission-documents__state">{{ t('commissions.documents.missing') }}</p>
                 </div>
                 <div class="commission-documents__actions">
                     <BaseButton v-if="issued(kind) && latest" variant="secondary" :aria-label="t('commissions.documents.issued.regenerateTitle', { number: invoiceNumber(latest.number) })" :disabled="busy" @click="openRegenerate(latest)">{{ t('commissions.documents.issued.regenerate') }}</BaseButton>
@@ -116,7 +118,7 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
                             destructive
                             variant="delete"
                             :label="t(`commissions.documents.${kind}.remove`)"
-                            :message="t('commissions.documents.removeMessage')"
+                            :message="generatedQuote(kind) ? t('commissions.documents.quote.removeGeneratedMessage') : t('commissions.documents.removeMessage')"
                             @confirm="onRemove(kind)"
                         />
                     </template>

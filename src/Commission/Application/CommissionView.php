@@ -16,6 +16,7 @@ final readonly class CommissionView
      * @param list<array{name: string, details: string|null, quantity: int, unitPrice: int, total: int}> $lines
      * @param list<DocumentKind>                                                                         $documents
      * @param list<array{number: int|null, issuedOn: string|null, replaces: int|null}>                   $invoices
+     * @param array{number: int, issuedOn: string}|null                                                  $quote
      */
     public function __construct(
         public string $id,
@@ -28,7 +29,7 @@ final readonly class CommissionView
         public int $total,
         public array $documents,
         public array $invoices,
-        public bool $quoteGenerated,
+        public ?array $quote,
     ) {
     }
 
@@ -36,9 +37,11 @@ final readonly class CommissionView
      * @param list<DocumentKind>       $documents
      * @param list<CommissionDocument> $invoices
      */
-    public static function of(Commission $commission, array $documents, array $invoices, bool $quoteGenerated): self
+    public static function of(Commission $commission, array $documents, array $invoices, ?CommissionDocument $quote): self
     {
         $customer = $commission->customer();
+        $number = $quote?->number();
+        $issuedOn = $quote?->issuedOn();
 
         return new self(
             (string) $commission->id(),
@@ -61,7 +64,7 @@ final readonly class CommissionView
                 'issuedOn' => $invoice->issuedOn()?->format('Y-m-d'),
                 'replaces' => $invoice->replacesNumber(),
             ], $invoices),
-            $quoteGenerated,
+            null === $number || null === $issuedOn ? null : ['number' => $number, 'issuedOn' => $issuedOn->format('Y-m-d')],
         );
     }
 }

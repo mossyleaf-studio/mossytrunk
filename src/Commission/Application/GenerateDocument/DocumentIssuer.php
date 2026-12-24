@@ -30,7 +30,7 @@ final readonly class DocumentIssuer
         if (DocumentKind::Quote === $kind) {
             $number = $this->documents->find($commission->id(), $kind)?->number();
 
-            return new IssuedNumber($number ?? $settings->takeNumber($kind), $this->dayFrom(null, $day));
+            return new IssuedNumber($number ?? $settings->takeNumber($kind, $this->documents->highestQuoteNumber()), $this->dayFrom(null, $day));
         }
 
         $replaces = $this->replacedBy($commission);
