@@ -72,6 +72,7 @@ test('a success toast leaves by itself, an error toast stays', async ({ page, re
     await page.unroute(`**/api/products/${product.id}/archive`);
     await rowAction(page, product.displayName, 'Archiver');
     const success = page.getByTestId('toast').filter({ hasText: 'archivé' });
+    await expect(success).toBeVisible();
     await page.clock.fastForward(10_000);
     await expect(success).toHaveCount(0);
 });
