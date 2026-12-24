@@ -166,6 +166,7 @@ product:
     empty_name: 'The product name is required.'
     empty_category_name: 'The category name is required.'
     empty_variant: 'A variant cannot be empty.'
+    variant_control_character: 'A variant cannot contain an invisible character (tab, line break…).'
     variant_separator: '“{variant}”: “ · ” separates the format from the variant, do not use it in a name.'
     invalid_category_code: 'Invalid category code “{code}”: use 1 to 8 letters or digits.'
     invalid_category_color: 'Invalid color “{color}”: use a hexadecimal code such as #5b7f3a.'

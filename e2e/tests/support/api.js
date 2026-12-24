@@ -85,6 +85,7 @@ export const addSumUp = (request) => addService(request, 'sumup', { merchant_cod
 export async function placeOrder(request, placedAt, lines) {
     const response = await request.post('/api/orders', { data: { placedAt, lines: lines.map(({ product, quantity = 1 }) => ({ productId: product.id, variant: null, quantity })) } });
     expect(response.status()).toBe(201);
+    return response.json();
 }
 
 export async function restock(request, product, { variant = null, quantity, totalPaid }) {
