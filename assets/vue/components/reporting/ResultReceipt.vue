@@ -78,7 +78,7 @@ const expandable = computed(() => props.groups.some((group) => group.lines.some(
 .receipt__result {
     margin: 0;
     font-family: var(--font-display);
-    font-size: min(3.25rem, 14cqi);
+    font-size: min(3.25rem, 15.6cqi);
     line-height: 1.05;
     color: var(--color-ink);
     font-variant-numeric: tabular-nums;
@@ -134,7 +134,7 @@ const expandable = computed(() => props.groups.some((group) => group.lines.some(
 
 @media (max-width: 56rem) {
     .receipt { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5); }
-    .receipt__result { font-size: min(var(--font-size-4xl), 14cqi); }
+    .receipt__result { font-size: min(var(--font-size-4xl), 15.6cqi); }
 }
 
 @media (max-width: 30rem) {

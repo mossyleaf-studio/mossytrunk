@@ -23,7 +23,7 @@ const { t } = useI18n();
                 @click="emit('select', period)"
             >
                 <span class="period-ledger__label">{{ periodShortLabel(period) }}</span>
-                <span class="period-ledger__amount">{{ ['upcoming', 'inactive'].includes(period.status) ? '—' : formatWholeCents(period.turnover) }}</span>
+                <span :class="['period-ledger__amount', { 'period-ledger__amount--long': period.turnover >= 1_000_000 }]">{{ ['upcoming', 'inactive'].includes(period.status) ? '—' : formatWholeCents(period.turnover) }}</span>
                 <span class="period-ledger__status">
                     <Check v-if="period.status === 'declared'" size="0.75rem" :stroke-width="3" aria-hidden="true" />
                     {{ periodStatusLabel(period.status) }}
@@ -68,7 +68,8 @@ const { t } = useI18n();
 .period-ledger__cell--inactive { color: var(--color-subtle); }
 
 .period-ledger__label { font-size: var(--font-size-sm); color: var(--color-muted); text-transform: capitalize; }
-.period-ledger__amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: min(var(--font-size), 22cqi); }
+.period-ledger__amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: var(--font-size); }
+.period-ledger__amount--long { font-size: min(var(--font-size), 22cqi); }
 .period-ledger__status { display: inline-flex; align-items: center; gap: 0.125rem; font-size: var(--font-size-2xs); color: var(--color-muted); }
 .period-ledger__cell--declared .period-ledger__status { color: var(--color-accent-strong); }
 .period-ledger__cell--late .period-ledger__status { color: var(--color-danger); }

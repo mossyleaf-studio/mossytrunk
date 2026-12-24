@@ -5,13 +5,13 @@ import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatDateTime } from '../../composables/useDate.ts';
 import { movementLabel } from '../../composables/useStock.ts';
+import { unbroken } from '../../composables/unbroken.ts';
 
 defineProps({
     movements: { type: Array, required: true },
     pageSize: { type: Number, default: 20 },
 });
 const { t } = useI18n();
-const unbroken = (name) => /\S{20}/.test(name);
 </script>
 
 <template>

@@ -93,6 +93,8 @@ test('the receipt of the dashboard holds its hints in English on a phone', async
     expect((await page.evaluate(measureLayout)).filter((fault) => /receipt/.test(fault.element))).toEqual([]);
 });
 
+const AT_EACH_WIDTH = [390, 1024, 1280, 1440].map((width) => ({ width, height: 900 }));
+
 const splitWords = (element) => {
     const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
@@ -122,10 +124,49 @@ test('a supplier order movement of a product keeps its words whole on a phone', 
     const order = await (await request.post('/api/supplier-orders', { data: { supplierId: supplier.id, orderedOn: '2026-09-01', lines: [{ productId: product.id, variant: 'Naturel (manquant)', quantity: 500, totalPrice: 123_456 }] } })).json();
     const { lines } = await (await request.get(`/api/supplier-orders/${order.id}`)).json();
     expect((await request.post(`/api/supplier-orders/${order.id}/reception`, { data: { lines: [{ lineId: lines[0].id, received: 500 }] } })).ok()).toBe(true);
-    await page.setViewportSize(SIZES.phone);
-    await page.goto(`/products/${product.id}`);
     const row = page.locator('.product-movements').getByRole('row').filter({ hasText: 'Commande fournisseur' });
-    expect(await row.evaluate(splitWords)).toEqual([]);
+    for (const viewport of AT_EACH_WIDTH) {
+        await page.setViewportSize(viewport);
+        await page.goto(`/products/${product.id}`);
+        expect(await row.evaluate(splitWords), `${viewport.width} px`).toEqual([]);
+    }
+});
+
+test('ordinary expense labels of a past event keep their words whole on a computer', async ({ page, request }) => {
+    const event = await createEvent(request, { startDate: '2026-03-07' });
+    const labels = ['Emplacement du stand des bénévoles', 'Hébergement et restauration'];
+    for (const [index, label] of labels.entries()) {
+        await request.post(`/api/events/${event.id}/expenses`, { data: { label, amount: [2_500, 1_200_000][index] } });
+    }
+    for (const viewport of AT_EACH_WIDTH.slice(2)) {
+        await page.setViewportSize(viewport);
+        await page.goto(`/events/${event.id}`);
+        for (const label of labels) {
+            expect(await page.getByRole('cell', { name: label, exact: true }).evaluate(splitWords), `${viewport.width} px`).toEqual([]);
+        }
+    }
+});
+
+test('an ordinary supplier name keeps its words whole in the list of supplier orders', async ({ page, request }) => {
+    const product = await createProduct(request, { name: unique('Badge') });
+    const supplier = await (await request.post('/api/suppliers', { data: { name: 'Imprimerie Typographique Flamande' } })).json();
+    await request.post('/api/supplier-orders', { data: { supplierId: supplier.id, orderedOn: '2026-09-01', lines: [{ productId: product.id, variant: null, quantity: 5, totalPrice: 500 }] } });
+    for (const viewport of AT_EACH_WIDTH) {
+        await page.setViewportSize(viewport);
+        await page.goto('/supplier-orders');
+        expect(await page.getByRole('cell', { name: supplier.name }).evaluate(splitWords), `${viewport.width} px`).toEqual([]);
+    }
+});
+
+test('ordinary figures keep their full size on a computer', async ({ page, request }) => {
+    const product = await createProduct(request, { name: unique('Badge'), sellingPrice: 650_000 });
+    const event = await createEvent(request, { startDate: '2026-03-07' });
+    await placeOrder(request, `${event.startDate}T10:00`, [{ product }]);
+    await page.setViewportSize(AT_EACH_WIDTH[2]);
+    await page.goto('/dashboard');
+    await expect(page.locator('.receipt__result')).toHaveCSS('font-size', '52px');
+    await page.goto('/accounting');
+    await expect(page.locator('.period-ledger__amount').filter({ hasText: '6 500' })).toHaveCSS('font-size', '15px');
 });
 
 test('a table that scrolls sideways scrolls with the keyboard', async ({ page, request }) => {
