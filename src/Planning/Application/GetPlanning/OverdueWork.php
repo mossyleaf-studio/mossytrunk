@@ -45,8 +45,11 @@ final class OverdueWork
                     $steps[] = ['label' => $step['label'], 'daysLate' => Lateness::days(BusinessTime::at($step['end']), $today)];
                 }
             }
-            $daysLate = [] === $steps ? 0 : max(array_column($steps, 'daysLate'));
-            if ([] !== $steps && ($release->past || Lateness::alarming($daysLate))) {
+            if ([] === $steps) {
+                continue;
+            }
+            $daysLate = max(array_column($steps, 'daysLate'));
+            if ($release->past || Lateness::alarming($daysLate)) {
                 $items[] = ['kind' => $release->owner['kind'], 'id' => $release->id, 'name' => $release->owner['name'], 'detail' => null, 'ownerId' => $release->owner['id'], 'daysLate' => $daysLate, 'steps' => $steps];
             }
         }

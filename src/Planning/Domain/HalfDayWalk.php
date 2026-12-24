@@ -43,7 +43,7 @@ final class HalfDayWalk
         $first = $days[0];
         $last = $days[\count($days) - 1];
 
-        return $this->direction < 0 ? [$last, $first] : [$first, $last];
+        return -1 === $this->direction ? [$last, $first] : [$first, $last];
     }
 
     public function restartBefore(\DateTimeImmutable $day): void

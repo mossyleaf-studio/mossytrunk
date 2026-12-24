@@ -40,6 +40,16 @@ final class PlacedStepsTest extends TestCase
         self::assertSame([['2026-06-30', '2026-07-01'], ['2026-07-02', '2026-07-02'], ['2026-07-03', '2026-07-03']], self::dates($steps, '2026-07-20'));
     }
 
+    public function testPlacedStepsSharingADayBothKeepIt(): void
+    {
+        $steps = [
+            new PlannedStep('Croquis', 0.5, pinnedStart: '2026-07-03', pinnedEnd: '2026-07-03', placedFor: '2026-07-20'),
+            new PlannedStep('Photos', 0.5, pinnedStart: '2026-07-03', pinnedEnd: '2026-07-03', placedFor: '2026-07-20'),
+        ];
+
+        self::assertSame([['2026-07-03', '2026-07-03'], ['2026-07-03', '2026-07-03']], self::dates($steps, '2026-07-20'));
+    }
+
     public function testTickingAPlacedStepKeepsItsDaysAndUntickingItDropsThem(): void
     {
         $release = $this->placed();

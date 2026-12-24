@@ -25,8 +25,7 @@ final class ReleaseSchedule
                 $halfDays->endBy(BusinessTime::at($step->pinnedEnd));
             }
             [$start, $end] = $halfDays->take($halves, !$step->waiting);
-            $kept = $step->done ? $step->pinnedEnd <= $last : $step->placedFor === $last && $step->pinnedEnd <= $nextPlaced;
-            if (null !== $step->pinnedStart && null !== $step->pinnedEnd && $kept) {
+            if (null !== $step->pinnedStart && null !== $step->pinnedEnd && self::keepsItsDays($step, $last, $nextPlaced)) {
                 if (!$step->done) {
                     $nextPlaced = $step->pinnedStart;
                 }
@@ -54,7 +53,7 @@ final class ReleaseSchedule
             if (!$step->done) {
                 $halves = self::halves($step, $designs);
                 [$start, $end] = $halfDays->take($halves, !$step->waiting);
-                $schedule[] = new ScheduledStep($step->label, $step->days, $step->perDesign, $step->waiting, $halves / 2, false, $start, $end);
+                $schedule[] = new ScheduledStep($step->label, $step->days, $step->perDesign, $step->waiting, $halves / 2, $step->done, $start, $end);
             }
         }
 
@@ -75,6 +74,11 @@ final class ReleaseSchedule
         }
 
         return false;
+    }
+
+    private static function keepsItsDays(PlannedStep $step, string $lastDay, string $nextPlaced): bool
+    {
+        return $step->done ? $step->pinnedEnd <= $lastDay : $step->placedFor === $lastDay && $step->pinnedEnd <= $nextPlaced;
     }
 
     private static function halves(PlannedStep $step, int $designs): int

@@ -22,6 +22,11 @@ final readonly class LateReleasesPayload
      */
     public function choices(): array
     {
-        return array_column(array_map(static fn (LateReleasePayload $release): array => [$release->id, $release->choice], $this->releases), 1, 0);
+        $choices = [];
+        foreach ($this->releases as $release) {
+            $choices[$release->id] = $release->choice;
+        }
+
+        return $choices;
     }
 }

@@ -85,6 +85,7 @@ final class LateWorkTest extends KernelTestCase
         $preview = self::getContainer()->get(PreviewReplanLateHandler::class)([$releaseId => null])->releases;
         self::assertSame(['2026-11-07', '2026-11-16', []], [$preview[0]['from'], $preview[0]['to'], $preview[0]['options']]);
         self::assertSame('2026-11-07', $this->planning()->releases[0]->day);
+        $ticked = $this->dates()[0];
 
         $this->replan([$releaseId => null]);
 
@@ -92,6 +93,7 @@ final class LateWorkTest extends KernelTestCase
         self::assertSame(['2026-11-16', [], []], [$release->day, $this->planning()->overdue, $this->planning()->late]);
         self::assertSame([true, false, false, false], array_column($release->steps, 'done'));
         self::assertSame(['Croquis', 'Dessin', 'Impression', 'Photos'], array_column($release->steps, 'label'));
+        self::assertSame($ticked, $this->dates()[0]);
         self::assertSame([['2026-11-10', '2026-11-11'], ['2026-11-12', '2026-11-14'], ['2026-11-15', '2026-11-15']], \array_slice($this->dates(), 1));
     }
 
@@ -149,6 +151,22 @@ final class LateWorkTest extends KernelTestCase
         $this->tick($releaseId, 'Dessin');
         self::assertSame([], $this->planning()->overdue);
         self::assertSame([], self::getContainer()->get(PreviewReplanLateHandler::class)([$releaseId => null])->releases);
+    }
+
+    public function testEveryLateItemOfAKindIsListed(): void
+    {
+        $this->plan('Sous-bois', '2026-11-07', null, [new PlannedStep('Dessin', 1)]);
+        $this->plan('Rivière', '2026-11-07', null, [new PlannedStep('Dessin', 1)]);
+        $this->save($this->input($this->commission('Portrait'), 1, '2026-11-03', 0));
+        $this->save($this->input($this->commission('Fresque'), 1, '2026-11-04', 0));
+        $eventId = $this->event('Salon', '2026-12-05');
+        $supplierId = (string) self::getContainer()->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie'))->id();
+        self::getContainer()->get(PlanRestockHandler::class)(new PlanRestock($supplierId, 'holo', $eventId, 28));
+        self::getContainer()->get(PlanRestockHandler::class)(new PlanRestock($supplierId, 'mates', $eventId, 29));
+
+        $this->at('2026-11-20 10:00');
+
+        self::assertSame(['collection', 'collection', 'commission', 'commission', 'restock', 'restock'], array_column($this->planning()->overdue, 'kind'));
     }
 
     private function at(string $now): void

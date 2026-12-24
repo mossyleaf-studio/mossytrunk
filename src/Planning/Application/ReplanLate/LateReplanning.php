@@ -76,9 +76,9 @@ final readonly class LateReplanning
             }
         }
         $options[] = $plain;
-        $chosen = array_values(array_filter($options, static fn (ReplanOption $option): bool => $option->choice === $choice));
+        $chosen = array_find($options, static fn (ReplanOption $option): bool => $option->choice === $choice);
 
-        return new Replan($release, $view, $placed, $chosen[0] ?? null, $options);
+        return new Replan($release, $view, $placed, $chosen, $options);
     }
 
     private function option(Event $event, PlanningDay $day): ReplanOption

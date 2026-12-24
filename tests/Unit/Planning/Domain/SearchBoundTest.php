@@ -37,6 +37,28 @@ final class SearchBoundTest extends TestCase
         CommissionSchedule::of($plans, 1);
     }
 
+    public function testCommissionsStillFindTheLastDayOfTheBound(): void
+    {
+        $plans = array_map(static fn (): CommissionPlan => CommissionPlan::of(TestWorkspace::get(), new Ulid(), 365, 500, BusinessTime::at('2026-07-01'), null), range(1, 16));
+        $plans[] = CommissionPlan::of(TestWorkspace::get(), new Ulid(), 297, 400, BusinessTime::at('2026-07-01'), null);
+
+        $schedule = CommissionSchedule::of($plans, null);
+
+        $last = $schedule->endOf($schedule->plans()[16]);
+        self::assertSame(BusinessTime::at('2026-07-01')->modify(\sprintf('+%d days', SearchBound::DAYS - 1))->format('Y-m-d'), $last->format('Y-m-d'));
+    }
+
+    public function testTheSearchForAReleaseDayReachesItsBound(): void
+    {
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, [new PlannedStep('Dessin', 1)]);
+        $from = BusinessTime::at('2026-07-09');
+        $start = $from->modify(\sprintf('+%d days', SearchBound::RELEASE_DAYS - 1))->format('Y-m-d');
+
+        $day = ReleaseShift::dayKeeping($release, ['Dessin' => $start], 1, null, new TakenDays());
+
+        self::assertSame($from->modify(\sprintf('+%d days', SearchBound::RELEASE_DAYS))->format('Y-m-d'), $day->format('Y-m-d'));
+    }
+
     public function testTheSearchForAReleaseDayStopsPastItsBound(): void
     {
         $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, [new PlannedStep('Dessin', 1)]);
