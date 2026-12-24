@@ -25,7 +25,7 @@ final readonly class DefinePlanningSettingsHandler
             $settings = PlanningSettings::of($this->workspace->current());
             $this->settings->add($settings);
         }
-        $settings->define($command->steps, $command->readyDaysBefore, $command->restDay);
+        $settings->define($command->steps, $command->readyDaysBefore, $command->restDay, $command->commissionMargin);
         $this->transaction->saveChanges();
     }
 }

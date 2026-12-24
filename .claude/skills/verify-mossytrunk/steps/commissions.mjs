@@ -51,6 +51,30 @@ export default async ({ page, shot, widths }) => {
     await page.getByRole('button', { name: 'Marquer comme payée' }).waitFor();
     await widths('commission-detail');
 
+    await page.getByRole('button', { name: 'Planifier le travail' }).click();
+    const work = page.getByRole('dialog', { name: 'Travail de la commande' });
+    await work.getByRole('spinbutton', { name: 'Jours estimés' }).fill('3');
+    await work.getByRole('spinbutton', { name: 'Jours estimés' }).press('Tab');
+    await work.getByText('3 jours estimés, 4 jours prévus').waitFor();
+    await work.getByRole('heading', { name: 'Ce qui va changer' }).waitFor();
+    await widths('commission-work-form');
+    await work.getByRole('button', { name: 'Enregistrer le travail' }).click();
+    await toast(/Travail de « Verify fresque.* » enregistré\./);
+    await widths('commission-work');
+    const plannedCommission = page.url();
+    await page.goto('/planning');
+    await page.getByRole('group', { name: /^Verify fresque/ }).waitFor();
+    const later = page.getByRole('button', { name: /^Plus tard/ });
+    if ((await later.count()) && (await later.getAttribute('data-state')) === 'closed') await later.click();
+    await page.locator('li.agenda-row').filter({ hasText: 'Verify fresque' }).waitFor();
+    await widths('planning-commission');
+    await page.goto(plannedCommission);
+    await page.getByRole('checkbox', { name: 'Travail terminé' }).click();
+    await page.getByRole('checkbox', { name: 'Travail terminé', checked: true }).waitFor();
+    await page.getByRole('button', { name: 'Retirer du planning' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer du planning' }).click();
+    await toast(/Travail de « Verify fresque.* » retiré du planning\./);
+
     const pdf = (body) => ({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.7 ${body}`) });
     const quote = page.getByLabel('Fichier PDF du devis');
     await quote.setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a pdf') });

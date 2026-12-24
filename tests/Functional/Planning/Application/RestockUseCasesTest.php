@@ -309,7 +309,7 @@ final class RestockUseCasesTest extends KernelTestCase
         self::assertSame([['restock', 'late', 'late', '2026-11-04']], array_map(static fn (array $item): array => [$item['kind'], $item['note'] ?? null, $item['state'], $item['orderBy'] ?? null], $planning->late));
         self::assertSame(
             [['step', 'Impression', 'upcoming'], ['restock', 'this week', 'upcoming'], ['restock', 'ordered', 'done']],
-            array_map(static fn (array $item): array => [$item['kind'], 'step' === $item['kind'] ? $item['label'] : $item['note'], $item['state']], $planning->thisWeek),
+            array_map(static fn (array $item): array => [$item['kind'], 'step' === $item['kind'] ? $item['label'] : ($item['note'] ?? null), $item['state']], $planning->thisWeek),
         );
         self::assertSame(['later'], array_column($planning->later, 'note'));
         self::assertSame(['ordered late', 'late', 'this week', 'ordered', 'later'], array_map(static fn (RestockView $restock): ?string => $restock->note, $planning->restocks));

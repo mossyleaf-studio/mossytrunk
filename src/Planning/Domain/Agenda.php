@@ -25,8 +25,8 @@ final readonly class Agenda
     }
 
     /**
-     * @param list<AgendaStep>    $steps
-     * @param list<AgendaRestock> $restocks
+     * @param list<AgendaStep|AgendaCommission> $steps
+     * @param list<AgendaRestock>               $restocks
      */
     public static function of(array $steps, array $restocks, \DateTimeImmutable $today): self
     {

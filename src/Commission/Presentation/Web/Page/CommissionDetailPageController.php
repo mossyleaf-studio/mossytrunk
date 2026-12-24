@@ -20,6 +20,6 @@ final readonly class CommissionDetailPageController
 
     public function __invoke(string $id): Response
     {
-        return $this->page->render('CommissionDetailPage', 'commission', ['commissionId' => $id], preload: ["/api/commissions/$id", '/api/customers']);
+        return $this->page->render('CommissionDetailPage', 'commission', ['commissionId' => $id], preload: ["/api/commissions/$id", "/api/commissions/$id/work", '/api/customers']);
     }
 }

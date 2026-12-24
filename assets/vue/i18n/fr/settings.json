@@ -73,7 +73,10 @@
         "steps": "Étapes de sortie",
         "stepsHint": "Les étapes de votre travail avant une sortie, dans l'ordre, avec leur durée. Elles pré-remplissent chaque nouvelle sortie, que vous pouvez ensuite ajuster.",
         "save": "Enregistrer",
-        "saved": "Réglages du planning enregistrés."
+        "saved": "Réglages du planning enregistrés.",
+        "commissionMargin": "Marge des commandes (%)",
+        "commissionMarginHint": "Ajoutée à l'estimation de chaque commande, arrondie au jour entier inférieur.",
+        "commissionMarginRequired": "Indiquez la marge des commandes en pourcentage."
     },
     "references": {
         "title": "Références",

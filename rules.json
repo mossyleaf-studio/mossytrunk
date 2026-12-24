@@ -328,6 +328,7 @@
         "assets/vue/components/orders/OrderDraftLines.vue": "editable lines in a form: a second page would hide what is about to be saved",
         "assets/vue/components/orders/OrderToCheck.vue": "the lines of one order, inside its card",
         "assets/vue/components/orders/SupplyForm.vue": "editable lines in a form: a second page would hide what is about to be saved",
+        "assets/vue/components/planning/CommissionWorkChanges.vue": "the few releases one commission moves, read before saving: a second page would hide one of them",
         "assets/vue/components/planning/ReleaseTimeline.vue": "the steps of one release drawn as a timeline",
         "assets/vue/components/planning/StepListEditor.vue": "editable rows in a form: a second page would hide what is about to be saved",
         "assets/vue/components/products/BatchChannelPrice.vue": "a preview of three products at most",
@@ -459,6 +460,42 @@
     "mutationTimeouts": {
         "src/Discount/Domain/DiscountCalculator.php": {
             "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever"
+        },
+        "src/Planning/Domain/BackwardHalfDays.php": {
+            "LogicalNot": "with no half day ever counted, the walk back through the calendar never ends",
+            "GreaterThanOrEqualToNegotiation": "with no half day ever counted, the walk back through the calendar never ends",
+            "LogicalAndAllSubExprNegation": "with no half day ever counted, the walk back through the calendar never ends",
+            "LogicalAndNegation": "with no half day ever counted, the walk back through the calendar never ends",
+            "LogicalOr": "with no half day ever counted, the walk back through the calendar never ends",
+            "LogicalOrNegation": "with no half day ever counted, the walk back through the calendar never ends"
+        },
+        "src/Planning/Domain/CommissionSchedule.php": {
+            "NotIdentical": "with no day ever free, the walk through the calendar never ends",
+            "LogicalNot": "with no day ever free, the walk through the calendar never ends",
+            "LogicalAndAllSubExprNegation": "with no day ever free, the walk through the calendar never ends",
+            "LogicalAndNegation": "with no day ever free, the walk through the calendar never ends"
+        },
+        "src/Planning/Domain/ReleaseShift.php": {
+            "UnwrapArrayReverse": "the search for a release day keeping every step left never finds one",
+            "Break_": "the search for a release day keeping every step left never finds one",
+            "LessThan": "the search for a release day keeping every step left never finds one",
+            "LogicalAnd": "the search for a release day keeping every step left never finds one",
+            "TrueValue": "the search for a release day keeping every step left never finds one",
+            "Identical": "the search for a release day keeping every step left never finds one",
+            "LogicalAndNegation": "the search for a release day keeping every step left never finds one",
+            "LogicalOrAllSubExprNegation": "the search for a release day keeping every step left never finds one"
+        },
+        "src/Planning/Application/CommissionWork/CommissionRescheduling.php": {
+            "NotIdentical": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "DecrementInteger": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "GreaterThanOrEqualTo": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "GreaterThanOrEqualToNegotiation": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "LogicalAndAllSubExprNegation": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "UnwrapArrayMap": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "MethodCallRemoval": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "LogicalNot": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "LogicalAndNegation": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "Ternary": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends"
         }
     },
     "mutationEscapes": {},
@@ -640,7 +677,8 @@
         "src/Identity/Domain/User.php": "email and account id are claimed at sign-in, where a duplicate is a plain conflict: the generic message is enough",
         "src/Identity/Domain/Workspace.php": "a workspace name is claimed once at opening: the generic message is enough",
         "src/Planning/Domain/ReleaseSubject.php": "a collection or a design has one release, planned by an idempotent use case: the generic message is enough",
-        "src/Planning/Domain/PlanningSettings.php": "one settings row per workspace, created with the workspace: the generic message is enough"
+        "src/Planning/Domain/PlanningSettings.php": "one settings row per workspace, created with the workspace: the generic message is enough",
+        "src/Planning/Domain/CommissionPlan.php": "one plan per commission, saved under the workspace lock by a use case that edits the existing one: the generic message is enough"
     },
     "restricted": [
         {
@@ -912,6 +950,8 @@
             "pattern": "->all\\(\\)|findAll\\(\\)",
             "reason": "a list, a report or a publication reads through a SQL port (O21), not by loading every aggregate of a repository: the files below load a small setup table or are still to be converted",
             "allow": [
+                "src/Planning/Application/CommissionWork/CommissionRescheduling.php",
+                "src/Planning/Application/PlanningCalendar.php",
                 "src/Accounting/Application/GetUrssafOverview/GetUrssafOverviewHandler.php",
                 "src/Commission/Application/ListCustomers/ListCustomersHandler.php",
                 "src/Design/Application/ListDesigns/ListDesignsHandler.php",
@@ -937,6 +977,8 @@
                 "src/Stock/Application/GetStockSheet/GetStockSheetHandler.php"
             ],
             "allowReasons": {
+                "src/Planning/Application/CommissionWork/CommissionRescheduling.php": "every release may move when a commission is planned (planning R31), and its days depend on every other commission (R29)",
+                "src/Planning/Application/PlanningCalendar.php": "the days of one commission depend on every other planned one of the workspace (planning R29), a few dozen a year",
                 "src/Accounting/Application/GetUrssafOverview/GetUrssafOverviewHandler.php": "reads the workspace's URSSAF declarations, one per period: a small per-workspace table",
                 "src/Design/Application/ListDesigns/ListDesignsHandler.php": "lists every design and collection of the workspace for the designs page",
                 "src/Discount/Application/ListDiscountRules/ListDiscountRulesHandler.php": "lists the workspace's discount rules, a small setup table",

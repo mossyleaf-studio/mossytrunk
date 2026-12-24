@@ -36,6 +36,9 @@ class PlanningSettings
     #[ORM\Column(nullable: true, options: ['default' => self::DEFAULT_REST_DAY])]
     private ?int $restDay = self::DEFAULT_REST_DAY;
 
+    #[ORM\Column(options: ['default' => CommissionEffort::DEFAULT_MARGIN])]
+    private int $commissionMargin = CommissionEffort::DEFAULT_MARGIN;
+
     private function __construct(Workspace $workspace)
     {
         $this->id = new Ulid();
@@ -50,11 +53,12 @@ class PlanningSettings
     /**
      * @param list<PlannedStep> $steps
      */
-    public function define(array $steps, int $readyDaysBefore, ?int $restDay): void
+    public function define(array $steps, int $readyDaysBefore, ?int $restDay, int $commissionMargin = CommissionEffort::DEFAULT_MARGIN): void
     {
         $this->steps = array_map(static fn (PlannedStep $step): PlannedStep => $step->withDone(false), StepList::clean($steps));
         $this->readyDaysBefore = ReadyMargin::days($readyDaysBefore);
         $this->restDay = null === $restDay || ($restDay >= 1 && $restDay <= 7) ? $restDay : throw new UnknownRestDay($restDay);
+        $this->commissionMargin = CommissionEffort::margin($commissionMargin);
     }
 
     public function id(): Ulid
@@ -83,5 +87,10 @@ class PlanningSettings
     public function restDay(): ?int
     {
         return $this->restDay;
+    }
+
+    public function commissionMargin(): int
+    {
+        return $this->commissionMargin;
     }
 }

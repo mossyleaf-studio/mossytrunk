@@ -87,7 +87,8 @@
         "seeLowOnStock": {
             "article": "Voir les articles à réapprovisionner",
             "supply": "Voir les fournitures à réapprovisionner"
-        }
+        },
+        "commissionLink": "Voir la commande →"
     },
     "commissionCount": "{count} commission | {count} commissions"
 }

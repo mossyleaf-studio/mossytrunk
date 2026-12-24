@@ -144,6 +144,10 @@ planning:
     restock_from_another_supplier: 'This restock must be ordered from {supplier}.'
     restock_without_event: 'Choose the event this restock is for.'
     past_restock_target: 'This event has already started: prepare the restock for an upcoming event.'
+    estimate_out_of_range: 'The estimate must be between half a day and {max} days.'
+    estimate_not_in_half_days: 'The estimate must be a whole number of days or half days.'
+    margin_out_of_range: 'The margin must be between 0 and {max} %.'
+    commission_not_planned: 'This commission is not on the planning.'
     unknown_step: 'Unknown step “{step}”.'
 product:
     variant_sold_or_stocked: 'The variant “{variant}” has already been sold or stocked: archive it instead.'

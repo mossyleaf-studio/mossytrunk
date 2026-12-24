@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { AgendaGroup, AgendaItem, DesignRelease, Planning, Release, ReleaseOwner, Restock, RestockItem, StepItem } from '../types/planning.ts';
+import type { AgendaGroup, AgendaItem, CommissionItem, DesignRelease, Planning, Release, ReleaseOwner, Restock, RestockItem, StepItem } from '../types/planning.ts';
 import { useApi } from './useApi.ts';
 import { useMutation } from './useMutation.ts';
 import { useSaved } from './useSaved.ts';
@@ -9,7 +9,7 @@ import { t } from '../i18n/index.js';
 type Payload = Record<string, unknown>;
 type Reload = () => Promise<unknown> | unknown;
 
-export type AgendaEntry = (StepItem & { event: { id: string; name: string } | null }) | RestockItem;
+export type AgendaEntry = (StepItem & { event: { id: string; name: string } | null }) | RestockItem | CommissionItem;
 
 export const releaseOf = (planning: Planning | null, kind: ReleaseOwner['kind'], id: string) => planning?.releases.find((release) => release.owner.kind === kind && release.owner.id === id) ?? null;
 
@@ -20,7 +20,7 @@ export function dueOf(item: AgendaItem): string {
 
 export const pending = <T extends { state: string }>(items: T[]): T[] => items.filter((item) => item.state !== 'done');
 
-export const itemKey = (item: AgendaItem): string => (item.kind === 'restock' ? item.id : `${item.release.id}-${item.label}`);
+export const itemKey = (item: AgendaItem): string => (item.kind === 'step' ? `${item.release.id}-${item.label}` : item.id);
 
 export function agendaOf(planning: Planning, group: AgendaGroup): AgendaEntry[] {
     const events = new Map(planning.releases.map((release) => [release.id, release.event]));
@@ -43,7 +43,10 @@ export function usePlanning() {
         cancel: (id: string) => api.del(`/api/releases/${id}`),
         tick,
         tickRestock,
-        tickItem: (item: AgendaItem, done: boolean) => (item.kind === 'restock' ? tickRestock(item.id, done) : tick(item.release.id, item.label, done)),
+        tickItem: (item: AgendaItem, done: boolean) => {
+            if (item.kind === 'commission') return api.put(`/api/commissions/${item.id}/work/done`, { done });
+            return item.kind === 'restock' ? tickRestock(item.id, done) : tick(item.release.id, item.label, done);
+        },
         planRestock: (payload: Payload) => api.post('/api/restocks', payload),
         reviseRestock: (id: string, payload: Payload) => api.put(`/api/restocks/${id}`, payload),
         cancelRestock: (id: string) => api.del(`/api/restocks/${id}`),

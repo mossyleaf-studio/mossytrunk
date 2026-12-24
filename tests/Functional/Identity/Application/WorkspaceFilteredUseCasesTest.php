@@ -60,6 +60,7 @@ final class WorkspaceFilteredUseCasesTest extends KernelTestCase
         yield 'ListDesignsHandler::__invoke, standalone designs' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(ListDesignsHandler::class)()->standalone];
         yield 'GetDesignHandler::__invoke' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(GetDesignHandler::class)($w('design'))];
         yield 'GetPlanningHandler::__invoke, releases' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetPlanningHandler::class)()->releases];
+        yield 'GetPlanningHandler::__invoke, commissions' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetPlanningHandler::class)()->commissions];
         yield 'GetPlanningHandler::__invoke, restocks' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetPlanningHandler::class)()->restocks];
         yield 'GetPlanningHandler::__invoke, events' => ['owner', static fn (ContainerInterface $c): mixed => $c->get(GetPlanningHandler::class)()->events];
         yield 'ListStockChecksHandler::__invoke' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(ListStockChecksHandler::class)($w('event'))];

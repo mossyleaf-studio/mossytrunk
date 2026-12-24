@@ -41,6 +41,8 @@ use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Order\Infrastructure\Persistence\Doctrine\DoctrineOrderRepository;
+use App\Planning\Application\CommissionWork\CommissionWorkInput;
+use App\Planning\Application\CommissionWork\Save\SaveCommissionWorkHandler;
 use App\Planning\Application\DefinePlanningSettings\DefinePlanningSettings;
 use App\Planning\Application\DefinePlanningSettings\DefinePlanningSettingsHandler;
 use App\Planning\Application\PlanCollectionRelease\PlanCollectionRelease;
@@ -130,6 +132,7 @@ trait ArrangesAtelierA
 
         $customer = (string) $container->get(CreateCustomerHandler::class)(new CreateCustomer(CustomerKind::Private, 'Camille Roux', new ContactDetails(), new BillingAddress(), new BusinessDetails()))->id();
         $commission = (string) $container->get(CreateCommissionHandler::class)(new CreateCommission($customer, 'Portrait', new \DateTimeImmutable('2030-03-02'), null, [new CommissionItem('Portrait', 1, Money::cents(4_500))]))->id();
+        $container->get(SaveCommissionWorkHandler::class)(new CommissionWorkInput($commission, 1, 0, new \DateTimeImmutable('2030-01-07'), null));
         $container->get(AttachDocumentHandler::class)($commission, DocumentKind::Quote, '%PDF-1.7');
         $container->get(DefineDocumentSettingsHandler::class)(new SellerDetails('Lou EI', '1 rue', '12345678900012', 'TVA', 'comptant'), 1);
         foreach (DocumentKind::cases() as $kind) {

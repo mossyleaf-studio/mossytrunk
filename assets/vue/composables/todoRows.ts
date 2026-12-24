@@ -17,7 +17,7 @@ export interface DashboardChecks {
 }
 
 export type TodoRow =
-    | { kind: 'step' | 'restock'; key: string; late: boolean; item: AgendaEntry }
+    | { kind: 'step' | 'restock' | 'commission'; key: string; late: boolean; item: AgendaEntry }
     | { kind: 'more'; key: string; count: number }
     | { kind: 'cost'; key: string; productKind: ProductKind; count: number }
     | { kind: 'stock'; key: string; productKind: ProductKind; out: number; low: number };

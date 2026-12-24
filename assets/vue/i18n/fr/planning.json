@@ -38,7 +38,8 @@
         "perDesign": "· {total} jour au total ({days} par design) | · {total} jours au total ({days} par design)",
         "waiting": "· attente (production, livraison…)",
         "cancelTitle": "Annuler la sortie du {day} ?",
-        "keep": "Garder la sortie"
+        "keep": "Garder la sortie",
+        "tight": "Ne tient plus avant l'événement"
     },
     "states": {
         "done": "Fait",
@@ -141,5 +142,35 @@
         "tomorrow": "Demain",
         "in": "dans {n} j",
         "ago": "il y a {n} j"
+    },
+    "commission": {
+        "tag": "Commande",
+        "heading": "Planning",
+        "none": "Ce travail n'est pas au planning.",
+        "plan": "Planifier le travail",
+        "edit": "Modifier le travail",
+        "formTitle": "Travail de la commande",
+        "estimate": "Jours estimés",
+        "margin": "Marge (%)",
+        "start": "Début",
+        "delivery": "Livraison",
+        "estimated": "{n} jour estimé | {n} jours estimés",
+        "planned": "{n} jour prévu | {n} jours prévus",
+        "span": "Travail : {dates}",
+        "deliveryOn": "Livraison le {day}",
+        "afterDelivery": "Fini après la livraison",
+        "changes": "Ce qui va changer",
+        "nothingMoves": "Aucune sortie ne bouge.",
+        "moves": ": sortie du {from} au {to}",
+        "noLongerFits": "ne tient plus avant {event}",
+        "noBringForward": "Raccourcir, terminer ou retirer ce travail n'avance aucune sortie.",
+        "incomplete": "Indiquez les jours, la marge et le début.",
+        "save": "Enregistrer le travail",
+        "done": "Travail terminé",
+        "remove": "Retirer du planning",
+        "removeTitle": "Retirer ce travail du planning ?",
+        "removeMessage": "La commande est conservée.",
+        "saved": "Travail de « {title} » enregistré.",
+        "removed": "Travail de « {title} » retiré du planning."
     }
 }

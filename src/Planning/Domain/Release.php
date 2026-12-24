@@ -67,7 +67,11 @@ class Release
 
     public function schedule(?\DateTimeImmutable $day, ?Ulid $eventId): void
     {
-        $this->day = TargetDay::chosen($day, $eventId);
+        $day = TargetDay::chosen($day, $eventId);
+        if ($day?->format('Y-m-d') !== $this->day?->format('Y-m-d') || (string) $eventId !== (string) $this->eventId) {
+            $this->steps = array_map(static fn (PlannedStep $step): PlannedStep => $step->withDone(false)->withDone($step->done), $this->steps);
+        }
+        $this->day = $day;
         $this->eventId = $eventId;
     }
 
@@ -76,7 +80,12 @@ class Release
      */
     public function replan(array $steps): void
     {
-        $this->steps = StepList::clean($steps);
+        $kept = array_column($this->steps, null, 'label');
+        $this->steps = array_map(static function (PlannedStep $step) use ($kept): PlannedStep {
+            $before = $kept[$step->label] ?? null;
+
+            return null === $before?->pinnedEnd ? $step : $step->held($step->done ? $before->pinnedStart : null, $before->pinnedEnd);
+        }, StepList::clean($steps));
     }
 
     public function hasStep(string $label): bool
@@ -91,6 +100,24 @@ class Release
         }
 
         $this->steps = array_map(static fn (PlannedStep $step): PlannedStep => $step->label === $label ? $step->withDone($done) : $step, $this->steps);
+    }
+
+    /**
+     * @param list<PlannedStep> $steps the release's own steps, held on other days
+     */
+    public function hold(array $steps): void
+    {
+        $this->steps = $steps;
+    }
+
+    /**
+     * @param array<string, array{string, string}> $dates start and end day of each step, by label
+     *
+     * @return list<PlannedStep> the steps, each finished one keeping the days it has
+     */
+    public function stepsKeeping(array $dates): array
+    {
+        return array_map(static fn (PlannedStep $step): PlannedStep => isset($dates[$step->label]) ? $step->pinned(...$dates[$step->label]) : $step, $this->steps);
     }
 
     public function id(): Ulid
@@ -149,8 +176,8 @@ class Release
     /**
      * @return list<ScheduledStep>
      */
-    public function scheduledSteps(?EventDays $days, int $designs, ?int $restDay): array
+    public function scheduledSteps(?EventDays $days, int $designs, ?int $restDay, TakenDays $taken = new TakenDays()): array
     {
-        return ReleaseSchedule::endingOn($days->readyBy ?? $this->releaseDay($days)->modify('-1 day'), $this->steps, $designs, $restDay);
+        return ReleaseSchedule::endingOn($days->readyBy ?? $this->releaseDay($days)->modify('-1 day'), $this->steps, $designs, $restDay, $taken);
     }
 }

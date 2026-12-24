@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { ArrowRight, Clock, Pencil, Trash2 } from '@lucide/vue';
+import { ArrowRight, Brush, Clock, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
@@ -24,6 +24,7 @@ const ICONS = { waiting: Clock, upcoming: Clock };
 const RESTOCK_TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 
 const restock = computed(() => props.item.kind === 'restock');
+const commission = computed(() => props.item.kind === 'commission');
 const due = computed(() => dueOf(props.item));
 const span = computed(() => (restock.value ? 1 : daysBetween(props.item.start, props.item.end) + 1));
 const menuOf = (restock) => [
@@ -44,17 +45,24 @@ const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.sta
 <template>
     <li :class="['agenda-row', `agenda-row--${item.state}`]">
         <BaseCheckbox v-if="restock" :model-value="item.ordered" :aria-label="t('planning.restock.item.ordered')" @update:model-value="emit('tick', item, $event)" />
-        <BaseCheckbox v-else :model-value="item.done" :aria-label="item.label" @update:model-value="emit('tick', item, $event)" />
+        <BaseCheckbox v-else :model-value="item.done" :aria-label="commission ? item.title : item.label" @update:model-value="emit('tick', item, $event)" />
 
         <span class="agenda-row__what">
             <span v-if="restock" class="agenda-row__title">
                 {{ t('planning.restock.item.title', { supplier: item.supplier.name }) }}
                 <span v-if="item.note" class="agenda-row__note">{{ item.note }}</span>
             </span>
+            <span v-else-if="commission" class="agenda-row__title"><a :href="`/commissions/${item.id}`">{{ item.title }}</a></span>
             <span v-else class="agenda-row__title">{{ item.label }}</span>
             <span class="agenda-row__context">
                 <template v-if="restock">
                     {{ item.event ? t('planning.agenda.for', { name: item.event.name }) : t('planning.restock.item.target', { day: formatDate(item.day) }) }}
+                </template>
+                <template v-else-if="commission">
+                    <span class="agenda-row__kind"><Brush size="0.875rem" aria-hidden="true" />{{ t('planning.commission.tag') }}</span>
+                    <span>· {{ item.customer }}</span>
+                    <span>· {{ t('planning.agenda.duration', { n: formatDays(item.plannedDays) }, item.plannedDays) }}</span>
+                    <span v-if="item.afterDelivery" class="agenda-row__warning">· {{ t('planning.commission.afterDelivery') }}</span>
                 </template>
                 <template v-else>
                     <a :href="ownerUrl(item.owner)">{{ item.owner.name }}</a>
@@ -98,7 +106,10 @@ const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.sta
 
 .agenda-row:first-child { border-top: none; }
 .agenda-row__what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
-.agenda-row__title { color: var(--color-ink); font-weight: 600; }
+.agenda-row__title { color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
+.agenda-row__title a { color: inherit; }
+.agenda-row__kind { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-ink); font-weight: 600; }
+.agenda-row__warning { color: var(--color-danger); font-weight: 600; }
 .agenda-row__note { margin-left: var(--space-1); color: var(--color-muted); font-weight: 400; }
 .agenda-row__context { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); color: var(--color-muted); font-size: var(--font-size-sm); }
 .agenda-row__context a { color: var(--color-text); }

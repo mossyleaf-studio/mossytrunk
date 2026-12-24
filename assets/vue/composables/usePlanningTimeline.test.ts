@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Planning, Restock } from '../types/planning.ts';
+import type { CommissionItem, Planning, Restock } from '../types/planning.ts';
 
 vi.mock('../i18n/locale.js', () => ({ perLocale: (make: (locale: string) => unknown) => () => make('en') }));
 vi.mock('./useApi.ts', () => ({ useApi: () => ({}) }));
@@ -12,7 +12,7 @@ const restock = (id: string, note: string | null, ordered = false): Restock => (
     leadDays: 3, orderBy: '2026-12-24', orderedOn: ordered ? '2026-12-20' : null, supplierOrder: null, state: ordered ? 'done' : 'upcoming', past: false,
 });
 const planning = (restocks: Restock[]): Planning => ({
-    today: '2026-12-18', late: [], thisWeek: [], later: [], waiting: [], releases: [], restocks,
+    today: '2026-12-18', late: [], thisWeek: [], later: [], waiting: [], releases: [], restocks, commissions: [],
     events: [{ id: 'e', name: 'Marché', start: '2026-12-30', end: '2026-12-31', readyBy: '2026-12-27', readyDaysBefore: 3 }],
 });
 const restockRows = (restocks: Restock[]) => timelineOf(planning(restocks)).lanes[0].rows.slice(1);
@@ -36,5 +36,16 @@ describe('timelineOf restock rows', () => {
     it('keeps the supplier in the tooltip and accessible label', () => {
         const [item] = restockRows([restock('a', 'stickers holo')])[0].items;
         expect(item.label).toContain('planning.restock.item.title Imprimerie');
+    });
+});
+
+describe('timelineOf commission lanes', () => {
+    const commission = (id: string, done: boolean, end: string): CommissionItem => ({
+        kind: 'commission', id, title: `Portrait ${id}`, customer: 'Camille', plannedDays: 2, start: '2026-12-15', end, deliveryDay: null, afterDelivery: false, done, state: done ? 'done' : 'ongoing',
+    });
+
+    it('gives each commission a lane named apart from the designs, and leaves out past finished ones', () => {
+        const lanes = timelineOf({ ...planning([]), events: [], commissions: [commission('a', false, '2026-12-19'), commission('b', true, '2026-12-16')] }).lanes;
+        expect(lanes.map((lane) => [lane.name, lane.rows[0].href, lane.rows[0].meta, lane.rows[0].items[0].commission])).toEqual([['Portrait a', '/commissions/a', 'planning.commission.tag · Camille', true]]);
     });
 });

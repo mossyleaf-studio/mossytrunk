@@ -175,3 +175,45 @@ test('a quote is attached, downloaded, replaced and removed', async ({ page }) =
     await expect(page.getByRole('button', { name: 'Joindre un devis' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Joindre une facture' })).toBeVisible();
 });
+
+test('the work of a commission is planned, shown on the planning, ticked and taken off', async ({ page }) => {
+    const title = unique('Portrait');
+    await page.goto('/commissions');
+    await page.getByRole('button', { name: 'Nouvelle commission' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouvelle commission' });
+    await form.getByRole('button', { name: 'Nouveau client' }).click();
+    await form.getByLabel('Nom du nouveau client').fill(unique('Noa'));
+    await form.getByRole('button', { name: 'Créer' }).click();
+    await form.getByLabel('Intitulé').fill(title);
+    await form.getByLabel('Désignation').fill('Portrait');
+    await form.getByRole('spinbutton', { name: 'Prix unitaire' }).pressSequentially('45');
+    await form.getByRole('button', { name: 'Ajouter la commission' }).click();
+    await closeToast(page, `Commission « ${title} » ajoutée.`);
+    await page.getByRole('link', { name: title }).click();
+
+    await page.getByRole('button', { name: 'Planifier le travail' }).click();
+    const work = page.getByRole('dialog', { name: 'Travail de la commande' });
+    await work.getByRole('spinbutton', { name: 'Jours estimés' }).fill('3');
+    await work.getByRole('spinbutton', { name: 'Jours estimés' }).press('Tab');
+    await expect(work.getByText('3 jours estimés, 4 jours prévus')).toBeVisible();
+    await expect(work.getByRole('heading', { name: 'Ce qui va changer' })).toBeVisible();
+    await work.getByRole('button', { name: 'Enregistrer le travail' }).click();
+    await closeToast(page, `Travail de « ${title} » enregistré.`);
+    await expect(page.getByText('3 jours estimés, 4 jours prévus')).toBeVisible();
+    await expectCleanLayout(page, new URL(page.url()).pathname);
+    const commissionUrl = page.url();
+
+    await page.goto('/planning');
+    const agenda = page.getByRole('region', { name: 'À faire' });
+    await expect(agenda.getByRole('link', { name: title })).toBeVisible();
+    await expect(agenda.getByRole('listitem').filter({ hasText: title })).toContainText('Commande');
+    await expectCleanLayout(page, '/planning');
+
+    await page.goto(commissionUrl);
+    await page.getByRole('checkbox', { name: 'Travail terminé' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Travail terminé' })).toBeChecked();
+    await page.getByRole('button', { name: 'Retirer du planning' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer du planning' }).click();
+    await closeToast(page, `Travail de « ${title} » retiré du planning.`);
+    await expect(page.getByRole('button', { name: 'Planifier le travail' })).toBeVisible();
+});

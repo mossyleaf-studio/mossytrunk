@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CalendarClock, PackageMinus, Truck, TriangleAlert } from '@lucide/vue';
+import { Brush, CalendarClock, PackageMinus, Truck, TriangleAlert } from '@lucide/vue';
 import BaseCard from '../ui/BaseCard.vue';
 import { formatDate } from '../../composables/useDate.ts';
 import { dueOf, orderRestockUrl } from '../../composables/usePlanning.ts';
@@ -18,7 +18,7 @@ const relativeDay = useRelativeDay();
 const rows = computed(() => todoRows(props.planning, props.dashboard));
 const today = computed(() => props.planning?.today);
 
-const ICONS = { step: CalendarClock, restock: Truck, more: CalendarClock, cost: TriangleAlert, stock: PackageMinus };
+const ICONS = { commission: Brush, step: CalendarClock, restock: Truck, more: CalendarClock, cost: TriangleAlert, stock: PackageMinus };
 const tone = (row) => (row.late ? 'danger' : 'warning');
 const eventName = (item) => item.event?.name;
 
@@ -42,6 +42,15 @@ function stockSentence({ out, low }) {
                         <time :datetime="dueOf(row.item)" :title="formatDate(dueOf(row.item))">{{ relativeDay(today, dueOf(row.item)) }}</time>
                     </span>
                     <a class="todo-card__link" href="/planning" :aria-label="t('dashboard.todo.seePlanning')">{{ t('dashboard.todo.planningLink') }}</a>
+                </template>
+
+                <template v-else-if="row.kind === 'commission'">
+                    <span class="todo-card__sentence">{{ row.item.title }}</span>
+                    <span class="todo-card__context">
+                        <template v-if="row.late">{{ t('dashboard.todo.late') }} · </template>{{ t('planning.commission.tag') }} · {{ row.item.customer }} ·
+                        <time :datetime="dueOf(row.item)" :title="formatDate(dueOf(row.item))">{{ relativeDay(today, dueOf(row.item)) }}</time>
+                    </span>
+                    <a class="todo-card__link" :href="`/commissions/${row.item.id}`">{{ t('dashboard.todo.commissionLink') }}</a>
                 </template>
 
                 <template v-else-if="row.kind === 'restock'">
@@ -92,7 +101,7 @@ function stockSentence({ out, low }) {
 .todo-card__row:first-child { border-top: none; }
 .todo-card__icon { flex: none; align-self: center; color: var(--color-warning); }
 .todo-card__row--danger .todo-card__icon { color: var(--color-danger); }
-.todo-card__sentence { color: var(--color-ink); font-weight: 600; }
+.todo-card__sentence { color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
 .todo-card__context { flex: 1 1 auto; min-width: 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .todo-card__link { flex: none; margin-left: auto; font-weight: 600; white-space: nowrap; }
 </style>

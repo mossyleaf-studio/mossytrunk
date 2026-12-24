@@ -25,7 +25,7 @@ final class StepList
             if (\in_array($label, array_column($clean, 'label'), true)) {
                 throw new DuplicateStepLabel($label);
             }
-            $clean[] = new PlannedStep($label, StepDuration::days($label, $step->days), $step->perDesign, $step->waiting, $step->done);
+            $clean[] = new PlannedStep($label, StepDuration::days($label, $step->days), $step->perDesign, $step->waiting, $step->done, $step->pinnedStart, $step->pinnedEnd);
         }
 
         return $clean;

@@ -12,23 +12,27 @@ final readonly class PlannedStep
         public bool $perDesign = false,
         public bool $waiting = false,
         public bool $done = false,
+        public ?string $pinnedStart = null,
+        public ?string $pinnedEnd = null,
     ) {
     }
 
     /**
-     * @param array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool} $stored
+     * @param array{label: string, days: int|float, perDesign?: bool, waiting?: bool, done?: bool, pinnedStart?: string, pinnedEnd?: string} $stored
      */
     public static function fromStored(array $stored): self
     {
-        return new self($stored['label'], $stored['days'], $stored['perDesign'] ?? false, $stored['waiting'] ?? false, $stored['done'] ?? false);
+        return new self($stored['label'], $stored['days'], $stored['perDesign'] ?? false, $stored['waiting'] ?? false, $stored['done'] ?? false, $stored['pinnedStart'] ?? null, $stored['pinnedEnd'] ?? null);
     }
 
     /**
-     * @return array{label: string, days: int|float, perDesign: bool, waiting: bool, done: bool}
+     * @return array{label: string, days: int|float, perDesign: bool, waiting: bool, done: bool, pinnedStart?: string, pinnedEnd?: string}
      */
     public function stored(): array
     {
-        return ['label' => $this->label, 'days' => $this->days, 'perDesign' => $this->perDesign, 'waiting' => $this->waiting, 'done' => $this->done];
+        $stored = ['label' => $this->label, 'days' => $this->days, 'perDesign' => $this->perDesign, 'waiting' => $this->waiting, 'done' => $this->done];
+
+        return $stored + array_filter(['pinnedStart' => $this->pinnedStart, 'pinnedEnd' => $this->pinnedEnd], static fn (?string $day): bool => null !== $day);
     }
 
     /**
@@ -41,6 +45,16 @@ final readonly class PlannedStep
 
     public function withDone(bool $done): self
     {
-        return new self($this->label, $this->days, $this->perDesign, $this->waiting, $done);
+        return new self($this->label, $this->days, $this->perDesign, $this->waiting, $done, $done ? $this->pinnedStart : null, $done ? $this->pinnedEnd : null);
+    }
+
+    public function pinned(string $start, string $end): self
+    {
+        return $this->done && null === $this->pinnedStart ? $this->held($start, $end) : $this;
+    }
+
+    public function held(?string $start, ?string $end): self
+    {
+        return new self($this->label, $this->days, $this->perDesign, $this->waiting, $this->done, $start, $end);
     }
 }

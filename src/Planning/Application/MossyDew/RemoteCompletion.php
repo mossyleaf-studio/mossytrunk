@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\MossyDew;
 
+use App\Planning\Application\TickedDays;
 use App\Planning\Domain\Release;
 use App\Planning\Domain\ReleaseRepository;
 use App\Planning\Domain\SyncedTask;
@@ -16,6 +17,7 @@ final readonly class RemoteCompletion
     public function __construct(
         private ReleaseRepository $releases,
         private Reloading $reloading,
+        private TickedDays $tickedDays,
     ) {
     }
 
@@ -30,6 +32,9 @@ final readonly class RemoteCompletion
                 $release = $read[(string) $task->releaseId()] ??= $this->read($task->releaseId());
                 if (true === $release?->hasStep($task->step())) {
                     $release->tick($task->step(), $remote->done);
+                    if ($remote->done) {
+                        $this->tickedDays->keep($release);
+                    }
                 }
             }
             $task->observed($remote);

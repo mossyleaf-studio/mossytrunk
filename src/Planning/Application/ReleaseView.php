@@ -7,6 +7,7 @@ namespace App\Planning\Application;
 use App\Event\Domain\Event;
 use App\Planning\Domain\AgendaStep;
 use App\Planning\Domain\Release;
+use App\Planning\Domain\ReleaseSchedule;
 use App\Planning\Domain\ScheduledStep;
 use App\Shared\Domain\BusinessTime;
 
@@ -25,7 +26,9 @@ final readonly class ReleaseView
         public ?array $event,
         public bool $past,
         public array $steps,
-        private array $agenda = [],
+        private array $agenda,
+        private int $designs,
+        public bool $tight,
     ) {
     }
 
@@ -35,6 +38,11 @@ final readonly class ReleaseView
     public function agenda(): array
     {
         return $this->agenda;
+    }
+
+    public function designs(): int
+    {
+        return $this->designs;
     }
 
     /**
@@ -64,7 +72,7 @@ final readonly class ReleaseView
         $days = null === $event ? null : $day->daysOf($event);
 
         $past = $release->isPastOn($today, $days);
-        $scheduled = $release->scheduledSteps($days, $designs, $day->restDay);
+        $scheduled = $release->scheduledSteps($days, $designs, $day->restDay, $day->taken);
 
         return new self(
             (string) $release->id(),
@@ -74,6 +82,8 @@ final readonly class ReleaseView
             $past,
             array_map(static fn (ScheduledStep $step): array => self::stepOf($step, $today), $scheduled),
             $past ? [] : array_map(static fn (ScheduledStep $step): AgendaStep => AgendaStep::on($release->id(), $step, $today), $scheduled),
+            $designs,
+            !$past && null !== $event && ReleaseSchedule::noLongerFits($scheduled, $release->scheduledSteps($days, $designs, $day->restDay), $today),
         );
     }
 }

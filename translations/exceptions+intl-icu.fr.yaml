@@ -144,6 +144,10 @@ planning:
     restock_from_another_supplier: 'Ce réassort doit être commandé chez {supplier}.'
     restock_without_event: 'Choisissez l''événement pour lequel préparer ce réassort.'
     past_restock_target: 'Cet événement a déjà commencé : préparez le réassort pour un événement à venir.'
+    estimate_out_of_range: 'L''estimation doit être comprise entre une demi-journée et {max} jours.'
+    estimate_not_in_half_days: 'L''estimation doit être un nombre entier de jours ou de demi-journées.'
+    margin_out_of_range: 'La marge doit être comprise entre 0 et {max} %.'
+    commission_not_planned: 'Cette commande n''est pas au planning.'
     unknown_step: 'Étape inconnue « {step} ».'
 product:
     variant_sold_or_stocked: 'La variante « {variant} » a déjà été vendue ou stockée : archivez-la plutôt.'

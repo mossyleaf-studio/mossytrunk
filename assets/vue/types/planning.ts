@@ -24,6 +24,7 @@ export interface Release {
     day: string;
     event: { id: string; name: string } | null;
     past: boolean;
+    tight: boolean;
     steps: ScheduledStep[];
 }
 
@@ -53,7 +54,53 @@ export interface StepItem extends ScheduledStep {
     owner: ReleaseOwner;
 }
 
-export type AgendaItem = StepItem | RestockItem;
+export interface CommissionItem {
+    kind: 'commission';
+    id: string;
+    title: string;
+    customer: string;
+    plannedDays: number;
+    start: string;
+    end: string;
+    deliveryDay: string | null;
+    afterDelivery: boolean;
+    done: boolean;
+    state: StepState;
+}
+
+export type AgendaItem = StepItem | RestockItem | CommissionItem;
+
+export interface CommissionWork {
+    plan: {
+        days: number;
+        margin: number;
+        plannedDays: number;
+        startDay: string;
+        deliveryDay: string | null;
+        start: string;
+        end: string;
+        afterDelivery: boolean;
+        done: boolean;
+    } | null;
+    defaultMargin: number;
+    defaultStart: string;
+}
+
+export interface CommissionWorkPayload {
+    days: number;
+    margin: number;
+    startDay: string;
+    deliveryDay: string | null;
+}
+
+export interface CommissionWorkPreview {
+    plannedDays: number;
+    start: string;
+    end: string;
+    afterDelivery: boolean;
+    moved: (ReleaseOwner & { from: string; to: string })[];
+    tight: (ReleaseOwner & { event: string })[];
+}
 
 export interface PlanningEvent {
     id: string;
@@ -75,6 +122,7 @@ export interface Planning {
     waiting: AgendaItem[];
     releases: Release[];
     restocks: Restock[];
+    commissions: CommissionItem[];
 }
 
 export type DesignRelease = { release: Release; inherited: true } | { release: Release | null; inherited: false };
@@ -90,6 +138,7 @@ export interface PlanningSettings {
     steps: PlanningStepSetting[];
     readyDaysBefore: number;
     restDay: number | null;
+    commissionMargin: number;
 }
 
 export interface EventPreparation {

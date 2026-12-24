@@ -24,6 +24,8 @@ They are listed, added, edited and deleted on `/customers`; the commission form 
 | CM9 | A commission can be deleted while unpaid: a paid one has its payment undone first | `CommissionRemoval` | `CommissionTest`, `CommissionApiTest` |
 | CM10 | A commission is not an order: it touches no stock, product, discount, event, sales report or orders CSV export; its payment counts in the yearly Artiste-auteur declaration ([accounting.md](accounting.md) A9) and in the dashboard's results ([dashboard.md](dashboard.md) B9) | `Commission` context, no dependency on it | `PaidCommissionChangesNothingTest` |
 
+The work of a commission is planned on its page and comes before designs: see [planning.md](planning.md) R28 to R35.
+
 ## Documents
 
 | # | Rule | Where | Tests |

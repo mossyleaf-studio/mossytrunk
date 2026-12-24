@@ -29,6 +29,7 @@ const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 's
                 {{ t('planning.timeline.releaseOn', { day: formatDate(release.day) }) }}
                 <span v-if="release.event" class="release-timeline__event">· {{ release.event.name }}</span>
             </p>
+            <StatusBadge v-if="release.tight" tone="danger">{{ t('planning.timeline.tight') }}</StatusBadge>
             <div v-if="editable" class="release-timeline__actions">
                 <IconButton :icon="Pencil" :label="t('planning.timeline.edit', { day: formatDate(release.day) })" @click="emit('edit')" />
                 <ConfirmButton

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Planning\Presentation\Api;
 
+use App\Planning\Domain\CommissionEffort;
 use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\PlanningSettings;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -18,6 +19,7 @@ final readonly class PlanningSettingsPayload
         public array $steps = [],
         public int $readyDaysBefore = PlanningSettings::DEFAULT_READY_DAYS_BEFORE,
         public ?int $restDay = PlanningSettings::DEFAULT_REST_DAY,
+        public int $commissionMargin = CommissionEffort::DEFAULT_MARGIN,
     ) {
     }
 

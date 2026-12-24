@@ -38,7 +38,8 @@
         "perDesign": "· {total} day in all ({days} per design) | · {total} days in all ({days} per design)",
         "waiting": "· waiting (production, delivery…)",
         "cancelTitle": "Cancel the release of {day}?",
-        "keep": "Keep the release"
+        "keep": "Keep the release",
+        "tight": "No longer fits before the event"
     },
     "states": {
         "done": "Done",
@@ -141,5 +142,35 @@
         "tomorrow": "Tomorrow",
         "in": "in {n} d",
         "ago": "{n} d ago"
+    },
+    "commission": {
+        "tag": "Commission",
+        "heading": "Planning",
+        "none": "This work is not on the planning.",
+        "plan": "Plan the work",
+        "edit": "Edit the work",
+        "formTitle": "Work of the commission",
+        "estimate": "Estimated days",
+        "margin": "Margin (%)",
+        "start": "Start",
+        "delivery": "Delivery",
+        "estimated": "{n} day estimated | {n} days estimated",
+        "planned": "{n} day planned | {n} days planned",
+        "span": "Work: {dates}",
+        "deliveryOn": "Delivery on {day}",
+        "afterDelivery": "Ends after the delivery",
+        "changes": "What will change",
+        "nothingMoves": "No release moves.",
+        "moves": ": release moves from {from} to {to}",
+        "noLongerFits": "no longer fits before {event}",
+        "noBringForward": "Shortening, finishing or removing this work does not bring any release forward.",
+        "incomplete": "Give the days, the margin and the start.",
+        "save": "Save the work",
+        "done": "Work finished",
+        "remove": "Take off the planning",
+        "removeTitle": "Take this work off the planning?",
+        "removeMessage": "The commission is kept.",
+        "saved": "Work of “{title}” saved.",
+        "removed": "Work of “{title}” taken off the planning."
     }
 }
