@@ -51,8 +51,8 @@ Preconditions:
   - `verify sql "select label, amount_cents, shared_over_events from event_expense where label = 'Stand verify'"` returns `Stand verify|15000|2`.
   - `verify sql "select label, amount_cents from event_donation where label = 'Boîte à dons verify'"` returns `Boîte à dons verify|2500`.
   - `verify sql "select count(*) from \"order\" where checked_at is not null"` returns `1`, the order printed as `order checked`.
-  - `verify sql "select l.label, l.expected, l.counted, l.unexplained from stock_check_line l join stock_check c on c.id = l.check_id order by c.checked_at desc, l.label limit 1"` returns the printed `stock check` line with `unexplained` 1 (or 0 if that line was the one dismissed).
-  - `verify sql "select label, unexplained, dismissed_units from stock_check_line where dismissed_units > 0"` returns one row with `unexplained` 0 and `dismissed_units` above 0.
+  - `verify sql "select l.product_name, l.expected, l.counted, l.unexplained from stock_check_line l join stock_check c on c.id = l.check_id order by c.checked_at desc, l.product_name limit 1"` returns the printed `stock check` line with `unexplained` 1 (or 0 if that line was the one dismissed).
+  - `verify sql "select product_name, unexplained, dismissed_units from stock_check_line where dismissed_units > 0"` returns one row with `unexplained` 0 and `dismissed_units` above 0.
 
 ## Gotchas
 

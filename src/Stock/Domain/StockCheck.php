@@ -58,13 +58,14 @@ class StockCheck
         $counted = [];
         foreach ($counts as $count) {
             $key = $count->item->id()->toRfc4122();
-            $label = $count->item->product()->sellable($count->item->variant())->label();
+            $sellable = $count->item->product()->sellable($count->item->variant());
+            $label = $sellable->label();
             if (isset($counted[$key])) {
                 throw new CountedTwice($label);
             }
             $counted[$key] = $label;
             $correction = $count->item->correctTo($count->counted, $count->fallbackUnitCost, $checkedAt);
-            $this->lines->add(new StockCheckLine($this, $count->item, $label, $correction));
+            $this->lines->add(new StockCheckLine($this, $count->item, $sellable->productName, $correction));
         }
     }
 

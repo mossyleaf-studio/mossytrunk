@@ -6,10 +6,12 @@ namespace App\Product\Presentation\Api;
 
 use App\Product\Application\BatchUpdateProducts\ChannelPriceChange;
 use App\Product\Application\BatchUpdateProducts\ChannelPriceMode;
+use App\Shared\Domain\Limit;
 use App\Shared\Domain\Money;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
+#[Assert\Callback([self::class, 'requireAnAdjustmentInRange'])]
 final readonly class BatchChannelPricePayload
 {
     public const string CENTS = 'cents';
@@ -21,6 +23,7 @@ final readonly class BatchChannelPricePayload
         #[Assert\Choice(callback: [self::class, 'modes'], message: 'channelPrice.mode.invalid')]
         public string $mode = 'fixed',
         #[Assert\PositiveOrZero(message: 'channelPrice.negative')]
+        #[Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')]
         public ?int $price = null,
         #[Assert\Ulid(message: 'channel.invalid')]
         public ?string $sourceChannelId = null,
@@ -46,6 +49,13 @@ final readonly class BatchChannelPricePayload
         }
         if (ChannelPriceMode::Derived->value === $this->mode && $this->channelId === $this->sourceChannelId) {
             $context->buildViolation('channelPrice.sameSource')->atPath('sourceChannelId')->addViolation();
+        }
+    }
+
+    public static function requireAnAdjustmentInRange(self $price, ExecutionContextInterface $context): void
+    {
+        if (abs($price->adjustment) > (self::PERCENT === $price->adjustmentUnit ? Limit::PERCENT_ADJUSTMENT : Limit::AMOUNT)) {
+            $context->buildViolation('channelPrice.adjustment.outOfRange')->atPath('adjustment')->addViolation();
         }
     }
 

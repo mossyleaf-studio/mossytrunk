@@ -7,6 +7,7 @@ namespace App\Planning\Presentation\Api;
 use App\Planning\Domain\CommissionEffort;
 use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\PlanningSettings;
+use App\Shared\Domain\Limit;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class PlanningSettingsPayload
@@ -17,6 +18,7 @@ final readonly class PlanningSettingsPayload
     public function __construct(
         #[Assert\Valid]
         public array $steps = [],
+        #[Assert\LessThanOrEqual(Limit::DAYS, message: 'count.tooLarge')]
         public int $readyDaysBefore = PlanningSettings::DEFAULT_READY_DAYS_BEFORE,
         public ?int $restDay = PlanningSettings::DEFAULT_REST_DAY,
         public int $commissionMargin = CommissionEffort::DEFAULT_MARGIN,

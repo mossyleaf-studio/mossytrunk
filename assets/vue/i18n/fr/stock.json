@@ -26,7 +26,8 @@
         "searchLabel": "Rechercher un article",
         "soldOnly": "Seulement les articles vendus à l'événement (et les fournitures)",
         "counted": "{count} article compté | {count} articles comptés",
-        "saved": "Inventaire enregistré : {count} article compté. | Inventaire enregistré : {count} articles comptés."
+        "saved": "Inventaire enregistré : {count} article compté. | Inventaire enregistré : {count} articles comptés.",
+        "refusedLine": "{label} : {message}"
     },
     "count": {
         "empty": "Aucun article.",

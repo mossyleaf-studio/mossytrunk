@@ -11,7 +11,7 @@ has its **prices** and its **orders**. They are managed on their own page, **Can
 | `main` | The **main channel**, one per workspace: its prices are the products' **selling prices** |
 
 Model: `src/Sales/Domain/` — `SalesChannel`, `ChannelKind`, `PriceAdjustment`; `Product\Domain\ChannelPrice` (a product's
-own price on a channel, kept by the channel's id; its foreign key is declared in `DeclaredForeignKeys`); `Order::$channel`.
+own price on a channel, kept by the channel's id; its foreign key is declared in `DeclaredForeignKeys`); `Order::$channelId`.
 
 ## Rules
 
@@ -28,6 +28,8 @@ own price on a channel, kept by the channel's id; its foreign key is declared in
 | C9 | A product's price can be set **on one channel and one format at a time** (an amount, or « Suivre le prix » of the main channel again); on the main channel it reprices the product today (P17) | `SetChannelPriceHandler` → `ChannelPricing::assign()` | `SalesChannelApiTest` |
 | C10 | A channel **offers supplies** (only supplies): those are the supplies its orders can use (O17). Deleting the supply or the channel forgets the offer | `SalesChannel::offerSupplies()` (`NotASupply`), `offers()` | `OrderSuppliesTest`, `OrderApiTest` |
 | C11 | A channel has **costs per order** (taxes, commissions, packaging fees): a label (at most 100 characters, `CostLabel`, also the label of a fee reported by a service) and a fixed amount in cents or a percentage of the order total in basis points (at most 10000, i.e. 100 %), never negative. They are charged on its orders as a snapshot (O18) | `SalesChannel::addCost()`, `reviseCost()`, `removeCost()`, `ChannelCost::rate()`, `Rate` | `ChannelCostTest`, `RateTest`, `SalesChannelApiTest` |
+
+Channel prices, price adjustments and channel costs have a largest value: [orders.md](orders.md) O26.
 
 ## Use cases & API
 

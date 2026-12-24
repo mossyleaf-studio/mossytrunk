@@ -165,7 +165,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
                         <BaseMoneyField v-model="form.discount" :currency="form.currency" class="control--short" />
                     </FormField>
                     <template v-else>
-                        <FormField :label="t('purchasing.form.paid')" :error="errors.paid ?? (paidTooHigh ? t('purchasing.form.paidTooHigh') : undefined)" :hint="t('purchasing.form.paidHint')">
+                        <FormField :label="t('purchasing.form.paid')" :error="errors.paid ?? errors.discount ?? (paidTooHigh ? t('purchasing.form.paidTooHigh') : undefined)" :hint="t('purchasing.form.paidHint')">
                             <BaseMoneyField v-model="paid" :currency="form.currency" class="control--short" />
                         </FormField>
                         <p class="supplier-order-form__deduced">{{ t('purchasing.form.discountFromPaid') }} <MoneyAmount :cents="discount" :currency="form.currency" /></p>

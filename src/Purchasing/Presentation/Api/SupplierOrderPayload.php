@@ -9,6 +9,7 @@ use App\Purchasing\Application\SupplierOrderDraft;
 use App\Purchasing\Domain\Currency;
 use App\Purchasing\Domain\ExchangeRate;
 use App\Shared\Domain\BusinessTime;
+use App\Shared\Domain\Limit;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -28,8 +29,10 @@ final readonly class SupplierOrderPayload
         #[Assert\Valid]
         public array $lines = [],
         #[Assert\PositiveOrZero(message: 'supplierOrder.discount.negative')]
+        #[Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')]
         public int $discount = 0,
         #[Assert\PositiveOrZero(message: 'supplierOrder.deliveryFees.negative')]
+        #[Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')]
         public int $deliveryFees = 0,
         #[Assert\Length(max: 100)]
         public ?string $supplierReference = null,
@@ -38,6 +41,7 @@ final readonly class SupplierOrderPayload
         #[Assert\Choice(choices: ['EUR', 'USD'], message: 'supplierOrder.currency.invalid')]
         public string $currency = 'EUR',
         #[Assert\Positive(message: 'supplierOrder.exchangeRate.positive')]
+        #[Assert\LessThanOrEqual(Limit::EXCHANGE_RATE, message: 'supplierOrder.exchangeRate.tooLarge')]
         public float $exchangeRate = 1.0,
         #[Assert\Ulid(message: 'restock.invalid')]
         public ?string $restockId = null,

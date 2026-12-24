@@ -1,3 +1,5 @@
+amount:
+    out_of_range: 'Un montant ou une quantité dépasse la valeur maximale : rien n’a été enregistré.'
 accounting:
     period_ends_before_start: 'La fin de la période doit suivre son début.'
     period_not_over: 'La période {period} n''est pas terminée : elle ne peut pas encore être déclarée.'

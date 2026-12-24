@@ -13,6 +13,7 @@ interface CategoryChanges {
     variants: string[];
     prefixesNames: boolean;
     archivedVariants: string[];
+    usualPrices: Record<string, number>;
 }
 
 export function useCategories() {
@@ -28,7 +29,7 @@ export function useCategories() {
         return category;
     }
 
-    const update = (id: string, { name, color, code, variants, prefixesNames, archivedVariants }: CategoryChanges) => api.put(`/api/categories/${id}`, { name, color, code, variants, prefixesNames, archivedVariants }).then(load);
+    const update = (id: string, { name, color, code, variants, prefixesNames, archivedVariants, usualPrices }: CategoryChanges) => api.put(`/api/categories/${id}`, { name, color, code, variants, prefixesNames, archivedVariants, usualPrices }).then(load);
     const archive = (id: string) => api.put(`/api/categories/${id}/archive`).then(load);
     const restore = (id: string) => api.del(`/api/categories/${id}/archive`).then(load);
     const remove = (id: string) => api.del(`/api/categories/${id}`).then(load);

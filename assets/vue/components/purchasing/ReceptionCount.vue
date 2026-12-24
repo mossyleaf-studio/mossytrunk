@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { TriangleAlert } from '@lucide/vue';
+import { useI18n } from 'vue-i18n';
+import BaseButton from '../ui/BaseButton.vue';
+import BaseNumberField from '../ui/BaseNumberField.vue';
+import StatusBadge from '../ui/StatusBadge.vue';
+
+const props = defineProps<{ ordered: number }>();
+const emit = defineEmits<{ conform: []; next: [] }>();
+const count = defineModel<number | null>({ required: true });
+const { t } = useI18n();
+
+const delta = computed(() => (count.value === null || count.value === undefined ? null : count.value - props.ordered));
+const gap = computed(() => delta.value ?? 0);
+</script>
+
+<template>
+    <div class="reception-count">
+        <BaseButton variant="secondary" @click="emit('conform')">{{ t('purchasing.reception.allArrived', { count: ordered }) }}</BaseButton>
+        <span class="reception-count__or">{{ t('purchasing.reception.or') }}</span>
+        <label class="reception-count__received">
+            <span>{{ t('purchasing.reception.receivedQuantity') }}</span>
+            <BaseNumberField v-model="count" :min="0" :label="t('purchasing.reception.receivedQuantity')" @keydown.enter.prevent="emit('next')" />
+        </label>
+        <StatusBadge v-if="gap > 0" tone="warning" :icon="TriangleAlert" class="reception-count__verdict">{{ t('purchasing.reception.more', { count: gap }) }}</StatusBadge>
+        <StatusBadge v-else-if="gap < 0" tone="danger" class="reception-count__verdict">{{ t('purchasing.reception.less', { count: -gap }) }}</StatusBadge>
+        <StatusBadge v-else-if="delta === 0" tone="success" class="reception-count__verdict">{{ t('purchasing.reception.conform') }}</StatusBadge>
+    </div>
+</template>
+
+<style scoped>
+.reception-count { display: flex; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-4); border-radius: var(--radius); background: var(--color-bg); }
+.reception-count__or { padding-bottom: var(--space-2); color: var(--color-muted); }
+.reception-count__received { display: flex; flex-direction: column; gap: var(--space-1); width: 9rem; font-size: var(--font-size-md); }
+.reception-count__verdict { margin-bottom: var(--space-2); }
+</style>

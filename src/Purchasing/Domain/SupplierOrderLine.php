@@ -12,6 +12,7 @@ use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OptionalText;
 use App\Shared\Domain\SellableItem;
+use App\Shared\Domain\VariantLabel;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -34,7 +35,7 @@ class SupplierOrderLine
     private ItemKey $itemKey;
 
     #[ORM\Column(length: 255)]
-    private string $label;
+    private string $productName;
 
     #[ORM\Column]
     private int $orderedQuantity;
@@ -73,7 +74,7 @@ class SupplierOrderLine
         $this->id = new Ulid();
         $this->order = $order;
         $this->itemKey = new ItemKey($purchased->productId, $purchased->item->variant);
-        $this->label = $purchased->item->label();
+        $this->productName = $purchased->item->productName;
         $this->orderedQuantity = $purchased->quantity;
         $this->totalPrice = $purchased->totalPrice;
         $this->discountShare = Money::zero();
@@ -96,7 +97,7 @@ class SupplierOrderLine
     public function receive(int $quantity): void
     {
         if ($quantity < 0) {
-            throw new NegativeReceivedQuantity($this->label);
+            throw new NegativeReceivedQuantity($this->label());
         }
 
         $this->receivedQuantity = $quantity;
@@ -112,7 +113,7 @@ class SupplierOrderLine
     public function moveTo(ItemKey $to, SellableItem $item): void
     {
         $this->itemKey = $to;
-        $this->label = $item->label();
+        $this->productName = $item->productName;
     }
 
     public function copyInto(SupplierOrder $order, int $position): self
@@ -162,7 +163,7 @@ class SupplierOrderLine
 
     public function label(): string
     {
-        return $this->label;
+        return VariantLabel::display($this->productName, $this->itemKey->variant);
     }
 
     public function orderedQuantity(): int

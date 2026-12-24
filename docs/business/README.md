@@ -78,7 +78,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 
 - **Workspaces**: every product, category, event, order and discount belongs to one workspace; users only ever see and change the data of their own workspace, and uniqueness rules apply within a workspace (see [accounts.md](accounts.md)).
 - **Money** is integer cents (`Shared\Domain\Money`); a decimal amount typed or read in euros becomes cents through `Money::fromDecimal`, which parses its digits and rounds half a cent up, never through a float; the API exchanges cents; the UI shows `12,50 €`.
-- **Dates**: business time zone is Europe/Paris (`DateRange::TIMEZONE`). Events are whole days; orders are stored with their time zone.
+- **Dates**: business time zone is Europe/Paris (`BusinessTime::ZONE`). Events are whole days; orders are stored with their time zone.
 - **Identifiers**: ULIDs everywhere (`symfony/uid`, stored as PostgreSQL `uuid`).
 - **Business rule violations** throw `Shared\Domain\Exception\DomainException` subclasses (one class per violation, under `<Context>/Domain/Exception/`) with French user-facing messages, returned as HTTP 422 (`404` for `NotFound`).
 - **Unique constraints** are the backstop of every uniqueness rule: a check-then-insert race that reaches one is answered 409 with the translated `conflict.<constraint name>` message of `translations/exceptions+intl-icu.*.yaml` (`conflict.generic` when none), never the database text; the request is rolled back. A new unique constraint ships with its message (`make rules`).
