@@ -87,7 +87,9 @@ def run(step):
     log = Path("var/check", name + ".log")
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(result.stdout)
-    report = "%-10s %s %3ds" % (name, "ok    " if passed else "FAILED", time.monotonic() - started)
+    stopped = "\nstopped: " in result.stdout
+    verdict = "FAILED" if not passed else "stopped" if stopped else "ok    "
+    report = "%-10s %s %3ds" % (name, verdict, time.monotonic() - started)
     print(report if passed else "%s  %s  (whole output: %s)\n%s" % (report, shlex.join(command)[:300], log, "\n".join(result.stdout.splitlines()[-80:])), flush=True)
     return passed
 

@@ -42,7 +42,7 @@ After a fix, `make check BASE=<commit>` looks only at what changed since that co
 - the promises of the `verify-mossytrunk-invariants` skill, when the stock, order, purchase or discount code they cover, a migration, a lock or a transaction changed;
 - the audit, when a lock file changed.
 
-A failure stops only the steps that need its result, so one run names everything to fix: each step prints one line, a failed one adds its last 80 lines, and the whole output of each is in `var/check/<step>.log`. `BASE=<commit>` compares with another commit than `origin/main`. Run `make check` until it is green first: it finds a broken house rule, type or test in ten to forty seconds, the gate in minutes.
+A failure stops the steps that need its result and the journeys not replayed yet (by far the longest step: it says `stopped`, and the next gate replays them); the others finish, so one run names everything else to fix. A second gate started in the same checkout waits for the first to end. Each step prints one line, a failed one adds its last 80 lines, and the whole output of each is in `var/check/<step>.log`. `BASE=<commit>` compares with another commit than `origin/main`. Run `make check` until it is green first: it finds a broken house rule, type or test in ten to forty seconds, the gate in minutes.
 
 ## No warnings
 
