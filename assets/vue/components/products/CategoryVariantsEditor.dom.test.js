@@ -97,6 +97,7 @@ describe('CategoryVariantsEditor', () => {
         await type(input, 'Jour');
 
         expect(editor.value.commit()).toBe(false);
+        await nextTick();
         expect(input.value).toBe('Jour');
         expect(variants.value).toEqual(['Nuit']);
     });
