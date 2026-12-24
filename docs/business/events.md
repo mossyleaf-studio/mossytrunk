@@ -18,7 +18,7 @@ Model: `src/Event/Domain/Event.php`, `Expense.php`, `Donation.php`, `ExpenseSpre
 |---|---|---|---|
 | E1 | Name and location are required | `Event::describe()` | `EventTest` |
 | E2 | End date ≥ start date | `DateRange::fromDates()` | `DateRangeTest` |
-| E3 | A moment belongs to an event when its **Paris local date** is within the period (both ends included) | `DateRange::covers()`, `Event::covers()`, `EventRepository::findCovering()` | `DateRangeTest`, `EventUseCasesTest` |
+| E3 | A moment belongs to an event when its **Paris local date** is within the period (both ends included) | `DateRange::covers()`, `EventRepository::findCovering()` | `DateRangeTest`, `EventUseCasesTest` |
 | E4 | **Events of a workspace never overlap** (other workspaces may have events on the same days). Guarantees an order date maps to at most one event (needed to link imported sales to the day's market) | `EventScheduler::schedule()` and `reschedule()`, used by `ScheduleEventHandler`/`UpdateEventHandler` | `EventUseCasesTest` |
 | E5 | Rescheduling must keep every existing order of the event inside the new period | `UpdateEventHandler` (see [orders](orders.md)) | `OrderUseCasesTest` |
 | E6 | Expense label required, amount > 0 — on creation and when revised; expenses can be edited and removed | `Event::addExpense()`, `Event::reviseExpense()`, `Expense::revise()`, `Event::removeExpense()` | `EventTest`, `EventUseCasesTest` |

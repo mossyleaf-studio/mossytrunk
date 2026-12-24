@@ -30,6 +30,7 @@ use App\Stock\Application\Restock\RestockHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class VariantCombinationsUseCasesTest extends KernelTestCase
@@ -58,6 +59,35 @@ final class VariantCombinationsUseCasesTest extends KernelTestCase
         self::assertSame(['15x15 · vert' => 4], array_filter($this->stock($forest)));
         self::assertSame(['Print Forêt — 15x15 · vert'], array_column(self::getContainer()->get(GetOrderHandler::class)($order)->lines, 'label'));
         self::assertSame(['15x15', '8x8'], array_column(self::getContainer()->get(ListCategoriesHandler::class)(), 'variants', 'name')['Print'], 'a typed variant is not added to the category');
+    }
+
+    public function testAVariantRetypedInAnotherCaseKeepsItsStockAsOneItem(): void
+    {
+        $forest = self::createProduct('Forêt', 1_500, 300, ['15x15 · vert'], $this->print);
+        self::getContainer()->get(RestockHandler::class)(new Restock($forest, '15x15 · vert', 5, 1_500));
+        $order = $this->order($forest, '15x15 · vert');
+        $this->clear();
+
+        $this->update($forest, ['15x15 · Vert']);
+        $this->order($forest, '15x15 · Vert');
+        $this->clear();
+
+        self::assertSame(['15x15 · Vert' => 3], array_filter($this->stock($forest)));
+        self::assertSame(['Print Forêt — 15x15 · Vert'], array_column(self::getContainer()->get(GetOrderHandler::class)($order)->lines, 'label'));
+    }
+
+    public function testAVariantSwappedForItsOtherCaseInABatchEditKeepsItsStockAsOneItem(): void
+    {
+        $forest = self::createProduct('Forêt', 1_500, 300, ['15x15 · vert'], $this->print);
+        self::getContainer()->get(RestockHandler::class)(new Restock($forest, '15x15 · vert', 5, 1_500));
+        $this->clear();
+
+        self::getContainer()->get(BatchUpdateProductsHandler::class)(new BatchUpdateProducts([$forest], addVariants: ['Vert'], removeVariants: ['vert']));
+
+        self::assertSame(
+            [['variant' => '15x15 · Vert', 'on_hand' => 5]],
+            self::getContainer()->get(Connection::class)->fetchAllAssociative('SELECT variant, on_hand FROM stock_item'),
+        );
     }
 
     public function testAProductWithoutVariantMovesToItsFirstOne(): void

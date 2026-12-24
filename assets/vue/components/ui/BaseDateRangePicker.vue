@@ -22,8 +22,10 @@ import {
     DateRangePickerTrigger,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { useDateSegmentAria } from '../../composables/useDateSegmentAria.ts';
 
 const { t } = useI18n();
+const segmentAria = useDateSegmentAria();
 
 defineProps({
     invalid: { type: Boolean, default: false },
@@ -47,12 +49,12 @@ const range = computed({
         <DateRangePickerField v-slot="{ segments }" class="control date-picker__field" :data-invalid="invalid || undefined">
             <template v-for="item in segments.start" :key="`start-${item.part}`">
                 <DateRangePickerInput v-if="item.part === 'literal'" :part="item.part" type="start" class="date-picker__literal">{{ item.value }}</DateRangePickerInput>
-                <DateRangePickerInput v-else :part="item.part" type="start" class="date-picker__segment">{{ item.value }}</DateRangePickerInput>
+                <DateRangePickerInput v-else v-bind="segmentAria(item)" :part="item.part" type="start" class="date-picker__segment">{{ item.value }}</DateRangePickerInput>
             </template>
             <span class="date-picker__literal" aria-hidden="true">→</span>
             <template v-for="item in segments.end" :key="`end-${item.part}`">
                 <DateRangePickerInput v-if="item.part === 'literal'" :part="item.part" type="end" class="date-picker__literal">{{ item.value }}</DateRangePickerInput>
-                <DateRangePickerInput v-else :part="item.part" type="end" class="date-picker__segment">{{ item.value }}</DateRangePickerInput>
+                <DateRangePickerInput v-else v-bind="segmentAria(item)" :part="item.part" type="end" class="date-picker__segment">{{ item.value }}</DateRangePickerInput>
             </template>
             <DateRangePickerTrigger class="date-picker__trigger" :aria-label="t('ui.datePicker.open')">
                 <CalendarDays size="1rem" aria-hidden="true" />

@@ -1,8 +1,10 @@
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -86,10 +88,21 @@ class GateTest(unittest.TestCase):
 
     def test_changed_front_code_is_typed_tested_and_built(self):
         commands = self.commands("assets/vue/a.ts", "assets/styles/a.css")
-        self.assertEqual(["rules", "typecheck", "vitest", "assets"], list(commands))
+        self.assertEqual(["rules", "typecheck", "vitest", "e2e"], list(commands))
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.js", commands["e2e"][-1])
         self.assertEqual(["related", "--run", "assets/vue/a.ts"], commands["vitest"][-3:])
         self.assertIn("audit", self.commands("package-lock.json"))
-        self.assertNotIn("assets", self.commands("assets/vue/a.ts", "e2e/tests/orders.spec.js"))
+        self.assertIn("assets", self.commands("webpack.config.js"))
+        self.assertNotIn("e2e", self.commands("webpack.config.js"))
+
+    def test_the_layout_spec_runs_once_beside_the_changed_specs_when_the_front_or_the_check_changed(self):
+        def specs(*changed):
+            return self.commands(*changed)["e2e"][-1]
+
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/orders.spec.js tests/layout.spec.js", specs("assets/vue/a.ts", "e2e/tests/orders.spec.js"))
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.js tests/layout-measure.spec.js", specs("assets/vue/a.ts", "e2e/tests/layout.spec.js"))
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.js tests/layout-measure.spec.js", specs("e2e/tests/support/measure.js"))
+        self.assertNotIn("e2e", self.commands("e2e/tests/support/api.js"))
 
     def test_only_the_changed_specs_and_journeys_run(self):
         commands = self.commands("e2e/tests/orders.spec.js", "e2e/tests/stock.spec.js", "e2e/tests/support/api.js", STEPS + "orders.mjs", STEPS + "tour.mjs")
@@ -101,6 +114,24 @@ class GateTest(unittest.TestCase):
         for path in ("src/Stock/Domain/StockItem.php", "migrations/Version1.php", "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php"):
             self.assertIn("invariants", self.commands(path))
         self.assertNotIn("invariants", self.commands("src/Design/Domain/Design.php", "tests/Unit/Stock/Domain/StockItemTest.php"))
+
+    def test_the_invariants_run_when_a_variant_or_format_edit_changed(self):
+        for path in (
+            "src/Product/Application/Variants/SoldVariants.php",
+            "src/Product/Application/UpdateCategory/UpdateCategoryHandler.php",
+            "src/Product/Application/UpdateProduct/UpdateProductHandler.php",
+            "src/Product/Application/BatchUpdateProducts/ProductBatchPatch.php",
+            "src/Product/Domain/FormatPrices.php",
+            "src/Product/Application/OfferedVariants.php",
+            "src/Product/Application/CategoryFormats.php",
+            "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php",
+            "src/Shared/Domain/VariantLabel.php",
+            "src/Design/Application/AddDesignVariant/AddDesignVariantHandler.php",
+            "src/Design/Application/RenameDesignVariant/RenameDesignVariantHandler.php",
+            "src/Design/Application/RemoveDesignVariant/RemoveDesignVariantHandler.php",
+        ):
+            self.assertIn("invariants", self.commands(path), path)
+        self.assertNotIn("invariants", self.commands("src/Product/Application/ListProducts/ListProductsHandler.php", "src/Design/Domain/Design.php"))
 
     def test_the_crap_limits_are_read_for_the_changed_classes_only(self):
         report = "\n".join((
@@ -186,6 +217,73 @@ class VerifyTest(unittest.TestCase):
     def test_a_database_container_kept_from_another_worktree_does_not_block_the_one_serving_yours(self):
         code, error, _ = self.verify("sql", "select 1", OWNER=str(self.root), CODE_OWNER=str(VERIFY.parents[3]))
         self.assertEqual((0, ""), (code, error))
+
+
+CHECK_SH = Path(__file__).parents[1] / ".claude/skills/verify-mossytrunk-invariants/check.sh"
+
+FAKE_DOCKER = """#!/bin/sh
+echo "$COMPOSE_PROJECT_NAME $*" >> "$CALLS"
+case "$*" in *" run "*)
+  trap 'exit 0' INT TERM HUP
+  while [ -e "$HOLD" ]; do sleep 0.05; done ;;
+esac
+"""
+
+
+class InvariantsStackTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        (self.root / "docker").write_text(FAKE_DOCKER)
+        (self.root / "docker").chmod(0o755)
+        self.hold = self.root / "hold"
+        self.hold.touch()
+
+    def start(self, calls):
+        env = dict(os.environ, PATH="%s:%s" % (self.root, os.environ["PATH"]), CALLS=str(self.root / calls), HOLD=str(self.hold))
+        process = subprocess.Popen(
+            ["sh", str(CHECK_SH)],
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
+        )
+        self.addCleanup(process.wait)
+        self.addCleanup(self.hold.unlink, missing_ok=True)
+        deadline = time.monotonic() + 10
+        while " run " not in self.read(calls):
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.02)
+        return process
+
+    def read(self, calls):
+        path = self.root / calls
+        return path.read_text() if path.exists() else ""
+
+    def projects(self, calls):
+        return {line.split()[0] for line in self.read(calls).splitlines() if " compose " in line}
+
+    def test_two_runs_at_once_each_have_their_own_stack_and_remove_all_of_it(self):
+        runs = {calls: self.start(calls) for calls in ("first", "second")}
+        self.hold.unlink()
+        for calls, process in runs.items():
+            self.assertEqual(0, process.wait(10))
+            self.assertIn("down --volumes --remove-orphans", self.read(calls).splitlines()[-1])
+        self.assertEqual(1, len(self.projects("first")))
+        self.assertTrue(self.projects("first").isdisjoint(self.projects("second")))
+
+    def test_an_interrupted_run_removes_its_stack_and_starts_nothing_else(self):
+        for sent in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sent.name):
+                self.hold.touch()
+                process = self.start(sent.name)
+                os.killpg(process.pid, sent)
+                self.assertNotEqual(0, process.wait(10))
+                calls = self.read(sent.name)
+                self.assertEqual(1, calls.count(" run "))
+                self.assertIn(" down ", calls.splitlines()[-1])
 
 
 if __name__ == "__main__":

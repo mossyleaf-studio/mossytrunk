@@ -9,7 +9,9 @@
         "calendar": "Calendrier",
         "clear": "Effacer la date",
         "previousMonth": "Mois précédent",
-        "nextMonth": "Mois suivant"
+        "nextMonth": "Mois suivant",
+        "empty": "Vide",
+        "part": { "day": "jour", "month": "mois", "year": "année", "hour": "heure", "minute": "minute" }
     },
     "confirm": {
         "title": "{action} ?"

@@ -63,6 +63,16 @@ final class Database
     }
 
     /**
+     * @return list<string>
+     */
+    public function rows(): array
+    {
+        $select = implode(' UNION ALL ', array_map(static fn (string $table): string => "SELECT '{$table} ' || to_jsonb(t)::text FROM public.\"{$table}\" t", $this->tables));
+
+        return $this->pdo->query($select)->fetchAll(\PDO::FETCH_COLUMN);
+    }
+
+    /**
      * @param list<string> $expected
      * @param list<string> $got
      *
@@ -109,16 +119,6 @@ final class Database
         }
 
         return $byId;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function rows(): array
-    {
-        $select = implode(' UNION ALL ', array_map(static fn (string $table): string => "SELECT '{$table} ' || to_jsonb(t)::text FROM public.\"{$table}\" t", $this->tables));
-
-        return $this->pdo->query($select)->fetchAll(\PDO::FETCH_COLUMN);
     }
 
     private static function volatile(): string

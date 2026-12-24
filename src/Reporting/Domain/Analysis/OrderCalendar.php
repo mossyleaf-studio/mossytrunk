@@ -37,14 +37,6 @@ final readonly class OrderCalendar
         return new self($days, $events, $eventOrders);
     }
 
-    /**
-     * @return list<SellingDay>
-     */
-    public function days(): array
-    {
-        return $this->days;
-    }
-
     public function orders(): int
     {
         return $this->sum(static fn (): bool => true);

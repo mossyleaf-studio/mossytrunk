@@ -27,9 +27,6 @@ services:
     App\Reference\Application\ReferenceBook:
         arguments: [!tagged_iterator app.referenced_items]
 
-    App\Reference\Application\ReferenceGenerator:
-        tags: [{ name: kernel.reset, method: reset }]
-
     App\Integration\Infrastructure\Connector\SumUp\SumUpGateway: '@App\Integration\Infrastructure\Connector\SumUp\SumUpApiGateway'
     App\Integration\Infrastructure\Connector\Etsy\EtsyOAuthGateway: '@App\Integration\Infrastructure\Connector\Etsy\EtsyOAuth'
     App\Integration\Infrastructure\Connector\Etsy\EtsyShopGateway: '@App\Integration\Infrastructure\Connector\Etsy\EtsyShopApi'

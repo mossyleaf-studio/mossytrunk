@@ -6,6 +6,9 @@
     },
     "testFrameworkOptions": "--exclude-group=timing",
     "staticAnalysisTool": "phpstan",
+    "phpStan": {
+        "configDir": "bin/mutation-phpstan"
+    },
     "timeout": 120,
     "mutators": {
         "@default": true

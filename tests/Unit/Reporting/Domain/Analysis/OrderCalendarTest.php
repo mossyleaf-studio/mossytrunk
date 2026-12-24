@@ -15,7 +15,7 @@ final class OrderCalendarTest extends TestCase
     public function testBoundsAreInclusiveAndADaySplitBetweenAnEventAndOffEventCountsBoth(): void
     {
         $calendar = OrderCalendar::of([
-            ...Scenario::calendar()->days(),
+            ...Scenario::days(),
             new SellingDay('2026-09-26', 3, null),
         ]);
 
@@ -29,7 +29,7 @@ final class OrderCalendarTest extends TestCase
 
     public function testEventsComeOldestFirstWithTheBusiestOne(): void
     {
-        $calendar = OrderCalendar::of(array_reverse(Scenario::calendar()->days()));
+        $calendar = OrderCalendar::of(array_reverse(Scenario::days()));
 
         self::assertSame(['Expo', 'Marché'], array_map(static fn (SoldEvent $event): string => $event->name, $calendar->events()));
         self::assertSame([160, 40], array_map($calendar->ordersAt(...), $calendar->events()));

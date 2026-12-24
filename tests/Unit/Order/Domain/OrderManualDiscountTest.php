@@ -26,6 +26,7 @@ use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Money;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\Recorded;
 use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
@@ -104,8 +105,8 @@ final class OrderManualDiscountTest extends TestCase
 
         $order->discounts()->grant($this->manual('Cadeau', DiscountAction::percentOff(10_000))->grantOn(...));
 
-        self::assertSame([800, 798], array_map(static fn (OrderLine $line): int => $line->discount()->amount(), $order->lines()));
-        self::assertSame([0, 0], array_map(static fn (OrderLine $line): int => $line->total()->subtract($line->discount())->amount(), $order->lines()));
+        self::assertSame([800, 798], array_map(static fn (OrderLine $line): int => Recorded::discountOf($line)->amount(), $order->lines()));
+        self::assertSame([0, 0], array_map(static fn (OrderLine $line): int => $line->total()->subtract(Recorded::discountOf($line))->amount(), $order->lines()));
         self::assertSame(['2 stickers offerts' => 800, 'Cadeau' => 798], $this->amounts($order));
         self::assertSame(1_598, $order->figures()->discountTotal()->amount());
         self::assertSame(0, $order->figures()->total()->amount());
@@ -119,7 +120,7 @@ final class OrderManualDiscountTest extends TestCase
 
         $order->discounts()->grant($this->manual('Moitié', DiscountAction::percentOff(5_000))->grantOn(...));
 
-        self::assertSame([800, 399], array_map(static fn (OrderLine $line): int => $line->discount()->amount(), $order->lines()));
+        self::assertSame([800, 399], array_map(static fn (OrderLine $line): int => Recorded::discountOf($line)->amount(), $order->lines()));
         self::assertSame(1_199, $order->figures()->discountTotal()->amount());
     }
 

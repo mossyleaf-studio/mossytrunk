@@ -9,6 +9,7 @@ use App\Identity\Domain\Exception\EmailAlreadyUsed;
 use App\Identity\Domain\Exception\EmptyWorkspaceName;
 use App\Identity\Domain\User;
 use App\Identity\Domain\Workspace;
+use App\Tests\Support\Recorded;
 use App\Tests\Support\TestMoment;
 use PHPUnit\Framework\TestCase;
 
@@ -17,11 +18,11 @@ final class UserTest extends TestCase
     public function testFollowsItsMossyleafAccount(): void
     {
         $user = User::join('account', Email::of('louis@example.com'), Workspace::create('Atelier', TestMoment::get()), TestMoment::get());
-        self::assertSame('account', $user->accountId());
+        self::assertSame('account', Recorded::accountIdOf($user));
 
         $user->changeEmail(Email::of(' Lou@Example.com '));
 
-        self::assertSame(['account', 'lou@example.com'], [$user->accountId(), $user->email()]);
+        self::assertSame(['account', 'lou@example.com'], [Recorded::accountIdOf($user), $user->email()]);
     }
 
     public function testAnUnverifiedEmailCanBeReleasedAndAVerifiedOneCannot(): void

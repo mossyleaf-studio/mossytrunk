@@ -22,6 +22,7 @@ use App\Shared\Domain\Reference;
 use App\Shared\Domain\SellableItem;
 use App\Stock\Domain\LotRevision;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\Recorded;
 use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
@@ -124,11 +125,11 @@ final class OrderRefundedTest extends TestCase
         $order->changeReference(Reference::of('CMD-9'));
         $order->lifecycle()->check(new \DateTimeImmutable('2026-07-12'));
 
-        self::assertSame(['Rendu au stand', 'CMD-9', true, $total], [$order->note(), $order->reference(), null !== $order->lifecycle()->checkedAt(), $order->figures()->total()->amount()]);
+        self::assertSame(['Rendu au stand', 'CMD-9', true, $total], [$order->note(), $order->reference(), null !== Recorded::checkedAtOf($order->lifecycle()), $order->figures()->total()->amount()]);
 
         $order->lifecycle()->uncheck();
 
-        self::assertNull($order->lifecycle()->checkedAt());
+        self::assertNull(Recorded::checkedAtOf($order->lifecycle()));
     }
 
     public function testARefundedOrderStillRecalculatesItsChargesAndCoversItsDiscounts(): void

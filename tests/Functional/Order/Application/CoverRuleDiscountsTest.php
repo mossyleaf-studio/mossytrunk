@@ -22,6 +22,7 @@ use App\Shared\Domain\Money;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DiscountRules;
+use App\Tests\Support\Recorded;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -193,6 +194,6 @@ final class CoverRuleDiscountsTest extends KernelTestCase
         $lines = self::getContainer()->get(OrderRepository::class)->get($this->orderId)->lines();
         usort($lines, static fn ($a, $b): int => $a->productName() <=> $b->productName());
 
-        return array_map(static fn ($line): int => $line->discount()->amount(), $lines);
+        return array_map(static fn ($line): int => Recorded::discountOf($line)->amount(), $lines);
     }
 }

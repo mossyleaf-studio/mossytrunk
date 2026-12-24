@@ -29,7 +29,7 @@ const percent = (part: number, whole: number) => {
         </template>
         <template #default="{ rows }">
             <tr v-for="category in rows" :key="category.id">
-                <td>{{ category.name }}</td>
+                <td><span class="sales-by-category__name">{{ category.name }}</span></td>
                 <td class="data-table__cell--number">{{ n(category.units) }}</td>
                 <td class="data-table__cell--number"><MoneyAmount :cents="category.revenue" /></td>
                 <td class="data-table__cell--number">{{ percent(category.revenue, totals.revenue) }}</td>
@@ -53,5 +53,6 @@ const percent = (part: number, whole: number) => {
 </template>
 
 <style scoped>
+.sales-by-category__name { display: block; min-width: 10rem; overflow-wrap: anywhere; }
 .sales-by-category__total { font-weight: 600; }
 </style>

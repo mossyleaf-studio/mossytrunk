@@ -12,6 +12,8 @@ LOCKS = ("composer.lock", "package-lock.json")
 ASSETS = ("assets/", "webpack.config.js", "package.json", "package-lock.json")
 STOP = Path("var/check/stop")
 JOURNEYS = ".claude/skills/verify-mossytrunk/steps/"
+LAYOUT_CHECK = ("e2e/tests/support/layout.js", "e2e/tests/support/layout-known.json", "e2e/tests/support/measure.js", "e2e/tests/layout.spec.js")
+LAYOUT_SPECS = ("tests/layout.spec.js", "tests/layout-measure.spec.js")
 INVARIANTS = (
     "src/Stock/Domain/",
     "src/Stock/Application/",
@@ -21,6 +23,18 @@ INVARIANTS = (
     "src/Purchasing/Application/",
     "src/Discount/Domain/",
     "src/Product/Application/MoveVariant/",
+    "src/Product/Application/Variants/",
+    "src/Product/Application/UpdateCategory/",
+    "src/Product/Application/UpdateProduct/",
+    "src/Product/Application/BatchUpdateProducts/",
+    "src/Product/Application/OfferedVariants.php",
+    "src/Product/Application/CategoryFormats.php",
+    "src/Product/Domain/",
+    "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php",
+    "src/Shared/Domain/VariantLabel.php",
+    "src/Design/Application/AddDesignVariant/",
+    "src/Design/Application/RenameDesignVariant/",
+    "src/Design/Application/RemoveDesignVariant/",
     "src/Integration/Application/ImportSales/",
     "src/Shared/Infrastructure/Persistence/Doctrine/",
     "migrations/",
@@ -54,6 +68,9 @@ def steps(changed, tests):
     if any(path in LOCKS for path in changed):
         planned.append(("audit", ["make", "audit"], ()))
     specs = [path[len("e2e/"):] for path in changed if path.startswith("e2e/tests/") and path.endswith(".spec.js")]
+    if any(path.startswith("assets/") or path in LAYOUT_CHECK for path in changed):
+        layout = LAYOUT_SPECS if any(path in LAYOUT_CHECK for path in changed) else LAYOUT_SPECS[:1]
+        specs += [spec for spec in layout if spec not in specs]
     if specs:
         planned.append(("e2e", ["make", "e2e", "PLAYWRIGHT_ARGS=" + " ".join(specs)], ()))
     elif any(path.startswith(ASSETS) for path in changed):

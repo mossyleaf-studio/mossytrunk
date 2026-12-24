@@ -18,7 +18,7 @@ final class OrderBillingTest extends TestCase
     {
         $billing = OrderBilling::opened([])->imported(Money::cents(450), 'Frais');
 
-        self::assertSame([450, 0, 'Frais'], [$billing->shipping()->amount(), $billing->postage()->amount(), $billing->feeLabel()]);
+        self::assertSame([450, 0, 'Frais'], [$billing->shipping()->amount(), $billing->postage()->amount(), $billing->on(null)->feeLabel]);
     }
 
     public function testPostageIsReplacedAndNeverNegative(): void
@@ -39,7 +39,7 @@ final class OrderBillingTest extends TestCase
         $merged = $first->combined($second, $rates);
         $labelled = $unlabelled->combined($second, []);
 
-        self::assertSame([300, 30, 'Frais', $rates], [$merged->shipping()->amount(), $merged->postage()->amount(), $merged->feeLabel(), $merged->rates()]);
-        self::assertSame('Autres frais', $labelled->feeLabel());
+        self::assertSame([300, 30, 'Frais', $rates], [$merged->shipping()->amount(), $merged->postage()->amount(), $merged->on(null)->feeLabel, $merged->on(null)->rates]);
+        self::assertSame('Autres frais', $labelled->on(null)->feeLabel);
     }
 }

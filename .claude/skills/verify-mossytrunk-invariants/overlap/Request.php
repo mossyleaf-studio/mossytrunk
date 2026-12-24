@@ -17,6 +17,8 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 final class Request extends Kernel
 {
     public ?SecurityUser $user = null;
+    public bool $catches = false;
+    public string $answer = '';
     private ?KernelBrowser $client = null;
 
     public function getCacheDir(): string
@@ -66,8 +68,9 @@ final class Request extends Kernel
         try {
             $client->request($method, $url, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: null === $body ? null : json_encode($body, \JSON_THROW_ON_ERROR));
             $response = $client->getResponse();
+            $this->answer = (string) $response->getContent();
 
-            return $response->isSuccessful() ? null : new \RuntimeException("{$response->getStatusCode()} {$response->getContent()}");
+            return $response->isSuccessful() ? null : new \RuntimeException("{$response->getStatusCode()} {$this->answer}", $response->getStatusCode());
         } catch (\Throwable $refusal) {
             while ($connection->isTransactionActive()) {
                 $connection->rollBack();
@@ -82,7 +85,7 @@ final class Request extends Kernel
         if (null === $this->client) {
             $this->client = $this->services()->get('test.client');
             $this->client->disableReboot();
-            $this->client->catchExceptions(false);
+            $this->client->catchExceptions($this->catches);
             $this->client->loginUser($this->user);
         }
 

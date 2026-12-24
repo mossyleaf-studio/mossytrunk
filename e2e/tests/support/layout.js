@@ -1,53 +1,38 @@
+import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
+import { measureLayout, WIDTHS } from './measure.js';
 
-export const SIZES = {
-    phone: { width: 390, height: 844 },
-    tablet: { width: 820, height: 1180 },
-    desktop: { width: 1440, height: 900 },
+const known = JSON.parse(readFileSync(new URL('./layout-known.json', import.meta.url), 'utf8'));
+
+export const SIZES = { phone: WIDTHS[0], desktop: WIDTHS.at(-1) };
+
+const FIXES = {
+    wide: 'give the widest element min-width: 0 with overflow-wrap: anywhere, or stack earlier',
+    cut: 'give it min-width: 0 with overflow-wrap: anywhere',
+    spills: 'give it min-width: 0 with overflow-wrap: anywhere',
+    overlap: 'give it a flexible track, or stack earlier',
+    collapsed: 'give its column a flexible track, or stack earlier',
+    ellipsis: 'give it a title holding the full text',
 };
 
-const findFaults = () => {
-    const root = document.documentElement;
-    const faults = [];
-    const name = (element) => `${element.tagName.toLowerCase()}.${[...element.classList].join('.')}`;
-    const ancestors = function* (element) {
-        for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) yield parent;
-    };
-    const visible = (element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+const describe = (fault, path, width) => `${path} at ${width}px: ${fault.kind} ${fault.element} « ${fault.text} » ${fault.detail}${fault.count > 1 ? `, ${fault.count} times` : ''}. Fix: ${FIXES[fault.kind]}.`;
 
-    if (root.scrollWidth > root.clientWidth + 1) faults.push(`the page is ${root.scrollWidth - root.clientWidth}px wider than the screen`);
-
-    for (const element of document.querySelectorAll('button, a[href], input, select, textarea, h1, h2')) {
-        const box = element.getBoundingClientRect();
-        if (box.width < 2 || box.height < 2 || box.right < 0 || box.bottom < 0 || !visible(element)) continue;
-        let left = 0;
-        let right = root.clientWidth;
-        let scrolls = false;
-        for (const parent of ancestors(element)) {
-            const { overflowX } = getComputedStyle(parent);
-            if (overflowX === 'visible') continue;
-            if (overflowX === 'auto' || overflowX === 'scroll') {
-                scrolls = true;
-                break;
-            }
-            const frame = parent.getBoundingClientRect();
-            if (frame.width < 2) scrolls = true;
-            left = Math.max(left, frame.left);
-            right = Math.min(right, frame.right);
-        }
-        if (!scrolls && (box.right > right + 1 || box.left < left - 1)) faults.push(`${name(element)} is cut off (${Math.round(box.left)}-${Math.round(box.right)} in ${Math.round(left)}-${Math.round(right)})`);
-    }
-    return faults;
-};
-
-export async function expectCleanLayout(page, path) {
+export async function expectCleanLayout(page, path, allowed = known[path.replace(/[0-9A-HJKMNP-TV-Z]{26}/g, ':id')] ?? []) {
     await page.goto(path);
     await expect(page).toHaveURL((url) => url.pathname === path);
     await page.waitForLoadState('networkidle');
-    for (const [size, viewport] of Object.entries(SIZES)) {
+    const matched = new Set();
+    for (const viewport of WIDTHS) {
         await page.setViewportSize(viewport);
-        await expect.poll(() => page.evaluate(findFaults), { message: `${path} at ${size} size`, timeout: 5000 }).toEqual([]);
+        await expect.poll(async () => (await page.evaluate(measureLayout)).flatMap((fault) => {
+            const exception = allowed.find((entry) => entry.element === fault.element && entry.kind === fault.kind);
+            if (!exception) return [describe(fault, path, viewport.width)];
+            matched.add(exception);
+            return [];
+        }), { message: `layout of ${path} at ${viewport.width}px`, timeout: 5000 }).toEqual([]);
     }
+    const stale = allowed.filter((entry) => !matched.has(entry)).map((entry) => `${entry.kind} ${entry.element} is no longer found on ${path}: remove it from layout-known.json`);
+    expect(stale).toEqual([]);
 }
 
 export async function expectReadableDraftLine(line, total, otherInputs = []) {

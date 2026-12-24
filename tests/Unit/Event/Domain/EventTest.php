@@ -26,14 +26,6 @@ use Symfony\Component\Uid\Ulid;
 
 final class EventTest extends TestCase
 {
-    public function testCoversDaysOfItsPeriod(): void
-    {
-        $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
-
-        self::assertTrue($event->covers(new \DateTimeImmutable('2026-07-10 18:00', new \DateTimeZone('Europe/Paris'))));
-        self::assertFalse($event->covers(new \DateTimeImmutable('2026-07-13 09:00', new \DateTimeZone('Europe/Paris'))));
-    }
-
     public function testTimingRelativeToToday(): void
     {
         $event = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());

@@ -191,11 +191,6 @@ class OrderLine
         $this->discount = $discount;
     }
 
-    public function discount(): Money
-    {
-        return $this->discount;
-    }
-
     public function id(): Ulid
     {
         return $this->id;

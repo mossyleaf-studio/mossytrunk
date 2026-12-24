@@ -220,6 +220,7 @@ onMounted(reload);
 .supplier-order-page tr.supplier-order-page__breakdown td { color: var(--color-muted); font-weight: 400; }
 .supplier-order-page__facts { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); margin: 0; }
 .supplier-order-page__facts dt { color: var(--color-muted); font-size: var(--font-size-sm); }
+.supplier-order-page__facts > div { min-width: 0; overflow-wrap: anywhere; }
 .supplier-order-page__facts dd { margin: 0; font-weight: 600; }
 .supplier-order-page__gap { margin-right: var(--space-1); }
 .supplier-order-page__planned { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }

@@ -19,7 +19,9 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
 
     private const string FORMAT_RENAMED = 'CAST(:to AS text) || substr(%1$s, char_length(CAST(:from AS text)) + 1)';
 
-    private const string OPTION_MATCHES = '(LOWER(%1$s) = LOWER(:from) OR right(LOWER(%1$s), char_length(CAST(:suffix AS text))) = LOWER(:suffix))';
+    private const string COMBINED_OPTION_MATCHES = 'right(LOWER(%1$s), char_length(CAST(:suffix AS text))) = LOWER(:suffix)';
+
+    private const string OPTION_MATCHES = '(LOWER(%1$s) = LOWER(:from) OR '.self::COMBINED_OPTION_MATCHES.')';
 
     private const string OPTION_RENAMED = 'left(%1$s, char_length(%1$s) - char_length(CAST(:from AS text))) || CAST(:to AS text)';
 
@@ -41,6 +43,13 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
             VariantSide::Format => $this->apply($productIds, [...$labels, 'prefix' => VariantLabel::formatPrefix($from)], self::FORMAT_MATCHES, self::FORMAT_RENAMED),
             VariantSide::Option => $this->apply($productIds, [...$labels, 'suffix' => VariantLabel::optionSuffix($from)], self::OPTION_MATCHES, self::OPTION_RENAMED),
         };
+    }
+
+    public function relabelCombinedOption(array $productIds, string $from, string $to): void
+    {
+        if ([] !== $productIds) {
+            $this->apply($productIds, ['from' => $from, 'to' => $to, 'suffix' => VariantLabel::optionSuffix($from)], self::COMBINED_OPTION_MATCHES, self::OPTION_RENAMED);
+        }
     }
 
     public function move(Ulid $productId, ?string $from, string $to): void

@@ -89,17 +89,4 @@ final readonly class OrderBilling
     {
         return $this->postage;
     }
-
-    /**
-     * @return list<ChannelRate>
-     */
-    public function rates(): array
-    {
-        return $this->channelRates;
-    }
-
-    public function feeLabel(): ?string
-    {
-        return $this->saleFeeLabel;
-    }
 }

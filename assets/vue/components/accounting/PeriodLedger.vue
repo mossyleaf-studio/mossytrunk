@@ -74,12 +74,12 @@ const { t } = useI18n();
 .period-ledger__cell--due .period-ledger__status,
 .period-ledger__cell--changed .period-ledger__status { color: var(--color-warning); }
 
-@media (width > 60rem) {
+@media (width > 70rem) {
     .period-ledger li:first-child .period-ledger__cell { border-radius: var(--radius) 0 0 var(--radius); }
     .period-ledger li:last-child .period-ledger__cell { border-radius: 0 var(--radius) var(--radius) 0; }
 }
 
-@media (max-width: 60rem) {
+@media (max-width: 70rem) {
     .period-ledger--12 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
