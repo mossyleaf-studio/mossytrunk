@@ -4,6 +4,8 @@ import { useApi } from './useApi.ts';
 import { useDebouncedQuery } from './useDebouncedQuery.ts';
 import { nowForInput } from './useDate.ts';
 
+export const MAX_QUANTITY = 1_000_000;
+
 interface DraftLine {
     key: string;
     productId: string;
@@ -21,7 +23,7 @@ export function useDraftLines() {
     function add({ productId, variant, quantity }: Requested) {
         const existing = lines.find((line) => sameTuple(line, { productId, variant }));
         if (existing) {
-            existing.quantity += quantity;
+            existing.quantity = Math.min(MAX_QUANTITY, existing.quantity + quantity);
             return;
         }
         lines.push({ key: `${productId}|${variant ?? ''}`, productId, variant: variant ?? null, quantity });

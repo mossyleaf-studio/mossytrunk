@@ -15,6 +15,7 @@ final readonly class OrderLinePayload
         public string $productId = '',
         public ?string $variant = null,
         #[Assert\Positive(message: 'quantity.atLeastOne')]
+        #[Assert\LessThanOrEqual(1_000_000, message: 'quantity.tooLarge')]
         public int $quantity = 1,
     ) {
     }

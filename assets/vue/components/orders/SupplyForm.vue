@@ -12,6 +12,7 @@ import IconButton from '../ui/IconButton.vue';
 import { rowKey } from '../../composables/useRowKey.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { MAX_QUANTITY } from '../../composables/useOrderDraft.ts';
 
 const props = defineProps({
     supplies: { type: Array, required: true },
@@ -71,7 +72,7 @@ useFormDirty(dirty, () => lines);
                             :options="variantOptions(line)"
                             :aria-label="numbered('orders.supplies.variant', index)"
                         />
-                        <BaseNumberField v-model="line.quantity" :min="1" :label="numbered('orders.supplies.quantity', index)" class="supply-form__quantity" />
+                        <BaseNumberField v-model="line.quantity" :min="1" :max="MAX_QUANTITY" :label="numbered('orders.supplies.quantity', index)" class="supply-form__quantity" />
                         <IconButton
                             v-if="lines.length > 1"
                             :icon="X"
