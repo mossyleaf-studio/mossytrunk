@@ -24,19 +24,13 @@ defineProps({
 });
 const emit = defineEmits(['confirm']);
 
-let trigger = null;
 const used = ref(false);
 const open = ref(false);
 
 function ask(event) {
-    trigger = event.currentTarget;
+    event.currentTarget.focus();
     used.value = true;
     open.value = true;
-}
-
-function refocus(event) {
-    event.preventDefault();
-    trigger?.focus();
 }
 </script>
 
@@ -53,6 +47,5 @@ function refocus(event) {
         :cancel-label="cancelLabel"
         :destructive="destructive"
         @confirm="emit('confirm')"
-        @close-auto-focus="refocus"
     />
 </template>

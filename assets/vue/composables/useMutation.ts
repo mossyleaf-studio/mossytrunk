@@ -1,4 +1,4 @@
-import { getCurrentInstance, inject, provide, ref } from 'vue';
+import { getCurrentInstance, inject, provide, ref, type Ref } from 'vue';
 import { reloadAfterWrite } from './reloadAfterWrite.ts';
 import { useToast } from './useToast.ts';
 
@@ -6,9 +6,8 @@ const BUSY = Symbol('mutationBusy');
 
 export const useMutationBusy = () => inject(BUSY, ref(false));
 
-export function useMutation({ reload }: { reload?: () => Promise<unknown> | unknown } = {}) {
+export function useMutation({ reload, busy = ref(false) }: { reload?: () => Promise<unknown> | unknown; busy?: Ref<boolean> } = {}) {
     const toast = useToast();
-    const busy = ref(false);
     if (getCurrentInstance()) provide(BUSY, busy);
 
     async function run<T>(action: () => Promise<T>, success: string | ((result: T) => string) | null = null, { undo }: { undo?: () => void } = {}): Promise<boolean> {

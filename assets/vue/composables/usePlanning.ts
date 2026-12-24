@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { ref, type Ref } from 'vue';
 import type { AgendaGroup, AgendaItem, CommissionItem, DesignRelease, Planning, Release, ReleaseOwner, Restock, RestockItem, StepItem } from '../types/planning.ts';
 import { useApi } from './useApi.ts';
 import { useMutation } from './useMutation.ts';
@@ -53,24 +53,23 @@ export function usePlanning() {
     };
 }
 
-export function useReleaseActions({ reload }: { reload: Reload }) {
+export function useReleaseActions({ reload, busy }: { reload: Reload; busy?: Ref<boolean> }) {
     const toast = useToast();
     const { cancel, tick, tickItem } = usePlanning();
 
     const saved = useSaved({ reload });
-    const { run } = useMutation({ reload });
+    const { run, busy: saving } = useMutation({ reload, busy });
+    const { run: hold } = useMutation({ busy: saving });
+    const tickThenReload = (write: () => Promise<unknown>) => hold(async () => {
+        await toast.attempt(write);
+        await reload();
+    });
 
     return {
         saved: (name: string, planned: boolean) => saved(t(planned ? 'planning.toast.planned' : 'planning.toast.replanned', { name })),
         cancelled: (name: string, release: Pick<Release, 'id'>) => run(() => cancel(release.id), t('planning.toast.cancelled', { name })),
-        async ticked(release: Pick<Release, 'id'>, step: string, done: boolean) {
-            await toast.attempt(() => tick(release.id, step, done));
-            await reload();
-        },
-        async tickedItem(item: AgendaItem, done: boolean) {
-            await toast.attempt(() => tickItem(item, done));
-            await reload();
-        },
+        ticked: (release: Pick<Release, 'id'>, step: string, done: boolean) => tickThenReload(() => tick(release.id, step, done)),
+        tickedItem: (item: AgendaItem, done: boolean) => tickThenReload(() => tickItem(item, done)),
     };
 }
 

@@ -40,7 +40,7 @@ onMounted(load);
 <template>
     <BaseCard :title="t('planning.commission.heading')">
         <template v-if="work" #actions>
-            <BaseButton variant="secondary" @click="open = true">{{ t(work.plan ? 'planning.commission.edit' : 'planning.commission.plan') }}</BaseButton>
+            <BaseButton variant="secondary" :keep-focus="false" @click="open = true">{{ t(work.plan ? 'planning.commission.edit' : 'planning.commission.plan') }}</BaseButton>
         </template>
         <LoadFailure v-if="loadError" :error="loadError" @retry="load" />
         <div v-else-if="work?.plan" class="commission-work">
@@ -52,7 +52,7 @@ onMounted(load);
             <p v-if="work.plan.deliveryDay">{{ t('planning.commission.deliveryOn', { day: formatDate(work.plan.deliveryDay) }) }}</p>
             <StatusBadge v-if="work.plan.afterDelivery" tone="danger">{{ t('planning.commission.afterDelivery') }}</StatusBadge>
             <label class="commission-work__done">
-                <BaseCheckbox :model-value="work.plan.done" :disabled="busy" @update:model-value="onTick" />
+                <BaseCheckbox :model-value="work.plan.done" :unavailable="busy || undefined" @update:model-value="onTick" />
                 {{ t('planning.commission.done') }}
             </label>
             <ConfirmButton

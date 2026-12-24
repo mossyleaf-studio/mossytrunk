@@ -1,8 +1,9 @@
 <script setup>
-import { onBeforeUnmount, onMounted } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted } from 'vue';
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from '@lucide/vue';
 import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { holdFocus } from '../../composables/holdFocus.ts';
 import { useToast } from '../../composables/useToast.ts';
 
 const { t } = useI18n();
@@ -10,10 +11,19 @@ const { t } = useI18n();
 const ICONS = { success: CircleCheck, error: CircleAlert, warning: TriangleAlert, info: Info };
 const { toasts, dismiss } = useToast();
 
+let giveBack = null;
+
+function rememberOrigin(event) {
+    const origin = event.relatedTarget;
+    if (origin instanceof HTMLElement && !origin.closest('.toast-host')) giveBack = holdFocus(origin);
+}
+
 function onOpenChange(id, open) {
-    if (!open) {
-        dismiss(id);
-    }
+    if (open) return;
+    const host = document.querySelector('.toast-host');
+    const held = host?.contains(document.activeElement);
+    dismiss(id);
+    if (held) void nextTick(() => giveBack?.(host));
 }
 
 function takeEscapeOverPopIn(event) {
@@ -42,11 +52,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', takeEscapeOverPopIn,
         >
             <component :is="ICONS[toast.type]" class="toast__icon" size="1rem" aria-hidden="true" />
             <ToastDescription class="toast__message">{{ toast.message }}</ToastDescription>
-            <ToastAction v-if="toast.action" class="toast__action" :alt-text="t('common.undo')" @click="toast.action.run()">{{ t('common.undo') }}</ToastAction>
+            <ToastAction v-if="toast.action" class="toast__action" :alt-text="t('common.undo')" @mousedown.prevent @click="toast.action.run()">{{ t('common.undo') }}</ToastAction>
             <a v-if="toast.link" class="toast__link" :href="toast.link.href" target="_blank" rel="noopener">{{ toast.link.label }}</a>
-            <ToastClose class="toast__close" :aria-label="t('common.close')"><X size="1rem" aria-hidden="true" /></ToastClose>
+            <ToastClose class="toast__close" @mousedown.prevent :aria-label="t('common.close')"><X size="1rem" aria-hidden="true" /></ToastClose>
         </ToastRoot>
-        <ToastViewport class="toast-host" />
+        <ToastViewport class="toast-host" @focusin="rememberOrigin" />
     </ToastProvider>
 </template>
 

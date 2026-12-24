@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/vue';
 import {
     PaginationEllipsis,
@@ -26,6 +26,15 @@ const props = defineProps({
 const pageSize = defineModel('pageSize', { type: Number, required: true });
 const emit = defineEmits(['go']);
 
+const pages = ref(null);
+
+watch(() => props.page, () => {
+    const used = document.activeElement;
+    if (!used?.disabled || !pages.value?.contains(used)) return;
+    const counterpart = t(props.page === 1 ? 'ui.pagination.next' : 'ui.pagination.previous');
+    pages.value.querySelector(`[aria-label="${counterpart}"]`)?.focus();
+}, { flush: 'post' });
+
 const sizeOptions = PAGE_SIZES.map((size) => ({ value: size, label: String(size) }));
 
 const current = computed({
@@ -35,7 +44,7 @@ const current = computed({
 </script>
 
 <template>
-    <nav class="table-pagination" :aria-label="t('ui.pagination.label')">
+    <nav ref="pages" class="table-pagination" :aria-label="t('ui.pagination.label')">
         <span class="table-pagination__range">{{ t('ui.pagination.range', { from, to, total }) }}</span>
 
         <PaginationRoot

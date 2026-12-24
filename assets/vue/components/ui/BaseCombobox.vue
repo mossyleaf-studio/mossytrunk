@@ -36,7 +36,7 @@ const labelOf = (value) => props.options.find((option) => option.value === value
             </ComboboxTrigger>
         </ComboboxAnchor>
         <ComboboxPortal>
-            <ComboboxContent class="popover combobox__content" position="popper" :side-offset="4">
+            <ComboboxContent class="popover combobox__content" position="popper" :side-offset="4" @mousedown.prevent>
                 <ComboboxViewport class="combobox__viewport">
                     <ComboboxEmpty class="combobox__empty">{{ t('ui.combobox.empty') }}</ComboboxEmpty>
                     <ComboboxItem

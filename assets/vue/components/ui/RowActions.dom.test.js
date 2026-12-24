@@ -5,12 +5,15 @@ import { Trash2 } from '@lucide/vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import BaseModal from './BaseModal.vue';
 import RowActions from './RowActions.vue';
+import { useMutation } from '../../composables/useMutation.ts';
 
 vi.mock('../../i18n/index.js', () => ({ t: (key) => key }));
 
 let host;
+let app;
 
 afterEach(() => {
+    app.unmount();
     host.remove();
     document.body.innerHTML = '';
 });
@@ -28,7 +31,8 @@ describe('RowActions', () => {
         document.body.append(host);
         const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
         const items = [{ label: 'Supprimer', icon: Trash2, destructive: true, run: vi.fn() }];
-        createApp({ render: () => h(TooltipProvider, null, () => h(RowActions, { name: 'Poster', items })) }).use(i18n).mount(host);
+        app = createApp({ render: () => h(TooltipProvider, null, () => h(RowActions, { name: 'Poster', items })) }).use(i18n);
+        app.mount(host);
         await settle();
         const trigger = host.querySelector('button[aria-haspopup="menu"]');
 
@@ -50,12 +54,13 @@ describe('RowActions', () => {
         const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
         const modalOpen = ref(false);
         const items = [{ label: 'Modifier', run: () => { modalOpen.value = true; } }];
-        createApp({
+        app = createApp({
             render: () => h(TooltipProvider, null, () => [
                 h(RowActions, { name: 'Etsy', label: 'Plus', items }),
                 h(BaseModal, { title: 'Modifier', open: modalOpen.value, 'onUpdate:open': (value) => { modalOpen.value = value; } }),
             ]),
-        }).use(i18n).mount(host);
+        }).use(i18n);
+        app.mount(host);
         await settle();
         const trigger = host.querySelector('button[aria-haspopup="menu"]');
 
@@ -69,5 +74,31 @@ describe('RowActions', () => {
 
         expect(document.querySelector('[role="dialog"]')).toBeNull();
         expect(document.activeElement).toBe(trigger);
+    });
+
+    it('opens no menu while a save runs', async () => {
+        host = document.createElement('div');
+        document.body.append(host);
+        const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
+        const items = [{ label: 'Supprimer', run: vi.fn() }];
+        let run;
+        app = createApp({
+            setup: () => {
+                ({ run } = useMutation());
+                return () => h(TooltipProvider, null, () => h(RowActions, { name: 'Poster', items }));
+            },
+        }).use(i18n);
+        app.mount(host);
+        await settle();
+        run(() => new Promise(() => {}));
+        await settle();
+        const trigger = host.querySelector('button[aria-haspopup="menu"]');
+
+        trigger.focus();
+        trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await settle();
+
+        expect(trigger.getAttribute('aria-disabled')).toBe('true');
+        expect(document.querySelector('[role="menuitem"]')).toBeNull();
     });
 });
