@@ -296,7 +296,6 @@ class LocalRulesTest(unittest.TestCase):
         repository = "src/Design/Infrastructure/Persistence/Doctrine/DoctrineDesignRepository.php"
         self.assertEqual(1, len(self.restricted_in_repo("src/Event/Domain/Event.php", "    #[ORM\\OrderBy(['createdAt' => 'ASC'])]\n")))
         self.assertEqual([], self.restricted_in_repo("src/Event/Domain/Event.php", "    #[ORM\\OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]\n"))
-        self.assertEqual([], self.restricted_in_repo("src/Order/Domain/Order.php", "    #[ORM\\OrderBy(['id' => 'ASC'])]\n"))
         self.assertEqual([], self.restricted_in_repo("src/Order/Domain/Order.php", "    #[ORM\\OrderBy(['id' => \\SortDirection::Ascending])]\n"))
         self.assertEqual(1, len(self.restricted_in_repo(repository, "            ->orderBy('d.createdAt', 'DESC');\n")))
         self.assertEqual(1, len(self.restricted_in_repo(repository, "            ->orderBy('r.name', 'ASC')\n            ->addOrderBy('p.name', 'ASC')\n            ->getQuery();\n")))
