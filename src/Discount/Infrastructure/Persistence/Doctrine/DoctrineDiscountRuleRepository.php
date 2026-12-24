@@ -41,10 +41,10 @@ final readonly class DoctrineDiscountRuleRepository implements DiscountRuleRepos
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('r', 'c', 't')->from(DiscountRule::class, 'r'), 'r')
             ->leftJoin('r.conditions', 'c')
             ->leftJoin('c.targets', 't')
-            ->orderBy('r.name', 'ASC')
-            ->addOrderBy('r.id', 'ASC')
-            ->addOrderBy('c.id', 'ASC')
-            ->addOrderBy('t.id', 'ASC')
+            ->orderBy('r.name')
+            ->addOrderBy('r.id')
+            ->addOrderBy('c.id')
+            ->addOrderBy('t.id')
             ->getQuery()
             ->getResult();
     }
@@ -73,10 +73,10 @@ final readonly class DoctrineDiscountRuleRepository implements DiscountRuleRepos
             ->leftJoin('c.targets', 't')
             ->andWhere(\sprintf('(r.id IN (%s) OR r.id IN (%s))', $onProducts, $onCategories))
             ->setParameter('ids', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $ids), ArrayParameterType::STRING)
-            ->orderBy('r.name', 'ASC')
-            ->addOrderBy('r.id', 'ASC')
-            ->addOrderBy('c.id', 'ASC')
-            ->addOrderBy('t.id', 'ASC')
+            ->orderBy('r.name')
+            ->addOrderBy('r.id')
+            ->addOrderBy('c.id')
+            ->addOrderBy('t.id')
             ->getQuery()
             ->getResult();
     }

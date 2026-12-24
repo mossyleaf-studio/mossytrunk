@@ -66,8 +66,8 @@ final readonly class DoctrineCommissionDocumentRepository implements CommissionD
             ->select('d')
             ->andWhere('d.kind = :kind AND d.number IS NOT NULL')
             ->setParameter('kind', DocumentKind::Invoice->value)
-            ->orderBy('d.number', 'ASC')
-            ->addOrderBy('d.id', 'ASC')
+            ->orderBy('d.number')
+            ->addOrderBy('d.id')
             ->getQuery()
             ->getResult();
 

@@ -56,7 +56,7 @@ class Product implements Referenced
 
     /** @var Collection<int, SellingPriceChange> */
     #[ORM\OneToMany(targetEntity: SellingPriceChange::class, mappedBy: 'product', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['since' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['since' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $priceHistory;
 
     /** @var Collection<int, ChannelPrice> */

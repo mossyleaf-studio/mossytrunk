@@ -48,7 +48,7 @@ class ExternalItem
 
     /** @var Collection<int, ExternalItemComponent> */
     #[ORM\OneToMany(targetEntity: ExternalItemComponent::class, mappedBy: 'item', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     private Collection $components;
 
     #[ORM\Column]

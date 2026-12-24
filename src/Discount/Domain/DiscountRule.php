@@ -38,7 +38,7 @@ class DiscountRule
 
     /** @var Collection<int, DiscountCondition> */
     #[ORM\OneToMany(targetEntity: DiscountCondition::class, mappedBy: 'rule', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     private Collection $conditions;
 
     #[ORM\Embedded(class: DiscountAction::class, columnPrefix: 'action_')]

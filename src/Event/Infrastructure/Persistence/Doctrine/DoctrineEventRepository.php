@@ -73,11 +73,11 @@ final readonly class DoctrineEventRepository implements EventRepository
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('e', 'x', 'd')->from(Event::class, 'e'), 'e')
             ->leftJoin('e.expenses', 'x')
             ->leftJoin('e.donations', 'd')
-            ->orderBy('e.period.start', 'DESC')
-            ->addOrderBy('e.id', 'ASC')
-            ->addOrderBy('x.createdAt', 'ASC')
-            ->addOrderBy('x.id', 'ASC')
-            ->addOrderBy('d.id', 'ASC')
+            ->orderBy('e.period.start', \SortDirection::Descending)
+            ->addOrderBy('e.id')
+            ->addOrderBy('x.createdAt')
+            ->addOrderBy('x.id')
+            ->addOrderBy('d.id')
             ->getQuery()
             ->getResult();
     }
@@ -87,8 +87,8 @@ final readonly class DoctrineEventRepository implements EventRepository
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('e')->from(Event::class, 'e'), 'e')
             ->andWhere('e.period.end >= :today')
             ->setParameter('today', BusinessTime::day($today))
-            ->orderBy('e.period.start', 'ASC')
-            ->addOrderBy('e.id', 'ASC')
+            ->orderBy('e.period.start')
+            ->addOrderBy('e.id')
             ->getQuery()
             ->getResult();
     }

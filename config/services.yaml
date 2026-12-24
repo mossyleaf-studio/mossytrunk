@@ -136,6 +136,9 @@ when@test:
             autowire: true
             autoconfigure: false
             public: true
+        App\Tests\Support\FailOnResponse:
+            autowire: true
+            autoconfigure: true
         App\Tests\Support\FakeAccounts:
             decorates: http_client
             arguments: ['@.inner']

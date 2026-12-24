@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Shared\Presentation\Api;
 
+use App\Tests\Support\FailOnResponse;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
 use Doctrine\DBAL\Connection;
@@ -15,9 +16,6 @@ use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
-use Symfony\Component\HttpKernel\Event\ResponseEvent;
-use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Uid\Ulid;
 
 final class UniqueConstraintViolationTest extends WebTestCase
@@ -91,13 +89,7 @@ final class UniqueConstraintViolationTest extends WebTestCase
     private function failOnResponse(KernelBrowser $client, \Throwable $failure): void
     {
         $client->disableReboot();
-        self::getContainer()->get(EventDispatcherInterface::class)->addListener(
-            KernelEvents::RESPONSE,
-            static function (ResponseEvent $event) use ($failure): void {
-                throw $failure;
-            },
-            -10,
-        );
+        self::getContainer()->get(FailOnResponse::class)->failure = $failure;
     }
 
     private function competeForSupplierName(KernelBrowser $client, string $name): void
