@@ -38,9 +38,6 @@ final class SaleAttempts
      */
     public function refused(): array
     {
-        $refused = array_values($this->refused);
-        usort($refused, static fn (RefusedSale $a, RefusedSale $b): int => $a->placedAt <=> $b->placedAt);
-
-        return $refused;
+        return array_values($this->refused);
     }
 }

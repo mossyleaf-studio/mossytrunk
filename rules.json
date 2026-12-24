@@ -510,11 +510,18 @@
         "src/Reporting/Application/SalesLedger.php": {"max": 6, "reason": "the SQL read port of recorded sales: totals by event and month, first and last sale"}
     },
     "mutationTimeouts": {
+        "src/Shared/Domain/VariantLabel.php": {
+            "UnwrapStrReplace": "without the replacement a separator is left for ever, so the loop never ends"
+        },
         "src/Discount/Domain/DiscountCalculator.php": {
             "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever"
         }
     },
-    "mutationEscapes": {},
+    "mutationEscapes": {
+        "src/Integration/Presentation/Api/RefusedSaleNormalizer.php": {
+            "TrueValue: return [RefusedSale::class => false];": "only tells the serializer it may cache the choice of this normalizer"
+        }
+    },
     "mutationMsi": {
         "src/Discount/Domain": 95,
         "src/Order/Domain": 99,

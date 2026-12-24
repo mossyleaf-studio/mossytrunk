@@ -49,7 +49,7 @@ final class ImportRun
         if (null === $this->import) {
             $connection = $this->addedConnections->of($this->connector);
             $this->catalogue = $this->catalogues->create($this->kept);
-            $resolver = $this->resolution->resolver($this->catalogue, $connection, $this->fetched->description->linePrices, $this->kept->linksDropped);
+            $resolver = $this->resolution->resolver($this->catalogue, $connection, $this->fetched->description->linePrices, $this->kept);
             $this->import = $this->imports->start($this->fetched, $connection, $resolver);
         }
 
@@ -58,8 +58,6 @@ final class ImportRun
 
     public function growth(): CatalogueGrowth
     {
-        $this->current();
-
         return $this->catalogue->growth ?? throw new \LogicException('The import has not started.');
     }
 

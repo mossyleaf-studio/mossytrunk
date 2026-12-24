@@ -16,9 +16,9 @@ final class ExternalItemMemory
 
     private int $linksDropped;
 
-    public function __construct(private readonly ExternalItemRepository $items, private readonly ServiceConnection $connection, private readonly \DateTimeImmutable $now, int $linksDropped = 0)
+    public function __construct(private readonly ExternalItemRepository $items, private readonly ServiceConnection $connection, private readonly \DateTimeImmutable $now, ImportTally $kept = new ImportTally())
     {
-        $this->linksDropped = $linksDropped;
+        $this->linksDropped = $kept->linksDropped;
         foreach ($this->items->ofService($this->connection->service()) as $item) {
             $this->remembered[$item->itemKey()] = $item;
         }
