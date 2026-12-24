@@ -49,6 +49,8 @@ SOURCES = {
     "src/Stock/Domain/Release.php": "<?php\nfinal class Release {\n    public function ship() {}\n}\n",
     "src/Design/Domain/Release.php": "<?php\nfinal class Release {\n    public function draw() {}\n}\n",
     "src/Order/Infrastructure/Repository.php": "<?php\nuse Vendor\\Base\\Aggregate;\nfinal class Repository extends Aggregate {\n    public function mine() {}\n}\n",
+    "src/Shared/Domain/DomainException.php": "<?php\nclass DomainException extends \\DomainException {}\n",
+    "src/Order/Domain/InvalidOrder.php": "<?php\nuse App\\Shared\\Domain\\DomainException;\nclass InvalidOrder extends DomainException {}\n",
     "tests/Support/ActsAsUser.php": "<?php\ntrait ActsAsUser {\n    public function actingAs() {}\n}\n",
     "tests/Unit/OrderTest.php": "<?php\nfinal class OrderTest extends TestCase {}\n",
     "fixtures/Story/SeasonStory.php": "<?php\nfinal class SeasonStory {\n    public function build() {}\n}\n",
@@ -90,7 +92,7 @@ class DocsReferencesRuleTest(unittest.TestCase):
 
     def test_classes_and_inherited_members_that_are_not_ours_are_left_alone(self):
         self.assertEqual([], self.found(
-            "`ManagerRegistry::resetManager` `Class::method` `X::class` `file::function` `LockMode::` `Repository::find`"
+            "`ManagerRegistry::resetManager` `Class::method` `X::class` `file::function` `LockMode::` `Repository::find` `InvalidOrder::getMessage`"
         ))
 
     def test_one_of_the_classes_sharing_a_short_name_is_enough(self):

@@ -1081,8 +1081,8 @@ def has_member(classes, name, member, seen):
         if member in members:
             return True
         for parent in parents:
-            namespace, _, short = parent.rpartition("\\")
-            if short not in classes or (namespace and not namespace.lstrip("\\").startswith("App")):
+            namespace, separator, short = parent.rpartition("\\")
+            if short not in classes or (separator and not namespace.lstrip("\\").startswith("App")):
                 inherited = None
             elif short not in seen:
                 found = has_member(classes, short, member, seen)
