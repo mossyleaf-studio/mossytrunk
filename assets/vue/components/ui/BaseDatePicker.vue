@@ -1,7 +1,7 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { parseDate, parseDateTime } from '@internationalized/date';
-import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue';
+import { CalendarDays, ChevronLeft, ChevronRight, X } from '@lucide/vue';
 import {
     DatePickerCalendar,
     DatePickerCell,
@@ -27,8 +27,10 @@ const { t } = useI18n();
 
 const props = defineProps({
     withTime: { type: Boolean, default: false },
+    clearable: { type: Boolean, default: false },
 });
 const model = defineModel({ type: String, default: '' });
+const open = ref(false);
 
 const date = computed({
     get: () => {
@@ -41,11 +43,19 @@ const date = computed({
         model.value = value ? value.toString().slice(0, props.withTime ? 16 : 10) : '';
     },
 });
+
+function clear(event) {
+    const field = event.currentTarget.closest('.date-picker__field');
+    model.value = '';
+    field.querySelector('.date-picker__segment').focus();
+}
 </script>
 
 <template>
     <DatePickerRoot
         v-model="date"
+        v-model:open="open"
+        prevent-deselect
         :granularity="withTime ? 'minute' : 'day'"
         :hour-cycle="24"
         :week-starts-on="1"
@@ -56,13 +66,16 @@ const date = computed({
                 <DatePickerInput v-if="item.part === 'literal'" :part="item.part" class="date-picker__literal">{{ item.value }}</DatePickerInput>
                 <DatePickerInput v-else :part="item.part" class="date-picker__segment">{{ item.value }}</DatePickerInput>
             </template>
+            <button v-if="clearable && model" type="button" class="date-picker__trigger date-picker__clear" :aria-label="t('ui.datePicker.clear')" @click="clear">
+                <X size="1rem" aria-hidden="true" />
+            </button>
             <DatePickerTrigger class="date-picker__trigger" :aria-label="t('ui.datePicker.open')">
                 <CalendarDays size="1rem" aria-hidden="true" />
             </DatePickerTrigger>
         </DatePickerField>
 
         <DatePickerContent class="popover date-picker__content" :side-offset="4" align="start">
-            <DatePickerCalendar v-slot="{ weekDays, grid }">
+            <DatePickerCalendar v-slot="{ weekDays, grid }" @update:model-value="open = false">
                 <DatePickerHeader class="date-picker__header">
                     <DatePickerPrev class="date-picker__nav" :aria-label="t('ui.datePicker.previousMonth')"><ChevronLeft size="1rem" aria-hidden="true" /></DatePickerPrev>
                     <DatePickerHeading class="date-picker__heading" />
