@@ -12,10 +12,12 @@ use App\Tests\Support\SignsInClient;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpKernel\Profiler\Profile;
 
 final class QueryCountTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use SignsInClient;
 
     private int $plannedEvents = 0;
@@ -85,6 +87,7 @@ final class QueryCountTest extends WebTestCase
 
     public function testPublishingTheCatalogueDoesNotQueryOncePerProduct(): void
     {
+        self::mockTime();
         $client = self::signedInClient();
         $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
         $client->jsonRequest('POST', '/api/services', ['service' => 'website', 'fields' => ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']]);
