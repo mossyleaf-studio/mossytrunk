@@ -58,9 +58,11 @@ services:
 
 when@prod:
     services:
-        Sentry\Monolog\Handler:
+        Sentry\Monolog\LogToSentryIssueHandler:
             arguments:
-                $hub: '@Sentry\State\HubInterface'
+                $level: !php/enum Monolog\Level::Error
+        Sentry\Monolog\ExceptionToSentryIssueHandler:
+            arguments:
                 $level: !php/enum Monolog\Level::Error
 
 when@dev:
