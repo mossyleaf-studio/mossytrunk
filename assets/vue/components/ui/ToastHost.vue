@@ -74,6 +74,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', takeEscapeOverPopIn,
     border-radius: var(--radius);
     background: var(--color-surface);
     box-shadow: var(--shadow);
+    pointer-events: auto;
 }
 
 .toast__icon { flex: none; margin-top: var(--space-1); color: var(--color-accent); }

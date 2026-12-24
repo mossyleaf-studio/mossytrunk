@@ -112,3 +112,28 @@ describe('the calendar of a date picker', () => {
         expect(calendar().querySelector('.date-picker__header').parentElement.getAttribute('aria-label')).toMatch(label);
     });
 });
+
+describe.each([
+    ['fr', ['jour', 'mois', 'année', 'heure', 'minute'], 'Vide'],
+    ['en', ['day', 'month', 'year', 'hour', 'minute'], 'Empty'],
+])('the parts of a date field in %s', (locale, names, empty) => {
+    const labels = () => segments().map((segment) => segment.getAttribute('aria-label'));
+    const values = () => segments().map((segment) => segment.getAttribute('aria-valuetext'));
+
+    it('are named and said empty in that language', async () => {
+        mount(BaseDatePicker, { modelValue: '' }, { withTime: true }, locale);
+        await settle();
+
+        expect([...labels()].sort()).toEqual([...names].sort());
+        expect(values()).toEqual(names.map(() => empty));
+    });
+
+    it('are named in both halves of a range, and say their value once filled', async () => {
+        mount(BaseDateRangePicker, { start: '2026-12-10', end: '' }, {}, locale);
+        await settle();
+
+        expect([...labels()].sort()).toEqual([...names.slice(0, 3), ...names.slice(0, 3)].sort());
+        expect(values().slice(0, 3)).not.toContain(empty);
+        expect(values().slice(3)).toEqual([empty, empty, empty]);
+    });
+});
