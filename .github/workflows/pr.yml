@@ -100,7 +100,7 @@ jobs:
           services: ${{ env.STACK == 'node' && 'node' || '' }}
 
       - if: env.STACK == 'php'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             var/cache/phpstan
