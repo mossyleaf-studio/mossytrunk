@@ -197,7 +197,18 @@ test('the work of a commission is planned, shown on the planning, ticked and tak
     await work.getByRole('spinbutton', { name: 'Jours estimés' }).press('Tab');
     await expect(work.getByText('3 jours estimés, 4 jours prévus')).toBeVisible();
     await expect(work.getByRole('heading', { name: 'Ce qui va changer' })).toBeVisible();
+    let reload;
+    const held = new Promise((resolve) => { reload = resolve; });
+    await page.route('**/api/commissions/*/work', async (route) => {
+        if (route.request().method() === 'GET') await held;
+        const { 'x-refresh': _, ...headers } = route.request().headers();
+        await route.fallback({ headers });
+    });
     await work.getByRole('button', { name: 'Enregistrer le travail' }).click();
+    await expect(work).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Planifier le travail' })).toBeFocused();
+    reload();
+    await expect(page.getByRole('button', { name: "Modifier le travail" })).toBeFocused();
     await closeToast(page, `Travail de « ${title} » enregistré.`);
     await expect(page.getByText('3 jours estimés, 4 jours prévus')).toBeVisible();
     await expectCleanLayout(page, new URL(page.url()).pathname);
