@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Discount\Domain;
 
 use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\VariantRenaming;
 use App\Shared\Domain\VariantSide;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -90,7 +91,7 @@ abstract class ConditionTarget
     public function renameVariant(string $from, string $to, VariantSide $side): void
     {
         if (null !== $this->variant) {
-            $this->variant = VariantLabel::renamed([$this->variant], $from, $to, $side)[0];
+            $this->variant = VariantRenaming::renamed([$this->variant], $from, $to, $side)[0];
         }
     }
 

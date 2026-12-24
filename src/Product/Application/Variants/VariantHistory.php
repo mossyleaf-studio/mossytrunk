@@ -11,5 +11,5 @@ interface VariantHistory
     /**
      * @param list<Ulid> $productIds
      */
-    public function holds(array $productIds, string $option): bool;
+    public function holds(array $productIds, string $option, bool $aloneIsFormat = false): bool;
 }
