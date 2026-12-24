@@ -12,4 +12,5 @@ defineProps({
 
 <style scoped>
 .back-link { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; overflow-wrap: anywhere; }
+.back-link svg { flex: none; }
 </style>

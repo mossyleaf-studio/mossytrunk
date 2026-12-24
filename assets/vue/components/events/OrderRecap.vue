@@ -82,7 +82,8 @@ watch(visible, (value) => writeStored('localStorage', STORAGE_KEY, value));
     display: grid;
     grid-template-columns: 0.9375rem minmax(0, 1fr) 4.375rem 6.25rem;
     align-items: center;
-    gap: var(--space-2);
+    --recap-gap: var(--space-2);
+    gap: var(--recap-gap);
     padding: var(--space-2) 0;
     border-bottom: 0.0625rem solid var(--color-border);
 }
@@ -104,8 +105,8 @@ button.order-recap__row:focus-visible { outline-offset: -0.125rem; }
 .order-recap__row--group { font-weight: 600; }
 .order-recap__label--category { display: inline-flex; align-items: center; gap: var(--space-2); }
 .order-recap__row--product { padding-left: var(--space-4); }
-.order-recap__row--leaf { grid-template-columns: minmax(0, 1fr) 4.375rem 6.25rem; padding-left: calc(var(--space-4) + 0.9375rem + var(--space-2)); }
-.order-recap__row--variant { grid-template-columns: minmax(0, 1fr) 4.375rem 6.25rem; padding-left: calc(var(--space-6) + 0.9375rem + var(--space-2)); color: var(--color-muted); }
+.order-recap__row--leaf { grid-template-columns: minmax(0, 1fr) 4.375rem 6.25rem; padding-left: calc(var(--space-4) + 0.9375rem + var(--recap-gap)); }
+.order-recap__row--variant { grid-template-columns: minmax(0, 1fr) 4.375rem 6.25rem; padding-left: calc(var(--space-6) + 0.9375rem + var(--recap-gap)); color: var(--color-muted); }
 
 .order-recap__chevron { color: var(--color-muted); transition: transform var(--transition); }
 .order-recap__row[data-state="open"] > .order-recap__chevron { transform: rotate(90deg); }
@@ -115,4 +116,10 @@ button.order-recap__row:focus-visible { outline-offset: -0.125rem; }
 .order-recap__amount { text-align: right; }
 .order-recap__outside { margin-left: var(--space-1); color: var(--color-muted); }
 .order-recap__warning { margin-left: var(--space-1); color: var(--color-warning); vertical-align: -0.125rem; }
+
+@media (max-width: 30rem) {
+    .order-recap__row { --recap-gap: var(--space-1); grid-template-columns: 0.9375rem minmax(0, 1fr) 3.5rem 5rem; }
+    .order-recap__row--leaf,
+    .order-recap__row--variant { grid-template-columns: minmax(0, 1fr) 3.5rem 5rem; }
+}
 </style>

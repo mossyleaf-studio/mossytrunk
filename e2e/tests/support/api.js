@@ -117,11 +117,12 @@ export async function createWorstCase(request) {
     const product = await createProduct(request, { name: LONG_NAME, category, variants: [LONG_NAME, 'A5'], buyingPrice: 150 });
     const past = await post(request, '/api/events', { name: LONG_NAME, location: LONG_NAME, startDate: daysFromNow(-30), endDate: daysFromNow(-29) });
     const upcoming = await post(request, '/api/events', { name: LONG_NAME, location: LONG_NAME, startDate: daysFromNow(30), endDate: daysFromNow(31) });
+    const watercolour = await createProduct(request, { name: 'Forêt', category: await createCategory(request, 'Aquarelle originale'), sellingPrice: 2_600 });
     await createDiscountRule(request, { name: LONG_NAME, conditions: [{ quantity: 3, targets: [{ kind: 'product', id: product.id }] }], action: { kind: 'fixedPrice', value: 1_000 } });
 
     const channel = await post(request, '/api/sales-channels', { name: 'Boutique en ligne', kind: 'online' });
     const lines = [{ productId: product.id, variant: LONG_NAME, quantity: 1 }, { productId: product.id, variant: 'A5', quantity: 120 }];
-    const order = await post(request, '/api/orders', { placedAt: `${daysFromNow(-30)}T10:00`, note: LONG_NAME, eventId: past.id, lines });
+    const order = await post(request, '/api/orders', { placedAt: `${daysFromNow(-30)}T10:00`, note: LONG_NAME, eventId: past.id, lines: [...lines, { productId: watercolour.id, variant: null, quantity: 120 }] });
     await post(request, '/api/orders', { placedAt: `${daysFromNow(-10)}T11:00`, note: LONG_NAME, channelId: channel.id, lines });
 
     const supplier = await post(request, '/api/suppliers', { name: LONG_NAME, leadDays: 7 });

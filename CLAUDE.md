@@ -40,7 +40,7 @@ make e2e             # builds assets into public/build-e2e (ASSETS_DIR, so the d
 docker compose exec php php bin/console …
 ```
 
-Shared make targets (`common.mk`), CI and the PHPUnit config are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here. `deptrac.yaml` is mossytrunk's own (per-context layers): `.toolchain-own` lists it, so `./sync` leaves it alone; edit it here.
+Shared make targets (`common.mk`), CI and the PHPUnit config are synced from `~/Sites/mossyleaf-studio/toolchain`: change them there and run its `./sync`, never edit the copies here. `deptrac.yaml` (per-context layers) and `e2e/tests/support/layout.js` (the layout check) are mossytrunk's own: `.toolchain-own` lists them, so `./sync` leaves them alone; edit them here.
 Host ports overridable with `HTTP_PORT`, `DEV_SERVER_PORT` and `OIDC_PORT` (HMR dev-server; while it runs, `public/build/entrypoints.json` points to it, so pages need the `node` container up). Postgres exposed on `5433` (compose.override.yaml).
 
 The release, deploy, production image, CI and exception tracking are in [`docs/guides/operations.md`](docs/guides/operations.md).
