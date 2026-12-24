@@ -122,7 +122,22 @@ final class ProductsAnalysisTest extends KernelTestCase
             ],
             array_map(static fn (array $row): array => [$row['gross'], $row['discount'], $row['cost'], $row['revenue'], $row['fullPriceUnits'], $row['discountedUnits'], $row['discountedGross'], $row['ordersSinceArrival'], $row['reason']], $analysis->products),
         );
-        self::assertSame(['units' => 91, 'discountedUnits' => 2, 'revenue' => 31_440, 'margin' => 23_990, 'onHand' => 171], $analysis->totals);
+        self::assertSame(['units' => 91, 'discountedUnits' => 2, 'revenue' => 31_440, 'margin' => 23_990, 'onHand' => 171, 'sleepingStock' => ['cost' => 1_000, 'stockCost' => 8_550]], $analysis->totals);
+    }
+
+    public function testTheWholeStockHoldsThatOfArchivedProductsWhichNeverSleeps(): void
+    {
+        self::mockTime('2026-11-24 12:00');
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $archived = self::getContainer()->get(ProductRepository::class)->get($this->products['archived']->id());
+        $item = StockItem::open($archived, null);
+        $item->receive(3, Money::cents(150), LotOrigin::Purchase, BusinessTime::at('2026-07-01 10:00'));
+        $entityManager->persist($item);
+        $entityManager->flush();
+
+        $analysis = self::getContainer()->get(GetProductsAnalysisHandler::class)('2026');
+
+        self::assertSame(['cost' => 1_000, 'stockCost' => 8_700], $analysis->totals['sleepingStock']);
     }
 
     public function testAPeriodThatIsOverIsJudgedWithoutTodaysStock(): void
@@ -132,6 +147,7 @@ final class ProductsAnalysisTest extends KernelTestCase
         $analysis = self::getContainer()->get(GetProductsAnalysisHandler::class)('2026');
 
         self::assertFalse($analysis->period['current']);
+        self::assertNull($analysis->totals['sleepingStock']);
         self::assertSame([[null, null, null, null]], array_values(array_unique(array_map(static fn (array $row): array => [$row['stock'], $row['coverOrders'], $row['verdict'], $row['reason']], $analysis->products), \SORT_REGULAR)));
         $lichen = array_values(array_filter($analysis->products, static fn (array $row): bool => 'Sticker Lichen' === $row['name']))[0];
         self::assertSame([204, 5.9, [12, 0]], [$lichen['exposure'], $lichen['per100Orders'], $lichen['byEvent']]);

@@ -430,3 +430,28 @@ test.describe('views on the analysis', () => {
         });
     });
 });
+
+test('the overview gives the figures of the period against the previous one, readable at every width', async ({ page, request }) => {
+    const before = await createEvent(request, { startDate: '2040-03-14' });
+    const after = await createEvent(request, { startDate: `${YEAR}-03-14` });
+    const product = await createProduct(request, { name: unique('Carte'), sellingPrice: 500 });
+    await restock(request, product, { quantity: 20, totalPaid: 2_000 });
+    await placeOrder(request, `${before.startDate}T10:00`, [{ product, quantity: 1 }]);
+    await placeOrder(request, `${after.startDate}T10:00`, [{ product, quantity: 3 }]);
+
+    await page.goto(`/reports/products?period=${YEAR}`);
+    const overview = page.getByRole('region', { name: "Vue d'ensemble" });
+    const figure = (name) => overview.locator('dl > div').filter({ has: page.getByRole('term').filter({ hasText: name }) });
+    await expect(figure('Marge')).toContainText('12,00');
+    await expect(figure('Marge')).toContainText('+8,00');
+    await expect(figure('Panier moyen')).toContainText('+10,00');
+    await expect(overview.getByRole('link', { name: 'Résultat net au tableau de bord' })).toHaveAttribute('href', '/dashboard');
+    await expect(overview.getByRole('row').filter({ hasText: 'Total' })).toContainText('15,00');
+
+    for (const width of [1440, 1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(page.getByRole('group', { name: 'Vue' })).toBeVisible();
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        if (width > 390) expect((await page.getByRole('group', { name: 'Vue' }).boundingBox()).y).toBeLessThan(900);
+    }
+});

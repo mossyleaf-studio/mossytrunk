@@ -26,6 +26,7 @@ final readonly class Analysis
         public array $analysed,
         public array $benchmarks,
         public array $ranking,
+        public ?Money $stockCost,
     ) {
     }
 }

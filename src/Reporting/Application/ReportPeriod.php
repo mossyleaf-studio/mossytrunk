@@ -31,11 +31,30 @@ final readonly class ReportPeriod
         };
     }
 
+    public function previous(string $choice): ?DateRange
+    {
+        if (self::SINCE_THE_START === $choice) {
+            return null;
+        }
+        $period = $this->resolve($choice);
+        $today = BusinessTime::local($this->clock->now());
+        $end = DateRange::yearOf($period->end()) === DateRange::yearOf($today) ? min($period->end(), $today) : $period->end();
+
+        return DateRange::fromDates(self::yearBefore($period->start()), self::yearBefore($end));
+    }
+
     /**
      * @return list<int>
      */
     public function years(): array
     {
         return SalesYears::of(array_keys($this->sales->totalsByMonth()), DateRange::yearOf($this->clock->now()));
+    }
+
+    private static function yearBefore(\DateTimeImmutable $day): \DateTimeImmutable
+    {
+        $before = $day->modify('-1 year');
+
+        return $before->format('m') === $day->format('m') ? $before : $before->modify('last day of previous month');
     }
 }

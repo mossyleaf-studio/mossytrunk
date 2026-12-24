@@ -1,0 +1,42 @@
+{
+    "title": "Vue d'ensemble",
+    "figures": {
+        "margin": "Marge",
+        "revenue": "Encaissé",
+        "basket": "Panier moyen",
+        "discounts": "Remises",
+        "sleeping": "Stock qui dort"
+    },
+    "details": {
+        "marginRate": "Taux de marge : {share}",
+        "orders": "{count} commande | {count} commandes",
+        "articles": "Articles par commande : {count}",
+        "fullPrice": "{share} du plein tarif",
+        "discountedUnits": "{share} des articles vendus remisés",
+        "stockCost": "{share} du coût du stock"
+    },
+    "points": "{points} pt",
+    "compared": "Variations par rapport à la période précédente : {period}.",
+    "beforeCharges": "Marge avant URSSAF, frais de canal, fournitures et dépenses d'événement.",
+    "netResult": "Résultat net au tableau de bord",
+    "unknownCost": "La marge est surestimée : {revenue} encaissés sur des unités dont le coût d'achat est inconnu.",
+    "withoutCost": "Produits sans coût",
+    "categories": {
+        "category": "Catégorie",
+        "units": "Vendus",
+        "revenue": "Encaissé",
+        "revenueShare": "Part de l'encaissé",
+        "margin": "Marge",
+        "marginShare": "Part de la marge",
+        "marginRate": "Taux de marge",
+        "total": "Total"
+    },
+    "how": {
+        "margin": "Marge : ce qui est encaissé après remises moins le coût d'achat des unités vendues. Son taux la rapporte à l'encaissé.",
+        "revenue": "Encaissé : le prix des articles vendus après leur part des remises, hors commandes remboursées et hors fournitures.",
+        "basket": "Panier moyen : l'encaissé divisé par le nombre de commandes qui contiennent au moins un article.",
+        "discounts": "Remises : la différence entre le plein tarif et l'encaissé. Une unité est remisée quand sa ligne de commande porte une part de remise.",
+        "sleeping": "Stock qui dort : le coût d'achat des unités en stock des produits « À arrêter », rapporté à celui de tout le stock. Seulement quand la période va jusqu'à aujourd'hui.",
+        "comparison": "La période précédente est la même un an plus tôt, arrêtée au même jour pour l'année en cours. Aucune comparaison depuis le début, ou sans vente sur la période précédente."
+    }
+}

@@ -205,6 +205,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineSupplierRepository::findByIds' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineSupplierRepository::class)->findByIds([self::ulid($w('supplier'))])];
         yield 'DoctrineSupplierRepository::findByName' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineSupplierRepository::class)->findByName('Imprimerie')];
         yield 'DoctrineSupplierRepository::all' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineSupplierRepository::class)->all()];
+        yield 'DoctrineProductSalesLedger::articleTotals' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineProductSalesLedger::class)->articleTotals(DateRange::year(2030))->orders];
         yield 'DoctrineProductSalesLedger::ofEvent' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->ofEvent(self::ulid($w('event')))];
         yield 'DoctrineProductSalesLedger::within' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->within(DateRange::year(2030))];
         yield 'DoctrineProductSalesLedger::ofProduct' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->ofProduct(self::ulid($w('product')))];

@@ -14,8 +14,10 @@ use App\Reporting\Domain\Analysis\MarginClass;
 use App\Reporting\Domain\Analysis\OrderCalendar;
 use App\Reporting\Domain\Analysis\UnitsByEvent;
 use App\Reporting\Domain\ProductSales;
+use App\Reporting\Domain\ReportedProduct;
 use App\Reporting\Domain\StockPotential;
 use App\Shared\Domain\DateRange;
+use App\Shared\Domain\Money;
 use Psr\Clock\ClockInterface;
 
 final readonly class ProductsAnalysis
@@ -33,21 +35,26 @@ final readonly class ProductsAnalysis
         $current = !$range->isBefore($this->clock->now());
         $calendar = OrderCalendar::of($this->calendar->days($range));
         $units = UnitsByEvent::of($this->calendar->unitsByEvent($range));
-        $analysed = $this->analysed($range, $current, $calendar, $units);
+        $articles = $this->products->articles();
+        $analysed = $this->analysed($articles, $range, $current, $calendar, $units);
         $ranking = MarginClass::ranking(array_map(static fn (AnalysedProduct $product): array => ['name' => $product->product->name, 'margin' => $product->margin()], $analysed));
 
-        return new Analysis($range, $current, $calendar, $units, $analysed, self::benchmarks($analysed), $ranking);
+        $stockCost = $current ? Money::sum(array_map(static fn (ReportedProduct $product): Money => StockPotential::of($product)->stockCost, $articles)) : null;
+
+        return new Analysis($range, $current, $calendar, $units, $analysed, self::benchmarks($analysed), $ranking, $stockCost);
     }
 
     /**
+     * @param list<ReportedProduct> $articles
+     *
      * @return array<string, AnalysedProduct>
      */
-    private function analysed(DateRange $range, bool $current, OrderCalendar $calendar, UnitsByEvent $units): array
+    private function analysed(array $articles, DateRange $range, bool $current, OrderCalendar $calendar, UnitsByEvent $units): array
     {
         $sold = $this->soldWithin($range);
 
         $analysed = [];
-        foreach ($this->products->articles() as $product) {
+        foreach ($articles as $product) {
             $key = (string) $product->id;
             $arrival = Arrival::of($product, $units->firstSale($product->id));
             if (null === $arrival || !$arrival->isBy($range->end()->format('Y-m-d'))) {
