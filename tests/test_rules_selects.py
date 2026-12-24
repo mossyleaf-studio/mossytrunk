@@ -138,6 +138,28 @@ class SelectValuesRuleTest(unittest.TestCase):
         sources["src/Second.php"] = "function __construct(private WorkspaceScope $rows) {} $this->rows->get(Order::class, $id, 'ghost');"
         self.assertEqual(["src/Second.php"] * 2, [path for path, _ in self.found(sources=sources, config=config)])
 
+    def test_a_call_is_read_however_it_is_written(self):
+        config = {**CONFIG, NOT_FOUND + ".subject": {"thrownBy": "src/NotFound.php", "sources": [
+            {"call": "new NotFound", "argument": 1},
+            {"method": "get", "of": "Credentials", "named": "credentials", "argument": 1},
+        ]}}
+        for call in (
+            "$opened->credentials->get('ghost')",
+            "$credentials?->get('ghost')",
+            "$this->credentials()->get('ghost')",
+            "$this->credentials\n    ->get('ghost')",
+            "new \\App\\Shared\\Domain\\Exception\\NotFound('ghost', $id)",
+        ):
+            sources = {"src/Reader.php": "$this->credentials->get('order');", "src/Other.php": call}
+            found = self.found(sources=sources, config=config)
+            self.assertEqual(["src/Other.php"] * 2, [path for path, _ in found], call)
+
+    def test_each_select_of_a_message_needs_every_value(self):
+        twice = messages(not_found="order {Order} other {Item}} is {subject, select, other {gone}")
+        found = self.found(fr=twice)
+        self.assertEqual(1, len(found))
+        self.assertIn("(fr) has no `order` case", found[0][1])
+
     def test_the_repository_passes(self):
         root = Path(__file__).parents[1]
         config = json.loads((root / "rules.json").read_text(encoding="utf-8"))

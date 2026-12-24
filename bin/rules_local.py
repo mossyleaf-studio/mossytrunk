@@ -868,9 +868,10 @@ def closing_brace(text, start):
 
 
 def select_cases(value):
-    selects = {}
+    selects = []
     for found in SELECT.finditer(value):
-        cases = selects.setdefault(found.group(1), set())
+        cases = set()
+        selects.append((found.group(1), cases))
         position, end = found.end(), closing_brace(value, found.end())
         while True:
             case = re.compile(r"\s*(\w+)\s*\{").match(value, position)
@@ -916,15 +917,20 @@ def call_sites(files, pattern):
             yield path, line_of(text, found.start()), call_arguments(text, found.end())
 
 
+def call_pattern(call):
+    keyword, _, name = call.rpartition(" ")
+    return r"(?<![\w$\\])%s\\?(?:\w+\\)*%s\s*\(" % (r"new\s+" if keyword else "", re.escape(name))
+
+
 def call_values(files, source, forwards, used):
     for path, text in files:
         if not fnmatch.fnmatch(path, source.get("in", "*")):
             continue
         if "method" in source:
             names = {source["named"], *re.findall(r"\b%s\s+\$(\w+)" % source["of"], text)}
-            pattern = r"(?:\$this->|\$)(?:%s)->%s\s*\(" % ("|".join(sorted(names)), source["method"])
+            pattern = r"(?:->|\$)(?:%s)(?:\(\))?\s*\??->\s*%s\s*\(" % ("|".join(sorted(names)), source["method"])
         else:
-            pattern = r"(?<![\w$\\])%s\s*\(" % re.escape(source["call"])
+            pattern = call_pattern(source["call"])
         for path, number, passed in call_sites([(path, text)], pattern):
             expression = passed[source["argument"] - 1] if len(passed) >= source["argument"] else ""
             literal = LITERAL.match(expression)
@@ -963,7 +969,7 @@ def match_values(files, source):
 
 def field_values(files, source):
     chosen = [(path, text) for path, text in files if fnmatch.fnmatch(path, source["fields"])]
-    for path, number, passed in call_sites(chosen, r"new ServiceField\s*\("):
+    for path, number, passed in call_sites(chosen, call_pattern("new ServiceField")):
         literal = LITERAL.match(passed[0]) if passed else None
         secret = [argument for argument in passed if argument.startswith("secret:")]
         if not literal or secret not in ([], ["secret: true"], ["secret: false"]):
@@ -1009,7 +1015,7 @@ def rule_select_values(root, files, config):
     declared = config.get("selectValues", {})
     sources = [(path, text) for path, text in files if path.startswith("src/")]
     lines = list(translated_selects(root))
-    keys = {(domain, message) for _, _, domain, _, message, selects in lines for parameter in selects if "%s.%s" % (message, parameter) in declared}
+    keys = {(domain, message) for _, _, domain, _, message, selects in lines for parameter, _ in selects if "%s.%s" % (message, parameter) in declared}
     passed = {}
     for name, entry in declared.items():
         passed[name], problems = passed_values(sources, name, entry)
@@ -1019,14 +1025,15 @@ def rule_select_values(root, files, config):
         if selects and not message:
             yield path, number, "a select the check cannot read: write the message on one line, after its key"
             continue
-        parameters = set(selects) | {name.rsplit(".", 1)[1] for name in declared if (domain, message) in keys and name.rsplit(".", 1)[0] == message}
-        for parameter in sorted(parameters):
+        found = {parameter for parameter, _ in selects}
+        absent = {name.rsplit(".", 1)[1] for name in declared if (domain, message) in keys and name.rsplit(".", 1)[0] == message} - found
+        for parameter, cases in selects + [(parameter, set()) for parameter in sorted(absent)]:
             name = "%s.%s" % (message, parameter)
             if name not in declared:
                 yield path, number, "%s has a select on %s: declare in selectValues of rules.json where its values come from" % (message, parameter)
                 continue
             present.add(name)
-            cases = selects.get(parameter, set()) - {"other"}
+            cases = cases - {"other"}
             for value in sorted(set(passed[name]) - cases):
                 source, line = passed[name][value]
                 yield source, line, "%s (%s) has no `%s` case for {%s}, passed by %s: add it in %s" % (message, language, value, parameter, source, path)
