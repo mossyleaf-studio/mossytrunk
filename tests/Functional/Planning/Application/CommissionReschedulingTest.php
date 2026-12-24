@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Planning\Application;
 
+use App\Commission\Application\DeleteCommission\DeleteCommissionHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Planning\Application\CommissionWork\Preview\PreviewCommissionWorkHandler;
-use App\Planning\Application\CommissionWork\Remove\RemoveCommissionWorkHandler;
 use App\Planning\Application\CommissionWork\Show\ShowCommissionWorkHandler;
 use App\Planning\Application\CommissionWork\Tick\TickCommissionWorkHandler;
 use App\Planning\Application\DefinePlanningSettings\DefinePlanningSettings;
@@ -72,7 +72,7 @@ final class CommissionReschedulingTest extends KernelTestCase
         self::assertSame([['2026-11-15', '2026-11-18'], ['2026-11-19', '2026-11-21'], ['2026-11-27', '2026-12-01']], $this->dates());
     }
 
-    public function testAStepTickedAroundACommissionKeepsThoseDays(): void
+    public function testAStepTickedAroundACommissionKeepsThoseDaysOnceTheCommissionIsDeleted(): void
     {
         $releaseId = $this->plan('Sous-bois', '2026-11-27', null, [new PlannedStep('Photos', 4)]);
         $commission = $this->commission('Portrait');
@@ -81,7 +81,7 @@ final class CommissionReschedulingTest extends KernelTestCase
 
         self::getContainer()->get(TickReleaseStepHandler::class)($releaseId, 'Photos', true);
         $this->clear();
-        self::getContainer()->get(RemoveCommissionWorkHandler::class)($commission);
+        self::getContainer()->get(DeleteCommissionHandler::class)($commission);
         $this->clear();
 
         self::assertSame($around, $this->dates());
