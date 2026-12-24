@@ -3,5 +3,5 @@
 </template>
 
 <style scoped>
-.field-error { display: block; color: var(--color-danger); font-size: var(--font-size-md); }
+.field-error { display: block; color: var(--color-danger); font-size: var(--font-size-md); overflow-wrap: anywhere; }
 </style>

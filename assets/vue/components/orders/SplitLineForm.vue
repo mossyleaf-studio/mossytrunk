@@ -91,7 +91,7 @@ useFormDirty(dirty, () => [draft.lines, alongWith.value]);
 <style scoped>
 .split-line-form { display: flex; flex-direction: column; gap: var(--space-5); }
 .split-line-form__along { display: flex; flex-direction: column; gap: var(--space-2); }
-.split-line-form__other { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
+.split-line-form__other { display: flex; align-items: center; gap: var(--space-2); overflow-wrap: anywhere; cursor: pointer; }
 .split-line-form__summary { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
 .split-line-form__row { display: flex; justify-content: space-between; gap: var(--space-3); }
 .split-line-form__row dd { margin: 0; }

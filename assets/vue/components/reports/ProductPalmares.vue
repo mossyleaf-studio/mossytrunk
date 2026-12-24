@@ -206,7 +206,7 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
     .palmares .palmares__table .palmares__rank { width: 2.5rem; }
     .palmares .palmares__table .palmares__units,
     .palmares .palmares__table .palmares__rate { width: 4rem; }
-    .palmares .palmares__table .palmares__figure { width: 5.5rem; }
+    .palmares .palmares__table .palmares__figure { width: 6rem; }
     .palmares .palmares__table :is(th, td) { padding-inline: var(--space-1); }
     .palmares__name { overflow-wrap: anywhere; white-space: normal; }
 }

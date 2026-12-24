@@ -12,15 +12,22 @@ const FIXES = {
     spills: 'give it min-width: 0 with overflow-wrap: anywhere',
     overlap: 'give it a flexible track, or stack earlier',
     collapsed: 'give its column a flexible track, or stack earlier',
-    ellipsis: 'give it a title holding the full text',
+    ellipsis: 'give it a title holding the full text, or let it wrap in a pop-in',
+    sideways: 'let its content wrap, or stack its rows from the width of their container',
 };
 
 const describe = (fault, path, width) => `${path} at ${width}px: ${fault.kind} ${fault.element} « ${fault.text} » ${fault.detail}${fault.count > 1 ? `, ${fault.count} times` : ''}. Fix: ${FIXES[fault.kind]}.`;
 
-export async function expectCleanLayout(page, path, allowed = known[path.replace(/[0-9A-HJKMNP-TV-Z]{26}/g, ':id')] ?? []) {
+const knownOn = (path) => known[path.replace(/[0-9A-HJKMNP-TV-Z]{26}/g, ':id')] ?? [];
+
+export async function expectCleanLayout(page, path, allowed = knownOn(path)) {
     await page.goto(path);
     await expect(page).toHaveURL((url) => url.pathname === path);
     await page.waitForLoadState('networkidle');
+    await expectCleanWidths(page, path, allowed);
+}
+
+export async function expectCleanWidths(page, path, allowed = knownOn(path)) {
     const matched = new Set();
     for (const viewport of WIDTHS) {
         await page.setViewportSize(viewport);

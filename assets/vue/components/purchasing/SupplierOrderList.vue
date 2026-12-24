@@ -7,6 +7,7 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate } from '../../composables/useDate.ts';
 import { SUPPLIER_ORDER_STATUSES } from '../../composables/useSupplierOrders.ts';
+import { unbroken } from '../../composables/unbroken.ts';
 
 const { t } = useI18n();
 
@@ -40,11 +41,11 @@ const emit = defineEmits(['retry', 'reset']);
         </template>
         <template #default="{ rows }">
             <tr v-for="order in rows" :key="order.id">
-                <td>
+                <td :class="{ 'data-table__cell--wrap': unbroken(order.supplierReference) }">
                     <a class="supplier-order-list__reference" :href="`/supplier-orders/${order.id}`">{{ order.reference }}</a>
                     <span v-if="order.supplierReference" class="supplier-order-list__supplier-reference">{{ t('purchasing.list.supplierReference', { reference: order.supplierReference }) }}</span>
                 </td>
-                <td>{{ order.supplier.name }}</td>
+                <td :class="{ 'data-table__cell--wrap': unbroken(order.supplier.name) }">{{ order.supplier.name }}</td>
                 <td>{{ formatDate(order.orderedOn) }}</td>
                 <td class="data-table__cell--number">{{ order.lines.length }}</td>
                 <td class="data-table__cell--number">

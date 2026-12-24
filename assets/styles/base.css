@@ -34,6 +34,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .popover { z-index: var(--z-menu); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); animation: drop-in var(--transition); }
 .popover__item { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-inner); color: var(--color-text); cursor: pointer; user-select: none; outline: none; }
+.popover__item > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .popover__item[data-highlighted] { background: var(--color-bg); }
 .popover__item[data-state="checked"] { color: var(--color-accent-strong); font-weight: 600; }
 .popover__item[data-disabled] { color: var(--color-subtle); cursor: default; }
@@ -68,6 +69,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     transition: background var(--transition), color var(--transition), border-color var(--transition);
 }
 
+.chip--name { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .chip:hover { border-color: var(--color-ink); }
 .chip[data-state="on"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-surface); }
 

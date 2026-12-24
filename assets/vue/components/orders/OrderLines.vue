@@ -27,7 +27,7 @@ const { t } = useI18n();
         </template>
         <template #default="{ rows }">
             <tr v-for="(line, index) in rows" :key="`${line.productId}-${line.label}-${index}`">
-                <td>
+                <td class="data-table__cell--wrap order-lines__item">
                     <span v-if="line.outsideCatalogue" class="order-lines__unknown">
                         <span class="order-lines__name">{{ line.label }}</span>
                         <StatusBadge :icon="PackageX" :title="t('orders.lines.outsideCatalogueHint')">{{ t('orders.lines.outsideCatalogue') }}</StatusBadge>
@@ -56,6 +56,7 @@ const { t } = useI18n();
 </template>
 
 <style scoped>
+.order-lines__item { min-width: 11rem; }
 .order-lines__unknown { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-block: var(--space-2); }
 .order-lines__name { min-width: 0; overflow-wrap: anywhere; }
 .order-lines__actions { display: inline-flex; gap: var(--space-2); }

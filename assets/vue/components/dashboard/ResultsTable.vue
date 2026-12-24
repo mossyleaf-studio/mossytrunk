@@ -38,7 +38,7 @@ const visibleRows = computed(() => (props.collapsible && !showAll.value ? props.
             </template>
             <template #default="{ rows: pageRows }">
                 <tr v-for="row in pageRows" :key="label(row)" :class="{ 'results-table__row--empty': isEmpty(row) }">
-                    <td>{{ label(row) }}</td>
+                    <td class="data-table__cell--wrap">{{ label(row) }}</td>
                     <td class="data-table__cell--number">{{ row.orderCount }}</td>
                     <td class="data-table__cell--number"><MoneyAmount :cents="row.turnover + row.commissions" /></td>
                     <td class="data-table__cell--number"><MoneyAmount :cents="row.costOfGoods" /></td>
@@ -69,6 +69,8 @@ const visibleRows = computed(() => (props.collapsible && !showAll.value ? props.
 
 <style scoped>
 .results-table__row--empty { color: var(--color-subtle); }
+.results-table :deep(.data-table th),
+.results-table :deep(.data-table td) { padding-inline: var(--space-3); }
 .results-table__result { font-weight: 600; }
 .results-table__toggle { margin-top: var(--space-2); }
 </style>

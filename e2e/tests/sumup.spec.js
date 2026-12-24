@@ -1,7 +1,7 @@
 import { test, expect } from './support/test.js';
-import { addSumUp, createProduct } from './support/api.js';
+import { addSumUp, createProduct, LONG_NAME } from './support/api.js';
 import { unique } from './support/unique.js';
-import { SIZES, expectReadableDraftLine } from './support/layout.js';
+import { SIZES, expectCleanWidths, expectReadableDraftLine } from './support/layout.js';
 import { choose } from './support/select.js';
 
 test('import SumUp orders: one error for uncovered dates, no duplicates on re-import', async ({ page, request }) => {
@@ -115,7 +115,9 @@ test('a basket SumUp took in two payments is merged, then both typed amounts are
 
     await page.getByRole('button', { name: /^Répartir / }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Répartir en plusieurs produits' });
-    await dialog.getByRole('checkbox', { name: /Répartir aussi « Produit inconnu »/ }).click();
+    await dialog.locator('label').filter({ hasText: 'Répartir aussi' }).evaluate((label, name) => { label.lastChild.textContent = `Répartir aussi « ${name} » (3,50 €)`; }, LONG_NAME);
+    await expectCleanWidths(page, '/orders/:id', []);
+    await dialog.getByRole('checkbox', { name: /Répartir aussi/ }).click();
     await expect(dialog.getByTestId('split-summary')).toContainText('6,00');
     await choose(page, dialog.getByRole('combobox', { name: 'Produit' }), `${sticker.displayName} — 2,50 €`);
     await dialog.getByLabel('Quantité', { exact: true }).fill('3');

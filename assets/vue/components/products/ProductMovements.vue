@@ -5,6 +5,7 @@ import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatDateTime } from '../../composables/useDate.ts';
 import { movementLabel } from '../../composables/useStock.ts';
+import { unbroken } from '../../composables/unbroken.ts';
 
 defineProps({
     movements: { type: Array, required: true },
@@ -31,9 +32,9 @@ const { t } = useI18n();
                 <td>
                     <a v-if="movement.link" :href="movement.link">{{ movementLabel(movement.kind) }}</a>
                     <template v-else>{{ movementLabel(movement.kind) }}</template>
-                    <span v-if="movement.label" class="product-movements__label">{{ movement.label }}</span>
+                    <span v-if="movement.label" :class="['product-movements__label', { 'product-movements__unbroken': unbroken(movement.label) }]">{{ movement.label }}</span>
                 </td>
-                <td>{{ movement.variant }}</td>
+                <td><span :class="{ 'product-movements__unbroken': unbroken(movement.variant) }">{{ movement.variant }}</span></td>
                 <td :class="['data-table__cell--number', movement.quantity > 0 ? 'product-movements__in' : 'product-movements__out']">
                     {{ movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity }}
                 </td>
@@ -46,6 +47,7 @@ const { t } = useI18n();
 <style scoped>
 .product-movements__date { white-space: nowrap; color: var(--color-muted); }
 .product-movements__label { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
+.product-movements__unbroken { overflow-wrap: anywhere; }
 .product-movements__in { color: var(--color-accent-strong); font-weight: 600; }
 .product-movements__out { color: var(--color-text); }
 </style>

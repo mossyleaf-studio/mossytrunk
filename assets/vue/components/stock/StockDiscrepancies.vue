@@ -33,7 +33,7 @@ const missedSales = computed(() => open.value.reduce((sum, line) => sum + line.m
             <p class="stock-discrepancies__hint">
                 {{ t('stock.discrepancies.hint') }}
             </p>
-            <DataTable fit :items="open">
+            <DataTable fit :items="open" class="stock-discrepancies__table">
                 <template #head>
                     <tr>
                         <th>{{ t('stock.discrepancies.article') }}</th>
@@ -45,8 +45,8 @@ const missedSales = computed(() => open.value.reduce((sum, line) => sum + line.m
                 <template #default="{ rows }">
                     <tr v-for="line in rows" :key="line.id">
                         <td><strong>{{ line.label }}</strong></td>
-                        <td class="data-table__cell--number">{{ line.unexplained }}</td>
-                        <td>{{ formatDateTime(line.checkedAt) }}</td>
+                        <td class="data-table__cell--number"><span class="stock-discrepancies__caption" aria-hidden="true">{{ t('stock.discrepancies.missing') }}</span>{{ line.unexplained }}</td>
+                        <td><span class="stock-discrepancies__caption" aria-hidden="true">{{ t('stock.discrepancies.checkedOn') }}</span>{{ formatDateTime(line.checkedAt) }}</td>
                         <td class="data-table__cell--actions">
                             <ConfirmButton
                                 variant="ghost"
@@ -69,4 +69,17 @@ const missedSales = computed(() => open.value.reduce((sum, line) => sum + line.m
 .stock-discrepancies__title { margin: 0; color: var(--color-warning); font-size: 1rem; }
 .stock-discrepancies__hint { margin: var(--space-1) 0 var(--space-2); color: var(--color-text); font-size: var(--font-size-md); }
 .stock-discrepancies__content .data-table th { background: none; }
+.stock-discrepancies__table { container-type: inline-size; overflow-wrap: anywhere; }
+.stock-discrepancies__caption { display: none; }
+
+@container (max-width: 34rem) {
+    .stock-discrepancies__table :deep(table),
+    .stock-discrepancies__table :deep(tbody) { display: block; }
+    .stock-discrepancies__table :deep(thead) { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); }
+    .stock-discrepancies__table tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-4); padding: var(--space-2) 0; border-bottom: 0.0625rem solid var(--color-border); }
+    .stock-discrepancies__table td { height: auto; padding: 0; border: none; }
+    .stock-discrepancies__table td:first-child,
+    .stock-discrepancies__table td:last-child { flex-basis: 100%; }
+    .stock-discrepancies__caption { display: inline; margin-right: var(--space-1); color: var(--color-muted); }
+}
 </style>

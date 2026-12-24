@@ -99,8 +99,8 @@ const share = (index) => (isOpen(index) && props.prices[index] !== null ? format
 .supplier-order-rows__price,
 .supplier-order-rows__remove { grid-row: 1 / span 2; }
 .supplier-order-rows__check { grid-column: 1; display: flex; align-items: center; }
-.supplier-order-rows__label { grid-area: 1 / 2; overflow: hidden; color: var(--color-ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.supplier-order-rows__unit-cost { grid-area: 2 / 2; overflow: hidden; color: var(--color-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.supplier-order-rows__label { grid-area: 1 / 2; color: var(--color-ink); font-weight: 500; overflow-wrap: anywhere; }
+.supplier-order-rows__unit-cost { grid-area: 2 / 2; color: var(--color-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .supplier-order-rows__quantity { grid-column: 3; }
 .supplier-order-rows__received { grid-column: 4; }
 .supplier-order-rows__price { grid-column: -3; }

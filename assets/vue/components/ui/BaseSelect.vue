@@ -61,7 +61,6 @@ function focusPressed(event: PointerEvent) {
                         :key="item.itemValue"
                         :value="item.itemValue"
                         :disabled="item.disabled"
-                        :title="item.label"
                         class="popover__item"
                     >
                         <SelectItemText class="select__item-text">{{ item.label }}</SelectItemText>
@@ -106,7 +105,7 @@ function focusPressed(event: PointerEvent) {
 }
 
 .select__viewport { padding: var(--space-1); }
-.select__item-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select__item-text { min-width: 0; overflow-wrap: anywhere; }
 
 
 </style>

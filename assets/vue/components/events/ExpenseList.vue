@@ -6,6 +6,7 @@ import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
+import { unbroken } from '../../composables/unbroken.ts';
 
 defineProps({
     expenses: { type: Array, required: true },
@@ -17,7 +18,7 @@ const { t } = useI18n();
 
 <template>
     <EmptyState v-if="expenses.length === 0">{{ t('events.expenses.empty') }}</EmptyState>
-    <DataTable v-else fit :items="expenses">
+    <DataTable v-else fit :items="expenses" class="expense-list">
         <template #head>
             <tr>
                 <th>{{ t('events.expenses.label') }}</th>
@@ -27,7 +28,7 @@ const { t } = useI18n();
         </template>
         <template #default="{ rows }">
             <tr v-for="expense in rows" :key="expense.id">
-                <td>
+                <td :class="{ 'data-table__cell--wrap': unbroken(expense.label) || unbroken(expense.originName) }">
                     {{ expense.label }}
                     <span v-if="expense.sharedBy > 1 || !expense.own" class="expense-list__share">
                         <template v-if="!expense.own">{{ t('events.expenses.sharedFrom') }} <a :href="`/events/${expense.originId}`">{{ expense.originName }}</a> · </template>
@@ -55,5 +56,19 @@ const { t } = useI18n();
 </template>
 
 <style scoped>
+.expense-list { container-type: inline-size; }
+.expense-list :deep(th),
+.expense-list :deep(td) { padding-inline: var(--space-2); }
+
+@container (max-width: 20rem) {
+    .expense-list :deep(table),
+    .expense-list :deep(tbody),
+    .expense-list :deep(tfoot) { display: block; }
+    .expense-list :deep(thead) { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); }
+    .expense-list tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 0.0625rem solid var(--color-border); }
+    .expense-list td { height: auto; padding: 0; border: none; }
+    .expense-list td:first-child { grid-column: 1 / -1; }
+    .expense-list td.data-table__cell--number { text-align: left; }
+}
 .expense-list__share { display: block; color: var(--color-muted); font-size: var(--font-size-xs); }
 </style>

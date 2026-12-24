@@ -99,5 +99,5 @@ watch(() => change.value.target, (targetId) => {
 
 .batch-channel-price__previews { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: var(--space-2) var(--space-3); list-style: none; border-radius: var(--radius); background: var(--color-bg); font-size: var(--font-size-sm); }
 .batch-channel-price__preview { display: flex; align-items: center; gap: var(--space-2); font-variant-numeric: tabular-nums; }
-.batch-channel-price__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted); }
+.batch-channel-price__name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--color-muted); }
 </style>

@@ -16,6 +16,9 @@ const FAULTS = [
     ['an ellipsis that leaves nothing to read', 'collapsed', `<p style="width: 12px; ${ELLIPSIS}" title="${LONG}">${LONG}</p>`],
     ['a page wider than the screen', 'wide', '<div style="width: 3000px; height: 1px"></div>'],
     ['a button cut off', 'cut', '<div style="width: 50px; overflow: hidden"><button style="width: 200px">OK</button></div>'],
+    ['a table that scrolls sideways on a computer', 'sideways', `<div style="width: 100px; overflow-x: auto"><table><tr><td style="white-space: nowrap">${LONG}</td></tr></table></div>`],
+    ['a pop-in that scrolls sideways', 'sideways', `<div role="dialog" style="width: 100px; overflow-y: auto"><p style="white-space: nowrap">${LONG}</p></div>`],
+    ['an ellipsis in a pop-in, even with a title', 'ellipsis', `<div role="dialog"><p style="width: 100px; ${ELLIPSIS}" title="${LONG}">${LONG}</p></div>`],
 ];
 
 for (const [title, kind, body] of FAULTS) {
@@ -39,6 +42,12 @@ for (const [title, body] of SILENT) {
         expect(await page.evaluate(measureLayout)).toEqual([]);
     });
 }
+
+test('the layout check finds a row action out of view in a table meant to fit, on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setContent(sample('<div class="data-table--fit"><div style="width: 100px; overflow-x: auto"><table><tr><td style="min-width: 200px"><div style="width: 200px"></div></td><td class="data-table__cell--actions"><button>OK</button></td></tr></table></div></div>'));
+    expect((await page.evaluate(measureLayout)).map((fault) => fault.kind)).toContain('sideways');
+});
 
 test('the layout check reads what is scrolled out of the window', async ({ page }) => {
     await page.setContent(sample(`<div style="width: 100px; overflow: hidden"><p>${LONG}</p></div><div style="width: 50px; overflow: hidden"><button style="width: 200px"></button></div><div style="height: 3000px"></div>`));

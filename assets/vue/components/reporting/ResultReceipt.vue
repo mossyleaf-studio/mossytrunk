@@ -72,13 +72,13 @@ const expandable = computed(() => props.groups.some((group) => group.lines.some(
     border-radius: var(--radius);
 }
 
-.receipt__summary { display: flex; flex-direction: column; gap: var(--space-1); }
+.receipt__summary { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; container-type: inline-size; }
 .receipt__title { margin: 0; font-size: var(--font-size-xl); color: var(--color-muted); }
 
 .receipt__result {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 3.25rem;
+    font-size: min(3.25rem, 15.6cqi);
     line-height: 1.05;
     color: var(--color-ink);
     font-variant-numeric: tabular-nums;
@@ -134,6 +134,14 @@ const expandable = computed(() => props.groups.some((group) => group.lines.some(
 
 @media (max-width: 56rem) {
     .receipt { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5); }
-    .receipt__result { font-size: var(--font-size-4xl); }
+    .receipt__result { font-size: min(var(--font-size-4xl), 15.6cqi); }
+}
+
+@media (max-width: 30rem) {
+    .receipt__line,
+    .receipt--expandable .receipt__line { grid-template-columns: 1rem minmax(0, 1fr) 1rem 6.5rem; column-gap: var(--space-1); }
+
+    .receipt .receipt__line--subtotal,
+    .receipt .receipt__line--result { grid-template-columns: 1rem minmax(0, 1fr) 1rem 8.75rem; }
 }
 </style>

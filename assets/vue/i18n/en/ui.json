@@ -1,4 +1,7 @@
 {
+    "table": {
+        "scrollable": "Scrollable table"
+    },
     "combobox": {
         "placeholder": "Search…",
         "empty": "No results.",

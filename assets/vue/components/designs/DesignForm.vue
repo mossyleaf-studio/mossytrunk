@@ -63,7 +63,7 @@ useFormDirty(dirty, () => form);
                 </FormField>
                 <FormField v-if="!design && categories.length" as="group" :label="t('designs.form.declineOn')" optional>
                     <ToggleGroupRoot v-model="form.categoryIds" type="multiple" class="design-form__categories" :aria-label="t('designs.form.categories')">
-                        <ToggleGroupItem v-for="category in categories" :key="category.id" :value="category.id" class="chip chip--accent">{{ category.name }}</ToggleGroupItem>
+                        <ToggleGroupItem v-for="category in categories" :key="category.id" :value="category.id" class="chip chip--accent chip--name">{{ category.name }}</ToggleGroupItem>
                     </ToggleGroupRoot>
                 </FormField>
                 <FormField v-if="!design" as="group" :label="t('designs.form.variants')" :error="errors.variants" :hint="t('designs.form.variantsHint')" optional>

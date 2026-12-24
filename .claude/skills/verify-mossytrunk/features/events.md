@@ -6,7 +6,7 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 
 - `load-failed`: when the events fail to load, a red notice "Impossible de charger les données." with the reason and a "Réessayer" button replaces both cards, never "Aucun événement à venir.".
 - `list-upcoming`: card "À venir": table Quand ("dans N jours" or "En cours"), Événement (over its place and dates), "Dépenses engagées", "Résultat"; empty "Aucun événement à venir. Créez-en un pour y rattacher des commandes."
-- `list-past`: card "Passés": sortable table Événement, Date, Jours, Commandes, CA, Dépenses, Résultat, Marge (share kept bar), Par jour; icon "Commande manquante probable (N)".
+- `list-past`: card "Passés": sortable table Événement (its column also holds the date and the "Date" sort button), Jours, Commandes, CA, Dépenses, Résultat, Marge (share kept bar), Par jour; icon "Commande manquante probable (N)".
 - `new`: button "Nouveau marché ou salon": Nom and Lieu on one row, Dates (range), Préparation (days before; the aside "suit l'atelier : {n} jours" shows the workshop margin kept when empty), an empty submit shows "{n} champs à corriger." and focuses Nom, "Créer l'événement"; toast "Événement « … » créé."
 - `new-from-link`: `/events?new` opens the dialog directly (the dashboard's "Créer un événement").
 - `detail`: `/events/{id}`: title with the place and dates as a muted line under it; header buttons "Modifier", the link "Faire l'inventaire", the menu « Plus » (items "Vérifier les commandes", a link, and "Ajouter un don", which opens the dialog) and, last, the primary "Ajouter une dépense". No delete: an event cannot be deleted yet.

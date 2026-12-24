@@ -63,8 +63,8 @@ export async function planCollectionOn(request, event, steps) {
     return collection;
 }
 
-export async function createDiscountRule(request, { name = unique('Remise'), conditions, action }) {
-    const response = await request.post('/api/discount-rules', { data: { name, conditions, action } });
+export async function createDiscountRule(request, { name = unique('Remise'), conditions, action, manual }) {
+    const response = await request.post('/api/discount-rules', { data: { name, conditions, action, manual } });
     expect(response.status()).toBe(201);
     return { id: (await response.json()).id, name };
 }
@@ -121,11 +121,17 @@ export async function createWorstCase(request) {
     const watercolour = await createProduct(request, { name: 'Forêt', category: await createCategory(request, 'Aquarelle originale'), sellingPrice: 2_600 });
     await createDiscountRule(request, { name: LONG_NAME, conditions: [{ quantity: 3, targets: [{ kind: 'product', id: product.id }] }], action: { kind: 'fixedPrice', value: 1_000 } });
 
+    await createDiscountRule(request, { name: `manuelle_${LONG_NAME}`, conditions: [], action: { kind: 'percentOff', value: 10 }, manual: true });
+
     const channel = await post(request, '/api/sales-channels', { name: 'Boutique en ligne', kind: 'online' });
     const lines = [{ productId: product.id, variant: LONG_NAME, quantity: 1 }, { productId: product.id, variant: 'A5', quantity: 120 }];
     const order = await post(request, '/api/orders', { placedAt: `${daysFromNow(-30)}T10:00`, note: LONG_NAME, eventId: past.id, lines: [...lines, { productId: watercolour.id, variant: null, quantity: 120 }] });
     await post(request, '/api/orders', { placedAt: `${daysFromNow(-10)}T11:00`, note: LONG_NAME, channelId: channel.id, lines });
     await post(request, `/api/events/${past.id}/stock-checks`, { items: [{ productId: product.id, variant: LONG_NAME, counted: 50 }] });
+    await post(request, `/api/events/${past.id}/expenses`, { label: LONG_NAME, amount: 1_200_000 });
+    const earlier = await post(request, '/api/events', { name: LONG_NAME, location: LONG_NAME, startDate: daysFromNow(-60), endDate: daysFromNow(-59) });
+    await post(request, `/api/events/${earlier.id}/expenses`, { label: LONG_NAME, amount: 2_800_000, sharedOverEvents: 2 });
+    await post(request, '/api/orders', { placedAt: `${daysFromNow(-60)}T10:00`, eventId: earlier.id, lines: [{ productId: watercolour.id, variant: null, quantity: 1_000 }] });
 
     const supplier = await post(request, '/api/suppliers', { name: LONG_NAME, leadDays: 7 });
     const supplierOrder = await post(request, '/api/supplier-orders', { supplierId: supplier.id, supplierReference: LONG_NAME, orderedOn: daysFromNow(-5), lines: [{ productId: product.id, variant: 'A5', quantity: 500, totalPrice: 123_456 }] });
@@ -141,6 +147,8 @@ export async function createWorstCase(request) {
     await addSumUp(request);
 
     return {
+        supplier: LONG_NAME,
+        supplierOrderId: supplierOrder.id,
         product: `/products/${product.id}`,
         'upcoming event': `/events/${upcoming.id}`,
         'past event': `/events/${past.id}`,
