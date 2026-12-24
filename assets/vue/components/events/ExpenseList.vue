@@ -6,6 +6,7 @@ import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
+import { unbroken } from '../../composables/unbroken.ts';
 
 defineProps({
     expenses: { type: Array, required: true },
@@ -27,7 +28,7 @@ const { t } = useI18n();
         </template>
         <template #default="{ rows }">
             <tr v-for="expense in rows" :key="expense.id">
-                <td>
+                <td :class="{ 'data-table__cell--wrap': unbroken(expense.label) || unbroken(expense.originName) }">
                     {{ expense.label }}
                     <span v-if="expense.sharedBy > 1 || !expense.own" class="expense-list__share">
                         <template v-if="!expense.own">{{ t('events.expenses.sharedFrom') }} <a :href="`/events/${expense.originId}`">{{ expense.originName }}</a> · </template>
@@ -55,9 +56,9 @@ const { t } = useI18n();
 </template>
 
 <style scoped>
-.expense-list { container-type: inline-size; overflow-wrap: anywhere; }
+.expense-list { container-type: inline-size; }
 
-@container (max-width: 28rem) {
+@container (max-width: 20rem) {
     .expense-list :deep(table),
     .expense-list :deep(tbody),
     .expense-list :deep(tfoot) { display: block; }
