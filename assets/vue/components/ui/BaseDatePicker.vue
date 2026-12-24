@@ -22,8 +22,10 @@ import {
     DatePickerTrigger,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { useDateSegmentAria } from '../../composables/useDateSegmentAria.ts';
 
 const { t } = useI18n();
+const segmentAria = useDateSegmentAria();
 
 const props = defineProps({
     withTime: { type: Boolean, default: false },
@@ -64,7 +66,7 @@ function clear(event) {
         <DatePickerField v-slot="{ segments }" class="control date-picker__field">
             <template v-for="item in segments" :key="item.part">
                 <DatePickerInput v-if="item.part === 'literal'" :part="item.part" class="date-picker__literal">{{ item.value }}</DatePickerInput>
-                <DatePickerInput v-else :part="item.part" class="date-picker__segment">{{ item.value }}</DatePickerInput>
+                <DatePickerInput v-else v-bind="segmentAria(item)" :part="item.part" class="date-picker__segment">{{ item.value }}</DatePickerInput>
             </template>
             <button v-if="!required && model" type="button" class="date-picker__trigger date-picker__clear" :aria-label="t('ui.datePicker.clear')" @click="clear">
                 <X size="1rem" aria-hidden="true" />

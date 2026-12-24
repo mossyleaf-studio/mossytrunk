@@ -9,7 +9,9 @@
         "calendar": "Calendar",
         "clear": "Clear the date",
         "previousMonth": "Previous month",
-        "nextMonth": "Next month"
+        "nextMonth": "Next month",
+        "empty": "Empty",
+        "part": { "day": "day", "month": "month", "year": "year", "hour": "hour", "minute": "minute" }
     },
     "confirm": {
         "title": "{action}?"
