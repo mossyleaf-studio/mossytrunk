@@ -208,11 +208,6 @@ class Rendition
         return $this->productId;
     }
 
-    public function createdAt(): \DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
-
     /**
      * @param array<string, int> $prices
      *

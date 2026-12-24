@@ -7,8 +7,9 @@ namespace App\Reference\Application;
 use App\Reference\Domain\ReferenceFormatRepository;
 use App\Reference\Domain\ReferenceKind;
 use App\Reference\Domain\ReferenceSubject;
+use Symfony\Contracts\Service\ResetInterface;
 
-final class ReferenceGenerator
+final class ReferenceGenerator implements ResetInterface
 {
     /** @var array<string, array<string, true>> */
     private array $issued = [];

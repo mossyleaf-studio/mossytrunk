@@ -16,6 +16,7 @@ use App\Reference\Domain\ReferenceKind;
 use App\Sales\Domain\ChannelKind;
 use App\Sales\Domain\SalesChannel;
 use App\Tests\Support\ActsAsUser;
+use App\Tests\Support\Recorded;
 use App\Tests\Support\SeesWorkspaceLock;
 use Doctrine\ORM\EntityManagerInterface;
 use Mossyleaf\SignIn\Application\SignIn;
@@ -35,7 +36,7 @@ final class AccountUseCasesTest extends KernelTestCase
     {
         $user = $this->signIn(new SignIn('account-1', 'Louis@Example.com', 'Louis', ' Atelier Mousse '));
 
-        self::assertSame(['account-1', 'louis@example.com', 'Atelier Mousse'], [$user->accountId(), $user->email(), $user->workspace()->name()]);
+        self::assertSame(['account-1', 'louis@example.com', 'Atelier Mousse'], [Recorded::accountIdOf($user), $user->email(), $user->workspace()->name()]);
         $main = self::getContainer()->get('doctrine')->getRepository(SalesChannel::class)->findOneBy(['workspace' => $user->workspace(), 'main' => true]);
         self::assertInstanceOf(SalesChannel::class, $main);
         self::assertSame(ChannelKind::Market, $main->kind());
@@ -108,7 +109,7 @@ final class AccountUseCasesTest extends KernelTestCase
         $user = $this->signIn(new SignIn('account-1', ' LOUIS@example.com', emailVerified: true));
 
         self::assertSame($existing->id()->toBase32(), $user->id()->toBase32());
-        self::assertSame(['account-1', 'Autre atelier'], [$user->accountId(), $user->workspace()->name()]);
+        self::assertSame(['account-1', 'Autre atelier'], [Recorded::accountIdOf($user), $user->workspace()->name()]);
     }
 
     public function testAnUnverifiedEmailDoesNotLinkToAnExistingUser(): void
@@ -222,7 +223,7 @@ final class AccountUseCasesTest extends KernelTestCase
         $workspace = $member->workspace()->id()->toRfc4122();
         self::assertTrue(self::anotherSessionCanTake($workspace));
 
-        $this->signIn(new SignIn((string) $member->accountId(), $member->email()));
+        $this->signIn(new SignIn((string) Recorded::accountIdOf($member), $member->email()));
 
         self::assertFalse(self::anotherSessionCanTake($workspace));
     }

@@ -179,11 +179,6 @@ class Event
         return Money::sum(array_map(static fn (Donation $donation): Money => $donation->amount(), $this->donations()));
     }
 
-    public function covers(\DateTimeImmutable $moment): bool
-    {
-        return $this->period->covers($moment);
-    }
-
     public function timingOn(\DateTimeImmutable $today): EventTiming
     {
         return match (true) {

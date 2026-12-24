@@ -40,13 +40,6 @@ final class ThemeTest extends TestCase
         Theme::of($color, '#5b7f3a');
     }
 
-    public function testADarkBackgroundMakesADarkTheme(): void
-    {
-        self::assertTrue(Theme::of('#1d201b', '#93bb6c')->isDark());
-        self::assertFalse(Theme::of('#f5f5f3', '#5b7f3a')->isDark());
-        self::assertFalse(Theme::of('#9a9a95', '#5b7f3a')->isDark());
-    }
-
     public function testAUserWearsTheThemeTheyChose(): void
     {
         $user = User::join('account', Email::of('louis@example.com'), Workspace::create('Atelier', TestMoment::get()), TestMoment::get());

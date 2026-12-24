@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Discount\Domain;
 use App\Design\Domain\DesignCollection;
 use App\Discount\Application\DiscountTargets;
 use App\Discount\Domain\ConditionSpec;
+use App\Discount\Domain\ConditionTarget;
 use App\Discount\Domain\DiscountCondition;
 use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountStatus;
@@ -450,7 +451,9 @@ final class DiscountRuleTest extends TestCase
 
     private function nameOf(DiscountCondition $condition): string
     {
-        return $condition->name(DiscountTargets::names(...$this->subjects));
+        $names = DiscountTargets::names(...$this->subjects);
+
+        return implode(' / ', array_map(static fn (ConditionTarget $target): string => $target->name($names), $condition->targets()));
     }
 
     /**

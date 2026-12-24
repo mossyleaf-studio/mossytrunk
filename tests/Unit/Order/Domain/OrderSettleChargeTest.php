@@ -18,6 +18,7 @@ use App\Shared\Domain\CostLabel;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Money;
 use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\Recorded;
 use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
@@ -33,7 +34,7 @@ final class OrderSettleChargeTest extends TestCase
 
         self::assertEquals([new AppliedDiscount('Remise Etsy', Money::cents(-60))], $order->appliedDiscounts());
         self::assertSame([1_800, -60, 1_960], [$order->figures()->subtotal()->amount(), $order->figures()->discountTotal()->amount(), $order->figures()->total()->amount()]);
-        self::assertSame(-60, array_sum(array_map(static fn (OrderLine $line): int => $line->discount()->amount(), $order->lines())));
+        self::assertSame(-60, array_sum(array_map(static fn (OrderLine $line): int => Recorded::discountOf($line)->amount(), $order->lines())));
     }
 
     public function testWhatTheServiceChargedBelowTheRecordedGoodsAddsToTheExistingDiscount(): void

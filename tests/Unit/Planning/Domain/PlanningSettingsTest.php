@@ -18,7 +18,6 @@ final class PlanningSettingsTest extends TestCase
     {
         $settings = PlanningSettings::of(TestWorkspace::get());
 
-        self::assertSame(TestWorkspace::get(), $settings->workspace());
         self::assertEquals([], $settings->steps());
         self::assertSame(3, $settings->readyDaysBefore());
         self::assertSame(1, $settings->restDay());

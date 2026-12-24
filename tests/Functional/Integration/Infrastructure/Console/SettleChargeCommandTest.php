@@ -16,6 +16,7 @@ use App\Shared\Domain\AppliedDiscount;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\ExternalSales;
+use App\Tests\Support\Recorded;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
@@ -55,7 +56,7 @@ final class SettleChargeCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $this->settle($reference));
         $order = $this->order();
         self::assertSame([900, -100], [$order->figures()->total()->amount(), $order->figures()->discountTotal()->amount()]);
-        self::assertSame(-100, array_sum(array_map(static fn (OrderLine $line): int => $line->discount()->amount(), $order->lines())));
+        self::assertSame(-100, array_sum(array_map(static fn (OrderLine $line): int => Recorded::discountOf($line)->amount(), $order->lines())));
         self::assertStringContainsString('is corrected: recorded 8.00, charged 9.00', $this->output->fetch());
 
         self::assertSame(Command::SUCCESS, $this->settle($reference));

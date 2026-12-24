@@ -6,8 +6,6 @@ namespace App\Planning\Domain;
 
 interface AgendaEntry
 {
-    public function state(): StepState;
-
     public function start(): \DateTimeImmutable;
 
     public function end(): \DateTimeImmutable;

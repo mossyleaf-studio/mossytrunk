@@ -84,11 +84,6 @@ final class StockLots
         return $lot;
     }
 
-    public function returnedBy(Ulid $orderId): int
-    {
-        return array_sum(array_map(static fn (StockLot $lot): int => $lot->isReturnOf($orderId) ? $lot->quantity() : 0, $this->sorted()));
-    }
-
     /**
      * @return list<ReturnedUnits>
      */
