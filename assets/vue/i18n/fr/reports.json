@@ -6,8 +6,6 @@
         "all": "Depuis le début",
         "year": "Année {year}"
     },
-    "summary": "{revenue} encaissés pour {units} articles vendus.",
-    "summaryDiscounted": "Aucun n'a été remisé. | {count} a été remisé, pour {discount} laissés en remises. | {count} ont été remisés, pour {discount} laissés en remises.",
     "summaryEmpty": "Aucune vente sur cette période.",
     "palmares": {
         "title": "Palmarès",
