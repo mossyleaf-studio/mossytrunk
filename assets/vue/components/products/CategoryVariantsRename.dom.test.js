@@ -46,7 +46,11 @@ describe('CategoryVariantsEditor, rename pending at submit', () => {
         const { editor, variants, field } = await typeNewName(rename, 'Soir');
         field.dispatchEvent(new Event('blur'));
 
-        const committed = editor.value.commit();
+        const committed = Promise.resolve(editor.value.commit());
+        const settled = vi.fn();
+        committed.then(settled);
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(settled).not.toHaveBeenCalled();
         done();
 
         expect(await committed).toBe(true);
@@ -59,8 +63,9 @@ describe('CategoryVariantsEditor, rename pending at submit', () => {
 
         expect(await editor.value.commit()).toBe(false);
         await nextTick();
-        expect(host.querySelector('[role="alert"]').textContent).toContain('refused');
+        expect(host.querySelector('li [role="alert"]').textContent).toContain('refused');
         expect(host.querySelector('.category-variants__rename').value).toBe('Soir');
+        expect(host.querySelector('.category-variants__rename').getAttribute('aria-invalid')).toBe('true');
         expect(variants.value).toEqual(['Nuit']);
     });
 });

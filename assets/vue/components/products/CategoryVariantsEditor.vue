@@ -26,6 +26,7 @@ const editing = ref(null);
 const newLabel = ref('');
 const { saving, errors: saveErrors, run } = useFormSubmit('save', { byField: false });
 const error = ref(null);
+const renameError = ref(null);
 const renameInput = ref(null);
 const draftInput = ref(null);
 const list = ref(null);
@@ -99,13 +100,14 @@ async function startRenaming(variant) {
     editing.value = variant;
     newLabel.value = variant;
     error.value = null;
+    renameError.value = null;
     await nextTick();
     renameInput.value?.[0]?.focus();
 }
 
 function stopRenaming() {
     editing.value = null;
-    error.value = null;
+    renameError.value = null;
 }
 
 async function cancelRenaming() {
@@ -131,23 +133,24 @@ async function applyRename() {
         return;
     }
     if (taken(to, from)) {
-        error.value = t('products.categories.variants.duplicate', { variant: to });
+        renameError.value = t('products.categories.variants.duplicate', { variant: to });
         return;
     }
+    renameError.value = null;
     const renamed = await run(async () => {
         await props.rename(from, to);
         variants.value = variants.value.map((variant) => (variant === from ? to : variant));
         archived.value = archived.value.map((variant) => (variant === from ? to : variant));
     });
     if (renamed) stopRenaming();
-    else error.value = saveErrors.value.save;
+    else renameError.value = saveErrors.value.save;
 }
 </script>
 
 <template>
     <div class="category-variants">
         <ol v-if="variants.length" ref="list" class="category-variants__list">
-            <li v-for="(variant, index) in variants" :key="variant" :class="['category-variants__row', { 'category-variants__row--archived': isArchived(variant) }]">
+            <li v-for="(variant, index) in variants" :key="variant" :class="['category-variants__row', { 'category-variants__row--archived': isArchived(variant), 'category-variants__row--editing': editing === variant }]">
                 <template v-if="editing === variant">
                     <input
                         ref="renameInput"
@@ -157,12 +160,14 @@ async function applyRename() {
                         class="control category-variants__rename"
                         :aria-label="t('products.categories.variants.newLabel', { variant })"
                         :disabled="saving"
+                        :aria-invalid="renameError ? 'true' : undefined"
                         @keydown.enter.prevent="confirmRenaming"
                         @keydown.esc.prevent.stop="cancelRenaming"
                         @blur="confirmRenaming"
                     >
                     <IconButton :icon="Check" :label="t('products.categories.variants.confirmRename', { variant })" :disabled="saving" @click="confirmRenaming" @keydown.esc.prevent.stop="cancelRenaming" />
                     <IconButton :icon="X" :label="t('common.cancel')" :disabled="saving" @mousedown.prevent @click="stopRenaming" @keydown.esc.prevent.stop="cancelRenaming" />
+                    <FieldError v-if="renameError" class="category-variants__rename-error">{{ renameError }}</FieldError>
                 </template>
                 <template v-else>
                     <span class="category-variants__label">{{ variant }} <StatusBadge v-if="isArchived(variant)" :icon="Archive">{{ t('products.categories.variants.archived') }}</StatusBadge></span>
@@ -223,6 +228,8 @@ async function applyRename() {
 }
 
 .category-variants__row:first-child { border-top: none; }
+.category-variants__row--editing { flex-wrap: wrap; }
+.category-variants__rename-error { flex-basis: 100%; }
 .category-variants__label { display: flex; flex: 1; align-items: center; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; color: var(--color-ink); }
 .category-variants__row--archived .category-variants__label { color: var(--color-muted); }
 .category-variants .category-variants__rename { flex: 1; min-height: 2rem; padding: var(--space-1) var(--space-2); }

@@ -255,6 +255,17 @@ test('a rename typed and not validated is saved with the category, with its usua
     expect(await saved()).toMatchObject({ variants: ['A44', 'A5'], usualPrices: { A44: 900, A5: 700 } });
 
     await open();
+    await edit.getByRole('button', { name: 'Renommer A44', exact: true }).click();
+    await edit.getByRole('textbox', { name: 'Nouveau nom de A44' }).fill('A · 9');
+    await page.keyboard.press('Enter');
+    await expect(edit.getByRole('alert')).toContainText('·');
+    await expect(edit.getByRole('textbox', { name: 'Nouveau nom de A44' })).toHaveValue('A · 9');
+    await edit.getByRole('textbox', { name: 'Nouveau nom de A44' }).press('Escape');
+    await save.click();
+    await expect(edit).toHaveCount(0);
+    expect(await saved()).toMatchObject({ variants: ['A44', 'A5'], usualPrices: { A44: 900, A5: 700 } });
+
+    await open();
     await edit.getByRole('button', { name: 'Renommer A5', exact: true }).click();
     await edit.getByRole('textbox', { name: 'Nouveau nom de A5' }).fill('A55');
     await save.focus();

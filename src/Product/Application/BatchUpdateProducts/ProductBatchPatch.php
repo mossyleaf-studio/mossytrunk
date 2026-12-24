@@ -59,6 +59,7 @@ final readonly class ProductBatchPatch
         foreach ($this->command->addVariants as $variant) {
             $combinations = $combinations->adding($variant);
         }
+        VariantLengths::assertStorable($combinations->labels());
         if ($combinations->labels() !== $product->variants()) {
             $product->replaceVariants($combinations->labels());
         }

@@ -168,6 +168,7 @@ product:
     empty_variant: 'Une variante ne peut pas être vide.'
     variant_control_character: 'Une variante ne peut pas contenir de caractère invisible (tabulation, saut de ligne…).'
     variant_too_long: 'Un format ou une variante ne peut pas dépasser {max} caractères.'
+    variant_label_too_long: 'Un format et sa variante ne peuvent pas dépasser {max} caractères ensemble.'
     variant_separator: '« {variant} » : « · » sépare le format de la variante, ne l''utilisez pas dans un nom.'
     invalid_category_code: 'Code de catégorie invalide « {code} » : utilisez 1 à 8 lettres ou chiffres.'
     invalid_category_color: 'Couleur invalide « {color} » : utilisez un code hexadécimal comme #5b7f3a.'

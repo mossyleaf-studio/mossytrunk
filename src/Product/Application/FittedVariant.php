@@ -16,7 +16,9 @@ final class FittedVariant
         [$format, $option] = VariantLabel::split($label, []);
         $known = VariantLabel::find($formats, (string) $format);
 
-        return null === $known ? self::shortened(VariantLabel::plain($label)) : VariantLabel::compose($known, self::shortened(VariantLabel::plain((string) $option)));
+        $combined = null === $known ? null : VariantLabel::compose($known, self::shortened(VariantLabel::plain((string) $option)));
+
+        return null !== $combined && mb_strlen($combined) <= VariantLabel::MAX_LABEL_LENGTH ? $combined : self::shortened(VariantLabel::plain($label));
     }
 
     private static function shortened(string $part): string

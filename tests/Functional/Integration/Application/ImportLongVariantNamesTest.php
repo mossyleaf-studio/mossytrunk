@@ -9,6 +9,7 @@ use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Product\Application\CreateCategory\CategoryCreator;
 use App\Product\Application\FittedVariant;
 use App\Product\Application\ListProducts\ListProductsHandler;
+use App\Product\Domain\CategoryRepository;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Domain\Money;
 use App\Tests\Support\ExternalSales;
@@ -57,6 +58,22 @@ final class ImportLongVariantNamesTest extends KernelTestCase
             self::assertLessThanOrEqual(107, mb_strlen($variant));
         }
         self::assertCount(1, array_filter($card, static fn (string $variant): bool => str_starts_with($variant, 'Nope - ') && 100 === mb_strlen($variant)));
+    }
+
+    public function testAKnownLongFormatAndALongVariantTooLongTogetherAreShortenedAsOneName(): void
+    {
+        $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
+        $format = str_repeat('f', 200);
+        $cards = self::getContainer()->get(CategoryCreator::class)->create('Cards', variants: ['A4']);
+        self::createProduct('Card', 600, 0, ['A4'], (string) $cards->id());
+        self::getContainer()->get(CategoryRepository::class)->get($cards->id())->defineVariants(['A4', $format]);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->willSell(['TX-LONG' => ['Card', $format.' · '.str_repeat('z', 150)], 'TX-PIN' => ['Pin', null]]);
+
+        self::assertSame(2, $this->import()->ordersImported);
+        foreach ($this->variantsOf('Card') as $variant) {
+            self::assertLessThanOrEqual(100, mb_strlen($variant));
+        }
     }
 
     public function testALongVariantAlreadyHeldIsMatched(): void

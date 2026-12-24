@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Product\Presentation\Api;
 
 use App\Product\Domain\CategoryRepository;
+use App\Product\Domain\ProductRepository;
 use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
@@ -136,6 +137,26 @@ final class ProductApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         $client->jsonRequest('GET', "/api/products/$id");
         self::assertSame([$limit], Json::at(Json::decode((string) $client->getResponse()->getContent()), 'product', 'variants'));
+    }
+
+    public function testAFormatAndVariantTogetherHoldTwoHundredAndFiftyFiveCharacters(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client, 'Poster', ['A4']);
+        $held = str_repeat('o', 200);
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Mousse', 'sellingPrice' => 500, 'categoryId' => $category, 'variants' => ['A4']]);
+        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        self::getContainer()->get(ProductRepository::class)->get(Ulid::fromString($id))->replaceVariants([$held]);
+        self::getContainer()->get(CategoryRepository::class)->get(Ulid::fromString($category))->defineVariants(['A4', str_repeat('f', 53), str_repeat('f', 52)]);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'addVariants' => [str_repeat('f', 53)]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('255', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+        $client->jsonRequest('PUT', "/api/products/$id", ['name' => 'Mousse', 'sellingPrice' => 500, 'categoryId' => $category, 'variants' => [str_repeat('f', 53).' · '.$held]]);
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'addVariants' => [str_repeat('f', 52)]]);
+        self::assertResponseIsSuccessful();
     }
 
     public function testALongFormatTheCategoryAlreadyHoldsCanBeSold(): void
