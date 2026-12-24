@@ -13,6 +13,11 @@ const { t } = useI18n();
     <Callout tone="danger" role="alert" data-test="import-problem">
         <div class="import-problem__content">
             <p class="import-problem__message">{{ problem.message }}</p>
+            <ul v-if="problem.refused.length" class="import-problem__refused">
+                <li v-for="sale in problem.refused" :key="sale.reference">
+                    <strong>{{ sale.reference }}</strong> — {{ sale.date }} — {{ sale.reason }}
+                </li>
+            </ul>
             <p v-if="problem.dates.length" class="import-problem__detail">
                 {{ t('import.problem.datesWithoutEvent') }} <strong>{{ problem.dates.join(', ') }}</strong>
                 — <a href="/events">{{ t('import.problem.createEvent') }}</a>
@@ -23,12 +28,14 @@ const { t } = useI18n();
 </template>
 
 <style scoped>
-.import-problem__content { flex: 1; }
+.import-problem__content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.import-problem__refused { margin: var(--space-1) 0 0; padding-left: var(--space-4); }
 .import-problem__message { margin: 0; font-weight: 600; color: var(--color-danger); }
 .import-problem__detail { margin: var(--space-1) 0 0; }
 
 .import-problem__close {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     border: none;

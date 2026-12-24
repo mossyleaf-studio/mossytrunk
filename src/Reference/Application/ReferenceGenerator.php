@@ -7,9 +7,10 @@ namespace App\Reference\Application;
 use App\Reference\Domain\ReferenceFormatRepository;
 use App\Reference\Domain\ReferenceKind;
 use App\Reference\Domain\ReferenceSubject;
-use Symfony\Contracts\Service\ResetInterface;
+use App\Shared\Application\ForgottenWithRefusal;
 
-final class ReferenceGenerator implements ResetInterface
+
+final class ReferenceGenerator implements ForgottenWithRefusal
 {
     /** @var array<string, array<string, true>> */
     private array $issued = [];

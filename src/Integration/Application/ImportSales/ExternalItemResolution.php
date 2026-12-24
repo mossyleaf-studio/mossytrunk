@@ -24,11 +24,11 @@ final readonly class ExternalItemResolution
     ) {
     }
 
-    public function resolver(ImportedCatalogue $catalogue, ServiceConnection $connection, LinePrices $linePrices): ExternalItemResolver
+    public function resolver(ImportedCatalogue $catalogue, ServiceConnection $connection, LinePrices $linePrices, int $linksDropped = 0): ExternalItemResolver
     {
         return new ExternalItemResolver(
             new ExternalItemResolutionContext($catalogue, $linePrices, $this->channels->linkedTo($connection->service())?->id(), null),
-            new ExternalItemMemory($this->items, $connection, $this->clock->now()),
+            new ExternalItemMemory($this->items, $connection, $this->clock->now(), $linksDropped),
             $this->matcher,
             $this->creator,
             $this->links,

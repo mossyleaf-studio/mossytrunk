@@ -100,6 +100,24 @@ final class CategoryVariantsTest extends KernelTestCase
         self::assertSame(['Grand'], array_column(self::getContainer()->get(GetSupplierOrderHandler::class)($supplierOrder)->lines, 'variant'));
     }
 
+    #[\PHPUnit\Framework\Attributes\TestWith(['Grand', false])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['A4xx', true])]
+    public function testARenameMakingAStoredLabelLongerThan255CharactersIsRefused(string $format, bool $fits): void
+    {
+        $forest = self::createProduct('Forêt', 1_500, 300, ['A4', 'A3'], $this->print);
+        self::getContainer()->get(RestockHandler::class)(new Restock($forest, 'A4', 5, 1_500));
+        self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 12:00'), [new RequestedLine($forest, 'A4', 1)]));
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement('UPDATE order_line SET variant = ?', ['A4 · '.str_repeat('x', 248)]);
+        if (!$fits) {
+            $this->expectException(\App\Product\Domain\Exception\VariantLabelTooLong::class);
+        }
+
+        self::getContainer()->get(RenameCategoryVariantHandler::class)($this->print, 'A4', $format);
+
+        self::assertSame(255, $connection->fetchOne('SELECT char_length(variant) FROM order_line'));
+    }
+
     public function testRenamingAVariantRenamesTheSuppliesUsedByOrders(): void
     {
         $container = self::getContainer();

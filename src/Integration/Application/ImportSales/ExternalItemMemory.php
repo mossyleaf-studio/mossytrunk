@@ -14,10 +14,11 @@ final class ExternalItemMemory
     /** @var array<string, ExternalItem> */
     private array $remembered = [];
 
-    private int $linksDropped = 0;
+    private int $linksDropped;
 
-    public function __construct(private readonly ExternalItemRepository $items, private readonly ServiceConnection $connection, private readonly \DateTimeImmutable $now)
+    public function __construct(private readonly ExternalItemRepository $items, private readonly ServiceConnection $connection, private readonly \DateTimeImmutable $now, int $linksDropped = 0)
     {
+        $this->linksDropped = $linksDropped;
         foreach ($this->items->ofService($this->connection->service()) as $item) {
             $this->remembered[$item->itemKey()] = $item;
         }

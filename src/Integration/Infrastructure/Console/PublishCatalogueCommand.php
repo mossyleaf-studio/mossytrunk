@@ -8,6 +8,7 @@ use App\Identity\Infrastructure\Console\ConsoleSignIn;
 use App\Integration\Application\CataloguePublication;
 use App\Integration\Application\Exception\PublicationInProgress;
 use App\Shared\Application\OwnTransaction;
+use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\DomainException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\Argument;
@@ -61,6 +62,10 @@ final readonly class PublishCatalogueCommand
         $io->success(\sprintf('%s: %d products sent (%d new, %d updated, %d withdrawn), %d orders imported.', $catalogue->label, $catalogue->products, $catalogue->created, $catalogue->updated, $catalogue->retired, $sales->ordersImported));
         if ([] !== $sales->leftOut) {
             $io->warning(\sprintf('%d orders not imported, their units stay off sale: %s', \count($sales->leftOut), implode(', ', $sales->leftOut)));
+        }
+
+        foreach ($sales->refused as $sale) {
+            $io->warning(\sprintf('%s (%s) refused: %s', $sale->reference, BusinessTime::day($sale->placedAt), $this->translated($sale->refusal)));
         }
 
         return Command::SUCCESS;

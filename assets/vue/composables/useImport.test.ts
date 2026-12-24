@@ -3,12 +3,13 @@ import { ref } from 'vue';
 import { createImporter } from './useImport.ts';
 
 vi.mock('./useApi.ts', () => ({ useApi: vi.fn() }));
+vi.mock('./useDate.ts', () => ({ formatDate: (value: string) => value }));
 vi.mock('./useToast.ts', () => ({ useToast: vi.fn() }));
 vi.mock('../i18n/index.js', () => ({ t: (key: string, value: unknown) => `${key}:${typeof value === 'object' ? (value as { parts: string }).parts : value}` }));
 
 describe('createImporter', () => {
     it('mentions the sales skipped for incomplete data in the summary', async () => {
-        const report = { label: 'SumUp', ordersImported: 2, ordersAlreadyImported: 0, productsCreated: 0, categoriesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 2, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
+        const report = { label: 'SumUp', ordersImported: 2, ordersAlreadyImported: 0, productsCreated: 0, categoriesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 2, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [], refused: [] };
         const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
         const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn(), put: vi.fn() };
 
@@ -18,7 +19,7 @@ describe('createImporter', () => {
     });
 
     it('mentions the links dropped in the summary', async () => {
-        const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, categoriesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, linksDropped: 1, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
+        const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, categoriesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, linksDropped: 1, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [], refused: [] };
         const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
         const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn(), put: vi.fn() };
 
@@ -28,7 +29,7 @@ describe('createImporter', () => {
     });
 
     it('keeps the import report and warns when only the reload of the items fails', async () => {
-        const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, categoriesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] };
+        const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, categoriesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [], refused: [] };
         const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
         const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn().mockRejectedValue(new Error('Offline')), put: vi.fn() };
         const importer = createImporter({ key: 'sumup' }, api, toast);
@@ -40,6 +41,19 @@ describe('createImporter', () => {
         expect(importer.importing.value).toBe(false);
     });
 
+    it('lists the refused sales, even when nothing else is wrong', async () => {
+        const report = { label: 'SumUp', ordersImported: 1, ordersAlreadyImported: 0, productsCreated: 0, categoriesCreated: 0, feesUpdated: 0, ordersCancelled: 0, ordersWaitingForItems: 0, salesUnreadable: 0, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [], refused: [{ reference: 'BAD', placedAt: '2030-03-14T10:00:00+00:00', reason: 'No' }] };
+        const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+        const api = { post: vi.fn().mockResolvedValue(report), load: vi.fn(), put: vi.fn() };
+        const importer = createImporter({ key: 'sumup' }, api, toast);
+
+        await importer.run();
+
+        expect(toast.success.mock.calls[0][0]).toContain('import.summary.salesRefused:1');
+        expect(importer.problem.value?.message).toBe('import.problem.salesRefused:1');
+        expect(importer.problem.value?.refused).toMatchObject([{ reference: 'BAD', reason: 'No' }]);
+    });
+
     it('reports the failure of the import itself', async () => {
         const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
         const api = { post: vi.fn().mockRejectedValue(new Error('Refused')), load: vi.fn(), put: vi.fn() };
@@ -47,7 +61,7 @@ describe('createImporter', () => {
 
         expect(await importer.run()).toBeNull();
 
-        expect(importer.problem.value).toEqual({ message: 'Refused', dates: [] });
+        expect(importer.problem.value).toEqual({ message: 'Refused', dates: [], refused: [] });
         expect(api.load).not.toHaveBeenCalled();
     });
 
@@ -68,7 +82,7 @@ describe('createImporter', () => {
 
         const first = importer.run();
         expect(await importer.run()).toBeNull();
-        finish({ label: 'SumUp', ordersImported: 0, ordersAlreadyImported: 0, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [] });
+        finish({ label: 'SumUp', ordersImported: 0, ordersAlreadyImported: 0, ordersWithoutEvent: 0, salesWithoutItems: 0, datesWithoutEvent: [], refused: [] });
         await first;
 
         expect(api.post).toHaveBeenCalledOnce();

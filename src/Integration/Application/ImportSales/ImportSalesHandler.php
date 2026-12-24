@@ -6,19 +6,20 @@ namespace App\Integration\Application\ImportSales;
 
 use App\Integration\Application\ConnectionOpening;
 use App\Integration\Application\ExternalSale;
+use App\Integration\Application\OpenedConnection;
 use App\Order\Domain\OrderedItem;
 use App\Shared\Application\AtomicChange;
+use App\Shared\Application\IsolatedChange;
 
 final readonly class ImportSalesHandler
 {
     public function __construct(
         private ConnectionOpening $opening,
         private ServiceSales $serviceSales,
-        private ExternalItemResolution $resolution,
-        private ImportedCatalogues $catalogues,
-        private SalesImports $imports,
+        private ImportRuns $runs,
         private ImportedOrderPlacement $placement,
         private AtomicChange $atomically,
+        private IsolatedChange $isolated,
     ) {
     }
 
@@ -27,17 +28,34 @@ final readonly class ImportSalesHandler
         $opened = $this->opening->ofService($service);
         $sales = $this->serviceSales->read($opened);
 
-        return $this->atomically->apply(fn (): ImportReport => $this->import($this->serviceSales->settle($opened, $sales)));
+        return $this->atomically->apply(fn (): ImportReport => $this->import($opened, $sales));
     }
 
-    private function import(FetchedSales $fetched): ImportReport
+    private function import(OpenedConnection $opened, ReadSales $read): ImportReport
     {
-        $catalogue = $this->catalogues->create();
-        $import = $this->imports->start($fetched, $this->resolution->resolver($catalogue, $fetched->connection, $fetched->description->linePrices));
-        $outcomes = new ImportOutcomes($fetched->sales, array_map(fn (ExternalSale $sale): SaleOutcome => $this->importSale($sale, $import), $fetched->toImport));
-        $fetched->connection->waitFrom($outcomes->oldestWaiting());
+        $attempts = new SaleAttempts($this->isolated);
+        $fetched = $this->serviceSales->settle($opened, $read, $attempts);
+        $run = $this->runs->start($fetched, $opened->connector);
+        $outcomes = new ImportOutcomes($fetched->sales, array_map(fn (ExternalSale $sale): SaleOutcome => $this->attemptSale($sale, $run, $attempts), $fetched->toImport), $attempts->refused());
+        $run->current()->connection->waitFrom($outcomes->oldestWaiting());
 
-        return $outcomes->report($fetched, $catalogue->growth, $import->resolver);
+        return $outcomes->report($fetched, $run->growth(), $run->current()->resolver);
+    }
+
+    private function attemptSale(ExternalSale $sale, ImportRun $run, SaleAttempts $attempts): SaleOutcome
+    {
+        $import = $run->current();
+        $outcome = SaleOutcome::Refused;
+        $accepted = $attempts->attempt([$sale], function () use ($sale, $import, &$outcome): void {
+            $outcome = $this->importSale($sale, $import);
+        });
+        if ($accepted) {
+            $run->keep();
+        } else {
+            $run->discard();
+        }
+
+        return $outcome;
     }
 
     private function importSale(ExternalSale $sale, SalesImport $import): SaleOutcome
