@@ -76,6 +76,10 @@ sys.exit("verify: ports outside the verify block: %s" % sorted(bad) if bad else 
   [ -z "$TICKET" ] || own_stack
 }
 
+drop_unless_published() {
+  [[ "$(dc port "$1" "$2" 2>/dev/null)" == *":$3" ]] || dc rm -sf "$1"
+}
+
 reset() {
   console doctrine:fixtures:load --no-interaction --purge-with-truncate
 }
@@ -83,7 +87,9 @@ reset() {
 start_services() {
   [ -d vendor ] || dc run --rm --no-deps php composer install --no-interaction --no-progress || die "PHP dependencies did not install"
   [ -d e2e/node_modules ] || dc run --rm --no-deps playwright npm ci --no-audit --no-fund || die "e2e dependencies did not install"
+  drop_unless_published node 8081 "$DEV_SERVER_PORT"
   if [ -n "$TICKET" ]; then
+    drop_unless_published php-verify 8001 "$VERIFY_PORT_1"
     dc up -d --wait --no-recreate database oidc gotenberg || die "database, sign-in mock or gotenberg did not start"
     dc up -d --wait --no-deps php-verify || die "the app server php-verify did not start"
     dc up -d --no-deps node || die "the asset server did not start"
