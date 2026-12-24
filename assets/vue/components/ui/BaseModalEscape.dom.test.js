@@ -1,7 +1,9 @@
 import { defineComponent, h, ref } from 'vue';
 import { X } from '@lucide/vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import CategoryVariantsEditor from '../products/CategoryVariantsEditor.vue';
+import VariantsInput from '../products/VariantsInput.vue';
 import BaseColorPicker from './BaseColorPicker.vue';
 import BaseCombobox from './BaseCombobox.vue';
 import BaseDatePicker from './BaseDatePicker.vue';
@@ -111,6 +113,23 @@ describe('Escape in a BaseModal', () => {
         expect(document.querySelector(focused)).toBeNull();
         expect(open.value).toBe(true);
         expect(document.activeElement).toBe(document.querySelector(opener));
+    });
+
+    it('adds the text typed in the variants field before asking to drop it', async () => {
+        const variants = ref([]);
+        const Form = defineComponent(() => {
+            useFormDirty(ref(false), () => variants.value);
+            return () => h(VariantsInput, { modelValue: variants.value, 'onUpdate:modelValue': (labels) => { variants.value = labels; } });
+        });
+        const open = await popIn(() => h(Form));
+        const field = focus('.variants-input__field');
+        type(field, 'A3');
+
+        await pressEscape(field);
+
+        expect(variants.value).toEqual(['A3']);
+        expect(question()).not.toBeNull();
+        expect(open.value).toBe(true);
     });
 
     it('closes a list with no option opened by the pointer, and leaves the focus on its field', async () => {
