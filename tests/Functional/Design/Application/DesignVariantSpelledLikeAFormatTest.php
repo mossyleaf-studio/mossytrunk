@@ -39,10 +39,9 @@ use App\Shared\Domain\Money;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
 use App\Tests\Support\ActsAsUser;
-use App\Tests\Support\CreatesCategories;
-use App\Tests\Support\CreatesDesignedProducts;
 use App\Tests\Support\DiscountRules;
 use App\Tests\Support\ExternalSales;
+use App\Tests\Support\SellsTheFormatAlone;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Uid\Ulid;
@@ -50,8 +49,7 @@ use Symfony\Component\Uid\Ulid;
 final class DesignVariantSpelledLikeAFormatTest extends KernelTestCase
 {
     use ActsAsUser;
-    use CreatesCategories;
-    use CreatesDesignedProducts;
+    use SellsTheFormatAlone;
 
     protected function setUp(): void
     {
@@ -240,22 +238,6 @@ final class DesignVariantSpelledLikeAFormatTest extends KernelTestCase
         $this->clear();
 
         self::assertSame(['15x15 · Bleu', '8x8'], $this->product('Carte Renard')->variants);
-    }
-
-    private function sellingTheFormatAloneToo(int $combinedStock = 3): string
-    {
-        $category = self::createCategory('Carte', ['15x15' => 500]);
-        $design = $this->validated('Renard', $category, ['8x8']);
-        self::getContainer()->get(UpdateCategoryHandler::class)($category, 'Carte', '#5b7f3a', null, ['15x15', '8x8']);
-        $product = $this->product('Carte Renard')->id;
-        $this->sellAs($product, 'Carte Renard', $category, ['15x15 · 8x8', '8x8']);
-        self::getContainer()->get(RestockHandler::class)(new Restock($product, '8x8', 4, 100));
-        if ($combinedStock > 0) {
-            self::getContainer()->get(RestockHandler::class)(new Restock($product, '15x15 · 8x8', $combinedStock, 100));
-        }
-        $this->clear();
-
-        return $design;
     }
 
     private function soldWithAVariantSpelledLikeALaterFormat(): string
