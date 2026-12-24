@@ -37,7 +37,7 @@ class StaticLintRulesTest(unittest.TestCase):
 
     def test_native_specialized_controls_are_rejected(self):
         problems = list(rules.rule_native_controls(
-            "assets/vue/components/orders/OrderForm.vue",
+            "assets/vue/presentation/components/orders/OrderForm.vue",
             '<input type="date" />\n<select v-model="status" />',
             {},
         ))
@@ -104,27 +104,27 @@ class LocalRulesTest(unittest.TestCase):
         return list(rules_local.PER_FILE[rule](path, text, {}))
 
     def test_a_mutation_awaited_before_its_success_toast_is_rejected(self):
-        self.assertEqual(1, len(self.scan("silent-mutation", "assets/vue/pages/ProductsPage.vue", "    await archive(product.id);\n\n    toast.success(t('x'));\n")))
-        self.assertEqual([], self.scan("silent-mutation", "assets/vue/pages/ProductsPage.vue", "    if (await toast.attempt(() => archive(id), t('x'))) await load();\n"))
-        self.assertEqual([], self.scan("silent-mutation", "assets/vue/pages/ProductsPage.vue", "    await load();\n    form.value = null;\n    toast.success(t('x'));\n"))
+        self.assertEqual(1, len(self.scan("silent-mutation", "assets/vue/presentation/pages/ProductsPage.vue", "    await archive(product.id);\n\n    toast.success(t('x'));\n")))
+        self.assertEqual([], self.scan("silent-mutation", "assets/vue/presentation/pages/ProductsPage.vue", "    if (await toast.attempt(() => archive(id), t('x'))) await load();\n"))
+        self.assertEqual([], self.scan("silent-mutation", "assets/vue/presentation/pages/ProductsPage.vue", "    await load();\n    form.value = null;\n    toast.success(t('x'));\n"))
 
     def test_a_page_shows_its_success_toast_through_use_mutation(self):
-        self.assertEqual(1, len(self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    toast.success(t('x'));\n")))
-        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    const archive = useMutation(archiveProduct, t('x'));\n"))
+        self.assertEqual(1, len(self.scan("toast-outside-mutation", "assets/vue/presentation/pages/ProductsPage.vue", "    toast.success(t('x'));\n")))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/presentation/pages/ProductsPage.vue", "    const archive = useMutation(archiveProduct, t('x'));\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useMutation.ts", "    if (message) toast.success(message);\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/composables/useSaved.ts", "        toast.success(message);\n"))
-        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    await done(t('x'));\n"))
-        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/pages/ProductsPage.vue", "    await run(() => archive(id), t('x'));\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/presentation/pages/ProductsPage.vue", "    await done(t('x'));\n"))
+        self.assertEqual([], self.scan("toast-outside-mutation", "assets/vue/presentation/pages/ProductsPage.vue", "    await run(() => archive(id), t('x'));\n"))
 
     def test_a_page_shows_no_success_message_through_toast_attempt(self):
-        path = "assets/vue/pages/ProductsPage.vue"
+        path = "assets/vue/presentation/pages/ProductsPage.vue"
         self.assertEqual(1, len(self.scan("toast-outside-mutation", path, "    await toast.attempt(() => archive(id), t('x'));\n")))
         self.assertEqual(1, len(self.scan("toast-outside-mutation", path, "    await toast.attempt(action, successMessage);\n")))
         self.assertEqual([], self.scan("toast-outside-mutation", path, "    await toast.attempt(() => archive(id, force));\n"))
         self.assertEqual([], self.scan("toast-outside-mutation", path, "    await toast.attempt(() => (on ? check(order.id) : uncheck(order.id)));\n"))
 
     def test_a_page_awaiting_two_writes_in_a_row_is_rejected(self):
-        path = "assets/vue/pages/SupplierOrdersPage.vue"
+        path = "assets/vue/presentation/pages/SupplierOrdersPage.vue"
         two = "    const order = await create(payload);\n\n    await orderRestock(id, order.id);\n"
         self.assertEqual(1, len(self.scan("sequential-writes", path, two)))
         self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n    await load();\n"))
@@ -132,7 +132,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.scan("sequential-writes", "assets/vue/composables/usePlanning.js", two))
 
     def test_a_page_header_holds_one_primary_and_no_icon_only_button(self):
-        path = "assets/vue/pages/EventDetailPage.vue"
+        path = "assets/vue/presentation/pages/EventDetailPage.vue"
 
         def header(body):
             return "<template>\n    <AppLayout :title=\"t('x')\">\n        <template #actions>\n%s        </template>\n    </AppLayout>\n</template>\n" % body
@@ -147,11 +147,11 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.scan("page-header", path, header("            <ConfirmButton :icon=\"Trash2\" label=\"x\" />\n"))))
         inner = "<template>\n    <AppLayout title=\"x\">\n        <BaseCard>\n            <template #actions>\n                <BaseButton>A</BaseButton><BaseButton>B</BaseButton>\n            </template>\n        </BaseCard>\n    </AppLayout>\n</template>\n"
         self.assertEqual([], self.scan("page-header", path, inner))
-        self.assertEqual([], self.scan("page-header", "assets/vue/components/x/Y.vue", header(two)))
+        self.assertEqual([], self.scan("page-header", "assets/vue/presentation/components/x/Y.vue", header(two)))
 
     def test_minus_one_sent_for_a_missing_value_is_rejected(self):
-        self.assertEqual(1, len(self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -1,\n")))
-        self.assertEqual([], self.scan("sentinel", "assets/vue/components/products/ProductForm.vue", "price: form.price ?? -10,\n"))
+        self.assertEqual(1, len(self.scan("sentinel", "assets/vue/presentation/components/products/ProductForm.vue", "price: form.price ?? -1,\n")))
+        self.assertEqual([], self.scan("sentinel", "assets/vue/presentation/components/products/ProductForm.vue", "price: form.price ?? -10,\n"))
 
     def test_connectors_never_repeat_the_remote_message(self):
         line = "throw new ServiceUnreachable('SumUp', $exception->getMessage());\n"
@@ -214,7 +214,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.restricted_in_repo(path, "                if ($line->isFor($key) && $line->takenWith()->compare($check->id()) > 0) {\n"))
 
     def test_a_form_never_opens_in_a_side_drawer(self):
-        path = "assets/vue/pages/OrdersPage.vue"
+        path = "assets/vue/presentation/pages/OrdersPage.vue"
         self.assertEqual(1, len(self.restricted_in_repo(path, '<BaseModal v-model:open="formOpen" :title="t(\'x\')" variant="drawer">\n')))
         self.assertEqual([], self.restricted_in_repo(path, '<BaseModal v-model:open="formOpen" :title="t(\'x\')" variant="large">\n'))
 
@@ -319,7 +319,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
 
     def test_a_repeated_row_grid_has_no_content_sized_track(self):
-        path = "assets/vue/components/purchasing/NewRows.vue"
+        path = "assets/vue/presentation/components/purchasing/NewRows.vue"
         grid = ".a__line {\n    display: grid;\n    grid-template-columns: %s;\n}\n"
         self.assertEqual(1, len(self.restricted_in_repo(path, grid % "6.5rem auto")))
         self.assertEqual(1, len(self.restricted_in_repo(path, "<style scoped>\n.a__row--x { grid-template-columns: 1fr max-content; }\n</style>")))
@@ -333,14 +333,14 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(set(entry["allow"]), set(entry["allowReasons"]))
 
     def test_an_action_is_a_button_not_an_option_of_a_select(self):
-        path = "assets/vue/components/purchasing/NewRows.vue"
+        path = "assets/vue/presentation/components/purchasing/NewRows.vue"
         self.assertEqual(1, len(self.restricted_in_repo(path, "    { value: NEW_GROUP, label: t('x') },\n")))
         self.assertEqual(1, len(self.restricted_in_repo(path, "const options = [{ value: '__create__', label }];\n")))
         self.assertEqual(1, len(self.restricted_in_repo("assets/vue/composables/useThing.ts", "{ value: ADD_ONE, label: 'x' }\n")))
         self.assertEqual([], self.restricted_in_repo(path, "    { value: ANY, label: t('x') },\n"))
         self.assertEqual([], self.restricted_in_repo(path, "    { value: '__all__', label: t('x') },\n"))
-        self.assertEqual([], self.restricted_in_repo("assets/vue/components/products/PriceHistory.vue", "const NEW = '__new__';\n"))
-        self.assertEqual(1, len(self.restricted_in_repo("assets/vue/components/ui/CreatableSelect.vue", "[{ value: CREATE, label: props.createLabel }]\n")))
+        self.assertEqual([], self.restricted_in_repo("assets/vue/presentation/components/products/PriceHistory.vue", "const NEW = '__new__';\n"))
+        self.assertEqual(1, len(self.restricted_in_repo("assets/vue/presentation/components/ui/CreatableSelect.vue", "[{ value: CREATE, label: props.createLabel }]\n")))
 
     def test_a_domain_check_the_caller_must_remember_is_refused(self):
         public = "    public function assertRemovable(): void\n    {\n    }\n"
@@ -557,7 +557,7 @@ class LocalRulesTest(unittest.TestCase):
         deleting = "<ConfirmButton\n    destructive\n    :label=\"t('orders.detail.delete')\"\n    @confirm=\"onDelete\"\n/>\n"
         refunding = "<ConfirmButton\n    destructive\n    :label=\"t('orders.detail.refund')\"\n    @confirm=\"onRefund\"\n/>\n"
         plain = "<ConfirmButton :label=\"t('orders.detail.refund')\" @confirm=\"onRefund\" />\n"
-        path = "assets/vue/pages/OrderDetailPage.vue"
+        path = "assets/vue/presentation/pages/OrderDetailPage.vue"
         self.assertEqual([], self.restricted_in_repo(path, deleting))
         self.assertEqual(1, len(self.restricted_in_repo(path, refunding)))
         self.assertEqual([], self.restricted_in_repo(path, plain))
@@ -654,8 +654,8 @@ class LocalRulesTest(unittest.TestCase):
         self.assertIn("lower its fileLimits entry", self.sizes([], {"tests/test_big.py": 420}, script)[0])
 
     def test_files_above_the_default_size_are_rejected(self):
-        self.assertEqual(1, len(self.sizes([("assets/vue/pages/Big.vue", "x\n" * 251)])))
-        self.assertEqual([], self.sizes([("assets/vue/pages/Small.vue", "x\n" * 250)]))
+        self.assertEqual(1, len(self.sizes([("assets/vue/presentation/pages/Big.vue", "x\n" * 251)])))
+        self.assertEqual([], self.sizes([("assets/vue/presentation/pages/Small.vue", "x\n" * 250)]))
 
     def test_a_handler_above_120_lines_is_rejected(self):
         folder = "src/Reporting/Application/Analysis/"
@@ -665,9 +665,9 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.sizes([(folder + "GetBigHandler.php", "x\n" * 137)], {folder + "GetBigHandler.php": 137}))
 
     def test_size_limits_follow_the_file_down(self):
-        big = [("assets/vue/pages/Big.vue", "x\n" * 300)]
-        self.assertEqual([], self.sizes(big, {"assets/vue/pages/Big.vue": 300}))
-        self.assertEqual(1, len(self.sizes(big, {"assets/vue/pages/Big.vue": 320})))
+        big = [("assets/vue/presentation/pages/Big.vue", "x\n" * 300)]
+        self.assertEqual([], self.sizes(big, {"assets/vue/presentation/pages/Big.vue": 300}))
+        self.assertEqual(1, len(self.sizes(big, {"assets/vue/presentation/pages/Big.vue": 320})))
 
 
     def test_a_typescript_file_above_the_default_size_is_rejected(self):
@@ -702,18 +702,18 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([folder + "new.js"], self.converted([folder + "cents.ts", folder + "new.js"]))
         self.assertEqual([folder + "new.test.js"], self.converted([folder + "cents.ts", folder + "new.test.js"]))
         self.assertEqual([], self.converted([folder + "cents.ts", folder + "cents.test.ts"]))
-        self.assertEqual([], self.converted(["assets/vue/pages/new.js", folder + "cents.ts"]))
+        self.assertEqual([], self.converted(["assets/vue/presentation/pages/new.js", folder + "cents.ts"]))
 
     def typed_pages(self, files):
         return [path for path, _, _ in rules_local.PER_REPO["typed-pages"](".", files, {})]
 
     def test_a_page_without_typescript_is_rejected(self):
-        page = "assets/vue/pages/OrdersPage.vue"
+        page = "assets/vue/presentation/pages/OrdersPage.vue"
         self.assertEqual([page], self.typed_pages([(page, "<script setup>\nconst a = 1;\n</script>\n")]))
 
     def test_a_typed_page_and_a_component_outside_the_pages_pass(self):
-        self.assertEqual([], self.typed_pages([("assets/vue/pages/OrdersPage.vue", '<script setup lang="ts">\nconst a = 1;\n</script>\n')]))
-        self.assertEqual([], self.typed_pages([("assets/vue/components/orders/OrderList.vue", "<script setup>\nconst a = 1;\n</script>\n")]))
+        self.assertEqual([], self.typed_pages([("assets/vue/presentation/pages/OrdersPage.vue", '<script setup lang="ts">\nconst a = 1;\n</script>\n')]))
+        self.assertEqual([], self.typed_pages([("assets/vue/presentation/components/orders/OrderList.vue", "<script setup>\nconst a = 1;\n</script>\n")]))
 
     def test_variants_are_not_compared_strictly(self):
         self.assertEqual(1, len(self.scan("variant-equality", "src/Order/Domain/OrderLine.php", "return $this->variant === $variant;\n")))
@@ -731,7 +731,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.bare(text, {"variant": 1})))
         self.assertEqual(1, len(self.bare(text, {"variant": 3})))
 
-    def spacing(self, css, limits=None, path="assets/vue/components/a/A.vue"):
+    def spacing(self, css, limits=None, path="assets/vue/presentation/components/a/A.vue"):
         text = css if path.endswith(".css") else "<template><div /></template>\n<style scoped>\n%s</style>\n" % css
         return [why for _, _, why in rules_local.PER_REPO["spacing-scale"](".", [(path, text)], {"spacingScale": limits or {}})]
 
@@ -750,7 +750,7 @@ class LocalRulesTest(unittest.TestCase):
 
     def test_spacing_offenders_are_a_ratchet(self):
         css = ".a { padding: 0.4375rem; }\n.b { margin: 5px; }\n"
-        path = "assets/vue/components/a/A.vue"
+        path = "assets/vue/presentation/components/a/A.vue"
         self.assertEqual([], self.spacing(css, {path: 2}))
         self.assertEqual(1, len(self.spacing(css, {path: 1})))
         self.assertEqual(1, len(self.spacing(css, {path: 3})))
@@ -758,10 +758,10 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([], self.spacing(".a { margin: 0; }\n", path="assets/styles/base.css"))
         self.assertEqual(1, len(self.spacing(".a { margin: 0; }\n", {"assets/styles/gone.css": 1})))
 
-    def vue(self, rule, text, config=None, path="assets/vue/components/a/A.vue"):
+    def vue(self, rule, text, config=None, path="assets/vue/presentation/components/a/A.vue"):
         return [why for _, _, why in rules_local.PER_REPO[rule](".", [(path, text)], config or {})]
 
-    def styled(self, rule, css, config=None, path="assets/vue/components/a/A.vue"):
+    def styled(self, rule, css, config=None, path="assets/vue/presentation/components/a/A.vue"):
         return self.vue(rule, "<template><div /></template>\n<style scoped>\n%s</style>\n" % css, config, path)
 
     def test_no_browser_test_is_added_that_mocks_an_error_answer(self):
@@ -785,7 +785,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(scan({"a.spec.js": mocked}, {"e2e/tests/a.spec.js": 2})))
 
     def test_a_single_grid_column_cannot_outgrow_the_screen(self):
-        path = "assets/vue/pages/ProductDetailPage.vue"
+        path = "assets/vue/presentation/pages/ProductDetailPage.vue"
         self.assertEqual(1, len(self.restricted_in_repo(path, ".page__grid { grid-template-columns: 1fr; }\n")))
         self.assertEqual(1, len(self.restricted_in_repo("assets/styles/base.css", ".grid { grid-template-columns: 1fr }\n")))
         for allowed in ("minmax(0, 1fr)", "auto 1fr", "1fr 1fr"):
@@ -798,7 +798,7 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual([], self.styled("font-size-scale", ".a { %s }\n" % allowed), allowed)
 
     def test_font_size_offenders_are_a_ratchet(self):
-        css, path = ".a { font-size: 1.35rem; }\n.b { font-size: 1rem; }\n", "assets/vue/components/a/A.vue"
+        css, path = ".a { font-size: 1.35rem; }\n.b { font-size: 1rem; }\n", "assets/vue/presentation/components/a/A.vue"
         self.assertEqual([], self.styled("font-size-scale", css, {"fontSizeScale": {path: 2}}))
         self.assertEqual(1, len(self.styled("font-size-scale", css, {"fontSizeScale": {path: 1}})))
         self.assertEqual(1, len(self.styled("font-size-scale", css, {"fontSizeScale": {path: 3}})))
@@ -814,7 +814,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.vue("computed-default", "<input :placeholder=\"share ?? t('a.example')\">")))
 
     def test_a_computed_default_allow_needs_a_reason_and_a_hit(self):
-        path = "assets/vue/components/a/A.vue"
+        path = "assets/vue/presentation/components/a/A.vue"
         self.assertEqual([], self.vue("computed-default", self.FIELD % "", {"computedDefault": {path: "forwards the prop"}}))
         self.assertEqual(1, len(self.vue("computed-default", "<input>", {"computedDefault": {path: "forwards the prop"}})))
 
@@ -826,7 +826,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.styled("accent-border", "@media (width < 40rem) {\n.a { border-color: var(--color-accent); }\n}\n")))
 
     def test_an_accent_border_allow_needs_a_hit(self):
-        path = "assets/vue/components/a/A.vue"
+        path = "assets/vue/presentation/components/a/A.vue"
         self.assertEqual([], self.styled("accent-border", ".a--next { border-color: var(--color-accent); }\n", {"accentBorder": {path: "the next lot"}}))
         self.assertEqual(1, len(self.styled("accent-border", ".a { color: red; }\n", {"accentBorder": {path: "the next lot"}})))
 
@@ -1192,11 +1192,11 @@ class LocalRulesTest(unittest.TestCase):
         entry = next(entry for entry in json.loads((Path(__file__).parents[1] / "rules.json").read_text())["restricted"] if "saving" in entry["pattern"])
         config = {"restricted": [entry]}
         code = "saving.value = true;\n"
-        self.assertEqual(1, len(self.repo("restricted", [("assets/vue/pages/StockCheckPage.vue", code)], config)))
-        self.assertEqual(1, len(self.repo("restricted", [("assets/vue/components/stock/Form.vue", "busy.value = false;\n")], config)))
-        self.assertEqual([], self.repo("restricted", [("assets/vue/pages/OrderCheckPage.vue", code)], config))
+        self.assertEqual(1, len(self.repo("restricted", [("assets/vue/presentation/pages/StockCheckPage.vue", code)], config)))
+        self.assertEqual(1, len(self.repo("restricted", [("assets/vue/presentation/components/stock/Form.vue", "busy.value = false;\n")], config)))
+        self.assertEqual([], self.repo("restricted", [("assets/vue/presentation/pages/OrderCheckPage.vue", code)], config))
         self.assertEqual([], self.repo("restricted", [("assets/vue/composables/useFormSubmit.ts", code)], config))
-        self.assertEqual([], self.repo("restricted", [("assets/vue/pages/StockCheckPage.vue", "const { run, busy } = useMutation();\n")], config))
+        self.assertEqual([], self.repo("restricted", [("assets/vue/presentation/pages/StockCheckPage.vue", "const { run, busy } = useMutation();\n")], config))
 
     def test_a_sort_comparing_one_key_must_break_ties(self):
         entry = {"paths": ["src/*/Domain/*"], "pattern": r"\bu[a]?sort\([^\n<?|]* <=> (?!\[)[^\n<?|]*\n", "allow": ["src/Purchasing/Domain/SupplierOrder.php"], "reason": "break ties on the id"}

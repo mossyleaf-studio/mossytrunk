@@ -16,7 +16,7 @@ import './styles/modal.css';
 
 installCommitBeforeClick();
 
-const pages = import.meta.webpackContext('./vue/pages', { recursive: true, regExp: /\.vue$/, mode: 'lazy', prefetch: true });
+const pages = import.meta.webpackContext('./vue/presentation/pages', { recursive: true, regExp: /\.vue$/, mode: 'lazy', prefetch: true });
 registerVueControllerComponents(pages);
 
 const report = (error) => {

@@ -1,0 +1,70 @@
+import { createApp, h, ref } from 'vue';
+import { createI18n } from 'vue-i18n';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import common from '../../../i18n/fr/common.json';
+import ui from '../../../i18n/fr/ui.json';
+import BaseCheckbox from './BaseCheckbox.vue';
+import BaseButton from './BaseButton.vue';
+import ConfirmButton from './ConfirmButton.vue';
+
+vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
+
+let app;
+
+afterEach(() => {
+    app.unmount();
+    document.body.innerHTML = '';
+});
+
+const mount = (render) => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { common, ui } } });
+    app = createApp({ render }).use(i18n);
+    app.mount(host);
+};
+
+describe('a button its own action removes', () => {
+    it('leaves focus on the control that replaced it, after the confirmation has closed', async () => {
+        const done = ref(false);
+        mount(() => (done.value
+            ? h(BaseButton, { key: 'plan', class: 'plan' }, () => 'Planifier')
+            : h(ConfirmButton, { key: 'remove', label: 'Retirer', message: 'Retirer ?' })));
+        const trigger = document.querySelector('button');
+        trigger.focus();
+        trigger.click();
+        await vi.waitFor(() => expect(document.querySelector('[role="alertdialog"] button')).not.toBeNull());
+        document.querySelector('[role="alertdialog"] button').click();
+        await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
+
+        done.value = true;
+
+        await vi.waitFor(() => expect(document.activeElement).toBe(document.querySelector('.plan')));
+    });
+});
+
+describe('a button that opts out of keeping focus', () => {
+    it('leaves focus on the page when it is replaced, so the focus check reports it', async () => {
+        const replaced = ref(false);
+        mount(() => h(BaseButton, { key: replaced.value ? 'edit' : 'plan', keepFocus: false }, () => 'Planifier'));
+        document.querySelector('button').focus();
+
+        replaced.value = true;
+        await new Promise((resolve) => setTimeout(resolve));
+
+        expect(document.activeElement).toBe(document.body);
+    });
+});
+
+describe('BaseCheckbox', () => {
+    it('announces itself unavailable and ignores the tick while a save runs', async () => {
+        const tick = vi.fn();
+        mount(() => h(BaseCheckbox, { modelValue: false, unavailable: true, 'onUpdate:modelValue': tick }));
+        const box = document.querySelector('[role="checkbox"]');
+
+        box.click();
+
+        expect(box.getAttribute('aria-disabled')).toBe('true');
+        expect(box.disabled).toBe(false);
+        expect(tick).not.toHaveBeenCalled();
+    });
+});
