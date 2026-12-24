@@ -4,6 +4,8 @@ import json
 import os
 import re
 
+from gone_labels import rule_gone_labels
+
 MAX_PARAMS = 7
 MAX_PUBLIC_METHODS = 5
 MAX_PORT_METHODS = 6
@@ -1078,4 +1080,5 @@ PER_REPO = {
     "workspace-reader-rows": rule_workspace_reader_rows,
     "workspace-sql": rule_workspace_sql,
     "select-values": rule_select_values,
+    "gone-labels": rule_gone_labels,
 }
