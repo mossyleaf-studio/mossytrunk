@@ -16,8 +16,8 @@ Custom work: customers (private persons or businesses, with the legal details qu
 
 ## How to get to it (user POV)
 
-- Menu "Ventes" › "Commissions"; a commission: its title in the list.
-- Menu "Ventes" › "Clients" for the customers.
+- Menu "Sur mesure" › "Commissions"; a commission: its title in the list.
+- Menu "Sur mesure" › "Clients" for the customers.
 
 ## Driving it with verify
 
