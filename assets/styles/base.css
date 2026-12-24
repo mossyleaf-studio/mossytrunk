@@ -25,7 +25,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .tabular { font-variant-numeric: tabular-nums; }
 
-.visually-hidden { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.visually-hidden { position: absolute; width: 0.0625rem; height: 0.0625rem; margin: -0.0625rem; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .eyebrow { margin: 0; font-family: var(--font-body); color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 600; letter-spacing: var(--tracking-caps); text-transform: uppercase; }
 .subheading { margin: 0; font-family: var(--font-body); font-size: var(--font-size); font-weight: 600; color: var(--color-ink); }
 
