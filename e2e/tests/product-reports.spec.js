@@ -430,3 +430,40 @@ test.describe('views on the analysis', () => {
         });
     });
 });
+
+for (const width of [390, 1280]) {
+    test(`the first column of a report table stays put under its header at ${width} wide`, async ({ page, request }) => {
+        test.slow();
+        const { star } = await arrangeSeason(request);
+        for (let day = 1; day <= 8; day++) {
+            const event = await createEvent(request, { startDate: `${YEAR}-09-0${day}` });
+            await placeOrder(request, `${event.startDate}T10:00`, [{ product: star }]);
+        }
+        await page.setViewportSize({ width, height: 900 });
+
+        for (const view of ['events', 'decisions']) {
+            await page.goto(`/reports/products?period=${YEAR}&view=${view}`);
+            const scroller = page.locator('.data-table__scroll--wide');
+            const header = scroller.locator('thead tr > :first-child');
+            const cell = scroller.locator('tbody tr > :first-child').first();
+            await header.evaluate((corner) => corner.scrollIntoView({ block: 'center' }));
+            await scroller.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
+            expect(await scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+
+            const left = await scroller.evaluate((element) => element.getBoundingClientRect().left);
+            for (const pinned of [header, cell]) {
+                expect(Math.abs(await pinned.evaluate((element) => element.getBoundingClientRect().left) - left)).toBeLessThan(2);
+                expect(await pinned.evaluate((element) => {
+                    const box = element.getBoundingClientRect();
+                    return [box.left + 2, box.left + box.width / 2, box.right - 2]
+                        .every((x) => element.contains(document.elementFromPoint(x, box.top + box.height / 2)));
+                })).toBe(true);
+            }
+
+            expect(await header.evaluate((corner) => corner.closest('.data-table__scroll').clientWidth - corner.offsetWidth - corner.nextElementSibling.offsetWidth)).toBeGreaterThanOrEqual(0);
+
+            await cell.hover();
+            await expect.poll(() => cell.evaluate((element) => getComputedStyle(element).backgroundColor === getComputedStyle(element.parentElement).backgroundColor)).toBe(true);
+        }
+    });
+}

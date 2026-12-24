@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<{
     dense?: boolean;
     fit?: boolean;
     fixed?: boolean;
+    pinFirst?: boolean;
     error?: Error | null;
 }>(), { pageSize: 20, error: null });
 const emit = defineEmits<{ retry: [] }>();
@@ -34,7 +35,7 @@ const showPagination = computed(() => !props.error && pagination.total.value > M
 </script>
 
 <template>
-    <div :class="['data-table', { 'data-table--dense': dense, 'data-table--fit': fit, 'data-table--fixed': fixed }]">
+    <div :class="['data-table', { 'data-table--dense': dense, 'data-table--fit': fit, 'data-table--fixed': fixed, 'data-table--pin-first': pinFirst }]">
         <LoadFailure v-if="error" :error="error" @retry="emit('retry')" />
         <div v-else ref="scroller" :class="['data-table__scroll', { 'data-table__scroll--wide': wide }]">
             <table class="data-table__table">
@@ -135,4 +136,26 @@ const showPagination = computed(() => !props.error && pagination.total.value > M
 .data-table :deep(.data-table__code) { color: var(--color-muted); font-size: var(--font-size-2xs); letter-spacing: 0.02rem; }
 
 .data-table__foot :deep(td) { font-weight: 700; border-bottom: none; }
+
+:where(.data-table--pin-first .data-table__scroll--wide) :deep(tr) { background: var(--color-surface); }
+
+.data-table--pin-first .data-table__scroll--wide :deep(tr:not(.data-table__band) > :first-child) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: inherit;
+    box-shadow: inset -0.0625rem 0 0 var(--color-border);
+}
+
+.data-table--pin-first .data-table__scroll--wide .data-table__head :deep(tr > :first-child) {
+    z-index: 2;
+    box-shadow: inset 0 -0.0625rem 0 var(--color-border-strong), inset -0.0625rem 0 0 var(--color-border);
+}
+
+.data-table--pin-first :deep(.data-table__row--selected > :first-child) { box-shadow: inset 0.125rem 0 0 var(--color-accent); }
+.data-table--pin-first .data-table__scroll--wide :deep(.data-table__row--selected > :first-child) { box-shadow: inset 0.125rem 0 0 var(--color-accent), inset -0.0625rem 0 0 var(--color-border); }
+
+@media (width < 40rem) {
+    .data-table--pin-first .data-table__scroll--wide :deep(tr > :first-child > *) { min-width: 0; max-width: 8rem; overflow-wrap: anywhere; }
+}
 </style>

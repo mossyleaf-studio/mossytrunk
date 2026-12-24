@@ -124,7 +124,7 @@ const judgedCategories = computed(() => props.analysis.categories.filter((catego
                 <input v-model="search" class="control control--compact" type="search" :placeholder="t('reports-decisions.search')" :aria-label="t('reports-decisions.search')">
             </ListToolbar>
 
-            <DataTable remember-page :page-size="100" :items="sorted">
+            <DataTable remember-page pin-first :page-size="100" :items="sorted">
                 <template #head>
                     <tr>
                         <SortableHeader :sort="ariaSort('name')" @sort="sortBy('name')">{{ t('reports-decisions.columns.product') }}</SortableHeader>
