@@ -9,7 +9,6 @@ use App\Reference\Domain\ReferenceKind;
 use App\Reference\Domain\ReferenceSubject;
 use App\Shared\Application\ForgottenWithRefusal;
 
-
 final class ReferenceGenerator implements ForgottenWithRefusal
 {
     /** @var array<string, array<string, true>> */

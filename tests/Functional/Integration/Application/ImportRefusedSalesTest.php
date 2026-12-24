@@ -78,7 +78,7 @@ final class ImportRefusedSalesTest extends KernelTestCase
         } catch (\Doctrine\DBAL\Exception) {
         }
 
-        self::assertSame(0, (int) self::getContainer()->get('doctrine')->getConnection()->fetchOne('SELECT COUNT(*) FROM "order"'));
+        self::assertSame(0, (int) self::getContainer()->get(\Doctrine\DBAL\Connection::class)->fetchOne('SELECT COUNT(*) FROM "order"'));
     }
 
     public function testAVariantHoldingSeveralSeparatorsInARowIsImportedOnce(): void

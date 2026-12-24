@@ -14,11 +14,12 @@ final readonly class ImportRuns
         private ExternalItemResolution $resolution,
         private ImportedCatalogues $catalogues,
         private SalesImports $imports,
+        private SaleImporter $importer,
     ) {
     }
 
     public function start(FetchedSales $fetched, SalesConnector $connector): ImportRun
     {
-        return new ImportRun($fetched, $connector, $this->addedConnections, $this->resolution, $this->catalogues, $this->imports);
+        return new ImportRun($fetched, $connector, $this->addedConnections, $this->resolution, $this->catalogues, $this->imports, $this->importer);
     }
 }

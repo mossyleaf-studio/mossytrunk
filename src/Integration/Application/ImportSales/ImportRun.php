@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Integration\Application\ImportSales;
 
 use App\Integration\Application\AddedConnection;
+use App\Integration\Application\ExternalSale;
 use App\Integration\Application\SalesConnector;
 
 final class ImportRun
@@ -22,8 +23,25 @@ final class ImportRun
         private readonly ExternalItemResolution $resolution,
         private readonly ImportedCatalogues $catalogues,
         private readonly SalesImports $imports,
+        private readonly SaleImporter $importer,
     ) {
         $this->kept = new ImportTally();
+    }
+
+    public function attempt(ExternalSale $sale, SaleAttempts $attempts): SaleOutcome
+    {
+        $import = $this->current();
+        $outcome = SaleOutcome::Refused;
+        $accepted = $attempts->attempt([$sale], function () use ($sale, $import, &$outcome): void {
+            $outcome = $this->importer->import($sale, $import);
+        });
+        if ($accepted) {
+            $this->keep();
+        } else {
+            $this->discard();
+        }
+
+        return $outcome;
     }
 
     public function current(): SalesImport
@@ -45,12 +63,12 @@ final class ImportRun
         return $this->catalogue->growth ?? throw new \LogicException('The import has not started.');
     }
 
-    public function keep(): void
+    private function keep(): void
     {
         $this->kept = new ImportTally($this->growth()->createdProducts(), $this->growth()->categoriesCreatedCount(), $this->current()->resolver->memory->linksDropped());
     }
 
-    public function discard(): void
+    private function discard(): void
     {
         $this->import = null;
         $this->catalogue = null;

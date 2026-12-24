@@ -239,7 +239,7 @@
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
         "src/Discount/Domain/DiscountRule.php": 231,
         "src/Order/Domain/Order.php": 338,
-        "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
+        "src/Integration/Application/ImportSales/ImportSalesHandler.php": 42,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 66,
         "src/Product/Domain/Product.php": 289,
         "tests/Functional/Integration/Presentation/Api/ServicesApiTest.php": 452,
@@ -364,6 +364,7 @@
         "assets/vue/presentation/components/layout/AccountMenu.vue": "the sign-out form: one hidden token, nothing to type"
     },
     "plainList": {
+        "assets/vue/presentation/components/import/ImportProblem.vue": "the refused sales of one import, all shown at once in its message box",
         "assets/vue/presentation/components/accounting/PeriodLedger.vue": "the 4 or 12 periods of one year, a row of tiles that selects one",
         "assets/vue/presentation/components/channels/SalesChannels.vue": "a few channels, each described by a sentence (its kind, its service, its costs)",
         "assets/vue/presentation/components/commission/CommissionDocuments.vue": "the two documents of a commission, quote and invoice, each with its own actions",
@@ -409,6 +410,7 @@
         "DbalPublicationLock::acquire": "takes an advisory lock keyed on the current workspace, it reads no data"
     },
     "layeredRefusals": {
+        "VariantLabelTooLong": "the rename handler also checks the labels stored on past orders and stock, which only the database holds",
         "ReleaseMomentNotChosen": "the handler applies every release of the request or none when one has no choice",
         "ChannelNameTaken": "the handler looks the name up among the channels of the workspace",
         "DiscountNotRunning": "the handler loads the rule and judges it on today's date",
@@ -1023,6 +1025,7 @@
             "reason": "a use case loads what it needs in one query (findByIds, a count by ids, a SQL port) and never asks a repository once per item of a loop: such a call grows the query count with the data; the files below loop over a bounded list",
             "allow": [
                 "src/Design/Application/CreateDesign/CreateDesignHandler.php",
+                "src/Integration/Application/ImportSales/SaleCancellations.php",
                 "src/Integration/Application/ImportSales/SaleFees.php",
                 "src/Integration/Application/LinkExternalItem/LinkExternalItemHandler.php",
                 "src/Order/Application/AddOrderSupplies/AddOrderSuppliesHandler.php",
@@ -1242,7 +1245,8 @@
             "allow": [
                 "src/Shared/Infrastructure/Persistence/Doctrine/RequestTransaction.php",
                 "src/Shared/Infrastructure/Persistence/Doctrine/ConsoleTransaction.php",
-                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php"
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php",
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineIsolatedChange.php"
             ],
             "reason": "the request and console listeners own the transaction; a use case that must write under the workspace lock outside the request transaction goes through AtomicChange"
         },

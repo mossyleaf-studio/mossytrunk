@@ -14,7 +14,7 @@ final readonly class ImportOutcomes
      * @param array<array-key, SaleOutcome>  $outcomes
      * @param list<RefusedSale>              $refused
      */
-    public function __construct(private array $sales, private array $outcomes, private array $refused)
+    public function __construct(private array $sales, private array $outcomes, private array $refused = [])
     {
     }
 
