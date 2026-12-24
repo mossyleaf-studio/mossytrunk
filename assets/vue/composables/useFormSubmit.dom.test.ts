@@ -6,7 +6,7 @@ afterEach(() => { document.body.innerHTML = ''; });
 
 describe('useFormSubmit', () => {
     it('gives focus back to the submit button once a refused save unlocks the form', async () => {
-        document.body.innerHTML = '<form><fieldset><button id="save">Enregistrer</button></fieldset></form>';
+        document.body.innerHTML = '<fieldset><button id="save">Enregistrer</button></fieldset>';
         const fieldset = document.querySelector('fieldset') as HTMLFieldSetElement;
         const save = document.getElementById('save') as HTMLButtonElement;
         save.focus();

@@ -72,7 +72,8 @@ describe('holdFocus', () => {
     });
 
     it('takes the pop-in itself holding focus for a loss', () => {
-        page(`<div role="dialog" id="panel" tabindex="-1">${ROWS}</div>`);
+        page(`<div id="panel" tabindex="-1">${ROWS}</div>`);
+        byId('panel').setAttribute('role', 'dialog');
         byId('delete-one').focus();
         const giveBack = holdFocus(byId('delete-one'));
         byId('one').remove();
