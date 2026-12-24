@@ -128,19 +128,21 @@ class DiscountRule
     }
 
     /**
-     * @param list<Ulid> $productIds
+     * @param list<Ulid>   $productIds
+     * @param list<string> $formats
      */
-    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to, VariantSide $side): void
+    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to, VariantSide $side, array $formats = []): void
     {
-        $this->upkeep()->renameVariant($categoryId, $productIds, $from, $to, $side);
+        $this->upkeep()->renameVariant($categoryId, $productIds, $from, $to, $side, $formats);
     }
 
     /**
-     * @param list<Ulid> $productIds
+     * @param list<Ulid>   $productIds
+     * @param list<string> $formats
      */
-    public function usesVariant(Ulid $categoryId, array $productIds, string $variant): bool
+    public function usesVariant(Ulid $categoryId, array $productIds, string $variant, array $formats = []): bool
     {
-        return $this->upkeep()->usesVariant($categoryId, $productIds, $variant);
+        return $this->upkeep()->usesVariant($categoryId, $productIds, $variant, $formats);
     }
 
     public function startOn(\DateTimeImmutable $today): void

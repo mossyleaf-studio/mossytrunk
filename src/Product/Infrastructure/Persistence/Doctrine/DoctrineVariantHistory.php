@@ -21,9 +21,10 @@ final readonly class DoctrineVariantHistory implements VariantHistory
     ) {
     }
 
-    public function holds(array $productIds, string $option): bool
+    public function holds(array $productIds, string $option, bool $aloneIsFormat = false): bool
     {
-        $found = array_map(static fn (string $table): string => \sprintf('EXISTS (SELECT 1 FROM %s WHERE product_id IN (SELECT id FROM product WHERE workspace_id = :workspace AND id IN (:products)) AND (LOWER(variant) = LOWER(:variant) OR right(LOWER(variant), char_length(CAST(:suffix AS text))) = LOWER(:suffix)))', $table), self::TABLES);
+        $alone = $aloneIsFormat ? '' : 'LOWER(variant) = LOWER(:variant) OR ';
+        $found = array_map(static fn (string $table): string => \sprintf('EXISTS (SELECT 1 FROM %s WHERE product_id IN (SELECT id FROM product WHERE workspace_id = :workspace AND id IN (:products)) AND (%s right(LOWER(variant), char_length(CAST(:suffix AS text))) = LOWER(:suffix)))', $table, $alone), self::TABLES);
 
         return (bool) $this->entityManager->getConnection()->fetchOne(
             'SELECT '.implode(' OR ', $found),

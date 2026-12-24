@@ -201,7 +201,7 @@ class Product implements Referenced
 
     public function renameVariant(string $from, string $to, VariantSide $side): void
     {
-        $this->variants = $this->variants->renamed($from, $to, $side);
+        $this->variants = $this->variants->renamed($from, $to, $side, $this->category->variants());
     }
 
     /**

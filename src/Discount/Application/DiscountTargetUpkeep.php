@@ -49,21 +49,23 @@ final readonly class DiscountTargetUpkeep
     }
 
     /**
-     * @param list<Ulid> $productIds
+     * @param list<Ulid>   $productIds
+     * @param list<string> $formats
      */
-    public function variantRenamed(?Category $category, array $productIds, string $from, string $to, VariantSide $side): void
+    public function variantRenamed(?Category $category, array $productIds, string $from, string $to, VariantSide $side, array $formats = []): void
     {
         foreach ($this->targetingCategoryOrProducts($category, $productIds) as $rule) {
-            $rule->renameVariant($category?->id(), $productIds, $from, $to, $side);
+            $rule->renameVariant($category?->id(), $productIds, $from, $to, $side, $formats);
         }
     }
 
     /**
-     * @param list<Ulid> $productIds
+     * @param list<Ulid>   $productIds
+     * @param list<string> $formats
      */
-    public function usesVariant(Category $category, array $productIds, string $variant): bool
+    public function usesVariant(Category $category, array $productIds, string $variant, array $formats = []): bool
     {
-        return array_any($this->targetingCategoryOrProducts($category, $productIds), static fn (DiscountRule $rule): bool => $rule->usesVariant($category->id(), $productIds, $variant));
+        return array_any($this->targetingCategoryOrProducts($category, $productIds), static fn (DiscountRule $rule): bool => $rule->usesVariant($category->id(), $productIds, $variant, $formats));
     }
 
     /**

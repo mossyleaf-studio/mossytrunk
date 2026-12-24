@@ -60,10 +60,13 @@ final readonly class ProductVariants
         return new self(self::except($this->labels, $label), $this->archived);
     }
 
-    public function renamed(string $from, string $to, VariantSide $side): self
+    /**
+     * @param list<string> $formats
+     */
+    public function renamed(string $from, string $to, VariantSide $side, array $formats = []): self
     {
         $to = VariantLabel::clean($to);
-        $renamed = VariantLabel::renamed($this->labels, $from, $to, $side);
+        $renamed = VariantLabel::renamed($this->labels, $from, $to, $side, $formats);
         if (\count(array_unique(array_map(mb_strtolower(...), $renamed))) < \count($renamed)) {
             throw new DuplicateVariant($to);
         }

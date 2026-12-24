@@ -15,13 +15,14 @@ final class Steps
         'add variant', 'rename variant', 'remove variant',
         'tick format', 'untick format', 'tick variant', 'untick variant',
         'first variant', 'first format', 'last variant', 'last format',
+        'format alone',
         'change category',
         'batch add format', 'batch add variant', 'batch remove format', 'batch remove variant', 'batch swap',
     ];
 
     private const array FORMATS = ['Prints' => ['15x15', 'A4', '8x8', 'a4'], 'Tailles' => ['38', '40', '42'], 'Stickers' => ['8x8', '38']];
     private const array VARIANTS = ['vert', 'bleu', 'Vert', '8x8', '38'];
-    private const array WEIGHTS = ['restock' => 8, 'sale' => 2, 'count' => 2, 'add format' => 3, 'rename format' => 2, 'remove format' => 2, 'add variant' => 2, 'rename variant' => 3, 'remove variant' => 2, 'tick' => 6, 'untick' => 2, 'category' => 3, 'batch add' => 3, 'batch remove' => 3, 'batch swap' => 3];
+    private const array WEIGHTS = ['restock' => 8, 'sale' => 2, 'count' => 2, 'add format' => 3, 'rename format' => 2, 'remove format' => 2, 'add variant' => 2, 'rename variant' => 3, 'remove variant' => 2, 'tick' => 6, 'untick' => 2, 'category' => 3, 'batch add' => 3, 'batch remove' => 3, 'batch swap' => 3, 'format alone' => 2];
 
     /** @var array<string, true> */
     public array $accepted = [];
@@ -44,7 +45,12 @@ final class Steps
      */
     public static function history(): array
     {
-        $steps = [];
+        $steps = 1 === mt_rand(1, 4) ? [
+            ['add variant', '8x8'],
+            ['add format', 'Prints', '8x8'],
+            ['format alone', '8x8'],
+            ['restock', 'Lichen print', mt_rand(0, 5), mt_rand(1, 4)],
+        ] : [];
         for ($length = mt_rand(3, 14); $length > 0; --$length) {
             $steps[] = self::step();
         }
@@ -110,6 +116,7 @@ final class Steps
             'remove variant' => [$word, mt_rand(0, 3)],
             'tick' => 1 === mt_rand(0, 1) ? [$word, $own, 'format', $pick(self::FORMATS[$category])] : [$word, $own, 'variant', $pick(self::VARIANTS)],
             'untick' => [$word, $own, mt_rand(0, 5)],
+            'format alone' => [$word, $pick(self::FORMATS['Prints'])],
             'category' => [$word, $own, $pick(['Prints', 'Tailles', 'Stickers'])],
             'batch add', 'batch remove' => [$word, $label, $products],
             'batch swap' => [$word, $label, 1 === mt_rand(0, 1) ? mb_strtoupper($label) : $pick(self::VARIANTS), $products],
@@ -210,7 +217,7 @@ final class Steps
             $this->accepted[$word] = true;
         }
 
-        if (\in_array($word, ['add variant', 'rename variant', 'remove variant', 'batch swap'], true)) {
+        if (\in_array($word, ['add variant', 'rename variant', 'remove variant', 'batch swap', 'format alone'], true)) {
             $this->accepted[$word] = true;
         }
 
@@ -272,6 +279,8 @@ final class Steps
             case 'untick':
             case 'category':
                 return $this->productForm($step, $state->products[$step[1]], $state);
+            case 'format alone':
+                return $this->formatAlone($step[1], $state);
             case 'batch swap':
                 return ['POST', '/api/products/batch', ['productIds' => $this->ids($step[3]), 'removeVariants' => [$step[1]], 'addVariants' => [$step[2]]]];
             default:
@@ -337,6 +346,20 @@ final class Steps
         }
 
         return ['PUT', "/api/products/{$this->shop->products[$name]}", ['name' => $product['name'], 'categoryId' => $category, 'variants' => $labels, 'sellingPrice' => $product['headline']]];
+    }
+
+    /**
+     * @return array{string, string, array<mixed>}|null
+     */
+    private function formatAlone(string $format, State $state): ?array
+    {
+        $product = $state->products['Lichen print'];
+        $known = array_find($product['formats'], static fn (string $held): bool => 0 === strcasecmp($held, $format));
+        if (null === $known || array_any($product['labels'], static fn (string $label): bool => 0 === strcasecmp($label, $known))) {
+            return null;
+        }
+
+        return ['PUT', "/api/products/{$this->shop->products['Lichen print']}", ['name' => $product['name'], 'categoryId' => $product['category'], 'variants' => [...$product['labels'], $known], 'sellingPrice' => $product['headline']]];
     }
 
     /**

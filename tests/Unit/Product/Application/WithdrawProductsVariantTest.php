@@ -7,6 +7,9 @@ namespace App\Tests\Unit\Product\Application;
 use App\Discount\Application\DiscountTargetUpkeep;
 use App\Discount\Domain\DiscountRuleRepository;
 use App\Order\Domain\OrderRepository;
+use App\Product\Domain\Category;
+use App\Product\Domain\Product;
+use App\Shared\Domain\Money;
 use App\Product\Application\Variants\FirstVariantMove;
 use App\Product\Application\Variants\RecombinedProducts;
 use App\Product\Application\Variants\SoldVariants;
@@ -19,6 +22,8 @@ use App\Stock\Application\MovedTakings;
 use App\Stock\Application\VariantStock;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockRepository;
+use App\Tests\Support\TestMoment;
+use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
@@ -28,8 +33,9 @@ final class WithdrawProductsVariantTest extends TestCase
     {
         $history = self::createStub(VariantHistory::class);
         $history->method('holds')->willReturn(true);
-        $products = $this->createMock(ProductRepository::class);
-        $products->expects(self::never())->method('getMany');
+        $category = Category::create(TestWorkspace::get(), 'Print', 'PRI');
+        $products = self::createStub(ProductRepository::class);
+        $products->method('getMany')->willReturn([Product::create(TestWorkspace::get(), 'PRI-FOR', 'Forêt', Money::cents(500), $category, TestMoment::get(), ['Vert'])]);
         $stock = new VariantStock(self::createStub(StockRepository::class), self::createStub(StockCheckRepository::class), new MovedTakings(self::createStub(StockRepository::class), self::createStub(OrderRepository::class)));
 
         $this->expectExceptionObject(new VariantSoldOrStocked('Vert'));

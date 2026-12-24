@@ -91,21 +91,23 @@ final readonly class DiscountConditions
     }
 
     /**
-     * @param list<Ulid> $productIds
+     * @param list<Ulid>   $productIds
+     * @param list<string> $formats
      */
-    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to, VariantSide $side): void
+    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to, VariantSide $side, array $formats = []): void
     {
         foreach ($this->conditions as $condition) {
-            $condition->renameVariant($categoryId, $productIds, $from, $to, $side);
+            $condition->renameVariant($categoryId, $productIds, $from, $to, $side, $formats);
         }
     }
 
     /**
-     * @param list<Ulid> $productIds
+     * @param list<Ulid>   $productIds
+     * @param list<string> $formats
      */
-    public function usesVariant(Ulid $categoryId, array $productIds, string $label): bool
+    public function usesVariant(Ulid $categoryId, array $productIds, string $label, array $formats = []): bool
     {
-        return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->usesVariant($categoryId, $productIds, $label));
+        return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->usesVariant($categoryId, $productIds, $label, $formats));
     }
 
     /**
