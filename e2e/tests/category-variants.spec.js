@@ -162,3 +162,69 @@ test('typed variants are sold in every combination with the formats, and one can
     const products = await (await request.get('/api/products')).json();
     expect(products.find((product) => product.displayName === `${print.name} Forêt`).variants).toEqual(['15x15 · vert', '15x15 · rouge', '8x8 · vert']);
 });
+
+test('a variant typed and not added is saved with the category, a duplicate blocks one submit', async ({ page }) => {
+    const print = unique('Print');
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Catégories' }).click();
+    const categories = page.getByRole('dialog', { name: 'Catégories' });
+    await categories.getByRole('button', { name: 'Ajouter une catégorie' }).click();
+    const creation = page.getByRole('dialog', { name: 'Nouvelle catégorie' });
+    await creation.getByRole('textbox', { name: /^Nom/ }).fill(print);
+    await creation.getByLabel('Nouvelle variante').fill('A5');
+    await creation.getByRole('button', { name: 'Créer la catégorie' }).click();
+    const row = categories.getByRole('row').filter({ hasText: print });
+    await expect(row).toContainText('A5');
+
+    await categories.getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
+    const edit = page.getByRole('dialog', { name: 'Modifier la catégorie' });
+    await edit.getByLabel('Nouvelle variante').fill('A4');
+    await edit.getByRole('button', { name: 'Enregistrer la catégorie' }).click();
+    await expect(row).toContainText('A5 · A4');
+
+    await categories.getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
+    await edit.getByLabel('Nouvelle variante').fill('a4');
+    await edit.getByRole('button', { name: 'Enregistrer la catégorie' }).click();
+    await expect(edit.getByRole('alert')).toContainText('a4');
+    await expect(edit.getByLabel('Nouvelle variante')).toHaveValue('');
+    await edit.getByRole('button', { name: 'Enregistrer la catégorie' }).click();
+    await expect(row).toContainText('A5 · A4');
+    await expect(edit).toHaveCount(0);
+});
+
+test('the price field clicked with a typed first variant keeps what is typed in it', async ({ page }) => {
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Catégories' }).click();
+    await page.getByRole('dialog', { name: 'Catégories' }).getByRole('button', { name: 'Ajouter une catégorie' }).click();
+    const creation = page.getByRole('dialog', { name: 'Nouvelle catégorie' });
+    await creation.getByRole('spinbutton', { name: 'Prix habituel' }).fill('9');
+    await creation.getByLabel('Nouvelle variante').fill('A5');
+    await creation.getByRole('spinbutton', { name: 'Prix habituel' }).click();
+    await expect(creation.getByRole('spinbutton', { name: 'Prix habituel A5' })).toHaveValue('');
+    await page.keyboard.type('12');
+
+    await expect(creation.getByRole('spinbutton', { name: 'Prix habituel A5' })).toHaveValue('12');
+    await expect(creation.getByRole('button', { name: /^Renommer / })).toHaveCount(1);
+});
+
+test('the message of a duplicate that stops the submit is not under the buttons', async ({ page, request }) => {
+    const print = unique('Print');
+    await createCategory(request, print, { variants: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'] });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Catégories' }).click();
+    await page.getByRole('dialog', { name: 'Catégories' }).getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
+    const edit = page.getByRole('dialog', { name: 'Modifier la catégorie' });
+    await expect(edit.getByRole('button', { name: 'Renommer A7' })).toBeVisible();
+    await edit.getByLabel('Nouvelle variante').evaluate((input) => input.focus({ preventScroll: true }));
+    await page.keyboard.type('a5');
+    const submit = await edit.getByRole('button', { name: 'Enregistrer la catégorie' }).boundingBox();
+    await page.mouse.click(submit.x + submit.width / 2, submit.y + submit.height / 2);
+
+    const alert = edit.getByRole('alert');
+    await expect(alert).toBeVisible();
+    await expect.poll(() => alert.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(box.x + 4, box.y + box.height / 2));
+    })).toBe(true);
+});

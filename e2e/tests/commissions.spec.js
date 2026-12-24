@@ -199,7 +199,7 @@ test('the work of a commission is planned, shown on the planning, ticked and tak
     await expect(work.getByRole('heading', { name: 'Ce qui va changer' })).toBeVisible();
     await work.getByRole('button', { name: 'Enregistrer le travail' }).click();
     await closeToast(page, `Travail de « ${title} » enregistré.`);
-    await expect(page.getByText('3 jours estimés, 4 jours prévus')).toBeVisible();
+    await expect(page.getByRole('main').getByText('3 jours estimés, 4 jours prévus')).toBeVisible();
     await expectCleanLayout(page, new URL(page.url()).pathname);
     const commissionUrl = page.url();
 
