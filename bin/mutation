@@ -45,10 +45,15 @@ $finish = static function (array $problems, string $success): never {
 };
 
 $problems = [];
-$hung = [];
+$hung = $hungFiles = [];
 foreach ($log['timeouted'] ?? [] as $mutant) {
     if ('' !== trim((string) ($config['mutationTimeouts'][$file($mutant)][$mutant['mutator']['mutatorName']] ?? ''))) {
         $log['killed'][] = $mutant;
+        continue;
+    }
+    if (isset($hungFiles[$file($mutant)])) {
+        $hung[] = $mutant;
+        $problems[] = $name($mutant).' timed out, not run again since another mutant of the file hung twice';
         continue;
     }
     $tests = sys_get_temp_dir().'/infection/phpunitConfiguration.'.$mutant['id'].'.infection.xml';
@@ -58,6 +63,7 @@ foreach ($log['timeouted'] ?? [] as $mutant) {
     }
     if (124 === $code) {
         $hung[] = $mutant;
+        $hungFiles[$file($mutant)] = true;
         $problems[] = $name($mutant).' timed out twice, so no test is known to catch it: make a test fail on it, or give its reason in mutationTimeouts of rules.json (an infinite loop is one)';
     } else {
         echo $name($mutant), ' timed out, then its tests ', 0 === $code ? 'passed' : 'failed', " when run again alone\n";

@@ -10,6 +10,7 @@ COVERAGE = "--coverage-crap4j var/coverage/crap4j.xml --coverage-xml var/coverag
 PHPUNIT = "php -d pcov.enabled=1 vendor/bin/paratest --processes=6 --configuration=%s --passthru-php='-d pcov.enabled=1'" % check.CONFIG
 LOCKS = ("composer.lock", "package-lock.json")
 ASSETS = ("assets/", "webpack.config.js", "package.json", "package-lock.json")
+STOP = Path("var/check/stop")
 JOURNEYS = ".claude/skills/verify-mossytrunk/steps/"
 INVARIANTS = (
     "src/Stock/Domain/",
@@ -59,13 +60,20 @@ def steps(changed, tests):
         planned.append(("assets", ["make", "assets-e2e"], ()))
     journeys = [path for path in changed if path.startswith(JOURNEYS)]
     if journeys:
-        planned.append(("journeys", ["make", "journeys", "JOURNEYS=" + " ".join(journeys)], ()))
+        planned.append(("journeys", ["make", "journeys", "JOURNEYS=" + " ".join(journeys), "STOP=%s" % STOP], ()))
     if any(path.startswith(INVARIANTS) for path in changed):
         planned.append(("invariants", ["make", "invariants"], ()))
     return planned
 
 
-def run_all(planned, run=check.run):
+def run_step(step):
+    passed = check.run(step)
+    if not passed:
+        STOP.touch()
+    return passed
+
+
+def run_all(planned, run=run_step):
     def run_after(needed, step):
         if all([result.result() for result in needed]):
             return run(step)
@@ -82,6 +90,7 @@ def run_all(planned, run=check.run):
 def main(base):
     changed = check.changed_files(".", base)
     tests = tests_of(".", changed)
+    STOP.unlink(missing_ok=True)
     config = check.phpunit_config(Path("phpunit.dist.xml").read_text(), tests)
     subprocess.run([*check.PHP, "sh", "-c", "mkdir -p var/check && cat > " + check.CONFIG], input=config, check=True, text=True)
     print("%d files changed since %s, %d PHPUnit files to run" % (len(changed), base, len(tests)), flush=True)

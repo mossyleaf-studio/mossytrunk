@@ -52,6 +52,19 @@ final class MutationCheckTest extends TestCase
         self::assertSame(0, $this->check()[0]);
     }
 
+    public function testOnceAMutantHungTwiceTheOthersOfItsFileFailWithoutASecondRun(): void
+    {
+        $this->report(['timeouted' => 3]);
+        $this->limits(100);
+        $this->secondRun('file_put_contents("runs", ".", FILE_APPEND); sleep(5);');
+
+        [$code, $output] = $this->check('changed');
+
+        self::assertSame(1, $code);
+        self::assertStringContainsString('0 caught, 0 escaped, 0 accepted with a reason, 0 on lines no test runs, 3 timed out', $output);
+        self::assertSame('.', file_get_contents($this->directory.'/runs'));
+    }
+
     /** @return iterable<string, array{string, string}> */
     public static function secondRunsThatCatchNothing(): iterable
     {
