@@ -7,7 +7,23 @@ description: Drive the real MossyTrunk back office (every page: orders, events, 
 
 MossyTrunk is a Symfony app whose pages mount Vue components (no browser router, Turbo Drive between pages). You verify it by signing in as a fixture account on the local OIDC mock and driving the UI with Playwright.
 
-Everything goes through one script, `.claude/skills/verify-mossytrunk/verify` (run it from anywhere in the repo). It pins the Docker project `verify-mossytrunk` and the ports 21010 (app), 21011 (dev assets), 21012 (OIDC mock), 21013 (Postgres) on every command, and refuses to run if the compose config would publish any other port. A run never touches Louis's own `mossytrunk` stack, its database or its ports. Do not call `docker compose` or `make` yourself for this stack: you would lose that isolation.
+Everything goes through one script, `.claude/skills/verify-mossytrunk/verify` (run it from anywhere in the repo). With no ticket given, it pins the Docker project `verify-mossytrunk` and the ports 21010 (app), 21011 (dev assets), 21012 (OIDC mock), 21013 (Postgres) on every command (for a ticket, see below), and refuses to run if the compose config would publish any other port. A run never touches Louis's own `mossytrunk` stack, its database or its ports. Do not call `docker compose` or `make` yourself for this stack: you would lose that isolation.
+
+## Verify a ticket
+
+When you verify a ticket, run every command from that ticket's worktree with `VERIFY_TICKET=<N>` (1 to 1099), and, when several reviewers look at the same ticket, your own `VERIFY_REVIEWER=<1 to 4>` (1 if not given):
+
+```
+VERIFY_TICKET=662 VERIFY_REVIEWER=2 .claude/skills/verify-mossytrunk/verify up
+```
+
+- The stack is the ticket's, `mossytrunk-ticket-<N>`, on ports `10000 + 10 × N` and up: +1 dev assets, +2 sign-in mock, +3 Postgres. A stack that already runs is used; `up` only starts what is missing.
+- One server, `php-verify`, serves every reviewer: reviewer R has the address on port +3+R and the database `app_verifyR`. Nobody waits for anybody, and `reset` or a journey changes your database only.
+- The dev server writes to `public/build-verify`, so `make journeys` or `make gate` in the same worktree do not disturb you.
+- Your evidence is in `.claude/verify-evidence/ticket-<N>/reviewer-<R>/`.
+- `down` drops your database and leaves the stack running; a later `up` gives fresh fixtures. The stack ends with the ticket: `docker compose -p mossytrunk-ticket-<N> down -v --remove-orphans`.
+- After a new commit or migration, run `up` again: it migrates and reloads your database.
+- If the ticket's stack runs from another worktree, every command refuses and names both folders.
 
 ## Launch
 
@@ -25,7 +41,7 @@ First run installs PHP and JS dependencies into the worktree (`vendor/`, `node_m
 .claude/skills/verify-mossytrunk/verify doctor
 ```
 
-Read-only. Checks the four containers, that `/login` redirects to the OIDC mock on port 21012 with `redirect_uri` on port 21010, that the dev assets are served on 21011 and `public/build/entrypoints.json` points to them, and that the fixtures are loaded. Run it first, and whenever a page looks unstyled or blank. If it fails, run `verify up` again.
+Read-only. Checks the four containers, that `/login` redirects to the OIDC mock on port 21012 with `redirect_uri` on port 21010, that the dev assets are served on 21011 and `public/build/entrypoints.json` (`public/build-verify/` for a ticket) points to them, and that the fixtures are loaded. Run it first, and whenever a page looks unstyled or blank. If it fails, run `verify up` again.
 
 ## Drive
 
@@ -63,12 +79,12 @@ Every helper is executable and runs from anywhere in the repo:
 | `verify reset` | reload the fixtures |
 | `verify run <steps.mjs>` | sign in and run a steps file in headless Chromium; `VERIFY_ACCOUNT=autre` or `volume` for another workspace |
 | `verify sql '<query>'` | one psql query on the app database, rows as `a\|b` |
-| `verify down` | remove the stack and its database; keeps the evidence |
+| `verify down` | remove the stack and its database (for a ticket: your database only); keeps the evidence |
 | `drive.mjs` | what `verify run` executes: sign-in, `shot`, `widths`, `fillDate`, `choose`, the browser log |
 | `widths.mjs` | the layout check behind `widths(name)` |
 | `steps/<feature>.mjs` | one journey per feature file, the recipe of its "Driving it with verify" section; `steps/tour.mjs` opens every page and dialog |
 
-Only one verify stack runs at a time: the project name and the ports are fixed, so a second `verify up` drives the same stack.
+With no ticket given, only one verify stack runs at a time: the project name and the ports are fixed, so a second `verify up` drives the same stack. To work next to another reviewer, see "Verify a ticket".
 
 ## Evidence
 
@@ -80,7 +96,7 @@ Everything lands in `.claude/verify-evidence/<timestamp>/` (gitignored, never de
 .claude/skills/verify-mossytrunk/verify down
 ```
 
-Runs `docker compose down -v` for the `verify-mossytrunk` project only (containers, network, database volume). It leaves `vendor/`, `node_modules/` and the evidence folder. Stop nothing else; never kill processes by name.
+With no ticket, runs `docker compose down -v` for the `verify-mossytrunk` project only (containers, network, database volume). It leaves `vendor/`, `node_modules/` and the evidence folder. Stop nothing else; never kill processes by name.
 
 ## Gotchas
 

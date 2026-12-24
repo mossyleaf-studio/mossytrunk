@@ -1,4 +1,4 @@
-export default async ({ page, shot, choose }) => {
+export default async ({ page, shot, choose, ports }) => {
     page.setDefaultTimeout(30000);
     const check = (condition, message) => {
         if (!condition) throw new Error(message);
@@ -8,7 +8,7 @@ export default async ({ page, shot, choose }) => {
     const signOut = async () => {
         await page.goto('/dashboard');
         await Promise.all([
-            page.waitForURL(/localhost:21012|\/login/, { waitUntil: 'commit' }),
+            page.waitForURL(new RegExp(`localhost:${ports[2]}|/login`), { waitUntil: 'commit' }),
             openAccountMenu().then(() => page.getByRole('menuitem', { name: 'Se déconnecter' }).click({ noWaitAfter: true })),
         ]);
         await onMock();
@@ -87,7 +87,7 @@ export default async ({ page, shot, choose }) => {
 
     await signOut();
     await page.goto('/products');
-    await page.waitForURL(/localhost:21012.*authorize/);
+    await page.waitForURL(new RegExp(`localhost:${ports[2]}.*authorize`));
     await onMock();
     await signInOnMock('demo');
     await page.waitForURL(/\/products$/);

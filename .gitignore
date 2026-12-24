@@ -13,6 +13,7 @@
 /node_modules/
 /public/build/
 /public/build-e2e/
+/public/build-verify/
 npm-debug.log
 yarn-error.log
 ###< symfony/webpack-encore-bundle ###
