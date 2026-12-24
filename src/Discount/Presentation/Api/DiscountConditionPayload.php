@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Discount\Presentation\Api;
 
 use App\Discount\Application\ConditionDefinition;
+use App\Shared\Domain\Limit;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class DiscountConditionPayload
@@ -14,6 +15,7 @@ final readonly class DiscountConditionPayload
      */
     public function __construct(
         #[Assert\Positive(message: 'quantity.atLeastOne')]
+        #[Assert\LessThanOrEqual(Limit::QUANTITY, message: 'quantity.tooLarge')]
         public int $quantity = 1,
         #[Assert\Count(min: 1, minMessage: 'discount.condition.targets.atLeastOne')]
         #[Assert\Valid]

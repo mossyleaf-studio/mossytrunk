@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Product\Presentation\Api;
 
 use App\Product\Application\BatchUpdateProducts\BatchUpdateProducts;
+use App\Shared\Domain\Limit;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -20,6 +21,7 @@ final readonly class BatchProductsPayload
         #[Assert\All([new Assert\Ulid()])]
         public array $productIds = [],
         #[Assert\PositiveOrZero(message: 'sellingPrice.negative')]
+        #[Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')]
         public ?int $sellingPrice = null,
         public bool $changeCategory = false,
         #[Assert\Ulid(message: 'category.invalid')]
@@ -29,6 +31,7 @@ final readonly class BatchProductsPayload
         #[Assert\All([new Assert\Type('string')])]
         public array $removeVariants = [],
         #[Assert\PositiveOrZero(message: 'product.lowStock.negative')]
+        #[Assert\LessThanOrEqual(Limit::QUANTITY, message: 'quantity.tooLarge')]
         public ?int $lowStockThreshold = null,
         #[Assert\Valid]
         public ?BatchChannelPricePayload $channelPrice = null,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Planning\Presentation\Api;
 
+use App\Shared\Domain\Limit;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class RestockPayload
@@ -17,6 +18,7 @@ final readonly class RestockPayload
         #[Assert\NotBlank(message: 'restock.event.required')]
         #[Assert\Ulid(message: 'event.invalid')]
         public ?string $eventId = null,
+        #[Assert\LessThanOrEqual(Limit::DAYS, message: 'count.tooLarge')]
         public int $leadDays = 0,
     ) {
     }

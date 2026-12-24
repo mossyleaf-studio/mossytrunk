@@ -94,6 +94,8 @@ UI: row action « Faire de … une variante » / « Déplacer une variante de �
 
 UI: trash icon on each row of `/products`, with a confirmation.
 
+Prices, price history entries, channel and usual prices and low-stock thresholds have a largest value: [orders.md](orders.md) O26.
+
 ## Use cases & API
 
 | Use case | Endpoint |

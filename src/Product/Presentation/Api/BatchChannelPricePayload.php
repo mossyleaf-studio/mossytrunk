@@ -6,6 +6,7 @@ namespace App\Product\Presentation\Api;
 
 use App\Product\Application\BatchUpdateProducts\ChannelPriceChange;
 use App\Product\Application\BatchUpdateProducts\ChannelPriceMode;
+use App\Shared\Domain\Limit;
 use App\Shared\Domain\Money;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -21,6 +22,7 @@ final readonly class BatchChannelPricePayload
         #[Assert\Choice(callback: [self::class, 'modes'], message: 'channelPrice.mode.invalid')]
         public string $mode = 'fixed',
         #[Assert\PositiveOrZero(message: 'channelPrice.negative')]
+        #[Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')]
         public ?int $price = null,
         #[Assert\Ulid(message: 'channel.invalid')]
         public ?string $sourceChannelId = null,
@@ -36,6 +38,14 @@ final readonly class BatchChannelPricePayload
     public static function modes(): array
     {
         return array_column(ChannelPriceMode::cases(), 'value');
+    }
+
+    #[Assert\Callback]
+    public function requireAnAdjustmentInRange(ExecutionContextInterface $context): void
+    {
+        if (abs($this->adjustment) > (self::PERCENT === $this->adjustmentUnit ? Limit::PERCENT_ADJUSTMENT : Limit::AMOUNT)) {
+            $context->buildViolation('channelPrice.adjustment.outOfRange')->atPath('adjustment')->addViolation();
+        }
     }
 
     #[Assert\Callback]

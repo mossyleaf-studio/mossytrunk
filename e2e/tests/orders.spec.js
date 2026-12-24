@@ -465,3 +465,46 @@ test('on a phone the selection bar never covers the control being tabbed to', as
     await expect(page.getByRole('region', { name: 'Sélection' })).toBeVisible();
     await expectNothingUnderSelectionBar(page, 30);
 });
+
+for (const width of [390, 1280, 1440]) {
+    test(`reads the largest quantity and line total of a new order at ${width}px`, async ({ page, request }) => {
+        await page.setViewportSize({ width, height: 900 });
+        const event = await createEvent(request);
+        const sticker = await createProduct(request, { name: unique('Sticker'), sellingPrice: 2_147 });
+        const rule = await createDiscountRule(request, {
+            name: unique('Gros lot'),
+            conditions: [{ quantity: 2, targets: [{ kind: 'product', id: sticker.id }] }],
+            action: { kind: 'percentOff', value: 100 },
+        });
+
+        await page.goto('/orders');
+        await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Nouvelle commande' });
+        const form = dialog.locator('form');
+        await fillDate(form.getByRole('group', { name: 'Date', exact: true }), `${event.startDate}T14:30`);
+        await choose(page, form.getByRole('combobox', { name: 'Produit' }), `${sticker.name} — 21,47 €`);
+        const added = form.getByLabel('Quantité', { exact: true });
+        await added.fill('1000000');
+        await added.press('Enter');
+        await added.fill('1000000');
+        await added.blur();
+
+        const line = form.getByRole('listitem').filter({ hasText: sticker.name });
+        const quantity = line.locator('input');
+        const total = line.getByText('21 470 000,00 €');
+        await expect(total).toBeVisible();
+        await expect(form.getByText(rule.name)).toBeVisible();
+        for (const field of [quantity, added]) {
+            expect(await field.evaluate((input) => input.scrollWidth - input.clientWidth)).toBeLessThanOrEqual(0);
+        }
+        const boxes = await Promise.all([quantity, total, line.getByRole('button', { name: /^Supprimer/ })].map((locator) => locator.boundingBox()));
+        for (const [index, box] of boxes.entries()) {
+            for (const other of boxes.slice(index + 1)) {
+                expect(box.x + box.width <= other.x || other.x + other.width <= box.x || box.y + box.height <= other.y || other.y + other.height <= box.y).toBe(true);
+            }
+        }
+        expect(await total.evaluate((span) => span.scrollWidth - span.clientWidth)).toBeLessThanOrEqual(0);
+        expect(await form.evaluate((element) => element.parentElement.scrollWidth - element.parentElement.clientWidth)).toBe(0);
+        await expect(form.getByTestId('order-form-total')).toBeInViewport({ ratio: 1 });
+    });
+}

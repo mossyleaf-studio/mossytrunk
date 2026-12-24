@@ -30,6 +30,8 @@ Model: `src/Event/Domain/Event.php`, `Expense.php`, `Donation.php`, `ExpenseSpre
 
 The profitability of an event is described in [event-report.md](event-report.md).
 
+Donations, expenses, the events sharing an expense and the ready-by margin have a largest value: [orders.md](orders.md) O26.
+
 ## Use cases & API
 
 | Use case | Endpoint |

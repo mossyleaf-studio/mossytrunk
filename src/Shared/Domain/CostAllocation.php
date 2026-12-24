@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Shared\Domain;
 
+use App\Shared\Domain\Exception\AmountOutOfRange;
+
 final class CostAllocation
 {
     /**
@@ -22,6 +24,9 @@ final class CostAllocation
         $remainders = [];
         foreach ($weights as $index => $weight) {
             $exact = $amount->amount() * $weight->amount();
+            if (!\is_int($exact)) {
+                throw new AmountOutOfRange();
+            }
             $shares[$index] = self::floorDiv($exact, $total);
             $remainders[$index] = $exact - $shares[$index] * $total;
         }

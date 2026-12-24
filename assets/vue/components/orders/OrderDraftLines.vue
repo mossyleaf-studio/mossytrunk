@@ -47,14 +47,14 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
 </template>
 
 <style scoped>
-.order-draft-lines { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.order-draft-lines { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem auto 2rem; column-gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .order-draft-lines:empty { display: none; }
 
 .order-draft-lines__line {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 6.5rem 5.5rem 2rem;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: var(--space-3);
     padding: var(--space-2) 0;
     border-bottom: 0.0625rem solid var(--color-border);
 }
@@ -63,12 +63,13 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
 .order-draft-lines__label { display: flex; flex-direction: column; min-width: 0; }
 .order-draft-lines__name { color: var(--color-ink); font-size: var(--font-size-md); }
 .order-draft-lines__detail { color: var(--color-muted); font-size: var(--font-size-sm); }
-.order-draft-lines__total { text-align: right; }
+.order-draft-lines__total { min-width: 5.5rem; text-align: right; white-space: nowrap; }
 
-@container form (max-width: 24rem) {
-    .order-draft-lines__line { grid-template-columns: minmax(0, 1fr) 5.5rem 2rem; row-gap: var(--space-1); }
+@container form (max-width: 30rem) {
+    .order-draft-lines { grid-template-columns: minmax(0, 1fr) auto 2rem; column-gap: var(--space-2); }
+    .order-draft-lines__line { row-gap: var(--space-1); }
     .order-draft-lines__label { grid-column: 1 / -1; }
-    .order-draft-lines__quantity { width: 6.5rem; }
+    .order-draft-lines__quantity { max-width: 9.5rem; }
 }
 
 .order-draft-lines__line-enter-active,

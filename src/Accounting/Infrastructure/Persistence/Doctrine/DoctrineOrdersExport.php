@@ -32,7 +32,7 @@ final readonly class DoctrineOrdersExport implements OrdersExport
                 SELECT o.reference, o.placed_at, o.source, o.payment_method, e.name AS event_name,
                     o.subtotal_cents, o.discount_total_cents, o.shipping_cents, o.total_cents,
                     o.cost_of_goods_cents, o.supplies_cost_cents, o.channel_costs_cents,
-                    o.total_cents - o.cost_of_goods_cents - o.supplies_cost_cents - o.channel_costs_cents AS margin,
+                    o.total_cents::bigint - o.cost_of_goods_cents - o.supplies_cost_cents - o.channel_costs_cents AS margin,
                     l.items, l.detail, s.sale_references
                 FROM "order" o
                 LEFT JOIN event e ON e.id = o.event_id

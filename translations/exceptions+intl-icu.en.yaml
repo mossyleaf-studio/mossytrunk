@@ -1,3 +1,5 @@
+amount:
+    out_of_range: 'An amount or a quantity is above the largest value: nothing was saved.'
 accounting:
     period_ends_before_start: 'The end of the period must come after its start.'
     period_not_over: 'The period {period} is not over: it cannot be declared yet.'

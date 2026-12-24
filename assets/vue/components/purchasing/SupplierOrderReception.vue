@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import type { SupplierOrder, SupplierOrderLine } from '../../types/supplierOrder.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
+import FieldError from '../ui/FieldError.vue';
 import DataTable from '../ui/DataTable.vue';
 import FormError from '../ui/FormError.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
@@ -23,10 +24,10 @@ const emit = defineEmits<{ received: []; cancel: [] }>();
 
 const counts = reactive<Record<string, number | null>>(Object.fromEntries(props.order.lines.map((line) => [line.id, null])));
 const step = ref(0);
-const { saving, errors, run } = useFormSubmit('form', { byField: false });
+const { saving, errors, run } = useFormSubmit();
 
 const lines = computed(() => props.order.lines);
-const review = computed(() => lines.value.map((line) => ({ line, gap: delta(line) ?? undefined, unitCost: realUnitCost(line) })));
+const review = computed(() => lines.value.map((line, index) => ({ line, gap: delta(line) ?? undefined, unitCost: realUnitCost(line), error: errors.value[`lines[${index}].received`] })));
 const reviewing = computed(() => step.value === lines.value.length);
 const current = computed(() => lines.value[step.value] ?? null);
 const counted = (line: SupplierOrderLine) => counts[line.id] !== null && counts[line.id] !== undefined;
@@ -153,12 +154,13 @@ async function validate() {
                     </tr>
                 </template>
                 <template #default="{ rows }">
-                    <tr v-for="{ line, gap: lineGap, unitCost } in rows" :key="line.id">
+                    <tr v-for="{ line, gap: lineGap, unitCost, error } in rows" :key="line.id">
                         <td>{{ line.label }}</td>
                         <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
                         <td class="data-table__cell--number">
                             <QuantityGap :gap="lineGap" surplus="success" />
                             {{ counts[line.id] }}
+                            <FieldError v-if="error">{{ error }}</FieldError>
                         </td>
                         <td class="data-table__cell--number">
                             <MoneyAmount v-if="unitCost !== null" :cents="unitCost" />

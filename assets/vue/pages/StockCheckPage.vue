@@ -11,7 +11,9 @@ import { normalize } from '../composables/useSearch.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { useEvent } from '../composables/useEvents.ts';
 import { useStock } from '../composables/useStock.ts';
-import { useMutation } from '../composables/useMutation.ts';
+import { useFormSubmit } from '../composables/useFormSubmit.ts';
+import { useToast } from '../composables/useToast.ts';
+import FormError from '../components/ui/FormError.vue';
 import { useStockCountDraft } from '../composables/useStockCountDraft.ts';
 import { leaveAfterSave } from '../composables/useNavigation.ts';
 import BackLink from '../components/ui/BackLink.vue';
@@ -20,7 +22,8 @@ const props = defineProps<{ eventId: string }>();
 
 const { event, loadError: eventError, load } = useEvent(props.eventId);
 const { stockSheet, stockChecks, takeStockCheck } = useStock();
-const { run, busy } = useMutation();
+const { run, saving, errors } = useFormSubmit();
+const toast = useToast();
 const { t } = useI18n();
 
 const sheet = ref<StockSheetLine[]>([]);
@@ -31,6 +34,7 @@ const counts = reactive<Record<string, number | null>>({});
 const search = ref('');
 const soldOnly = ref(true);
 const saved = ref(false);
+const lineErrors = ref<Record<string, string | undefined>>({});
 
 const draft = useStockCountDraft(props.eventId, counts);
 const keyOf = (line: StockSheetLine) => `${line.productId}|${line.variant ?? ''}`;
@@ -43,8 +47,12 @@ const visible = computed(() => {
 });
 
 async function onSubmit() {
-    const payload = counted.value.map((line) => ({ productId: line.productId, variant: line.variant, counted: counts[keyOf(line)] }));
-    if (!(await run(() => takeStockCheck(props.eventId, payload), t('stock.check.saved', payload.length)))) return;
+    const sent = counted.value;
+    const payload = sent.map((line) => ({ productId: line.productId, variant: line.variant, counted: counts[keyOf(line)] }));
+    const accepted = await run(() => takeStockCheck(props.eventId, payload));
+    lineErrors.value = Object.fromEntries(sent.map((line, index) => [keyOf(line), errors.value[`items[${index}].counted`]]));
+    if (!accepted) return;
+    toast.success(t('stock.check.saved', payload.length));
     saved.value = true;
     draft.forget();
     leaveAfterSave(`/events/${props.eventId}`);
@@ -64,10 +72,12 @@ onMounted(async () => {
     <AppLayout :title="t('stock.check.title')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="`/events/${eventId}`">{{ event?.name ?? t('stock.check.eventFallback') }}</BackLink></template>
         <template #actions>
-            <BaseButton :loading="busy" :disabled="saved || counted.length === 0" @click="onSubmit">{{ t('stock.check.save') }}</BaseButton>
+            <BaseButton :loading="saving" :disabled="saved || counted.length === 0" @click="onSubmit">{{ t('stock.check.save') }}</BaseButton>
         </template>
 
         <BaseCard v-if="!sheetError">
+            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormError v-else-if="Object.keys(errors).length">{{ t('ui.form.errorSummary', { count: Object.keys(errors).length }, Object.keys(errors).length) }}</FormError>
             <p class="stock-check-page__intro">
                 {{ t('stock.check.intro') }}
             </p>
@@ -76,7 +86,7 @@ onMounted(async () => {
                 <label class="stock-check-page__sold-only"><BaseSwitch v-model="soldOnly" /> {{ t('stock.check.soldOnly') }}</label>
                 <span class="stock-check-page__count">{{ t('stock.check.counted', counted.length) }}</span>
             </div>
-            <StockCountTable :lines="visible" :counts="counts" :key-of="keyOf" @update-count="updateCount" />
+            <StockCountTable :lines="visible" :counts="counts" :key-of="keyOf" :errors="lineErrors" @update-count="updateCount" />
         </BaseCard>
     </AppLayout>
 </template>
