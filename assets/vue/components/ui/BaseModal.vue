@@ -61,8 +61,8 @@ function closeIfFieldKeptEscape(event) {
     if (event.defaultPrevented) requestOpen(false);
 }
 
-function keepWhenDirty(event) {
-    if (dirty.value) event.preventDefault();
+function keepWhenDirtyOrOnMessage(event) {
+    if (dirty.value || event.detail.originalEvent.target.closest('.toast')) event.preventDefault();
 }
 </script>
 
@@ -76,7 +76,7 @@ function keepWhenDirty(event) {
                     @open-auto-focus="focusFirstField"
                     @close-auto-focus="restoreTrigger"
                     @escape-key-down="closeIfFieldKeptEscape"
-                    @interact-outside="keepWhenDirty"
+                    @interact-outside="keepWhenDirtyOrOnMessage"
                 >
                     <header class="modal__header">
                         <div class="modal__heading">

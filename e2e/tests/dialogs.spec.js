@@ -1,5 +1,5 @@
 import { test, expect } from './support/test.js';
-import { createEvent } from './support/api.js';
+import { createCategory, createEvent } from './support/api.js';
 
 async function openExpense(page, request) {
     const event = await createEvent(request);
@@ -115,3 +115,57 @@ test('a refused submission keeps the dialog open with the error under the field'
     await expect(dialog.getByText('Le libellé est obligatoire.')).toBeVisible();
     await expect(dialog.getByText('1 champ à corriger.')).toBeVisible();
 });
+
+test('a variant typed in a new product is kept by a click beside the dialog', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Nouveau produit' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nouveau produit' });
+    const field = dialog.locator('.variants-input__field');
+    await field.fill('Holographique');
+
+    await page.mouse.click(4, 4);
+
+    await expect(dialog).toBeVisible();
+    await expect(field).toHaveValue('Holographique');
+    await field.press('Tab');
+    await expect(dialog.locator('.variants-input__chip')).toHaveText('Holographique');
+    await expect(field).toHaveValue('');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alertdialog', { name: 'Abandonner la saisie ?' })).toBeVisible();
+});
+
+async function failToArchiveOverCategories(page, request) {
+    const category = await createCategory(request);
+    await page.route('**/api/categories/**', (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ status: 500, json: { detail: 'Archivage refusé' } })));
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Catégories' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Catégories' });
+    await dialog.getByRole('button', { name: `Archiver la catégorie ${category.name}` }).click();
+    const toast = page.getByTestId('toast');
+    await expect(toast).toContainText('Archivage refusé');
+    return { dialog, toast };
+}
+
+for (const [device, use, press] of [
+    ['the mouse', { viewport: { width: 1440, height: 900 } }, (target) => target.click()],
+    ['a finger on a phone', { viewport: { width: 390, height: 844 }, hasTouch: true }, (target) => target.tap()],
+]) {
+    test.describe(`a message above a dialog, with ${device}`, () => {
+        test.use(use);
+
+        test('is read and closed without closing the dialog', async ({ page, request }) => {
+            const { dialog, toast } = await failToArchiveOverCategories(page, request);
+
+            await press(toast.getByText('Archivage refusé'));
+            await expect(dialog).toBeVisible();
+
+            await press(toast.locator('.toast__close'));
+            await expect(toast).toHaveCount(0);
+            await expect(dialog).toBeVisible();
+
+            await press(dialog.getByRole('button', { name: 'Fermer' }));
+            await expect(dialog).toHaveCount(0);
+        });
+    });
+}

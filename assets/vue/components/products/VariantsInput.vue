@@ -1,8 +1,9 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, nextTick, watch } from 'vue';
 import { X } from '@lucide/vue';
 import { TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText, TagsInputRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { useDirtyReport } from '../../composables/dirtyForms.ts';
 import { sameVariant } from '../../composables/useVariantStock.ts';
 
 defineProps({
@@ -14,10 +15,20 @@ const variants = defineModel({ type: Array, required: true });
 const unique = computed({
     get: () => variants.value,
     set: (labels) => {
-        variants.value = labels.filter((label, index) => labels.findIndex((other) => sameVariant(other, label)) === index);
+        variants.value = labels.filter((label, index) => label.trim() !== '' && labels.findIndex((other) => sameVariant(other, label)) === index);
     },
 });
 const { t } = useI18n();
+const markPending = useDirtyReport();
+let field = null;
+
+async function readPending(input = field) {
+    field = input;
+    await nextTick();
+    if (field?.isConnected) markPending(field.value.trim() !== '');
+}
+
+watch(variants, () => readPending());
 
 function addTyped({ target }) {
     target.blur();
@@ -33,7 +44,7 @@ function addTyped({ target }) {
                 <X size="0.75rem" aria-hidden="true" />
             </TagsInputItemDelete>
         </TagsInputItem>
-        <TagsInputInput class="variants-input__field" :placeholder="placeholder ?? t('products.variantsInput.placeholder')" :aria-label="inputLabel ?? t('products.variantsInput.inputLabel')" @keypress.enter.prevent @keydown.esc="addTyped" />
+        <TagsInputInput class="variants-input__field" :placeholder="placeholder ?? t('products.variantsInput.placeholder')" :aria-label="inputLabel ?? t('products.variantsInput.inputLabel')" @keypress.enter.prevent @keydown.esc="addTyped" @input="readPending($event.target)" @blur="readPending($event.target)" />
     </TagsInputRoot>
 </template>
 

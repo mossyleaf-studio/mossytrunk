@@ -1,11 +1,12 @@
 <script setup>
-import { nextTick, ref } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import { Archive, ArchiveRestore, Check, ChevronDown, ChevronUp, Pencil, Plus, Trash2, X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import FieldError from '../ui/FieldError.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
+import { useDirtyReport } from '../../composables/dirtyForms.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { sameVariant } from '../../composables/useVariantStock.ts';
 
@@ -27,6 +28,9 @@ const { saving, errors: saveErrors, run } = useFormSubmit('save', { byField: fal
 const error = ref(null);
 const renameInput = ref(null);
 const list = ref(null);
+
+const markPending = useDirtyReport();
+watch(() => draft.value.trim() !== '', markPending);
 
 const taken = (label, except = null) => variants.value.some((variant) => variant !== except && sameVariant(variant, label));
 
