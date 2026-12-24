@@ -19,8 +19,10 @@ final class ReleaseSchedule
         $last = BusinessTime::day($lastDay);
         $nextPlaced = $last;
         $schedule = [];
+        $left = SearchBound::DAYS;
         foreach (array_reverse($steps) as $step) {
-            $halves = self::halves($step, $designs);
+            $halves = self::halves($step, $designs, $left);
+            $left -= $halves;
             if (null === $step->pinnedStart && null !== $step->pinnedEnd) {
                 $halfDays->endBy(BusinessTime::at($step->pinnedEnd));
             }
@@ -48,9 +50,11 @@ final class ReleaseSchedule
     {
         $halfDays = HalfDayWalk::forwardFrom(BusinessTime::midnightOf($firstDay), $restDay, $taken);
         $schedule = [];
+        $left = SearchBound::DAYS;
         foreach ($steps as $step) {
             if (!$step->done) {
-                $halves = self::halves($step, $designs);
+                $halves = self::halves($step, $designs, $left);
+                $left -= $halves;
                 [$start, $end] = $halfDays->take($halves, !$step->waiting);
                 $schedule[] = new ScheduledStep($step->label, $step->days, $step->perDesign, $step->waiting, $halves / 2, $step->done, $start, $end);
             }
@@ -80,8 +84,8 @@ final class ReleaseSchedule
         return $step->done ? $step->pinnedEnd <= $lastDay : $step->placedFor === $lastDay && $step->placedHalves === $halves && $step->pinnedEnd <= $nextPlaced;
     }
 
-    private static function halves(PlannedStep $step, int $designs): int
+    private static function halves(PlannedStep $step, int $designs, int $left): int
     {
-        return StepDuration::halves($step->days) * ($step->perDesign ? max(1, $designs) : 1);
+        return max(1, min($left, StepDuration::halves($step->days) * ($step->perDesign ? max(1, $designs) : 1)));
     }
 }

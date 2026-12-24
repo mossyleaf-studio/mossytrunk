@@ -8,6 +8,7 @@ use App\Planning\Domain\Exception\DuplicateStepLabel;
 use App\Planning\Domain\Exception\EmptyStepLabel;
 use App\Planning\Domain\Exception\NonPositiveStepDuration;
 use App\Planning\Domain\Exception\StepDurationNotInHalfDays;
+use App\Planning\Domain\Exception\StepDurationTooLong;
 use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\StepList;
 use PHPUnit\Framework\TestCase;
@@ -41,6 +42,15 @@ final class StepListTest extends TestCase
         $this->expectExceptionObject(new StepDurationNotInHalfDays('Dessin'));
 
         StepList::clean([new PlannedStep('Dessin', 1.3)]);
+    }
+
+    public function testAStepLastsNoMoreThanAYear(): void
+    {
+        self::assertSame(365, StepList::clean([new PlannedStep('Dessin', 365)])[0]->days);
+
+        $this->expectExceptionObject(new StepDurationTooLong('Dessin', 365));
+
+        StepList::clean([new PlannedStep('Dessin', 365.5)]);
     }
 
     public function testAStepLastsAtLeastHalfADay(): void

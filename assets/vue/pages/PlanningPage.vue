@@ -53,7 +53,7 @@ const onRestockCancelled = (restock: Restock) => run(() => cancelRestock(restock
 const replanIds = ref<string[]>();
 const lateCommission = ref<OverdueItem>();
 
-const onStepsDone = (item: OverdueItem, labels: string[]) => run(() => tickSteps(item, labels));
+const onStepsDone = (item: OverdueItem, labels: string[]) => run(() => tickSteps(item, labels, load));
 const onCommissionDone = (item: OverdueItem) => run(() => useCommissionWork(item.id).tick(true));
 const onOrdered = (item: OverdueItem) => run(() => tickRestock(item.id, true));
 const onEditLate = (item: OverdueItem) => openRestock(planning.value?.restocks.find((restock) => restock.id === item.id));

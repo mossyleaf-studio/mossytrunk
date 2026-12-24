@@ -10,6 +10,7 @@ use App\Planning\Domain\Exception\SearchOutOfBounds;
 use App\Planning\Domain\HalfDayWalk;
 use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\Release;
+use App\Planning\Domain\ReleaseSchedule;
 use App\Planning\Domain\ReleaseShift;
 use App\Planning\Domain\SearchBound;
 use App\Planning\Domain\TakenDays;
@@ -65,5 +66,17 @@ final class SearchBoundTest extends TestCase
 
         $this->expectException(SearchOutOfBounds::class);
         ReleaseShift::dayKeeping($release, ['Dessin' => '2040-01-01'], 1, null, new TakenDays());
+    }
+
+    public function testStepsNeverMakeAScheduleWalkPastTheBound(): void
+    {
+        $steps = [new PlannedStep('Dessin', 40_000), new PlannedStep('Vernis', 365, true), new PlannedStep('Envoi', 1)];
+        $day = BusinessTime::at('2026-07-09');
+
+        $backward = ReleaseSchedule::endingOn($day, $steps, 500, 1);
+        $forward = ReleaseSchedule::startingOn($day, $steps, 500, 1);
+
+        self::assertSame([0.5, 18_261.5, 1], array_column($backward, 'duration'));
+        self::assertSame([18_262.5, 0.5, 0.5], array_column($forward, 'duration'));
     }
 }

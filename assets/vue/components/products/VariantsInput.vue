@@ -18,6 +18,11 @@ const unique = computed({
     },
 });
 const { t } = useI18n();
+
+function addTyped({ target }) {
+    target.blur();
+    target.focus({ preventScroll: true });
+}
 </script>
 
 <template>
@@ -28,7 +33,7 @@ const { t } = useI18n();
                 <X size="0.75rem" aria-hidden="true" />
             </TagsInputItemDelete>
         </TagsInputItem>
-        <TagsInputInput class="variants-input__field" :placeholder="placeholder ?? t('products.variantsInput.placeholder')" :aria-label="inputLabel ?? t('products.variantsInput.inputLabel')" @keypress.enter.prevent />
+        <TagsInputInput class="variants-input__field" :placeholder="placeholder ?? t('products.variantsInput.placeholder')" :aria-label="inputLabel ?? t('products.variantsInput.inputLabel')" @keypress.enter.prevent @keydown.esc="addTyped" />
     </TagsInputRoot>
 </template>
 

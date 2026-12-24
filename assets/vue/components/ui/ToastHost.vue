@@ -1,4 +1,5 @@
 <script setup>
+import { onBeforeUnmount, onMounted } from 'vue';
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from '@lucide/vue';
 import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -14,6 +15,18 @@ function onOpenChange(id, open) {
         dismiss(id);
     }
 }
+
+function takeEscapeOverPopIn(event) {
+    if (event.key !== 'Escape' || !document.querySelector('.modal')) return;
+    const error = toasts.findLast((toast) => toast.type === 'error');
+    if (!error) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dismiss(error.id);
+}
+
+onMounted(() => window.addEventListener('keydown', takeEscapeOverPopIn, true));
+onBeforeUnmount(() => window.removeEventListener('keydown', takeEscapeOverPopIn, true));
 </script>
 
 <template>

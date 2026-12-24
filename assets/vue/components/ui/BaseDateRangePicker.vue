@@ -60,7 +60,7 @@ const range = computed({
         </DateRangePickerField>
 
         <DateRangePickerContent class="popover date-picker__content" :side-offset="4" align="start">
-            <DateRangePickerCalendar v-slot="{ weekDays, grid }">
+            <DateRangePickerCalendar v-slot="{ weekDays, grid }" :calendar-label="t('ui.datePicker.calendar')">
                 <DateRangePickerHeader class="date-picker__header">
                     <DateRangePickerPrev class="date-picker__nav" :aria-label="t('ui.datePicker.previousMonth')"><ChevronLeft size="1rem" aria-hidden="true" /></DateRangePickerPrev>
                     <DateRangePickerHeading class="date-picker__heading" />

@@ -140,6 +140,7 @@ planning:
     empty_step_label: 'Le nom de l''étape est obligatoire.'
     non_positive_step_duration: 'La durée de l''étape « {step} » doit être d''au moins une demi-journée.'
     step_duration_not_in_half_days: 'La durée de l''étape « {step} » doit être un nombre entier de jours ou de demi-journées.'
+    step_duration_too_long: 'La durée de l''étape « {step} » ne peut pas dépasser {max} jours.'
     unknown_rest_day: 'Le jour de repos {day} n''est pas un jour de la semaine.'
     release_already_planned: 'La sortie de « {name} » est déjà planifiée.'
     restock_from_another_supplier: 'Ce réassort doit être commandé chez {supplier}.'

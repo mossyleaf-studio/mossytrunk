@@ -1,6 +1,7 @@
 import { createApp, h, nextTick, reactive } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { afterEach, describe, expect, it } from 'vitest';
+import en from '../../i18n/en/ui.json';
 import ui from '../../i18n/fr/ui.json';
 import BaseDatePicker from './BaseDatePicker.vue';
 import BaseDateRangePicker from './BaseDateRangePicker.vue';
@@ -19,13 +20,13 @@ const settle = async () => {
 
 const calendar = () => document.querySelector('.date-picker__content');
 
-function mount(Picker, values, props = {}) {
+function mount(Picker, values, props = {}, locale = 'fr') {
     const model = reactive(values);
     const listeners = Object.fromEntries(Object.keys(values).map((name) => [`onUpdate:${name}`, (value) => { model[name] = value; }]));
     const host = document.createElement('div');
     document.body.append(host);
     app = createApp({ render: () => h(Picker, { ...props, ...model, ...listeners }) })
-        .use(createI18n({ legacy: false, locale: 'fr', messages: { fr: { ui } } }));
+        .use(createI18n({ legacy: false, locale, messages: { fr: { ui }, en: { ui: en } } }));
     app.mount(host);
     return model;
 }
@@ -94,5 +95,20 @@ describe('BaseDateRangePicker', () => {
         await pick('2026-12-12');
         expect(model).toEqual({ start: '2026-12-10', end: '2026-12-12' });
         expect(calendar()).toBeNull();
+    });
+});
+
+describe('the calendar of a date picker', () => {
+    it.each([
+        ['BaseDatePicker', BaseDatePicker, { modelValue: '2026-12-10' }, 'fr', 'Ouvrir le calendrier', /^Calendrier, /],
+        ['BaseDatePicker', BaseDatePicker, { modelValue: '2026-12-10' }, 'en', 'Open calendar', /^Calendar, /],
+        ['BaseDateRangePicker', BaseDateRangePicker, { start: '2026-12-10', end: '2026-12-12' }, 'fr', 'Ouvrir le calendrier', /^Calendrier, /],
+        ['BaseDateRangePicker', BaseDateRangePicker, { start: '2026-12-10', end: '2026-12-12' }, 'en', 'Open calendar', /^Calendar, /],
+    ])('of a %s is announced in the language of the app (%#)', async (_name, Picker, values, locale, opener, label) => {
+        mount(Picker, values, {}, locale);
+        button(opener).click();
+        await settle();
+
+        expect(calendar().querySelector('.date-picker__header').parentElement.getAttribute('aria-label')).toMatch(label);
     });
 });
