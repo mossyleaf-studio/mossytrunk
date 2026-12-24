@@ -119,9 +119,9 @@ final class FormatPriceUseCasesTest extends KernelTestCase
 
     public function testARenamedFormatKeepsItsPrice(): void
     {
-        self::getContainer()->get(RenameCategoryVariantHandler::class)($this->category, '8x8', '9x9');
+        self::getContainer()->get(RenameCategoryVariantHandler::class)($this->category, '15x15', '9x9');
 
-        self::assertSame(['15x15' => 500, '9x9' => 300], $this->pricesOf('Print Forêt'));
+        self::assertSame(['9x9' => 500, '8x8' => 300], $this->pricesOf('Print Forêt'));
     }
 
     public function testFormatsNamedByNumbersKeepTheirOwnPrices(): void
@@ -150,6 +150,19 @@ final class FormatPriceUseCasesTest extends KernelTestCase
             ['name' => 'S', 'price' => 2_000, 'channelPrices' => [$channel => 2_500]],
             ['name' => 'M', 'price' => 2_000, 'channelPrices' => [$channel => 2_500]],
         ], $this->view('Tee Forêt')->formats);
+    }
+
+    public function testAFormatRenamedLikeAVariantGivesThatVariantThePricesOfItsProduct(): void
+    {
+        $channel = (string) self::getContainer()->get(CreateChannelHandler::class)('Stand', ChannelKind::Market, null);
+        $category = (string) self::getContainer()->get(CreateCategoryHandler::class)('Tee')->id();
+        $tee = (string) self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Forêt', 2_000, ['S'], $category));
+        self::getContainer()->get(SetChannelPriceHandler::class)($tee, $channel, 2_500, '');
+        self::getContainer()->get(UpdateCategoryHandler::class)($category, 'Tee', '#5b7f3a', variants: ['XL']);
+
+        self::getContainer()->get(RenameCategoryVariantHandler::class)($category, 'XL', 'S');
+
+        self::assertSame([['name' => 'S', 'price' => 2_000, 'channelPrices' => [$channel => 2_500]]], $this->view('Tee Forêt')->formats);
     }
 
     public function testAnImportKeepsALabelThatIsNoFormatAtTheSalesPrice(): void

@@ -2,10 +2,7 @@ set -eu
 export LC_ALL=C
 here=/work/.claude/skills/verify-mossytrunk-invariants/overlap
 lanes=${LANES:-6}
-php bin/console doctrine:database:drop --force --if-exists --quiet
-php bin/console doctrine:database:create --quiet
-php bin/console doctrine:migrations:migrate --no-interaction --quiet
-php "$here/lanes.php" "$lanes"
+sh "$here/../database.sh" "$lanes"
 
 if [ "$#" -eq 2 ]; then
   TEST_TOKEN=0 exec php "$here/check.php" --first="$1" --second="$2"
